@@ -484,6 +484,17 @@ fn build_tlsf() -> Unit raise {
   prove_tlsf_malloc_start_zero()
   prove_tlsf_malloc_start_full()
   prove_tlsf_malloc_start_modules()
+  section(
+    "Unified allocation API and compiled public malloc (tlsf_malloc_api_*.mbt)",
+  )
+  define_tlsf_malloc_api_state()
+  prove_tlsf_malloc_api_state()
+  prove_tlsf_malloc_api_outcomes()
+  prove_tlsf_malloc_api_modules()
+  prove_tlsf_public_malloc()
+  prove_tlsf_malloc_api_frame()
+  prove_tlsf_malloc_api_bytes()
+  prove_tlsf_malloc_api_free()
 }
 
 ///|

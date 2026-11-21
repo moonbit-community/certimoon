@@ -3,7 +3,7 @@
 tlsf_push_code, tlsf_pop_code, tlsf_find_code, tlsf_split_code and
 tlsf_take_code, tlsf_ensure_code, tlsf_free_code, tlsf_initialize_code and
 tlsf_page_allocate_code, tlsf_block_free_code and the allocation-side
-page-publication prefixes, try_malloc and full_malloc, as
+page-publication prefixes, try_malloc, full_malloc and the public malloc wrapper, as
 tlsf/__snapshot__/theory.md prints them in WebAssembly text, with
 Memory::push, Memory::pop, the initial search block and the split suffix of
 Memory::take, the complete Memory::take, Memory::ensure, Memory::free,
@@ -36,6 +36,7 @@ POP_NAME = "$_M0MP211moonbitlang6malloc6Memory3pop"
 ENSURE_NAME = "$_M0MP211moonbitlang6malloc6Memory6ensure"
 FREE_NAME = "$_M0MP211moonbitlang6malloc6Memory4free"
 PUBLIC_FREE_NAME = "$moonbit.free"
+PUBLIC_MALLOC_NAME = "$moonbit.malloc"
 PAGE_ALLOCATE_NAME = "$_M0MP211moonbitlang6malloc4Page8allocate"
 INITIALIZE_NAME = "$_M0FP211moonbitlang6malloc18initialize__memory"
 
@@ -244,6 +245,14 @@ def full_page_allocate(body):
     if body.count(call) != 1:
         raise ValueError("Page::allocate must contain exactly one " + call)
     return ["call take_idx" if line == call else line for line in body]
+
+
+def full_public_malloc(body):
+    """Link the public wrapper's sole delegate, retaining every instruction."""
+    call = 'call $moonbit.full_malloc'
+    if body.count(call) != 1:
+        raise ValueError('public malloc delegate call count must be one')
+    return ['call full_idx' if line == call else line for line in body]
 
 
 def full_malloc(body, retry=False):
@@ -494,6 +503,16 @@ def main():
             print('%s differs at instruction %d:' % (prog, n))
             print('  ours:     %s' % (ours[n] if n < len(ours) else '(end)'))
             print('  compiled: %s' % (theirs[n] if n < len(theirs) else '(end)'))
+    prog = 'tlsf_public_malloc_code'
+    check_signature(function(wat, PUBLIC_MALLOC_NAME), PUBLIC_MALLOC_NAME, 1, 0)
+    ours = instructions(listed(md, prog))
+    theirs = full_public_malloc(instructions(function(wat, PUBLIC_MALLOC_NAME)))
+    if ours == theirs:
+        print('%s: the same %d instructions as the complete %s' %
+              (prog, len(ours), PUBLIC_MALLOC_NAME))
+    else:
+        ok = False
+        print('%s differs: ours %r, compiled %r' % (prog, ours, theirs))
     prog = 'tlsf_public_free_code'
     ours = instructions(listed(md, prog))
     theirs = full_public_free(instructions(function(wat, PUBLIC_FREE_NAME)))

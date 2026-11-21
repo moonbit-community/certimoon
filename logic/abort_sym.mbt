@@ -66,6 +66,22 @@ fn abort_closed_step(
       ]),
     )
   }
+  // A terminal chunk may leave a relational postcondition with an existential
+  // result stack. Discharge its consequence directly instead of introducing
+  // that postcondition as the exact input state of an artificial empty suffix.
+  if @basics.is_list(rest) && @basics.dest_list(rest).is_empty() {
+    return g => {
+      let a = args_of(g.1, "sl_abort_m", 7).unwrap()[6]
+      seq([
+        @tactics.match_mp_tac(thm("sl_abort_conseq_m")),
+        @tactics.exists_tac(p),
+        @tactics.exists_tac(q),
+        @tactics.exists_tac(a),
+        @tactics.repeat_tac(@tactics.conj_tac),
+        @tactics.first(@list.List([solve(core), solve(vc)])),
+      ])(g)
+    }
+  }
   let app = @basics.list_mk_icomb("APPEND", @list.List([code, rest]))
   let eq = @simp.rewrite_conv(ths([@lists.append()]))(app)
   seq([

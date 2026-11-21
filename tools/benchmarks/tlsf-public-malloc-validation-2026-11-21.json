@@ -1,0 +1,132 @@
+{
+  "source_base_commit": "8489c822813a76ecf6bf070700ada6d0f9a7b75f",
+  "target": "wasm-gc",
+  "mode": "debug",
+  "named_allocator_declarations": 1466,
+  "new_named_declarations": 37,
+  "strict_replay": {
+    "passed": true,
+    "all_named_theorems_closed": true,
+    "approved_axioms": 3,
+    "events": [
+      {
+        "phase": "checked_base",
+        "ms": 67174.67033299999
+      },
+      {
+        "phase": "full_tlsf_replay",
+        "ms": 169141.275333
+      },
+      {
+        "status": "VERIFIED",
+        "declarations": 1466,
+        "axioms": 3
+      },
+      {
+        "phase": "total",
+        "ms": 236316.848167
+      }
+    ]
+  },
+  "exported_call_theorems": [
+    "tlsf_try_malloc_api_all",
+    "tlsf_full_malloc_api_all",
+    "tlsf_public_malloc_all"
+  ],
+  "exported_execution_theorems": [
+    "tlsf_try_malloc_api_run",
+    "tlsf_full_malloc_api_run",
+    "tlsf_public_malloc_run"
+  ],
+  "client_byte_theorem": "tlsf_malloc_api_preserves_client_byte",
+  "allocation_free_bridge": "tlsf_full_malloc_api_free",
+  "api_precondition": "Supported request and either an initialized combined allocator or a valid zeroed startup suffix, with an arbitrary disjoint client frame frozen at the original memory length.",
+  "python_tests": {
+    "passed": 58,
+    "failed": 0,
+    "skipped": 0
+  },
+  "core_tests": {
+    "passed": 25,
+    "failed": 0,
+    "terminal_opaque_result_regression": true
+  },
+  "package_checks": {
+    "wasm_gc": true,
+    "native": true,
+    "public_interfaces_unchanged": true
+  },
+  "shipped_wat_source": {
+    "path": "../ideas/lib/xml/wasm_linear/tlsf-mbt.wat",
+    "sha256": "07a09fb7bd1d720aac21e9bbfba468a7ae680ddea98215d16db2aeb01a2e0f00"
+  },
+  "limitations": [
+    "Safety and reachable-state contracts; termination is not established.",
+    "The final public theorem still uses separation-logic assertions.",
+    "Existing WAT-to-binary, linked DATA_SECTION_END and WasmCert-port trust boundaries remain."
+  ],
+  "shipped_wat_comparisons": {
+    "passed": 23,
+    "failed": 0,
+    "public_malloc_instructions": 2,
+    "public_malloc_extra_locals": 0
+  },
+  "snapshot_audit": {
+    "previous_declarations": 1429,
+    "new_declarations": [
+      "tlsf_full_malloc_api_all",
+      "tlsf_full_malloc_api_arity",
+      "tlsf_full_malloc_api_free",
+      "tlsf_full_malloc_api_post",
+      "tlsf_full_malloc_api_post_frame",
+      "tlsf_full_malloc_api_ready_call",
+      "tlsf_full_malloc_api_ready_post",
+      "tlsf_full_malloc_api_run",
+      "tlsf_full_malloc_api_startup_call",
+      "tlsf_full_malloc_api_startup_post",
+      "tlsf_malloc_api_abort",
+      "tlsf_malloc_api_abort_frame",
+      "tlsf_malloc_api_client_byte",
+      "tlsf_malloc_api_frame",
+      "tlsf_malloc_api_heap",
+      "tlsf_malloc_api_heap_frame",
+      "tlsf_malloc_api_initialize_state",
+      "tlsf_malloc_api_pre",
+      "tlsf_malloc_api_preserves_client_byte",
+      "tlsf_malloc_api_ready",
+      "tlsf_malloc_api_ready_model",
+      "tlsf_malloc_api_result_frame",
+      "tlsf_malloc_api_state_frame",
+      "tlsf_public_malloc_all",
+      "tlsf_public_malloc_body",
+      "tlsf_public_malloc_code",
+      "tlsf_public_malloc_delegate",
+      "tlsf_public_malloc_run",
+      "tlsf_try_malloc_api_all",
+      "tlsf_try_malloc_api_arity",
+      "tlsf_try_malloc_api_post",
+      "tlsf_try_malloc_api_post_frame",
+      "tlsf_try_malloc_api_ready_call",
+      "tlsf_try_malloc_api_ready_post",
+      "tlsf_try_malloc_api_run",
+      "tlsf_try_malloc_api_startup_call",
+      "tlsf_try_malloc_api_startup_post"
+    ],
+    "previous_entries_unchanged": true
+  },
+  "snapshots": [
+    "tlsf/__snapshot__/theory.md",
+    "tlsf/__snapshot__/theory.json"
+  ],
+  "unchanged_snapshots": [
+    "tlsf/__snapshot__/dependencies.md"
+  ],
+  "allocator_tests": {
+    "passed": 25,
+    "failed": 0,
+    "all_named_theorems_closed": true,
+    "all_snapshots_match": true,
+    "native_premises_grounded": true,
+    "public_zero_request_kernel_execution": true
+  }
+}

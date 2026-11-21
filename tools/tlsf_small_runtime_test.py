@@ -23,7 +23,7 @@ class SmallPageRuntimeTest(unittest.TestCase):
             wat = Path(directory) / 'allocator.wat'
             binary = Path(directory) / 'allocator.wasm'
             fields = SHIPPED.read_text()
-            if mode in ('try_malloc', 'full_malloc'):
+            if mode in ('try_malloc', 'full_malloc', 'public_malloc'):
                 fields = fields.replace('(memory $0 1)', '(memory $0 1 2)')
             wat.write_text('(module\n' + fields +
                            '\n(export "memory" (memory $0)))')
@@ -147,7 +147,7 @@ class SmallPageRuntimeTest(unittest.TestCase):
               new Uint8Array(e.memory.buffer).fill(0xA7,0,base);
               let serial = 0;
               function allocate(size) {
-                const ptr = (mode === 'try_malloc' ? e.malloc_no_grow(size) : e.full_malloc(size)) >>> 0;
+                const ptr = (mode === 'try_malloc' ? e.malloc_no_grow(size) : mode === 'public_malloc' ? e.malloc(size) : e.full_malloc(size)) >>> 0;
                 insist(ptr !== 0 && ptr !== 0xFFFFFFFF, 'allocation failed');
                 for (const [other,item] of live) {
                   insist(ptr + size <= other || other + item.size <= ptr, 'overlapping clients');
@@ -157,9 +157,9 @@ class SmallPageRuntimeTest(unittest.TestCase):
                 live.set(ptr,{size,pattern}); check(); return ptr;
               }
               function release(ptr) { e.free(ptr); live.delete(ptr); check(); }
-              if (mode === 'try_malloc' || mode === 'full_malloc') {
+              if (mode === 'try_malloc' || mode === 'full_malloc' || mode === 'public_malloc') {
                 const guardian = allocate(24), largeGuardian = allocate(600);
-                for (const allocateZero of [e.malloc_no_grow,e.full_malloc]) {
+                for (const allocateZero of [e.malloc_no_grow,e.full_malloc,e.malloc]) {
                   const before = new Uint8Array(e.memory.buffer).slice();
                   insist(allocateZero(0) === 0,'zero allocation result');
                   insist(Buffer.from(before).equals(Buffer.from(e.memory.buffer)),'zero allocation changed heap');
@@ -180,7 +180,7 @@ class SmallPageRuntimeTest(unittest.TestCase):
                   insist(e.memory.buffer.byteLength>beforeSize,'full_malloc did not grow');
                   release(p);
                   let trapped=false;
-                  try { e.full_malloc(200000); } catch(error) {
+                  try { (mode === 'public_malloc' ? e.malloc : e.full_malloc)(200000); } catch(error) {
                     insist(error instanceof WebAssembly.RuntimeError,'wrong failure'); trapped=true;
                   }
                   insist(trapped,'full_malloc must trap when memory.grow fails');
@@ -259,6 +259,9 @@ class SmallPageRuntimeTest(unittest.TestCase):
 
     def test_full_malloc_growth_retry_oom_and_client_frames(self):
         self.assertGreater(self.run_trace('full_malloc')['operations'], 30)
+
+    def test_public_malloc_growth_retry_oom_and_client_frames(self):
+        self.assertGreater(self.run_trace('public_malloc')['operations'], 30)
 
     def test_cached_partial_full_and_reclaimed_page_transitions(self):
         result = self.run_trace('transitions')

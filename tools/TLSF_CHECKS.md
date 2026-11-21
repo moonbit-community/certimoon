@@ -271,3 +271,47 @@ kinds, uses, and definitions are unchanged. Wasm-GC and native package checking
 pass, and the public interfaces are unchanged.
 
 Raw results: [lazy-startup validation](benchmarks/tlsf-lazy-startup-validation-2026-11-18.json).
+
+## Public malloc and unified allocation API
+
+The public `moonbit.malloc` wrapper is transcribed as its complete two
+instructions, with the native i32-to-i32 signature and no additional locals.
+`tlsf_public_malloc_all` composes its call to the verified `full_malloc`;
+`tlsf_public_malloc_run` discharges the helper triples from the execution
+statement. The unified `tlsf_try_malloc_api_all` and
+`tlsf_full_malloc_api_all` contracts hide the internal allocator model and
+accept either a ready combined allocator or a valid zeroed startup suffix.
+Their `_run` corollaries cover the same normal and abort outcomes.
+
+A zero request keeps the original heap, size, and phase. Nonzero success
+transfers an exclusive live payload of sufficient capacity and restores the
+combined invariant. A unified try failure leaves a consistent ready allocator;
+the existing ready-only theorem continues to guarantee an unchanged heap on
+no-fit. Initialization failure preserves the original heap, and later aborts
+retain a consistent allocator. Every outcome freezes the arbitrary client
+frame at the original memory length. The frame-extraction lemmas and
+`tlsf_malloc_api_preserves_client_byte` give explicit byte values from a
+points-to client frame, including after growth and abort.
+`tlsf_full_malloc_api_free` supplies the existing public free precondition for
+a nonzero successful allocation, with the same frozen client frame.
+
+The symbolic abort tactic now handles a terminal checked chunk by consequence,
+without requiring its result relation to fix the stack before an artificial
+empty continuation. A core regression supplies an opaque result relation.
+This changes proof composition, without adding an inference rule or axiom.
+
+Validation results are recorded in
+[public malloc validation](benchmarks/tlsf-public-malloc-validation-2026-11-21.json).
+
+Strict replay checks 1,466 declarations (37 new), all closed, with the same
+three approved axioms. All 25 core tests and 58 Python tests pass. Wasm-GC
+and native package checking pass, and the public interfaces are unchanged.
+All 23 shipped-WAT comparisons pass, including the complete public wrapper and
+its signature. The Markdown and JSON theory snapshots add the new API section;
+an audit finds every field of all 1,429 previous declaration entries unchanged.
+The example-only dependency snapshot is unchanged.
+
+All 25 allocator tests pass, including full replay, concrete native-premise
+fixtures, public malloc's read-free zero-request execution, and the regenerated
+snapshots. Public-wrapper Wasm-engine traces retain live small and large client
+canaries through startup, growth, retry, failed growth, and subsequent free.

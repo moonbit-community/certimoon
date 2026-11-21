@@ -802,6 +802,28 @@ length even after growth. As with the initialized entry theorems, the closed
 corollaries establish safety and progress for every reachable state; they do
 not establish termination.
 
+The compiled public `malloc` wrapper is covered by `tlsf_public_malloc_all`
+and `tlsf_public_malloc_run`. Its exact body is `local.get 0; call full_malloc`,
+with one i32 argument and result and no extra locals. The unified
+`tlsf_try_malloc_api_all` and `tlsf_full_malloc_api_all` contracts accept either
+an initialized combined allocator or the valid zeroed startup suffix, without
+requiring the caller to supply the allocator's internal model. Their `_run`
+corollaries discharge the helper proofs and preserve caller locals on return.
+
+The shared outcome gives zero with the original heap and phase unchanged, or
+an exclusive, live allocation of at least the requested capacity with the
+combined invariant restored. A `try_malloc` no-fit result leaves a consistent
+initialized allocator; its stronger ready-only contract still guarantees the
+original heap is unchanged. The abort contract covers unchanged startup memory
+on initializer failure or a consistent allocator after a later failure.
+`tlsf_full_malloc_api_free` connects a nonzero public allocation outcome to the
+verified public free precondition. In every case the client frame remains
+fixed at the original memory length. `tlsf_malloc_api_preserves_client_byte`
+extracts the concrete points-to fact for each byte in that frame after normal
+return or abort, including growth. These remain safety and reachability
+contracts; termination and a final assertion-free public API theorem remain
+separate work.
+
 ## Reference: the program logic
 
 The rules' statements are in

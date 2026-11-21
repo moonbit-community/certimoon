@@ -14,7 +14,7 @@ test "TLSF proofs have no hypotheses and preserve the core listing" {
 test "lazy allocation entry contracts are closed and have satisfiable native premises" {
   @tlsf.load()
   @testkit.check_axioms()
-  let instance = "Inst(NIL,[0,1,2,3,4,5,6,7],NIL,[0],NIL,NIL,NIL)"
+  let instance = "Inst(NIL,[0,1,2,3,4,5,6,7,8],NIL,[0],NIL,NIL,NIL)"
   let i32 = "T_num(T_i32)"
   let native = (params : String, results : String, count : Int32, code : String) => {
     "Func_native(" +
@@ -40,6 +40,7 @@ test "lazy allocation entry contracts are closed and have satisfiable native pre
       native(arg, arg, 4, "tlsf_try_malloc_code(word(0),7,3,2)"),
       native(arg, arg, 5, "tlsf_full_malloc_code(word(0),7,3,2,4)"),
       native("NIL", "NIL", 3, "tlsf_initialize_code(word(0),1)"),
+      native(arg, arg, 0, "tlsf_public_malloc_code(6)"),
     ].join(",") +
     "]"
   let substitutions = [
@@ -58,6 +59,7 @@ test "lazy allocation entry contracts are closed and have satisfiable native pre
       ("try_idx", 5),
       ("full_idx", 6),
       ("initialize_idx", 7),
+      ("malloc_idx", 8),
     ].map(x => (@logic.tm(x.1.to_string()), @logic.tm("(" + x.0 + " : Num)")))
   let conv = @wasm.compute_conv([
     @tlsf.thm("tlsf_initialize_valid"),
@@ -103,6 +105,49 @@ test "lazy allocation entry contracts are closed and have satisfiable native pre
         )
       }
     }
+  }
+  for
+    prefix in [
+      "tlsf_try_malloc_api", "tlsf_full_malloc_api", "tlsf_public_malloc",
+    ] {
+    let all = @basics.strip_forall(@kernel.concl(@tlsf.thm(prefix + "_all"))).1
+    let checked = conv(
+      @kernel.vsubst(@list.List(substitutions), @basics.dest_imp(all).0),
+    )
+    assert_true(@kernel.hyp(checked).is_empty())
+    assert_true(
+      @basics.aconv(@equal.rhs(@kernel.concl(checked)), @logic.tm("T")),
+      msg=prefix,
+    )
+    let run = @tlsf.thm(prefix + "_run")
+    assert_true(@kernel.hyp(run).is_empty(), msg=prefix)
+    let constants = @wasm.term_constants(@kernel.concl(run))
+    for
+      open_rule in [
+        "specs_ok", "sl_abort_m", "sl_triple_m", "sl_triple_g", "tlsf_sl_abort_r",
+      ] {
+      assert_false(constants.contains(open_rule), msg=prefix + ": " + open_rule)
+    }
+    assert_true(constants.contains("reduce_trans"))
+    assert_true(constants.contains("tlsf_malloc_api_pre"))
+    assert_true(constants.contains("tlsf_malloc_api_abort"))
+    assert_true(
+      constants.contains(
+        if prefix == "tlsf_try_malloc_api" {
+          "tlsf_try_malloc_api_post"
+        } else {
+          "tlsf_full_malloc_api_post"
+        },
+      ),
+    )
+  }
+  for
+    name in [
+      "tlsf_malloc_api_heap_frame", "tlsf_malloc_api_result_frame", "tlsf_malloc_api_state_frame",
+      "tlsf_malloc_api_abort_frame", "tlsf_try_malloc_api_post_frame", "tlsf_full_malloc_api_post_frame",
+      "tlsf_malloc_api_client_byte", "tlsf_malloc_api_preserves_client_byte", "tlsf_full_malloc_api_free",
+    ] {
+    assert_true(@kernel.hyp(@tlsf.thm(name)).is_empty(), msg=name)
   }
 }
 
@@ -1865,16 +1910,17 @@ test "compiled allocation entry theorems are closed and cover growth and retry" 
 ///|
 /// Run the actual native closures, including full_malloc's result block and
 /// early return. A zero request must leave the store and caller locals exact.
-test "compiled try and full malloc return zero without touching any byte" {
+test "compiled try full and public malloc return zero without touching any byte" {
   @tlsf.load()
   let conv = @wasm.compute_conv([
     @tlsf.thm("tlsf_try_malloc_code"),
     @tlsf.thm("tlsf_full_malloc_code"),
+    @tlsf.thm("tlsf_public_malloc_code"),
   ])
   let value = (source : String) => {
     @equal.rhs(@kernel.concl(conv(@logic.tm(source))))
   }
-  let instance = "Inst(NIL,[0],NIL,[0],NIL,NIL,NIL)"
+  let instance = "Inst(NIL,[0,1],NIL,[0],NIL,NIL,NIL)"
   let frame = value(
     "Wframe([V_num(ConstInt32(word(123))),V_num(ConstInt32(word(456)))],\{instance})",
   )
@@ -1885,10 +1931,11 @@ test "compiled try and full malloc return zero without touching any byte" {
     (name, count, arguments) in [
       ("tlsf_try_malloc_code", 4, "word(0),0,0,0"),
       ("tlsf_full_malloc_code", 5, "word(0),0,0,0,0"),
+      ("tlsf_public_malloc_code", 0, "1"),
     ] {
     let locals = "[" + Array::make(count, "T_num(T_i32)").join(",") + "]"
     let store = value(
-      "Wstore([Func_native(\{instance},Tf([T_num(T_i32)],[T_num(T_i32)]),\{locals},\{name}(\{arguments}))],NIL,[(Limit_t(0,NONE),[(word(17) : Word[8]),word(29),word(83),word(251)])],NIL,NIL,NIL)",
+      "Wstore([Func_native(\{instance},Tf([T_num(T_i32)],[T_num(T_i32)]),\{locals},\{name}(\{arguments})),Func_native(\{instance},Tf([T_num(T_i32)],[T_num(T_i32)]),[T_num(T_i32),T_num(T_i32),T_num(T_i32),T_num(T_i32),T_num(T_i32)],tlsf_full_malloc_code(word(0),0,0,0,0))],NIL,[(Limit_t(0,NONE),[(word(17) : Word[8]),word(29),word(83),word(251)])],NIL,NIL,NIL)",
     )
     let cfg = @pair.mk_pair((store, @pair.mk_pair((frame, code))))
     let theorem = @wasm.run(cfg)

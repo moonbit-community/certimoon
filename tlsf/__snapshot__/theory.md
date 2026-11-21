@@ -54795,3 +54795,1357 @@ or
   ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
     reduce(s2, f2, es2, s3, f3, es3)
 ```
+
+## Unified allocation API and compiled public malloc (tlsf_malloc_api_*.mbt)
+
+definition `tlsf_malloc_api_ready`
+
+```
+tlsf_malloc_api_ready((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
+  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+    ms == lim
+    && h == before
+    && (
+         ∃ top : W32,
+           ∃ xs : List[W32],
+             ∃ hd : (W32) -> W32,
+               ∃ fl : W32,
+                 ∃ sb : (Num) -> W32,
+                   ∃ bl : (Num, Num) -> List[W32],
+                     ∃ ps : List[W32],
+                       ∃ sz : (W32) -> Num,
+                         ∃ loc : (W32) -> List[W32],
+                           ∃ cached : (W32) -> List[W32],
+                             ∃ live : (W32) -> List[W32],
+                               ∃ fast : (Num) -> List[W32],
+                                 ∃ partial : (Num) -> List[W32],
+                                   (
+                                     (
+                                       tlsf_allocator(
+                                         (d : W32),
+                                         (lim : Num),
+                                         top,
+                                         xs,
+                                         hd,
+                                         fl,
+                                         sb,
+                                         bl,
+                                         ps,
+                                         sz,
+                                         loc,
+                                         cached,
+                                         live,
+                                         fast,
+                                         partial)
+                                       * (fp : GProp)(gs, (lim : Num)))(h))))
+```
+
+definition `tlsf_malloc_api_heap`
+
+```
+tlsf_malloc_api_heap((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
+  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+    tlsf_malloc_api_ready(d, lim, before, fp, gs, ms, h)
+    || tlsf_initialize_valid(d, lim)
+       && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h))
+```
+
+definition `tlsf_malloc_api_pre`
+
+```
+tlsf_malloc_api_pre(
+  (d : W32),
+  (n : W32),
+  (lim : Num),
+  (before : Heap),
+  (fp : GProp)) == (
+  (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+    vs == [V_num(ConstInt32(n))]
+    && val(n) <= 4160749568
+    && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h))
+```
+
+definition `tlsf_try_malloc_api_post`
+
+```
+tlsf_try_malloc_api_post(
+  (d : W32),
+  (n : W32),
+  (lim : Num),
+  (before : Heap),
+  (fp : GProp)) == (
+  (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+    n == 0w
+    && vs == [V_num(ConstInt32(0w))]
+    && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h)
+    || (
+         ∃ ptr : W32,
+           !(n == 0w)
+           && vs == [V_num(ConstInt32(ptr))]
+           && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h))
+    || !(n == 0w)
+       && vs == [V_num(ConstInt32(4294967295w))]
+       && tlsf_malloc_state(d, lim, fp, gs, ms, h))
+```
+
+definition `tlsf_full_malloc_api_post`
+
+```
+tlsf_full_malloc_api_post(
+  (d : W32),
+  (n : W32),
+  (lim : Num),
+  (before : Heap),
+  (fp : GProp)) == (
+  (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+    n == 0w
+    && vs == [V_num(ConstInt32(0w))]
+    && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h)
+    || (
+         ∃ ptr : W32,
+           !(n == 0w)
+           && vs == [V_num(ConstInt32(ptr))]
+           && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
+```
+
+definition `tlsf_malloc_api_abort`
+
+```
+tlsf_malloc_api_abort((d : W32), (lim : Num), (before : Heap), (fp : GProp))
+  == tlsf_malloc_start_abort(d, lim, before, fp)
+```
+
+lemma `tlsf_malloc_api_ready_model`
+
+```
+∀ (d top fl : W32) (lim ms : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before h : Heap) (fp : GProp) (gs : List[Value])
+if
+  1. tlsf_malloc_ro(
+       d,
+       lim,
+       top,
+       xs,
+       hd,
+       fl,
+       sb,
+       bl,
+       ps,
+       sz,
+       loc,
+       cached,
+       live,
+       fast,
+       partial,
+       before,
+       fp,
+       gs,
+       ms,
+       h)
+then
+  tlsf_malloc_api_ready(d, lim, before, fp, gs, ms, h)
+```
+
+lemma `tlsf_malloc_api_initialize_state`
+
+```
+∀ (d : W32) (lim ms : Num) (before h : Heap) (fp : GProp) (gs : List[Value])
+if
+  1. tlsf_initialize_valid(d, lim)
+  2. tlsf_initialize_post(d, lim, before, fp, NIL, gs, ms, h)
+then
+  tlsf_malloc_state(d, lim, fp, gs, ms, h)
+```
+
+lemma `tlsf_try_malloc_api_arity`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (vs gs : List[Value])
+if
+  1. tlsf_try_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+then
+  LENGTH(vs) == 1
+```
+
+lemma `tlsf_full_malloc_api_arity`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (vs gs : List[Value])
+if
+  1. tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+then
+  LENGTH(vs) == 1
+```
+
+lemma `tlsf_try_malloc_api_ready_post`
+
+```
+∀ (d top fl n : W32) (lim ms : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before h : Heap) (fp : GProp) (vs gs : List[Value])
+if
+  1. tlsf_try_malloc_post(
+       d,
+       lim,
+       top,
+       xs,
+       hd,
+       fl,
+       sb,
+       bl,
+       ps,
+       sz,
+       loc,
+       cached,
+       live,
+       fast,
+       partial,
+       n,
+       before,
+       fp,
+       vs,
+       gs,
+       ms,
+       h)
+then
+  tlsf_try_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+```
+
+lemma `tlsf_try_malloc_api_startup_post`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (vs gs : List[Value])
+if
+  1. tlsf_initialize_valid(d, lim)
+  2. tlsf_try_malloc_start_post(d, n, lim, before, fp, vs, gs, ms, h)
+then
+  tlsf_try_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+```
+
+lemma `tlsf_full_malloc_api_ready_post`
+
+```
+∀ (d top fl n : W32) (lim ms : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before h : Heap) (fp : GProp) (vs gs : List[Value])
+if
+  1. tlsf_full_malloc_post(
+       d,
+       lim,
+       top,
+       xs,
+       hd,
+       fl,
+       sb,
+       bl,
+       ps,
+       sz,
+       loc,
+       cached,
+       live,
+       fast,
+       partial,
+       n,
+       before,
+       fp,
+       vs,
+       gs,
+       ms,
+       h)
+then
+  tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+```
+
+lemma `tlsf_full_malloc_api_startup_post`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (vs gs : List[Value])
+if
+  1. tlsf_initialize_valid(d, lim)
+  2. tlsf_full_malloc_start_post(d, n, lim, before, fp, vs, gs, ms, h)
+then
+  tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+```
+
+lemma `tlsf_try_malloc_api_ready_call`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim try_idx : Num)
+  (d n top fl : W32) (before : Heap) (fp : GProp) (caller : List[Value])
+  (xs ps : List[W32]) (hd : (W32) -> W32) (sb : (Num) -> W32)
+  (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+if
+  1. val(n) <= 4160749568
+  2. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+  3. EL(sfunc_ind(inst, try_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_try_malloc_code(d, initialize_idx, page_idx, take_idx))
+  4. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    st(
+      [V_num(ConstInt32(n))],
+      caller,
+      tlsf_malloc_ro(
+        d,
+        lim,
+        top,
+        xs,
+        hd,
+        fl,
+        sb,
+        bl,
+        ps,
+        sz,
+        loc,
+        cached,
+        live,
+        fast,
+        partial,
+        before,
+        fp)),
+    [Call(try_idx)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller
+      && tlsf_try_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+lemma `tlsf_try_malloc_api_startup_call`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim try_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller : List[Value])
+if
+  1. val(n) <= 4160749568
+  2. tlsf_initialize_valid(d, lim)
+  3. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+  4. EL(sfunc_ind(inst, try_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_try_malloc_code(d, initialize_idx, page_idx, take_idx))
+  5. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    st(
+      [V_num(ConstInt32(n))],
+      caller,
+      tlsf_initialize_saved(d, lim, before, fp)),
+    [Call(try_idx)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller
+      && tlsf_try_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+lemma `tlsf_try_malloc_api_all`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim try_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller : List[Value])
+if
+  1. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+  2. EL(sfunc_ind(inst, try_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_try_malloc_code(d, initialize_idx, page_idx, take_idx))
+  3. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller && tlsf_malloc_api_pre(d, n, lim, before, fp, vs, gs, ms, h),
+    [Call(try_idx)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller
+      && tlsf_try_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+lemma `tlsf_full_malloc_api_ready_call`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim full_idx : Num)
+  (d n top fl : W32) (before : Heap) (fp : GProp) (caller : List[Value])
+  (xs ps : List[W32]) (hd : (W32) -> W32) (sb : (Num) -> W32)
+  (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+if
+  1. val(n) <= 4160749568
+  2. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+     && EL(sfunc_ind(inst, ensure_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32)],
+          tlsf_ensure_code(d, pop, push))
+  3. EL(sfunc_ind(inst, full_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_full_malloc_code(d, initialize_idx, page_idx, take_idx, ensure_idx))
+  4. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    st(
+      [V_num(ConstInt32(n))],
+      caller,
+      tlsf_malloc_ro(
+        d,
+        lim,
+        top,
+        xs,
+        hd,
+        fl,
+        sb,
+        bl,
+        ps,
+        sz,
+        loc,
+        cached,
+        live,
+        fast,
+        partial,
+        before,
+        fp)),
+    [Call(full_idx)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller
+      && tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+lemma `tlsf_full_malloc_api_startup_call`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim full_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller : List[Value])
+if
+  1. val(n) <= 4160749568
+  2. tlsf_initialize_valid(d, lim)
+  3. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+     && EL(sfunc_ind(inst, ensure_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32)],
+          tlsf_ensure_code(d, pop, push))
+  4. EL(sfunc_ind(inst, full_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_full_malloc_code(d, initialize_idx, page_idx, take_idx, ensure_idx))
+  5. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    st(
+      [V_num(ConstInt32(n))],
+      caller,
+      tlsf_initialize_saved(d, lim, before, fp)),
+    [Call(full_idx)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller
+      && tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+lemma `tlsf_full_malloc_api_all`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim full_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller : List[Value])
+if
+  1. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+     && EL(sfunc_ind(inst, ensure_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32)],
+          tlsf_ensure_code(d, pop, push))
+  2. EL(sfunc_ind(inst, full_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_full_malloc_code(d, initialize_idx, page_idx, take_idx, ensure_idx))
+  3. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller && tlsf_malloc_api_pre(d, n, lim, before, fp, vs, gs, ms, h),
+    [Call(full_idx)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller
+      && tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+program `tlsf_public_malloc_code`
+
+```
+tlsf_public_malloc_code((full_idx : Num)) ==
+  local.get 0
+  call full_idx
+```
+
+lemma `tlsf_public_malloc_delegate`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim full_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller : List[Value])
+if
+  1. val(n) <= 4160749568
+  2. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+     && EL(sfunc_ind(inst, ensure_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32)],
+          tlsf_ensure_code(d, pop, push))
+  3. EL(sfunc_ind(inst, full_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_full_malloc_code(d, initialize_idx, page_idx, take_idx, ensure_idx))
+  4. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    st(
+      [V_num(ConstInt32(n))],
+      caller,
+      tlsf_malloc_api_heap(d, lim, before, fp)),
+    [Call(full_idx)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+lemma `tlsf_public_malloc_body`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim full_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp)
+if
+  1. val(n) <= 4160749568
+  2. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+     && EL(sfunc_ind(inst, ensure_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32)],
+          tlsf_ensure_code(d, pop, push))
+  3. EL(sfunc_ind(inst, full_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_full_malloc_code(d, initialize_idx, page_idx, take_idx, ensure_idx))
+  4. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    st(NIL, [V_num(ConstInt32(n))], tlsf_malloc_api_heap(d, lim, before, fp)),
+    tlsf_public_malloc_code(full_idx),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+lemma `tlsf_public_malloc_all`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (
+    pop push initialize_idx page_idx take_idx ensure_idx lim full_idx malloc_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller : List[Value])
+if
+  1. EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_page_allocate_code(take_idx))
+     && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_take_code(d, pop, push))
+     && EL(sfunc_ind(inst, pop), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_pop_code(d))
+     && EL(sfunc_ind(inst, push), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_push_code(d))
+     && EL(sfunc_ind(inst, ensure_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32)],
+          tlsf_ensure_code(d, pop, push))
+  2. EL(sfunc_ind(inst, full_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_full_malloc_code(d, initialize_idx, page_idx, take_idx, ensure_idx))
+  3. EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+       inst,
+       Tf(NIL, NIL),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       tlsf_initialize_code(d, push))
+  4. EL(sfunc_ind(inst, malloc_idx), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       tlsf_public_malloc_code(full_idx))
+then
+  sl_abort_m(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller && tlsf_malloc_api_pre(d, n, lim, before, fp, vs, gs, ms, h),
+    [Call(malloc_idx)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      lc == caller
+      && tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+    tlsf_malloc_api_abort(d, lim, before, fp))
+```
+
+lemma `tlsf_public_malloc_run`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (
+    pop push initialize_idx page_idx take_idx ensure_idx lim full_idx malloc_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller vs : List[Value])
+  (fr : HProp) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. (
+       EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+         inst,
+         Tf([T_num(T_i32)], [T_num(T_i32)]),
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32)],
+         tlsf_page_allocate_code(take_idx))
+       && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], [T_num(T_i32)]),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+             T_num(T_i32)],
+            tlsf_take_code(d, pop, push))
+       && EL(sfunc_ind(inst, pop), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], NIL),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+            tlsf_pop_code(d))
+       && EL(sfunc_ind(inst, push), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], [T_num(T_i32)]),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+            tlsf_push_code(d))
+       && EL(sfunc_ind(inst, ensure_idx), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], [T_num(T_i32)]),
+            [T_num(T_i32)],
+            tlsf_ensure_code(d, pop, push)))
+     && EL(sfunc_ind(inst, full_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_full_malloc_code(
+            d,
+            initialize_idx,
+            page_idx,
+            take_idx,
+            ensure_idx))
+     && EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+          inst,
+          Tf(NIL, NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_initialize_code(d, push))
+     && EL(sfunc_ind(inst, malloc_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          NIL,
+          tlsf_public_malloc_code(full_idx))
+  2. keep(
+       fs,
+       tabs,
+       inst,
+       lift(
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           lc == caller
+           && tlsf_malloc_api_pre(d, n, lim, before, fp, vs, gs, ms, h),
+         fr),
+       s,
+       f,
+       vs)
+  3. reduce_trans(
+       (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, [Call(malloc_idx)]))),
+       (s2, f2, es2))
+then
+  ∃ (res : List[Value]),
+    es2 == MAP(v_to_e, res)
+    && keep(
+         fs,
+         tabs,
+         inst,
+         lift(
+           (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+           (ms : Num) => (h : Heap) =>
+             lc == caller
+             && tlsf_full_malloc_api_post(
+                  d,
+                  n,
+                  lim,
+                  before,
+                  fp,
+                  vs,
+                  gs,
+                  ms,
+                  h),
+           fr),
+         s2,
+         f2,
+         res)
+or
+  es2 == [Trap]
+  && (
+       (s : Wstore) => (f : Wframe) =>
+         keep(
+           fs,
+           tabs,
+           inst,
+           lift(tlsf_malloc_api_abort(d, lim, before, fp), fr),
+           s,
+           f,
+           NIL))(s2, f2)
+or
+  ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
+    reduce(s2, f2, es2, s3, f3, es3)
+```
+
+lemma `tlsf_try_malloc_api_run`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim try_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller vs : List[Value])
+  (fr : HProp) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. (
+       EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+         inst,
+         Tf([T_num(T_i32)], [T_num(T_i32)]),
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32)],
+         tlsf_page_allocate_code(take_idx))
+       && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], [T_num(T_i32)]),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+             T_num(T_i32)],
+            tlsf_take_code(d, pop, push))
+       && EL(sfunc_ind(inst, pop), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], NIL),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+            tlsf_pop_code(d))
+       && EL(sfunc_ind(inst, push), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], [T_num(T_i32)]),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+            tlsf_push_code(d)))
+     && EL(sfunc_ind(inst, try_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_try_malloc_code(d, initialize_idx, page_idx, take_idx))
+     && EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+          inst,
+          Tf(NIL, NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_initialize_code(d, push))
+  2. keep(
+       fs,
+       tabs,
+       inst,
+       lift(
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           lc == caller
+           && tlsf_malloc_api_pre(d, n, lim, before, fp, vs, gs, ms, h),
+         fr),
+       s,
+       f,
+       vs)
+  3. reduce_trans(
+       (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, [Call(try_idx)]))),
+       (s2, f2, es2))
+then
+  ∃ (res : List[Value]),
+    es2 == MAP(v_to_e, res)
+    && keep(
+         fs,
+         tabs,
+         inst,
+         lift(
+           (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+           (ms : Num) => (h : Heap) =>
+             lc == caller
+             && tlsf_try_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h),
+           fr),
+         s2,
+         f2,
+         res)
+or
+  es2 == [Trap]
+  && (
+       (s : Wstore) => (f : Wframe) =>
+         keep(
+           fs,
+           tabs,
+           inst,
+           lift(tlsf_malloc_api_abort(d, lim, before, fp), fr),
+           s,
+           f,
+           NIL))(s2, f2)
+or
+  ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
+    reduce(s2, f2, es2, s3, f3, es3)
+```
+
+lemma `tlsf_full_malloc_api_run`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (pop push initialize_idx page_idx take_idx ensure_idx lim full_idx : Num)
+  (d n : W32) (before : Heap) (fp : GProp) (caller vs : List[Value])
+  (fr : HProp) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. (
+       EL(sfunc_ind(inst, page_idx), fs) == Func_native(
+         inst,
+         Tf([T_num(T_i32)], [T_num(T_i32)]),
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32)],
+         tlsf_page_allocate_code(take_idx))
+       && EL(sfunc_ind(inst, take_idx), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], [T_num(T_i32)]),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+             T_num(T_i32)],
+            tlsf_take_code(d, pop, push))
+       && EL(sfunc_ind(inst, pop), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], NIL),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+            tlsf_pop_code(d))
+       && EL(sfunc_ind(inst, push), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], [T_num(T_i32)]),
+            [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+            tlsf_push_code(d))
+       && EL(sfunc_ind(inst, ensure_idx), fs) == Func_native(
+            inst,
+            Tf([T_num(T_i32)], [T_num(T_i32)]),
+            [T_num(T_i32)],
+            tlsf_ensure_code(d, pop, push)))
+     && EL(sfunc_ind(inst, full_idx), fs) == Func_native(
+          inst,
+          Tf([T_num(T_i32)], [T_num(T_i32)]),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+           T_num(T_i32)],
+          tlsf_full_malloc_code(
+            d,
+            initialize_idx,
+            page_idx,
+            take_idx,
+            ensure_idx))
+     && EL(sfunc_ind(inst, initialize_idx), fs) == Func_native(
+          inst,
+          Tf(NIL, NIL),
+          [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+          tlsf_initialize_code(d, push))
+  2. keep(
+       fs,
+       tabs,
+       inst,
+       lift(
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           lc == caller
+           && tlsf_malloc_api_pre(d, n, lim, before, fp, vs, gs, ms, h),
+         fr),
+       s,
+       f,
+       vs)
+  3. reduce_trans(
+       (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, [Call(full_idx)]))),
+       (s2, f2, es2))
+then
+  ∃ (res : List[Value]),
+    es2 == MAP(v_to_e, res)
+    && keep(
+         fs,
+         tabs,
+         inst,
+         lift(
+           (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+           (ms : Num) => (h : Heap) =>
+             lc == caller
+             && tlsf_full_malloc_api_post(
+                  d,
+                  n,
+                  lim,
+                  before,
+                  fp,
+                  vs,
+                  gs,
+                  ms,
+                  h),
+           fr),
+         s2,
+         f2,
+         res)
+or
+  es2 == [Trap]
+  && (
+       (s : Wstore) => (f : Wframe) =>
+         keep(
+           fs,
+           tabs,
+           inst,
+           lift(tlsf_malloc_api_abort(d, lim, before, fp), fr),
+           s,
+           f,
+           NIL))(s2, f2)
+or
+  ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
+    reduce(s2, f2, es2, s3, f3, es3)
+```
+
+definition `tlsf_malloc_api_frame`
+
+```
+tlsf_malloc_api_frame((lim : Num), (fp : GProp), (gs : List[Value]), (h : Heap)) == (
+  ∃ rest : HProp,
+    ((rest * (fp : GProp)((gs : List[Value]), (lim : Num)))((h : Heap))))
+```
+
+lemma `tlsf_malloc_api_heap_frame`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp) (gs : List[Value])
+if
+  1. tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h)
+then
+  tlsf_malloc_api_frame(lim, fp, gs, h)
+```
+
+lemma `tlsf_malloc_api_result_frame`
+
+```
+∀ (d n ptr : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (gs : List[Value])
+if
+  1. tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)
+then
+  tlsf_malloc_api_frame(lim, fp, gs, h)
+```
+
+lemma `tlsf_malloc_api_state_frame`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp) (gs : List[Value])
+if
+  1. tlsf_malloc_state(d, lim, fp, gs, ms, h)
+then
+  tlsf_malloc_api_frame(lim, fp, gs, h)
+```
+
+lemma `tlsf_malloc_api_abort_frame`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (gs vs lc : List[Value])
+if
+  1. tlsf_malloc_api_abort(d, lim, before, fp, vs, lc, gs, ms, h)
+then
+  tlsf_malloc_api_frame(lim, fp, gs, h)
+```
+
+lemma `tlsf_try_malloc_api_post_frame`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (gs vs : List[Value])
+if
+  1. tlsf_try_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+then
+  tlsf_malloc_api_frame(lim, fp, gs, h)
+```
+
+lemma `tlsf_full_malloc_api_post_frame`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (gs vs : List[Value])
+if
+  1. tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+then
+  tlsf_malloc_api_frame(lim, fp, gs, h)
+```
+
+lemma `tlsf_malloc_api_client_byte`
+
+```
+∀ (lim a x : Num) (client : GProp) (gs : List[Value]) (h : Heap)
+  (bs : List[Byte])
+if
+  1. tlsf_malloc_api_frame(
+       lim,
+       (gs0 : List[Value]) => (ms0 : Num) => (pts(a, bs) * client(gs0, ms0)),
+       gs,
+       h)
+  2. a <= x
+  3. x < a + LENGTH(bs)
+then
+  h(x) == SOME(EL(x - a, bs))
+```
+
+lemma `tlsf_malloc_api_preserves_client_byte`
+
+```
+∀ (d n : W32) (lim ms a x : Num) (before h : Heap) (client : GProp)
+  (vs lc gs : List[Value]) (bs : List[Byte])
+if
+  1. tlsf_try_malloc_api_post(
+       d,
+       n,
+       lim,
+       before,
+       (gs0 : List[Value]) => (ms0 : Num) => (pts(a, bs) * client(gs0, ms0)),
+       vs,
+       gs,
+       ms,
+       h)
+     || tlsf_full_malloc_api_post(
+          d,
+          n,
+          lim,
+          before,
+          (gs0 : List[Value]) => (ms0 : Num) => (pts(a, bs) * client(gs0, ms0)),
+          vs,
+          gs,
+          ms,
+          h)
+     || tlsf_malloc_api_abort(
+          d,
+          lim,
+          before,
+          (gs0 : List[Value]) => (ms0 : Num) => (pts(a, bs) * client(gs0, ms0)),
+          vs,
+          lc,
+          gs,
+          ms,
+          h)
+  2. a <= x
+  3. x < a + LENGTH(bs)
+then
+  h(x) == SOME(EL(x - a, bs))
+```
+
+lemma `tlsf_full_malloc_api_free`
+
+```
+∀ (d n : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
+  (vs gs : List[Value])
+if
+  1. !(n == 0w)
+  2. tlsf_full_malloc_api_post(d, n, lim, before, fp, vs, gs, ms, h)
+then
+  ∃ (ptr : W32),
+    vs == [V_num(ConstInt32(ptr))]
+    && ∃ top : W32,
+         ∃ xs : List[W32],
+           ∃ hd : (W32) -> W32,
+             ∃ fl : W32,
+               ∃ sb : (Num) -> W32,
+                 ∃ bl : (Num, Num) -> List[W32],
+                   ∃ ps : List[W32],
+                     ∃ sz : (W32) -> Num,
+                       ∃ loc : (W32) -> List[W32],
+                         ∃ cached : (W32) -> List[W32],
+                           ∃ live : (W32) -> List[W32],
+                             ∃ fast : (Num) -> List[W32],
+                               ∃ partial : (Num) -> List[W32],
+                                 tlsf_public_free_pre(
+                                   d,
+                                   ms,
+                                   top,
+                                   xs,
+                                   hd,
+                                   fl,
+                                   sb,
+                                   bl,
+                                   ps,
+                                   sz,
+                                   loc,
+                                   cached,
+                                   live,
+                                   fast,
+                                   partial,
+                                   ptr,
+                                   (gs : List[Value]) => (ms : Num) =>
+                                     fp(gs, lim),
+                                   vs,
+                                   gs,
+                                   ms,
+                                   h)
+```

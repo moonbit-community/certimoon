@@ -302,6 +302,28 @@ class MallocBodyTest(unittest.TestCase):
                         check.full_malloc(changed, retry=True)
 
 
+class PublicMallocBodyTest(unittest.TestCase):
+    def test_delegate_and_signature(self):
+        check.check_signature('(func $moonbit.malloc (param i32) (result i32))',
+                              check.PUBLIC_MALLOC_NAME, 1, 0)
+        self.assertEqual(check.full_public_malloc(['local.get 0', 'call $moonbit.full_malloc']),
+                         ['local.get 0', 'call full_idx'])
+
+    def test_mutations_are_retained_or_rejected(self):
+        expected = ['local.get 0', 'call full_idx']
+        for body in (['local.get 1', 'call $moonbit.full_malloc'],
+                     ['local.get 0', 'call $moonbit.full_malloc', 'drop']):
+            self.assertNotEqual(check.full_public_malloc(body), expected)
+        for body in (['local.get 0', 'call $moonbit.malloc_no_grow'],
+                     ['call $moonbit.full_malloc'] * 2):
+            with self.assertRaisesRegex(ValueError, 'call count'):
+                check.full_public_malloc(body)
+        for decl in ('(param i64) (result i32)', '(param i32)',
+                     '(param i32) (result i32) (local i32)'):
+            with self.assertRaisesRegex(ValueError, 'signature or locals'):
+                check.check_signature('(func $f ' + decl + ')', 'malloc', 1, 0)
+
+
 class PublicFreeBodyTest(unittest.TestCase):
     def test_keeps_guard_dispatch_drop_and_both_calls(self):
         body = ['block', 'i32.const 4294965088', 'i32.gt_u', 'if',

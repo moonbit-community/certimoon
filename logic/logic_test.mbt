@@ -485,3 +485,31 @@ test "apply_closed's hypotheses hold together: apply(21, 0) calls double, to 42"
   let alt = first_alternative(concl, None, [], conv)
   inspect(@kernel.hyp(alt).is_empty(), content="true")
 }
+
+///|
+test "terminal abort chunk accepts an opaque result relation" {
+  @logic.load()
+  let p = "st(NIL,(lc : List[Value]),(R : (List[Value],Num,(Num) -> Option[Word[8]]) -> Bool))"
+  let assertion = "(List[Value],List[Value],List[Value],Num,(Num) -> Option[Word[8]]) -> Bool"
+  let triple = @logic.tm(
+    "sl_abort_m((fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst)," +
+    p +
+    ",[Call((j : Num))],(Q : " +
+    assertion +
+    "),(A : " +
+    assertion +
+    "))",
+  )
+  let goal = @bool.mk_imp(triple, triple)
+  let vc = @logic.seq([
+    @tactics.repeat_tac(@tactics.gen_tac),
+    @tactics.repeat_tac(@tactics.strip_tac),
+    @simp.asm_rewrite_tac(@list.List([])),
+  ])
+  let proof = @tactics.prove(
+    goal,
+    @tactics.disch_then(th => @logic.abort_sym_tac([th], vc)),
+  )
+  assert_true(@kernel.hyp(proof).is_empty())
+  assert_true(@basics.aconv(@kernel.concl(proof), goal))
+}

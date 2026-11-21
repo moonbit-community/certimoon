@@ -14,7 +14,7 @@ SHIPPED = ROOT.parent / 'ideas/lib/xml/wasm_linear/tlsf-mbt.wat'
 @unittest.skipUnless(SHIPPED.exists() and shutil.which('wasm-tools') and shutil.which('node'),
                      'requires sibling compiler WAT, wasm-tools and Node')
 class MallocStartupRuntimeTest(unittest.TestCase):
-    def run_case(self, data_end, initial, maximum, request, *, full=False, outcome='success'):
+    def run_case(self, data_end, initial, maximum, request, *, full=False, public=False, outcome='success'):
         fields = SHIPPED.read_text().replace('(memory $0 1)',
                                              f'(memory $0 {initial} {maximum})')
         with tempfile.TemporaryDirectory() as tmp:
@@ -24,7 +24,7 @@ class MallocStartupRuntimeTest(unittest.TestCase):
                            check=True, capture_output=True)
             script = r'''
               const fs = require('fs');
-              const [path, d, size, full, outcome] = process.argv.slice(1);
+              const [path, d, size, full, publicEntry, outcome] = process.argv.slice(1);
               const base = Math.ceil(Number(d) / 16) * 16, request = Number(size);
               const e = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path)), {
                 moonbit: {DATA_SECTION_END: () => Number(d)}
@@ -33,7 +33,7 @@ class MallocStartupRuntimeTest(unittest.TestCase):
               let bytes = new Uint8Array(e.memory.buffer);
               for (let i = 0; i < Math.min(base, bytes.length); i++) bytes[i] = (i * 29 + 13) & 255;
               const before = bytes.slice(), clients = [];
-              const allocate = full === 'true' ? e.full_malloc : e.malloc_no_grow;
+              const allocate = publicEntry === 'true' ? e.malloc : full === 'true' ? e.full_malloc : e.malloc_no_grow;
               let trapped = false, ptr;
               try { ptr = allocate(request) >>> 0; }
               catch (error) {
@@ -101,7 +101,7 @@ class MallocStartupRuntimeTest(unittest.TestCase):
                   insist(ptr !== 0 && ptr !== 0xFFFFFFFF && ptr + request <= bytes.length, 'allocated bounds');
                   bytes.fill(71, ptr, ptr + request); clients.push([ptr, request, 71]); check();
                   // The next call must see published metadata and retain the first client.
-                  const p2 = e.full_malloc(8) >>> 0;
+                  const p2 = (publicEntry === 'true' ? e.malloc : e.full_malloc)(8) >>> 0;
                   bytes = new Uint8Array(e.memory.buffer);
                   insist(p2 + 8 <= ptr || ptr + request <= p2, 'overlapping allocations');
                   bytes.fill(93, p2, p2 + 8); clients.push([p2, 8, 93]); check();
@@ -111,7 +111,7 @@ class MallocStartupRuntimeTest(unittest.TestCase):
               console.log(JSON.stringify({trapped, bytes: e.memory.buffer.byteLength, ptr}));
             '''
             result = subprocess.run(['node', '-e', script, str(wasm), str(data_end),
-                                     str(request), str(full).lower(), outcome],
+                                     str(request), str(full).lower(), str(public).lower(), outcome],
                                     check=True, capture_output=True, text=True)
             return json.loads(result.stdout)
 
@@ -158,6 +158,27 @@ class MallocStartupRuntimeTest(unittest.TestCase):
                 result = self.run_case(d, 1, maximum, request, full=True, outcome='trap-ensure')
                 self.assertTrue(result['trapped'])
                 self.assertEqual(result['bytes'], maximum * 65536)
+
+    def test_public_malloc_zero_startup_and_ready_clients(self):
+        for d, initial in ((123, 1), (65536, 1), (0, 0)):
+            with self.subTest(d=d, request=0):
+                self.assertEqual(self.run_case(d, initial, initial, 0, public=True)['ptr'], 0)
+        for request in (1, 8, 255, 256, 257, 1080, 8192, 100000):
+            with self.subTest(request=request):
+                self.assertFalse(self.run_case(123, 1, 8, request, public=True)['trapped'])
+
+    def test_public_malloc_growth_retry_and_both_abort_phases(self):
+        for d, initial, request in ((65536, 1, 8), (0, 0, 257), (63328, 1, 8)):
+            with self.subTest(d=d, request=request):
+                result = self.run_case(d, initial, 8, request, public=True)
+                self.assertGreater(result['bytes'], initial * 65536)
+        self.assertTrue(self.run_case(65536, 1, 1, 8, public=True,
+                                      outcome='trap-initialize')['trapped'])
+        for request in (100000, 4160749568):
+            with self.subTest(request=request):
+                result = self.run_case(123, 1, 1, request, public=True, outcome='trap-ensure')
+                self.assertTrue(result['trapped'])
+                self.assertEqual(result['bytes'], 65536)
 
 
 if __name__ == '__main__':
