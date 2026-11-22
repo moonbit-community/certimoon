@@ -184,6 +184,13 @@ fn decorate(
       rule: None,
     }
   }
+  if curry_mark(head, marks) is Some((mark, rule)) &&
+    args.length() > rule.groups[0] {
+    let rendered = split_groups(args, rule.groups)
+      .map(g => "(" + g.map(a => decorate(a, scope, marks).text).join(", ") + ")")
+      .join("")
+    return { text: mark.token + rendered, precedence: 1000, rule: None, }
+  }
   if !has_notation(t, marks) {
     let text = print_operand(t, scope)
     return {
@@ -220,7 +227,12 @@ fn decorate(
   ) -> @kernel.Term raise {
     let (f, xs) = @basics.strip_comb(t)
     let is_atom = atom_mark(t, marks) is Some(_)
-    if is_atom || (xs.length() >= 2 && infix_mark(f, marks) is Some(_)) {
+    let is_infix = xs.length() >= 2 && infix_mark(f, marks) is Some(_)
+    let is_curry = match curry_mark(f, marks) {
+      Some((_, rule)) => xs.length() > rule.groups[0]
+      None => false
+    }
+    if is_atom || is_infix || is_curry {
       let d = decorate(t, scope, marks)
       let mut n = slots.length()
       let mut name = "render_slot_\{n}"
@@ -229,7 +241,7 @@ fn decorate(
         name = "render_slot_\{n}"
       }
       taken.add(name) |> ignore
-      slots.push((name, t, if is_atom { d.text } else { "(" + d.text + ")" }))
+      slots.push((name, t, if is_infix { "(" + d.text + ")" } else { d.text }))
       return @kernel.mk_var(name, @kernel.type_of(t))
     }
     match t {
@@ -290,18 +302,34 @@ pub fn statement(
   abbreviate~ : (String) -> String = s => s,
   infixes~ : Array[Infix] = [],
   atoms~ : Array[Atom] = [],
+  curries~ : Array[Curry] = [],
+  bind_frees~ : Bool = false,
 ) -> Statement {
   let canonical = layout_with(t, abbreviate, [])
-  if infixes.is_empty() && atoms.is_empty() {
-    return { text: canonical, canonical, references: [], }
-  }
-  try {
-    let marks = notation_marks(t, infixes, atoms)
-    if !has_notation(t, marks) {
+  let target = if bind_frees { close_frees(t) } else { t }
+  let closed = target != t
+  if infixes.is_empty() && atoms.is_empty() && curries.is_empty() {
+    if !closed {
       return { text: canonical, canonical, references: [], }
     }
-    let (text, references) = unmark(layout_with(t, abbreviate, marks), marks)
-    if references.is_empty() {
+    let text = layout_with(target, abbreviate, [], split_eqs=bind_frees)
+    return { text, canonical, references: [], }
+  }
+  try {
+    let marks = notation_marks(target, infixes, atoms, curries)
+    if !has_notation(target, marks) {
+      let text = if closed {
+        layout_with(target, abbreviate, [], split_eqs=bind_frees)
+      } else {
+        canonical
+      }
+      return { text, canonical, references: [], }
+    }
+    let (text, references) = unmark(
+      layout_with(target, abbreviate, marks, split_eqs=bind_frees),
+      marks,
+    )
+    if references.is_empty() && !closed {
       { text: canonical, canonical, references: [], }
     } else {
       { text, canonical, references, }

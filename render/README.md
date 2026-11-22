@@ -63,6 +63,23 @@ let shown = @render.statement(conclusion, atoms=[literal], infixes=[infix])
 
 An `Atom` matches an exact closed term and type, headed by a constant. Its
 display is a single token; its reference identifies the head constant.
+
+For curried multi-argument constants, pass a `Curry` rule to split applications
+into parenthesized argument groups once more than `groups[0]` arguments are
+present:
+
+```moonbit
+let curry = @render.Curry::new(st_const, groups=[3, 5])
+let shown = @render.statement(conclusion, curries=[curry], bind_frees=true)
+```
+
+`Curry::new` matches that exact constant and type, leaves shorter applications
+unchanged, and preserves links and the original statement disclosure. Passing
+`bind_frees=true` (used for definitions in package listings) hoists distinct
+free parameters into a grouped `∀ (...)` header while retaining the unquantified
+kernel equation as `canonical`. `export_entry` and `render_listing` also accept
+optional `doc` prose commentary rendered separately from the verified statement.
+
 `Statement::join(parts, separator="\n\n")` combines separately rendered
 pieces while preserving their canonical layouts and Unicode reference offsets.
 Match syntax can rename its internal pattern binders when all substituted

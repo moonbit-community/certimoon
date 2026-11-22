@@ -104,6 +104,7 @@ details.lemma > summary::-webkit-details-marker { display: none; }
 details.lemma > summary::before { content: "▸ "; color: var(--muted); }
 details.lemma[open] > summary::before { content: "▾ "; }
 .usedby { font-size: 13px; color: var(--muted); }
+.doc { margin: 4px 0 6px; color: var(--muted); font-size: 14px; }
 .note { background: var(--panel); border: 1px solid var(--line);
   border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
 table { border-collapse: collapse; margin: 8px 0; }
@@ -156,6 +157,25 @@ def esc(s):
 
 def anchor(name):
     return "e-" + re.sub(r"[^A-Za-z0-9_-]", lambda m: "_%02x" % ord(m.group(0)), name)
+
+
+INLINE_CODE = re.compile(r"`([^`]+)`")
+
+
+def render_doc(text):
+    """Render plain prose commentary safely: paragraphs with inline `code`."""
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]
+    out = []
+    for p in paragraphs:
+        parts = []
+        k = 0
+        for m in INLINE_CODE.finditer(p):
+            parts.append(esc(p[k:m.start()]))
+            parts.append(f"<code>{esc(m.group(1))}</code>")
+            k = m.end()
+        parts.append(esc(p[k:]))
+        out.append(f'<p class="doc">{"".join(parts)}</p>')
+    return "".join(out)
 
 
 class Site:
@@ -263,7 +283,10 @@ class Site:
         kind_cls = "k-" + e["kind"].replace(" ", "-")
         head = (f'<span class="kind {kind_cls}">{esc(e["kind"])}</span> '
                 f'<span class="name">{esc(e["name"])}</span> {self.source_link(e)}')
-        body = f'<pre>{self.linked(e, depth, here)}</pre>' if e["statement"] else ""
+        doc = e.get("doc")
+        body = render_doc(doc) if doc else ""
+        if e["statement"]:
+            body += f'<pre>{self.linked(e, depth, here)}</pre>'
         canonical = e.get("canonical_statement")
         if canonical is not None and canonical != e["statement"]:
             body += ('<details class="canonical"><summary>Original statement</summary><pre>'

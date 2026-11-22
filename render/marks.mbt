@@ -2,6 +2,7 @@
 priv enum Notation {
   Infix(Infix)
   Atom(Atom)
+  Curry(Curry)
 }
 
 ///|
@@ -16,6 +17,7 @@ fn Notation::term(self : Notation) -> @kernel.Term {
   match self {
     Infix(rule) => rule.constant
     Atom(rule) => rule.term
+    Curry(rule) => rule.constant
   }
 }
 
@@ -24,6 +26,11 @@ fn Notation::text(self : Notation) -> String {
   match self {
     Infix(rule) => rule.symbol
     Atom(rule) => rule.text
+    Curry(rule) =>
+      match rule.constant {
+        Const(name, _) => name
+        _ => ""
+      }
   }
 }
 
@@ -32,6 +39,10 @@ fn Notation::matches(self : Notation, t : @kernel.Term) -> Bool {
   match self {
     Infix(rule) => t is Comb(Comb(c, _), _) && c == rule.constant
     Atom(rule) => t == rule.term
+    Curry(rule) => {
+      let (head, args) = @basics.strip_comb(t)
+      head == rule.constant && args.length() > rule.groups[0]
+    }
   }
 }
 
@@ -40,9 +51,12 @@ fn notation_marks(
   t : @kernel.Term,
   infixes : Array[Infix],
   atoms : Array[Atom],
+  curries : Array[Curry],
 ) -> Array[Mark] raise {
   let source = @term_syntax.print_term(t)
-  let rules = infixes.map(r => Notation::Infix(r)) + atoms.map(r => Atom(r))
+  let rules = infixes.map(r => Notation::Infix(r)) +
+    atoms.map(r => Atom(r)) +
+    curries.map(r => Curry(r))
   let marks : Array[Mark] = []
   let mut next = 0xE000
   for rule in rules {
@@ -51,6 +65,9 @@ fn notation_marks(
       .any(m => {
         match (m.rule, rule) {
           (Infix(a), Infix(b)) => a.constant == b.constant
+          (Curry(a), Curry(b)) => a.constant == b.constant
+          (Infix(a), Curry(b)) => a.constant == b.constant
+          (Curry(a), Infix(b)) => a.constant == b.constant
           (Atom(a), Atom(b)) => a.term == b.term
           _ => false
         }
@@ -114,6 +131,16 @@ fn infix_mark(head : @kernel.Term, marks : Array[Mark]) -> (Mark, Infix)? {
 ///|
 fn atom_mark(t : @kernel.Term, marks : Array[Mark]) -> Mark? {
   marks.iter().find_first(m => m.rule is Atom(rule) && rule.term == t)
+}
+
+///|
+fn curry_mark(head : @kernel.Term, marks : Array[Mark]) -> (Mark, Curry)? {
+  for mark in marks {
+    if mark.rule is Curry(rule) && rule.constant == head {
+      return Some((mark, rule))
+    }
+  }
+  None
 }
 
 ///|

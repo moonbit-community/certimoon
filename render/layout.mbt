@@ -266,6 +266,7 @@ fn layout_sequent(
   t : @kernel.Term,
   abbr : (String) -> String,
   marks : Array[Mark],
+  split_eqs~ : Bool = false,
 ) -> String? raise {
   // the prefix: ∀s and implications, until neither is at the head; a name
   // bound twice would be ambiguous once the variables are shown together
@@ -303,19 +304,35 @@ fn layout_sequent(
     return layout_conjuncts(t, abbr, marks)
   }
   let printed_hyps = hyps.map(h => print_in(h, vars, abbr, marks))
+  let body_eqs = conj_parts(body)
+  let eq_conj = split_eqs &&
+    hyps.length() == 0 &&
+    body_eqs.length() > 1 &&
+    body_eqs.iter().all(p => @basics.is_eq(@basics.strip_forall(p).1))
   let conclusion = if hyps.length() == 0 {
-    [print_in(body, vars, abbr, marks)]
+    if eq_conj {
+      body_eqs.map(p => print_in(p, vars, abbr, marks))
+    } else {
+      [print_in(body, vars, abbr, marks)]
+    }
   } else {
     disj_parts(body).map(d => layout_alternative(d, vars, taken, abbr, marks))
   }
   // what is shown
   let shown = if hyps.length() == 0 {
     let head = wrap_groups("∀ ", group_vars(vars, abbr), "  ") + ","
-    let one_line = head + " " + conclusion[0].shown
-    if !head.contains("\n") && one_line.length() <= 100 {
-      one_line
+    if eq_conj {
+      let lines = conclusion.mapi((i, p) => {
+        (if i == 0 { "  " } else { "  && " }) + p.shown
+      })
+      head + "\n" + lines.join("\n")
     } else {
-      head + "\n  " + conclusion[0].shown
+      let one_line = head + " " + conclusion[0].shown
+      if !head.contains("\n") && one_line.length() <= 100 {
+        one_line
+      } else {
+        head + "\n  " + conclusion[0].shown
+      }
     }
   } else {
     let buf = StringBuilder()
@@ -331,7 +348,14 @@ fn layout_sequent(
     buf.to_string()
   }
   // the same in the term syntax, built from the same pieces
-  let mut syntax = rejoin(conclusion.map(a => a.syntax), "||")
+  let mut syntax = rejoin(
+    conclusion.map(a => a.syntax),
+    if eq_conj {
+      "&&"
+    } else {
+      "||"
+    },
+  )
   for i = steps.length() - 1; i >= 0; i = i - 1 {
     match steps[i] {
       Bind(n, ty) => syntax = bind_syntax("∀", [(n, ty)], syntax)
@@ -383,8 +407,9 @@ fn layout_with(
   t : @kernel.Term,
   abbreviate : (String) -> String,
   marks : Array[Mark],
+  split_eqs~ : Bool = false,
 ) -> String {
-  let laid = layout_sequent(t, abbreviate, marks) catch { _ => None }
+  let laid = layout_sequent(t, abbreviate, marks, split_eqs~) catch { _ => None }
   let text = match laid {
     Some(s) => s
     None =>
@@ -407,12 +432,60 @@ fn layout_with(
 }
 
 ///|
+/// Free variables of `t` in left-to-right order of first occurrence.
+fn free_vars_in_order(t : @kernel.Term) -> Array[(String, @kernel.HolType)] {
+  let out : Array[(String, @kernel.HolType)] = []
+  let bound : Array[(String, @kernel.HolType)] = []
+  fn walk(t : @kernel.Term) -> Unit {
+    match t {
+      Var(n, ty) =>
+        if !bound.iter().any(b => b.0 == n && b.1 == ty) &&
+          !out.iter().any(v => v.0 == n && v.1 == ty) {
+          out.push((n, ty))
+        }
+      Const(_, _) => ()
+      Comb(f, x) => {
+        walk(f)
+        walk(x)
+      }
+      Abs(Var(n, ty), b) => {
+        bound.push((n, ty))
+        walk(b)
+        bound.pop() |> ignore
+      }
+      Abs(_, b) => walk(b)
+    }
+  }
+  walk(t)
+  out
+}
+
+///|
+/// Universally close `t` over its free variables in order of first occurrence,
+/// when all free variable names are distinct (so hoisting cannot conflate two
+/// variables of different types).
+fn close_frees(t : @kernel.Term) -> @kernel.Term {
+  let frees = free_vars_in_order(t)
+  if frees.is_empty() || !all_new(frees, []) {
+    return t
+  }
+  let mut acc = t
+  for i = frees.length() - 1; i >= 0; i = i - 1 {
+    let (n, ty) = frees[i]
+    acc = @bool.mk_forall(@kernel.mk_var(n, ty), acc) catch { _ => return t }
+  }
+  acc
+}
+
+///|
 /// Render a statement with optional local notation and type abbreviations.
 pub fn layout_statement(
   t : @kernel.Term,
   abbreviate~ : (String) -> String = s => s,
   infixes~ : Array[Infix] = [],
   atoms~ : Array[Atom] = [],
+  curries~ : Array[Curry] = [],
+  bind_frees~ : Bool = false,
 ) -> String {
-  statement(t, abbreviate~, infixes~, atoms~).text
+  statement(t, abbreviate~, infixes~, atoms~, curries~, bind_frees~).text
 }

@@ -35,6 +35,7 @@ pub fn record(
   name : String,
   th : @kernel.Thm,
   kind~ : String = "lemma",
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> Unit {
   if conditional_record(name, th, kind, loc) {
@@ -47,7 +48,7 @@ pub fn record(
   // what load() proves is the theory listing; a user's theorems are not
   if in_load.val {
     let defines = @wasm.defined_constants(kind, th)
-    entries.push({ kind, name, th: Some(th), defines, loc: loc.to_string(), })
+    entries.push({ kind, name, th: Some(th), defines, loc: loc.to_string(), doc, })
   }
 }
 
@@ -60,13 +61,24 @@ pub fn tm(s : String) -> @kernel.Term raise {
 
 ///|
 /// A definition by equations, recorded as `name`.
+/// Optional `groups` splits curried applications for review rendering (checked
+/// against the kernel term); optional `doc` attaches prose commentary.
 #callsite(autofill(loc))
-pub fn def(name : String, s : String, loc~ : SourceLoc) -> Unit raise {
+pub fn def(
+  name : String,
+  s : String,
+  groups~ : Array[Int32] = [],
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> Unit raise {
   let th = define_equation(tm(s)) catch {
     e =>
       raise Failure("certimoon/logic: defining " + name + ": " + e.to_string())
   }
-  record(name, th, kind="definition", loc~)
+  if in_load.val && !checking_proof() && !groups.is_empty() {
+    register_curry(th, groups)
+  }
+  record(name, th, kind="definition", doc~, loc~)
 }
 
 ///|
@@ -86,6 +98,7 @@ pub fn program(
   name : String,
   code : String,
   params~ : Array[String] = [],
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> String raise {
   let lhs = if params.is_empty() {
@@ -101,7 +114,7 @@ pub fn program(
       raise Failure("certimoon/logic: defining " + name + ": " + e.to_string())
   }
   programs.push(th)
-  record(name, th, kind="program", loc~)
+  record(name, th, kind="program", doc~, loc~)
   lhs
 }
 
@@ -145,9 +158,10 @@ pub fn lemma(
   stmt : String,
   tac : @tactics.Tactic,
   kind~ : String = "lemma",
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
-  lemma_term(name, tm(stmt), tac, kind~, loc~)
+  lemma_term(name, tm(stmt), tac, kind~, doc~, loc~)
 }
 
 ///|
@@ -159,6 +173,7 @@ pub fn lemma_term(
   goal : @kernel.Term,
   tac : @tactics.Tactic,
   kind~ : String = "lemma",
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let tac = if trace.val {
@@ -171,7 +186,7 @@ pub fn lemma_term(
     e =>
       raise Failure("certimoon/logic: proving " + name + ": " + e.to_string())
   }
-  record(name, th, kind~, loc~)
+  record(name, th, kind~, doc~, loc~)
   th
 }
 

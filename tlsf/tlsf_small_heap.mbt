@@ -93,10 +93,12 @@ fn define_tlsf_small_heap() -> Unit raise {
   def(
     "tlsf_small",
     "tlsf_small((d : \{w}),\{hd},\{models}) == ((h : \{heap}) => tlsf_small_lists_ok(\{models}) && star(tlsf_small_pages_heap(ps,hd,sz,loc,cached,live),tlsf_small_table(d,fast,partial),h))",
+    doc="Small-block page invariant: owns the 33-class fast-cache and partial-page tables, all page headers, slot headers, and free-slot links. Live slot payloads are omitted and client-owned.",
   )
   let largeargs = "(d : \{w}),(lim : Num),(top : \{w}),(xs : \{lw}),\{hd},(fl : \{w}),(sb : (Num) -> \{w}),(bl : (Num) -> (Num) -> \{lw})"
   def(
     "tlsf_allocator",
     "tlsf_allocator(\{largeargs},\{models}) == ((h : \{heap}) => tlsf_small_backing(xs,hd,ps,sz,loc,cached,live,lim) && star(tlsf_large(d,lim,top,xs,hd,fl,sb,bl),tlsf_small(d,hd,ps,sz,loc,cached,live,fast,partial),h))",
+    doc="Complete initialized allocator invariant combining `tlsf_large` and `tlsf_small`, with every small page backed by a used physical TLSF block of at least 1080 bytes (`tlsf_small_backing`).",
   )
 }

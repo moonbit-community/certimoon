@@ -22,7 +22,7 @@ pub fn defined_constants(String, @kernel.Thm) -> Array[String]
 
 pub fn definitions() -> Array[(String, Array[String], Array[String])] raise
 
-pub fn export_entry(String, String, String, Array[String], Array[String], String, depends? : Array[String], outside? : Array[String], references? : Array[@render.Reference], canonical? : String) -> @json.Json
+pub fn export_entry(String, String, String, Array[String], Array[String], String, depends? : Array[String], outside? : Array[String], references? : Array[@render.Reference], canonical? : String, doc? : String) -> @json.Json
 
 pub let layout_note : String
 
@@ -42,7 +42,7 @@ pub fn props() -> Unit raise
 
 pub fn render_json(String, Array[@json.Json]) -> String
 
-pub fn render_listing(String, String, Array[(String, String, String)]) -> String
+pub fn render_listing(String, String, Array[(String, String, String)], docs? : Array[String]) -> String
 
 pub fn run(@kernel.Term, max_steps? : Int32) -> @kernel.Thm raise
 

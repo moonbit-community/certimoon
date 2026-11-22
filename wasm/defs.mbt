@@ -83,6 +83,8 @@ fn def(
   name : String,
   s : String,
   listed~ : Bool = true,
+  groups~ : Array[Int32] = [],
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> Unit raise {
   let th = @define.define_(tm(s)) catch {
@@ -91,7 +93,10 @@ fn def(
   record(name, th)
   def_thms.push(th)
   if listed {
-    list_entry("definition", name, th, loc~)
+    if !groups.is_empty() {
+      register_curry(th, groups)
+    }
+    list_entry("definition", name, th, doc~, loc~)
   }
 }
 

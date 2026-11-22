@@ -6,6 +6,7 @@ struct Extension {
   pkg : String
   title : String
   entries : Array[Entry]
+  curries : Array[@render.Curry]
 }
 
 ///|
@@ -23,6 +24,7 @@ pub fn extend_theory(
     raise Failure("cannot nest a theory extension")
   }
   let start = entries.length()
+  let curry_start = curry_rules.length()
   @theory.begin_theory(pkg)
   in_load.val = true
   defer {
@@ -30,10 +32,18 @@ pub fn extend_theory(
     while entries.length() > start {
       ignore(entries.pop())
     }
+    while curry_rules.length() > curry_start {
+      ignore(curry_rules.pop())
+    }
     @theory.end_theory()
   }
   build()
-  { pkg, title, entries: entries[start:].to_owned(), }
+  {
+    pkg,
+    title,
+    entries: entries[start:].to_owned(),
+    curries: curry_rules[curry_start:].to_owned(),
+  }
 }
 
 ///|
@@ -43,7 +53,12 @@ pub fn Extension::names(self : Extension) -> Array[String] {
 
 ///|
 pub fn Extension::listing(self : Extension) -> String raise {
-  listing_for(self.entries, self.pkg, self.title)
+  listing_for(
+    self.entries,
+    self.pkg,
+    self.title,
+    curry_rules + self.curries,
+  )
 }
 
 ///|
@@ -63,7 +78,12 @@ fn Extension::definitions(
 
 ///|
 pub fn Extension::listing_json(self : Extension) -> String raise {
-  json_for(self.entries, self.pkg, self.definitions())
+  json_for(
+    self.entries,
+    self.pkg,
+    self.definitions(),
+    curry_rules + self.curries,
+  )
 }
 
 ///|

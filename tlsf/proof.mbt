@@ -46,13 +46,14 @@ fn lemma(
   stmt : String,
   tactic : () -> @tactics.Tactic raise,
   kind~ : String = "lemma",
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let goal = tm(stmt)
   @logic.declare_proof(
     name,
     goal,
-    fn() raise { @logic.lemma_term(name, goal, tactic(), kind~, loc~) },
+    fn() raise { @logic.lemma_term(name, goal, tactic(), kind~, doc~, loc~) },
     kind~,
     loc~,
   )
@@ -65,6 +66,7 @@ fn derived(
   stmt : String,
   proof : () -> @kernel.Thm raise,
   kind~ : String = "lemma",
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> Unit raise {
   let goal = tm(stmt)
@@ -74,7 +76,7 @@ fn derived(
       goal,
       fn() raise {
         let th = proof()
-        @logic.record(name, th, kind~, loc~)
+        @logic.record(name, th, kind~, doc~, loc~)
         th
       },
       kind~,
@@ -97,6 +99,7 @@ fn sym_prove(
   specs~ : Array[@kernel.Thm] = [],
   calls~ : Array[(Int32, Array[String])] = [],
   kind~ : String = "example",
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let goal = tm(stmt)
@@ -116,6 +119,7 @@ fn sym_prove(
         specs~,
         calls~,
         kind~,
+        doc~,
         loc~,
       )
     },

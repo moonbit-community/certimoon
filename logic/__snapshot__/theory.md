@@ -158,27 +158,24 @@ then
 definition `hdisj`
 
 ```
-hdisj((h1 : Heap), (h2 : Heap)) == (∀ x : Num, h1(x) == NONE || h2(x) == NONE)
+∀ (h1 h2 : Heap), hdisj(h1, h2) == (∀ x : Num, h1(x) == NONE || h2(x) == NONE)
 ```
 
 definition `hunion`
 
 ```
-hunion((h1 : Heap), (h2 : Heap))
-  == ((x : Num) => if h1(x) == NONE { h2(x) } else { h1(x) })
+∀ (h1 h2 : Heap),
+  hunion(h1, h2) == ((x : Num) => if h1(x) == NONE { h2(x) } else { h1(x) })
 ```
 
 definition `star`
 
 ```
-((p : HProp) * (q : HProp)) == (
-  (h : Heap) =>
-    ∃ h1 : Heap,
-      ∃ h2 : Heap,
-        hdisj(h1, h2)
-        && h == hunion(h1, h2)
-        && (p : HProp)(h1)
-        && (q : HProp)(h2))
+∀ (p q : HProp),
+  (p * q) == (
+    (h : Heap) =>
+      ∃ h1 : Heap,
+        ∃ h2 : Heap, hdisj(h1, h2) && h == hunion(h1, h2) && p(h1) && q(h2))
 ```
 
 definition `emp`
@@ -190,22 +187,25 @@ emp == ((h : Heap) => ∀ x : Num, h(x) == NONE)
 definition `pts_heap`
 
 ```
-pts_heap((a : Num), (bs : List[Byte])) == (
-  (x : Num) =>
-    if a <= x && x < a + LENGTH(bs) { SOME(EL(x - a, bs)) } else { NONE })
+∀ (a : Num) (bs : List[Byte]),
+  pts_heap(a, bs) == (
+    (x : Num) =>
+      if a <= x && x < a + LENGTH(bs) { SOME(EL(x - a, bs)) } else { NONE })
 ```
 
 definition `pts`
 
 ```
-pts((a : Num), (bs : List[Byte])) == ((h : Heap) => h == pts_heap(a, bs))
+∀ (a : Num) (bs : List[Byte]),
+  pts(a, bs) == ((h : Heap) => h == pts_heap(a, bs))
 ```
 
 definition `heap_of`
 
 ```
-heap_of((m : Mem))
-  == ((x : Num) => if x < LENGTH(SND(m)) { SOME(EL(x, SND(m))) } else { NONE })
+∀ (m : Mem),
+  heap_of(m) == (
+    (x : Num) => if x < LENGTH(SND(m)) { SOME(EL(x, SND(m))) } else { NONE })
 ```
 
 lemma `hdisj_sym`
@@ -470,85 +470,83 @@ lemma `pts_split`
 definition `safe`
 
 ```
-safe(0, (s : Wstore), (f : Wframe), (es : List[Einstr]), (q : Assn)) == true
-&& safe(
-     SUC((n : Num)),
-     (s : Wstore),
-     (f : Wframe),
-     (es : List[Einstr]),
-     (q : Assn)) == (
-     (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
-     || (
-          ∃ s2 : Wstore,
-            ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
-        && (
-             ∀ s2 : Wstore,
-               ∀ f2 : Wframe,
-                 ∀ es2 : List[Einstr],
-                   reduce(s, f, es, s2, f2, es2) → safe(n, s2, f2, es2, q)))
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr]) (q : Assn) (n : Num),
+  safe(0, s, f, es, q) == true
+  && safe(SUC(n), s, f, es, q) == (
+       (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
+       || (
+            ∃ s2 : Wstore,
+              ∃ f2 : Wframe,
+                ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
+          && (
+               ∀ s2 : Wstore,
+                 ∀ f2 : Wframe,
+                   ∀ es2 : List[Einstr],
+                     reduce(s, f, es, s2, f2, es2) → safe(n, s2, f2, es2, q)))
 ```
 
 definition `triple`
 
 ```
-triple((p : Assn), (bs : List[B_e]), (q : Assn)) == (
-  ∀ s : Wstore,
-    ∀ f : Wframe,
-      ∀ vs : List[Value],
-        ∀ n : Num,
-          p(s, f, vs) → safe(
-            n,
-            s,
-            f,
-            APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
-            q))
+∀ (p q : Assn) (bs : List[B_e]),
+  triple(p, bs, q) == (
+    ∀ s : Wstore,
+      ∀ f : Wframe,
+        ∀ vs : List[Value],
+          ∀ n : Num,
+            p(s, f, vs) → safe(
+              n,
+              s,
+              f,
+              APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
+              q))
 ```
 
 definition `gvals`
 
 ```
-gvals((s : Wstore), (f : Wframe))
-  == MAP((a : Num) => g_val(EL(a, s_globs(s))), inst_globs(f_inst(f)))
+∀ (s : Wstore) (f : Wframe),
+  gvals(s, f)
+    == MAP((a : Num) => g_val(EL(a, s_globs(s))), inst_globs(f_inst(f)))
 ```
 
 definition `globs_ok`
 
 ```
-globs_ok((s : Wstore), (f : Wframe)) == (
-  ∀ i : Num,
-    i < LENGTH(inst_globs(f_inst(f))) → EL(i, inst_globs(f_inst(f))) < LENGTH(
-      s_globs(s))
-    && (
-         ∀ k : Num,
-           k < LENGTH(inst_globs(f_inst(f)))
-           && EL(k, inst_globs(f_inst(f)))
-                == EL(i, inst_globs(f_inst(f))) → k
-                == i))
+∀ (s : Wstore) (f : Wframe),
+  globs_ok(s, f) == (
+    ∀ i : Num,
+      i < LENGTH(inst_globs(f_inst(f))) → EL(i, inst_globs(f_inst(f))) < LENGTH(
+        s_globs(s))
+      && (
+           ∀ k : Num,
+             k < LENGTH(inst_globs(f_inst(f)))
+             && EL(k, inst_globs(f_inst(f)))
+                  == EL(i, inst_globs(f_inst(f))) → k
+                  == i))
 ```
 
 definition `lift`
 
+Lifts a separation assertion `p` with an arbitrary heap frame `r` to a WasmCert store, frame, and value stack on the instance's linear memory.
+
 ```
-lift((p : SAssn), (r : HProp), (s : Wstore), (f : Wframe), (vs : List[Value])) == (
-  ∃ j : Num,
-    smem_ind(f_inst(f)) == SOME(j)
-    && j < LENGTH(s_mems(s))
-    && globs_ok(s, f)
-    && (
-         (
-           (p : SAssn)(
-             (vs : List[Value]),
-             f_locs((f : Wframe)),
-             gvals((s : Wstore), f),
-             mem_length(EL(j, s_mems(s))))
-           * (r : HProp))(heap_of(EL(j, s_mems((s : Wstore)))))))
+∀ (p : SAssn) (r : HProp) (s : Wstore) (f : Wframe) (vs : List[Value]),
+  lift(p, r)(s, f, vs) == (
+    ∃ j : Num,
+      smem_ind(f_inst(f)) == SOME(j)
+      && j < LENGTH(s_mems(s))
+      && globs_ok(s, f)
+      && (
+           (p(vs, f_locs(f), gvals(s, f), mem_length(EL(j, s_mems(s)))) * r)(
+             heap_of(EL(j, s_mems(s))))))
 ```
 
 definition `sl_triple`
 
 ```
-sl_triple((p : SAssn), (bs : List[B_e]), (q : SAssn))
-  == (∀ r : HProp, triple(lift(p, r), bs, lift(q, r)))
+∀ (p q : SAssn) (bs : List[B_e]),
+  sl_triple(p, bs, q) == (∀ r : HProp, triple(lift(p, r), bs, lift(q, r)))
 ```
 
 lemma `safe_vals`
@@ -592,9 +590,9 @@ if
   1. ∀ ls : List[Value],
        ∀ gs : List[Value],
          ∀ ms : Num, ∀ h : Heap, p(vs, ls, gs, ms, h) → p2(vs2, ls, gs, ms, h)
-  2. lift(p, r, s, f, vs)
+  2. lift(p, r)(s, f, vs)
 then
-  lift(p2, r, s, f, vs2)
+  lift(p2, r)(s, f, vs2)
 ```
 
 lemma `map_snoc`
@@ -781,75 +779,73 @@ lemma `star_ex`
 definition `safel`
 
 ```
-safel(
-  0,
-  (s : Wstore),
-  (f : Wframe),
-  (es : List[Einstr]),
-  (q : Assn),
-  (l : List[Assn]))
-  == true
-&& safel(
-     SUC((n : Num)),
-     (s : Wstore),
-     (f : Wframe),
-     (es : List[Einstr]),
-     (q : Assn),
-     (l : List[Assn])) == (
-     (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
-     || (
-          ∃ i : Num,
-            ∃ vs : List[Value],
-              ∃ lh : Lholed,
-                i < LENGTH(l)
-                && es == lfill(
-                     lh,
-                     APPEND(MAP(v_to_e, vs), [Basic(Br(i + lh_depth(lh)))]))
-                && EL(i, l, s, f, vs)
-                && (
-                     ∀ s2 : Wstore,
-                       ∀ f2 : Wframe,
-                         ∀ es2 : List[Einstr],
-                           reduce(s, f, es, s2, f2, es2) → safel(
-                             n,
-                             s2,
-                             f2,
-                             es2,
-                             q,
-                             l)))
-     || (
-          ∃ s2 : Wstore,
-            ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
-        && (
-             ∀ s2 : Wstore,
-               ∀ f2 : Wframe,
-                 ∀ es2 : List[Einstr],
-                   reduce(s, f, es, s2, f2, es2) → safel(n, s2, f2, es2, q, l)))
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr]) (q : Assn) (l : List[Assn])
+  (n : Num),
+  safel(0, s, f, es, q, l) == true
+  && safel(SUC(n), s, f, es, q, l) == (
+       (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
+       || (
+            ∃ i : Num,
+              ∃ vs : List[Value],
+                ∃ lh : Lholed,
+                  i < LENGTH(l)
+                  && es == lfill(
+                       lh,
+                       APPEND(MAP(v_to_e, vs), [Basic(Br(i + lh_depth(lh)))]))
+                  && EL(i, l, s, f, vs)
+                  && (
+                       ∀ s2 : Wstore,
+                         ∀ f2 : Wframe,
+                           ∀ es2 : List[Einstr],
+                             reduce(s, f, es, s2, f2, es2) → safel(
+                               n,
+                               s2,
+                               f2,
+                               es2,
+                               q,
+                               l)))
+       || (
+            ∃ s2 : Wstore,
+              ∃ f2 : Wframe,
+                ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
+          && (
+               ∀ s2 : Wstore,
+                 ∀ f2 : Wframe,
+                   ∀ es2 : List[Einstr],
+                     reduce(s, f, es, s2, f2, es2) → safel(
+                       n,
+                       s2,
+                       f2,
+                       es2,
+                       q,
+                       l)))
 ```
 
 definition `triple_l`
 
 ```
-triple_l((p : Assn), (bs : List[B_e]), (q : Assn), (l : List[Assn])) == (
-  ∀ s : Wstore,
-    ∀ f : Wframe,
-      ∀ vs : List[Value],
-        ∀ n : Num,
-          p(s, f, vs) → safel(
-            n,
-            s,
-            f,
-            APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
-            q,
-            l))
+∀ (p q : Assn) (bs : List[B_e]) (l : List[Assn]),
+  triple_l(p, bs, q, l) == (
+    ∀ s : Wstore,
+      ∀ f : Wframe,
+        ∀ vs : List[Value],
+          ∀ n : Num,
+            p(s, f, vs) → safel(
+              n,
+              s,
+              f,
+              APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
+              q,
+              l))
 ```
 
 definition `sl_triple_l`
 
 ```
-sl_triple_l((p : SAssn), (bs : List[B_e]), (q : SAssn), (ls : List[SAssn])) == (
-  ∀ r : HProp,
-    triple_l(lift(p, r), bs, lift(q, r), MAP((x : SAssn) => lift(x, r), ls)))
+∀ (p q : SAssn) (bs : List[B_e]) (ls : List[SAssn]),
+  sl_triple_l(p, bs, q, ls) == (
+    ∀ r : HProp,
+      triple_l(lift(p, r), bs, lift(q, r), MAP((x : SAssn) => lift(x, r), ls)))
 ```
 
 lemma `safe_safel`
@@ -1378,8 +1374,9 @@ then
 definition `tbv_results`
 
 ```
-tbv_results(NONE) == NIL
-&& tbv_results(SOME((t : Valtype))) == [t]
+∀ (t : Valtype),
+  tbv_results(NONE) == NIL
+  && tbv_results(SOME(t)) == [t]
 ```
 
 lemma `tb_tf_tbv`
@@ -1629,11 +1626,8 @@ lemma `lift_ex`
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ x : A, pp(x, vs, lc, gs, ms, h),
-    r,
-    s,
-    f,
-    vs)
-    == (∃ x : A, lift(pp(x), r, s, f, vs))
+    r)(s, f, vs)
+    == (∃ x : A, lift(pp(x), r)(s, f, vs))
 ```
 
 lemma `lift_pure`
@@ -1645,11 +1639,8 @@ lemma `lift_pure`
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       c && p(vs, lc, gs, ms, h),
-    r,
-    s,
-    f,
-    vs)
-    == (c && lift(p, r, s, f, vs))
+    r)(s, f, vs)
+    == (c && lift(p, r)(s, f, vs))
 ```
 
 lemma `sl_ex_l`
@@ -3912,17 +3903,11 @@ then
 
 definition `st`
 
+Exact state assertion: the value stack is `v`, the locals are `l`, and predicate `r` holds of the globals, memory length, and heap.
+
 ```
-st(
-  (v : List[Value]),
-  (l : List[Value]),
-  (r : GProp),
-  (vs : List[Value]),
-  (lc : List[Value]),
-  (gs : List[Value]),
-  (ms : Num),
-  (h : Heap))
-  == (vs == v && lc == l && r(gs, ms, h))
+∀ (v l vs lc gs : List[Value]) (r : GProp) (ms : Num) (h : Heap),
+  st(v, l, r)(vs, lc, gs, ms, h) == (vs == v && lc == l && r(gs, ms, h))
 ```
 
 lemma `st_snoc_ex`
@@ -3931,8 +3916,8 @@ lemma `st_snoc_ex`
 ∀ (v l vs lc gs : List[Value]) (x : Value) (r : GProp) (ms : Num) (h : Heap),
   (
     ∃ vs0 : List[Value],
-      vs == APPEND(vs0, [x]) && st(v, l, r, vs0, lc, gs, ms, h))
-    == st(APPEND(v, [x]), l, r, vs, lc, gs, ms, h)
+      vs == APPEND(vs0, [x]) && st(v, l, r)(vs0, lc, gs, ms, h))
+    == st(APPEND(v, [x]), l, r)(vs, lc, gs, ms, h)
 ```
 
 lemma `list_update_cons`
@@ -4039,8 +4024,9 @@ then
 definition `sum_to`
 
 ```
-sum_to(0) == 0
-&& sum_to(SUC((n : Num))) == SUC(n) + sum_to(n)
+∀ (n : Num),
+  sum_to(0) == 0
+  && sum_to(SUC(n)) == SUC(n) + sum_to(n)
 ```
 
 lemma `sum_to_suc_word`
@@ -4088,15 +4074,15 @@ lemma `deserialise_serialise_i32`
 definition `words_bytes`
 
 ```
-words_bytes(NIL) == NIL
-&& words_bytes(CONS((x : W32), (xs : List[W32])))
-     == APPEND(serialise_i32(x), words_bytes(xs))
+∀ (x : W32) (xs : List[W32]),
+  words_bytes(NIL) == NIL
+  && words_bytes(CONS(x, xs)) == APPEND(serialise_i32(x), words_bytes(xs))
 ```
 
 definition `arr`
 
 ```
-arr((a : Num), (xs : List[W32])) == pts(a, words_bytes(xs))
+∀ (a : Num) (xs : List[W32]), arr(a, xs) == pts(a, words_bytes(xs))
 ```
 
 lemma `words_bytes_append`
@@ -4614,13 +4600,13 @@ lemma `has_call_cases`
 definition `call_free`
 
 ```
-call_free((es : List[Einstr])) == ALL((e : Einstr) => !has_call(e), es)
+∀ (es : List[Einstr]), call_free(es) == ALL((e : Einstr) => !has_call(e), es)
 ```
 
 definition `call_free_b`
 
 ```
-call_free_b((bs : List[B_e])) == ALL((b : B_e) => !has_call_b(b), bs)
+∀ (bs : List[B_e]), call_free_b(bs) == ALL((b : B_e) => !has_call_b(b), bs)
 ```
 
 lemma `has_call_b_eq`
@@ -4683,7 +4669,7 @@ lemma `call_free_lfill_nil`
 definition `call_free_ctx`
 
 ```
-call_free_ctx((lh : Lholed)) == call_free(lfill(lh, NIL))
+∀ (lh : Lholed), call_free_ctx(lh) == call_free(lfill(lh, NIL))
 ```
 
 lemma `call_free_lfill`
@@ -4749,34 +4735,24 @@ then
 definition `keep`
 
 ```
-keep(
-  (fs : List[Cl]),
-  (tabs : Tabs),
-  (inst : Inst),
-  (q : Assn),
-  (s : Wstore),
-  (f : Wframe),
-  (vs : List[Value]))
-  == (s_funcs(s) == fs && s_tabs(s) == tabs && f_inst(f) == inst && q(s, f, vs))
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (q : Assn) (s : Wstore)
+  (f : Wframe) (vs : List[Value]),
+  keep(fs, tabs, inst, q, s, f, vs) == (
+    s_funcs(s) == fs && s_tabs(s) == tabs && f_inst(f) == inst && q(s, f, vs))
 ```
 
 definition `sl_triple_m`
 
 ```
-sl_triple_m(
-  (fs : List[Cl]),
-  (tabs : Tabs),
-  (inst : Inst),
-  (p : SAssn),
-  (bs : List[B_e]),
-  (q : SAssn),
-  (ls : List[SAssn])) == (
-  ∀ r : HProp,
-    triple_l(
-      keep(fs, tabs, inst, lift(p, r)),
-      bs,
-      keep(fs, tabs, inst, lift(q, r)),
-      MAP(keep(fs, tabs, inst), MAP((x : SAssn) => lift(x, r), ls))))
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p q : SAssn) (bs : List[B_e])
+  (ls : List[SAssn]),
+  sl_triple_m(fs, tabs, inst, p, bs, q, ls) == (
+    ∀ r : HProp,
+      triple_l(
+        keep(fs, tabs, inst, lift(p, r)),
+        bs,
+        keep(fs, tabs, inst, lift(q, r)),
+        MAP(keep(fs, tabs, inst), MAP((x : SAssn) => lift(x, r), ls))))
 ```
 
 lemma `safel_keep`
@@ -4899,14 +4875,14 @@ lemma `sl_triple_adequate`
   (vs : List[Value]) (es2 : List[Einstr])
 if
   1. sl_triple(p, bs, q)
-  2. lift(p, r, s, f, vs)
+  2. lift(p, r)(s, f, vs)
   3. reduce_trans(
        (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))),
        (s2, f2, es2))
 then
   ∃ (vs2 : List[Value]),
     es2 == MAP(v_to_e, vs2)
-    && lift(q, r, s2, f2, vs2)
+    && lift(q, r)(s2, f2, vs2)
 or
   ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
     reduce(s2, f2, es2, s3, f3, es3)
@@ -4923,7 +4899,7 @@ if
   2. s_funcs(s) == fs
   3. s_tabs(s) == tabs
   4. f_inst(f) == inst
-  5. lift(p, r, s, f, vs)
+  5. lift(p, r)(s, f, vs)
   6. reduce_trans(
        (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))),
        (s2, f2, es2))
@@ -4933,7 +4909,7 @@ then
     && s_funcs(s2) == fs
     && s_tabs(s2) == tabs
     && f_inst(f2) == inst
-    && lift(q, r, s2, f2, vs2)
+    && lift(q, r)(s2, f2, vs2)
 or
   ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
     reduce(s2, f2, es2, s3, f3, es3)
@@ -4959,7 +4935,7 @@ lemma `lift_emp`
 
 ```
 ∀ (p : SAssn) (s : Wstore) (f : Wframe) (vs : List[Value]),
-  lift(p, emp, s, f, vs) == (
+  lift(p, emp)(s, f, vs) == (
     ∃ j : Num,
       smem_ind(f_inst(f)) == SOME(j)
       && j < LENGTH(s_mems(s))
@@ -5613,65 +5589,53 @@ then
 definition `safer`
 
 ```
-safer(
-  0,
-  (s : Wstore),
-  (f : Wframe),
-  (es : List[Einstr]),
-  (q : Assn),
-  (l : List[Assn]),
-  (rq : Assn))
-  == true
-&& safer(
-     SUC((n : Num)),
-     (s : Wstore),
-     (f : Wframe),
-     (es : List[Einstr]),
-     (q : Assn),
-     (l : List[Assn]),
-     (rq : Assn)) == (
-     (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
-     || (
-          ∃ i : Num,
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr]) (q rq : Assn) (l : List[Assn])
+  (n : Num),
+  safer(0, s, f, es, q, l, rq) == true
+  && safer(SUC(n), s, f, es, q, l, rq) == (
+       (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
+       || (
+            ∃ i : Num,
+              ∃ vs : List[Value],
+                ∃ lh : Lholed,
+                  i < LENGTH(l)
+                  && es == lfill(
+                       lh,
+                       APPEND(MAP(v_to_e, vs), [Basic(Br(i + lh_depth(lh)))]))
+                  && EL(i, l, s, f, vs)
+                  && (
+                       ∀ s2 : Wstore,
+                         ∀ f2 : Wframe,
+                           ∀ es2 : List[Einstr],
+                             reduce(s, f, es, s2, f2, es2) → safer(
+                               n,
+                               s2,
+                               f2,
+                               es2,
+                               q,
+                               l,
+                               rq)))
+       || (
             ∃ vs : List[Value],
               ∃ lh : Lholed,
-                i < LENGTH(l)
-                && es == lfill(
-                     lh,
-                     APPEND(MAP(v_to_e, vs), [Basic(Br(i + lh_depth(lh)))]))
-                && EL(i, l, s, f, vs)
-                && (
-                     ∀ s2 : Wstore,
-                       ∀ f2 : Wframe,
-                         ∀ es2 : List[Einstr],
-                           reduce(s, f, es, s2, f2, es2) → safer(
-                             n,
-                             s2,
-                             f2,
-                             es2,
-                             q,
-                             l,
-                             rq)))
-     || (
-          ∃ vs : List[Value],
-            ∃ lh : Lholed,
-              es == lfill(lh, APPEND(MAP(v_to_e, vs), [Basic(Return)]))
-              && rq(s, f, vs))
-     || (
-          ∃ s2 : Wstore,
-            ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
-        && (
-             ∀ s2 : Wstore,
-               ∀ f2 : Wframe,
-                 ∀ es2 : List[Einstr],
-                   reduce(s, f, es, s2, f2, es2) → safer(
-                     n,
-                     s2,
-                     f2,
-                     es2,
-                     q,
-                     l,
-                     rq)))
+                es == lfill(lh, APPEND(MAP(v_to_e, vs), [Basic(Return)]))
+                && rq(s, f, vs))
+       || (
+            ∃ s2 : Wstore,
+              ∃ f2 : Wframe,
+                ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
+          && (
+               ∀ s2 : Wstore,
+                 ∀ f2 : Wframe,
+                   ∀ es2 : List[Einstr],
+                     reduce(s, f, es, s2, f2, es2) → safer(
+                       n,
+                       s2,
+                       f2,
+                       es2,
+                       q,
+                       l,
+                       rq)))
 ```
 
 lemma `safer_vals`
@@ -5911,44 +5875,19 @@ then
 definition `inv_ok`
 
 ```
-inv_ok(
-  (n : Num),
-  (fs : List[Cl]),
-  (tabs : Tabs),
-  (inst : Inst),
-  (a : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  ∀ m : Num,
-    ∀ fr : HProp,
-      ∀ s : Wstore,
-        ∀ f : Wframe,
-          ∀ stk : List[Value],
-            ∀ vs0 : List[Value],
-              ∀ lc0 : List[Value],
-                ∀ l : List[Assn],
-                  ∀ rq : Assn,
-                    m <= n
-                    && keep(
-                         fs,
-                         tabs,
-                         inst,
-                         lift(
-                           (vs : List[Value]) => (lc : List[Value]) =>
-                           (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-                             ∃ args : List[Value],
-                               vs == APPEND(vs0, args)
-                               && lc == lc0
-                               && P(args, gs, ms, h),
-                           fr),
-                         s,
-                         f,
-                         stk) → safer(
-                         m,
-                         s,
-                         f,
-                         APPEND(MAP(v_to_e, stk), [Invoke(a)]),
-                         keep(
+∀ (n a : Num) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (P Q : FProp),
+  inv_ok(n, fs, tabs, inst, a, P, Q) == (
+    ∀ m : Num,
+      ∀ fr : HProp,
+        ∀ s : Wstore,
+          ∀ f : Wframe,
+            ∀ stk : List[Value],
+              ∀ vs0 : List[Value],
+                ∀ lc0 : List[Value],
+                  ∀ l : List[Assn],
+                    ∀ rq : Assn,
+                      m <= n
+                      && keep(
                            fs,
                            tabs,
                            inst,
@@ -5956,52 +5895,66 @@ inv_ok(
                              (vs : List[Value]) => (lc : List[Value]) =>
                              (gs : List[Value]) => (ms : Num) =>
                              (h : Heap) =>
-                               ∃ res : List[Value],
-                                 vs == APPEND(vs0, res)
+                               ∃ args : List[Value],
+                                 vs == APPEND(vs0, args)
                                  && lc == lc0
-                                 && Q(res, gs, ms, h),
-                             fr)),
-                         l,
-                         rq))
+                                 && P(args, gs, ms, h),
+                             fr),
+                           s,
+                           f,
+                           stk) → safer(
+                           m,
+                           s,
+                           f,
+                           APPEND(MAP(v_to_e, stk), [Invoke(a)]),
+                           keep(
+                             fs,
+                             tabs,
+                             inst,
+                             lift(
+                               (vs : List[Value]) => (lc : List[Value]) =>
+                               (gs : List[Value]) => (ms : Num) =>
+                               (h : Heap) =>
+                                 ∃ res : List[Value],
+                                   vs == APPEND(vs0, res)
+                                   && lc == lc0
+                                   && Q(res, gs, ms, h),
+                               fr)),
+                           l,
+                           rq))
 ```
 
 definition `specs_ok`
 
 ```
-specs_ok((n : Num), (G : Specs), (fs : List[Cl]), (tabs : Tabs), (inst : Inst)) == (
-  ∀ a : Num,
-    ∀ P : FProp, ∀ Q : FProp, G(a, P, Q) → inv_ok(n, fs, tabs, inst, a, P, Q))
+∀ (n : Num) (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst),
+  specs_ok(n, G, fs, tabs, inst) == (
+    ∀ a : Num,
+      ∀ P : FProp, ∀ Q : FProp, G(a, P, Q) → inv_ok(n, fs, tabs, inst, a, P, Q))
 ```
 
 definition `sl_triple_g`
 
 ```
-sl_triple_g(
-  (G : Specs),
-  (fs : List[Cl]),
-  (tabs : Tabs),
-  (inst : Inst),
-  (rp : SAssn),
-  (p : SAssn),
-  (bs : List[B_e]),
-  (q : SAssn),
-  (ls : List[SAssn])) == (
-  ∀ n : Num,
-    ∀ fr : HProp,
-      ∀ s : Wstore,
-        ∀ f : Wframe,
-          ∀ vs : List[Value],
-            specs_ok(n, G, fs, tabs, inst)
-            && keep(fs, tabs, inst, lift(p, fr), s, f, vs) → safer(
-                 n,
-                 s,
-                 f,
-                 APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
-                 keep(fs, tabs, inst, lift(q, fr)),
-                 MAP(
-                   keep(fs, tabs, inst),
-                   MAP((x : SAssn) => lift(x, fr), ls)),
-                 keep(fs, tabs, inst, lift(rp, fr))))
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp p q : SAssn)
+  (bs : List[B_e]) (ls : List[SAssn]),
+  sl_triple_g(G, fs, tabs, inst, rp, p, bs, q, ls) == (
+    ∀ n : Num,
+      ∀ fr : HProp,
+        ∀ s : Wstore,
+          ∀ f : Wframe,
+            ∀ vs : List[Value],
+              specs_ok(n, G, fs, tabs, inst)
+              && keep(fs, tabs, inst, lift(p, fr), s, f, vs) → safer(
+                   n,
+                   s,
+                   f,
+                   APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
+                   keep(fs, tabs, inst, lift(q, fr)),
+                   MAP(
+                     keep(fs, tabs, inst),
+                     MAP((x : SAssn) => lift(x, fr), ls)),
+                   keep(fs, tabs, inst, lift(rp, fr))))
 ```
 
 lemma `specs_down`
@@ -6240,13 +6193,9 @@ lemma `sl_return_g`
 definition `in_mod`
 
 ```
-in_mod(
-  (fs : List[Cl]),
-  (tabs : Tabs),
-  (inst : Inst),
-  (s : Wstore),
-  (f : Wframe))
-  == (s_funcs(s) == fs && s_tabs(s) == tabs && f_inst(f) == inst)
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (s : Wstore) (f : Wframe),
+  in_mod(fs, tabs, inst, s, f)
+    == (s_funcs(s) == fs && s_tabs(s) == tabs && f_inst(f) == inst)
 ```
 
 lemma `keep_in_mod`
@@ -7135,9 +7084,9 @@ then
 definition `wsum`
 
 ```
-wsum(NIL) == 0w
-&& wsum(CONS((x : W32), (xs : List[W32])))
-     == ((x : W32) +₃₂ wsum((xs : List[W32])))
+∀ (x : W32) (xs : List[W32]),
+  wsum(NIL) == 0w
+  && wsum(CONS(x, xs)) == (x +₃₂ wsum(xs))
 ```
 
 lemma `wsum_snoc`
@@ -7266,17 +7215,18 @@ then
 definition `sorted`
 
 ```
-sorted((xs : List[W32]))
-  == PAIRWISE((a : W32) => (b : W32) => val(a) <= val(b), xs)
+∀ (xs : List[W32]),
+  sorted(xs) == PAIRWISE((a : W32) => (b : W32) => val(a) <= val(b), xs)
 ```
 
 definition `perm`
 
 ```
-perm((xs : List[W32]), (ys : List[W32])) == (
-  ∀ y : W32,
-    LENGTH(FILTER((z : W32) => z == y, xs))
-      == LENGTH(FILTER((z : W32) => z == y, ys)))
+∀ (xs ys : List[W32]),
+  perm(xs, ys) == (
+    ∀ y : W32,
+      LENGTH(FILTER((z : W32) => z == y, xs))
+        == LENGTH(FILTER((z : W32) => z == y, ys)))
 ```
 
 lemma `perm_refl`
@@ -7635,8 +7585,9 @@ then
 definition `fact_w`
 
 ```
-fact_w(0) == 1w
-&& fact_w(SUC((n : Num))) == (word(SUC((n : Num))) ×₃₂ fact_w((n : Num)))
+∀ (n : Num),
+  fact_w(0) == 1w
+  && fact_w(SUC(n)) == (word(SUC(n)) ×₃₂ fact_w(n))
 ```
 
 lemma `fact_w_suc`
@@ -7662,19 +7613,21 @@ then
 definition `fact_spec`
 
 ```
-fact_spec((inst : Inst), (a : Num), (P : FProp), (Q : FProp)) == (
-  a == sfunc_ind(inst, 0)
-  && (
-       ∃ x : W32,
-         ∃ R : GProp,
-           P == (
-             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
-             (h : Heap) =>
-               args == [V_num(ConstInt32(x))] && R(gs, ms, h))
-           && Q == (
-                (res : List[Value]) => (gs : List[Value]) => (ms : Num) =>
-                (h : Heap) =>
-                  res == [V_num(ConstInt32(fact_w(val(x))))] && R(gs, ms, h))))
+∀ (inst : Inst) (a : Num) (P Q : FProp),
+  fact_spec(inst, a, P, Q) == (
+    a == sfunc_ind(inst, 0)
+    && (
+         ∃ x : W32,
+           ∃ R : GProp,
+             P == (
+               (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+               (h : Heap) =>
+                 args == [V_num(ConstInt32(x))] && R(gs, ms, h))
+             && Q == (
+                  (res : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+                  (h : Heap) =>
+                    res == [V_num(ConstInt32(fact_w(val(x))))]
+                    && R(gs, ms, h))))
 ```
 
 lemma `fact_call`
@@ -7833,8 +7786,9 @@ or
 definition `rot`
 
 ```
-rot(NIL) == NIL
-&& rot(CONS((g : W32), (t : List[W32]))) == APPEND(t, [g])
+∀ (g : W32) (t : List[W32]),
+  rot(NIL) == NIL
+  && rot(CONS(g, t)) == APPEND(t, [g])
 ```
 
 lemma `el_mid`
@@ -8043,95 +7997,100 @@ then
 definition `qs_spec`
 
 ```
-qs_spec((inst : Inst), (a : Num), (P : FProp), (Q : FProp)) == (
-  a == sfunc_ind(inst, 0)
-  && (
-       ∃ p : W32,
-         ∃ lo : W32,
-           ∃ hi : W32,
-             ∃ A : List[W32],
-               ∃ B : List[W32],
-                 ∃ Cs : List[W32],
-                   ∃ fp : GProp,
-                     P == (
-                       (args : List[Value]) => (gs : List[Value]) =>
-                       (ms : Num) => (h : Heap) =>
-                         args == [V_num(ConstInt32(p)),
-                          V_num(ConstInt32(lo)), V_num(ConstInt32(hi))]
-                         && LENGTH(A) == val(lo)
-                         && LENGTH(A) + LENGTH(B) == val(hi)
-                         && val(p) + 4 * (val(hi) + LENGTH(Cs)) < 4294967296
-                         && (
-                              (
-                                arr(val(p), APPEND(A, APPEND(B, Cs)))
-                                * fp(gs, ms))(h)))
-                     && Q == (
-                          (res : List[Value]) => (gs : List[Value]) =>
-                          (ms : Num) => (h : Heap) =>
-                            res == NIL
-                            && (
-                                 ∃ ys : List[W32],
-                                   sorted(ys)
-                                   && perm(ys, B)
-                                   && LENGTH(ys) == LENGTH(B)
-                                   && (
-                                        (
-                                          arr(
-                                            val(p),
-                                            APPEND(A, APPEND(ys, Cs)))
-                                          * fp(gs, ms))(h)))))
-  || a == sfunc_ind(inst, 1)
-     && (
-          ∃ p : W32,
-            ∃ lo : W32,
-              ∃ hi : W32,
-                ∃ A : List[W32],
-                  ∃ Bt : List[W32],
-                    ∃ pv : W32,
-                      ∃ Cs : List[W32],
-                        ∃ fp : GProp,
-                          P == (
-                            (args : List[Value]) => (gs : List[Value]) =>
+∀ (inst : Inst) (a : Num) (P Q : FProp),
+  qs_spec(inst, a, P, Q) == (
+    a == sfunc_ind(inst, 0)
+    && (
+         ∃ p : W32,
+           ∃ lo : W32,
+             ∃ hi : W32,
+               ∃ A : List[W32],
+                 ∃ B : List[W32],
+                   ∃ Cs : List[W32],
+                     ∃ fp : GProp,
+                       P == (
+                         (args : List[Value]) => (gs : List[Value]) =>
+                         (ms : Num) => (h : Heap) =>
+                           args == [V_num(ConstInt32(p)),
+                            V_num(ConstInt32(lo)), V_num(ConstInt32(hi))]
+                           && LENGTH(A) == val(lo)
+                           && LENGTH(A) + LENGTH(B) == val(hi)
+                           && val(p) + 4 * (val(hi) + LENGTH(Cs)) < 4294967296
+                           && (
+                                (
+                                  arr(val(p), APPEND(A, APPEND(B, Cs)))
+                                  * fp(gs, ms))(h)))
+                       && Q == (
+                            (res : List[Value]) => (gs : List[Value]) =>
                             (ms : Num) => (h : Heap) =>
-                              args == [V_num(ConstInt32(p)),
-                               V_num(ConstInt32(lo)), V_num(ConstInt32(hi))]
-                              && LENGTH(A) == val(lo)
-                              && LENGTH(A) + LENGTH(Bt) + 1 == val(hi)
-                              && val(p) + 4 * (val(hi) + LENGTH(Cs)) < 4294967296
+                              res == NIL
                               && (
-                                   (
-                                     arr(
-                                       val(p),
-                                       APPEND(A, APPEND(Bt, CONS(pv, Cs))))
-                                     * fp(gs, ms))(h)))
-                          && Q == (
-                               (res : List[Value]) => (gs : List[Value]) =>
-                               (ms : Num) => (h : Heap) =>
-                                 ∃ i : W32,
-                                   ∃ L : List[W32],
-                                     ∃ G : List[W32],
-                                       res == [V_num(ConstInt32(i))]
-                                       && LENGTH(A) + LENGTH(L) == val(i)
-                                       && ALL(
-                                            (x : W32) => val(x) < val(pv),
-                                            L)
-                                       && ALL(
-                                            (x : W32) => val(pv) <= val(x),
-                                            G)
-                                       && perm(APPEND(L, G), Bt)
-                                       && LENGTH(L) + LENGTH(G) == LENGTH(Bt)
-                                       && (
-                                            (
-                                              arr(
-                                                val(p),
-                                                APPEND(
-                                                  A,
+                                   ∃ ys : List[W32],
+                                     sorted(ys)
+                                     && perm(ys, B)
+                                     && LENGTH(ys) == LENGTH(B)
+                                     && (
+                                          (
+                                            arr(
+                                              val(p),
+                                              APPEND(A, APPEND(ys, Cs)))
+                                            * fp(gs, ms))(h)))))
+    || a == sfunc_ind(inst, 1)
+       && (
+            ∃ p : W32,
+              ∃ lo : W32,
+                ∃ hi : W32,
+                  ∃ A : List[W32],
+                    ∃ Bt : List[W32],
+                      ∃ pv : W32,
+                        ∃ Cs : List[W32],
+                          ∃ fp : GProp,
+                            P == (
+                              (args : List[Value]) => (gs : List[Value]) =>
+                              (ms : Num) => (h : Heap) =>
+                                args == [V_num(ConstInt32(p)),
+                                 V_num(ConstInt32(lo)),
+                                 V_num(ConstInt32(hi))]
+                                && LENGTH(A) == val(lo)
+                                && LENGTH(A) + LENGTH(Bt) + 1 == val(hi)
+                                && val(p) + 4 * (val(hi) + LENGTH(Cs)) < 4294967296
+                                && (
+                                     (
+                                       arr(
+                                         val(p),
+                                         APPEND(
+                                           A,
+                                           APPEND(Bt, CONS(pv, Cs))))
+                                       * fp(gs, ms))(h)))
+                            && Q == (
+                                 (res : List[Value]) => (gs : List[Value]) =>
+                                 (ms : Num) => (h : Heap) =>
+                                   ∃ i : W32,
+                                     ∃ L : List[W32],
+                                       ∃ G : List[W32],
+                                         res == [V_num(ConstInt32(i))]
+                                         && LENGTH(A) + LENGTH(L) == val(i)
+                                         && ALL(
+                                              (x : W32) => val(x) < val(pv),
+                                              L)
+                                         && ALL(
+                                              (x : W32) => val(pv) <= val(x),
+                                              G)
+                                         && perm(APPEND(L, G), Bt)
+                                         && LENGTH(L) + LENGTH(G)
+                                              == LENGTH(Bt)
+                                         && (
+                                              (
+                                                arr(
+                                                  val(p),
                                                   APPEND(
-                                                    L,
-                                                    CONS(
-                                                      pv,
-                                                      APPEND(G, Cs)))))
-                                              * fp(gs, ms))(h)))))
+                                                    A,
+                                                    APPEND(
+                                                      L,
+                                                      CONS(
+                                                        pv,
+                                                        APPEND(G, Cs)))))
+                                                * fp(gs, ms))(h)))))
 ```
 
 lemma `qs_call`
@@ -8580,19 +8539,20 @@ or
 definition `double_spec`
 
 ```
-double_spec((a : Num), (b : Num), (P : FProp), (Q : FProp)) == (
-  b == a
-  && (
-       ∃ x : W32,
-         ∃ R : GProp,
-           P == (
-             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
-             (h : Heap) =>
-               args == [V_num(ConstInt32(x))] && R(gs, ms, h))
-           && Q == (
-                (res : List[Value]) => (gs : List[Value]) => (ms : Num) =>
-                (h : Heap) =>
-                  res == [V_num(ConstInt32((x +₃₂ x)))] && R(gs, ms, h))))
+∀ (a b : Num) (P Q : FProp),
+  double_spec(a, b, P, Q) == (
+    b == a
+    && (
+         ∃ x : W32,
+           ∃ R : GProp,
+             P == (
+               (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+               (h : Heap) =>
+                 args == [V_num(ConstInt32(x))] && R(gs, ms, h))
+             && Q == (
+                  (res : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+                  (h : Heap) =>
+                    res == [V_num(ConstInt32((x +₃₂ x)))] && R(gs, ms, h))))
 ```
 
 lemma `double_spec_holds`
@@ -8778,8 +8738,8 @@ or
 definition `has_i32`
 
 ```
-has_i32((h : Heap), (a : Num), (x : W32))
-  == (∃ q : HProp, ((pts((a : Num), serialise_i32((x : W32))) * q)((h : Heap))))
+∀ (h : Heap) (a : Num) (x : W32),
+  has_i32(h, a, x) == (∃ q : HProp, ((pts(a, serialise_i32(x)) * q)(h)))
 ```
 
 lemma `has_i32_star`
@@ -8939,37 +8899,27 @@ example `example_false_ordinary_continuation`
 definition `safe_abort`
 
 ```
-safe_abort(
-  0,
-  (s : Wstore),
-  (f : Wframe),
-  (es : List[Einstr]),
-  (q : Assn),
-  (a : (Wstore, Wframe) -> Bool))
-  == true
-&& safe_abort(
-     SUC((n : Num)),
-     (s : Wstore),
-     (f : Wframe),
-     (es : List[Einstr]),
-     (q : Assn),
-     (a : (Wstore, Wframe) -> Bool)) == (
-     (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
-     || es == [Trap] && a(s, f)
-     || (
-          ∃ s2 : Wstore,
-            ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
-        && (
-             ∀ s2 : Wstore,
-               ∀ f2 : Wframe,
-                 ∀ es2 : List[Einstr],
-                   reduce(s, f, es, s2, f2, es2) → safe_abort(
-                     n,
-                     s2,
-                     f2,
-                     es2,
-                     q,
-                     a)))
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr]) (q : Assn)
+  (a : (Wstore, Wframe) -> Bool) (n : Num),
+  safe_abort(0, s, f, es, q, a) == true
+  && safe_abort(SUC(n), s, f, es, q, a) == (
+       (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
+       || es == [Trap] && a(s, f)
+       || (
+            ∃ s2 : Wstore,
+              ∃ f2 : Wframe,
+                ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
+          && (
+               ∀ s2 : Wstore,
+                 ∀ f2 : Wframe,
+                   ∀ es2 : List[Einstr],
+                     reduce(s, f, es, s2, f2, es2) → safe_abort(
+                       n,
+                       s2,
+                       f2,
+                       es2,
+                       q,
+                       a)))
 ```
 
 lemma `safe_abort_of_safe`
@@ -9259,27 +9209,21 @@ then
 definition `sl_abort_m`
 
 ```
-sl_abort_m(
-  (fs : List[Cl]),
-  (tabs : Tabs),
-  (inst : Inst),
-  (P : SAssn),
-  (bs : List[B_e]),
-  (Q : SAssn),
-  (A : SAssn)) == (
-  ∀ fr : HProp,
-    ∀ s : Wstore,
-      ∀ f : Wframe,
-        ∀ vs : List[Value],
-          ∀ n : Num,
-            keep(fs, tabs, inst, lift(P, fr), s, f, vs) → safe_abort(
-              n,
-              s,
-              f,
-              APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
-              keep(fs, tabs, inst, lift(Q, fr)),
-              (s : Wstore) => (f : Wframe) =>
-                keep(fs, tabs, inst, lift(A, fr), s, f, NIL)))
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (P Q A : SAssn) (bs : List[B_e]),
+  sl_abort_m(fs, tabs, inst, P, bs, Q, A) == (
+    ∀ fr : HProp,
+      ∀ s : Wstore,
+        ∀ f : Wframe,
+          ∀ vs : List[Value],
+            ∀ n : Num,
+              keep(fs, tabs, inst, lift(P, fr), s, f, vs) → safe_abort(
+                n,
+                s,
+                f,
+                APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
+                keep(fs, tabs, inst, lift(Q, fr)),
+                (s : Wstore) => (f : Wframe) =>
+                  keep(fs, tabs, inst, lift(A, fr), s, f, NIL)))
 ```
 
 lemma `safe_abort_mono`
@@ -9435,7 +9379,7 @@ lemma `abort_st_heap`
 
 ```
 ∀ (v l vs lc gs : List[Value]) (R : GProp) (ms : Num),
-  st(v, l, R, vs, lc, gs, ms)
+  st(v, l, R)(vs, lc, gs, ms)
     == ((h : Heap) => vs == v && lc == l && R(gs, ms, h))
 ```
 
@@ -9472,7 +9416,7 @@ if
          ∀ gs : List[Value],
            ∀ ms : Num,
              ∀ h : Heap,
-               st(NIL, lc, R, vs, lc2, gs, ms, h) → A(vs, lc2, gs, ms, h)
+               st(NIL, lc, R)(vs, lc2, gs, ms, h) → A(vs, lc2, gs, ms, h)
 then
   sl_abort_m(fs, tabs, inst, st(NIL, lc, R), [Unreachable], Q, A)
 ```

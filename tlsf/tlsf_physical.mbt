@@ -445,6 +445,7 @@ fn prove_tlsf_physical() -> Unit raise {
   def(
     "tlsf_large",
     "tlsf_large((d : \{w}), (ms : Num), (top : \{w}), (xs : \{lw}), (hd : \{ht}), (fl : \{w}), (sb : (Num) -> \{w}), (bl : \{bt})) == ((h : \{heap}) => tlsf_bins_match(xs, hd, bl) && star(tlsf_chain(d, ms, top, xs, hd), tlsf_bins(d, fl, sb, bl), h))",
+    doc="Large-block TLSF invariant: a coalesced physical block chain (`tlsf_chain`) separated from the two-level bitmap and doubly-linked free-list bins (`tlsf_bins`), with every free block appearing once in its size-class bin (`tlsf_bins_match`). Used payloads are omitted and owned by clients or small pages.",
   )
   let _ = lemma(
     "tlsf_large_layout",

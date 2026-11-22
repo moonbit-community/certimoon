@@ -11,75 +11,82 @@ A statement is laid out as `∀ (x y : T) (z : U)`, its variables grouped by typ
 definition `take`
 
 ```
-take(0, (l : List[A])) == NIL
-&& (take : (Num, List[A]) -> List[A])(SUC((n : Num)), (NIL : List[A]))
-     == (NIL : List[A])
-&& take(SUC((n : Num)), CONS((h : A), (t : List[A]))) == CONS(h, take(n, t))
+∀ (l t : List[A]) (n : Num) (h : A),
+  take(0, l) == NIL
+  && (take : (Num, List[A]) -> List[A])(SUC(n), (NIL : List[A]))
+       == (NIL : List[A])
+  && take(SUC(n), CONS(h, t)) == CONS(h, take(n, t))
 ```
 
 definition `drop`
 
 ```
-drop(0, (l : List[A])) == l
-&& (drop : (Num, List[A]) -> List[A])(SUC((n : Num)), (NIL : List[A]))
-     == (NIL : List[A])
-&& drop(SUC((n : Num)), CONS((h : A), (t : List[A]))) == drop(n, t)
+∀ (l t : List[A]) (n : Num) (h : A),
+  drop(0, l) == l
+  && (drop : (Num, List[A]) -> List[A])(SUC(n), (NIL : List[A]))
+       == (NIL : List[A])
+  && drop(SUC(n), CONS(h, t)) == drop(n, t)
 ```
 
 definition `takefill`
 
 ```
-takefill((a : A), 0, (l : List[A])) == NIL
-&& takefill((a : A), SUC((n : Num)), NIL) == CONS(a, takefill(a, n, NIL))
-&& takefill((a : A), SUC((n : Num)), CONS((h : A), (t : List[A])))
-     == CONS(h, takefill(a, n, t))
+∀ (a h : A) (l t : List[A]) (n : Num),
+  takefill(a, 0, l) == NIL
+  && takefill(a, SUC(n), NIL) == CONS(a, takefill(a, n, NIL))
+  && takefill(a, SUC(n), CONS(h, t)) == CONS(h, takefill(a, n, t))
 ```
 
 definition `list_update`
 
 ```
-list_update(NIL, (i : Num), (x : A)) == NIL
-&& list_update(CONS((h : A), (t : List[A])), 0, (x : A)) == CONS(x, t)
-&& list_update(CONS((h : A), (t : List[A])), SUC((n : Num)), (x : A))
-     == CONS(h, list_update(t, n, x))
+∀ (i n : Num) (x h : A) (t : List[A]),
+  list_update(NIL, i, x) == NIL
+  && list_update(CONS(h, t), 0, x) == CONS(x, t)
+  && list_update(CONS(h, t), SUC(n), x) == CONS(h, list_update(t, n, x))
 ```
 
 definition `upt`
 
 ```
-upt((i : Num), 0) == NIL
-&& upt((i : Num), SUC((j : Num)))
-     == (if i <= j { APPEND(upt(i, j), [j]) } else { NIL })
+∀ (i j : Num),
+  upt(i, 0) == NIL
+  && upt(i, SUC(j)) == (if i <= j { APPEND(upt(i, j), [j]) } else { NIL })
 ```
 
 definition `concat`
 
 ```
-(concat : (List[List[A]]) -> List[A])((NIL : List[List[A]])) == (NIL : List[A])
-&& concat(CONS((l : List[A]), (ls : List[List[A]]))) == APPEND(l, concat(ls))
+∀ (l : List[A]) (ls : List[List[A]]),
+  (concat : (List[List[A]]) -> List[A])((NIL : List[List[A]]))
+    == (NIL : List[A])
+  && concat(CONS(l, ls)) == APPEND(l, concat(ls))
 ```
 
 definition `map_option`
 
 ```
-map_option((f : (A) -> B), NONE) == NONE
-&& map_option((f : (A) -> B), SOME((x : A))) == SOME(f(x))
+∀ (f : (A) -> B) (x : A),
+  map_option(f, NONE) == NONE
+  && map_option(f, SOME(x)) == SOME(f(x))
 ```
 
 definition `pred_option`
 
 ```
-pred_option((p : (A) -> Bool), NONE) == true
-&& pred_option((p : (A) -> Bool), SOME((x : A))) == p(x)
+∀ (p : (A) -> Bool) (x : A),
+  pred_option(p, NONE) == true
+  && pred_option(p, SOME(x)) == p(x)
 ```
 
 definition `those`
 
 ```
-(those : (List[Option[A]]) -> Option[List[A]])((NIL : List[Option[A]]))
-  == (SOME : (List[A]) -> Option[List[A]])((NIL : List[A]))
-&& those(CONS((x : Option[A]), (xs : List[Option[A]])))
-     == match x { NONE => NONE; SOME(y) => map_option(CONS(y), those(xs)) }
+∀ (x : Option[A]) (xs : List[Option[A]]),
+  (those : (List[Option[A]]) -> Option[List[A]])((NIL : List[Option[A]]))
+    == (SOME : (List[A]) -> Option[List[A]])((NIL : List[A]))
+  && those(CONS(x, xs))
+       == match x { NONE => NONE; SOME(y) => map_option(CONS(y), those(xs)) }
 ```
 
 ## Abstract syntax (Wasm_Ast)
@@ -192,13 +199,13 @@ T_tab(Limit_t, T_ref)
 definition `tab_t_lim`
 
 ```
-tab_t_lim(T_tab((lim : Limit_t), (t : T_ref))) == lim
+∀ (lim : Limit_t) (t : T_ref), tab_t_lim(T_tab(lim, t)) == lim
 ```
 
 definition `tab_t_reftype`
 
 ```
-tab_t_reftype(T_tab((lim : Limit_t), (t : T_ref))) == t
+∀ (lim : Limit_t) (t : T_ref), tab_t_reftype(T_tab(lim, t)) == t
 ```
 
 record `t_context`
@@ -360,19 +367,19 @@ Func_native(Inst, Tf, List[Valtype], List[B_e]) | Func_host(Tf, Host)
 definition `tab_size`
 
 ```
-tab_size((t : (Tab_t, List[V_ref]))) == LENGTH(SND(t))
+∀ (t : (Tab_t, List[V_ref])), tab_size(t) == LENGTH(SND(t))
 ```
 
 definition `tab_max`
 
 ```
-tab_max((t : (Tab_t, List[V_ref]))) == l_max(tab_t_lim(FST(t)))
+∀ (t : (Tab_t, List[V_ref])), tab_max(t) == l_max(tab_t_lim(FST(t)))
 ```
 
 definition `tab_reftype`
 
 ```
-tab_reftype((t : (Tab_t, List[V_ref]))) == tab_t_reftype(FST(t))
+∀ (t : (Tab_t, List[V_ref])), tab_reftype(t) == tab_t_reftype(FST(t))
 ```
 
 record `global`
@@ -410,7 +417,7 @@ LBase(List[Value], List[Einstr]) | LRec(List[Value], Num, List[Einstr], Lholed, 
 definition `msb_byte`
 
 ```
-msb_byte((b : Byte)) == bit(7, b)
+∀ (b : Byte), msb_byte(b) == bit(7, b)
 ```
 
 definition `zero_byte`
@@ -428,83 +435,87 @@ negone_byte == word_not(0w)
 definition `nat_of_byte`
 
 ```
-nat_of_byte((b : Byte)) == val(b)
+∀ (b : Byte), nat_of_byte(b) == val(b)
 ```
 
 definition `byte_of_nat`
 
 ```
-byte_of_nat((n : Num)) == word(n)
+∀ (n : Num), byte_of_nat(n) == word(n)
 ```
 
 definition `bytes_takefill`
 
 ```
-bytes_takefill((a : Byte), (n : Num), (as_ : List[Byte])) == takefill(a, n, as_)
+∀ (a : Byte) (n : Num) (as_ : List[Byte]),
+  bytes_takefill(a, n, as_) == takefill(a, n, as_)
 ```
 
 definition `bytes_replicate`
 
 ```
-bytes_replicate((n : Num), (b : Byte)) == REPLICATE(n, b)
+∀ (n : Num) (b : Byte), bytes_replicate(n, b) == REPLICATE(n, b)
 ```
 
 definition `msbyte`
 
 ```
-msbyte((bs : List[Byte])) == LAST(bs)
+∀ (bs : List[Byte]), msbyte(bs) == LAST(bs)
 ```
 
 definition `mem_rep_mk`
 
 ```
-mem_rep_mk((n : Num)) == bytes_replicate(n * Ki64, zero_byte)
+∀ (n : Num), mem_rep_mk(n) == bytes_replicate(n * Ki64, zero_byte)
 ```
 
 definition `mem_mk`
 
 ```
-mem_mk((lim : Limit_t)) == (lim, mem_rep_mk(l_min(lim)))
+∀ (lim : Limit_t), mem_mk(lim) == (lim, mem_rep_mk(l_min(lim)))
 ```
 
 definition `byte_at`
 
 ```
-byte_at((m : (Limit_t, List[Byte])), (n : Num)) == EL(n, SND(m))
+∀ (m : (Limit_t, List[Byte])) (n : Num), byte_at(m, n) == EL(n, SND(m))
 ```
 
 definition `mem_length`
 
 ```
-mem_length((m : (Limit_t, List[Byte]))) == LENGTH(SND(m))
+∀ (m : (Limit_t, List[Byte])), mem_length(m) == LENGTH(SND(m))
 ```
 
 definition `mem_max`
 
 ```
-mem_max((m : (Limit_t, List[Byte]))) == l_max(FST(m))
+∀ (m : (Limit_t, List[Byte])), mem_max(m) == l_max(FST(m))
 ```
 
 definition `read_bytes`
 
 ```
-read_bytes((m : (Limit_t, List[Byte])), (n : Num), (l : Num))
-  == take(l, drop(n, SND(m)))
+∀ (m : (Limit_t, List[Byte])) (n l : Num),
+  read_bytes(m, n, l) == take(l, drop(n, SND(m)))
 ```
 
 definition `write_bytes`
 
 ```
-write_bytes((m : (Limit_t, List[Byte])), (n : Num), (bs : List[Byte]))
-  == (FST(m), APPEND(take(n, SND(m)), APPEND(bs, drop(n + LENGTH(bs), SND(m)))))
+∀ (m : (Limit_t, List[Byte])) (n : Num) (bs : List[Byte]),
+  write_bytes(m, n, bs) == (
+    FST(m),
+    APPEND(take(n, SND(m)), APPEND(bs, drop(n + LENGTH(bs), SND(m)))))
 ```
 
 definition `mem_append`
 
 ```
-mem_append((m : (Limit_t, List[Byte])), (n : Num), (b : Byte)) == (
-  l_min_update(l_min(FST(m)) + DIV(n, Ki64), FST(m)),
-  APPEND(SND(m), REPLICATE(n, b)))
+∀ (m : (Limit_t, List[Byte])) (n : Num) (b : Byte),
+  mem_append(m, n, b) == (
+    l_min_update(l_min(FST(m)) + DIV(n, Ki64), FST(m)),
+    APPEND(SND(m), REPLICATE(n, b)))
 ```
 
 ## Integer operations
@@ -512,60 +523,60 @@ mem_append((m : (Limit_t, List[Byte])), (n : Num), (b : Byte)) == (
 definition `int_clz`
 
 ```
-int_clz((x : Word[N])) == word(word_clz(x))
+∀ (x : Word[N]), int_clz(x) == word(word_clz(x))
 ```
 
 definition `int_ctz`
 
 ```
-int_ctz((x : Word[N])) == word(word_ctz(x))
+∀ (x : Word[N]), int_ctz(x) == word(word_ctz(x))
 ```
 
 definition `int_popcnt`
 
 ```
-int_popcnt((x : Word[N])) == word(word_popcount(x))
+∀ (x : Word[N]), int_popcnt(x) == word(word_popcount(x))
 ```
 
 definition `int_div_u`
 
 ```
-int_div_u((x : Word[N]), (y : Word[N]))
-  == (if y == 0w { NONE } else { SOME(word_udiv(x, y)) })
+∀ (x y : Word[N]),
+  int_div_u(x, y) == (if y == 0w { NONE } else { SOME(word_udiv(x, y)) })
 ```
 
 definition `int_div_s`
 
 ```
-(int_div_s : (Word[N], Word[N]) -> Option[Word[N]])(
-  (x : Word[N]),
-  (y : Word[N])) == (
-  if y == 0w
-  || x == (word : (Num) -> Word[N])(
-       EXP(2, (dimindex : ((N) -> Bool) -> Num)((UNIV : (N) -> Bool)) - 1))
-     && y == (word_not : (Word[N]) -> Word[N])(0w) { (NONE : Option[Word[N]]) } else {
-          (SOME : (Word[N]) -> Option[Word[N]])(
-            (word_jdiv : (Word[N], Word[N]) -> Word[N])(x, y)) })
+∀ (x y : Word[N]),
+  (int_div_s : (Word[N], Word[N]) -> Option[Word[N]])(x, y) == (
+    if y == 0w
+    || x == (word : (Num) -> Word[N])(
+         EXP(2, (dimindex : ((N) -> Bool) -> Num)((UNIV : (N) -> Bool)) - 1))
+       && y == (word_not : (Word[N]) -> Word[N])(0w) {
+            (NONE : Option[Word[N]]) } else {
+            (SOME : (Word[N]) -> Option[Word[N]])(
+              (word_jdiv : (Word[N], Word[N]) -> Word[N])(x, y)) })
 ```
 
 definition `int_rem_u`
 
 ```
-int_rem_u((x : Word[N]), (y : Word[N]))
-  == (if y == 0w { NONE } else { SOME(word_umod(x, y)) })
+∀ (x y : Word[N]),
+  int_rem_u(x, y) == (if y == 0w { NONE } else { SOME(word_umod(x, y)) })
 ```
 
 definition `int_rem_s`
 
 ```
-int_rem_s((x : Word[N]), (y : Word[N]))
-  == (if y == 0w { NONE } else { SOME(word_jrem(x, y)) })
+∀ (x y : Word[N]),
+  int_rem_s(x, y) == (if y == 0w { NONE } else { SOME(word_jrem(x, y)) })
 ```
 
 definition `int_eqz`
 
 ```
-int_eqz((x : Word[N])) == (x == 0w)
+∀ (x : Word[N]), int_eqz(x) == (x == 0w)
 ```
 
 ## Floating point (unspecified)
@@ -941,65 +952,65 @@ specification `serialise_v128`
 definition `wasm_wrap`
 
 ```
-wasm_wrap((c : W64)) == word_zx(c)
+∀ (c : W64), wasm_wrap(c) == word_zx(c)
 ```
 
 definition `wasm_extend_u`
 
 ```
-wasm_extend_u((c : W32)) == word_zx(c)
+∀ (c : W32), wasm_extend_u(c) == word_zx(c)
 ```
 
 definition `wasm_extend_s`
 
 ```
-wasm_extend_s((c : W32)) == word_sx(c)
+∀ (c : W32), wasm_extend_s(c) == word_sx(c)
 ```
 
 definition `le_bytes`
 
 ```
-le_bytes(0, (n : Num)) == NIL
-&& le_bytes(SUC((k : Num)), (n : Num))
-     == CONS(word(n), le_bytes(k, DIV(n, 256)))
+∀ (n k : Num),
+  le_bytes(0, n) == NIL
+  && le_bytes(SUC(k), n) == CONS(word(n), le_bytes(k, DIV(n, 256)))
 ```
 
 definition `num_of_bytes`
 
 ```
-num_of_bytes(NIL) == 0
-&& num_of_bytes(CONS((b : Byte), (bs : List[Byte])))
-     == val(b) + 256 * num_of_bytes(bs)
+∀ (b : Byte) (bs : List[Byte]),
+  num_of_bytes(NIL) == 0
+  && num_of_bytes(CONS(b, bs)) == val(b) + 256 * num_of_bytes(bs)
 ```
 
 definition `serialise_i32`
 
 ```
-serialise_i32((c : W32)) == le_bytes(4, val(c))
+∀ (c : W32), serialise_i32(c) == le_bytes(4, val(c))
 ```
 
 definition `serialise_i64`
 
 ```
-serialise_i64((c : W64)) == le_bytes(8, val(c))
+∀ (c : W64), serialise_i64(c) == le_bytes(8, val(c))
 ```
 
 definition `deserialise_i32`
 
 ```
-deserialise_i32((bs : List[Byte])) == word(num_of_bytes(bs))
+∀ (bs : List[Byte]), deserialise_i32(bs) == word(num_of_bytes(bs))
 ```
 
 definition `deserialise_i64`
 
 ```
-deserialise_i64((bs : List[Byte])) == word(num_of_bytes(bs))
+∀ (bs : List[Byte]), deserialise_i64(bs) == word(num_of_bytes(bs))
 ```
 
 definition `wasm_bool`
 
 ```
-wasm_bool((b : Bool)) == (if b { 1w } else { 0w })
+∀ (b : Bool), wasm_bool(b) == (if b { 1w } else { 0w })
 ```
 
 definition `int32_minus_one`
@@ -1013,132 +1024,122 @@ int32_minus_one == word_not(0w)
 definition `mem_size`
 
 ```
-mem_size((m : (Limit_t, List[Byte]))) == DIV(mem_length(m), Ki64)
+∀ (m : (Limit_t, List[Byte])), mem_size(m) == DIV(mem_length(m), Ki64)
 ```
 
 definition `mem_grow`
 
 ```
-mem_grow((m : (Limit_t, List[Byte])), (n : Num)) == (
-  if mem_size(m) + n <= 65536
-  && pred_option((max : Num) => mem_size(m) + n <= max, mem_max(m)) {
-       SOME(mem_append(m, n * Ki64, zero_byte)) } else { NONE })
+∀ (m : (Limit_t, List[Byte])) (n : Num),
+  mem_grow(m, n) == (
+    if mem_size(m) + n <= 65536
+    && pred_option((max : Num) => mem_size(m) + n <= max, mem_max(m)) {
+         SOME(mem_append(m, n * Ki64, zero_byte)) } else { NONE })
 ```
 
 definition `load`
 
 ```
-load((m : (Limit_t, List[Byte])), (n : Num), (off : Num), (l : Num)) == (
-  if n + off + l <= mem_length(m) { SOME(read_bytes(m, n + off, l)) } else {
-    NONE })
+∀ (m : (Limit_t, List[Byte])) (n off l : Num),
+  load(m, n, off, l) == (
+    if n + off + l <= mem_length(m) { SOME(read_bytes(m, n + off, l)) } else {
+      NONE })
 ```
 
 definition `sign_extend`
 
 ```
-sign_extend(U, (l : Num), (bs : List[Byte])) == bytes_takefill(zero_byte, l, bs)
-&& sign_extend(S, (l : Num), (bs : List[Byte])) == bytes_takefill(
-     if msb_byte(msbyte(bs)) { negone_byte } else { zero_byte },
-     l,
-     bs)
+∀ (l : Num) (bs : List[Byte]),
+  sign_extend(U, l, bs) == bytes_takefill(zero_byte, l, bs)
+  && sign_extend(S, l, bs) == bytes_takefill(
+       if msb_byte(msbyte(bs)) { negone_byte } else { zero_byte },
+       l,
+       bs)
 ```
 
 definition `load_packed`
 
 ```
-load_packed(
-  (sx : Sx),
-  (m : (Limit_t, List[Byte])),
-  (n : Num),
-  (off : Num),
-  (lp : Num),
-  (l : Num))
-  == map_option(sign_extend(sx, l), load(m, n, off, lp))
+∀ (sx : Sx) (m : (Limit_t, List[Byte])) (n off lp l : Num),
+  load_packed(sx, m, n, off, lp, l)
+    == map_option(sign_extend(sx, l), load(m, n, off, lp))
 ```
 
 definition `store`
 
 ```
-store(
-  (m : (Limit_t, List[Byte])),
-  (n : Num),
-  (off : Num),
-  (bs : List[Byte]),
-  (l : Num)) == (
-  if n + off + l <= mem_length(m) {
-    SOME(write_bytes(m, n + off, bytes_takefill(zero_byte, l, bs))) } else {
-    NONE })
+∀ (m : (Limit_t, List[Byte])) (n off l : Num) (bs : List[Byte]),
+  store(m, n, off, bs, l) == (
+    if n + off + l <= mem_length(m) {
+      SOME(write_bytes(m, n + off, bytes_takefill(zero_byte, l, bs))) } else {
+      NONE })
 ```
 
 definition `store_packed`
 
 ```
-store_packed(
-  (m : (Limit_t, List[Byte])),
-  (n : Num),
-  (off : Num),
-  (bs : List[Byte]),
-  (l : Num))
-  == store(m, n, off, bs, l)
+∀ (m : (Limit_t, List[Byte])) (n off l : Num) (bs : List[Byte]),
+  store_packed(m, n, off, bs, l) == store(m, n, off, bs, l)
 ```
 
 definition `store_tab_list`
 
 ```
-store_tab_list((tab : (Tab_t, List[V_ref])), (n : Num), (vrs : List[V_ref])) == (
-  if n + LENGTH(vrs) <= tab_size(tab) {
-    SOME(
-      (
-        FST(tab),
-        APPEND(
-          take(n, SND(tab)),
-          APPEND(vrs, drop(n + LENGTH(vrs), SND(tab)))))) } else { NONE })
+∀ (tab : (Tab_t, List[V_ref])) (n : Num) (vrs : List[V_ref]),
+  store_tab_list(tab, n, vrs) == (
+    if n + LENGTH(vrs) <= tab_size(tab) {
+      SOME(
+        (
+          FST(tab),
+          APPEND(
+            take(n, SND(tab)),
+            APPEND(vrs, drop(n + LENGTH(vrs), SND(tab)))))) } else { NONE })
 ```
 
 definition `store_tab1`
 
 ```
-store_tab1((tab : (Tab_t, List[V_ref])), (n : Num), (vr : V_ref)) == (
-  if n < tab_size(tab) {
-    SOME(
-      (
-        FST(tab),
-        APPEND(take(n, SND(tab)), APPEND([vr], drop(n + 1, SND(tab)))))) } else {
-    NONE })
+∀ (tab : (Tab_t, List[V_ref])) (n : Num) (vr : V_ref),
+  store_tab1(tab, n, vr) == (
+    if n < tab_size(tab) {
+      SOME(
+        (
+          FST(tab),
+          APPEND(take(n, SND(tab)), APPEND([vr], drop(n + 1, SND(tab)))))) } else {
+      NONE })
 ```
 
 definition `load_tabs1`
 
 ```
-load_tabs1((tables : List[(Tab_t, List[V_ref])]), (ti : Num), (n : Num)) == (
-  if n < tab_size(EL(ti, tables)) { SOME(EL(n, SND(EL(ti, tables)))) } else {
-    NONE })
+∀ (tables : List[(Tab_t, List[V_ref])]) (ti n : Num),
+  load_tabs1(tables, ti, n) == (
+    if n < tab_size(EL(ti, tables)) { SOME(EL(n, SND(EL(ti, tables)))) } else {
+      NONE })
 ```
 
 definition `store_tabs1`
 
 ```
-store_tabs1(
-  (tables : List[(Tab_t, List[V_ref])]),
-  (ti : Num),
-  (n : Num),
-  (vr : V_ref)) == match store_tab1(EL(ti, tables), n, vr) {
-  SOME(tab') => SOME(APPEND(take(ti, tables), APPEND([tab'], drop(ti + 1, tables))));
-  NONE => NONE }
+∀ (tables : List[(Tab_t, List[V_ref])]) (ti n : Num) (vr : V_ref),
+  store_tabs1(tables, ti, n, vr) == match store_tab1(EL(ti, tables), n, vr) {
+    SOME(tab') => SOME(APPEND(take(ti, tables), APPEND([tab'], drop(ti + 1, tables))));
+    NONE => NONE }
 ```
 
 definition `grow_tab`
 
 ```
-grow_tab((t : (Tab_t, List[V_ref])), (n : Num), (vr : V_ref)) == (
-  if tab_size(t) + n < EXP(2, 32)
-  && pred_option((max : Num) => tab_size(t) + n <= max, tab_max(t)) {
-       SOME(
-         (
-           T_tab(
-             l_min_update(tab_size(t) + n, tab_t_lim(FST(t))),
-             tab_t_reftype(FST(t))),
-           APPEND(SND(t), REPLICATE(n, vr)))) } else { NONE })
+∀ (t : (Tab_t, List[V_ref])) (n : Num) (vr : V_ref),
+  grow_tab(t, n, vr) == (
+    if tab_size(t) + n < EXP(2, 32)
+    && pred_option((max : Num) => tab_size(t) + n <= max, tab_max(t)) {
+         SOME(
+           (
+             T_tab(
+               l_min_update(tab_size(t) + n, tab_t_lim(FST(t))),
+               tab_t_reftype(FST(t))),
+             APPEND(SND(t), REPLICATE(n, vr)))) } else { NONE })
 ```
 
 constant `host_func_apply`
@@ -1152,45 +1153,43 @@ host_func_apply : (Wstore, Tf, Host_func, List[Value], Host_state, Option[(Wstor
 definition `wasm_deserialise_num`
 
 ```
-wasm_deserialise_num((bs : List[Byte]), T_i32)
-  == ConstInt32(deserialise_i32(bs))
-&& wasm_deserialise_num((bs : List[Byte]), T_i64)
-     == ConstInt64(deserialise_i64(bs))
-&& wasm_deserialise_num((bs : List[Byte]), T_f32)
-     == ConstFloat32(deserialise_f32(bs))
-&& wasm_deserialise_num((bs : List[Byte]), T_f64)
-     == ConstFloat64(deserialise_f64(bs))
+∀ (bs : List[Byte]),
+  wasm_deserialise_num(bs, T_i32) == ConstInt32(deserialise_i32(bs))
+  && wasm_deserialise_num(bs, T_i64) == ConstInt64(deserialise_i64(bs))
+  && wasm_deserialise_num(bs, T_f32) == ConstFloat32(deserialise_f32(bs))
+  && wasm_deserialise_num(bs, T_f64) == ConstFloat64(deserialise_f64(bs))
 ```
 
 definition `wasm_deserialise`
 
 ```
-wasm_deserialise((bs : List[Byte]), T_num((tn : T_num)))
-  == V_num(wasm_deserialise_num(bs, tn))
-&& wasm_deserialise((bs : List[Byte]), T_vec((tv : T_vec)))
-     == V_vec(ConstVec128(deserialise_v128(bs)))
+∀ (bs : List[Byte]) (tn : T_num) (tv : T_vec),
+  wasm_deserialise(bs, T_num(tn)) == V_num(wasm_deserialise_num(bs, tn))
+  && wasm_deserialise(bs, T_vec(tv)) == V_vec(ConstVec128(deserialise_v128(bs)))
 ```
 
 definition `bits_num`
 
 ```
-bits_num(ConstInt32((c1 : W32))) == serialise_i32(c1)
-&& bits_num(ConstInt64((c2 : W64))) == serialise_i64(c2)
-&& bits_num(ConstFloat32((c3 : F32))) == serialise_f32(c3)
-&& bits_num(ConstFloat64((c4 : F64))) == serialise_f64(c4)
+∀ (c1 : W32) (c2 : W64) (c3 : F32) (c4 : F64),
+  bits_num(ConstInt32(c1)) == serialise_i32(c1)
+  && bits_num(ConstInt64(c2)) == serialise_i64(c2)
+  && bits_num(ConstFloat32(c3)) == serialise_f32(c3)
+  && bits_num(ConstFloat64(c4)) == serialise_f64(c4)
 ```
 
 definition `bits_vec`
 
 ```
-bits_vec(ConstVec128((c : V128))) == serialise_v128(c)
+∀ (c : V128), bits_vec(ConstVec128(c)) == serialise_v128(c)
 ```
 
 definition `bits`
 
 ```
-bits(V_num((vn : V_num))) == bits_num(vn)
-&& bits(V_vec((vv : V_vec))) == bits_vec(vv)
+∀ (vn : V_num) (vv : V_vec),
+  bits(V_num(vn)) == bits_num(vn)
+  && bits(V_vec(vv)) == bits_vec(vv)
 ```
 
 definition `bitzero_num`
@@ -1218,82 +1217,90 @@ bitzero_ref(T_func_ref) == ConstNull(T_func_ref)
 definition `bitzero`
 
 ```
-bitzero(T_num((tn : T_num))) == SOME(V_num(bitzero_num(tn)))
-&& bitzero(T_vec((tv : T_vec))) == SOME(V_vec(bitzero_vec(tv)))
-&& bitzero(T_ref((tr : T_ref))) == SOME(V_ref(bitzero_ref(tr)))
-&& bitzero(T_bot) == NONE
+∀ (tn : T_num) (tv : T_vec) (tr : T_ref),
+  bitzero(T_num(tn)) == SOME(V_num(bitzero_num(tn)))
+  && bitzero(T_vec(tv)) == SOME(V_vec(bitzero_vec(tv)))
+  && bitzero(T_ref(tr)) == SOME(V_ref(bitzero_ref(tr)))
+  && bitzero(T_bot) == NONE
 ```
 
 definition `n_zeros`
 
 ```
-n_zeros((ts : List[Valtype])) == those(MAP(bitzero, ts))
+∀ (ts : List[Valtype]), n_zeros(ts) == those(MAP(bitzero, ts))
 ```
 
 definition `typeof_num`
 
 ```
-typeof_num(ConstInt32((c1 : W32))) == T_i32
-&& typeof_num(ConstInt64((c2 : W64))) == T_i64
-&& typeof_num(ConstFloat32((c3 : F32))) == T_f32
-&& typeof_num(ConstFloat64((c4 : F64))) == T_f64
+∀ (c1 : W32) (c2 : W64) (c3 : F32) (c4 : F64),
+  typeof_num(ConstInt32(c1)) == T_i32
+  && typeof_num(ConstInt64(c2)) == T_i64
+  && typeof_num(ConstFloat32(c3)) == T_f32
+  && typeof_num(ConstFloat64(c4)) == T_f64
 ```
 
 definition `typeof_vec`
 
 ```
-typeof_vec(ConstVec128((c : V128))) == T_v128
+∀ (c : V128), typeof_vec(ConstVec128(c)) == T_v128
 ```
 
 definition `typeof_ref`
 
 ```
-typeof_ref(ConstRefFunc((i : Num))) == T_func_ref
-&& typeof_ref(ConstRefExtern((h : Host))) == T_ext_ref
-&& typeof_ref(ConstNull((t : T_ref))) == t
+∀ (i : Num) (h : Host) (t : T_ref),
+  typeof_ref(ConstRefFunc(i)) == T_func_ref
+  && typeof_ref(ConstRefExtern(h)) == T_ext_ref
+  && typeof_ref(ConstNull(t)) == t
 ```
 
 definition `is_null_ref`
 
 ```
-is_null_ref(ConstNull((t : T_ref))) == true
-&& is_null_ref(ConstRefFunc((i : Num))) == false
-&& is_null_ref(ConstRefExtern((h : Host))) == false
+∀ (t : T_ref) (i : Num) (h : Host),
+  is_null_ref(ConstNull(t)) == true
+  && is_null_ref(ConstRefFunc(i)) == false
+  && is_null_ref(ConstRefExtern(h)) == false
 ```
 
 definition `typeof_v`
 
 ```
-typeof_v(V_num((vn : V_num))) == T_num(typeof_num(vn))
-&& typeof_v(V_vec((vv : V_vec))) == T_vec(typeof_vec(vv))
-&& typeof_v(V_ref((vr : V_ref))) == T_ref(typeof_ref(vr))
+∀ (vn : V_num) (vv : V_vec) (vr : V_ref),
+  typeof_v(V_num(vn)) == T_num(typeof_num(vn))
+  && typeof_v(V_vec(vv)) == T_vec(typeof_vec(vv))
+  && typeof_v(V_ref(vr)) == T_ref(typeof_ref(vr))
 ```
 
 definition `is_num_type`
 
 ```
-is_num_type(T_num((tn : T_num))) == true
-&& is_num_type(T_vec((tv : T_vec))) == false
-&& is_num_type(T_ref((tr : T_ref))) == false
-&& is_num_type(T_bot) == false
+∀ (tn : T_num) (tv : T_vec) (tr : T_ref),
+  is_num_type(T_num(tn)) == true
+  && is_num_type(T_vec(tv)) == false
+  && is_num_type(T_ref(tr)) == false
+  && is_num_type(T_bot) == false
 ```
 
 definition `is_vec_type`
 
 ```
-is_vec_type(T_num((tn : T_num))) == false
-&& is_vec_type(T_vec((tv : T_vec))) == true
-&& is_vec_type(T_ref((tr : T_ref))) == false
-&& is_vec_type(T_bot) == false
+∀ (tn : T_num) (tv : T_vec) (tr : T_ref),
+  is_vec_type(T_num(tn)) == false
+  && is_vec_type(T_vec(tv)) == true
+  && is_vec_type(T_ref(tr)) == false
+  && is_vec_type(T_bot) == false
 ```
 
 definition `is_ref_type`
 
 ```
-is_ref_type(T_num((tn : T_num))) == false
-&& is_ref_type(T_vec((tv : T_vec))) == false
-&& is_ref_type(T_ref((tr : T_ref))) == true
-&& is_ref_type(T_bot) == false
+∀ (tn : T_num) (tv : T_vec) (tr : T_ref),
+  is_ref_type(T_num(tn)) == false
+  && is_ref_type(T_vec(tv)) == false
+  && is_ref_type(T_ref(tr)) == true
+  && is_ref_type(T_bot) == false
 ```
 
 definition `vec_lane_t`
@@ -1326,8 +1333,9 @@ vec_f_length(F32_4) == 4
 definition `vec_length`
 
 ```
-vec_length(Svi((svi : Shape_vec_i))) == vec_i_length(svi)
-&& vec_length(Svf((svf : Shape_vec_f))) == vec_f_length(svf)
+∀ (svi : Shape_vec_i) (svf : Shape_vec_f),
+  vec_length(Svi(svi)) == vec_i_length(svi)
+  && vec_length(Svf(svf)) == vec_f_length(svf)
 ```
 
 definition `vec_i_num`
@@ -1349,20 +1357,21 @@ vec_f_num(F32_4) == 4
 definition `vec_num`
 
 ```
-vec_num(Svi((svi : Shape_vec_i))) == vec_i_num(svi)
-&& vec_num(Svf((svf : Shape_vec_f))) == vec_f_num(svf)
+∀ (svi : Shape_vec_i) (svf : Shape_vec_f),
+  vec_num(Svi(svi)) == vec_i_num(svi)
+  && vec_num(Svf(svf)) == vec_f_num(svf)
 ```
 
 definition `option_projl`
 
 ```
-option_projl((x : Option[(A, B)])) == map_option(FST, x)
+∀ (x : Option[(A, B)]), option_projl(x) == map_option(FST, x)
 ```
 
 definition `option_projr`
 
 ```
-option_projr((x : Option[(A, B)])) == map_option(SND, x)
+∀ (x : Option[(A, B)]), option_projr(x) == map_option(SND, x)
 ```
 
 definition `t_num_length`
@@ -1383,8 +1392,9 @@ t_vec_length(T_v128) == 16
 definition `t_length`
 
 ```
-t_length(T_num((tn : T_num))) == t_num_length(tn)
-&& t_length(T_vec((tv : T_vec))) == t_vec_length(tv)
+∀ (tn : T_num) (tv : T_vec),
+  t_length(T_num(tn)) == t_num_length(tn)
+  && t_length(T_vec(tv)) == t_vec_length(tv)
 ```
 
 definition `tp_num_length`
@@ -1432,30 +1442,33 @@ is_float_t_num(T_i32) == false
 definition `is_mut`
 
 ```
-is_mut((tg : Tg)) == (tg_mut(tg) == T_mut)
+∀ (tg : Tg), is_mut(tg) == (tg_mut(tg) == T_mut)
 ```
 
 definition `unop_t_num_agree`
 
 ```
-unop_t_num_agree(Unop_i((iop : Unop_i)), (t : T_num)) == is_int_t_num(t)
-&& unop_t_num_agree(Unop_f((fop : Unop_f)), (t : T_num)) == is_float_t_num(t)
-&& unop_t_num_agree(Extend_s((tp : Tp_num)), (t : T_num))
-     == (is_int_t_num(t) && t_num_length(t) > tp_num_length(tp))
+∀ (iop : Unop_i) (t : T_num) (fop : Unop_f) (tp : Tp_num),
+  unop_t_num_agree(Unop_i(iop), t) == is_int_t_num(t)
+  && unop_t_num_agree(Unop_f(fop), t) == is_float_t_num(t)
+  && unop_t_num_agree(Extend_s(tp), t)
+       == (is_int_t_num(t) && t_num_length(t) > tp_num_length(tp))
 ```
 
 definition `binop_t_num_agree`
 
 ```
-binop_t_num_agree(Binop_i((iop : Binop_i)), (t : T_num)) == is_int_t_num(t)
-&& binop_t_num_agree(Binop_f((fop : Binop_f)), (t : T_num)) == is_float_t_num(t)
+∀ (iop : Binop_i) (t : T_num) (fop : Binop_f),
+  binop_t_num_agree(Binop_i(iop), t) == is_int_t_num(t)
+  && binop_t_num_agree(Binop_f(fop), t) == is_float_t_num(t)
 ```
 
 definition `relop_t_num_agree`
 
 ```
-relop_t_num_agree(Relop_i((iop : Relop_i)), (t : T_num)) == is_int_t_num(t)
-&& relop_t_num_agree(Relop_f((fop : Relop_f)), (t : T_num)) == is_float_t_num(t)
+∀ (iop : Relop_i) (t : T_num) (fop : Relop_f),
+  relop_t_num_agree(Relop_i(iop), t) == is_int_t_num(t)
+  && relop_t_num_agree(Relop_f(fop), t) == is_float_t_num(t)
 ```
 
 ## Applying operators
@@ -1463,208 +1476,207 @@ relop_t_num_agree(Relop_i((iop : Relop_i)), (t : T_num)) == is_int_t_num(t)
 definition `app_unop_i`
 
 ```
-app_unop_i(Ctz, (c : Word[N])) == int_ctz(c)
-&& app_unop_i(Clz, (c : Word[N])) == int_clz(c)
-&& app_unop_i(Popcnt, (c : Word[N])) == int_popcnt(c)
+∀ (c : Word[N]),
+  app_unop_i(Ctz, c) == int_ctz(c)
+  && app_unop_i(Clz, c) == int_clz(c)
+  && app_unop_i(Popcnt, c) == int_popcnt(c)
 ```
 
 definition `app_unop_i_v`
 
 ```
-app_unop_i_v((iop : Unop_i), ConstInt32((c1 : W32)))
-  == ConstInt32(app_unop_i(iop, c1))
-&& app_unop_i_v((iop : Unop_i), ConstInt64((c2 : W64)))
-     == ConstInt64(app_unop_i(iop, c2))
-&& app_unop_i_v((iop : Unop_i), ConstFloat32((c3 : F32))) == ConstFloat32(c3)
-&& app_unop_i_v((iop : Unop_i), ConstFloat64((c4 : F64))) == ConstFloat64(c4)
+∀ (iop : Unop_i) (c1 : W32) (c2 : W64) (c3 : F32) (c4 : F64),
+  app_unop_i_v(iop, ConstInt32(c1)) == ConstInt32(app_unop_i(iop, c1))
+  && app_unop_i_v(iop, ConstInt64(c2)) == ConstInt64(app_unop_i(iop, c2))
+  && app_unop_i_v(iop, ConstFloat32(c3)) == ConstFloat32(c3)
+  && app_unop_i_v(iop, ConstFloat64(c4)) == ConstFloat64(c4)
 ```
 
 definition `app_unop_f`
 
 ```
-app_unop_f(Neg, (c : A)) == float_neg(c)
-&& app_unop_f(Abs, (c : A)) == float_abs(c)
-&& app_unop_f(Ceil, (c : A)) == float_ceil(c)
-&& app_unop_f(Floor, (c : A)) == float_floor(c)
-&& app_unop_f(Trunc, (c : A)) == float_trunc(c)
-&& app_unop_f(Nearest, (c : A)) == float_nearest(c)
-&& app_unop_f(Sqrt, (c : A)) == float_sqrt(c)
+∀ (c : A),
+  app_unop_f(Neg, c) == float_neg(c)
+  && app_unop_f(Abs, c) == float_abs(c)
+  && app_unop_f(Ceil, c) == float_ceil(c)
+  && app_unop_f(Floor, c) == float_floor(c)
+  && app_unop_f(Trunc, c) == float_trunc(c)
+  && app_unop_f(Nearest, c) == float_nearest(c)
+  && app_unop_f(Sqrt, c) == float_sqrt(c)
 ```
 
 definition `app_unop_f_v`
 
 ```
-app_unop_f_v((fop : Unop_f), ConstFloat32((c3 : F32)))
-  == ConstFloat32(app_unop_f(fop, c3))
-&& app_unop_f_v((fop : Unop_f), ConstFloat64((c4 : F64)))
-     == ConstFloat64(app_unop_f(fop, c4))
-&& app_unop_f_v((fop : Unop_f), ConstInt32((c1 : W32))) == ConstInt32(c1)
-&& app_unop_f_v((fop : Unop_f), ConstInt64((c2 : W64))) == ConstInt64(c2)
+∀ (fop : Unop_f) (c3 : F32) (c4 : F64) (c1 : W32) (c2 : W64),
+  app_unop_f_v(fop, ConstFloat32(c3)) == ConstFloat32(app_unop_f(fop, c3))
+  && app_unop_f_v(fop, ConstFloat64(c4)) == ConstFloat64(app_unop_f(fop, c4))
+  && app_unop_f_v(fop, ConstInt32(c1)) == ConstInt32(c1)
+  && app_unop_f_v(fop, ConstInt64(c2)) == ConstInt64(c2)
 ```
 
 definition `app_extend_s`
 
 ```
-app_extend_s((tp : Tp_num), (v : V_num)) == wasm_deserialise_num(
-  sign_extend(
-    S,
-    t_num_length(typeof_num(v)),
-    take(tp_num_length(tp), bits_num(v))),
-  typeof_num(v))
+∀ (tp : Tp_num) (v : V_num),
+  app_extend_s(tp, v) == wasm_deserialise_num(
+    sign_extend(
+      S,
+      t_num_length(typeof_num(v)),
+      take(tp_num_length(tp), bits_num(v))),
+    typeof_num(v))
 ```
 
 definition `app_unop`
 
 ```
-app_unop(Unop_i((iop : Unop_i)), (v : V_num)) == app_unop_i_v(iop, v)
-&& app_unop(Unop_f((fop : Unop_f)), (v : V_num)) == app_unop_f_v(fop, v)
-&& app_unop(Extend_s((tp : Tp_num)), (v : V_num)) == app_extend_s(tp, v)
+∀ (iop : Unop_i) (v : V_num) (fop : Unop_f) (tp : Tp_num),
+  app_unop(Unop_i(iop), v) == app_unop_i_v(iop, v)
+  && app_unop(Unop_f(fop), v) == app_unop_f_v(fop, v)
+  && app_unop(Extend_s(tp), v) == app_extend_s(tp, v)
 ```
 
 definition `app_binop_i`
 
 ```
-app_binop_i(Add, (c1 : Word[N]), (c2 : Word[N]))
-  == SOME(((c1 : Word[N]) +ʷ (c2 : Word[N])))
-&& app_binop_i(Sub, (c1 : Word[N]), (c2 : Word[N]))
-     == SOME(((c1 : Word[N]) −ʷ (c2 : Word[N])))
-&& app_binop_i(Mul, (c1 : Word[N]), (c2 : Word[N]))
-     == SOME(((c1 : Word[N]) ×ʷ (c2 : Word[N])))
-&& app_binop_i(Div(U), (c1 : Word[N]), (c2 : Word[N])) == int_div_u(c1, c2)
-&& app_binop_i(Div(S), (c1 : Word[N]), (c2 : Word[N])) == int_div_s(c1, c2)
-&& app_binop_i(Rem(U), (c1 : Word[N]), (c2 : Word[N])) == int_rem_u(c1, c2)
-&& app_binop_i(Rem(S), (c1 : Word[N]), (c2 : Word[N])) == int_rem_s(c1, c2)
-&& app_binop_i(And, (c1 : Word[N]), (c2 : Word[N]))
-     == SOME(((c1 : Word[N]) &ʷ (c2 : Word[N])))
-&& app_binop_i(Or, (c1 : Word[N]), (c2 : Word[N]))
-     == SOME(((c1 : Word[N]) |ʷ (c2 : Word[N])))
-&& app_binop_i(Xor, (c1 : Word[N]), (c2 : Word[N]))
-     == SOME(((c1 : Word[N]) ^ʷ (c2 : Word[N])))
-&& app_binop_i(Shl, (c1 : Word[N]), (c2 : Word[N]))
-     == SOME(((c1 : Word[N]) <<ʷ (c2 : Word[N])))
-&& app_binop_i(Shr(U), (c1 : Word[N]), (c2 : Word[N]))
-     == SOME(((c1 : Word[N]) >>>ʷ (c2 : Word[N])))
-&& app_binop_i(Shr(S), (c1 : Word[N]), (c2 : Word[N]))
-     == SOME(((c1 : Word[N]) >>ʷ (c2 : Word[N])))
-&& app_binop_i(Rotl, (c1 : Word[N]), (c2 : Word[N])) == SOME(word_jrol(c1, c2))
-&& app_binop_i(Rotr, (c1 : Word[N]), (c2 : Word[N])) == SOME(word_jror(c1, c2))
+∀ (c1 c2 : Word[N]),
+  app_binop_i(Add, c1, c2) == SOME((c1 +ʷ c2))
+  && app_binop_i(Sub, c1, c2) == SOME((c1 −ʷ c2))
+  && app_binop_i(Mul, c1, c2) == SOME((c1 ×ʷ c2))
+  && app_binop_i(Div(U), c1, c2) == int_div_u(c1, c2)
+  && app_binop_i(Div(S), c1, c2) == int_div_s(c1, c2)
+  && app_binop_i(Rem(U), c1, c2) == int_rem_u(c1, c2)
+  && app_binop_i(Rem(S), c1, c2) == int_rem_s(c1, c2)
+  && app_binop_i(And, c1, c2) == SOME((c1 &ʷ c2))
+  && app_binop_i(Or, c1, c2) == SOME((c1 |ʷ c2))
+  && app_binop_i(Xor, c1, c2) == SOME((c1 ^ʷ c2))
+  && app_binop_i(Shl, c1, c2) == SOME((c1 <<ʷ c2))
+  && app_binop_i(Shr(U), c1, c2) == SOME((c1 >>>ʷ c2))
+  && app_binop_i(Shr(S), c1, c2) == SOME((c1 >>ʷ c2))
+  && app_binop_i(Rotl, c1, c2) == SOME(word_jrol(c1, c2))
+  && app_binop_i(Rotr, c1, c2) == SOME(word_jror(c1, c2))
 ```
 
 definition `app_binop_i_v`
 
 ```
-app_binop_i_v((iop : Binop_i), (v1 : V_num), (v2 : V_num)) == match (v1, v2) {
-  (ConstInt32(a1), ConstInt32(a2)) =>
-    map_option(ConstInt32, app_binop_i(iop, a1, a2));
-  (ConstInt64(b1), ConstInt64(b2)) =>
-    map_option(ConstInt64, app_binop_i(iop, b1, b2));
-  other => NONE }
+∀ (iop : Binop_i) (v1 v2 : V_num),
+  app_binop_i_v(iop, v1, v2) == match (v1, v2) {
+    (ConstInt32(a1), ConstInt32(a2)) =>
+      map_option(ConstInt32, app_binop_i(iop, a1, a2));
+    (ConstInt64(b1), ConstInt64(b2)) =>
+      map_option(ConstInt64, app_binop_i(iop, b1, b2));
+    other => NONE }
 ```
 
 definition `app_binop_f`
 
 ```
-app_binop_f(Addf, (c1 : A), (c2 : A)) == SOME(float_add(c1, c2))
-&& app_binop_f(Subf, (c1 : A), (c2 : A)) == SOME(float_sub(c1, c2))
-&& app_binop_f(Mulf, (c1 : A), (c2 : A)) == SOME(float_mul(c1, c2))
-&& app_binop_f(Divf, (c1 : A), (c2 : A)) == SOME(float_div(c1, c2))
-&& app_binop_f(Min, (c1 : A), (c2 : A)) == SOME(float_min(c1, c2))
-&& app_binop_f(Max, (c1 : A), (c2 : A)) == SOME(float_max(c1, c2))
-&& app_binop_f(Copysign, (c1 : A), (c2 : A)) == SOME(float_copysign(c1, c2))
+∀ (c1 c2 : A),
+  app_binop_f(Addf, c1, c2) == SOME(float_add(c1, c2))
+  && app_binop_f(Subf, c1, c2) == SOME(float_sub(c1, c2))
+  && app_binop_f(Mulf, c1, c2) == SOME(float_mul(c1, c2))
+  && app_binop_f(Divf, c1, c2) == SOME(float_div(c1, c2))
+  && app_binop_f(Min, c1, c2) == SOME(float_min(c1, c2))
+  && app_binop_f(Max, c1, c2) == SOME(float_max(c1, c2))
+  && app_binop_f(Copysign, c1, c2) == SOME(float_copysign(c1, c2))
 ```
 
 definition `app_binop_f_v`
 
 ```
-app_binop_f_v((fop : Binop_f), (v1 : V_num), (v2 : V_num)) == match (v1, v2) {
-  (ConstFloat32(a1), ConstFloat32(a2)) =>
-    map_option(ConstFloat32, app_binop_f(fop, a1, a2));
-  (ConstFloat64(b1), ConstFloat64(b2)) =>
-    map_option(ConstFloat64, app_binop_f(fop, b1, b2));
-  other => NONE }
+∀ (fop : Binop_f) (v1 v2 : V_num),
+  app_binop_f_v(fop, v1, v2) == match (v1, v2) {
+    (ConstFloat32(a1), ConstFloat32(a2)) =>
+      map_option(ConstFloat32, app_binop_f(fop, a1, a2));
+    (ConstFloat64(b1), ConstFloat64(b2)) =>
+      map_option(ConstFloat64, app_binop_f(fop, b1, b2));
+    other => NONE }
 ```
 
 definition `app_binop`
 
 ```
-app_binop(Binop_i((iop : Binop_i)), (v1 : V_num), (v2 : V_num))
-  == app_binop_i_v(iop, v1, v2)
-&& app_binop(Binop_f((fop : Binop_f)), (v1 : V_num), (v2 : V_num))
-     == app_binop_f_v(fop, v1, v2)
+∀ (iop : Binop_i) (v1 v2 : V_num) (fop : Binop_f),
+  app_binop(Binop_i(iop), v1, v2) == app_binop_i_v(iop, v1, v2)
+  && app_binop(Binop_f(fop), v1, v2) == app_binop_f_v(fop, v1, v2)
 ```
 
 definition `app_testop_i`
 
 ```
-app_testop_i(Eqz, (c : Word[N])) == int_eqz(c)
+∀ (c : Word[N]), app_testop_i(Eqz, c) == int_eqz(c)
 ```
 
 definition `app_testop`
 
 ```
-app_testop((op : Testop), ConstInt32((c1 : W32)))
-  == ConstInt32(wasm_bool(app_testop_i(op, c1)))
-&& app_testop((op : Testop), ConstInt64((c2 : W64)))
-     == ConstInt32(wasm_bool(app_testop_i(op, c2)))
-&& app_testop((op : Testop), ConstFloat32((c3 : F32))) == ConstInt32(0w)
-&& app_testop((op : Testop), ConstFloat64((c4 : F64))) == ConstInt32(0w)
+∀ (op : Testop) (c1 : W32) (c2 : W64) (c3 : F32) (c4 : F64),
+  app_testop(op, ConstInt32(c1)) == ConstInt32(wasm_bool(app_testop_i(op, c1)))
+  && app_testop(op, ConstInt64(c2))
+       == ConstInt32(wasm_bool(app_testop_i(op, c2)))
+  && app_testop(op, ConstFloat32(c3)) == ConstInt32(0w)
+  && app_testop(op, ConstFloat64(c4)) == ConstInt32(0w)
 ```
 
 definition `app_relop_i`
 
 ```
-app_relop_i(Eq, (c1 : Word[N]), (c2 : Word[N])) == (c1 == c2)
-&& app_relop_i(Ne, (c1 : Word[N]), (c2 : Word[N])) == !(c1 == c2)
-&& app_relop_i(Lt(U), (c1 : Word[N]), (c2 : Word[N])) == word_ult(c1, c2)
-&& app_relop_i(Lt(S), (c1 : Word[N]), (c2 : Word[N])) == word_ilt(c1, c2)
-&& app_relop_i(Gt(U), (c1 : Word[N]), (c2 : Word[N])) == word_ugt(c1, c2)
-&& app_relop_i(Gt(S), (c1 : Word[N]), (c2 : Word[N])) == word_igt(c1, c2)
-&& app_relop_i(Le(U), (c1 : Word[N]), (c2 : Word[N])) == word_ule(c1, c2)
-&& app_relop_i(Le(S), (c1 : Word[N]), (c2 : Word[N])) == word_ile(c1, c2)
-&& app_relop_i(Ge(U), (c1 : Word[N]), (c2 : Word[N])) == word_uge(c1, c2)
-&& app_relop_i(Ge(S), (c1 : Word[N]), (c2 : Word[N])) == word_ige(c1, c2)
+∀ (c1 c2 : Word[N]),
+  app_relop_i(Eq, c1, c2) == (c1 == c2)
+  && app_relop_i(Ne, c1, c2) == !(c1 == c2)
+  && app_relop_i(Lt(U), c1, c2) == word_ult(c1, c2)
+  && app_relop_i(Lt(S), c1, c2) == word_ilt(c1, c2)
+  && app_relop_i(Gt(U), c1, c2) == word_ugt(c1, c2)
+  && app_relop_i(Gt(S), c1, c2) == word_igt(c1, c2)
+  && app_relop_i(Le(U), c1, c2) == word_ule(c1, c2)
+  && app_relop_i(Le(S), c1, c2) == word_ile(c1, c2)
+  && app_relop_i(Ge(U), c1, c2) == word_uge(c1, c2)
+  && app_relop_i(Ge(S), c1, c2) == word_ige(c1, c2)
 ```
 
 definition `app_relop_i_v`
 
 ```
-app_relop_i_v((iop : Relop_i), (v1 : V_num), (v2 : V_num)) == match (v1, v2) {
-  (ConstInt32(a1), ConstInt32(a2)) =>
-    ConstInt32(wasm_bool(app_relop_i(iop, a1, a2)));
-  (ConstInt64(b1), ConstInt64(b2)) =>
-    ConstInt32(wasm_bool(app_relop_i(iop, b1, b2)));
-  other => ConstInt32(0w) }
+∀ (iop : Relop_i) (v1 v2 : V_num),
+  app_relop_i_v(iop, v1, v2) == match (v1, v2) {
+    (ConstInt32(a1), ConstInt32(a2)) =>
+      ConstInt32(wasm_bool(app_relop_i(iop, a1, a2)));
+    (ConstInt64(b1), ConstInt64(b2)) =>
+      ConstInt32(wasm_bool(app_relop_i(iop, b1, b2)));
+    other => ConstInt32(0w) }
 ```
 
 definition `app_relop_f`
 
 ```
-app_relop_f(Eqf, (c1 : A), (c2 : A)) == float_eq(c1, c2)
-&& app_relop_f(Nef, (c1 : A), (c2 : A)) == !float_eq(c1, c2)
-&& app_relop_f(Ltf, (c1 : A), (c2 : A)) == float_lt(c1, c2)
-&& app_relop_f(Gtf, (c1 : A), (c2 : A)) == float_gt(c1, c2)
-&& app_relop_f(Lef, (c1 : A), (c2 : A)) == float_le(c1, c2)
-&& app_relop_f(Gef, (c1 : A), (c2 : A)) == float_ge(c1, c2)
+∀ (c1 c2 : A),
+  app_relop_f(Eqf, c1, c2) == float_eq(c1, c2)
+  && app_relop_f(Nef, c1, c2) == !float_eq(c1, c2)
+  && app_relop_f(Ltf, c1, c2) == float_lt(c1, c2)
+  && app_relop_f(Gtf, c1, c2) == float_gt(c1, c2)
+  && app_relop_f(Lef, c1, c2) == float_le(c1, c2)
+  && app_relop_f(Gef, c1, c2) == float_ge(c1, c2)
 ```
 
 definition `app_relop_f_v`
 
 ```
-app_relop_f_v((fop : Relop_f), (v1 : V_num), (v2 : V_num)) == match (v1, v2) {
-  (ConstFloat32(a1), ConstFloat32(a2)) =>
-    ConstInt32(wasm_bool(app_relop_f(fop, a1, a2)));
-  (ConstFloat64(b1), ConstFloat64(b2)) =>
-    ConstInt32(wasm_bool(app_relop_f(fop, b1, b2)));
-  other => ConstInt32(0w) }
+∀ (fop : Relop_f) (v1 v2 : V_num),
+  app_relop_f_v(fop, v1, v2) == match (v1, v2) {
+    (ConstFloat32(a1), ConstFloat32(a2)) =>
+      ConstInt32(wasm_bool(app_relop_f(fop, a1, a2)));
+    (ConstFloat64(b1), ConstFloat64(b2)) =>
+      ConstInt32(wasm_bool(app_relop_f(fop, b1, b2)));
+    other => ConstInt32(0w) }
 ```
 
 definition `app_relop`
 
 ```
-app_relop(Relop_i((iop : Relop_i)), (v1 : V_num), (v2 : V_num))
-  == app_relop_i_v(iop, v1, v2)
-&& app_relop(Relop_f((fop : Relop_f)), (v1 : V_num), (v2 : V_num))
-     == app_relop_f_v(fop, v1, v2)
+∀ (iop : Relop_i) (v1 v2 : V_num) (fop : Relop_f),
+  app_relop(Relop_i(iop), v1, v2) == app_relop_i_v(iop, v1, v2)
+  && app_relop(Relop_f(fop), v1, v2) == app_relop_f_v(fop, v1, v2)
 ```
 
 ## Vector operators
@@ -1672,180 +1684,157 @@ app_relop(Relop_i((iop : Relop_i)), (v1 : V_num), (v2 : V_num))
 definition `insert_lane_vec_bs`
 
 ```
-insert_lane_vec_bs(
-  (len_lane : Num),
-  (i : Num),
-  (bs_lane : List[Byte]),
-  (bs_vec : List[Byte])) == APPEND(
-  take(i * len_lane, bs_vec),
-  APPEND(take(len_lane, bs_lane), drop((i + 1) * len_lane, bs_vec)))
+∀ (len_lane i : Num) (bs_lane bs_vec : List[Byte]),
+  insert_lane_vec_bs(len_lane, i, bs_lane, bs_vec) == APPEND(
+    take(i * len_lane, bs_vec),
+    APPEND(take(len_lane, bs_lane), drop((i + 1) * len_lane, bs_vec)))
 ```
 
 definition `app_unop_vec`
 
 ```
-app_unop_vec((uop : Unop_vec), ConstVec128((c : V128)))
-  == ConstVec128(app_unop_vec_v(uop, c))
+∀ (uop : Unop_vec) (c : V128),
+  app_unop_vec(uop, ConstVec128(c)) == ConstVec128(app_unop_vec_v(uop, c))
 ```
 
 definition `app_binop_vec`
 
 ```
-app_binop_vec(
-  (bop : Binop_vec),
-  ConstVec128((c1 : V128)),
-  ConstVec128((c2 : V128)))
-  == map_option(ConstVec128, app_binop_vec_v(bop, c1, c2))
+∀ (bop : Binop_vec) (c1 c2 : V128),
+  app_binop_vec(bop, ConstVec128(c1), ConstVec128(c2))
+    == map_option(ConstVec128, app_binop_vec_v(bop, c1, c2))
 ```
 
 definition `app_shuffle_vec`
 
 ```
-app_shuffle_vec(
-  (is_ : List[Num]),
-  ConstVec128((c1 : V128)),
-  ConstVec128((c2 : V128)))
-  == ConstVec128(app_shuffle_vec_v(is_, c1, c2))
+∀ (is_ : List[Num]) (c1 c2 : V128),
+  app_shuffle_vec(is_, ConstVec128(c1), ConstVec128(c2))
+    == ConstVec128(app_shuffle_vec_v(is_, c1, c2))
 ```
 
 definition `app_ternop_vec`
 
 ```
-app_ternop_vec(
-  (op : Ternop_vec),
-  ConstVec128((c1 : V128)),
-  ConstVec128((c2 : V128)),
-  ConstVec128((c3 : V128)))
-  == ConstVec128(app_ternop_vec_v(op, c1, c2, c3))
+∀ (op : Ternop_vec) (c1 c2 c3 : V128),
+  app_ternop_vec(op, ConstVec128(c1), ConstVec128(c2), ConstVec128(c3))
+    == ConstVec128(app_ternop_vec_v(op, c1, c2, c3))
 ```
 
 definition `app_test_vec`
 
 ```
-app_test_vec((op : Testop_vec), ConstVec128((c : V128)))
-  == app_test_vec_v(op, c)
+∀ (op : Testop_vec) (c : V128),
+  app_test_vec(op, ConstVec128(c)) == app_test_vec_v(op, c)
 ```
 
 definition `app_shift_vec`
 
 ```
-app_shift_vec((sop : Shiftop_vec), ConstVec128((cv : V128)), (cn : W32))
-  == ConstVec128(app_shift_vec_v(sop, cv, cn))
+∀ (sop : Shiftop_vec) (cv : V128) (cn : W32),
+  app_shift_vec(sop, ConstVec128(cv), cn)
+    == ConstVec128(app_shift_vec_v(sop, cv, cn))
 ```
 
 definition `app_splat_vec`
 
 ```
-app_splat_vec((sv : Shape_vec), (v : V_num)) == ConstVec128(
-  deserialise_v128(
-    concat(REPLICATE(vec_num(sv), take(vec_length(sv), bits_num(v))))))
+∀ (sv : Shape_vec) (v : V_num),
+  app_splat_vec(sv, v) == ConstVec128(
+    deserialise_v128(
+      concat(REPLICATE(vec_num(sv), take(vec_length(sv), bits_num(v))))))
 ```
 
 definition `lane_bytes`
 
 ```
-lane_bytes((sv : Shape_vec), (i : Num), (vv : V_vec))
-  == take(vec_length(sv), drop(i * vec_length(sv), bits_vec(vv)))
+∀ (sv : Shape_vec) (i : Num) (vv : V_vec),
+  lane_bytes(sv, i, vv)
+    == take(vec_length(sv), drop(i * vec_length(sv), bits_vec(vv)))
 ```
 
 definition `app_extract_vec`
 
 ```
-app_extract_vec(Svi(I8_16), (sx : Sx), (i : Num), (vv : V_vec)) == ConstInt32(
-  deserialise_i32(sign_extend(sx, 4, lane_bytes(Svi(I8_16), i, vv))))
-&& app_extract_vec(Svi(I16_8), (sx : Sx), (i : Num), (vv : V_vec)) == ConstInt32(
-     deserialise_i32(sign_extend(sx, 4, lane_bytes(Svi(I16_8), i, vv))))
-&& app_extract_vec(Svi(I32_4), (sx : Sx), (i : Num), (vv : V_vec))
-     == ConstInt32(deserialise_i32(lane_bytes(Svi(I32_4), i, vv)))
-&& app_extract_vec(Svi(I64_2), (sx : Sx), (i : Num), (vv : V_vec))
-     == ConstInt64(deserialise_i64(lane_bytes(Svi(I64_2), i, vv)))
-&& app_extract_vec(Svf(F32_4), (sx : Sx), (i : Num), (vv : V_vec))
-     == ConstFloat32(deserialise_f32(lane_bytes(Svf(F32_4), i, vv)))
-&& app_extract_vec(Svf(F64_2), (sx : Sx), (i : Num), (vv : V_vec))
-     == ConstFloat64(deserialise_f64(lane_bytes(Svf(F64_2), i, vv)))
+∀ (sx : Sx) (i : Num) (vv : V_vec),
+  app_extract_vec(Svi(I8_16), sx, i, vv) == ConstInt32(
+    deserialise_i32(sign_extend(sx, 4, lane_bytes(Svi(I8_16), i, vv))))
+  && app_extract_vec(Svi(I16_8), sx, i, vv) == ConstInt32(
+       deserialise_i32(sign_extend(sx, 4, lane_bytes(Svi(I16_8), i, vv))))
+  && app_extract_vec(Svi(I32_4), sx, i, vv)
+       == ConstInt32(deserialise_i32(lane_bytes(Svi(I32_4), i, vv)))
+  && app_extract_vec(Svi(I64_2), sx, i, vv)
+       == ConstInt64(deserialise_i64(lane_bytes(Svi(I64_2), i, vv)))
+  && app_extract_vec(Svf(F32_4), sx, i, vv)
+       == ConstFloat32(deserialise_f32(lane_bytes(Svf(F32_4), i, vv)))
+  && app_extract_vec(Svf(F64_2), sx, i, vv)
+       == ConstFloat64(deserialise_f64(lane_bytes(Svf(F64_2), i, vv)))
 ```
 
 definition `app_replace_vec`
 
 ```
-app_replace_vec((sv : Shape_vec), (i : Num), (vv : V_vec), (vn : V_num)) == ConstVec128(
-  deserialise_v128(
-    insert_lane_vec_bs(vec_length(sv), i, bits_num(vn), bits_vec(vv))))
+∀ (sv : Shape_vec) (i : Num) (vv : V_vec) (vn : V_num),
+  app_replace_vec(sv, i, vv, vn) == ConstVec128(
+    deserialise_v128(
+      insert_lane_vec_bs(vec_length(sv), i, bits_num(vn), bits_vec(vv))))
 ```
 
 definition `read_bytes_vec`
 
 ```
-read_bytes_vec(
-  0,
-  (len : Num),
-  (sx : Sx),
-  (m : (Limit_t, List[Byte])),
-  (ind : Num))
-  == NIL
-&& read_bytes_vec(
-     SUC((n : Num)),
-     (len : Num),
-     (sx : Sx),
-     (m : (Limit_t, List[Byte])),
-     (ind : Num)) == APPEND(
-     sign_extend(sx, len * 2, read_bytes(m, ind, len)),
-     read_bytes_vec(n, len, sx, m, ind + len))
+∀ (len ind n : Num) (sx : Sx) (m : (Limit_t, List[Byte])),
+  read_bytes_vec(0, len, sx, m, ind) == NIL
+  && read_bytes_vec(SUC(n), len, sx, m, ind) == APPEND(
+       sign_extend(sx, len * 2, read_bytes(m, ind, len)),
+       read_bytes_vec(n, len, sx, m, ind + len))
 ```
 
 definition `load_packed_vec`
 
 ```
-load_packed_vec(
-  (tp : Tp_vec),
-  (sx : Sx),
-  (m : (Limit_t, List[Byte])),
-  (n : Num),
-  (off : Num)) == (
-  if n + off + tp_vec_num(tp) * tp_vec_length(tp) <= mem_length(m) {
-    SOME(read_bytes_vec(tp_vec_num(tp), tp_vec_length(tp), sx, m, n + off)) } else {
-    NONE })
+∀ (tp : Tp_vec) (sx : Sx) (m : (Limit_t, List[Byte])) (n off : Num),
+  load_packed_vec(tp, sx, m, n, off) == (
+    if n + off + tp_vec_num(tp) * tp_vec_length(tp) <= mem_length(m) {
+      SOME(read_bytes_vec(tp_vec_num(tp), tp_vec_length(tp), sx, m, n + off)) } else {
+      NONE })
 ```
 
 definition `load_vec`
 
 ```
-load_vec(Load_128, (m : (Limit_t, List[Byte])), (n : Num), (off : Num))
-  == load(m, n, off, t_vec_length(T_v128))
-&& load_vec(
-     Load_packed_vec((tp : Tp_vec), (sx : Sx)),
-     (m : (Limit_t, List[Byte])),
-     (n : Num),
-     (off : Num))
-     == load_packed_vec(tp, sx, m, n, off)
-&& load_vec(Load_32_zero, (m : (Limit_t, List[Byte])), (n : Num), (off : Num)) == map_option(
-     (bs : List[Byte]) => bytes_takefill(zero_byte, t_vec_length(T_v128), bs),
-     load(m, n, off, 4))
-&& load_vec(Load_64_zero, (m : (Limit_t, List[Byte])), (n : Num), (off : Num)) == map_option(
-     (bs : List[Byte]) => bytes_takefill(zero_byte, t_vec_length(T_v128), bs),
-     load(m, n, off, 8))
-&& load_vec(
-     Load_splat((svi : Shape_vec_i)),
-     (m : (Limit_t, List[Byte])),
-     (n : Num),
-     (off : Num)) == map_option(
-     (bs : List[Byte]) => concat(REPLICATE(vec_i_num(svi), bs)),
-     load(m, n, off, vec_i_length(svi)))
+∀ (m : (Limit_t, List[Byte])) (n off : Num) (tp : Tp_vec) (sx : Sx)
+  (svi : Shape_vec_i),
+  load_vec(Load_128, m, n, off) == load(m, n, off, t_vec_length(T_v128))
+  && load_vec(Load_packed_vec(tp, sx), m, n, off)
+       == load_packed_vec(tp, sx, m, n, off)
+  && load_vec(Load_32_zero, m, n, off) == map_option(
+       (bs : List[Byte]) => bytes_takefill(zero_byte, t_vec_length(T_v128), bs),
+       load(m, n, off, 4))
+  && load_vec(Load_64_zero, m, n, off) == map_option(
+       (bs : List[Byte]) => bytes_takefill(zero_byte, t_vec_length(T_v128), bs),
+       load(m, n, off, 8))
+  && load_vec(Load_splat(svi), m, n, off) == map_option(
+       (bs : List[Byte]) => concat(REPLICATE(vec_i_num(svi), bs)),
+       load(m, n, off, vec_i_length(svi)))
 ```
 
 definition `insert_lane_vec`
 
 ```
-insert_lane_vec((svi : Shape_vec_i), (i : Num), (bs : List[Byte]), (v : V128)) == deserialise_v128(
-  insert_lane_vec_bs(vec_i_length(svi), i, bs, serialise_v128(v)))
+∀ (svi : Shape_vec_i) (i : Num) (bs : List[Byte]) (v : V128),
+  insert_lane_vec(svi, i, bs, v) == deserialise_v128(
+    insert_lane_vec_bs(vec_i_length(svi), i, bs, serialise_v128(v)))
 ```
 
 definition `store_serialise_vec`
 
 ```
-store_serialise_vec(Store_128, (v : V128)) == serialise_v128(v)
-&& store_serialise_vec(Store_lane((svi : Shape_vec_i), (i : Num)), (v : V128))
-     == take(vec_i_length(svi), drop(i * vec_i_length(svi), serialise_v128(v)))
+∀ (v : V128) (svi : Shape_vec_i) (i : Num),
+  store_serialise_vec(Store_128, v) == serialise_v128(v)
+  && store_serialise_vec(Store_lane(svi, i), v) == take(
+       vec_i_length(svi),
+       drop(i * vec_i_length(svi), serialise_v128(v)))
 ```
 
 ## Numeric conversions
@@ -1853,98 +1842,109 @@ store_serialise_vec(Store_128, (v : V128)) == serialise_v128(v)
 definition `cvt_i32`
 
 ```
-cvt_i32((sat_sx : Option[(Sat, Sx)]), ConstInt32((c1 : W32))) == NONE
-&& cvt_i32((sat_sx : Option[(Sat, Sx)]), ConstInt64((c2 : W64)))
-     == SOME(wasm_wrap(c2))
-&& cvt_i32((sat_sx : Option[(Sat, Sx)]), ConstFloat32((c3 : F32))) == match sat_sx {
-     SOME((Nonsat, U)) => ui32_trunc_f32(c3);
-     SOME((Nonsat, S)) => si32_trunc_f32(c3);
-     SOME((Sat, U)) => SOME(ui32_trunc_sat_f32(c3));
-     SOME((Sat, S)) => SOME(si32_trunc_sat_f32(c3));
-     NONE => NONE }
-&& cvt_i32((sat_sx : Option[(Sat, Sx)]), ConstFloat64((c4 : F64))) == match sat_sx {
-     SOME((Nonsat, U)) => ui32_trunc_f64(c4);
-     SOME((Nonsat, S)) => si32_trunc_f64(c4);
-     SOME((Sat, U)) => SOME(ui32_trunc_sat_f64(c4));
-     SOME((Sat, S)) => SOME(si32_trunc_sat_f64(c4));
-     NONE => NONE }
+∀ (sat_sx : Option[(Sat, Sx)]) (c1 : W32) (c2 : W64) (c3 : F32) (c4 : F64),
+  cvt_i32(sat_sx, ConstInt32(c1)) == NONE
+  && cvt_i32(sat_sx, ConstInt64(c2)) == SOME(wasm_wrap(c2))
+  && cvt_i32(sat_sx, ConstFloat32(c3)) == match sat_sx {
+       SOME((Nonsat, U)) => ui32_trunc_f32(c3);
+       SOME((Nonsat, S)) => si32_trunc_f32(c3);
+       SOME((Sat, U)) => SOME(ui32_trunc_sat_f32(c3));
+       SOME((Sat, S)) => SOME(si32_trunc_sat_f32(c3));
+       NONE => NONE }
+  && cvt_i32(sat_sx, ConstFloat64(c4)) == match sat_sx {
+       SOME((Nonsat, U)) => ui32_trunc_f64(c4);
+       SOME((Nonsat, S)) => si32_trunc_f64(c4);
+       SOME((Sat, U)) => SOME(ui32_trunc_sat_f64(c4));
+       SOME((Sat, S)) => SOME(si32_trunc_sat_f64(c4));
+       NONE => NONE }
 ```
 
 definition `cvt_i64`
 
 ```
-cvt_i64((sat_sx : Option[(Sat, Sx)]), ConstInt32((c1 : W32))) == match sat_sx {
-  SOME((x1, U)) => SOME(wasm_extend_u(c1));
-  SOME((x2, S)) => SOME(wasm_extend_s(c1));
-  NONE => NONE }
-&& cvt_i64((sat_sx : Option[(Sat, Sx)]), ConstInt64((c2 : W64))) == NONE
-&& cvt_i64((sat_sx : Option[(Sat, Sx)]), ConstFloat32((c3 : F32))) == match sat_sx {
-     SOME((Nonsat, U)) => ui64_trunc_f32(c3);
-     SOME((Nonsat, S)) => si64_trunc_f32(c3);
-     SOME((Sat, U)) => SOME(ui64_trunc_sat_f32(c3));
-     SOME((Sat, S)) => SOME(si64_trunc_sat_f32(c3));
-     NONE => NONE }
-&& cvt_i64((sat_sx : Option[(Sat, Sx)]), ConstFloat64((c4 : F64))) == match sat_sx {
-     SOME((Nonsat, U)) => ui64_trunc_f64(c4);
-     SOME((Nonsat, S)) => si64_trunc_f64(c4);
-     SOME((Sat, U)) => SOME(ui64_trunc_sat_f64(c4));
-     SOME((Sat, S)) => SOME(si64_trunc_sat_f64(c4));
-     NONE => NONE }
+∀ (sat_sx : Option[(Sat, Sx)]) (c1 : W32) (c2 : W64) (c3 : F32) (c4 : F64),
+  cvt_i64(sat_sx, ConstInt32(c1)) == match sat_sx {
+    SOME((x1, U)) => SOME(wasm_extend_u(c1));
+    SOME((x2, S)) => SOME(wasm_extend_s(c1));
+    NONE => NONE }
+  && cvt_i64(sat_sx, ConstInt64(c2)) == NONE
+  && cvt_i64(sat_sx, ConstFloat32(c3)) == match sat_sx {
+       SOME((Nonsat, U)) => ui64_trunc_f32(c3);
+       SOME((Nonsat, S)) => si64_trunc_f32(c3);
+       SOME((Sat, U)) => SOME(ui64_trunc_sat_f32(c3));
+       SOME((Sat, S)) => SOME(si64_trunc_sat_f32(c3));
+       NONE => NONE }
+  && cvt_i64(sat_sx, ConstFloat64(c4)) == match sat_sx {
+       SOME((Nonsat, U)) => ui64_trunc_f64(c4);
+       SOME((Nonsat, S)) => si64_trunc_f64(c4);
+       SOME((Sat, U)) => SOME(ui64_trunc_sat_f64(c4));
+       SOME((Sat, S)) => SOME(si64_trunc_sat_f64(c4));
+       NONE => NONE }
 ```
 
 definition `cvt_f32`
 
 ```
-cvt_f32((sat_sx : Option[(_, Sx)]), ConstInt32((c1 : W32))) == match sat_sx {
-  SOME((x1, U)) => SOME(f32_convert_ui32(c1));
-  SOME((x2, S)) => SOME(f32_convert_si32(c1));
-  NONE => NONE }
-&& cvt_f32((sat_sx : Option[(_, Sx)]), ConstInt64((c2 : W64))) == match sat_sx {
-     SOME((x1, U)) => SOME(f32_convert_ui64(c2));
-     SOME((x2, S)) => SOME(f32_convert_si64(c2));
-     NONE => NONE }
-&& cvt_f32((sat_sx : Option[(_, Sx)]), ConstFloat32((c3 : F32))) == NONE
-&& cvt_f32((sat_sx : Option[(_, Sx)]), ConstFloat64((c4 : F64)))
-     == SOME(wasm_demote(c4))
+∀ sat_sx : Option[(_, Sx)],
+  ∀ c1 : W32,
+    ∀ c2 : W64,
+      ∀ c3 : F32,
+        ∀ c4 : F64,
+          cvt_f32(sat_sx, ConstInt32(c1)) == match sat_sx {
+            SOME((x1, U)) => SOME(f32_convert_ui32(c1));
+            SOME((x2, S)) => SOME(f32_convert_si32(c1));
+            NONE => NONE }
+          && cvt_f32(sat_sx, ConstInt64(c2)) == match sat_sx {
+               SOME((x1, U)) => SOME(f32_convert_ui64(c2));
+               SOME((x2, S)) => SOME(f32_convert_si64(c2));
+               NONE => NONE }
+          && cvt_f32(sat_sx, ConstFloat32(c3)) == NONE
+          && cvt_f32(sat_sx, ConstFloat64(c4)) == SOME(wasm_demote(c4))
 ```
 
 definition `cvt_f64`
 
 ```
-cvt_f64((sat_sx : Option[(_, Sx)]), ConstInt32((c1 : W32))) == match sat_sx {
-  SOME((x1, U)) => SOME(f64_convert_ui32(c1));
-  SOME((x2, S)) => SOME(f64_convert_si32(c1));
-  NONE => NONE }
-&& cvt_f64((sat_sx : Option[(_, Sx)]), ConstInt64((c2 : W64))) == match sat_sx {
-     SOME((x1, U)) => SOME(f64_convert_ui64(c2));
-     SOME((x2, S)) => SOME(f64_convert_si64(c2));
-     NONE => NONE }
-&& cvt_f64((sat_sx : Option[(_, Sx)]), ConstFloat32((c3 : F32)))
-     == SOME(wasm_promote(c3))
-&& cvt_f64((sat_sx : Option[(_, Sx)]), ConstFloat64((c4 : F64))) == NONE
+∀ sat_sx : Option[(_, Sx)],
+  ∀ c1 : W32,
+    ∀ c2 : W64,
+      ∀ c3 : F32,
+        ∀ c4 : F64,
+          cvt_f64(sat_sx, ConstInt32(c1)) == match sat_sx {
+            SOME((x1, U)) => SOME(f64_convert_ui32(c1));
+            SOME((x2, S)) => SOME(f64_convert_si32(c1));
+            NONE => NONE }
+          && cvt_f64(sat_sx, ConstInt64(c2)) == match sat_sx {
+               SOME((x1, U)) => SOME(f64_convert_ui64(c2));
+               SOME((x2, S)) => SOME(f64_convert_si64(c2));
+               NONE => NONE }
+          && cvt_f64(sat_sx, ConstFloat32(c3)) == SOME(wasm_promote(c3))
+          && cvt_f64(sat_sx, ConstFloat64(c4)) == NONE
 ```
 
 definition `cvt`
 
 ```
-cvt(T_i32, (sat_sx : Option[(Sat, Sx)]), (v : V_num))
-  == match cvt_i32(sat_sx, v) { SOME(c1) => SOME(ConstInt32(c1)); NONE => NONE }
-&& cvt(T_i64, (sat_sx : Option[(Sat, Sx)]), (v : V_num)) == match cvt_i64(
-     sat_sx,
-     v) { SOME(c2) => SOME(ConstInt64(c2)); NONE => NONE }
-&& cvt(T_f32, (sat_sx : Option[(Sat, Sx)]), (v : V_num)) == match cvt_f32(
-     sat_sx,
-     v) { SOME(c3) => SOME(ConstFloat32(c3)); NONE => NONE }
-&& cvt(T_f64, (sat_sx : Option[(Sat, Sx)]), (v : V_num)) == match cvt_f64(
-     sat_sx,
-     v) { SOME(c4) => SOME(ConstFloat64(c4)); NONE => NONE }
+∀ (sat_sx : Option[(Sat, Sx)]) (v : V_num),
+  cvt(T_i32, sat_sx, v) == match cvt_i32(sat_sx, v) {
+    SOME(c1) => SOME(ConstInt32(c1));
+    NONE => NONE }
+  && cvt(T_i64, sat_sx, v) == match cvt_i64(sat_sx, v) {
+       SOME(c2) => SOME(ConstInt64(c2));
+       NONE => NONE }
+  && cvt(T_f32, sat_sx, v) == match cvt_f32(sat_sx, v) {
+       SOME(c3) => SOME(ConstFloat32(c3));
+       NONE => NONE }
+  && cvt(T_f64, sat_sx, v) == match cvt_f64(sat_sx, v) {
+       SOME(c4) => SOME(ConstFloat64(c4));
+       NONE => NONE }
 ```
 
 definition `wasm_reinterpret`
 
 ```
-wasm_reinterpret((t : T_num), (v : V_num))
-  == wasm_deserialise_num(bits_num(v), t)
+∀ (t : T_num) (v : V_num),
+  wasm_reinterpret(t, v) == wasm_deserialise_num(bits_num(v), t)
 ```
 
 ## Subtyping
@@ -1952,57 +1952,58 @@ wasm_reinterpret((t : T_num), (v : V_num))
 definition `limits_compat`
 
 ```
-limits_compat((lt1 : Limit_t), (lt2 : Limit_t)) == (
-  l_min(lt1) >= l_min(lt2)
-  && pred_option(
-       (lt2_the : Num) =>
-         match l_max(lt1) {
-           SOME(lt1_the) => lt1_the <= lt2_the;
-           NONE => false },
-       l_max(lt2)))
+∀ (lt1 lt2 : Limit_t),
+  limits_compat(lt1, lt2) == (
+    l_min(lt1) >= l_min(lt2)
+    && pred_option(
+         (lt2_the : Num) =>
+           match l_max(lt1) {
+             SOME(lt1_the) => lt1_the <= lt2_the;
+             NONE => false },
+         l_max(lt2)))
 ```
 
 definition `t_subtyping`
 
 ```
-t_subtyping((t1 : Valtype), (t2 : Valtype)) == (t1 == T_bot || t1 == t2)
+∀ (t1 t2 : Valtype), t_subtyping(t1, t2) == (t1 == T_bot || t1 == t2)
 ```
 
 definition `t_list_subtyping`
 
 ```
-t_list_subtyping((t1s : List[Valtype]), (t2s : List[Valtype]))
-  == ALL2(t_subtyping, t1s, t2s)
+∀ (t1s t2s : List[Valtype]),
+  t_list_subtyping(t1s, t2s) == ALL2(t_subtyping, t1s, t2s)
 ```
 
 definition `instr_subtyping`
 
 ```
-instr_subtyping((tf1 : Tf), (tf2 : Tf)) == (
-  ∃ ts : List[Valtype],
-    ∃ ts' : List[Valtype],
-      ∃ tf1_dom_sub : List[Valtype],
-        ∃ tf1_ran_sub : List[Valtype],
-          tf_dom(tf2) == APPEND(ts, tf1_dom_sub)
-          && tf_ran(tf2) == APPEND(ts', tf1_ran_sub)
-          && t_list_subtyping(ts, ts')
-          && t_list_subtyping(tf1_dom_sub, tf_dom(tf1))
-          && t_list_subtyping(tf_ran(tf1), tf1_ran_sub))
+∀ (tf1 tf2 : Tf),
+  instr_subtyping(tf1, tf2) == (
+    ∃ ts : List[Valtype],
+      ∃ ts' : List[Valtype],
+        ∃ tf1_dom_sub : List[Valtype],
+          ∃ tf1_ran_sub : List[Valtype],
+            tf_dom(tf2) == APPEND(ts, tf1_dom_sub)
+            && tf_ran(tf2) == APPEND(ts', tf1_ran_sub)
+            && t_list_subtyping(ts, ts')
+            && t_list_subtyping(tf1_dom_sub, tf_dom(tf1))
+            && t_list_subtyping(tf_ran(tf1), tf1_ran_sub))
 ```
 
 definition `mem_subtyping`
 
 ```
-mem_subtyping((t1 : Limit_t), (t2 : Limit_t)) == limits_compat(t1, t2)
+∀ (t1 t2 : Limit_t), mem_subtyping(t1, t2) == limits_compat(t1, t2)
 ```
 
 definition `tab_subtyping`
 
 ```
-tab_subtyping(
-  T_tab((lims1 : Limit_t), (tr1 : T_ref)),
-  T_tab((lims2 : Limit_t), (tr2 : T_ref)))
-  == (limits_compat(lims1, lims2) && tr1 == tr2)
+∀ (lims1 lims2 : Limit_t) (tr1 tr2 : T_ref),
+  tab_subtyping(T_tab(lims1, tr1), T_tab(lims2, tr2))
+    == (limits_compat(lims1, lims2) && tr1 == tr2)
 ```
 
 ## Store and instance lookups
@@ -2010,141 +2011,153 @@ tab_subtyping(
 definition `cl_type`
 
 ```
-cl_type(
-  Func_native((i : Inst), (tf1 : Tf), (ts : List[Valtype]), (es : List[B_e])))
-  == tf1
-&& cl_type(Func_host((tf2 : Tf), (h : Host))) == tf2
+∀ (i : Inst) (tf1 tf2 : Tf) (ts : List[Valtype]) (es : List[B_e]) (h : Host),
+  cl_type(Func_native(i, tf1, ts, es)) == tf1
+  && cl_type(Func_host(tf2, h)) == tf2
 ```
 
 definition `tb_tf`
 
 ```
-tb_tf((inst : Inst), Tbf((i : Num))) == EL(i, inst_types(inst))
-&& tb_tf((inst : Inst), Tbv(SOME((t : Valtype)))) == Tf(NIL, [t])
-&& tb_tf((inst : Inst), Tbv(NONE)) == Tf(NIL, NIL)
+∀ (inst : Inst) (i : Num) (t : Valtype),
+  tb_tf(inst, Tbf(i)) == EL(i, inst_types(inst))
+  && tb_tf(inst, Tbv(SOME(t))) == Tf(NIL, [t])
+  && tb_tf(inst, Tbv(NONE)) == Tf(NIL, NIL)
 ```
 
 definition `tb_tf_t`
 
 ```
-tb_tf_t((C : T_context), Tbf((i : Num)))
-  == (if i < LENGTH(ctx_types(C)) { SOME(EL(i, ctx_types(C))) } else { NONE })
-&& tb_tf_t((C : T_context), Tbv(SOME((t : Valtype)))) == SOME(Tf(NIL, [t]))
-&& tb_tf_t((C : T_context), Tbv(NONE)) == SOME(Tf(NIL, NIL))
+∀ (C : T_context) (i : Num) (t : Valtype),
+  tb_tf_t(C, Tbf(i))
+    == (if i < LENGTH(ctx_types(C)) { SOME(EL(i, ctx_types(C))) } else { NONE })
+  && tb_tf_t(C, Tbv(SOME(t))) == SOME(Tf(NIL, [t]))
+  && tb_tf_t(C, Tbv(NONE)) == SOME(Tf(NIL, NIL))
 ```
 
 definition `rglob_is_mut`
 
 ```
-rglob_is_mut((g : Global)) == (g_mut(g) == T_mut)
+∀ (g : Global), rglob_is_mut(g) == (g_mut(g) == T_mut)
 ```
 
 definition `stypes`
 
 ```
-stypes((i : Inst), (j : Num)) == EL(j, inst_types(i))
+∀ (i : Inst) (j : Num), stypes(i, j) == EL(j, inst_types(i))
 ```
 
 definition `sfunc_ind`
 
 ```
-sfunc_ind((i : Inst), (j : Num)) == EL(j, inst_funcs(i))
+∀ (i : Inst) (j : Num), sfunc_ind(i, j) == EL(j, inst_funcs(i))
 ```
 
 definition `sfunc`
 
 ```
-sfunc((s : Wstore), (i : Inst), (j : Num)) == EL(sfunc_ind(i, j), s_funcs(s))
+∀ (s : Wstore) (i : Inst) (j : Num),
+  sfunc(s, i, j) == EL(sfunc_ind(i, j), s_funcs(s))
 ```
 
 definition `sglob_ind`
 
 ```
-sglob_ind((i : Inst), (j : Num)) == EL(j, inst_globs(i))
+∀ (i : Inst) (j : Num), sglob_ind(i, j) == EL(j, inst_globs(i))
 ```
 
 definition `sglob`
 
 ```
-sglob((s : Wstore), (i : Inst), (j : Num)) == EL(sglob_ind(i, j), s_globs(s))
+∀ (s : Wstore) (i : Inst) (j : Num),
+  sglob(s, i, j) == EL(sglob_ind(i, j), s_globs(s))
 ```
 
 definition `sglob_val`
 
 ```
-sglob_val((s : Wstore), (i : Inst), (j : Num)) == g_val(sglob(s, i, j))
+∀ (s : Wstore) (i : Inst) (j : Num), sglob_val(s, i, j) == g_val(sglob(s, i, j))
 ```
 
 definition `smem_ind`
 
 ```
-smem_ind((i : Inst))
-  == match inst_mems(i) { CONS(n, rest) => SOME(n); NIL => NONE }
+∀ (i : Inst),
+  smem_ind(i) == match inst_mems(i) { CONS(n, rest) => SOME(n); NIL => NONE }
 ```
 
 definition `tab_cl_ind`
 
 ```
-tab_cl_ind((st : List[(Tab_t, List[V_ref])]), (i : Num), (j : Num)) == (
-  if LENGTH(SND(EL(i, st))) > j { SOME(EL(j, SND(EL(i, st)))) } else { NONE })
+∀ (st : List[(Tab_t, List[V_ref])]) (i j : Num),
+  tab_cl_ind(st, i, j) == (
+    if LENGTH(SND(EL(i, st))) > j { SOME(EL(j, SND(EL(i, st)))) } else { NONE })
 ```
 
 definition `is_some_const_ref_func`
 
 ```
-is_some_const_ref_func((x : Option[V_ref]))
-  == match x { SOME(ConstRefFunc(i)) => true; other => false }
+∀ (x : Option[V_ref]),
+  is_some_const_ref_func(x)
+    == match x { SOME(ConstRefFunc(i)) => true; other => false }
 ```
 
 definition `stab_cl_ind`
 
 ```
-stab_cl_ind((s : Wstore), (i : Num), (j : Num)) == tab_cl_ind(s_tabs(s), i, j)
+∀ (s : Wstore) (i j : Num), stab_cl_ind(s, i, j) == tab_cl_ind(s_tabs(s), i, j)
 ```
 
 definition `stab`
 
 ```
-stab((s : Wstore), (i : Inst), (ti : Num), (j : Num)) == (
-  if ti < LENGTH(inst_tabs(i)) { stab_cl_ind(s, EL(ti, inst_tabs(i)), j) } else {
-    NONE })
+∀ (s : Wstore) (i : Inst) (ti j : Num),
+  stab(s, i, ti, j) == (
+    if ti < LENGTH(inst_tabs(i)) { stab_cl_ind(s, EL(ti, inst_tabs(i)), j) } else {
+      NONE })
 ```
 
 definition `stab_ind`
 
 ```
-stab_ind((i : Inst), (ti : Num))
-  == (if ti < LENGTH(inst_tabs(i)) { SOME(EL(ti, inst_tabs(i))) } else { NONE })
+∀ (i : Inst) (ti : Num),
+  stab_ind(i, ti) == (
+    if ti < LENGTH(inst_tabs(i)) { SOME(EL(ti, inst_tabs(i))) } else { NONE })
 ```
 
 definition `update_glob`
 
 ```
-update_glob((gs : List[Global]), (i : Inst), (j : Num), (v : Value))
-  == list_update(gs, sglob_ind(i, j), g_val_update(v, EL(sglob_ind(i, j), gs)))
+∀ (gs : List[Global]) (i : Inst) (j : Num) (v : Value),
+  update_glob(gs, i, j, v) == list_update(
+    gs,
+    sglob_ind(i, j),
+    g_val_update(v, EL(sglob_ind(i, j), gs)))
 ```
 
 definition `supdate_glob`
 
 ```
-supdate_glob((s : Wstore), (i : Inst), (j : Num), (v : Value))
-  == s_globs_update(update_glob(s_globs(s), i, j, v), s)
+∀ (s : Wstore) (i : Inst) (j : Num) (v : Value),
+  supdate_glob(s, i, j, v)
+    == s_globs_update(update_glob(s_globs(s), i, j, v), s)
 ```
 
 definition `is_const`
 
 ```
-is_const((e : Einstr)) == match e {
-  Basic(EConstNum(x)) => true;
-  Basic(EConstVec(y)) => true;
-  Ref(z) => true;
-  other => false }
+∀ (e : Einstr),
+  is_const(e) == match e {
+    Basic(EConstNum(x)) => true;
+    Basic(EConstVec(y)) => true;
+    Ref(z) => true;
+    other => false }
 ```
 
 definition `const_list`
 
 ```
-const_list((xs : List[Einstr])) == ALL(is_const, xs)
+∀ (xs : List[Einstr]), const_list(xs) == ALL(is_const, xs)
 ```
 
 ## Store extension
@@ -2152,42 +2165,45 @@ const_list((xs : List[Einstr])) == ALL(is_const, xs)
 definition `tab_extension`
 
 ```
-tab_extension((t1 : (Tab_t, List[V_ref])), (t2 : (Tab_t, List[V_ref]))) == (
-  tab_size(t1) <= tab_size(t2)
-  && tab_max(t1) == tab_max(t2)
-  && tab_subtyping(FST(t2), FST(t1)))
+∀ (t1 t2 : (Tab_t, List[V_ref])),
+  tab_extension(t1, t2) == (
+    tab_size(t1) <= tab_size(t2)
+    && tab_max(t1) == tab_max(t2)
+    && tab_subtyping(FST(t2), FST(t1)))
 ```
 
 definition `mem_extension`
 
 ```
-mem_extension((m1 : (Limit_t, List[Byte])), (m2 : (Limit_t, List[Byte]))) == (
-  mem_size(m1) <= mem_size(m2)
-  && mem_max(m1) == mem_max(m2)
-  && mem_subtyping(FST(m2), FST(m1)))
+∀ (m1 m2 : (Limit_t, List[Byte])),
+  mem_extension(m1, m2) == (
+    mem_size(m1) <= mem_size(m2)
+    && mem_max(m1) == mem_max(m2)
+    && mem_subtyping(FST(m2), FST(m1)))
 ```
 
 definition `global_extension`
 
 ```
-global_extension((g1 : Global), (g2 : Global)) == (
-  g_mut(g1) == g_mut(g2)
-  && typeof_v(g_val(g1)) == typeof_v(g_val(g2))
-  && (g_mut(g1) == T_immut → g_val(g1) == g_val(g2)))
+∀ (g1 g2 : Global),
+  global_extension(g1, g2) == (
+    g_mut(g1) == g_mut(g2)
+    && typeof_v(g_val(g1)) == typeof_v(g_val(g2))
+    && (g_mut(g1) == T_immut → g_val(g1) == g_val(g2)))
 ```
 
 definition `elem_extension`
 
 ```
-elem_extension((e1 : (T_ref, List[V_ref])), (e2 : (T_ref, List[V_ref])))
-  == (FST(e1) == FST(e2) && (SND(e1) == SND(e2) || LENGTH(SND(e2)) == 0))
+∀ (e1 e2 : (T_ref, List[V_ref])),
+  elem_extension(e1, e2)
+    == (FST(e1) == FST(e2) && (SND(e1) == SND(e2) || LENGTH(SND(e2)) == 0))
 ```
 
 definition `data_extension`
 
 ```
-data_extension((d1 : List[Byte]), (d2 : List[Byte]))
-  == (d1 == d2 || LENGTH(d2) == 0)
+∀ (d1 d2 : List[Byte]), data_extension(d1, d2) == (d1 == d2 || LENGTH(d2) == 0)
 ```
 
 relation `store_extension`
@@ -2220,9 +2236,10 @@ then
 definition `v_to_e`
 
 ```
-v_to_e(V_num((x : V_num))) == Basic(EConstNum(x))
-&& v_to_e(V_vec((y : V_vec))) == Basic(EConstVec(y))
-&& v_to_e(V_ref((r : V_ref))) == Ref(r)
+∀ (x : V_num) (y : V_vec) (r : V_ref),
+  v_to_e(V_num(x)) == Basic(EConstNum(x))
+  && v_to_e(V_vec(y)) == Basic(EConstVec(y))
+  && v_to_e(V_ref(r)) == Ref(r)
 ```
 
 relation `Lfilled`
@@ -2274,35 +2291,33 @@ then
 definition `load_store_t_bounds`
 
 ```
-load_store_t_bounds((a : Num), NONE, (t : T_num))
-  == (EXP(2, a) <= t_num_length(t))
-&& load_store_t_bounds((a : Num), SOME((tp : Tp_num)), (t : T_num)) == (
-     EXP(2, a) <= tp_num_length(tp)
-     && tp_num_length(tp) < t_num_length(t)
-     && is_int_t_num(t))
+∀ (a : Num) (t : T_num) (tp : Tp_num),
+  load_store_t_bounds(a, NONE, t) == (EXP(2, a) <= t_num_length(t))
+  && load_store_t_bounds(a, SOME(tp), t) == (
+       EXP(2, a) <= tp_num_length(tp)
+       && tp_num_length(tp) < t_num_length(t)
+       && is_int_t_num(t))
 ```
 
 definition `load_vec_t_bounds`
 
 ```
-load_vec_t_bounds(Load_packed_vec((tp : Tp_vec), (sx : Sx)), (a : Num))
-  == (EXP(2, a) <= tp_vec_length(tp) * tp_vec_num(tp))
-&& load_vec_t_bounds(Load_splat((svi : Shape_vec_i)), (a : Num))
-     == (EXP(2, a) <= vec_i_length(svi))
-&& load_vec_t_bounds(Load_128, (a : Num)) == (EXP(2, a) <= t_vec_length(T_v128))
-&& load_vec_t_bounds(Load_32_zero, (a : Num))
-     == (EXP(2, a) <= t_vec_length(T_v128))
-&& load_vec_t_bounds(Load_64_zero, (a : Num))
-     == (EXP(2, a) <= t_vec_length(T_v128))
+∀ (tp : Tp_vec) (sx : Sx) (a : Num) (svi : Shape_vec_i),
+  load_vec_t_bounds(Load_packed_vec(tp, sx), a)
+    == (EXP(2, a) <= tp_vec_length(tp) * tp_vec_num(tp))
+  && load_vec_t_bounds(Load_splat(svi), a) == (EXP(2, a) <= vec_i_length(svi))
+  && load_vec_t_bounds(Load_128, a) == (EXP(2, a) <= t_vec_length(T_v128))
+  && load_vec_t_bounds(Load_32_zero, a) == (EXP(2, a) <= t_vec_length(T_v128))
+  && load_vec_t_bounds(Load_64_zero, a) == (EXP(2, a) <= t_vec_length(T_v128))
 ```
 
 definition `store_vec_t_bounds`
 
 ```
-store_vec_t_bounds(Store_lane((svi : Shape_vec_i), (i : Num)), (a : Num))
-  == (i < vec_i_num(svi) && EXP(2, a) <= vec_i_length(svi))
-&& store_vec_t_bounds(Store_128, (a : Num))
-     == (EXP(2, a) <= t_vec_length(T_v128))
+∀ (svi : Shape_vec_i) (i a : Num),
+  store_vec_t_bounds(Store_lane(svi, i), a)
+    == (i < vec_i_num(svi) && EXP(2, a) <= vec_i_length(svi))
+  && store_vec_t_bounds(Store_128, a) == (EXP(2, a) <= t_vec_length(T_v128))
 ```
 
 ## Typing of basic instructions
@@ -2747,67 +2762,67 @@ then
 definition `glob_typing`
 
 ```
-glob_typing((g : Global), (tg : Tg))
-  == (tg_mut(tg) == g_mut(g) && tg_t(tg) == typeof_v(g_val(g)))
+∀ (g : Global) (tg : Tg),
+  glob_typing(g, tg)
+    == (tg_mut(tg) == g_mut(g) && tg_t(tg) == typeof_v(g_val(g)))
 ```
 
 definition `globi_agree`
 
 ```
-globi_agree((gs : List[Global]), (n : Num), (g : Tg))
-  == (n < LENGTH(gs) && glob_typing(EL(n, gs), g))
+∀ (gs : List[Global]) (n : Num) (g : Tg),
+  globi_agree(gs, n, g) == (n < LENGTH(gs) && glob_typing(EL(n, gs), g))
 ```
 
 definition `tabi_agree`
 
 ```
-tabi_agree((ts : List[(Tab_t, List[V_ref])]), (n : Num), (tab_t : Tab_t))
-  == (n < LENGTH(ts) && tab_subtyping(FST(EL(n, ts)), tab_t))
+∀ (ts : List[(Tab_t, List[V_ref])]) (n : Num) (tab_t : Tab_t),
+  tabi_agree(ts, n, tab_t)
+    == (n < LENGTH(ts) && tab_subtyping(FST(EL(n, ts)), tab_t))
 ```
 
 definition `memi_agree`
 
 ```
-memi_agree((ms : List[(Limit_t, List[Byte])]), (n : Num), (mem_t : Limit_t))
-  == (n < LENGTH(ms) && mem_subtyping(FST(EL(n, ms)), mem_t))
+∀ (ms : List[(Limit_t, List[Byte])]) (n : Num) (mem_t : Limit_t),
+  memi_agree(ms, n, mem_t)
+    == (n < LENGTH(ms) && mem_subtyping(FST(EL(n, ms)), mem_t))
 ```
 
 definition `funci_agree`
 
 ```
-funci_agree((fs : List[Cl]), (n : Num), (f : Tf))
-  == (n < LENGTH(fs) && cl_type(EL(n, fs)) == f)
+∀ (fs : List[Cl]) (n : Num) (f : Tf),
+  funci_agree(fs, n, f) == (n < LENGTH(fs) && cl_type(EL(n, fs)) == f)
 ```
 
 definition `data_typing`
 
 ```
-data_typing((d : List[Byte]), (dt : Unit)) == true
+∀ (d : List[Byte]) (dt : Unit), data_typing(d, dt) == true
 ```
 
 definition `datai_agree`
 
 ```
-datai_agree((ds : List[List[Byte]]), (n : Num), (dt : Unit))
-  == (n < LENGTH(ds) && data_typing(EL(n, ds), dt))
+∀ (ds : List[List[Byte]]) (n : Num) (dt : Unit),
+  datai_agree(ds, n, dt) == (n < LENGTH(ds) && data_typing(EL(n, ds), dt))
 ```
 
 definition `elem_typing`
 
 ```
-elem_typing((s : Wstore), (ei : (T_ref, List[V_ref])), (et : T_ref))
-  == (FST(ei) == et && ALL((vr : V_ref) => ref_typing(s, vr, et), SND(ei)))
+∀ (s : Wstore) (ei : (T_ref, List[V_ref])) (et : T_ref),
+  elem_typing(s, ei, et)
+    == (FST(ei) == et && ALL((vr : V_ref) => ref_typing(s, vr, et), SND(ei)))
 ```
 
 definition `elemi_agree`
 
 ```
-elemi_agree(
-  (s : Wstore),
-  (es : List[(T_ref, List[V_ref])]),
-  (n : Num),
-  (et : T_ref))
-  == (n < LENGTH(es) && elem_typing(s, EL(n, es), et))
+∀ (s : Wstore) (es : List[(T_ref, List[V_ref])]) (n : Num) (et : T_ref),
+  elemi_agree(s, es, n, et) == (n < LENGTH(es) && elem_typing(s, EL(n, es), et))
 ```
 
 relation `inst_typing`
@@ -2946,42 +2961,42 @@ then
 definition `glob_agree`
 
 ```
-glob_agree((s : Wstore), (glob : Global))
-  == (∃ t : Valtype, v_typing(s, g_val(glob), t))
+∀ (s : Wstore) (glob : Global),
+  glob_agree(s, glob) == (∃ t : Valtype, v_typing(s, g_val(glob), t))
 ```
 
 definition `tab_agree`
 
 ```
-tab_agree(
-  (s : Wstore),
-  (T_tab((lims : Limit_t), (tr : T_ref)), (tab_elems : List[V_ref]))) == (
-  l_min(lims) == tab_size((T_tab(lims, tr), tab_elems))
-  && pred_option(
-       (max : Num) => tab_size((T_tab(lims, tr), tab_elems)) <= max,
-       tab_max((T_tab(lims, tr), tab_elems)))
-  && ALL((vr : V_ref) => ref_typing(s, vr, tr), tab_elems))
+∀ (s : Wstore) (lims : Limit_t) (tr : T_ref) (tab_elems : List[V_ref]),
+  tab_agree(s, (T_tab(lims, tr), tab_elems)) == (
+    l_min(lims) == tab_size((T_tab(lims, tr), tab_elems))
+    && pred_option(
+         (max : Num) => tab_size((T_tab(lims, tr), tab_elems)) <= max,
+         tab_max((T_tab(lims, tr), tab_elems)))
+    && ALL((vr : V_ref) => ref_typing(s, vr, tr), tab_elems))
 ```
 
 definition `elem_agree`
 
 ```
-elem_agree((s : Wstore), (ei : (T_ref, List[V_ref])))
-  == ALL((vr : V_ref) => ref_typing(s, vr, FST(ei)), SND(ei))
+∀ (s : Wstore) (ei : (T_ref, List[V_ref])),
+  elem_agree(s, ei) == ALL((vr : V_ref) => ref_typing(s, vr, FST(ei)), SND(ei))
 ```
 
 definition `data_agree`
 
 ```
-data_agree((s : Wstore), (di : List[Byte])) == true
+∀ (s : Wstore) (di : List[Byte]), data_agree(s, di) == true
 ```
 
 definition `mem_agree`
 
 ```
-mem_agree((m : (Limit_t, List[Byte]))) == (
-  l_min(FST(m)) * Ki64 == mem_length(m)
-  && pred_option((max : Num) => mem_size(m) <= max, mem_max(m)))
+∀ (m : (Limit_t, List[Byte])),
+  mem_agree(m) == (
+    l_min(FST(m)) * Ki64 == mem_length(m)
+    && pred_option((max : Num) => mem_size(m) <= max, mem_max(m)))
 ```
 
 relation `store_typing`
@@ -4309,24 +4324,22 @@ then
 definition `v_stack_to_es`
 
 ```
-v_stack_to_es((v : List[Value])) == MAP(v_to_e, REVERSE(v))
+∀ (v : List[Value]), v_stack_to_es(v) == MAP(v_to_e, REVERSE(v))
 ```
 
 definition `computes`
 
 ```
-computes(
-  (cfg : (Wstore, Wframe, List[Einstr])),
-  (s' : Wstore),
-  (vs : List[Value]))
-  == (∃ f' : Wframe, reduce_trans(cfg, (s', f', v_stack_to_es(vs))))
+∀ (cfg : (Wstore, Wframe, List[Einstr])) (s' : Wstore) (vs : List[Value]),
+  computes(cfg, s', vs)
+    == (∃ f' : Wframe, reduce_trans(cfg, (s', f', v_stack_to_es(vs))))
 ```
 
 definition `traps`
 
 ```
-traps((cfg : (Wstore, Wframe, List[Einstr])), (s' : Wstore))
-  == (∃ f' : Wframe, reduce_trans(cfg, (s', f', [Trap])))
+∀ (cfg : (Wstore, Wframe, List[Einstr])) (s' : Wstore),
+  traps(cfg, s') == (∃ f' : Wframe, reduce_trans(cfg, (s', f', [Trap])))
 ```
 
 definition `empty_frame`
@@ -4338,8 +4351,11 @@ empty_frame == Wframe(NIL, Inst(NIL, NIL, NIL, NIL, NIL, NIL, NIL))
 definition `invoke_config`
 
 ```
-invoke_config((s : _), (vargs : List[Value]), (i : Num))
-  == (s, empty_frame, APPEND(MAP(v_to_e, vargs), [Invoke(i)]))
+∀ s : _,
+  ∀ vargs : List[Value],
+    ∀ i : Num,
+      invoke_config(s, vargs, i)
+        == (s, empty_frame, APPEND(MAP(v_to_e, vargs), [Invoke(i)]))
 ```
 
 ## Facts about reduction (props.mbt)
@@ -4347,88 +4363,59 @@ invoke_config((s : _), (vargs : List[Value]), (i : Num))
 definition `is_val`
 
 ```
-is_val((e : Einstr)) == (∃ v : Value, e == v_to_e(v))
+∀ (e : Einstr), is_val(e) == (∃ v : Value, e == v_to_e(v))
 ```
 
 definition `lfill`
 
 ```
-lfill(LBase((vs : List[Value]), (rest : List[Einstr])), (es : List[Einstr]))
-  == APPEND(MAP(v_to_e, vs), APPEND(es, rest))
-&& lfill(
-     LRec(
-       (vs : List[Value]),
-       (n : Num),
-       (e0 : List[Einstr]),
-       (l : Lholed),
-       (rest : List[Einstr])),
-     (es : List[Einstr]))
-     == APPEND(MAP(v_to_e, vs), CONS(Label(n, e0, lfill(l, es)), rest))
+∀ (vs : List[Value]) (rest es e0 : List[Einstr]) (n : Num) (l : Lholed),
+  lfill(LBase(vs, rest), es) == APPEND(MAP(v_to_e, vs), APPEND(es, rest))
+  && lfill(LRec(vs, n, e0, l, rest), es)
+       == APPEND(MAP(v_to_e, vs), CONS(Label(n, e0, lfill(l, es)), rest))
 ```
 
 definition `lh_depth`
 
 ```
-lh_depth(LBase((vs : List[Value]), (rest : List[Einstr]))) == 0
-&& lh_depth(
-     LRec(
-       (vs : List[Value]),
-       (n : Num),
-       (e0 : List[Einstr]),
-       (l : Lholed),
-       (rest : List[Einstr])))
-     == lh_depth(l) + 1
+∀ (vs : List[Value]) (rest e0 : List[Einstr]) (n : Num) (l : Lholed),
+  lh_depth(LBase(vs, rest)) == 0
+  && lh_depth(LRec(vs, n, e0, l, rest)) == lh_depth(l) + 1
 ```
 
 definition `lh_wrap`
 
 ```
-lh_wrap(
-  (vs : List[Value]),
-  (rest : List[Einstr]),
-  LBase((vs2 : List[Value]), (r2 : List[Einstr])))
-  == LBase(APPEND(vs, vs2), APPEND(r2, rest))
-&& lh_wrap(
-     (vs : List[Value]),
-     (rest : List[Einstr]),
-     LRec(
-       (vs2 : List[Value]),
-       (n : Num),
-       (e0 : List[Einstr]),
-       (l : Lholed),
-       (r2 : List[Einstr])))
-     == LRec(APPEND(vs, vs2), n, e0, l, APPEND(r2, rest))
+∀ (vs vs2 : List[Value]) (rest r2 e0 : List[Einstr]) (n : Num) (l : Lholed),
+  lh_wrap(vs, rest, LBase(vs2, r2)) == LBase(APPEND(vs, vs2), APPEND(r2, rest))
+  && lh_wrap(vs, rest, LRec(vs2, n, e0, l, r2))
+       == LRec(APPEND(vs, vs2), n, e0, l, APPEND(r2, rest))
 ```
 
 definition `lh_compose`
 
 ```
-lh_compose(LBase((vs : List[Value]), (rest : List[Einstr])), (l2 : Lholed))
-  == lh_wrap(vs, rest, l2)
-&& lh_compose(
-     LRec(
-       (vs : List[Value]),
-       (n : Num),
-       (e0 : List[Einstr]),
-       (l : Lholed),
-       (rest : List[Einstr])),
-     (l2 : Lholed))
-     == LRec(vs, n, e0, lh_compose(l, l2), rest)
+∀ (vs : List[Value]) (rest e0 : List[Einstr]) (l2 l : Lholed) (n : Num),
+  lh_compose(LBase(vs, rest), l2) == lh_wrap(vs, rest, l2)
+  && lh_compose(LRec(vs, n, e0, l, rest), l2)
+       == LRec(vs, n, e0, lh_compose(l, l2), rest)
 ```
 
 definition `last_redex`
 
 ```
-last_redex((es : List[Einstr]))
-  == (!(es == NIL) && ALL(is_val, BUTLAST(es)) && !is_val(LAST(es)))
+∀ (es : List[Einstr]),
+  last_redex(es)
+    == (!(es == NIL) && ALL(is_val, BUTLAST(es)) && !is_val(LAST(es)))
 ```
 
 definition `trap_top`
 
 ```
-trap_top((es : List[Einstr])) == (
-  ∃ vs : List[Value],
-    ∃ r : List[Einstr], es == APPEND(MAP(v_to_e, vs), CONS(Trap, r)))
+∀ (es : List[Einstr]),
+  trap_top(es) == (
+    ∃ vs : List[Value],
+      ∃ r : List[Einstr], es == APPEND(MAP(v_to_e, vs), CONS(Trap, r)))
 ```
 
 relation `reduce_base`

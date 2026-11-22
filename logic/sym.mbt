@@ -1522,6 +1522,7 @@ pub fn sym_prove(
   specs~ : Array[@kernel.Thm] = [],
   calls~ : Array[(Int32, Array[String])] = [],
   kind~ : String = "example",
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   sym_prove_term(
@@ -1536,6 +1537,7 @@ pub fn sym_prove(
     specs~,
     calls~,
     kind~,
+    doc~,
     loc~,
   )
 }
@@ -1555,6 +1557,7 @@ pub fn sym_prove_term(
   specs~ : Array[@kernel.Thm] = [],
   calls~ : Array[(Int32, Array[String])] = [],
   kind~ : String = "example",
+  doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let (_, body) = @basics.strip_forall(goal)
@@ -1670,6 +1673,6 @@ pub fn sym_prove_term(
       raise Failure(msg.to_string())
     }
   }
-  record(name, th, kind~, loc~)
+  record(name, th, kind~, doc~, loc~)
   th
 }

@@ -94,6 +94,7 @@ pub fn export_entry(
   outside~ : Array[String] = [],
   references~ : Array[Reference] = [],
   canonical? : String,
+  doc? : String,
 ) -> @json.Json {
   let (file, line) = match loc.split(":").collect() {
     [file, line, ..] => {
@@ -134,9 +135,12 @@ pub fn export_entry(
         )
       }),
     )
-    if canonical is Some(text) {
-      fields["canonical_statement"] = @json.Json::string(text)
-    }
+  }
+  if canonical is Some(text) && text != statement {
+    fields["canonical_statement"] = @json.Json::string(text)
+  }
+  if doc is Some(text) && text != "" {
+    fields["doc"] = @json.Json::string(text)
   }
   @json.Json::object(fields)
 }

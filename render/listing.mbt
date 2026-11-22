@@ -1,21 +1,25 @@
 ///|
 /// The listing in Markdown: `items` are (kind, name, statement), and a
-/// ("section", title, _) is a heading for the items after it.
+/// ("section", title, _) is a heading for the items after it. Optional `docs`
+/// attaches prose commentary (parallel to `items`) before the statement block.
 pub fn render_listing(
   title : String,
   intro : String,
   items : Array[(String, String, String)],
+  docs~ : Array[String] = [],
 ) -> String {
   let buf = StringBuilder()
   buf.write_string("# " + title + "\n\n" + intro + "\n")
-  for e in items {
+  for i, e in items {
     let (kind, name, text) = e
     if kind == "section" {
       buf.write_string("\n## " + name + "\n")
     } else {
-      buf.write_string(
-        "\n" + kind + " `" + name + "`\n\n```\n" + text + "\n```\n",
-      )
+      buf.write_string("\n" + kind + " `" + name + "`\n")
+      if i < docs.length() && docs[i] != "" {
+        buf.write_string("\n" + docs[i] + "\n")
+      }
+      buf.write_string("\n```\n" + text + "\n```\n")
     }
   }
   buf.to_string()

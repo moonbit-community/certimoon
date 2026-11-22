@@ -17,6 +17,8 @@ fn prove_state_rules() -> Unit raise {
   def(
     "st",
     "st((v : List[Value]), (l : List[Value]), (r : \{rty}), (vs : List[Value]), (lc : List[Value]), (gs : List[Value]), (ms : Num), (h : \{heap})) == (vs == v && lc == l && r(gs, ms, h))",
+    groups=[3, 5],
+    doc="Exact state assertion: the value stack is `v`, the locals are `l`, and predicate `r` holds of the globals, memory length, and heap.",
   )
   let st = thm("st")
   let _ = lemma(

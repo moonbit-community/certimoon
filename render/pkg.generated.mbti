@@ -11,17 +11,17 @@ pub fn defined_constants(String, @kernel.Thm) -> Array[String]
 
 pub fn depends_on(Array[String], Array[(String, String, Array[String], Array[String])]) -> (Array[(String, String)], Array[String])
 
-pub fn export_entry(String, String, String, Array[String], Array[String], String, depends? : Array[String], outside? : Array[String], references? : Array[Reference], canonical? : String) -> @json.Json
+pub fn export_entry(String, String, String, Array[String], Array[String], String, depends? : Array[String], outside? : Array[String], references? : Array[Reference], canonical? : String, doc? : String) -> @json.Json
 
 pub let layout_note : String
 
-pub fn layout_statement(@kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom]) -> String
+pub fn layout_statement(@kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom], curries? : Array[Curry], bind_frees? : Bool) -> String
 
 pub fn render_json(String, Array[@json.Json]) -> String
 
-pub fn render_listing(String, String, Array[(String, String, String)]) -> String
+pub fn render_listing(String, String, Array[(String, String, String)], docs? : Array[String]) -> String
 
-pub fn statement(@kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom]) -> Statement
+pub fn statement(@kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom], curries? : Array[Curry], bind_frees? : Bool) -> Statement
 
 pub fn term_constants(@kernel.Term) -> Array[String]
 
@@ -42,6 +42,12 @@ pub struct Atom {
   text : String
 }
 pub fn Atom::new(@kernel.Term, text~ : String) -> Self raise
+
+pub struct Curry {
+  constant : @kernel.Term
+  groups : Array[Int32]
+}
+pub fn Curry::new(@kernel.Term, groups~ : Array[Int32]) -> Self raise
 
 pub struct Infix {
   constant : @kernel.Term

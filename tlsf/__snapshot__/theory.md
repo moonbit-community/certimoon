@@ -13,26 +13,25 @@ A statement is laid out as `∀ (x y : T) (z : U)`, its variables grouped by typ
 definition `tlsf_fli`
 
 ```
-tlsf_fli((s : W32)) == (31w −₃₂ int_clz((s : W32)))
+∀ (s : W32), tlsf_fli(s) == (31w −₃₂ int_clz(s))
 ```
 
 definition `tlsf_sli`
 
 ```
-tlsf_sli((s : W32), (f : W32)) == ((s : W32) >>>₃₂ (f : W32) −₃₂ 4w &₃₂ 15w)
+∀ (s f : W32), tlsf_sli(s, f) == (s >>>₃₂ f −₃₂ 4w &₃₂ 15w)
 ```
 
 definition `tlsf_mask`
 
 ```
-tlsf_mask((s : W32)) == ((1w <<₃₂ tlsf_fli((s : W32)) −₃₂ 4w) −₃₂ 1w)
+∀ (s : W32), tlsf_mask(s) == ((1w <<₃₂ tlsf_fli(s) −₃₂ 4w) −₃₂ 1w)
 ```
 
 definition `tlsf_round`
 
 ```
-tlsf_round((s : W32))
-  == ((s : W32) +₃₂ tlsf_mask((s : W32)) &₃₂ word_not(tlsf_mask((s : W32))))
+∀ (s : W32), tlsf_round(s) == (s +₃₂ tlsf_mask(s) &₃₂ word_not(tlsf_mask(s)))
 ```
 
 lemma `tlsf_exp_le`
@@ -991,34 +990,32 @@ then
 definition `tlsf_dll`
 
 ```
-tlsf_dll((p : W32), (x : W32), NIL) == ((h : Heap) => x == 0w && emp(h))
-&& tlsf_dll((p : W32), (x : W32), CONS((a : W32), (xs : List[W32]))) == (
-     (h : Heap) =>
-       x == a
-       && !(a == 0w)
-       && (
-            (
-              pts(val(((a : W32) +₃₂ 8w)), serialise_i32((p : W32)))
-              * (
-                  (h1 : Heap) =>
-                    ∃ n : W32,
-                      (
+∀ (p x a : W32) (xs : List[W32]),
+  tlsf_dll(p, x, NIL) == ((h : Heap) => x == 0w && emp(h))
+  && tlsf_dll(p, x, CONS(a, xs)) == (
+       (h : Heap) =>
+         x == a
+         && !(a == 0w)
+         && (
+              (
+                pts(val((a +₃₂ 8w)), serialise_i32(p))
+                * (
+                    (h1 : Heap) =>
+                      ∃ n : W32,
                         (
-                          pts(val(((a : W32) +₃₂ 12w)), serialise_i32(n))
-                          * tlsf_dll((a : W32), n, (xs : List[W32])))(h1))))(
-              h)))
+                          (
+                            pts(val((a +₃₂ 12w)), serialise_i32(n))
+                            * tlsf_dll(a, n, xs))(h1))))(h)))
 ```
 
 definition `tlsf_dll_next`
 
 ```
-tlsf_dll_next((a : W32), (xs : List[W32])) == (
-  (h : Heap) =>
-    ∃ n : W32,
-      (
-        (
-          pts(val(((a : W32) +₃₂ 12w)), serialise_i32(n))
-          * tlsf_dll((a : W32), n, (xs : List[W32])))(h)))
+∀ (a : W32) (xs : List[W32]),
+  tlsf_dll_next(a, xs) == (
+    (h : Heap) =>
+      ∃ n : W32,
+        ((pts(val((a +₃₂ 12w)), serialise_i32(n)) * tlsf_dll(a, n, xs))(h)))
 ```
 
 lemma `tlsf_dll_cons`
@@ -1035,14 +1032,15 @@ lemma `tlsf_dll_cons`
 definition `tlsf_hd`
 
 ```
-tlsf_hd(NIL) == 0w
-&& tlsf_hd(CONS((a : W32), (xs : List[W32]))) == a
+∀ (a : W32) (xs : List[W32]),
+  tlsf_hd(NIL) == 0w
+  && tlsf_hd(CONS(a, xs)) == a
 ```
 
 definition `tlsf_bin`
 
 ```
-tlsf_bin((xs : List[W32])) == tlsf_dll(0w, tlsf_hd(xs), xs)
+∀ (xs : List[W32]), tlsf_bin(xs) == tlsf_dll(0w, tlsf_hd(xs), xs)
 ```
 
 lemma `star_pure_hr`
@@ -1347,32 +1345,22 @@ then
 definition `tlsf_seg`
 
 ```
-tlsf_seg((p : W32), (x : W32), NIL, (q : W32), (y : W32))
-  == ((h : Heap) => x == y && q == p && emp(h))
-&& tlsf_seg(
-     (p : W32),
-     (x : W32),
-     CONS((a : W32), (xs : List[W32])),
-     (q : W32),
-     (y : W32)) == (
-     (h : Heap) =>
-       x == a
-       && !(a == 0w)
-       && (
-            (
-              pts(val(((a : W32) +₃₂ 8w)), serialise_i32((p : W32)))
-              * (
-                  (h1 : Heap) =>
-                    ∃ n : W32,
-                      (
+∀ (p x q y a : W32) (xs : List[W32]),
+  tlsf_seg(p, x, NIL, q, y) == ((h : Heap) => x == y && q == p && emp(h))
+  && tlsf_seg(p, x, CONS(a, xs), q, y) == (
+       (h : Heap) =>
+         x == a
+         && !(a == 0w)
+         && (
+              (
+                pts(val((a +₃₂ 8w)), serialise_i32(p))
+                * (
+                    (h1 : Heap) =>
+                      ∃ n : W32,
                         (
-                          pts(val(((a : W32) +₃₂ 12w)), serialise_i32(n))
-                          * tlsf_seg(
-                              (a : W32),
-                              n,
-                              (xs : List[W32]),
-                              (q : W32),
-                              (y : W32)))(h1))))(h)))
+                          (
+                            pts(val((a +₃₂ 12w)), serialise_i32(n))
+                            * tlsf_seg(a, n, xs, q, y))(h1))))(h)))
 ```
 
 lemma `tlsf_dll_append`
@@ -1662,9 +1650,9 @@ lemma `tlsf_pop_bin_mid`
 definition `tlsf_prev`
 
 ```
-tlsf_prev(NIL) == 0w
-&& tlsf_prev(CONS((a : W32), (t : List[W32])))
-     == (if t == NIL { a } else { tlsf_prev(t) })
+∀ (a : W32) (t : List[W32]),
+  tlsf_prev(NIL) == 0w
+  && tlsf_prev(CONS(a, t)) == (if t == NIL { a } else { tlsf_prev(t) })
 ```
 
 lemma `tlsf_prev_snoc`
@@ -2545,8 +2533,8 @@ example `tlsf_pop`
 definition `tlsf_sync`
 
 ```
-tlsf_sync((s : W32), (n : Num), (ne : (Num) -> Bool))
-  == (∀ k : Num, bit(k, s) == (k < n && ne(k)))
+∀ (s : W32) (n : Num) (ne : (Num) -> Bool),
+  tlsf_sync(s, n, ne) == (∀ k : Num, bit(k, s) == (k < n && ne(k)))
 ```
 
 lemma `tlsf_sync_set`
@@ -2600,10 +2588,9 @@ then
 definition `tlsf_istar`
 
 ```
-tlsf_istar((ff : (Num, Heap) -> Bool), 0) == emp
-&& tlsf_istar((ff : (Num, Heap) -> Bool), SUC((n : Num))) == (
-     tlsf_istar((ff : (Num, Heap) -> Bool), (n : Num))
-     * (ff : (Num, Heap) -> Bool)((n : Num)))
+∀ (ff : (Num, Heap) -> Bool) (n : Num),
+  tlsf_istar(ff, 0) == emp
+  && tlsf_istar(ff, SUC(n)) == (tlsf_istar(ff, n) * ff(n))
 ```
 
 lemma `tlsf_istar_cong`
@@ -2630,74 +2617,55 @@ then
 definition `tlsf_upd`
 
 ```
-tlsf_upd((ff : (Num) -> A), (k : Num), (v : A))
-  == ((i : Num) => if i == k { v } else { ff(i) })
+∀ (ff : (Num) -> A) (k : Num) (v : A),
+  tlsf_upd(ff, k, v) == ((i : Num) => if i == k { v } else { ff(i) })
 ```
 
 definition `tlsf_slot_item`
 
 ```
-tlsf_slot_item((d : W32), (fw : W32), (j : Num), (xs : List[W32])) == (
-  pts(
-    val(
-      (
-        ((d : W32) +₃₂ 15w &₃₂ 4294967280w)
-        +₃₂ 4w
-        +₃₂ (fw : W32) ×₃₂ 68w
-        +₃₂ 4w
-        +₃₂ (word((j : Num)) <<₃₂ 2w))),
-    serialise_i32(tlsf_hd((xs : List[W32]))))
-  * tlsf_bin((xs : List[W32])))
+∀ (d fw : W32) (j : Num) (xs : List[W32]),
+  tlsf_slot_item(d, fw, j, xs) == (
+    pts(
+      val(
+        (
+          (d +₃₂ 15w &₃₂ 4294967280w)
+          +₃₂ 4w
+          +₃₂ fw ×₃₂ 68w
+          +₃₂ 4w
+          +₃₂ (word(j) <<₃₂ 2w))),
+      serialise_i32(tlsf_hd(xs)))
+    * tlsf_bin(xs))
 ```
 
 definition `tlsf_level`
 
 ```
-tlsf_level((d : W32), (f : Num), (s : W32), (L : (Num) -> List[W32])) == (
-  (h : Heap) =>
-    tlsf_sync(s, 16, (j : Num) => !(L(j) == NIL))
-    && (
-         (
-           pts(
-             val(
-               (
-                 ((d : W32) +₃₂ 15w &₃₂ 4294967280w)
-                 +₃₂ 4w
-                 +₃₂ word((f : Num)) ×₃₂ 68w)),
-             serialise_i32((s : W32)))
-           * tlsf_istar(
-               (j : Num) =>
-                 tlsf_slot_item(
-                   (d : W32),
-                   word((f : Num)),
-                   j,
-                   (L : (Num) -> List[W32])(j)),
-               16))(h)))
+∀ (d s : W32) (f : Num) (L : (Num) -> List[W32]),
+  tlsf_level(d, f, s, L) == (
+    (h : Heap) =>
+      tlsf_sync(s, 16, (j : Num) => !(L(j) == NIL))
+      && (
+           (
+             pts(
+               val(((d +₃₂ 15w &₃₂ 4294967280w) +₃₂ 4w +₃₂ word(f) ×₃₂ 68w)),
+               serialise_i32(s))
+             * tlsf_istar(
+                 (j : Num) => tlsf_slot_item(d, word(f), j, L(j)),
+                 16))(h)))
 ```
 
 definition `tlsf_bins`
 
 ```
-tlsf_bins(
-  (d : W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32])) == (
-  (h : Heap) =>
-    tlsf_sync(fl, 28, (f : Num) => !(sb(f) == 0w))
-    && (
-         (
-           pts(
-             val(((d : W32) +₃₂ 15w &₃₂ 4294967280w)),
-             serialise_i32((fl : W32)))
-           * tlsf_istar(
-               (f : Num) =>
-                 tlsf_level(
-                   (d : W32),
-                   f,
-                   (sb : (Num) -> W32)(f),
-                   (bl : (Num, Num) -> List[W32])(f)),
-               28))(h)))
+∀ (d fl : W32) (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_bins(d, fl, sb, bl) == (
+    (h : Heap) =>
+      tlsf_sync(fl, 28, (f : Num) => !(sb(f) == 0w))
+      && (
+           (
+             pts(val((d +₃₂ 15w &₃₂ 4294967280w)), serialise_i32(fl))
+             * tlsf_istar((f : Num) => tlsf_level(d, f, sb(f), bl(f)), 28))(h)))
 ```
 
 lemma `tlsf_upd_same`
@@ -3014,35 +2982,33 @@ then
 definition `tlsf_size`
 
 ```
-tlsf_size((hd : W32)) == ((hd : W32) &₃₂ 4294967292w)
+∀ (hd : W32), tlsf_size(hd) == (hd &₃₂ 4294967292w)
 ```
 
 definition `tlsf_used`
 
 ```
-tlsf_used((hd : W32)) == !(((hd : W32) &₃₂ 1w) == 0w)
+∀ (hd : W32), tlsf_used(hd) == !((hd &₃₂ 1w) == 0w)
 ```
 
 definition `tlsf_last`
 
 ```
-tlsf_last((hd : W32)) == !(((hd : W32) &₃₂ 2w) == 0w)
+∀ (hd : W32), tlsf_last(hd) == !((hd &₃₂ 2w) == 0w)
 ```
 
 definition `tlsf_level_of`
 
 ```
-tlsf_level_of((hd : W32))
-  == val((27w −₃₂ word(word_clz(tlsf_size((hd : W32))))))
+∀ (hd : W32), tlsf_level_of(hd) == val((27w −₃₂ word(word_clz(tlsf_size(hd)))))
 ```
 
 definition `tlsf_slot_of`
 
 ```
-tlsf_slot_of((hd : W32)) == val(
-  (
-    tlsf_size((hd : W32))
-    >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32)))) &₃₂ 15w))
+∀ (hd : W32),
+  tlsf_slot_of(hd)
+    == val((tlsf_size(hd) >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd))) &₃₂ 15w))
 ```
 
 lemma `tlsf_header_class_bounds`
@@ -3067,36 +3033,25 @@ lemma `tlsf_header_class`
 definition `tlsf_block_ok`
 
 ```
-tlsf_block_ok((a : Num), (lim : Num), (m : W32), (hd : (W32) -> W32)) == (
-  val(m) == a
-  && !(m == 0w)
-  && MOD(a, 8) == 0
-  && 16 <= val(tlsf_size(hd(m)))
-  && MOD(val(tlsf_size(hd(m))), 8) == 0
-  && a + 8 + val(tlsf_size(hd(m))) <= lim)
+∀ (a lim : Num) (m : W32) (hd : (W32) -> W32),
+  tlsf_block_ok(a, lim, m, hd) == (
+    val(m) == a
+    && !(m == 0w)
+    && MOD(a, 8) == 0
+    && 16 <= val(tlsf_size(hd(m)))
+    && MOD(val(tlsf_size(hd(m))), 8) == 0
+    && a + 8 + val(tlsf_size(hd(m))) <= lim)
 ```
 
 definition `tlsf_layout`
 
 ```
-tlsf_layout(
-  (p : W32),
-  (a : Num),
-  (lim : Num),
-  (top : W32),
-  NIL,
-  (hd : (W32) -> W32))
-  == (a == lim && p == top)
-&& tlsf_layout(
-     (p : W32),
-     (a : Num),
-     (lim : Num),
-     (top : W32),
-     CONS((m : W32), (xs : List[W32])),
-     (hd : (W32) -> W32)) == (
-     tlsf_block_ok(a, lim, m, hd)
-     && tlsf_last(hd(m)) == (xs == NIL)
-     && tlsf_layout(m, a + 8 + val(tlsf_size(hd(m))), lim, top, xs, hd))
+∀ (p top m : W32) (a lim : Num) (hd : (W32) -> W32) (xs : List[W32]),
+  tlsf_layout(p, a, lim, top, NIL, hd) == (a == lim && p == top)
+  && tlsf_layout(p, a, lim, top, CONS(m, xs), hd) == (
+       tlsf_block_ok(a, lim, m, hd)
+       && tlsf_last(hd(m)) == (xs == NIL)
+       && tlsf_layout(m, a + 8 + val(tlsf_size(hd(m))), lim, top, xs, hd))
 ```
 
 lemma `tlsf_block_field_address`
@@ -3169,8 +3124,8 @@ then
 definition `tlsf_count`
 
 ```
-tlsf_count((m : W32), (xs : List[W32]))
-  == LENGTH(FILTER((x : W32) => x == m, xs))
+∀ (m : W32) (xs : List[W32]),
+  tlsf_count(m, xs) == LENGTH(FILTER((x : W32) => x == m, xs))
 ```
 
 lemma `tlsf_count_member`
@@ -3188,27 +3143,25 @@ lemma `tlsf_count_zero`
 definition `tlsf_bins_match`
 
 ```
-tlsf_bins_match(
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (bl : (Num, Num) -> List[W32])) == (
-  (
-    ∀ m : W32,
-      MEM(m, xs)
-      && !tlsf_used(hd(m)) → tlsf_count(
-           m,
-           bl(tlsf_level_of(hd(m)), tlsf_slot_of(hd(m))))
-           == 1)
-  && (
-       ∀ f : Num,
-         ∀ j : Num,
-           ∀ m : W32,
-             f < 28
-             && j < 16
-             && MEM(m, bl(f, j)) → MEM(m, xs)
-             && !tlsf_used(hd(m))
-             && tlsf_level_of(hd(m)) == f
-             && tlsf_slot_of(hd(m)) == j))
+∀ (xs : List[W32]) (hd : (W32) -> W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_bins_match(xs, hd, bl) == (
+    (
+      ∀ m : W32,
+        MEM(m, xs)
+        && !tlsf_used(hd(m)) → tlsf_count(
+             m,
+             bl(tlsf_level_of(hd(m)), tlsf_slot_of(hd(m))))
+             == 1)
+    && (
+         ∀ f : Num,
+           ∀ j : Num,
+             ∀ m : W32,
+               f < 28
+               && j < 16
+               && MEM(m, bl(f, j)) → MEM(m, xs)
+               && !tlsf_used(hd(m))
+               && tlsf_level_of(hd(m)) == f
+               && tlsf_slot_of(hd(m)) == j))
 ```
 
 lemma `tlsf_bins_match_exact`
@@ -3267,116 +3220,91 @@ then
 definition `tlsf_bytes`
 
 ```
-tlsf_bytes((a : Num), (n : Num))
-  == ((h : Heap) => ∃ bs : List[Byte], LENGTH(bs) == n && pts(a, bs, h))
+∀ (a n : Num),
+  tlsf_bytes(a, n)
+    == ((h : Heap) => ∃ bs : List[Byte], LENGTH(bs) == n && pts(a, bs, h))
 ```
 
 definition `tlsf_spare`
 
 ```
-tlsf_spare((m : W32), (hd : W32)) == (
-  if tlsf_used(hd) { emp } else {
-    tlsf_bytes(val(m) + 16, val(tlsf_size(hd)) - 8) })
+∀ (m hd : W32),
+  tlsf_spare(m, hd) == (
+    if tlsf_used(hd) { emp } else {
+      tlsf_bytes(val(m) + 16, val(tlsf_size(hd)) - 8) })
 ```
 
 definition `tlsf_regions`
 
 ```
-tlsf_regions((p : W32), NIL, (hd : (W32) -> W32)) == emp
-&& tlsf_regions(
-     (p : W32),
-     CONS((m : W32), (xs : List[W32])),
-     (hd : (W32) -> W32)) == (
-     pts(val((m : W32)), serialise_i32((hd : (W32) -> W32)(m)))
-     * pts(val(((m : W32) +₃₂ 4w)), serialise_i32((p : W32)))
-     * tlsf_spare((m : W32), (hd : (W32) -> W32)(m))
-     * tlsf_regions((m : W32), (xs : List[W32]), (hd : (W32) -> W32)))
+∀ (p m : W32) (hd : (W32) -> W32) (xs : List[W32]),
+  tlsf_regions(p, NIL, hd) == emp
+  && tlsf_regions(p, CONS(m, xs), hd) == (
+       pts(val(m), serialise_i32(hd(m)))
+       * pts(val((m +₃₂ 4w)), serialise_i32(p))
+       * tlsf_spare(m, hd(m))
+       * tlsf_regions(m, xs, hd))
 ```
 
 definition `tlsf_base`
 
 ```
-tlsf_base((d : W32)) == ((d : W32) +₃₂ 15w &₃₂ 4294967280w)
+∀ (d : W32), tlsf_base(d) == (d +₃₂ 15w &₃₂ 4294967280w)
 ```
 
 definition `tlsf_origin`
 
 ```
-tlsf_origin((d : W32)) == val(tlsf_base(d)) + 2176
+∀ (d : W32), tlsf_origin(d) == val(tlsf_base(d)) + 2176
 ```
 
 definition `tlsf_coalesced`
 
 ```
-tlsf_coalesced(NIL, (hd : (W32) -> W32)) == true
-&& tlsf_coalesced(CONS((m : W32), (xs : List[W32])), (hd : (W32) -> W32)) == (
-     (xs == NIL || tlsf_used(hd(m)) || tlsf_used(hd(HD(xs))))
-     && tlsf_coalesced(xs, hd))
+∀ (hd : (W32) -> W32) (m : W32) (xs : List[W32]),
+  tlsf_coalesced(NIL, hd) == true
+  && tlsf_coalesced(CONS(m, xs), hd) == (
+       (xs == NIL || tlsf_used(hd(m)) || tlsf_used(hd(HD(xs))))
+       && tlsf_coalesced(xs, hd))
 ```
 
 definition `tlsf_physical_ok`
 
 ```
-tlsf_physical_ok(
-  (d : W32),
-  (ms : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32)) == (
-  val(d) <= 4294965088
-  && ms <= 4294967296
-  && MOD(ms, 65536) == 0
-  && !(xs == NIL)
-  && tlsf_layout(0w, tlsf_origin(d), ms, top, xs, hd)
-  && tlsf_coalesced(xs, hd))
+∀ (d top : W32) (ms : Num) (xs : List[W32]) (hd : (W32) -> W32),
+  tlsf_physical_ok(d, ms, top, xs, hd) == (
+    val(d) <= 4294965088
+    && ms <= 4294967296
+    && MOD(ms, 65536) == 0
+    && !(xs == NIL)
+    && tlsf_layout(0w, tlsf_origin(d), ms, top, xs, hd)
+    && tlsf_coalesced(xs, hd))
 ```
 
 definition `tlsf_chain`
 
 ```
-tlsf_chain(
-  (d : W32),
-  (ms : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32)) == (
-  (h : Heap) =>
-    tlsf_physical_ok(d, ms, top, xs, hd)
-    && (
-         (
-           pts(
-             val((tlsf_base((d : W32)) +₃₂ 1908w)),
-             serialise_i32((top : W32)))
-           * tlsf_regions(0w, (xs : List[W32]), (hd : (W32) -> W32)))(h)))
+∀ (d top : W32) (ms : Num) (xs : List[W32]) (hd : (W32) -> W32),
+  tlsf_chain(d, ms, top, xs, hd) == (
+    (h : Heap) =>
+      tlsf_physical_ok(d, ms, top, xs, hd)
+      && (
+           (
+             pts(val((tlsf_base(d) +₃₂ 1908w)), serialise_i32(top))
+             * tlsf_regions(0w, xs, hd))(h)))
 ```
 
 definition `tlsf_large`
 
+Large-block TLSF invariant: a coalesced physical block chain (`tlsf_chain`) separated from the two-level bitmap and doubly-linked free-list bins (`tlsf_bins`), with every free block appearing once in its size-class bin (`tlsf_bins_match`). Used payloads are omitted and owned by clients or small pages.
+
 ```
-tlsf_large(
-  (d : W32),
-  (ms : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32])) == (
-  (h : Heap) =>
-    tlsf_bins_match(xs, hd, bl)
-    && (
-         (
-           tlsf_chain(
-             (d : W32),
-             (ms : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32))
-           * tlsf_bins(
-               (d : W32),
-               (fl : W32),
-               (sb : (Num) -> W32),
-               (bl : (Num, Num) -> List[W32])))(h)))
+∀ (d top fl : W32) (ms : Num) (xs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_large(d, ms, top, xs, hd, fl, sb, bl) == (
+    (h : Heap) =>
+      tlsf_bins_match(xs, hd, bl)
+      && ((tlsf_chain(d, ms, top, xs, hd) * tlsf_bins(d, fl, sb, bl))(h)))
 ```
 
 lemma `tlsf_large_layout`
@@ -3590,7 +3518,7 @@ lemma `tlsf_xor_ones`
 definition `tlsf_cut`
 
 ```
-tlsf_cut((k : W32)) == ((1w <<₃₂ (k : W32)) −₃₂ 1w ^₃₂ 4294967295w)
+∀ (k : W32), tlsf_cut(k) == ((1w <<₃₂ k) −₃₂ 1w ^₃₂ 4294967295w)
 ```
 
 lemma `tlsf_cut_not`
@@ -3742,14 +3670,12 @@ then
 definition `tlsf_tables_sync`
 
 ```
-tlsf_tables_sync(
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32])) == (
-  tlsf_sync(fl, 28, (f : Num) => !(sb(f) == 0w))
-  && (
-       ∀ f : Num,
-         f < 28 → tlsf_sync(sb(f), 16, (j : Num) => !(bl(f, j) == NIL))))
+∀ (fl : W32) (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_tables_sync(fl, sb, bl) == (
+    tlsf_sync(fl, 28, (f : Num) => !(sb(f) == 0w))
+    && (
+         ∀ f : Num,
+           f < 28 → tlsf_sync(sb(f), 16, (j : Num) => !(bl(f, j) == NIL))))
 ```
 
 lemma `tlsf_bins_sync`
@@ -3765,25 +3691,10 @@ then
 definition `tlsf_ro`
 
 ```
-tlsf_ro(
-  (d : W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (before : Heap),
-  (fp : GProp),
-  (gs : List[Value]),
-  (ms : Num),
-  (h : Heap)) == (
-  h == before
-  && (
-       (
-         tlsf_bins(
-           (d : W32),
-           (fl : W32),
-           (sb : (Num) -> W32),
-           (bl : (Num, Num) -> List[W32]))
-         * (fp : GProp)((gs : List[Value]), (ms : Num)))((h : Heap))))
+∀ (d fl : W32) (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32])
+  (before h : Heap) (fp : GProp) (gs : List[Value]) (ms : Num),
+  tlsf_ro(d, fl, sb, bl, before, fp, gs, ms, h)
+    == (h == before && ((tlsf_bins(d, fl, sb, bl) * fp(gs, ms))(h)))
 ```
 
 lemma `tlsf_ro_fl`
@@ -3909,7 +3820,7 @@ then
 definition `tlsf_align`
 
 ```
-tlsf_align((s : W32)) == ((s : W32) +₃₂ 15w &₃₂ 4294967280w)
+∀ (s : W32), tlsf_align(s) == (s +₃₂ 15w &₃₂ 4294967280w)
 ```
 
 lemma `tlsf_fword_code`
@@ -3931,171 +3842,148 @@ lemma `tlsf_round_code`
 definition `tlsf_search_f`
 
 ```
-tlsf_search_f((s : W32))
-  == (27w −₃₂ word(word_clz(tlsf_round(tlsf_align((s : W32))))))
+∀ (s : W32),
+  tlsf_search_f(s) == (27w −₃₂ word(word_clz(tlsf_round(tlsf_align(s)))))
 ```
 
 definition `tlsf_search_j`
 
 ```
-tlsf_search_j((s : W32))
-  == (tlsf_round(tlsf_align((s : W32))) >>>₃₂ tlsf_search_f((s : W32)) &₃₂ 15w)
+∀ (s : W32),
+  tlsf_search_j(s) == (tlsf_round(tlsf_align(s)) >>>₃₂ tlsf_search_f(s) &₃₂ 15w)
 ```
 
 definition `tlsf_search_domain`
 
 ```
-tlsf_search_domain((s : W32), (fl : W32), (sb : (Num) -> W32)) == (
-  (
-    !(
-      (word : (Num) -> W32)(
-        (word_ctz : (W32) -> Num)(
-          ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))))))
-        == 32w) → (val : (W32) -> Num)(
-      (word : (Num) -> W32)(
-        (word_ctz : (W32) -> Num)(
-          ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))))))) < 28)
-  && (
-       !(
-         (word : (Num) -> W32)(
-           (word_ctz : (W32) -> Num)(
-             ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))))))
-           == 32w)
-       && !(
-            (word : (Num) -> W32)(
-              (word_ctz : (W32) -> Num)(
-                (
-                  (sb : (Num) -> W32)(
+∀ (s fl : W32) (sb : (Num) -> W32),
+  tlsf_search_domain(s, fl, sb) == (
+    (
+      !(
+        (word : (Num) -> W32)(
+          (word_ctz : (W32) -> Num)((fl &₃₂ tlsf_cut(tlsf_search_f(s)))))
+          == 32w) → (val : (W32) -> Num)(
+        (word : (Num) -> W32)(
+          (word_ctz : (W32) -> Num)((fl &₃₂ tlsf_cut(tlsf_search_f(s)))))) < 28)
+    && (
+         !(
+           (word : (Num) -> W32)(
+             (word_ctz : (W32) -> Num)((fl &₃₂ tlsf_cut(tlsf_search_f(s)))))
+             == 32w)
+         && !(
+              (word : (Num) -> W32)(
+                (word_ctz : (W32) -> Num)(
+                  (
+                    sb(
+                      (val : (W32) -> Num)(
+                        (word : (Num) -> W32)(
+                          (word_ctz : (W32) -> Num)(
+                            (fl &₃₂ tlsf_cut(tlsf_search_f(s)))))))
+                    &₃₂ tlsf_cut(tlsf_search_j(s)))))
+                == 32w) → (val : (W32) -> Num)(
+              (word : (Num) -> W32)(
+                (word_ctz : (W32) -> Num)(
+                  (
+                    sb(
+                      (val : (W32) -> Num)(
+                        (word : (Num) -> W32)(
+                          (word_ctz : (W32) -> Num)(
+                            (fl &₃₂ tlsf_cut(tlsf_search_f(s)))))))
+                    &₃₂ tlsf_cut(tlsf_search_j(s)))))) < 16)
+    && (
+         !(
+           (word : (Num) -> W32)(
+             (word_ctz : (W32) -> Num)(
+               (fl &₃₂ tlsf_cut(tlsf_search_f(s)) <<₃₂ 1w)))
+             == 32w) → (val : (W32) -> Num)(
+           (word : (Num) -> W32)(
+             (word_ctz : (W32) -> Num)(
+               (fl &₃₂ tlsf_cut(tlsf_search_f(s)) <<₃₂ 1w)))) < 28)
+    && (
+         !(
+           (word : (Num) -> W32)(
+             (word_ctz : (W32) -> Num)(
+               (fl &₃₂ tlsf_cut(tlsf_search_f(s)) <<₃₂ 1w)))
+             == 32w)
+         && !(
+              (word : (Num) -> W32)(
+                (word_ctz : (W32) -> Num)(
+                  sb(
                     (val : (W32) -> Num)(
                       (word : (Num) -> W32)(
                         (word_ctz : (W32) -> Num)(
-                          (
-                            (fl : W32)
-                            &₃₂ tlsf_cut(tlsf_search_f((s : W32))))))))
-                  &₃₂ tlsf_cut(tlsf_search_j((s : W32))))))
-              == 32w) → (val : (W32) -> Num)(
-            (word : (Num) -> W32)(
-              (word_ctz : (W32) -> Num)(
-                (
-                  (sb : (Num) -> W32)(
+                          (fl &₃₂ tlsf_cut(tlsf_search_f(s)) <<₃₂ 1w)))))))
+                == 32w) → (val : (W32) -> Num)(
+              (word : (Num) -> W32)(
+                (word_ctz : (W32) -> Num)(
+                  sb(
                     (val : (W32) -> Num)(
                       (word : (Num) -> W32)(
                         (word_ctz : (W32) -> Num)(
-                          (
-                            (fl : W32)
-                            &₃₂ tlsf_cut(tlsf_search_f((s : W32))))))))
-                  &₃₂ tlsf_cut(tlsf_search_j((s : W32))))))) < 16)
-  && (
-       !(
-         (word : (Num) -> W32)(
-           (word_ctz : (W32) -> Num)(
-             ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))) <<₃₂ 1w)))
-           == 32w) → (val : (W32) -> Num)(
-         (word : (Num) -> W32)(
-           (word_ctz : (W32) -> Num)(
-             ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))) <<₃₂ 1w)))) < 28)
-  && (
-       !(
-         (word : (Num) -> W32)(
-           (word_ctz : (W32) -> Num)(
-             ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))) <<₃₂ 1w)))
-           == 32w)
-       && !(
-            (word : (Num) -> W32)(
-              (word_ctz : (W32) -> Num)(
-                sb(
-                  (val : (W32) -> Num)(
-                    (word : (Num) -> W32)(
-                      (word_ctz : (W32) -> Num)(
-                        (
-                          (fl : W32)
-                          &₃₂ tlsf_cut(tlsf_search_f((s : W32)))
-                              <<₃₂ 1w)))))))
-              == 32w) → (val : (W32) -> Num)(
-            (word : (Num) -> W32)(
-              (word_ctz : (W32) -> Num)(
-                sb(
-                  (val : (W32) -> Num)(
-                    (word : (Num) -> W32)(
-                      (word_ctz : (W32) -> Num)(
-                        (
-                          (fl : W32)
-                          &₃₂ tlsf_cut(tlsf_search_f((s : W32)))
-                              <<₃₂ 1w)))))))) < 16))
+                          (fl &₃₂ tlsf_cut(tlsf_search_f(s)) <<₃₂ 1w)))))))) < 16))
 ```
 
 definition `tlsf_search`
 
 ```
-tlsf_search(
-  (s : W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32])) == (
-  if (word : (Num) -> W32)(
-    (word_ctz : (W32) -> Num)(
-      ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32)))))) == 32w { 0w } else {
+∀ (s fl : W32) (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_search(s, fl, sb, bl) == (
     if (word : (Num) -> W32)(
-      (word_ctz : (W32) -> Num)(
-        (
-          (sb : (Num) -> W32)(
-            (val : (W32) -> Num)(
-              (word : (Num) -> W32)(
-                (word_ctz : (W32) -> Num)(
-                  ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))))))))
-          &₃₂ tlsf_cut(tlsf_search_j((s : W32)))))) == 32w {
+      (word_ctz : (W32) -> Num)((fl &₃₂ tlsf_cut(tlsf_search_f(s))))) == 32w {
+      0w } else {
       if (word : (Num) -> W32)(
         (word_ctz : (W32) -> Num)(
-          ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))) <<₃₂ 1w))) == 32w {
-        0w } else {
-        if (word : (Num) -> W32)(
-          (word_ctz : (W32) -> Num)(
+          (
             sb(
               (val : (W32) -> Num)(
                 (word : (Num) -> W32)(
                   (word_ctz : (W32) -> Num)(
-                    (
-                      (fl : W32)
-                      &₃₂ tlsf_cut(tlsf_search_f((s : W32))) <<₃₂ 1w))))))) == 32w {
-          0w } else {
-          tlsf_hd(
-            bl(
-              (val : (W32) -> Num)(
-                (word : (Num) -> W32)(
-                  (word_ctz : (W32) -> Num)(
-                    (
-                      (fl : W32)
-                      &₃₂ tlsf_cut(tlsf_search_f((s : W32))) <<₃₂ 1w)))),
-              (val : (W32) -> Num)(
-                (word : (Num) -> W32)(
-                  (word_ctz : (W32) -> Num)(
+                    (fl &₃₂ tlsf_cut(tlsf_search_f(s)))))))
+            &₃₂ tlsf_cut(tlsf_search_j(s))))) == 32w {
+        if (word : (Num) -> W32)(
+          (word_ctz : (W32) -> Num)(
+            (fl &₃₂ tlsf_cut(tlsf_search_f(s)) <<₃₂ 1w))) == 32w { 0w } else {
+          if (word : (Num) -> W32)(
+            (word_ctz : (W32) -> Num)(
+              sb(
+                (val : (W32) -> Num)(
+                  (word : (Num) -> W32)(
+                    (word_ctz : (W32) -> Num)(
+                      (fl &₃₂ tlsf_cut(tlsf_search_f(s)) <<₃₂ 1w))))))) == 32w {
+            0w } else {
+            tlsf_hd(
+              bl(
+                (val : (W32) -> Num)(
+                  (word : (Num) -> W32)(
+                    (word_ctz : (W32) -> Num)(
+                      (fl &₃₂ tlsf_cut(tlsf_search_f(s)) <<₃₂ 1w)))),
+                (val : (W32) -> Num)(
+                  (word : (Num) -> W32)(
+                    (word_ctz : (W32) -> Num)(
+                      sb(
+                        (val : (W32) -> Num)(
+                          (word : (Num) -> W32)(
+                            (word_ctz : (W32) -> Num)(
+                              (
+                                fl
+                                &₃₂ tlsf_cut(tlsf_search_f(s))
+                                    <<₃₂ 1w)))))))))) } } } else {
+        tlsf_hd(
+          bl(
+            (val : (W32) -> Num)(
+              (word : (Num) -> W32)(
+                (word_ctz : (W32) -> Num)(
+                  (fl &₃₂ tlsf_cut(tlsf_search_f(s)))))),
+            (val : (W32) -> Num)(
+              (word : (Num) -> W32)(
+                (word_ctz : (W32) -> Num)(
+                  (
                     sb(
                       (val : (W32) -> Num)(
                         (word : (Num) -> W32)(
                           (word_ctz : (W32) -> Num)(
-                            (
-                              (fl : W32)
-                              &₃₂ tlsf_cut(
-                                    tlsf_search_f((s : W32)))
-                                  <<₃₂ 1w)))))))))) } } } else {
-      tlsf_hd(
-        bl(
-          (val : (W32) -> Num)(
-            (word : (Num) -> W32)(
-              (word_ctz : (W32) -> Num)(
-                ((fl : W32) &₃₂ tlsf_cut(tlsf_search_f((s : W32))))))),
-          (val : (W32) -> Num)(
-            (word : (Num) -> W32)(
-              (word_ctz : (W32) -> Num)(
-                (
-                  (sb : (Num) -> W32)(
-                    (val : (W32) -> Num)(
-                      (word : (Num) -> W32)(
-                        (word_ctz : (W32) -> Num)(
-                          (
-                            (fl : W32)
-                            &₃₂ tlsf_cut(tlsf_search_f((s : W32))))))))
-                  &₃₂ tlsf_cut(tlsf_search_j((s : W32))))))))) } })
+                            (fl &₃₂ tlsf_cut(tlsf_search_f(s)))))))
+                    &₃₂ tlsf_cut(tlsf_search_j(s)))))))) } })
 ```
 
 lemma `tlsf_search_domain_sync`
@@ -4335,8 +4223,10 @@ or
 definition `tlsf_find_result`
 
 ```
-tlsf_find_result((s : W32), (xs : List[W32]), (hd : (W32) -> W32), (m : W32)) == (
-  m == 0w || MEM(m, xs) && !tlsf_used(hd(m)) && val(s) <= val(tlsf_size(hd(m))))
+∀ (s m : W32) (xs : List[W32]) (hd : (W32) -> W32),
+  tlsf_find_result(s, xs, hd, m) == (
+    m == 0w
+    || MEM(m, xs) && !tlsf_used(hd(m)) && val(s) <= val(tlsf_size(hd(m))))
 ```
 
 lemma `tlsf_bins_sync_frame`
@@ -4564,11 +4454,9 @@ tlsf_split_code((d : W32), (push : Num)) ==
 definition `tlsf_header`
 
 ```
-tlsf_header((s : W32), (last : Bool), (used : Bool)) == (
-  (s : W32)
-  |₃₂ (
-        if (last : Bool) { 2w } else { 0w }
-        |₃₂ if (used : Bool) { 1w } else { 0w }))
+∀ (s : W32) (last used : Bool),
+  tlsf_header(s, last, used)
+    == (s |₃₂ ((if last { 2w } else { 0w }) |₃₂ (if used { 1w } else { 0w })))
 ```
 
 lemma `tlsf_and_or`
@@ -4606,24 +4494,20 @@ lemma `tlsf_header_fields`
 definition `tlsf_end`
 
 ```
-tlsf_end((p : W32), NIL) == p
-&& tlsf_end((p : W32), CONS((m : W32), (xs : List[W32]))) == tlsf_end(m, xs)
+∀ (p m : W32) (xs : List[W32]),
+  tlsf_end(p, NIL) == p
+  && tlsf_end(p, CONS(m, xs)) == tlsf_end(m, xs)
 ```
 
 definition `tlsf_path`
 
 ```
-tlsf_path(NIL, (a : Num), (lim : Num), (hd : (W32) -> W32), (b : Num))
-  == (a == b)
-&& tlsf_path(
-     CONS((m : W32), (xs : List[W32])),
-     (a : Num),
-     (lim : Num),
-     (hd : (W32) -> W32),
-     (b : Num)) == (
-     tlsf_block_ok(a, lim, m, hd)
-     && !tlsf_last(hd(m))
-     && tlsf_path(xs, a + 8 + val(tlsf_size(hd(m))), lim, hd, b))
+∀ (a lim b : Num) (hd : (W32) -> W32) (m : W32) (xs : List[W32]),
+  tlsf_path(NIL, a, lim, hd, b) == (a == b)
+  && tlsf_path(CONS(m, xs), a, lim, hd, b) == (
+       tlsf_block_ok(a, lim, m, hd)
+       && !tlsf_last(hd(m))
+       && tlsf_path(xs, a + 8 + val(tlsf_size(hd(m))), lim, hd, b))
 ```
 
 lemma `tlsf_regions_append`
@@ -4677,34 +4561,27 @@ then
 definition `tlsf_proved_spec`
 
 ```
-tlsf_proved_spec(
-  (addr : Num),
-  (code : List[B_e]),
-  (zs : List[Value]),
-  (nin : Num),
-  (nout : Num),
-  (a : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  a == addr
-  && (
-       ∀ args : List[Value],
-         sl_triple(
-           (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
-           (ms : Num) => (h : Heap) =>
-             vs == NIL && lc == APPEND(args, zs) && P(args, gs, ms, h),
-           code,
-           (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
-           (ms : Num) => (h : Heap) =>
-             Q(vs, gs, ms, h)))
-  && (
-       ∀ args : List[Value],
-         ∀ gs : List[Value],
-           ∀ ms : Num, ∀ h : Heap, P(args, gs, ms, h) → LENGTH(args) == nin)
-  && (
-       ∀ res : List[Value],
-         ∀ gs : List[Value],
-           ∀ ms : Num, ∀ h : Heap, Q(res, gs, ms, h) → LENGTH(res) == nout))
+∀ (addr nin nout a : Num) (code : List[B_e]) (zs : List[Value]) (P Q : FProp),
+  tlsf_proved_spec(addr, code, zs, nin, nout, a, P, Q) == (
+    a == addr
+    && (
+         ∀ args : List[Value],
+           sl_triple(
+             (vs : List[Value]) => (lc : List[Value]) =>
+             (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+               vs == NIL && lc == APPEND(args, zs) && P(args, gs, ms, h),
+             code,
+             (vs : List[Value]) => (lc : List[Value]) =>
+             (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+               Q(vs, gs, ms, h)))
+    && (
+         ∀ args : List[Value],
+           ∀ gs : List[Value],
+             ∀ ms : Num, ∀ h : Heap, P(args, gs, ms, h) → LENGTH(args) == nin)
+    && (
+         ∀ res : List[Value],
+           ∀ gs : List[Value],
+             ∀ ms : Num, ∀ h : Heap, Q(res, gs, ms, h) → LENGTH(res) == nout))
 ```
 
 lemma `tlsf_proved_specs`
@@ -4728,52 +4605,45 @@ then
 definition `tlsf_put`
 
 ```
-tlsf_put((hd : (W32) -> W32), (m : W32), (v : W32), (x : W32))
-  == (if x == m { v } else { hd(x) })
+∀ (hd : (W32) -> W32) (m v x : W32),
+  tlsf_put(hd, m, v, x) == (if x == m { v } else { hd(x) })
 ```
 
 definition `tlsf_mark`
 
 ```
-tlsf_mark((hd : (W32) -> W32), (m : W32))
-  == tlsf_put(hd, m, ((hd : (W32) -> W32)((m : W32)) &₃₂ 4294967294w |₃₂ 1w))
+∀ (hd : (W32) -> W32) (m : W32),
+  tlsf_mark(hd, m) == tlsf_put(hd, m, (hd(m) &₃₂ 4294967294w |₃₂ 1w))
 ```
 
 definition `tlsf_remainder`
 
 ```
-tlsf_remainder((m : W32), (n : W32)) == ((n : W32) +₃₂ ((m : W32) +₃₂ 8w))
+∀ (m n : W32), tlsf_remainder(m, n) == (n +₃₂ (m +₃₂ 8w))
 ```
 
 definition `tlsf_remainder_size`
 
 ```
-tlsf_remainder_size((h : W32), (n : W32))
-  == (tlsf_size((h : W32)) −₃₂ (n : W32) −₃₂ 8w)
+∀ (h n : W32), tlsf_remainder_size(h, n) == (tlsf_size(h) −₃₂ n −₃₂ 8w)
 ```
 
 definition `tlsf_split_headers`
 
 ```
-tlsf_split_headers((hd : (W32) -> W32), (m : W32), (n : W32)) == tlsf_put(
-  tlsf_put(hd, m, ((n : W32) |₃₂ 1w)),
-  tlsf_remainder(m, n),
-  (
-    tlsf_remainder_size((hd : (W32) -> W32)((m : W32)), (n : W32))
-    |₃₂ (hd : (W32) -> W32)((m : W32)) &₃₂ 2w))
+∀ (hd : (W32) -> W32) (m n : W32),
+  tlsf_split_headers(hd, m, n) == tlsf_put(
+    tlsf_put(hd, m, (n |₃₂ 1w)),
+    tlsf_remainder(m, n),
+    (tlsf_remainder_size(hd(m), n) |₃₂ hd(m) &₃₂ 2w))
 ```
 
 definition `tlsf_bin_add`
 
 ```
-tlsf_bin_add(
-  (bl : (Num, Num) -> List[W32]),
-  (f : Num),
-  (j : Num),
-  (m : W32),
-  (i : Num),
-  (k : Num))
-  == (if i == f && k == j { CONS(m, bl(i, k)) } else { bl(i, k) })
+∀ (bl : (Num, Num) -> List[W32]) (f j i k : Num) (m : W32),
+  tlsf_bin_add(bl, f, j, m, i, k)
+    == (if i == f && k == j { CONS(m, bl(i, k)) } else { bl(i, k) })
 ```
 
 lemma `tlsf_size_mask_id`
@@ -4839,98 +4709,81 @@ lemma `tlsf_count_cons`
 definition `tlsf_push_fl`
 
 ```
-tlsf_push_fl((hd : W32), (fl : W32))
-  == ((fl : W32) |₃₂ 1w <<₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))
+∀ (hd fl : W32),
+  tlsf_push_fl(hd, fl) == (fl |₃₂ 1w <<₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd))))
 ```
 
 definition `tlsf_push_sb`
 
 ```
-tlsf_push_sb((hd : W32), (sb : (Num) -> W32)) == tlsf_upd(
-  sb,
-  val((27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))),
-  (
-    (sb : (Num) -> W32)(val((27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))))
-    |₃₂ 1w
-        <<₃₂ (
-               tlsf_size((hd : W32))
-               >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32)))) &₃₂ 15w)))
+∀ (hd : W32) (sb : (Num) -> W32),
+  tlsf_push_sb(hd, sb) == tlsf_upd(
+    sb,
+    val((27w −₃₂ word(word_clz(tlsf_size(hd))))),
+    (
+      sb(val((27w −₃₂ word(word_clz(tlsf_size(hd))))))
+      |₃₂ 1w
+          <<₃₂ (
+                 tlsf_size(hd)
+                 >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd))) &₃₂ 15w)))
 ```
 
 definition `tlsf_push_bl`
 
 ```
-tlsf_push_bl((hd : W32), (m : W32), (bl : (Num, Num) -> List[W32])) == tlsf_upd(
-  bl,
-  val((27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))),
-  tlsf_upd(
-    bl(val((27w −₃₂ word(word_clz(tlsf_size((hd : W32))))))),
-    val(
-      (
-        tlsf_size((hd : W32))
-        >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32)))) &₃₂ 15w)),
-    CONS(
-      m,
-      bl(
-        val((27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))),
-        val(
-          (
-            tlsf_size((hd : W32))
-            >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32)))) &₃₂ 15w))))))
+∀ (hd m : W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_push_bl(hd, m, bl) == tlsf_upd(
+    bl,
+    val((27w −₃₂ word(word_clz(tlsf_size(hd))))),
+    tlsf_upd(
+      bl(val((27w −₃₂ word(word_clz(tlsf_size(hd)))))),
+      val((tlsf_size(hd) >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd))) &₃₂ 15w)),
+      CONS(
+        m,
+        bl(
+          val((27w −₃₂ word(word_clz(tlsf_size(hd))))),
+          val(
+            (
+              tlsf_size(hd)
+              >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd))) &₃₂ 15w))))))
 ```
 
 definition `tlsf_push_pre`
 
 ```
-tlsf_push_pre(
-  (d : W32),
-  (m : W32),
-  (hd : W32),
-  (pf0 : W32),
-  (nf0 : W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (fp : GProp)) == (
-  (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    args == [V_num(ConstInt32(m))]
-    && (
-         (gs : List[Value]) => (ms : Num) =>
-           (
-             pts(val((m : W32)), serialise_i32((hd : W32)))
-             * pts(val(((m : W32) +₃₂ 8w)), serialise_i32((pf0 : W32)))
-             * pts(val(((m : W32) +₃₂ 12w)), serialise_i32((nf0 : W32)))
-             * tlsf_bins(
-                 (d : W32),
-                 (fl : W32),
-                 (sb : (Num) -> W32),
-                 (bl : (Num, Num) -> List[W32]))
-             * (fp : GProp)(gs, ms)))(gs, ms, h))
+∀ (d m hd pf0 nf0 fl : W32) (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32])
+  (fp : GProp),
+  tlsf_push_pre(d, m, hd, pf0, nf0, fl, sb, bl, fp) == (
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(m))]
+      && (
+           (gs : List[Value]) => (ms : Num) =>
+             (
+               pts(val(m), serialise_i32(hd))
+               * pts(val((m +₃₂ 8w)), serialise_i32(pf0))
+               * pts(val((m +₃₂ 12w)), serialise_i32(nf0))
+               * tlsf_bins(d, fl, sb, bl)
+               * fp(gs, ms)))(gs, ms, h))
 ```
 
 definition `tlsf_push_post`
 
 ```
-tlsf_push_post(
-  (d : W32),
-  (m : W32),
-  (hd : W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(0w))]
-    && (
-         (gs : List[Value]) => (ms : Num) =>
-           (
-             pts(val((m : W32)), serialise_i32((hd : W32)))
-             * tlsf_bins(
-                 (d : W32),
-                 tlsf_push_fl((hd : W32), (fl : W32)),
-                 tlsf_push_sb(hd, (sb : (Num) -> W32)),
-                 tlsf_push_bl(hd, (m : W32), (bl : (Num, Num) -> List[W32])))
-             * (fp : GProp)(gs, ms)))(gs, ms, h))
+∀ (d m hd fl : W32) (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32])
+  (fp : GProp),
+  tlsf_push_post(d, m, hd, fl, sb, bl, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(0w))]
+      && (
+           (gs : List[Value]) => (ms : Num) =>
+             (
+               pts(val(m), serialise_i32(hd))
+               * tlsf_bins(
+                   d,
+                   tlsf_push_fl(hd, fl),
+                   tlsf_push_sb(hd, sb),
+                   tlsf_push_bl(hd, m, bl))
+               * fp(gs, ms)))(gs, ms, h))
 ```
 
 lemma `tlsf_push_call`
@@ -6612,12 +6465,9 @@ tlsf_take_code((d : W32), (pop : Num), (push : Num)) ==
 definition `tlsf_retains`
 
 ```
-tlsf_retains(
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (xs2 : List[W32]),
-  (hd2 : (W32) -> W32)) == (
-  ∀ x : W32, MEM(x, xs) && tlsf_used(hd(x)) → MEM(x, xs2) && hd2(x) == hd(x))
+∀ (xs xs2 : List[W32]) (hd hd2 : (W32) -> W32),
+  tlsf_retains(xs, hd, xs2, hd2) == (
+    ∀ x : W32, MEM(x, xs) && tlsf_used(hd(x)) → MEM(x, xs2) && hd2(x) == hd(x))
 ```
 
 lemma `tlsf_retains_mark`
@@ -6648,173 +6498,114 @@ then
 definition `tlsf_detached`
 
 ```
-tlsf_detached(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (ys : List[W32]),
-  (m : W32),
-  (zs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32])) == (
-  (h : Heap) =>
-    tlsf_physical_ok(d, lim, top, APPEND(ys, CONS(m, zs)), hd)
-    && !tlsf_used(hd(m))
-    && tlsf_bins_match(APPEND(ys, CONS(m, zs)), tlsf_mark(hd, m), bl)
-    && (
-         (
-           pts(
-             val((tlsf_base((d : W32)) +₃₂ 1908w)),
-             serialise_i32((top : W32)))
-           * tlsf_regions(0w, (ys : List[W32]), (hd : (W32) -> W32))
-           * pts(val((m : W32)), serialise_i32((hd : (W32) -> W32)(m)))
-           * pts(
-               val(((m : W32) +₃₂ 4w)),
-               serialise_i32(tlsf_end(0w, (ys : List[W32]))))
-           * tlsf_bytes(
-               val((m : W32)) + 8,
-               val(tlsf_size((hd : (W32) -> W32)(m))))
-           * tlsf_regions((m : W32), (zs : List[W32]), (hd : (W32) -> W32))
-           * tlsf_bins(
-               (d : W32),
-               (fl : W32),
-               (sb : (Num) -> W32),
-               (bl : (Num, Num) -> List[W32])))(h)))
+∀ (d top m fl : W32) (lim : Num) (ys zs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_detached(d, lim, top, ys, m, zs, hd, fl, sb, bl) == (
+    (h : Heap) =>
+      tlsf_physical_ok(d, lim, top, APPEND(ys, CONS(m, zs)), hd)
+      && !tlsf_used(hd(m))
+      && tlsf_bins_match(APPEND(ys, CONS(m, zs)), tlsf_mark(hd, m), bl)
+      && (
+           (
+             pts(val((tlsf_base(d) +₃₂ 1908w)), serialise_i32(top))
+             * tlsf_regions(0w, ys, hd)
+             * pts(val(m), serialise_i32(hd(m)))
+             * pts(val((m +₃₂ 4w)), serialise_i32(tlsf_end(0w, ys)))
+             * tlsf_bytes(val(m) + 8, val(tlsf_size(hd(m))))
+             * tlsf_regions(m, zs, hd)
+             * tlsf_bins(d, fl, sb, bl))(h)))
 ```
 
 definition `tlsf_allocated`
 
 ```
-tlsf_allocated(
-  (d : W32),
-  (lim : Num),
-  (m : W32),
-  (n : W32),
-  (oldxs : List[W32]),
-  (oldhd : (W32) -> W32),
-  (client : HProp)) == (
-  (h : Heap) =>
-    !(m == 0w)
-    && (
-         ∃ top2 : W32,
-           ∃ xs2 : List[W32],
-             ∃ hd2 : (W32) -> W32,
-               ∃ fl2 : W32,
-                 ∃ sb2 : (Num) -> W32,
-                   ∃ bl2 : (Num, Num) -> List[W32],
-                     tlsf_retains(oldxs, oldhd, xs2, hd2)
-                     && MEM(m, xs2)
-                     && tlsf_used(hd2(m))
-                     && val(n) <= val(tlsf_size(hd2(m)))
-                     && (
-                          (
-                            tlsf_large(
-                              (d : W32),
-                              (lim : Num),
-                              top2,
-                              xs2,
-                              hd2,
-                              fl2,
-                              sb2,
-                              bl2)
-                            * tlsf_bytes(
-                                val((m : W32)) + 8,
-                                val(tlsf_size(hd2(m))))
-                            * (client : HProp))(h))))
+∀ (d m n : W32) (lim : Num) (oldxs : List[W32]) (oldhd : (W32) -> W32)
+  (client : HProp),
+  tlsf_allocated(d, lim, m, n, oldxs, oldhd, client) == (
+    (h : Heap) =>
+      !(m == 0w)
+      && (
+           ∃ top2 : W32,
+             ∃ xs2 : List[W32],
+               ∃ hd2 : (W32) -> W32,
+                 ∃ fl2 : W32,
+                   ∃ sb2 : (Num) -> W32,
+                     ∃ bl2 : (Num, Num) -> List[W32],
+                       tlsf_retains(oldxs, oldhd, xs2, hd2)
+                       && MEM(m, xs2)
+                       && tlsf_used(hd2(m))
+                       && val(n) <= val(tlsf_size(hd2(m)))
+                       && (
+                            (
+                              tlsf_large(
+                                d,
+                                lim,
+                                top2,
+                                xs2,
+                                hd2,
+                                fl2,
+                                sb2,
+                                bl2)
+                              * tlsf_bytes(
+                                  val(m) + 8,
+                                  val(tlsf_size(hd2(m))))
+                              * client)(h))))
 ```
 
 definition `tlsf_take_pre`
 
 ```
-tlsf_take_pre(
-  (d : W32),
-  (s : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (before : Heap),
-  (fp : GProp)) == (
-  (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    args == [V_num(ConstInt32(s))]
-    && 16 <= val(s)
-    && val(s) <= 4160749568
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_large(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]))
-           * (fp : GProp)(gs, ms))(h)))
+∀ (d s top fl : W32) (lim : Num) (xs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (before : Heap)
+  (fp : GProp),
+  tlsf_take_pre(d, s, lim, top, xs, hd, fl, sb, bl, before, fp) == (
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(s))]
+      && 16 <= val(s)
+      && val(s) <= 4160749568
+      && ms == lim
+      && h == before
+      && ((tlsf_large(d, lim, top, xs, hd, fl, sb, bl) * fp(gs, ms))(h)))
 ```
 
 definition `tlsf_take_post`
 
 ```
-tlsf_take_post(
-  (d : W32),
-  (s : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && (
-         res == [V_num(ConstInt32(0w))]
-         && tlsf_search(s, fl, sb, bl) == 0w
-         && h == before
-         && (
-              (
-                tlsf_large(
-                  (d : W32),
-                  (lim : Num),
-                  (top : W32),
-                  (xs : List[W32]),
-                  (hd : (W32) -> W32),
-                  (fl : W32),
-                  (sb : (Num) -> W32),
-                  (bl : (Num, Num) -> List[W32]))
-                * (fp : GProp)(gs, ms))(h))
-         || (
-              ∃ m : W32,
-                res == [V_num(ConstInt32(m))]
-                && m == tlsf_search(s, fl, sb, bl)
-                && MEM(m, xs)
-                && !tlsf_used(hd(m))
-                && tlsf_allocated(d, lim, m, s, xs, hd, fp(gs, ms), h))))
+∀ (d s top fl : W32) (lim : Num) (xs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (before : Heap)
+  (fp : GProp),
+  tlsf_take_post(d, s, lim, top, xs, hd, fl, sb, bl, before, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && (
+           res == [V_num(ConstInt32(0w))]
+           && tlsf_search(s, fl, sb, bl) == 0w
+           && h == before
+           && ((tlsf_large(d, lim, top, xs, hd, fl, sb, bl) * fp(gs, ms))(h))
+           || (
+                ∃ m : W32,
+                  res == [V_num(ConstInt32(m))]
+                  && m == tlsf_search(s, fl, sb, bl)
+                  && MEM(m, xs)
+                  && !tlsf_used(hd(m))
+                  && tlsf_allocated(d, lim, m, s, xs, hd, fp(gs, ms), h))))
 ```
 
 definition `tlsf_take_success`
 
 ```
-tlsf_take_success((d : W32), (pop : Num), (push : Num)) == APPEND(
-  [Local_get(0), Call(pop)],
-  APPEND(tlsf_split_code(d, push), [Local_get(0), Return]))
+∀ (d : W32) (pop push : Num),
+  tlsf_take_success(d, pop, push) == APPEND(
+    [Local_get(0), Call(pop)],
+    APPEND(tlsf_split_code(d, push), [Local_get(0), Return]))
 ```
 
 definition `tlsf_take_tail`
 
 ```
-tlsf_take_tail((d : W32), (pop : Num), (push : Num)) == [Local_tee(0),
- If(Tbv(NONE), tlsf_take_success(d, pop, push), NIL), Local_get(0)]
+∀ (d : W32) (pop push : Num),
+  tlsf_take_tail(d, pop, push) == [Local_tee(0),
+   If(Tbv(NONE), tlsf_take_success(d, pop, push), NIL), Local_get(0)]
 ```
 
 lemma `tlsf_take_code_parts`
@@ -6871,49 +6662,47 @@ then
 definition `tlsf_pop_fl`
 
 ```
-tlsf_pop_fl((hd : W32), (fl : W32), (sb : (Num) -> W32), (xs : List[W32])) == (
-  if xs == NIL {
-    if (
-      (sb : (Num) -> W32)(
-        val((27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))))
-      ^₃₂ 1w
-          <<₃₂ (
-                 tlsf_size((hd : W32))
-                 >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32)))) &₃₂ 15w)) == 0w {
-      ((fl : W32) ^₃₂ 1w <<₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32))))) } else {
-      fl } } else { fl })
+∀ (hd fl : W32) (sb : (Num) -> W32) (xs : List[W32]),
+  tlsf_pop_fl(hd, fl, sb, xs) == (
+    if xs == NIL {
+      if (
+        sb(val((27w −₃₂ word(word_clz(tlsf_size(hd))))))
+        ^₃₂ 1w
+            <<₃₂ (
+                   tlsf_size(hd)
+                   >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd))) &₃₂ 15w)) == 0w {
+        (fl ^₃₂ 1w <<₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd)))) } else { fl } } else {
+      fl })
 ```
 
 definition `tlsf_pop_sb`
 
 ```
-tlsf_pop_sb((hd : W32), (sb : (Num) -> W32), (xs : List[W32])) == tlsf_upd(
-  sb,
-  val((27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))),
-  if xs == NIL {
-    (
-      (sb : (Num) -> W32)(
-        val((27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))))
-      ^₃₂ 1w
-          <<₃₂ (
-                 tlsf_size((hd : W32))
-                 >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32)))) &₃₂ 15w)) } else {
-    sb(val((27w −₃₂ word(word_clz(tlsf_size((hd : W32))))))) })
+∀ (hd : W32) (sb : (Num) -> W32) (xs : List[W32]),
+  tlsf_pop_sb(hd, sb, xs) == tlsf_upd(
+    sb,
+    val((27w −₃₂ word(word_clz(tlsf_size(hd))))),
+    if xs == NIL {
+      (
+        sb(val((27w −₃₂ word(word_clz(tlsf_size(hd))))))
+        ^₃₂ 1w
+            <<₃₂ (
+                   tlsf_size(hd)
+                   >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd))) &₃₂ 15w)) } else {
+      sb(val((27w −₃₂ word(word_clz(tlsf_size(hd)))))) })
 ```
 
 definition `tlsf_pop_bl`
 
 ```
-tlsf_pop_bl((hd : W32), (bl : (Num, Num) -> List[W32]), (xs : List[W32])) == tlsf_upd(
-  bl,
-  val((27w −₃₂ word(word_clz(tlsf_size((hd : W32)))))),
-  tlsf_upd(
-    bl(val((27w −₃₂ word(word_clz(tlsf_size((hd : W32))))))),
-    val(
-      (
-        tlsf_size((hd : W32))
-        >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size((hd : W32)))) &₃₂ 15w)),
-    xs))
+∀ (hd : W32) (bl : (Num, Num) -> List[W32]) (xs : List[W32]),
+  tlsf_pop_bl(hd, bl, xs) == tlsf_upd(
+    bl,
+    val((27w −₃₂ word(word_clz(tlsf_size(hd))))),
+    tlsf_upd(
+      bl(val((27w −₃₂ word(word_clz(tlsf_size(hd)))))),
+      val((tlsf_size(hd) >>>₃₂ 27w −₃₂ word(word_clz(tlsf_size(hd))) &₃₂ 15w)),
+      xs))
 ```
 
 lemma `tlsf_mark_other`
@@ -7011,66 +6800,37 @@ then
 definition `tlsf_pop_pre`
 
 ```
-tlsf_pop_pre(
-  (d : W32),
-  (m : W32),
-  (hd : W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (us : List[W32]),
-  (vs : List[W32]),
-  (fp : GProp)) == (
-  (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    args == [V_num(ConstInt32(m))]
-    && (
-         (
-           pts(val((m : W32)), serialise_i32((hd : W32)))
-           * tlsf_bins(
-               (d : W32),
-               (fl : W32),
-               (sb : (Num) -> W32),
-               (bl : (Num, Num) -> List[W32]))
-           * (fp : GProp)(gs, ms))(h)))
+∀ (d m hd fl : W32) (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32])
+  (us vs : List[W32]) (fp : GProp),
+  tlsf_pop_pre(d, m, hd, fl, sb, bl, us, vs, fp) == (
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(m))]
+      && (
+           (
+             pts(val(m), serialise_i32(hd))
+             * tlsf_bins(d, fl, sb, bl)
+             * fp(gs, ms))(h)))
 ```
 
 definition `tlsf_pop_post`
 
 ```
-tlsf_pop_post(
-  (d : W32),
-  (m : W32),
-  (hd : W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (us : List[W32]),
-  (vs : List[W32]),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == NIL
-    && (
-         (
-           pts(val((m : W32)), serialise_i32((hd : W32)))
-           * pts(
-               val(((m : W32) +₃₂ 8w)),
-               serialise_i32(tlsf_prev((us : List[W32]))))
-           * pts(
-               val(((m : W32) +₃₂ 12w)),
-               serialise_i32(tlsf_hd((vs : List[W32]))))
-           * tlsf_bins(
-               (d : W32),
-               tlsf_pop_fl(
-                 (hd : W32),
-                 (fl : W32),
-                 (sb : (Num) -> W32),
-                 APPEND((us : List[W32]), (vs : List[W32]))),
-               tlsf_pop_sb(hd, sb, APPEND(us, vs)),
-               tlsf_pop_bl(
-                 hd,
-                 (bl : (Num, Num) -> List[W32]),
-                 APPEND(us, vs)))
-           * (fp : GProp)(gs, ms))(h)))
+∀ (d m hd fl : W32) (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32])
+  (us vs : List[W32]) (fp : GProp),
+  tlsf_pop_post(d, m, hd, fl, sb, bl, us, vs, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == NIL
+      && (
+           (
+             pts(val(m), serialise_i32(hd))
+             * pts(val((m +₃₂ 8w)), serialise_i32(tlsf_prev(us)))
+             * pts(val((m +₃₂ 12w)), serialise_i32(tlsf_hd(vs)))
+             * tlsf_bins(
+                 d,
+                 tlsf_pop_fl(hd, fl, sb, APPEND(us, vs)),
+                 tlsf_pop_sb(hd, sb, APPEND(us, vs)),
+                 tlsf_pop_bl(hd, bl, APPEND(us, vs)))
+             * fp(gs, ms))(h)))
 ```
 
 lemma `tlsf_pop_call`
@@ -8099,51 +7859,44 @@ then
 definition `tlsf_take_spec`
 
 ```
-tlsf_take_spec(
-  (inst : Inst),
-  (d : W32),
-  (pop : Num),
-  (push : Num),
-  (take_idx : Num),
-  (a : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  a == sfunc_ind(inst, take_idx)
-  && (
-       ∃ s : W32,
-         ∃ lim : Num,
-           ∃ top : W32,
-             ∃ xs : List[W32],
-               ∃ hd : (W32) -> W32,
-                 ∃ fl : W32,
-                   ∃ sb : (Num) -> W32,
-                     ∃ bl : (Num, Num) -> List[W32],
-                       ∃ before : Heap,
-                         ∃ fp : GProp,
-                           P == tlsf_take_pre(
-                             d,
-                             s,
-                             lim,
-                             top,
-                             xs,
-                             hd,
-                             fl,
-                             sb,
-                             bl,
-                             before,
-                             fp)
-                           && Q == tlsf_take_post(
-                                d,
-                                s,
-                                lim,
-                                top,
-                                xs,
-                                hd,
-                                fl,
-                                sb,
-                                bl,
-                                before,
-                                fp)))
+∀ (inst : Inst) (d : W32) (pop push take_idx a : Num) (P Q : FProp),
+  tlsf_take_spec(inst, d, pop, push, take_idx, a, P, Q) == (
+    a == sfunc_ind(inst, take_idx)
+    && (
+         ∃ s : W32,
+           ∃ lim : Num,
+             ∃ top : W32,
+               ∃ xs : List[W32],
+                 ∃ hd : (W32) -> W32,
+                   ∃ fl : W32,
+                     ∃ sb : (Num) -> W32,
+                       ∃ bl : (Num, Num) -> List[W32],
+                         ∃ before : Heap,
+                           ∃ fp : GProp,
+                             P == tlsf_take_pre(
+                               d,
+                               s,
+                               lim,
+                               top,
+                               xs,
+                               hd,
+                               fl,
+                               sb,
+                               bl,
+                               before,
+                               fp)
+                             && Q == tlsf_take_post(
+                                  d,
+                                  s,
+                                  lim,
+                                  top,
+                                  xs,
+                                  hd,
+                                  fl,
+                                  sb,
+                                  bl,
+                                  before,
+                                  fp)))
 ```
 
 lemma `tlsf_take_spec_call`
@@ -8749,181 +8502,131 @@ tlsf_ensure_free_after_size((d : W32), (pop : Num), (push : Num)) ==
 definition `tlsf_capacity_at`
 
 ```
-tlsf_capacity_at((lim : Num), (m : W32))
-  == (word((lim : Num)) −₃₂ (m : W32) −₃₂ 8w)
+∀ (lim : Num) (m : W32), tlsf_capacity_at(lim, m) == (word(lim) −₃₂ m −₃₂ 8w)
 ```
 
 definition `tlsf_top_cell`
 
 ```
-tlsf_top_cell((d : W32)) == (tlsf_base((d : W32)) +₃₂ 1908w)
+∀ (d : W32), tlsf_top_cell(d) == (tlsf_base(d) +₃₂ 1908w)
 ```
 
 definition `tlsf_ensure_expected`
 
 ```
-tlsf_ensure_expected((s : W32)) == tlsf_round(tlsf_align(s))
+∀ (s : W32), tlsf_ensure_expected(s) == tlsf_round(tlsf_align(s))
 ```
 
 definition `tlsf_ensure_pages`
 
 ```
-tlsf_ensure_pages((s : W32), (h : W32)) == (
-  if tlsf_used(h) { (tlsf_ensure_expected((s : W32)) +₃₂ 65543w >>>₃₂ 16w) } else {
-    (
-      (tlsf_ensure_expected((s : W32)) −₃₂ tlsf_size((h : W32)))
-      +₃₂ 65535w >>>₃₂ 16w) })
+∀ (s h : W32),
+  tlsf_ensure_pages(s, h) == (
+    if tlsf_used(h) { (tlsf_ensure_expected(s) +₃₂ 65543w >>>₃₂ 16w) } else {
+      ((tlsf_ensure_expected(s) −₃₂ tlsf_size(h)) +₃₂ 65535w >>>₃₂ 16w) })
 ```
 
 definition `tlsf_extend_headers`
 
 ```
-tlsf_extend_headers((hd : (W32) -> W32), (m : W32), (lim2 : Num)) == tlsf_put(
-  hd,
-  m,
-  (
-    tlsf_capacity_at((lim2 : Num), (m : W32))
-    |₃₂ (hd : (W32) -> W32)((m : W32)) &₃₂ 3w))
+∀ (hd : (W32) -> W32) (m : W32) (lim2 : Num),
+  tlsf_extend_headers(hd, m, lim2)
+    == tlsf_put(hd, m, (tlsf_capacity_at(lim2, m) |₃₂ hd(m) &₃₂ 3w))
 ```
 
 definition `tlsf_append_headers`
 
 ```
-tlsf_append_headers(
-  (hd : (W32) -> W32),
-  (m : W32),
-  (oldlim : Num),
-  (lim2 : Num)) == tlsf_put(
-  tlsf_put(hd, m, ((hd : (W32) -> W32)((m : W32)) &₃₂ 4294967293w)),
-  word(oldlim),
-  (tlsf_capacity_at((lim2 : Num), word((oldlim : Num))) |₃₂ 2w))
+∀ (hd : (W32) -> W32) (m : W32) (oldlim lim2 : Num),
+  tlsf_append_headers(hd, m, oldlim, lim2) == tlsf_put(
+    tlsf_put(hd, m, (hd(m) &₃₂ 4294967293w)),
+    word(oldlim),
+    (tlsf_capacity_at(lim2, word(oldlim)) |₃₂ 2w))
 ```
 
 definition `tlsf_grow_headers`
 
 ```
-tlsf_grow_headers((hd : (W32) -> W32), (m : W32), (oldlim : Num), (lim2 : Num)) == (
-  if tlsf_used(hd(m)) { tlsf_append_headers(hd, m, oldlim, lim2) } else {
-    tlsf_extend_headers(hd, m, lim2) })
+∀ (hd : (W32) -> W32) (m : W32) (oldlim lim2 : Num),
+  tlsf_grow_headers(hd, m, oldlim, lim2) == (
+    if tlsf_used(hd(m)) { tlsf_append_headers(hd, m, oldlim, lim2) } else {
+      tlsf_extend_headers(hd, m, lim2) })
 ```
 
 definition `tlsf_grow_top`
 
 ```
-tlsf_grow_top((hd : (W32) -> W32), (m : W32), (oldlim : Num))
-  == (if tlsf_used(hd(m)) { word(oldlim) } else { m })
+∀ (hd : (W32) -> W32) (m : W32) (oldlim : Num),
+  tlsf_grow_top(hd, m, oldlim)
+    == (if tlsf_used(hd(m)) { word(oldlim) } else { m })
 ```
 
 definition `tlsf_grow_chain`
 
 ```
-tlsf_grow_chain(
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (m : W32),
-  (oldlim : Num))
-  == (if tlsf_used(hd(m)) { APPEND(xs, [word(oldlim)]) } else { xs })
+∀ (xs : List[W32]) (hd : (W32) -> W32) (m : W32) (oldlim : Num),
+  tlsf_grow_chain(xs, hd, m, oldlim)
+    == (if tlsf_used(hd(m)) { APPEND(xs, [word(oldlim)]) } else { xs })
 ```
 
 definition `tlsf_ensure_pre`
 
 ```
-tlsf_ensure_pre(
-  (d : W32),
-  (s : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (before : Heap),
-  (fp : GProp)) == (
-  (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    args == [V_num(ConstInt32(s))]
-    && 16 <= val(s)
-    && val(s) <= 4160749568
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_large(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]))
-           * (fp : GProp)(gs, (lim : Num)))(h)))
+∀ (d s top fl : W32) (lim : Num) (xs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (before : Heap)
+  (fp : GProp),
+  tlsf_ensure_pre(d, s, lim, top, xs, hd, fl, sb, bl, before, fp) == (
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(s))]
+      && 16 <= val(s)
+      && val(s) <= 4160749568
+      && ms == lim
+      && h == before
+      && ((tlsf_large(d, lim, top, xs, hd, fl, sb, bl) * fp(gs, lim))(h)))
 ```
 
 definition `tlsf_ensure_post`
 
 ```
-tlsf_ensure_post(
-  (d : W32),
-  (s : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(0w))]
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_large(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]))
-           * (fp : GProp)(gs, (lim : Num)))(h))
-    || res == [V_num(ConstInt32(1w))]
-       && ms == lim + val(tlsf_ensure_pages(s, hd(top))) * 65536
-       && lim <= ms
-       && ms <= 4294967296
-       && !tlsf_used(
-            tlsf_grow_headers(hd, top, lim, ms, tlsf_grow_top(hd, top, lim)))
-       && val(tlsf_ensure_expected(s)) <= val(
-            tlsf_size(
-              tlsf_grow_headers(
-                hd,
-                top,
-                lim,
-                ms,
-                tlsf_grow_top(hd, top, lim))))
-       && (
-            ∃ fl2 : W32,
-              ∃ sb2 : (Num) -> W32,
-                ∃ bl2 : (Num, Num) -> List[W32],
-                  (
+∀ (d s top fl : W32) (lim : Num) (xs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (before : Heap)
+  (fp : GProp),
+  tlsf_ensure_post(d, s, lim, top, xs, hd, fl, sb, bl, before, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(0w))]
+      && ms == lim
+      && h == before
+      && ((tlsf_large(d, lim, top, xs, hd, fl, sb, bl) * fp(gs, lim))(h))
+      || res == [V_num(ConstInt32(1w))]
+         && ms == lim + val(tlsf_ensure_pages(s, hd(top))) * 65536
+         && lim <= ms
+         && ms <= 4294967296
+         && !tlsf_used(
+              tlsf_grow_headers(hd, top, lim, ms, tlsf_grow_top(hd, top, lim)))
+         && val(tlsf_ensure_expected(s)) <= val(
+              tlsf_size(
+                tlsf_grow_headers(
+                  hd,
+                  top,
+                  lim,
+                  ms,
+                  tlsf_grow_top(hd, top, lim))))
+         && (
+              ∃ fl2 : W32,
+                ∃ sb2 : (Num) -> W32,
+                  ∃ bl2 : (Num, Num) -> List[W32],
                     (
-                      tlsf_large(
-                        (d : W32),
-                        ms,
-                        tlsf_grow_top(
-                          (hd : (W32) -> W32),
-                          (top : W32),
-                          (lim : Num)),
-                        tlsf_grow_chain((xs : List[W32]), hd, top, lim),
-                        tlsf_grow_headers(hd, top, lim, ms),
-                        fl2,
-                        sb2,
-                        bl2)
-                      * (fp : GProp)(gs, (lim : Num)))(h))))
+                      (
+                        tlsf_large(
+                          d,
+                          ms,
+                          tlsf_grow_top(hd, top, lim),
+                          tlsf_grow_chain(xs, hd, top, lim),
+                          tlsf_grow_headers(hd, top, lim, ms),
+                          fl2,
+                          sb2,
+                          bl2)
+                        * fp(gs, lim))(h))))
 ```
 
 lemma `st_memory_size`
@@ -8961,7 +8664,7 @@ lemma `st_heap`
 
 ```
 ∀ (v l vs lc gs : List[Value]) (R : GProp) (ms : Num),
-  st(v, l, R, vs, lc, gs, ms)
+  st(v, l, R)(vs, lc, gs, ms)
     == ((h : Heap) => vs == v && lc == l && R(gs, ms, h))
 ```
 
@@ -8982,19 +8685,14 @@ lemma `st_memory_grow`
         APPEND(v, [V_num(ConstInt32(4294967295w))]),
         lc0,
         (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-          ms == lim && R(gs, lim, h),
-        vs,
-        lc,
-        gs,
-        ms,
-        h)
+          ms == lim && R(gs, lim, h))(vs, lc, gs, ms, h)
       || DIV(lim, 65536) + val(c) <= 65536
          && st(
               APPEND(v, [V_num(ConstInt32(word(DIV(lim, 65536))))]),
               lc0,
               (gs : List[Value]) => (ms : Num) => (h : Heap) =>
                 ms == lim + val(c) * 65536
-                && ((R(gs, lim) * pts(lim, REPLICATE(val(c) * 65536, 0w)))(h)),
+                && ((R(gs, lim) * pts(lim, REPLICATE(val(c) * 65536, 0w)))(h)))(
               vs,
               lc,
               gs,
@@ -9600,31 +9298,33 @@ lemma `tlsf_ensure_free_write_parts`
 definition `tlsf_ensure_used_body`
 
 ```
-tlsf_ensure_used_body((d : W32), (pop : Num), (push : Num)) == APPEND(
-  tlsf_ensure_used_amount(d, pop, push),
-  CONS(
-    Memory_grow,
-    APPEND(
-      tlsf_ensure_guard(d, pop, push),
+∀ (d : W32) (pop push : Num),
+  tlsf_ensure_used_body(d, pop, push) == APPEND(
+    tlsf_ensure_used_amount(d, pop, push),
+    CONS(
+      Memory_grow,
       APPEND(
-        tlsf_ensure_used_write(d, pop, push),
-        [Local_get(1), Call(push), Drop]))))
+        tlsf_ensure_guard(d, pop, push),
+        APPEND(
+          tlsf_ensure_used_write(d, pop, push),
+          [Local_get(1), Call(push), Drop]))))
 ```
 
 definition `tlsf_ensure_free_body`
 
 ```
-tlsf_ensure_free_body((d : W32), (pop : Num), (push : Num)) == APPEND(
-  tlsf_ensure_free_amount(d, pop, push),
-  CONS(
-    Memory_grow,
-    APPEND(
-      tlsf_ensure_guard(d, pop, push),
+∀ (d : W32) (pop push : Num),
+  tlsf_ensure_free_body(d, pop, push) == APPEND(
+    tlsf_ensure_free_amount(d, pop, push),
+    CONS(
+      Memory_grow,
       APPEND(
-        [Local_get(0), Call(pop)],
+        tlsf_ensure_guard(d, pop, push),
         APPEND(
-          tlsf_ensure_free_write(d, pop, push),
-          [Local_get(0), Call(push), Drop])))))
+          [Local_get(0), Call(pop)],
+          APPEND(
+            tlsf_ensure_free_write(d, pop, push),
+            [Local_get(0), Call(push), Drop])))))
 ```
 
 lemma `tlsf_ensure_code_parts`
@@ -9644,25 +9344,18 @@ lemma `tlsf_ensure_code_parts`
 definition `tlsf_ensure_ro`
 
 ```
-tlsf_ensure_ro(
-  (d : W32),
-  (m : W32),
-  (hdr : W32),
-  (lim : Num),
-  (before : Heap),
-  (fp : GProp),
+∀ (d m hdr : W32) (lim ms : Num) (before h : Heap) (fp : GProp)
   (gs : List[Value]),
-  (ms : Num),
-  (h : Heap)) == (
-  ms == lim
-  && h == before
-  && (
-       (
-         pts(
-           val((((d : W32) +₃₂ 15w &₃₂ 4294967280w) +₃₂ 1908w)),
-           serialise_i32((m : W32)))
-         * pts(val((m : W32)), serialise_i32((hdr : W32)))
-         * (fp : GProp)((gs : List[Value]), (lim : Num)))((h : Heap))))
+  tlsf_ensure_ro(d, m, hdr, lim, before, fp, gs, ms, h) == (
+    ms == lim
+    && h == before
+    && (
+         (
+           pts(
+             val(((d +₃₂ 15w &₃₂ 4294967280w) +₃₂ 1908w)),
+             serialise_i32(m))
+           * pts(val(m), serialise_i32(hdr))
+           * fp(gs, lim))(h)))
 ```
 
 lemma `tlsf_ensure_ro_top`
@@ -10744,60 +10437,32 @@ then
 definition `tlsf_ensure_frame`
 
 ```
-tlsf_ensure_frame(
-  (d : W32),
-  (lim : Num),
-  (ys : List[W32]),
-  (m : W32),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (fp : GProp)) == (
-  (gs : List[Value]) => (ms : Num) =>
-    (
-      tlsf_regions(0w, (ys : List[W32]), (hd : (W32) -> W32))
-      * pts(
-          val(((m : W32) +₃₂ 4w)),
-          serialise_i32(tlsf_end(0w, (ys : List[W32]))))
-      * tlsf_spare((m : W32), (hd : (W32) -> W32)(m))
-      * tlsf_bins(
-          (d : W32),
-          (fl : W32),
-          (sb : (Num) -> W32),
-          (bl : (Num, Num) -> List[W32]))
-      * (fp : GProp)(gs, (lim : Num))))
+∀ (d m fl : W32) (lim : Num) (ys : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (fp : GProp),
+  tlsf_ensure_frame(d, lim, ys, m, hd, fl, sb, bl, fp) == (
+    (gs : List[Value]) => (ms : Num) =>
+      (
+        tlsf_regions(0w, ys, hd)
+        * pts(val((m +₃₂ 4w)), serialise_i32(tlsf_end(0w, ys)))
+        * tlsf_spare(m, hd(m))
+        * tlsf_bins(d, fl, sb, bl)
+        * fp(gs, lim)))
 ```
 
 definition `tlsf_ensure_saved`
 
 ```
-tlsf_ensure_saved(
-  (d : W32),
-  (lim : Num),
-  (ys : List[W32]),
-  (m : W32),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (fp : GProp),
-  (before : Heap)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && h == before
-    && (
-         (
-           tlsf_large(
-             (d : W32),
-             (lim : Num),
-             (m : W32),
-             APPEND((ys : List[W32]), [m]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]))
-           * (fp : GProp)(gs, (lim : Num)))(h)))
+∀ (d m fl : W32) (lim : Num) (ys : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (fp : GProp)
+  (before : Heap),
+  tlsf_ensure_saved(d, lim, ys, m, hd, fl, sb, bl, fp, before) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && h == before
+      && (
+           (
+             tlsf_large(d, lim, m, APPEND(ys, [m]), hd, fl, sb, bl)
+             * fp(gs, lim))(h)))
 ```
 
 lemma `tlsf_ensure_ro_saved`
@@ -11673,51 +11338,44 @@ then
 definition `tlsf_ensure_spec`
 
 ```
-tlsf_ensure_spec(
-  (inst : Inst),
-  (d : W32),
-  (pop : Num),
-  (push : Num),
-  (ensure_idx : Num),
-  (a : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  a == sfunc_ind(inst, ensure_idx)
-  && (
-       ∃ s : W32,
-         ∃ lim : Num,
-           ∃ top : W32,
-             ∃ xs : List[W32],
-               ∃ hd : (W32) -> W32,
-                 ∃ fl : W32,
-                   ∃ sb : (Num) -> W32,
-                     ∃ bl : (Num, Num) -> List[W32],
-                       ∃ before : Heap,
-                         ∃ fp : GProp,
-                           P == tlsf_ensure_pre(
-                             d,
-                             s,
-                             lim,
-                             top,
-                             xs,
-                             hd,
-                             fl,
-                             sb,
-                             bl,
-                             before,
-                             fp)
-                           && Q == tlsf_ensure_post(
-                                d,
-                                s,
-                                lim,
-                                top,
-                                xs,
-                                hd,
-                                fl,
-                                sb,
-                                bl,
-                                before,
-                                fp)))
+∀ (inst : Inst) (d : W32) (pop push ensure_idx a : Num) (P Q : FProp),
+  tlsf_ensure_spec(inst, d, pop, push, ensure_idx, a, P, Q) == (
+    a == sfunc_ind(inst, ensure_idx)
+    && (
+         ∃ s : W32,
+           ∃ lim : Num,
+             ∃ top : W32,
+               ∃ xs : List[W32],
+                 ∃ hd : (W32) -> W32,
+                   ∃ fl : W32,
+                     ∃ sb : (Num) -> W32,
+                       ∃ bl : (Num, Num) -> List[W32],
+                         ∃ before : Heap,
+                           ∃ fp : GProp,
+                             P == tlsf_ensure_pre(
+                               d,
+                               s,
+                               lim,
+                               top,
+                               xs,
+                               hd,
+                               fl,
+                               sb,
+                               bl,
+                               before,
+                               fp)
+                             && Q == tlsf_ensure_post(
+                                  d,
+                                  s,
+                                  lim,
+                                  top,
+                                  xs,
+                                  hd,
+                                  fl,
+                                  sb,
+                                  bl,
+                                  before,
+                                  fp)))
 ```
 
 lemma `tlsf_ensure_spec_call`
@@ -12609,195 +12267,135 @@ lemma `tlsf_free_code_parts`
 definition `tlsf_release`
 
 ```
-tlsf_release((hd : (W32) -> W32), (m : W32))
-  == tlsf_put(hd, m, ((hd : (W32) -> W32)((m : W32)) &₃₂ 4294967294w))
+∀ (hd : (W32) -> W32) (m : W32),
+  tlsf_release(hd, m) == tlsf_put(hd, m, (hd(m) &₃₂ 4294967294w))
 ```
 
 definition `tlsf_merge_size`
 
 ```
-tlsf_merge_size((a : W32), (b : W32))
-  == (tlsf_size((a : W32)) +₃₂ tlsf_size((b : W32)) +₃₂ 8w)
+∀ (a b : W32), tlsf_merge_size(a, b) == (tlsf_size(a) +₃₂ tlsf_size(b) +₃₂ 8w)
 ```
 
 definition `tlsf_merge_header`
 
 ```
-tlsf_merge_header((a : W32), (b : W32))
-  == (tlsf_merge_size((a : W32), (b : W32)) |₃₂ (b : W32) &₃₂ 2w)
+∀ (a b : W32), tlsf_merge_header(a, b) == (tlsf_merge_size(a, b) |₃₂ b &₃₂ 2w)
 ```
 
 definition `tlsf_merge_headers`
 
 ```
-tlsf_merge_headers((hd : (W32) -> W32), (m : W32), (r : W32))
-  == tlsf_put(hd, m, tlsf_merge_header(hd(m), hd(r)))
+∀ (hd : (W32) -> W32) (m r : W32),
+  tlsf_merge_headers(hd, m, r)
+    == tlsf_put(hd, m, tlsf_merge_header(hd(m), hd(r)))
 ```
 
 definition `tlsf_free_geom`
 
 ```
-tlsf_free_geom(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (m : W32))
-  == tlsf_physical_ok(d, lim, top, xs, tlsf_mark(hd, m))
+∀ (d top m : W32) (lim : Num) (xs : List[W32]) (hd : (W32) -> W32),
+  tlsf_free_geom(d, lim, top, xs, hd, m)
+    == tlsf_physical_ok(d, lim, top, xs, tlsf_mark(hd, m))
 ```
 
 definition `tlsf_free_pending`
 
 ```
-tlsf_free_pending(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (ys : List[W32]),
-  (m : W32),
-  (zs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32])) == (
-  (h : Heap) =>
-    tlsf_free_geom(d, lim, top, APPEND(ys, CONS(m, zs)), hd, m)
-    && !tlsf_used(hd(m))
-    && tlsf_bins_match(APPEND(ys, CONS(m, zs)), tlsf_mark(hd, m), bl)
-    && (
-         (
-           pts(val(tlsf_top_cell((d : W32))), serialise_i32((top : W32)))
-           * tlsf_regions(0w, (ys : List[W32]), (hd : (W32) -> W32))
-           * pts(val((m : W32)), serialise_i32((hd : (W32) -> W32)(m)))
-           * pts(
-               val(((m : W32) +₃₂ 4w)),
-               serialise_i32(tlsf_end(0w, (ys : List[W32]))))
-           * tlsf_bytes(
-               val((m : W32)) + 8,
-               val(tlsf_size((hd : (W32) -> W32)(m))))
-           * tlsf_regions((m : W32), (zs : List[W32]), (hd : (W32) -> W32))
-           * tlsf_bins(
-               (d : W32),
-               (fl : W32),
-               (sb : (Num) -> W32),
-               (bl : (Num, Num) -> List[W32])))(h)))
+∀ (d top m fl : W32) (lim : Num) (ys zs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_free_pending(d, lim, top, ys, m, zs, hd, fl, sb, bl) == (
+    (h : Heap) =>
+      tlsf_free_geom(d, lim, top, APPEND(ys, CONS(m, zs)), hd, m)
+      && !tlsf_used(hd(m))
+      && tlsf_bins_match(APPEND(ys, CONS(m, zs)), tlsf_mark(hd, m), bl)
+      && (
+           (
+             pts(val(tlsf_top_cell(d)), serialise_i32(top))
+             * tlsf_regions(0w, ys, hd)
+             * pts(val(m), serialise_i32(hd(m)))
+             * pts(val((m +₃₂ 4w)), serialise_i32(tlsf_end(0w, ys)))
+             * tlsf_bytes(val(m) + 8, val(tlsf_size(hd(m))))
+             * tlsf_regions(m, zs, hd)
+             * tlsf_bins(d, fl, sb, bl))(h)))
 ```
 
 definition `tlsf_free_pre`
 
 ```
-tlsf_free_pre(
-  (d : W32),
-  (m : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (fp : GProp)) == (
-  (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    args == [V_num(ConstInt32(m))]
-    && ms == lim
-    && MEM(m, xs)
-    && tlsf_used(hd(m))
-    && (
-         (
-           tlsf_large(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]))
-           * tlsf_bytes(
-               val((m : W32)) + 8,
-               val(tlsf_size((hd : (W32) -> W32)(m))))
-           * (fp : GProp)(gs, ms))(h)))
+∀ (d m top fl : W32) (lim : Num) (xs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (fp : GProp),
+  tlsf_free_pre(d, m, lim, top, xs, hd, fl, sb, bl, fp) == (
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(m))]
+      && ms == lim
+      && MEM(m, xs)
+      && tlsf_used(hd(m))
+      && (
+           (
+             tlsf_large(d, lim, top, xs, hd, fl, sb, bl)
+             * tlsf_bytes(val(m) + 8, val(tlsf_size(hd(m))))
+             * fp(gs, ms))(h)))
 ```
 
 definition `tlsf_free_post`
 
 ```
-tlsf_free_post(
-  (d : W32),
-  (m : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(0w))]
-    && ms == lim
-    && (
-         ∃ top2 : W32,
-           ∃ xs2 : List[W32],
-             ∃ hd2 : (W32) -> W32,
-               ∃ fl2 : W32,
-                 ∃ sb2 : (Num) -> W32,
-                   ∃ bl2 : (Num, Num) -> List[W32],
-                     ∃ r : W32,
-                       MEM(r, xs2)
-                       && !tlsf_used(hd2(r))
-                       && val(r) <= val(m)
-                       && val(m) + 8 + val(tlsf_size(hd(m))) <= val(r) + 8 + val(
-                            tlsf_size(hd2(r)))
-                       && (
-                            ∀ x : W32,
-                              MEM(x, xs)
-                              && !(x == m)
-                              && tlsf_used(hd(x)) → MEM(x, xs2)
-                              && hd2(x) == hd(x))
-                       && (
-                            (
-                              tlsf_large(
-                                (d : W32),
-                                (lim : Num),
-                                top2,
-                                xs2,
-                                hd2,
-                                fl2,
-                                sb2,
-                                bl2)
-                              * (fp : GProp)(gs, ms))(h))))
+∀ (d m top fl : W32) (lim : Num) (xs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (fp : GProp),
+  tlsf_free_post(d, m, lim, top, xs, hd, fl, sb, bl, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(0w))]
+      && ms == lim
+      && (
+           ∃ top2 : W32,
+             ∃ xs2 : List[W32],
+               ∃ hd2 : (W32) -> W32,
+                 ∃ fl2 : W32,
+                   ∃ sb2 : (Num) -> W32,
+                     ∃ bl2 : (Num, Num) -> List[W32],
+                       ∃ r : W32,
+                         MEM(r, xs2)
+                         && !tlsf_used(hd2(r))
+                         && val(r) <= val(m)
+                         && val(m) + 8 + val(tlsf_size(hd(m))) <= val(r) + 8 + val(
+                              tlsf_size(hd2(r)))
+                         && (
+                              ∀ x : W32,
+                                MEM(x, xs)
+                                && !(x == m)
+                                && tlsf_used(hd(x)) → MEM(x, xs2)
+                                && hd2(x) == hd(x))
+                         && (
+                              (
+                                tlsf_large(
+                                  d,
+                                  lim,
+                                  top2,
+                                  xs2,
+                                  hd2,
+                                  fl2,
+                                  sb2,
+                                  bl2)
+                                * fp(gs, ms))(h))))
 ```
 
 definition `tlsf_free_pair`
 
 ```
-tlsf_free_pair(
-  (d : W32),
-  (top : W32),
-  (ys : List[W32]),
-  (m : W32),
-  (r : W32),
-  (zs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32])) == (
-  pts(val(tlsf_top_cell((d : W32))), serialise_i32((top : W32)))
-  * tlsf_regions(0w, (ys : List[W32]), (hd : (W32) -> W32))
-  * pts(val((m : W32)), serialise_i32((hd : (W32) -> W32)(m)))
-  * pts(val(((m : W32) +₃₂ 4w)), serialise_i32(tlsf_end(0w, (ys : List[W32]))))
-  * tlsf_bytes(val((m : W32)) + 8, val(tlsf_size((hd : (W32) -> W32)(m))))
-  * pts(val((r : W32)), serialise_i32((hd : (W32) -> W32)(r)))
-  * pts(val(((r : W32) +₃₂ 4w)), serialise_i32((m : W32)))
-  * tlsf_bytes(val((r : W32)) + 8, val(tlsf_size((hd : (W32) -> W32)(r))))
-  * tlsf_regions((r : W32), (zs : List[W32]), (hd : (W32) -> W32))
-  * tlsf_bins(
-      (d : W32),
-      (fl : W32),
-      (sb : (Num) -> W32),
-      (bl : (Num, Num) -> List[W32])))
+∀ (d top m r fl : W32) (ys zs : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]),
+  tlsf_free_pair(d, top, ys, m, r, zs, hd, fl, sb, bl) == (
+    pts(val(tlsf_top_cell(d)), serialise_i32(top))
+    * tlsf_regions(0w, ys, hd)
+    * pts(val(m), serialise_i32(hd(m)))
+    * pts(val((m +₃₂ 4w)), serialise_i32(tlsf_end(0w, ys)))
+    * tlsf_bytes(val(m) + 8, val(tlsf_size(hd(m))))
+    * pts(val(r), serialise_i32(hd(r)))
+    * pts(val((r +₃₂ 4w)), serialise_i32(m))
+    * tlsf_bytes(val(r) + 8, val(tlsf_size(hd(r))))
+    * tlsf_regions(r, zs, hd)
+    * tlsf_bins(d, fl, sb, bl))
 ```
 
 lemma `tlsf_free_end_append`
@@ -12810,109 +12408,96 @@ lemma `tlsf_free_end_append`
 definition `tlsf_free_left`
 
 ```
-tlsf_free_left((ys : List[W32]), (hd : (W32) -> W32))
-  == (ys == NIL || tlsf_used(hd(tlsf_end(0w, ys))))
+∀ (ys : List[W32]) (hd : (W32) -> W32),
+  tlsf_free_left(ys, hd) == (ys == NIL || tlsf_used(hd(tlsf_end(0w, ys))))
 ```
 
 definition `tlsf_free_right`
 
 ```
-tlsf_free_right((zs : List[W32]), (hd : (W32) -> W32))
-  == (zs == NIL || tlsf_used(hd(HD(zs))))
+∀ (zs : List[W32]) (hd : (W32) -> W32),
+  tlsf_free_right(zs, hd) == (zs == NIL || tlsf_used(hd(HD(zs))))
 ```
 
 definition `tlsf_free_covers`
 
 ```
-tlsf_free_covers(
-  (m0 : W32),
-  (hd0 : (W32) -> W32),
-  (m : W32),
-  (hd : (W32) -> W32)) == (
-  val(m) <= val(m0)
-  && val(m0) + 8 + val(tlsf_size(hd0(m0))) <= val(m) + 8 + val(
-       tlsf_size(hd(m))))
+∀ (m0 m : W32) (hd0 hd : (W32) -> W32),
+  tlsf_free_covers(m0, hd0, m, hd) == (
+    val(m) <= val(m0)
+    && val(m0) + 8 + val(tlsf_size(hd0(m0))) <= val(m) + 8 + val(
+         tlsf_size(hd(m))))
 ```
 
 definition `tlsf_free_live`
 
 ```
-tlsf_free_live(
-  (xs0 : List[W32]),
-  (hd0 : (W32) -> W32),
-  (m0 : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32)) == (
-  ∀ x : W32,
-    MEM(x, xs0)
-    && !(x == m0)
-    && tlsf_used(hd0(x)) → MEM(x, xs)
-    && hd(x) == hd0(x))
+∀ (xs0 xs : List[W32]) (hd0 hd : (W32) -> W32) (m0 : W32),
+  tlsf_free_live(xs0, hd0, m0, xs, hd) == (
+    ∀ x : W32,
+      MEM(x, xs0)
+      && !(x == m0)
+      && tlsf_used(hd0(x)) → MEM(x, xs)
+      && hd(x) == hd0(x))
 ```
 
 definition `tlsf_free_work`
 
 ```
-tlsf_free_work(
-  (d : W32),
-  (lim : Num),
-  (m0 : W32),
-  (xs0 : List[W32]),
-  (hd0 : (W32) -> W32),
-  (fp : GProp),
-  (left : Bool),
-  (right : Bool)) == (
-  (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
-  (ms : Num) => (h : Heap) =>
-    vs == NIL
-    && ms == lim
-    && (
-         ∃ top : W32,
-           ∃ ys : List[W32],
-             ∃ m : W32,
-               ∃ zs : List[W32],
-                 ∃ hd : (W32) -> W32,
-                   ∃ fl : W32,
-                     ∃ sb : (Num) -> W32,
-                       ∃ bl : (Num, Num) -> List[W32],
-                         ∃ l1 : Value,
-                           ∃ l2 : Value,
-                             lc == [V_num(ConstInt32(m)), l1, l2]
-                             && tlsf_free_geom(
-                                  d,
-                                  lim,
-                                  top,
-                                  APPEND(ys, CONS(m, zs)),
-                                  hd,
-                                  m)
-                             && !tlsf_used(hd(m))
-                             && tlsf_bins_match(
-                                  APPEND(ys, CONS(m, zs)),
-                                  tlsf_mark(hd, m),
-                                  bl)
-                             && tlsf_free_covers(m0, hd0, m, hd)
-                             && tlsf_free_live(
-                                  xs0,
-                                  hd0,
-                                  m0,
-                                  APPEND(ys, CONS(m, zs)),
-                                  hd)
-                             && (!left || tlsf_free_left(ys, hd))
-                             && (!right || tlsf_free_right(zs, hd))
-                             && (
-                                  (
-                                    tlsf_free_pending(
-                                      (d : W32),
-                                      (lim : Num),
-                                      top,
-                                      ys,
-                                      m,
-                                      zs,
-                                      hd,
-                                      fl,
-                                      sb,
-                                      bl)
-                                    * (fp : GProp)(gs, ms))(h))))
+∀ (d m0 : W32) (lim : Num) (xs0 : List[W32]) (hd0 : (W32) -> W32) (fp : GProp)
+  (left right : Bool),
+  tlsf_free_work(d, lim, m0, xs0, hd0, fp, left, right) == (
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && ms == lim
+      && (
+           ∃ top : W32,
+             ∃ ys : List[W32],
+               ∃ m : W32,
+                 ∃ zs : List[W32],
+                   ∃ hd : (W32) -> W32,
+                     ∃ fl : W32,
+                       ∃ sb : (Num) -> W32,
+                         ∃ bl : (Num, Num) -> List[W32],
+                           ∃ l1 : Value,
+                             ∃ l2 : Value,
+                               lc == [V_num(ConstInt32(m)), l1, l2]
+                               && tlsf_free_geom(
+                                    d,
+                                    lim,
+                                    top,
+                                    APPEND(ys, CONS(m, zs)),
+                                    hd,
+                                    m)
+                               && !tlsf_used(hd(m))
+                               && tlsf_bins_match(
+                                    APPEND(ys, CONS(m, zs)),
+                                    tlsf_mark(hd, m),
+                                    bl)
+                               && tlsf_free_covers(m0, hd0, m, hd)
+                               && tlsf_free_live(
+                                    xs0,
+                                    hd0,
+                                    m0,
+                                    APPEND(ys, CONS(m, zs)),
+                                    hd)
+                               && (!left || tlsf_free_left(ys, hd))
+                               && (!right || tlsf_free_right(zs, hd))
+                               && (
+                                    (
+                                      tlsf_free_pending(
+                                        d,
+                                        lim,
+                                        top,
+                                        ys,
+                                        m,
+                                        zs,
+                                        hd,
+                                        fl,
+                                        sb,
+                                        bl)
+                                      * fp(gs, ms))(h))))
 ```
 
 lemma `tlsf_release_fields`
@@ -13290,12 +12875,7 @@ if
          && (
               (
                 tlsf_free_pending(d, lim, top, ys, m, zs, hd, fl, sb, bl)
-                * fp(gs, ms))(h)),
-       vs,
-       lc,
-       gs,
-       ms,
-       h)
+                * fp(gs, ms))(h)))(vs, lc, gs, ms, h)
 then
   tlsf_free_work(d, lim, m0, xs0, hd0, fp, left, right, vs, lc, gs, ms, h)
 ```
@@ -15850,48 +15430,41 @@ then
 definition `tlsf_free_spec`
 
 ```
-tlsf_free_spec(
-  (inst : Inst),
-  (d : W32),
-  (pop : Num),
-  (push : Num),
-  (free_idx : Num),
-  (a : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  a == sfunc_ind(inst, free_idx)
-  && (
-       ∃ m : W32,
-         ∃ lim : Num,
-           ∃ top : W32,
-             ∃ xs : List[W32],
-               ∃ hd : (W32) -> W32,
-                 ∃ fl : W32,
-                   ∃ sb : (Num) -> W32,
-                     ∃ bl : (Num, Num) -> List[W32],
-                       ∃ fp : GProp,
-                         P == tlsf_free_pre(
-                           d,
-                           m,
-                           lim,
-                           top,
-                           xs,
-                           hd,
-                           fl,
-                           sb,
-                           bl,
-                           fp)
-                         && Q == tlsf_free_post(
-                              d,
-                              m,
-                              lim,
-                              top,
-                              xs,
-                              hd,
-                              fl,
-                              sb,
-                              bl,
-                              fp)))
+∀ (inst : Inst) (d : W32) (pop push free_idx a : Num) (P Q : FProp),
+  tlsf_free_spec(inst, d, pop, push, free_idx, a, P, Q) == (
+    a == sfunc_ind(inst, free_idx)
+    && (
+         ∃ m : W32,
+           ∃ lim : Num,
+             ∃ top : W32,
+               ∃ xs : List[W32],
+                 ∃ hd : (W32) -> W32,
+                   ∃ fl : W32,
+                     ∃ sb : (Num) -> W32,
+                       ∃ bl : (Num, Num) -> List[W32],
+                         ∃ fp : GProp,
+                           P == tlsf_free_pre(
+                             d,
+                             m,
+                             lim,
+                             top,
+                             xs,
+                             hd,
+                             fl,
+                             sb,
+                             bl,
+                             fp)
+                           && Q == tlsf_free_post(
+                                d,
+                                m,
+                                lim,
+                                top,
+                                xs,
+                                hd,
+                                fl,
+                                sb,
+                                bl,
+                                fp)))
 ```
 
 lemma `tlsf_free_spec_call`
@@ -16329,190 +15902,184 @@ tlsf_initialize_grow_yes((d : W32), (push : Num)) ==
 definition `tlsf_initialize_pages`
 
 ```
-tlsf_initialize_pages((d : W32)) == DIV(val(tlsf_base(d)), 65536) + DIV(
-  MOD(val(tlsf_base(d)), 65536) + 67743,
-  65536)
+∀ (d : W32),
+  tlsf_initialize_pages(d) == DIV(val(tlsf_base(d)), 65536) + DIV(
+    MOD(val(tlsf_base(d)), 65536) + 67743,
+    65536)
 ```
 
 definition `tlsf_initialize_required`
 
 ```
-tlsf_initialize_required((d : W32)) == (
-  (tlsf_base((d : W32)) >>>₃₂ 16w)
-  +₃₂ ((tlsf_base((d : W32)) &₃₂ 65535w) +₃₂ 67743w >>>₃₂ 16w))
+∀ (d : W32),
+  tlsf_initialize_required(d) == (
+    (tlsf_base(d) >>>₃₂ 16w)
+    +₃₂ ((tlsf_base(d) &₃₂ 65535w) +₃₂ 67743w >>>₃₂ 16w))
 ```
 
 definition `tlsf_initialize_limit`
 
 ```
-tlsf_initialize_limit((d : W32), (lim : Num))
-  == MAX(lim, tlsf_initialize_pages(d) * 65536)
+∀ (d : W32) (lim : Num),
+  tlsf_initialize_limit(d, lim) == MAX(lim, tlsf_initialize_pages(d) * 65536)
 ```
 
 definition `tlsf_initialize_origin`
 
 ```
-tlsf_initialize_origin((d : W32)) == (tlsf_base((d : W32)) +₃₂ 2176w)
+∀ (d : W32), tlsf_initialize_origin(d) == (tlsf_base(d) +₃₂ 2176w)
 ```
 
 definition `tlsf_initialize_header`
 
 ```
-tlsf_initialize_header((d : W32), (lim : Num))
-  == (tlsf_capacity_at((lim : Num), tlsf_initialize_origin((d : W32))) |₃₂ 2w)
+∀ (d : W32) (lim : Num),
+  tlsf_initialize_header(d, lim)
+    == (tlsf_capacity_at(lim, tlsf_initialize_origin(d)) |₃₂ 2w)
 ```
 
 definition `tlsf_initialize_headers`
 
 ```
-tlsf_initialize_headers((d : W32), (lim : Num))
-  == ((x : W32) => tlsf_initialize_header(d, lim))
+∀ (d : W32) (lim : Num),
+  tlsf_initialize_headers(d, lim)
+    == ((x : W32) => tlsf_initialize_header(d, lim))
 ```
 
 definition `tlsf_initialize_zero`
 
 ```
-tlsf_initialize_zero((d : W32), (lim : Num))
-  == pts(val(tlsf_base(d)), REPLICATE(lim - val(tlsf_base(d)), 0w))
+∀ (d : W32) (lim : Num),
+  tlsf_initialize_zero(d, lim)
+    == pts(val(tlsf_base(d)), REPLICATE(lim - val(tlsf_base(d)), 0w))
 ```
 
 definition `tlsf_initialize_valid`
 
 ```
-tlsf_initialize_valid((d : W32), (lim : Num)) == (
-  val(d) <= 4294965088
-  && val(tlsf_base(d)) <= lim
-  && lim <= 4294967296
-  && MOD(lim, 65536) == 0)
+∀ (d : W32) (lim : Num),
+  tlsf_initialize_valid(d, lim) == (
+    val(d) <= 4294965088
+    && val(tlsf_base(d)) <= lim
+    && lim <= 4294967296
+    && MOD(lim, 65536) == 0)
 ```
 
 definition `tlsf_initialize_pre`
 
 ```
-tlsf_initialize_pre((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
-  (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    args == NIL
-    && tlsf_initialize_valid(d, lim)
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_initialize_zero((d : W32), (lim : Num))
-           * (fp : GProp)(gs, (lim : Num)))(h)))
+∀ (d : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_initialize_pre(d, lim, before, fp) == (
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == NIL
+      && tlsf_initialize_valid(d, lim)
+      && ms == lim
+      && h == before
+      && ((tlsf_initialize_zero(d, lim) * fp(gs, lim))(h)))
 ```
 
 definition `tlsf_initialize_post`
 
 ```
-tlsf_initialize_post((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == NIL
-    && ms == tlsf_initialize_limit(d, lim)
-    && (
-         (
-           tlsf_large(
-             (d : W32),
-             ms,
-             tlsf_initialize_origin(d),
-             [tlsf_initialize_origin(d)],
-             tlsf_initialize_headers(d, ms),
-             tlsf_push_fl(tlsf_initialize_header(d, ms), 0w),
-             tlsf_push_sb(tlsf_initialize_header(d, ms), (f : Num) => 0w),
-             tlsf_push_bl(
-               tlsf_initialize_header(d, ms),
+∀ (d : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_initialize_post(d, lim, before, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == NIL
+      && ms == tlsf_initialize_limit(d, lim)
+      && (
+           (
+             tlsf_large(
+               d,
+               ms,
                tlsf_initialize_origin(d),
-               (f : Num) => (j : Num) => NIL))
-           * pts(val(tlsf_base((d : W32))) + 1912, REPLICATE(264, 0w))
-           * (fp : GProp)(gs, (lim : Num)))(h)))
+               [tlsf_initialize_origin(d)],
+               tlsf_initialize_headers(d, ms),
+               tlsf_push_fl(tlsf_initialize_header(d, ms), 0w),
+               tlsf_push_sb(tlsf_initialize_header(d, ms), (f : Num) => 0w),
+               tlsf_push_bl(
+                 tlsf_initialize_header(d, ms),
+                 tlsf_initialize_origin(d),
+                 (f : Num) => (j : Num) => NIL))
+             * pts(val(tlsf_base(d)) + 1912, REPLICATE(264, 0w))
+             * fp(gs, lim))(h)))
 ```
 
 definition `tlsf_initialize_abort`
 
 ```
-tlsf_initialize_abort((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
-  (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
-  (ms : Num) => (h : Heap) =>
-    ms == lim
-    && h == before
-    && (
-         (
-           tlsf_initialize_zero((d : W32), (lim : Num))
-           * (fp : GProp)(gs, (lim : Num)))(h)))
+∀ (d : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_initialize_abort(d, lim, before, fp) == (
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ms == lim
+      && h == before
+      && ((tlsf_initialize_zero(d, lim) * fp(gs, lim))(h)))
 ```
 
 definition `tlsf_initialize_work`
 
 ```
-tlsf_initialize_work(
-  (d : W32),
-  (lim : Num),
-  (h0 : W32),
-  (published : Bool),
-  (top : W32),
-  (fp : GProp)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && (
-         (
-           pts(val(tlsf_top_cell((d : W32))), serialise_i32((top : W32)))
-           * pts(
-               val(tlsf_initialize_origin((d : W32))),
-               serialise_i32((h0 : W32)))
-           * pts(
-               val((tlsf_initialize_origin((d : W32)) +₃₂ 4w)),
-               serialise_i32(0w))
-           * tlsf_spare(
-               tlsf_initialize_origin((d : W32)),
-               tlsf_initialize_header(d, (lim : Num)))
-           * pts(val(tlsf_base((d : W32))) + 1912, REPLICATE(264, 0w))
-           * if (published : Bool) {
-               tlsf_bins(
-                 (d : W32),
-                 tlsf_push_fl(tlsf_initialize_header(d, (lim : Num)), 0w),
-                 tlsf_push_sb(
-                   tlsf_initialize_header(d, lim),
-                   (f : Num) => 0w),
-                 tlsf_push_bl(
-                   tlsf_initialize_header(d, lim),
-                   tlsf_initialize_origin(d),
-                   (f : Num) => (j : Num) => NIL)) } else {
-               (
-                 pts(
-                   val((tlsf_initialize_origin((d : W32)) +₃₂ 8w)),
-                   serialise_i32(0w))
-                 * pts(
-                     val((tlsf_initialize_origin((d : W32)) +₃₂ 12w)),
-                     serialise_i32(0w))
-                 * tlsf_bins(
-                     (d : W32),
-                     0w,
-                     (f : Num) => 0w,
-                     (f : Num) => (j : Num) => NIL)) }
-           * (fp : GProp)(gs, ms))(h)))
+∀ (d h0 top : W32) (lim : Num) (published : Bool) (fp : GProp),
+  tlsf_initialize_work(d, lim, h0, published, top, fp) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && (
+           (
+             pts(val(tlsf_top_cell(d)), serialise_i32(top))
+             * pts(val(tlsf_initialize_origin(d)), serialise_i32(h0))
+             * pts(
+                 val((tlsf_initialize_origin(d) +₃₂ 4w)),
+                 serialise_i32(0w))
+             * tlsf_spare(
+                 tlsf_initialize_origin(d),
+                 tlsf_initialize_header(d, lim))
+             * pts(val(tlsf_base(d)) + 1912, REPLICATE(264, 0w))
+             * (
+                 if published {
+                   tlsf_bins(
+                     d,
+                     tlsf_push_fl(tlsf_initialize_header(d, lim), 0w),
+                     tlsf_push_sb(
+                       tlsf_initialize_header(d, lim),
+                       (f : Num) => 0w),
+                     tlsf_push_bl(
+                       tlsf_initialize_header(d, lim),
+                       tlsf_initialize_origin(d),
+                       (f : Num) => (j : Num) => NIL)) } else {
+                   (
+                     pts(
+                       val((tlsf_initialize_origin(d) +₃₂ 8w)),
+                       serialise_i32(0w))
+                     * pts(
+                         val((tlsf_initialize_origin(d) +₃₂ 12w)),
+                         serialise_i32(0w))
+                     * tlsf_bins(
+                         d,
+                         0w,
+                         (f : Num) => 0w,
+                         (f : Num) => (j : Num) => NIL)) })
+             * fp(gs, ms))(h)))
 ```
 
 definition `tlsf_initialize_saved`
 
 ```
-tlsf_initialize_saved((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && h == before
-    && (
-         (
-           tlsf_initialize_zero((d : W32), (lim : Num))
-           * (fp : GProp)(gs, (lim : Num)))(h)))
+∀ (d : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_initialize_saved(d, lim, before, fp) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && h == before
+      && ((tlsf_initialize_zero(d, lim) * fp(gs, lim))(h)))
 ```
 
 definition `tlsf_initialize_fresh`
 
 ```
-tlsf_initialize_fresh((d : W32), (lim : Num), (fp : GProp)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == tlsf_initialize_limit(d, lim)
-    && (
-         (tlsf_initialize_zero((d : W32), ms) * (fp : GProp)(gs, (lim : Num)))(
-           h)))
+∀ (d : W32) (lim : Num) (fp : GProp),
+  tlsf_initialize_fresh(d, lim, fp) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == tlsf_initialize_limit(d, lim)
+      && ((tlsf_initialize_zero(d, ms) * fp(gs, lim))(h)))
 ```
 
 lemma `tlsf_initialize_base_value`
@@ -17305,7 +16872,7 @@ if
          ∀ gs : List[Value],
            ∀ ms : Num,
              ∀ h : Heap,
-               st(NIL, lc, R, vs, lc2, gs, ms, h) → A(vs, lc2, gs, ms, h)
+               st(NIL, lc, R)(vs, lc2, gs, ms, h) → A(vs, lc2, gs, ms, h)
 then
   sl_abort_m(
     fs,
@@ -17350,7 +16917,7 @@ if
          ∀ gs : List[Value],
            ∀ ms : Num,
              ∀ h : Heap,
-               st(NIL, lc, R, vs, lc2, gs, ms, h) → A(vs, lc2, gs, ms, h)
+               st(NIL, lc, R)(vs, lc2, gs, ms, h) → A(vs, lc2, gs, ms, h)
 then
   sl_abort_m(
     fs,
@@ -17416,23 +16983,13 @@ then
         [V_num(ConstInt32(tlsf_base(d))),
          V_num(ConstInt32(tlsf_initialize_required(d))),
          V_num(ConstInt32(word(DIV(lim, 65536))))],
-        tlsf_initialize_saved(d, lim, before, fp),
-        vs,
-        ls,
-        gs,
-        ms,
-        h)
+        tlsf_initialize_saved(d, lim, before, fp))(vs, ls, gs, ms, h)
       || st(
            [V_num(ConstInt32(word(DIV(lim, 65536))))],
            [V_num(ConstInt32(tlsf_base(d))),
             V_num(ConstInt32(tlsf_initialize_required(d))),
             V_num(ConstInt32(word(DIV(lim, 65536))))],
-           tlsf_initialize_fresh(d, lim, fp),
-           vs,
-           ls,
-           gs,
-           ms,
-           h),
+           tlsf_initialize_fresh(d, lim, fp))(vs, ls, gs, ms, h),
     NIL)
 ```
 
@@ -17700,132 +17257,113 @@ or
 definition `tlsf_small_total`
 
 ```
-tlsf_small_total((s : Num)) == DIV(1056, 8 + s)
+∀ (s : Num), tlsf_small_total(s) == DIV(1056, 8 + s)
 ```
 
 definition `tlsf_small_slot`
 
 ```
-tlsf_small_slot((p : W32), (s : Num), (i : Num))
-  == word(val(p) + 32 + (8 + s) * i)
+∀ (p : W32) (s i : Num),
+  tlsf_small_slot(p, s, i) == word(val(p) + 32 + (8 + s) * i)
 ```
 
 definition `tlsf_small_slots`
 
 ```
-tlsf_small_slots((p : W32), (s : Num), 0) == NIL
-&& tlsf_small_slots((p : W32), (s : Num), SUC((n : Num)))
-     == APPEND(tlsf_small_slots(p, s, n), [tlsf_small_slot(p, s, n)])
+∀ (p : W32) (s n : Num),
+  tlsf_small_slots(p, s, 0) == NIL
+  && tlsf_small_slots(p, s, SUC(n))
+       == APPEND(tlsf_small_slots(p, s, n), [tlsf_small_slot(p, s, n)])
 ```
 
 definition `tlsf_small_used`
 
 ```
-tlsf_small_used((cached : List[W32]), (live : List[W32]))
-  == LENGTH(cached) + LENGTH(live)
+∀ (cached live : List[W32]),
+  tlsf_small_used(cached, live) == LENGTH(cached) + LENGTH(live)
 ```
 
 definition `tlsf_small_partition`
 
 ```
-tlsf_small_partition(
-  (p : W32),
-  (s : Num),
-  (loc : List[W32]),
-  (cached : List[W32]),
-  (live : List[W32])) == (
-  (
-    ∀ b : W32,
-      tlsf_count(b, APPEND(loc, APPEND(cached, live))) == (
-        if MEM(b, tlsf_small_slots(p, s, tlsf_small_total(s))) { 1 } else {
-          0 }))
-  && LENGTH(loc) + tlsf_small_used(cached, live) == tlsf_small_total(s))
+∀ (p : W32) (s : Num) (loc cached live : List[W32]),
+  tlsf_small_partition(p, s, loc, cached, live) == (
+    (
+      ∀ b : W32,
+        tlsf_count(b, APPEND(loc, APPEND(cached, live))) == (
+          if MEM(b, tlsf_small_slots(p, s, tlsf_small_total(s))) { 1 } else {
+            0 }))
+    && LENGTH(loc) + tlsf_small_used(cached, live) == tlsf_small_total(s))
 ```
 
 definition `tlsf_small_page_ok`
 
 ```
-tlsf_small_page_ok(
-  (lim : Num),
-  (p : W32),
-  (cap : Num),
-  (s : Num),
-  (loc : List[W32]),
-  (cached : List[W32]),
-  (live : List[W32])) == (
-  !(p == 0w)
-  && MOD(val(p), 8) == 0
-  && lim <= 4294967296
-  && val(p) + 8 + cap <= lim
-  && 1080 <= cap
-  && 8 <= s
-  && s <= 256
-  && MOD(s, 8) == 0
-  && tlsf_small_partition(p, s, loc, cached, live))
+∀ (lim cap s : Num) (p : W32) (loc cached live : List[W32]),
+  tlsf_small_page_ok(lim, p, cap, s, loc, cached, live) == (
+    !(p == 0w)
+    && MOD(val(p), 8) == 0
+    && lim <= 4294967296
+    && val(p) + 8 + cap <= lim
+    && 1080 <= cap
+    && 8 <= s
+    && s <= 256
+    && MOD(s, 8) == 0
+    && tlsf_small_partition(p, s, loc, cached, live))
 ```
 
 definition `tlsf_small_lists_ok`
 
 ```
-tlsf_small_lists_ok(
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32])) == (
-  (
-    ∀ p : W32,
-      MEM(p, ps) → tlsf_count(p, ps) == 1
-      && 0 < tlsf_small_used(cached(p), live(p))
-      && (
+∀ (ps : List[W32]) (sz : (W32) -> Num) (loc cached live : (W32) -> List[W32])
+  (fast partial : (Num) -> List[W32]),
+  tlsf_small_lists_ok(ps, sz, loc, cached, live, fast, partial) == (
+    (
+      ∀ p : W32,
+        MEM(p, ps) → tlsf_count(p, ps) == 1
+        && 0 < tlsf_small_used(cached(p), live(p))
+        && (
+             ∀ b : W32,
+               MEM(b, cached(p)) → tlsf_count(b, fast(DIV(sz(p), 8))) == 1)
+        && (
+             tlsf_small_used(cached(p), live(p)) < tlsf_small_total(sz(p)) → tlsf_count(
+               p,
+               partial(DIV(sz(p), 8)))
+               == 1))
+    && (
+         ∀ j : Num,
            ∀ b : W32,
-             MEM(b, cached(p)) → tlsf_count(b, fast(DIV(sz(p), 8))) == 1)
-      && (
-           tlsf_small_used(cached(p), live(p)) < tlsf_small_total(sz(p)) → tlsf_count(
-             p,
-             partial(DIV(sz(p), 8)))
-             == 1))
-  && (
-       ∀ j : Num,
-         ∀ b : W32,
-           j < 33
-           && MEM(b, fast(j)) → (
-                ∃ p : W32, MEM(p, ps) && sz(p) == 8 * j && MEM(b, cached(p))))
-  && (
-       ∀ j : Num,
-         ∀ p : W32,
-           j < 33
-           && MEM(p, partial(j)) → MEM(p, ps)
-           && sz(p) == 8 * j
-           && 0 < tlsf_small_used(cached(p), live(p))
-           && tlsf_small_used(cached(p), live(p)) < tlsf_small_total(sz(p))))
+             j < 33
+             && MEM(b, fast(j)) → (
+                  ∃ p : W32,
+                    MEM(p, ps) && sz(p) == 8 * j && MEM(b, cached(p))))
+    && (
+         ∀ j : Num,
+           ∀ p : W32,
+             j < 33
+             && MEM(p, partial(j)) → MEM(p, ps)
+             && sz(p) == 8 * j
+             && 0 < tlsf_small_used(cached(p), live(p))
+             && tlsf_small_used(cached(p), live(p)) < tlsf_small_total(sz(p))))
 ```
 
 definition `tlsf_small_backing`
 
 ```
-tlsf_small_backing(
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (lim : Num)) == (
-  ∀ p : W32,
-    MEM(p, ps) → MEM(p, xs)
-    && tlsf_used(hd(p))
-    && tlsf_small_page_ok(
-         lim,
-         p,
-         val(tlsf_size(hd(p))),
-         sz(p),
-         loc(p),
-         cached(p),
-         live(p)))
+∀ (xs ps : List[W32]) (hd : (W32) -> W32) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (lim : Num),
+  tlsf_small_backing(xs, hd, ps, sz, loc, cached, live, lim) == (
+    ∀ p : W32,
+      MEM(p, ps) → MEM(p, xs)
+      && tlsf_used(hd(p))
+      && tlsf_small_page_ok(
+           lim,
+           p,
+           val(tlsf_size(hd(p))),
+           sz(p),
+           loc(p),
+           cached(p),
+           live(p)))
 ```
 
 lemma `tlsf_small_count_cons`
@@ -17893,211 +17431,150 @@ lemma `tlsf_small_reclaimable`
 definition `tlsf_small_head`
 
 ```
-tlsf_small_head((xs : List[W32])) == (if xs == NIL { 0w } else { HD(xs) })
+∀ (xs : List[W32]), tlsf_small_head(xs) == (if xs == NIL { 0w } else { HD(xs) })
 ```
 
 definition `tlsf_small_links`
 
 ```
-tlsf_small_links(NIL) == emp
-&& tlsf_small_links(CONS((b : W32), (bs : List[W32]))) == (
-     pts(val((b : W32)) + 8, serialise_i32(tlsf_small_head((bs : List[W32]))))
-     * tlsf_small_links((bs : List[W32])))
+∀ (b : W32) (bs : List[W32]),
+  tlsf_small_links(NIL) == emp
+  && tlsf_small_links(CONS(b, bs)) == (
+       pts(val(b) + 8, serialise_i32(tlsf_small_head(bs)))
+       * tlsf_small_links(bs))
 ```
 
 definition `tlsf_small_partial_links`
 
 ```
-tlsf_small_partial_links((prev : W32), NIL) == emp
-&& tlsf_small_partial_links((prev : W32), CONS((p : W32), (ps : List[W32]))) == (
-     pts(val((p : W32)) + 24, serialise_i32((prev : W32)))
-     * pts(
-         val((p : W32)) + 28,
-         serialise_i32(tlsf_small_head((ps : List[W32]))))
-     * tlsf_small_partial_links((p : W32), (ps : List[W32])))
+∀ (prev p : W32) (ps : List[W32]),
+  tlsf_small_partial_links(prev, NIL) == emp
+  && tlsf_small_partial_links(prev, CONS(p, ps)) == (
+       pts(val(p) + 24, serialise_i32(prev))
+       * pts(val(p) + 28, serialise_i32(tlsf_small_head(ps)))
+       * tlsf_small_partial_links(p, ps))
 ```
 
 definition `tlsf_small_slot_heap`
 
 ```
-tlsf_small_slot_heap((p : W32), (s : Num), (live : List[W32]), (i : Num)) == (
-  pts(val(tlsf_small_slot((p : W32), (s : Num), (i : Num))), serialise_i32(4w))
-  * pts(
-      val(tlsf_small_slot((p : W32), (s : Num), (i : Num))) + 4,
-      serialise_i32(p))
-  * (
-      if MEM(
-        tlsf_small_slot((p : W32), (s : Num), (i : Num)),
-        (live : List[W32])) { emp } else {
-        tlsf_bytes(val(tlsf_small_slot(p, s, i)) + 12, s - 4) })
-  * emp)
+∀ (p : W32) (s i : Num) (live : List[W32]),
+  tlsf_small_slot_heap(p, s, live, i) == (
+    pts(val(tlsf_small_slot(p, s, i)), serialise_i32(4w))
+    * pts(val(tlsf_small_slot(p, s, i)) + 4, serialise_i32(p))
+    * (
+        if MEM(tlsf_small_slot(p, s, i), live) { emp } else {
+          tlsf_bytes(val(tlsf_small_slot(p, s, i)) + 12, s - 4) })
+    * emp)
 ```
 
 definition `tlsf_small_page_heap`
 
 ```
-tlsf_small_page_heap(
-  (p : W32),
-  (cap : Num),
-  (s : Num),
-  (loc : List[W32]),
-  (cached : List[W32]),
-  (live : List[W32])) == (
-  pts(val((p : W32)) + 8, serialise_i32(word((s : Num))))
-  * pts(val((p : W32)) + 12, serialise_i32(word(tlsf_small_total((s : Num)))))
-  * pts(
-      val((p : W32)) + 16,
-      serialise_i32(
-        word(tlsf_small_used((cached : List[W32]), (live : List[W32])))))
-  * pts(val((p : W32)) + 20, serialise_i32(tlsf_small_head((loc : List[W32]))))
-  * (
-      if tlsf_small_used((cached : List[W32]), (live : List[W32])) < tlsf_small_total(
-        (s : Num)) { emp } else { tlsf_bytes(val((p : W32)) + 24, 8) })
-  * tlsf_istar(
-      tlsf_small_slot_heap((p : W32), (s : Num), (live : List[W32])),
-      tlsf_small_total(s))
-  * tlsf_small_links((loc : List[W32]))
-  * tlsf_bytes(
-      val((p : W32)) + 32 + (8 + (s : Num)) * tlsf_small_total(s),
-      (cap : Num) - 24 - (8 + s) * tlsf_small_total(s))
-  * emp)
+∀ (p : W32) (cap s : Num) (loc cached live : List[W32]),
+  tlsf_small_page_heap(p, cap, s, loc, cached, live) == (
+    pts(val(p) + 8, serialise_i32(word(s)))
+    * pts(val(p) + 12, serialise_i32(word(tlsf_small_total(s))))
+    * pts(val(p) + 16, serialise_i32(word(tlsf_small_used(cached, live))))
+    * pts(val(p) + 20, serialise_i32(tlsf_small_head(loc)))
+    * (
+        if tlsf_small_used(cached, live) < tlsf_small_total(s) { emp } else {
+          tlsf_bytes(val(p) + 24, 8) })
+    * tlsf_istar(tlsf_small_slot_heap(p, s, live), tlsf_small_total(s))
+    * tlsf_small_links(loc)
+    * tlsf_bytes(
+        val(p) + 32 + (8 + s) * tlsf_small_total(s),
+        cap - 24 - (8 + s) * tlsf_small_total(s))
+    * emp)
 ```
 
 definition `tlsf_small_pages_heap`
 
 ```
-tlsf_small_pages_heap(
-  NIL,
-  (hd : (W32) -> W32),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]))
-  == emp
-&& tlsf_small_pages_heap(
-     CONS((p : W32), (ps : List[W32])),
-     (hd : (W32) -> W32),
-     (sz : (W32) -> Num),
-     (loc : (W32) -> List[W32]),
-     (cached : (W32) -> List[W32]),
-     (live : (W32) -> List[W32])) == (
-     tlsf_small_page_heap(
-       (p : W32),
-       val(tlsf_size((hd : (W32) -> W32)(p))),
-       (sz : (W32) -> Num)(p),
-       (loc : (W32) -> List[W32])(p),
-       (cached : (W32) -> List[W32])(p),
-       (live : (W32) -> List[W32])(p))
-     * tlsf_small_pages_heap(
-         (ps : List[W32]),
-         (hd : (W32) -> W32),
-         (sz : (W32) -> Num),
-         (loc : (W32) -> List[W32]),
-         (cached : (W32) -> List[W32]),
-         (live : (W32) -> List[W32])))
+∀ (hd : (W32) -> W32) (sz : (W32) -> Num) (loc cached live : (W32) -> List[W32])
+  (p : W32) (ps : List[W32]),
+  tlsf_small_pages_heap(NIL, hd, sz, loc, cached, live) == emp
+  && tlsf_small_pages_heap(CONS(p, ps), hd, sz, loc, cached, live) == (
+       tlsf_small_page_heap(
+         p,
+         val(tlsf_size(hd(p))),
+         sz(p),
+         loc(p),
+         cached(p),
+         live(p))
+       * tlsf_small_pages_heap(ps, hd, sz, loc, cached, live))
 ```
 
 definition `tlsf_small_table_item`
 
 ```
-tlsf_small_table_item(
-  (d : W32),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (j : Num)) == (
-  pts(
-    val(tlsf_base((d : W32))) + 1912 + 8 * (j : Num),
-    serialise_i32(tlsf_small_head((fast : (Num) -> List[W32])(j))))
-  * pts(
-      val(tlsf_base((d : W32))) + 1916 + 8 * (j : Num),
-      serialise_i32(tlsf_small_head((partial : (Num) -> List[W32])(j))))
-  * tlsf_small_links((fast : (Num) -> List[W32])((j : Num)))
-  * tlsf_small_partial_links(0w, (partial : (Num) -> List[W32])((j : Num)))
-  * emp)
+∀ (d : W32) (fast partial : (Num) -> List[W32]) (j : Num),
+  tlsf_small_table_item(d, fast, partial, j) == (
+    pts(
+      val(tlsf_base(d)) + 1912 + 8 * j,
+      serialise_i32(tlsf_small_head(fast(j))))
+    * pts(
+        val(tlsf_base(d)) + 1916 + 8 * j,
+        serialise_i32(tlsf_small_head(partial(j))))
+    * tlsf_small_links(fast(j))
+    * tlsf_small_partial_links(0w, partial(j))
+    * emp)
 ```
 
 definition `tlsf_small_table`
 
 ```
-tlsf_small_table(
-  (d : W32),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]))
-  == tlsf_istar(tlsf_small_table_item(d, fast, partial), 33)
+∀ (d : W32) (fast partial : (Num) -> List[W32]),
+  tlsf_small_table(d, fast, partial)
+    == tlsf_istar(tlsf_small_table_item(d, fast, partial), 33)
 ```
 
 definition `tlsf_small`
 
+Small-block page invariant: owns the 33-class fast-cache and partial-page tables, all page headers, slot headers, and free-slot links. Live slot payloads are omitted and client-owned.
+
 ```
-tlsf_small(
-  (d : W32),
-  (hd : (W32) -> W32),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32])) == (
-  (h : Heap) =>
-    tlsf_small_lists_ok(ps, sz, loc, cached, live, fast, partial)
-    && (
-         (
-           tlsf_small_pages_heap(
-             (ps : List[W32]),
-             (hd : (W32) -> W32),
-             (sz : (W32) -> Num),
-             (loc : (W32) -> List[W32]),
-             (cached : (W32) -> List[W32]),
-             (live : (W32) -> List[W32]))
-           * tlsf_small_table(
-               (d : W32),
-               (fast : (Num) -> List[W32]),
-               (partial : (Num) -> List[W32])))(h)))
+∀ (d : W32) (hd : (W32) -> W32) (ps : List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32]),
+  tlsf_small(d, hd, ps, sz, loc, cached, live, fast, partial) == (
+    (h : Heap) =>
+      tlsf_small_lists_ok(ps, sz, loc, cached, live, fast, partial)
+      && (
+           (
+             tlsf_small_pages_heap(ps, hd, sz, loc, cached, live)
+             * tlsf_small_table(d, fast, partial))(h)))
 ```
 
 definition `tlsf_allocator`
 
+Complete initialized allocator invariant combining `tlsf_large` and `tlsf_small`, with every small page backed by a used physical TLSF block of at least 1080 bytes (`tlsf_small_backing`).
+
 ```
-tlsf_allocator(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32])) == (
-  (h : Heap) =>
-    tlsf_small_backing(xs, hd, ps, sz, loc, cached, live, lim)
-    && (
-         (
-           tlsf_large(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]))
-           * tlsf_small(
-               (d : W32),
-               (hd : (W32) -> W32),
-               (ps : List[W32]),
-               (sz : (W32) -> Num),
-               (loc : (W32) -> List[W32]),
-               (cached : (W32) -> List[W32]),
-               (live : (W32) -> List[W32]),
-               (fast : (Num) -> List[W32]),
-               (partial : (Num) -> List[W32])))(h)))
+∀ (d top fl : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32]),
+  tlsf_allocator(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial) == (
+    (h : Heap) =>
+      tlsf_small_backing(xs, hd, ps, sz, loc, cached, live, lim)
+      && (
+           (
+             tlsf_large(d, lim, top, xs, hd, fl, sb, bl)
+             * tlsf_small(d, hd, ps, sz, loc, cached, live, fast, partial))(h)))
 ```
 
 lemma `tlsf_small_slots_member`
@@ -18976,82 +18453,73 @@ tlsf_page_allocate_fill((take_idx : Num)) ==
 definition `tlsf_page_allocate_head`
 
 ```
-tlsf_page_allocate_head((p : W32), (s : Num), (k : Num))
-  == (if k == 0 { 0w } else { tlsf_small_slot(p, s, k - 1) })
+∀ (p : W32) (s k : Num),
+  tlsf_page_allocate_head(p, s, k)
+    == (if k == 0 { 0w } else { tlsf_small_slot(p, s, k - 1) })
 ```
 
 definition `tlsf_page_allocate_slot`
 
 ```
-tlsf_page_allocate_slot((p : W32), (s : Num), (i : Num)) == (
-  pts(val(tlsf_small_slot((p : W32), (s : Num), (i : Num))), serialise_i32(4w))
-  * pts(
-      val(tlsf_small_slot((p : W32), (s : Num), (i : Num))) + 4,
-      serialise_i32(p))
-  * pts(
-      val(tlsf_small_slot((p : W32), (s : Num), (i : Num))) + 8,
-      serialise_i32(tlsf_page_allocate_head(p, s, i)))
-  * tlsf_bytes(
-      val(tlsf_small_slot((p : W32), (s : Num), (i : Num))) + 12,
-      s - 4)
-  * emp)
+∀ (p : W32) (s i : Num),
+  tlsf_page_allocate_slot(p, s, i) == (
+    pts(val(tlsf_small_slot(p, s, i)), serialise_i32(4w))
+    * pts(val(tlsf_small_slot(p, s, i)) + 4, serialise_i32(p))
+    * pts(
+        val(tlsf_small_slot(p, s, i)) + 8,
+        serialise_i32(tlsf_page_allocate_head(p, s, i)))
+    * tlsf_bytes(val(tlsf_small_slot(p, s, i)) + 12, s - 4)
+    * emp)
 ```
 
 definition `tlsf_page_allocate_build`
 
 ```
-tlsf_page_allocate_build(
-  (p : W32),
-  (cap : Num),
-  (s : Num),
-  (k : Num),
-  (used0 : W32),
-  (prev0 : W32)) == (
-  pts(val((p : W32)) + 8, serialise_i32(word((s : Num))))
-  * pts(val((p : W32)) + 12, serialise_i32(word(tlsf_small_total((s : Num)))))
-  * pts(val((p : W32)) + 16, serialise_i32((used0 : W32)))
-  * pts(
-      val((p : W32)) + 20,
-      serialise_i32(tlsf_page_allocate_head(p, (s : Num), (k : Num))))
-  * pts(val((p : W32)) + 24, serialise_i32((prev0 : W32)))
-  * pts(val((p : W32)) + 28, serialise_i32(0w))
-  * tlsf_istar(tlsf_page_allocate_slot((p : W32), (s : Num)), (k : Num))
-  * tlsf_bytes(
-      val((p : W32)) + 32 + (8 + (s : Num)) * (k : Num),
-      (cap : Num) - 24 - (8 + s) * k)
-  * emp)
+∀ (p used0 prev0 : W32) (cap s k : Num),
+  tlsf_page_allocate_build(p, cap, s, k, used0, prev0) == (
+    pts(val(p) + 8, serialise_i32(word(s)))
+    * pts(val(p) + 12, serialise_i32(word(tlsf_small_total(s))))
+    * pts(val(p) + 16, serialise_i32(used0))
+    * pts(val(p) + 20, serialise_i32(tlsf_page_allocate_head(p, s, k)))
+    * pts(val(p) + 24, serialise_i32(prev0))
+    * pts(val(p) + 28, serialise_i32(0w))
+    * tlsf_istar(tlsf_page_allocate_slot(p, s), k)
+    * tlsf_bytes(val(p) + 32 + (8 + s) * k, cap - 24 - (8 + s) * k)
+    * emp)
 ```
 
 definition `tlsf_page_allocate_geometry`
 
 ```
-tlsf_page_allocate_geometry((p : W32), (cap : Num), (s : Num)) == (
-  !(p == 0w)
-  && MOD(val(p), 8) == 0
-  && val(p) + 8 + cap <= 4294967296
-  && 1080 <= cap
-  && 8 <= s
-  && s <= 256
-  && MOD(s, 8) == 0)
+∀ (p : W32) (cap s : Num),
+  tlsf_page_allocate_geometry(p, cap, s) == (
+    !(p == 0w)
+    && MOD(val(p), 8) == 0
+    && val(p) + 8 + cap <= 4294967296
+    && 1080 <= cap
+    && 8 <= s
+    && s <= 256
+    && MOD(s, 8) == 0)
 ```
 
 definition `tlsf_page_allocate_fresh`
 
 ```
-tlsf_page_allocate_fresh((p : W32), (cap : Num), (s : Num)) == (
-  (h : Heap) =>
-    tlsf_page_allocate_geometry(p, cap, s)
-    && (
-         ∃ used0 : W32,
-           ∃ prev0 : W32,
-             tlsf_page_allocate_build(
-               p,
-               cap,
-               s,
-               tlsf_small_total(s),
-               used0,
-               prev0,
-               h)))
+∀ (p : W32) (cap s : Num),
+  tlsf_page_allocate_fresh(p, cap, s) == (
+    (h : Heap) =>
+      tlsf_page_allocate_geometry(p, cap, s)
+      && (
+           ∃ used0 : W32,
+             ∃ prev0 : W32,
+               tlsf_page_allocate_build(
+                 p,
+                 cap,
+                 s,
+                 tlsf_small_total(s),
+                 used0,
+                 prev0,
+                 h)))
 ```
 
 lemma `tlsf_page_allocate_parts`
@@ -19312,40 +18780,21 @@ lemma `tlsf_page_allocate_head_one`
 definition `tlsf_page_allocate_work`
 
 ```
-tlsf_page_allocate_work(
-  (p : W32),
-  (cap : Num),
-  (s : Num),
-  (k : Num),
-  (used0 : W32),
-  (prev0 : W32),
-  (head : W32),
-  (w0 : W32),
-  (w1 : W32),
-  (w2 : W32)) == (
-  pts(val((p : W32)) + 8, serialise_i32(word((s : Num))))
-  * pts(val((p : W32)) + 12, serialise_i32(word(tlsf_small_total((s : Num)))))
-  * pts(val((p : W32)) + 16, serialise_i32((used0 : W32)))
-  * pts(val((p : W32)) + 20, serialise_i32((head : W32)))
-  * pts(val((p : W32)) + 24, serialise_i32((prev0 : W32)))
-  * pts(val((p : W32)) + 28, serialise_i32(0w))
-  * tlsf_istar(tlsf_page_allocate_slot((p : W32), (s : Num)), (k : Num))
-  * pts(
-      val(tlsf_small_slot((p : W32), (s : Num), (k : Num))),
-      serialise_i32((w0 : W32)))
-  * pts(
-      val(tlsf_small_slot((p : W32), (s : Num), (k : Num))) + 4,
-      serialise_i32((w1 : W32)))
-  * pts(
-      val(tlsf_small_slot((p : W32), (s : Num), (k : Num))) + 8,
-      serialise_i32((w2 : W32)))
-  * tlsf_bytes(
-      val(tlsf_small_slot((p : W32), (s : Num), (k : Num))) + 12,
-      s - 4)
-  * tlsf_bytes(
-      val((p : W32)) + 32 + (8 + (s : Num)) * SUC((k : Num)),
-      (cap : Num) - 24 - (8 + s) * SUC(k))
-  * emp)
+∀ (p used0 prev0 head w0 w1 w2 : W32) (cap s k : Num),
+  tlsf_page_allocate_work(p, cap, s, k, used0, prev0, head, w0, w1, w2) == (
+    pts(val(p) + 8, serialise_i32(word(s)))
+    * pts(val(p) + 12, serialise_i32(word(tlsf_small_total(s))))
+    * pts(val(p) + 16, serialise_i32(used0))
+    * pts(val(p) + 20, serialise_i32(head))
+    * pts(val(p) + 24, serialise_i32(prev0))
+    * pts(val(p) + 28, serialise_i32(0w))
+    * tlsf_istar(tlsf_page_allocate_slot(p, s), k)
+    * pts(val(tlsf_small_slot(p, s, k)), serialise_i32(w0))
+    * pts(val(tlsf_small_slot(p, s, k)) + 4, serialise_i32(w1))
+    * pts(val(tlsf_small_slot(p, s, k)) + 8, serialise_i32(w2))
+    * tlsf_bytes(val(tlsf_small_slot(p, s, k)) + 12, s - 4)
+    * tlsf_bytes(val(p) + 32 + (8 + s) * SUC(k), cap - 24 - (8 + s) * SUC(k))
+    * emp)
 ```
 
 lemma `tlsf_page_allocate_work_open`
@@ -19729,228 +19178,240 @@ then
 definition `tlsf_page_allocate_pre`
 
 ```
-tlsf_page_allocate_pre(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (s : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(s))]
-    && 8 <= val(s)
-    && val(s) <= 256
-    && MOD(val(s), 8) == 0
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_allocator(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]),
-             (ps : List[W32]),
-             (sz : (W32) -> Num),
-             (loc : (W32) -> List[W32]),
-             (cached : (W32) -> List[W32]),
-             (live : (W32) -> List[W32]),
-             (fast : (Num) -> List[W32]),
-             (partial : (Num) -> List[W32]))
-           * (fp : GProp)(gs, ms))(h)))
+∀ (d top fl s : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_page_allocate_pre(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    s,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(s))]
+      && 8 <= val(s)
+      && val(s) <= 256
+      && MOD(val(s), 8) == 0
+      && ms == lim
+      && h == before
+      && (
+           (
+             tlsf_allocator(
+               d,
+               lim,
+               top,
+               xs,
+               hd,
+               fl,
+               sb,
+               bl,
+               ps,
+               sz,
+               loc,
+               cached,
+               live,
+               fast,
+               partial)
+             * fp(gs, ms))(h)))
 ```
 
 definition `tlsf_page_allocate_reserved`
 
 ```
-tlsf_page_allocate_reserved(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (s : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && (
-         res == [V_num(ConstInt32(0w))]
-         && h == before
-         && (
-              (
-                tlsf_allocator(
-                  (d : W32),
-                  (lim : Num),
-                  (top : W32),
-                  (xs : List[W32]),
-                  (hd : (W32) -> W32),
-                  (fl : W32),
-                  (sb : (Num) -> W32),
-                  (bl : (Num, Num) -> List[W32]),
-                  (ps : List[W32]),
-                  (sz : (W32) -> Num),
-                  (loc : (W32) -> List[W32]),
-                  (cached : (W32) -> List[W32]),
-                  (live : (W32) -> List[W32]),
-                  (fast : (Num) -> List[W32]),
-                  (partial : (Num) -> List[W32]))
-                * (fp : GProp)(gs, ms))(h))
-         || (
-              ∃ p : W32,
-                ∃ top2 : W32,
-                  ∃ xs2 : List[W32],
-                    ∃ hd2 : (W32) -> W32,
-                      ∃ fl2 : W32,
-                        ∃ sb2 : (Num) -> W32,
-                          ∃ bl2 : (Num, Num) -> List[W32],
-                            res == [V_num(ConstInt32(p))]
-                            && !(p == 0w)
-                            && !MEM(p, ps)
-                            && MEM(p, xs2)
-                            && tlsf_used(hd2(p))
-                            && tlsf_retains(xs, hd, xs2, hd2)
-                            && tlsf_page_allocate_geometry(
-                                 p,
-                                 val(tlsf_size(hd2(p))),
-                                 val(s))
-                            && (
-                                 (
-                                   tlsf_bytes(
-                                     val(p) + 8,
-                                     val(tlsf_size(hd2(p))))
-                                   * tlsf_allocator(
-                                       (d : W32),
-                                       (lim : Num),
-                                       top2,
-                                       xs2,
-                                       hd2,
-                                       fl2,
-                                       sb2,
-                                       bl2,
-                                       (ps : List[W32]),
-                                       (sz : (W32) -> Num),
-                                       (loc : (W32) -> List[W32]),
-                                       (cached : (W32) -> List[W32]),
-                                       (live : (W32) -> List[W32]),
-                                       (fast : (Num) -> List[W32]),
-                                       (partial : (Num) -> List[W32]))
-                                   * (fp : GProp)(gs, ms))(h)))))
+∀ (d top fl s : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_page_allocate_reserved(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    s,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && (
+           res == [V_num(ConstInt32(0w))]
+           && h == before
+           && (
+                (
+                  tlsf_allocator(
+                    d,
+                    lim,
+                    top,
+                    xs,
+                    hd,
+                    fl,
+                    sb,
+                    bl,
+                    ps,
+                    sz,
+                    loc,
+                    cached,
+                    live,
+                    fast,
+                    partial)
+                  * fp(gs, ms))(h))
+           || (
+                ∃ p : W32,
+                  ∃ top2 : W32,
+                    ∃ xs2 : List[W32],
+                      ∃ hd2 : (W32) -> W32,
+                        ∃ fl2 : W32,
+                          ∃ sb2 : (Num) -> W32,
+                            ∃ bl2 : (Num, Num) -> List[W32],
+                              res == [V_num(ConstInt32(p))]
+                              && !(p == 0w)
+                              && !MEM(p, ps)
+                              && MEM(p, xs2)
+                              && tlsf_used(hd2(p))
+                              && tlsf_retains(xs, hd, xs2, hd2)
+                              && tlsf_page_allocate_geometry(
+                                   p,
+                                   val(tlsf_size(hd2(p))),
+                                   val(s))
+                              && (
+                                   (
+                                     tlsf_bytes(
+                                       val(p) + 8,
+                                       val(tlsf_size(hd2(p))))
+                                     * tlsf_allocator(
+                                         d,
+                                         lim,
+                                         top2,
+                                         xs2,
+                                         hd2,
+                                         fl2,
+                                         sb2,
+                                         bl2,
+                                         ps,
+                                         sz,
+                                         loc,
+                                         cached,
+                                         live,
+                                         fast,
+                                         partial)
+                                     * fp(gs, ms))(h)))))
 ```
 
 definition `tlsf_page_allocate_post`
 
 ```
-tlsf_page_allocate_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (s : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && (
-         res == [V_num(ConstInt32(0w))]
-         && h == before
-         && (
-              (
-                tlsf_allocator(
-                  (d : W32),
-                  (lim : Num),
-                  (top : W32),
-                  (xs : List[W32]),
-                  (hd : (W32) -> W32),
-                  (fl : W32),
-                  (sb : (Num) -> W32),
-                  (bl : (Num, Num) -> List[W32]),
-                  (ps : List[W32]),
-                  (sz : (W32) -> Num),
-                  (loc : (W32) -> List[W32]),
-                  (cached : (W32) -> List[W32]),
-                  (live : (W32) -> List[W32]),
-                  (fast : (Num) -> List[W32]),
-                  (partial : (Num) -> List[W32]))
-                * (fp : GProp)(gs, ms))(h))
-         || (
-              ∃ p : W32,
-                ∃ top2 : W32,
-                  ∃ xs2 : List[W32],
-                    ∃ hd2 : (W32) -> W32,
-                      ∃ fl2 : W32,
-                        ∃ sb2 : (Num) -> W32,
-                          ∃ bl2 : (Num, Num) -> List[W32],
-                            res == [V_num(ConstInt32(p))]
-                            && !(p == 0w)
-                            && !MEM(p, ps)
-                            && MEM(p, xs2)
-                            && tlsf_used(hd2(p))
-                            && tlsf_retains(xs, hd, xs2, hd2)
-                            && tlsf_page_allocate_geometry(
-                                 p,
-                                 val(tlsf_size(hd2(p))),
-                                 val(s))
-                            && (
-                                 (
-                                   tlsf_page_allocate_fresh(
-                                     p,
-                                     val(tlsf_size(hd2(p))),
-                                     val((s : W32)))
-                                   * tlsf_allocator(
-                                       (d : W32),
-                                       (lim : Num),
-                                       top2,
-                                       xs2,
-                                       hd2,
-                                       fl2,
-                                       sb2,
-                                       bl2,
-                                       (ps : List[W32]),
-                                       (sz : (W32) -> Num),
-                                       (loc : (W32) -> List[W32]),
-                                       (cached : (W32) -> List[W32]),
-                                       (live : (W32) -> List[W32]),
-                                       (fast : (Num) -> List[W32]),
-                                       (partial : (Num) -> List[W32]))
-                                   * (fp : GProp)(gs, ms))(h)))))
+∀ (d top fl s : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_page_allocate_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    s,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && (
+           res == [V_num(ConstInt32(0w))]
+           && h == before
+           && (
+                (
+                  tlsf_allocator(
+                    d,
+                    lim,
+                    top,
+                    xs,
+                    hd,
+                    fl,
+                    sb,
+                    bl,
+                    ps,
+                    sz,
+                    loc,
+                    cached,
+                    live,
+                    fast,
+                    partial)
+                  * fp(gs, ms))(h))
+           || (
+                ∃ p : W32,
+                  ∃ top2 : W32,
+                    ∃ xs2 : List[W32],
+                      ∃ hd2 : (W32) -> W32,
+                        ∃ fl2 : W32,
+                          ∃ sb2 : (Num) -> W32,
+                            ∃ bl2 : (Num, Num) -> List[W32],
+                              res == [V_num(ConstInt32(p))]
+                              && !(p == 0w)
+                              && !MEM(p, ps)
+                              && MEM(p, xs2)
+                              && tlsf_used(hd2(p))
+                              && tlsf_retains(xs, hd, xs2, hd2)
+                              && tlsf_page_allocate_geometry(
+                                   p,
+                                   val(tlsf_size(hd2(p))),
+                                   val(s))
+                              && (
+                                   (
+                                     tlsf_page_allocate_fresh(
+                                       p,
+                                       val(tlsf_size(hd2(p))),
+                                       val(s))
+                                     * tlsf_allocator(
+                                         d,
+                                         lim,
+                                         top2,
+                                         xs2,
+                                         hd2,
+                                         fl2,
+                                         sb2,
+                                         bl2,
+                                         ps,
+                                         sz,
+                                         loc,
+                                         cached,
+                                         live,
+                                         fast,
+                                         partial)
+                                     * fp(gs, ms))(h)))))
 ```
 
 program `tlsf_page_allocate_tail`
@@ -20664,71 +20125,65 @@ then
 definition `tlsf_page_allocate_spec`
 
 ```
-tlsf_page_allocate_spec(
-  (inst : Inst),
-  (d : W32),
-  (take_idx : Num),
-  (page_idx : Num),
-  (a : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  a == sfunc_ind(inst, page_idx)
-  && (
-       ∃ lim : Num,
-         ∃ top : W32,
-           ∃ xs : List[W32],
-             ∃ hd : (W32) -> W32,
-               ∃ fl : W32,
-                 ∃ sb : (Num) -> W32,
-                   ∃ bl : (Num, Num) -> List[W32],
-                     ∃ ps : List[W32],
-                       ∃ sz : (W32) -> Num,
-                         ∃ loc : (W32) -> List[W32],
-                           ∃ cached : (W32) -> List[W32],
-                             ∃ live : (W32) -> List[W32],
-                               ∃ fast : (Num) -> List[W32],
-                                 ∃ partial : (Num) -> List[W32],
-                                   ∃ s : W32,
-                                     ∃ before : Heap,
-                                       ∃ fp : GProp,
-                                         P == tlsf_page_allocate_pre(
-                                           d,
-                                           lim,
-                                           top,
-                                           xs,
-                                           hd,
-                                           fl,
-                                           sb,
-                                           bl,
-                                           ps,
-                                           sz,
-                                           loc,
-                                           cached,
-                                           live,
-                                           fast,
-                                           partial,
-                                           s,
-                                           before,
-                                           fp)
-                                         && Q == tlsf_page_allocate_post(
-                                              d,
-                                              lim,
-                                              top,
-                                              xs,
-                                              hd,
-                                              fl,
-                                              sb,
-                                              bl,
-                                              ps,
-                                              sz,
-                                              loc,
-                                              cached,
-                                              live,
-                                              fast,
-                                              partial,
-                                              s,
-                                              before,
-                                              fp)))
+∀ (inst : Inst) (d : W32) (take_idx page_idx a : Num) (P Q : FProp),
+  tlsf_page_allocate_spec(inst, d, take_idx, page_idx, a, P, Q) == (
+    a == sfunc_ind(inst, page_idx)
+    && (
+         ∃ lim : Num,
+           ∃ top : W32,
+             ∃ xs : List[W32],
+               ∃ hd : (W32) -> W32,
+                 ∃ fl : W32,
+                   ∃ sb : (Num) -> W32,
+                     ∃ bl : (Num, Num) -> List[W32],
+                       ∃ ps : List[W32],
+                         ∃ sz : (W32) -> Num,
+                           ∃ loc : (W32) -> List[W32],
+                             ∃ cached : (W32) -> List[W32],
+                               ∃ live : (W32) -> List[W32],
+                                 ∃ fast : (Num) -> List[W32],
+                                   ∃ partial : (Num) -> List[W32],
+                                     ∃ s : W32,
+                                       ∃ before : Heap,
+                                         ∃ fp : GProp,
+                                           P == tlsf_page_allocate_pre(
+                                             d,
+                                             lim,
+                                             top,
+                                             xs,
+                                             hd,
+                                             fl,
+                                             sb,
+                                             bl,
+                                             ps,
+                                             sz,
+                                             loc,
+                                             cached,
+                                             live,
+                                             fast,
+                                             partial,
+                                             s,
+                                             before,
+                                             fp)
+                                           && Q == tlsf_page_allocate_post(
+                                                d,
+                                                lim,
+                                                top,
+                                                xs,
+                                                hd,
+                                                fl,
+                                                sb,
+                                                bl,
+                                                ps,
+                                                sz,
+                                                loc,
+                                                cached,
+                                                live,
+                                                fast,
+                                                partial,
+                                                s,
+                                                before,
+                                                fp)))
 ```
 
 lemma `tlsf_page_allocate_spec_call`
@@ -21468,25 +20923,27 @@ lemma `tlsf_block_free_reclaim_parts`
 definition `tlsf_block_free_else`
 
 ```
-tlsf_block_free_else((d : W32), (free_idx : Num)) == APPEND(
-  tlsf_block_free_last_test(d, free_idx),
-  [
-    If(
-      Tbv(SOME(T_num(T_i32))),
-      tlsf_block_free_reclaim(d, free_idx),
-      [EConstNum(ConstInt32(0w))])])
+∀ (d : W32) (free_idx : Num),
+  tlsf_block_free_else(d, free_idx) == APPEND(
+    tlsf_block_free_last_test(d, free_idx),
+    [
+      If(
+        Tbv(SOME(T_num(T_i32))),
+        tlsf_block_free_reclaim(d, free_idx),
+        [EConstNum(ConstInt32(0w))])])
 ```
 
 definition `tlsf_block_free_tail`
 
 ```
-tlsf_block_free_tail((d : W32), (free_idx : Num)) == APPEND(
-  tlsf_block_free_classify(d, free_idx),
-  [
-    If(
-      Tbv(SOME(T_num(T_i32))),
-      tlsf_block_free_publish(d, free_idx),
-      tlsf_block_free_else(d, free_idx))])
+∀ (d : W32) (free_idx : Num),
+  tlsf_block_free_tail(d, free_idx) == APPEND(
+    tlsf_block_free_classify(d, free_idx),
+    [
+      If(
+        Tbv(SOME(T_num(T_i32))),
+        tlsf_block_free_publish(d, free_idx),
+        tlsf_block_free_else(d, free_idx))])
 ```
 
 lemma `tlsf_block_free_tail_parts`
@@ -22071,69 +21528,65 @@ then
 definition `tlsf_small_put`
 
 ```
-tlsf_small_put((ff : (W32) -> List[W32]), (p : W32), (vs : List[W32]))
-  == ((q : W32) => if q == p { vs } else { ff(q) })
+∀ (ff : (W32) -> List[W32]) (p : W32) (vs : List[W32]),
+  tlsf_small_put(ff, p, vs) == ((q : W32) => if q == p { vs } else { ff(q) })
 ```
 
 definition `tlsf_small_put_class`
 
 ```
-tlsf_small_put_class((ff : (Num) -> List[W32]), (j : Num), (vs : List[W32]))
-  == ((k : Num) => if k == j { vs } else { ff(k) })
+∀ (ff : (Num) -> List[W32]) (j : Num) (vs : List[W32]),
+  tlsf_small_put_class(ff, j, vs)
+    == ((k : Num) => if k == j { vs } else { ff(k) })
 ```
 
 definition `tlsf_small_remove`
 
 ```
-tlsf_small_remove((p : W32), (xs : List[W32]))
-  == FILTER((q : W32) => !(q == p), xs)
+∀ (p : W32) (xs : List[W32]),
+  tlsf_small_remove(p, xs) == FILTER((q : W32) => !(q == p), xs)
 ```
 
 definition `tlsf_block_free_loc`
 
 ```
-tlsf_block_free_loc((loc : (W32) -> List[W32]), (p : W32), (b : W32))
-  == tlsf_small_put(loc, p, CONS(b, loc(p)))
+∀ (loc : (W32) -> List[W32]) (p b : W32),
+  tlsf_block_free_loc(loc, p, b) == tlsf_small_put(loc, p, CONS(b, loc(p)))
 ```
 
 definition `tlsf_block_free_live`
 
 ```
-tlsf_block_free_live((live : (W32) -> List[W32]), (p : W32), (b : W32))
-  == tlsf_small_put(live, p, tlsf_small_remove(b, live(p)))
+∀ (live : (W32) -> List[W32]) (p b : W32),
+  tlsf_block_free_live(live, p, b)
+    == tlsf_small_put(live, p, tlsf_small_remove(b, live(p)))
 ```
 
 definition `tlsf_block_free_partial`
 
 ```
-tlsf_block_free_partial(
-  (partial : (Num) -> List[W32]),
-  (sz : (W32) -> Num),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (p : W32)) == (
-  if tlsf_small_used(cached(p), live(p)) == tlsf_small_total(sz(p)) {
-    tlsf_small_put_class(
-      partial,
-      DIV(sz(p), 8),
-      CONS(p, partial(DIV(sz(p), 8)))) } else {
-    if tlsf_small_used(cached(p), live(p)) == 1 {
+∀ (partial : (Num) -> List[W32]) (sz : (W32) -> Num)
+  (cached live : (W32) -> List[W32]) (p : W32),
+  tlsf_block_free_partial(partial, sz, cached, live, p) == (
+    if tlsf_small_used(cached(p), live(p)) == tlsf_small_total(sz(p)) {
       tlsf_small_put_class(
         partial,
         DIV(sz(p), 8),
-        tlsf_small_remove(p, partial(DIV(sz(p), 8)))) } else { partial } })
+        CONS(p, partial(DIV(sz(p), 8)))) } else {
+      if tlsf_small_used(cached(p), live(p)) == 1 {
+        tlsf_small_put_class(
+          partial,
+          DIV(sz(p), 8),
+          tlsf_small_remove(p, partial(DIV(sz(p), 8)))) } else { partial } })
 ```
 
 definition `tlsf_block_free_pages`
 
 ```
-tlsf_block_free_pages(
-  (ps : List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (p : W32)) == (
-  if tlsf_small_used(cached(p), live(p))
-    == 1 { tlsf_small_remove(p, ps) } else { ps })
+∀ (ps : List[W32]) (cached live : (W32) -> List[W32]) (p : W32),
+  tlsf_block_free_pages(ps, cached, live, p) == (
+    if tlsf_small_used(cached(p), live(p))
+      == 1 { tlsf_small_remove(p, ps) } else { ps })
 ```
 
 lemma `tlsf_small_remove_member`
@@ -22241,12 +21694,9 @@ then
 definition `tlsf_small_hlist`
 
 ```
-tlsf_small_hlist((ff : (W32, Heap) -> Bool), NIL) == emp
-&& tlsf_small_hlist(
-     (ff : (W32, Heap) -> Bool),
-     CONS((p : W32), (ps : List[W32]))) == (
-     (ff : (W32, Heap) -> Bool)((p : W32))
-     * tlsf_small_hlist((ff : (W32, Heap) -> Bool), (ps : List[W32])))
+∀ (ff : (W32, Heap) -> Bool) (p : W32) (ps : List[W32]),
+  tlsf_small_hlist(ff, NIL) == emp
+  && tlsf_small_hlist(ff, CONS(p, ps)) == (ff(p) * tlsf_small_hlist(ff, ps))
 ```
 
 lemma `tlsf_small_hlist_append`
@@ -22281,41 +21731,40 @@ then
 definition `tlsf_small_dlist`
 
 ```
-tlsf_small_dlist((pr : W32), NIL, (nx : W32)) == emp
-&& tlsf_small_dlist((pr : W32), CONS((p : W32), (ps : List[W32])), (nx : W32)) == (
-     pts(val((p : W32)) + 24, serialise_i32((pr : W32)))
-     * pts(
-         val((p : W32)) + 28,
-         serialise_i32(
-           if (ps : List[W32]) == NIL { (nx : W32) } else { HD(ps) }))
-     * tlsf_small_dlist((p : W32), (ps : List[W32]), (nx : W32)))
+∀ (pr nx p : W32) (ps : List[W32]),
+  tlsf_small_dlist(pr, NIL, nx) == emp
+  && tlsf_small_dlist(pr, CONS(p, ps), nx) == (
+       pts(val(p) + 24, serialise_i32(pr))
+       * pts(val(p) + 28, serialise_i32(if ps == NIL { nx } else { HD(ps) }))
+       * tlsf_small_dlist(p, ps, nx))
 ```
 
 definition `tlsf_small_last`
 
 ```
-tlsf_small_last((fallback : W32), (xs : List[W32]))
-  == (if xs == NIL { fallback } else { LAST(xs) })
+∀ (fallback : W32) (xs : List[W32]),
+  tlsf_small_last(fallback, xs) == (if xs == NIL { fallback } else { LAST(xs) })
 ```
 
 definition `tlsf_small_first`
 
 ```
-tlsf_small_first((xs : List[W32]), (fallback : W32))
-  == (if xs == NIL { fallback } else { HD(xs) })
+∀ (xs : List[W32]) (fallback : W32),
+  tlsf_small_first(xs, fallback) == (if xs == NIL { fallback } else { HD(xs) })
 ```
 
 definition `tlsf_small_dtail`
 
 ```
-tlsf_small_dtail((pr : W32), NIL) == emp
-&& tlsf_small_dtail((pr : W32), CONS((p : W32), (ps : List[W32]))) == (
-     pts(val((p : W32)) + 24, serialise_i32((pr : W32)))
-     * (
-         if (ps : List[W32]) == NIL { emp } else {
-           (
-             pts(val((p : W32)) + 28, serialise_i32(HD((ps : List[W32]))))
-             * tlsf_small_dtail((p : W32), (ps : List[W32]))) }))
+∀ (pr p : W32) (ps : List[W32]),
+  tlsf_small_dtail(pr, NIL) == emp
+  && tlsf_small_dtail(pr, CONS(p, ps)) == (
+       pts(val(p) + 24, serialise_i32(pr))
+       * (
+           if ps == NIL { emp } else {
+             (
+               pts(val(p) + 28, serialise_i32(HD(ps)))
+               * tlsf_small_dtail(p, ps)) }))
 ```
 
 lemma `tlsf_small_partial_dlist`
@@ -22385,12 +21834,11 @@ lemma `tlsf_small_dlist_tail`
 definition `tlsf_small_dhead`
 
 ```
-tlsf_small_dhead(NIL, (nx : W32)) == emp
-&& tlsf_small_dhead(CONS((p : W32), (ps : List[W32])), (nx : W32)) == (
-     pts(
-       val((p : W32)) + 28,
-       serialise_i32(tlsf_small_first((ps : List[W32]), (nx : W32))))
-     * tlsf_small_dlist((p : W32), (ps : List[W32]), (nx : W32)))
+∀ (nx p : W32) (ps : List[W32]),
+  tlsf_small_dhead(NIL, nx) == emp
+  && tlsf_small_dhead(CONS(p, ps), nx) == (
+       pts(val(p) + 28, serialise_i32(tlsf_small_first(ps, nx)))
+       * tlsf_small_dlist(p, ps, nx))
 ```
 
 lemma `tlsf_small_dlist_head`
@@ -23691,32 +23139,24 @@ then
 definition `tlsf_block_free_release_frame`
 
 ```
-tlsf_block_free_release_frame(
-  (p : W32),
-  (cap : Num),
-  (s : Num),
-  (loc : List[W32]),
-  (cached : List[W32]),
-  (live : List[W32]),
-  (b : W32),
-  (i : Num)) == (
-  pts(val((p : W32)) + 8, serialise_i32(word((s : Num))))
-  * pts(val((p : W32)) + 12, serialise_i32(word(tlsf_small_total((s : Num)))))
-  * pts(val((b : W32)), serialise_i32(4w))
-  * (
-      if tlsf_small_used((cached : List[W32]), (live : List[W32])) < tlsf_small_total(
-        (s : Num)) { emp } else { tlsf_bytes(val((p : W32)) + 24, 8) })
-  * tlsf_istar(
-      (j : Num) =>
-        if j == (i : Num) { emp } else {
-          tlsf_small_slot_heap((p : W32), (s : Num), (live : List[W32]), j) },
-      tlsf_small_total(s))
-  * tlsf_small_links((loc : List[W32]))
-  * tlsf_bytes(val((b : W32)) + 12, (s : Num) - 4)
-  * tlsf_bytes(
-      val((p : W32)) + 32 + (8 + (s : Num)) * tlsf_small_total(s),
-      (cap : Num) - 24 - (8 + s) * tlsf_small_total(s))
-  * emp)
+∀ (p b : W32) (cap s i : Num) (loc cached live : List[W32]),
+  tlsf_block_free_release_frame(p, cap, s, loc, cached, live, b, i) == (
+    pts(val(p) + 8, serialise_i32(word(s)))
+    * pts(val(p) + 12, serialise_i32(word(tlsf_small_total(s))))
+    * pts(val(b), serialise_i32(4w))
+    * (
+        if tlsf_small_used(cached, live) < tlsf_small_total(s) { emp } else {
+          tlsf_bytes(val(p) + 24, 8) })
+    * tlsf_istar(
+        (j : Num) =>
+          if j == i { emp } else { tlsf_small_slot_heap(p, s, live, j) },
+        tlsf_small_total(s))
+    * tlsf_small_links(loc)
+    * tlsf_bytes(val(b) + 12, s - 4)
+    * tlsf_bytes(
+        val(p) + 32 + (8 + s) * tlsf_small_total(s),
+        cap - 24 - (8 + s) * tlsf_small_total(s))
+    * emp)
 ```
 
 lemma `tlsf_small_page_release_pre_view`
@@ -23941,60 +23381,40 @@ then
 definition `tlsf_block_free_page_tail`
 
 ```
-tlsf_block_free_page_tail(
-  (p : W32),
-  (cap : Num),
-  (s : Num),
-  (loc : List[W32]),
-  (cached : List[W32]),
-  (live : List[W32])) == (
-  pts(val((p : W32)) + 12, serialise_i32(word(tlsf_small_total((s : Num)))))
-  * pts(
-      val((p : W32)) + 16,
-      serialise_i32(
-        word(tlsf_small_used((cached : List[W32]), (live : List[W32])))))
-  * pts(val((p : W32)) + 20, serialise_i32(tlsf_small_head((loc : List[W32]))))
-  * (
-      if tlsf_small_used((cached : List[W32]), (live : List[W32])) < tlsf_small_total(
-        (s : Num)) { emp } else { tlsf_bytes(val((p : W32)) + 24, 8) })
-  * tlsf_istar(
-      tlsf_small_slot_heap((p : W32), (s : Num), (live : List[W32])),
-      tlsf_small_total(s))
-  * tlsf_small_links((loc : List[W32]))
-  * tlsf_bytes(
-      val((p : W32)) + 32 + (8 + (s : Num)) * tlsf_small_total(s),
-      (cap : Num) - 24 - (8 + s) * tlsf_small_total(s))
-  * emp)
+∀ (p : W32) (cap s : Num) (loc cached live : List[W32]),
+  tlsf_block_free_page_tail(p, cap, s, loc, cached, live) == (
+    pts(val(p) + 12, serialise_i32(word(tlsf_small_total(s))))
+    * pts(val(p) + 16, serialise_i32(word(tlsf_small_used(cached, live))))
+    * pts(val(p) + 20, serialise_i32(tlsf_small_head(loc)))
+    * (
+        if tlsf_small_used(cached, live) < tlsf_small_total(s) { emp } else {
+          tlsf_bytes(val(p) + 24, 8) })
+    * tlsf_istar(tlsf_small_slot_heap(p, s, live), tlsf_small_total(s))
+    * tlsf_small_links(loc)
+    * tlsf_bytes(
+        val(p) + 32 + (8 + s) * tlsf_small_total(s),
+        cap - 24 - (8 + s) * tlsf_small_total(s))
+    * emp)
 ```
 
 definition `tlsf_block_free_page_without_total`
 
 ```
-tlsf_block_free_page_without_total(
-  (p : W32),
-  (cap : Num),
-  (s : Num),
-  (loc : List[W32]),
-  (cached : List[W32]),
-  (live : List[W32])) == (
-  pts(val((p : W32)) + 8, serialise_i32(word((s : Num))))
-  * pts(
-      val((p : W32)) + 16,
-      serialise_i32(
-        word(tlsf_small_used((cached : List[W32]), (live : List[W32])))))
-  * pts(val((p : W32)) + 20, serialise_i32(tlsf_small_head((loc : List[W32]))))
-  * (
-      if tlsf_small_used((cached : List[W32]), (live : List[W32])) < tlsf_small_total(
-        (s : Num)) { emp } else { tlsf_bytes(val((p : W32)) + 24, 8) })
-  * tlsf_istar(
-      tlsf_small_slot_heap((p : W32), (s : Num), (live : List[W32])),
-      tlsf_small_total(s))
-  * tlsf_small_links((loc : List[W32]))
-  * tlsf_bytes(
-      val((p : W32)) + 32 + (8 + (s : Num)) * tlsf_small_total(s),
-      (cap : Num) - 24 - (8 + s) * tlsf_small_total(s))
-  * emp
-  * emp)
+∀ (p : W32) (cap s : Num) (loc cached live : List[W32]),
+  tlsf_block_free_page_without_total(p, cap, s, loc, cached, live) == (
+    pts(val(p) + 8, serialise_i32(word(s)))
+    * pts(val(p) + 16, serialise_i32(word(tlsf_small_used(cached, live))))
+    * pts(val(p) + 20, serialise_i32(tlsf_small_head(loc)))
+    * (
+        if tlsf_small_used(cached, live) < tlsf_small_total(s) { emp } else {
+          tlsf_bytes(val(p) + 24, 8) })
+    * tlsf_istar(tlsf_small_slot_heap(p, s, live), tlsf_small_total(s))
+    * tlsf_small_links(loc)
+    * tlsf_bytes(
+        val(p) + 32 + (8 + s) * tlsf_small_total(s),
+        cap - 24 - (8 + s) * tlsf_small_total(s))
+    * emp
+    * emp)
 ```
 
 lemma `tlsf_small_page_size_focus`
@@ -24365,53 +23785,57 @@ then
 definition `tlsf_small_return_post`
 
 ```
-tlsf_small_return_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (m : W32),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(0w))]
-    && ms == lim
-    && (
-         ∃ top2 : W32,
-           ∃ xs2 : List[W32],
-             ∃ hd2 : (W32) -> W32,
-               ∃ fl2 : W32,
-                 ∃ sb2 : (Num) -> W32,
-                   ∃ bl2 : (Num, Num) -> List[W32],
-                     (
+∀ (d top fl m : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (fp : GProp),
+  tlsf_small_return_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    m,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(0w))]
+      && ms == lim
+      && (
+           ∃ top2 : W32,
+             ∃ xs2 : List[W32],
+               ∃ hd2 : (W32) -> W32,
+                 ∃ fl2 : W32,
+                   ∃ sb2 : (Num) -> W32,
+                     ∃ bl2 : (Num, Num) -> List[W32],
                        (
-                         tlsf_allocator(
-                           (d : W32),
-                           (lim : Num),
-                           top2,
-                           xs2,
-                           hd2,
-                           fl2,
-                           sb2,
-                           bl2,
-                           (ps : List[W32]),
-                           (sz : (W32) -> Num),
-                           (loc : (W32) -> List[W32]),
-                           (cached : (W32) -> List[W32]),
-                           (live : (W32) -> List[W32]),
-                           (fast : (Num) -> List[W32]),
-                           (partial : (Num) -> List[W32]))
-                         * (fp : GProp)(gs, ms))(h))))
+                         (
+                           tlsf_allocator(
+                             d,
+                             lim,
+                             top2,
+                             xs2,
+                             hd2,
+                             fl2,
+                             sb2,
+                             bl2,
+                             ps,
+                             sz,
+                             loc,
+                             cached,
+                             live,
+                             fast,
+                             partial)
+                           * fp(gs, ms))(h))))
 ```
 
 lemma `tlsf_small_return_post_fold`
@@ -24958,122 +24382,123 @@ then
 definition `tlsf_block_free_pre`
 
 ```
-tlsf_block_free_pre(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (p : W32),
-  (b : W32),
-  (l0 : Value),
-  (l2 : Value),
-  (fp : GProp)) == (
-  (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
-  (ms : Num) => (h : Heap) =>
-    vs == NIL
-    && lc == [l0, V_num(ConstInt32(b)), l2]
-    && ms == lim
-    && MEM(p, ps)
-    && MEM(b, live(p))
-    && (
-         (
-           tlsf_allocator(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]),
-             (ps : List[W32]),
-             (sz : (W32) -> Num),
-             (loc : (W32) -> List[W32]),
-             (cached : (W32) -> List[W32]),
-             (live : (W32) -> List[W32]),
-             (fast : (Num) -> List[W32]),
-             (partial : (Num) -> List[W32]))
-           * tlsf_bytes(val((b : W32)) + 8, (sz : (W32) -> Num)((p : W32)))
-           * (fp : GProp)(gs, ms))(h)))
+∀ (d top fl p b : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (l0 l2 : Value) (fp : GProp),
+  tlsf_block_free_pre(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    p,
+    b,
+    l0,
+    l2,
+    fp) == (
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == [l0, V_num(ConstInt32(b)), l2]
+      && ms == lim
+      && MEM(p, ps)
+      && MEM(b, live(p))
+      && (
+           (
+             tlsf_allocator(
+               d,
+               lim,
+               top,
+               xs,
+               hd,
+               fl,
+               sb,
+               bl,
+               ps,
+               sz,
+               loc,
+               cached,
+               live,
+               fast,
+               partial)
+             * tlsf_bytes(val(b) + 8, sz(p))
+             * fp(gs, ms))(h)))
 ```
 
 definition `tlsf_block_free_post`
 
 ```
-tlsf_block_free_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (p : W32),
-  (b : W32),
-  (l0 : Value),
-  (l2 : Value),
-  (fp : GProp)) == (
-  (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
-  (ms : Num) => (h : Heap) =>
-    vs == [V_num(ConstInt32(0w))]
-    && ms == lim
-    && (
-         ∃ top2 : W32,
-           ∃ xs2 : List[W32],
-             ∃ hd2 : (W32) -> W32,
-               ∃ fl2 : W32,
-                 ∃ sb2 : (Num) -> W32,
-                   ∃ bl2 : (Num, Num) -> List[W32],
-                     (
+∀ (d top fl p b : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (l0 l2 : Value) (fp : GProp),
+  tlsf_block_free_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    p,
+    b,
+    l0,
+    l2,
+    fp) == (
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(0w))]
+      && ms == lim
+      && (
+           ∃ top2 : W32,
+             ∃ xs2 : List[W32],
+               ∃ hd2 : (W32) -> W32,
+                 ∃ fl2 : W32,
+                   ∃ sb2 : (Num) -> W32,
+                     ∃ bl2 : (Num, Num) -> List[W32],
                        (
-                         tlsf_allocator(
-                           (d : W32),
-                           (lim : Num),
-                           top2,
-                           xs2,
-                           hd2,
-                           fl2,
-                           sb2,
-                           bl2,
-                           tlsf_block_free_pages(
-                             (ps : List[W32]),
-                             (cached : (W32) -> List[W32]),
-                             (live : (W32) -> List[W32]),
-                             (p : W32)),
-                           (sz : (W32) -> Num),
-                           tlsf_block_free_loc(
-                             (loc : (W32) -> List[W32]),
-                             p,
-                             (b : W32)),
-                           cached,
-                           tlsf_block_free_live(live, p, b),
-                           (fast : (Num) -> List[W32]),
-                           tlsf_block_free_partial(
-                             (partial : (Num) -> List[W32]),
+                         (
+                           tlsf_allocator(
+                             d,
+                             lim,
+                             top2,
+                             xs2,
+                             hd2,
+                             fl2,
+                             sb2,
+                             bl2,
+                             tlsf_block_free_pages(ps, cached, live, p),
                              sz,
+                             tlsf_block_free_loc(loc, p, b),
                              cached,
-                             live,
-                             p))
-                         * (fp : GProp)(gs, ms))(h))))
+                             tlsf_block_free_live(live, p, b),
+                             fast,
+                             tlsf_block_free_partial(
+                               partial,
+                               sz,
+                               cached,
+                               live,
+                               p))
+                           * fp(gs, ms))(h))))
 ```
 
 lemma `tlsf_block_free_post_same`
@@ -26538,33 +25963,27 @@ then
 definition `tlsf_page_publish_frame`
 
 ```
-tlsf_page_publish_frame(
-  (p : W32),
-  (cap : Num),
-  (s : Num),
-  (live : List[W32]),
-  (b : W32),
-  (i : Num)) == (
-  pts(val((p : W32)) + 8, serialise_i32(word((s : Num))))
-  * pts(val((b : W32)), serialise_i32(4w))
-  * pts(val((b : W32)) + 4, serialise_i32((p : W32)))
-  * tlsf_istar(
-      (j : Num) =>
-        if j == (i : Num) { emp } else {
-          tlsf_small_slot_heap((p : W32), (s : Num), (live : List[W32]), j) },
-      tlsf_small_total(s))
-  * tlsf_bytes(
-      val((p : W32)) + 32 + (8 + (s : Num)) * tlsf_small_total(s),
-      (cap : Num) - 24 - (8 + s) * tlsf_small_total(s))
-  * emp)
+∀ (p b : W32) (cap s i : Num) (live : List[W32]),
+  tlsf_page_publish_frame(p, cap, s, live, b, i) == (
+    pts(val(p) + 8, serialise_i32(word(s)))
+    * pts(val(b), serialise_i32(4w))
+    * pts(val(b) + 4, serialise_i32(p))
+    * tlsf_istar(
+        (j : Num) =>
+          if j == i { emp } else { tlsf_small_slot_heap(p, s, live, j) },
+        tlsf_small_total(s))
+    * tlsf_bytes(
+        val(p) + 32 + (8 + s) * tlsf_small_total(s),
+        cap - 24 - (8 + s) * tlsf_small_total(s))
+    * emp)
 ```
 
 definition `tlsf_page_publish_payload`
 
 ```
-tlsf_page_publish_payload((b : W32), (s : Num)) == (
-  pts(val((b : W32)) + 8, serialise_i32(0w))
-  * tlsf_bytes(val((b : W32)) + 12, (s : Num) - 4))
+∀ (b : W32) (s : Num),
+  tlsf_page_publish_payload(b, s)
+    == (pts(val(b) + 8, serialise_i32(0w)) * tlsf_bytes(val(b) + 12, s - 4))
 ```
 
 lemma `tlsf_page_publish_view_facts`
@@ -31161,89 +30580,134 @@ tlsf_malloc_full_growth((d : W32), (initialize_idx : Num), (page_idx : Num), (ta
 definition `tlsf_malloc_owned`
 
 ```
-tlsf_malloc_owned(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (ptr : W32),
-  (cap : Num)) == (
-  (
-    ∃ m : W32,
-      MEM(m, xs)
-      && !MEM(m, ps)
-      && tlsf_used(hd(m))
-      && ptr == (m +₃₂ 8w)
-      && cap == val(tlsf_size(hd(m))))
-  || (
-       ∃ p : W32,
-         ∃ b : W32,
-           MEM(p, ps) && MEM(b, live(p)) && ptr == (b +₃₂ 8w) && cap == sz(p)))
+∀ (d top fl ptr : W32) (lim cap : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32]),
+  tlsf_malloc_owned(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    ptr,
+    cap) == (
+    (
+      ∃ m : W32,
+        MEM(m, xs)
+        && !MEM(m, ps)
+        && tlsf_used(hd(m))
+        && ptr == (m +₃₂ 8w)
+        && cap == val(tlsf_size(hd(m))))
+    || (
+         ∃ p : W32,
+           ∃ b : W32,
+             MEM(p, ps)
+             && MEM(b, live(p))
+             && ptr == (b +₃₂ 8w)
+             && cap == sz(p)))
 ```
 
 definition `tlsf_malloc_result`
 
 ```
-tlsf_malloc_result(
-  (d : W32),
-  (n : W32),
-  (oldlim : Num),
-  (fp : GProp),
-  (ptr : W32)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ∃ top : W32,
-      ∃ xs : List[W32],
-        ∃ hd : (W32) -> W32,
-          ∃ fl : W32,
-            ∃ sb : (Num) -> W32,
-              ∃ bl : (Num, Num) -> List[W32],
-                ∃ ps : List[W32],
-                  ∃ sz : (W32) -> Num,
-                    ∃ loc : (W32) -> List[W32],
-                      ∃ cached : (W32) -> List[W32],
-                        ∃ live : (W32) -> List[W32],
-                          ∃ fast : (Num) -> List[W32],
-                            ∃ partial : (Num) -> List[W32],
-                              ∃ cap : Num,
-                                !(ptr == 0w)
-                                && !(ptr == 4294967295w)
-                                && val(n) <= cap
-                                && val(ptr) + cap <= ms
-                                && oldlim <= ms
-                                && tlsf_malloc_owned(
-                                     d,
-                                     ms,
-                                     top,
-                                     xs,
-                                     hd,
-                                     fl,
-                                     sb,
-                                     bl,
-                                     ps,
-                                     sz,
-                                     loc,
-                                     cached,
-                                     live,
-                                     fast,
-                                     partial,
-                                     ptr,
-                                     cap)
-                                && (
+∀ (d n ptr : W32) (oldlim : Num) (fp : GProp),
+  tlsf_malloc_result(d, n, oldlim, fp, ptr) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ∃ top : W32,
+        ∃ xs : List[W32],
+          ∃ hd : (W32) -> W32,
+            ∃ fl : W32,
+              ∃ sb : (Num) -> W32,
+                ∃ bl : (Num, Num) -> List[W32],
+                  ∃ ps : List[W32],
+                    ∃ sz : (W32) -> Num,
+                      ∃ loc : (W32) -> List[W32],
+                        ∃ cached : (W32) -> List[W32],
+                          ∃ live : (W32) -> List[W32],
+                            ∃ fast : (Num) -> List[W32],
+                              ∃ partial : (Num) -> List[W32],
+                                ∃ cap : Num,
+                                  !(ptr == 0w)
+                                  && !(ptr == 4294967295w)
+                                  && val(n) <= cap
+                                  && val(ptr) + cap <= ms
+                                  && oldlim <= ms
+                                  && tlsf_malloc_owned(
+                                       d,
+                                       ms,
+                                       top,
+                                       xs,
+                                       hd,
+                                       fl,
+                                       sb,
+                                       bl,
+                                       ps,
+                                       sz,
+                                       loc,
+                                       cached,
+                                       live,
+                                       fast,
+                                       partial,
+                                       ptr,
+                                       cap)
+                                  && (
+                                       (
+                                         tlsf_bytes(val(ptr), cap)
+                                         * tlsf_allocator(
+                                             d,
+                                             ms,
+                                             top,
+                                             xs,
+                                             hd,
+                                             fl,
+                                             sb,
+                                             bl,
+                                             ps,
+                                             sz,
+                                             loc,
+                                             cached,
+                                             live,
+                                             fast,
+                                             partial)
+                                         * fp(gs, oldlim)
+                                         * emp)(h)))
+```
+
+definition `tlsf_malloc_state`
+
+```
+∀ (d : W32) (oldlim : Num) (fp : GProp),
+  tlsf_malloc_state(d, oldlim, fp) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      oldlim <= ms
+      && (
+           ∃ top : W32,
+             ∃ xs : List[W32],
+               ∃ hd : (W32) -> W32,
+                 ∃ fl : W32,
+                   ∃ sb : (Num) -> W32,
+                     ∃ bl : (Num, Num) -> List[W32],
+                       ∃ ps : List[W32],
+                         ∃ sz : (W32) -> Num,
+                           ∃ loc : (W32) -> List[W32],
+                             ∃ cached : (W32) -> List[W32],
+                               ∃ live : (W32) -> List[W32],
+                                 ∃ fast : (Num) -> List[W32],
+                                   ∃ partial : (Num) -> List[W32],
                                      (
-                                       tlsf_bytes(val((ptr : W32)), cap)
-                                       * tlsf_allocator(
-                                           (d : W32),
+                                       (
+                                         tlsf_allocator(
+                                           d,
                                            ms,
                                            top,
                                            xs,
@@ -31258,319 +30722,293 @@ tlsf_malloc_result(
                                            live,
                                            fast,
                                            partial)
-                                       * (fp : GProp)(gs, (oldlim : Num))
-                                       * emp)(h)))
-```
-
-definition `tlsf_malloc_state`
-
-```
-tlsf_malloc_state((d : W32), (oldlim : Num), (fp : GProp)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    oldlim <= ms
-    && (
-         ∃ top : W32,
-           ∃ xs : List[W32],
-             ∃ hd : (W32) -> W32,
-               ∃ fl : W32,
-                 ∃ sb : (Num) -> W32,
-                   ∃ bl : (Num, Num) -> List[W32],
-                     ∃ ps : List[W32],
-                       ∃ sz : (W32) -> Num,
-                         ∃ loc : (W32) -> List[W32],
-                           ∃ cached : (W32) -> List[W32],
-                             ∃ live : (W32) -> List[W32],
-                               ∃ fast : (Num) -> List[W32],
-                                 ∃ partial : (Num) -> List[W32],
-                                   (
-                                     (
-                                       tlsf_allocator(
-                                         (d : W32),
-                                         ms,
-                                         top,
-                                         xs,
-                                         hd,
-                                         fl,
-                                         sb,
-                                         bl,
-                                         ps,
-                                         sz,
-                                         loc,
-                                         cached,
-                                         live,
-                                         fast,
-                                         partial)
-                                       * (fp : GProp)(gs, (oldlim : Num)))(h))))
+                                         * fp(gs, oldlim))(h))))
 ```
 
 definition `tlsf_try_malloc_pre`
 
 ```
-tlsf_try_malloc_pre(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (n : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(n))]
-    && val(n) <= 4160749568
-    && (
-         (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-           ms == lim
-           && h == before
-           && (
-                (
-                  tlsf_allocator(
-                    (d : W32),
-                    (lim : Num),
-                    (top : W32),
-                    (xs : List[W32]),
-                    (hd : (W32) -> W32),
-                    (fl : W32),
-                    (sb : (Num) -> W32),
-                    (bl : (Num, Num) -> List[W32]),
-                    (ps : List[W32]),
-                    (sz : (W32) -> Num),
-                    (loc : (W32) -> List[W32]),
-                    (cached : (W32) -> List[W32]),
-                    (live : (W32) -> List[W32]),
-                    (fast : (Num) -> List[W32]),
-                    (partial : (Num) -> List[W32]))
-                  * (fp : GProp)(gs, (lim : Num)))(h)))(gs, ms, h))
+∀ (d top fl n : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_try_malloc_pre(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    n,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(n))]
+      && val(n) <= 4160749568
+      && (
+           (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+             ms == lim
+             && h == before
+             && (
+                  (
+                    tlsf_allocator(
+                      d,
+                      lim,
+                      top,
+                      xs,
+                      hd,
+                      fl,
+                      sb,
+                      bl,
+                      ps,
+                      sz,
+                      loc,
+                      cached,
+                      live,
+                      fast,
+                      partial)
+                    * fp(gs, lim))(h)))(gs, ms, h))
 ```
 
 definition `tlsf_try_malloc_post`
 
 ```
-tlsf_try_malloc_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (n : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    n == 0w
-    && res == [V_num(ConstInt32(0w))]
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_allocator(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]),
-             (ps : List[W32]),
-             (sz : (W32) -> Num),
-             (loc : (W32) -> List[W32]),
-             (cached : (W32) -> List[W32]),
-             (live : (W32) -> List[W32]),
-             (fast : (Num) -> List[W32]),
-             (partial : (Num) -> List[W32]))
-           * (fp : GProp)(gs, (lim : Num)))(h))
-    || !(
-         n == 0w
-         || val(n) <= 256
-            && (
-                 !(fast(DIV(val(n) + 7, 8)) == NIL)
-                 || !(partial(DIV(val(n) + 7, 8)) == NIL)
-                 || !(tlsf_search(1080w, fl, sb, bl) == 0w))
-         || 256 < val(n) && !(tlsf_search(n, fl, sb, bl) == 0w))
-       && res == [V_num(ConstInt32(4294967295w))]
-       && ms == lim
-       && h == before
-       && (
-            (
-              tlsf_allocator(
-                (d : W32),
-                (lim : Num),
-                (top : W32),
-                (xs : List[W32]),
-                (hd : (W32) -> W32),
-                (fl : W32),
-                (sb : (Num) -> W32),
-                (bl : (Num, Num) -> List[W32]),
-                (ps : List[W32]),
-                (sz : (W32) -> Num),
-                (loc : (W32) -> List[W32]),
-                (cached : (W32) -> List[W32]),
-                (live : (W32) -> List[W32]),
-                (fast : (Num) -> List[W32]),
-                (partial : (Num) -> List[W32]))
-              * (fp : GProp)(gs, (lim : Num)))(h))
-    || (
-         n == 0w
-         || val(n) <= 256
-            && (
-                 !(fast(DIV(val(n) + 7, 8)) == NIL)
-                 || !(partial(DIV(val(n) + 7, 8)) == NIL)
-                 || !(tlsf_search(1080w, fl, sb, bl) == 0w))
-         || 256 < val(n) && !(tlsf_search(n, fl, sb, bl) == 0w))
-       && (
-            ∃ ptr : W32,
-              !(n == 0w)
-              && res == [V_num(ConstInt32(ptr))]
-              && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
+∀ (d top fl n : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_try_malloc_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    n,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      n == 0w
+      && res == [V_num(ConstInt32(0w))]
+      && ms == lim
+      && h == before
+      && (
+           (
+             tlsf_allocator(
+               d,
+               lim,
+               top,
+               xs,
+               hd,
+               fl,
+               sb,
+               bl,
+               ps,
+               sz,
+               loc,
+               cached,
+               live,
+               fast,
+               partial)
+             * fp(gs, lim))(h))
+      || !(
+           n == 0w
+           || val(n) <= 256
+              && (
+                   !(fast(DIV(val(n) + 7, 8)) == NIL)
+                   || !(partial(DIV(val(n) + 7, 8)) == NIL)
+                   || !(tlsf_search(1080w, fl, sb, bl) == 0w))
+           || 256 < val(n) && !(tlsf_search(n, fl, sb, bl) == 0w))
+         && res == [V_num(ConstInt32(4294967295w))]
+         && ms == lim
+         && h == before
+         && (
+              (
+                tlsf_allocator(
+                  d,
+                  lim,
+                  top,
+                  xs,
+                  hd,
+                  fl,
+                  sb,
+                  bl,
+                  ps,
+                  sz,
+                  loc,
+                  cached,
+                  live,
+                  fast,
+                  partial)
+                * fp(gs, lim))(h))
+      || (
+           n == 0w
+           || val(n) <= 256
+              && (
+                   !(fast(DIV(val(n) + 7, 8)) == NIL)
+                   || !(partial(DIV(val(n) + 7, 8)) == NIL)
+                   || !(tlsf_search(1080w, fl, sb, bl) == 0w))
+           || 256 < val(n) && !(tlsf_search(n, fl, sb, bl) == 0w))
+         && (
+              ∃ ptr : W32,
+                !(n == 0w)
+                && res == [V_num(ConstInt32(ptr))]
+                && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
 ```
 
 definition `tlsf_full_malloc_post`
 
 ```
-tlsf_full_malloc_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (n : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    n == 0w
-    && res == [V_num(ConstInt32(0w))]
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_allocator(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]),
-             (ps : List[W32]),
-             (sz : (W32) -> Num),
-             (loc : (W32) -> List[W32]),
-             (cached : (W32) -> List[W32]),
-             (live : (W32) -> List[W32]),
-             (fast : (Num) -> List[W32]),
-             (partial : (Num) -> List[W32]))
-           * (fp : GProp)(gs, (lim : Num)))(h))
-    || (
-         ∃ ptr : W32,
-           !(n == 0w)
-           && res == [V_num(ConstInt32(ptr))]
-           && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
+∀ (d top fl n : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_full_malloc_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    n,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      n == 0w
+      && res == [V_num(ConstInt32(0w))]
+      && ms == lim
+      && h == before
+      && (
+           (
+             tlsf_allocator(
+               d,
+               lim,
+               top,
+               xs,
+               hd,
+               fl,
+               sb,
+               bl,
+               ps,
+               sz,
+               loc,
+               cached,
+               live,
+               fast,
+               partial)
+             * fp(gs, lim))(h))
+      || (
+           ∃ ptr : W32,
+             !(n == 0w)
+             && res == [V_num(ConstInt32(ptr))]
+             && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
 ```
 
 definition `tlsf_malloc_checked_post`
 
 ```
-tlsf_malloc_checked_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (n : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    n == 0w
-    && res == [V_num(ConstInt32(0w))]
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_allocator(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]),
-             (ps : List[W32]),
-             (sz : (W32) -> Num),
-             (loc : (W32) -> List[W32]),
-             (cached : (W32) -> List[W32]),
-             (live : (W32) -> List[W32]),
-             (fast : (Num) -> List[W32]),
-             (partial : (Num) -> List[W32]))
-           * (fp : GProp)(gs, (lim : Num)))(h))
-    || res == [V_num(ConstInt32(4294967295w))]
-       && ms == lim
-       && h == before
-       && (
-            (
-              tlsf_allocator(
-                (d : W32),
-                (lim : Num),
-                (top : W32),
-                (xs : List[W32]),
-                (hd : (W32) -> W32),
-                (fl : W32),
-                (sb : (Num) -> W32),
-                (bl : (Num, Num) -> List[W32]),
-                (ps : List[W32]),
-                (sz : (W32) -> Num),
-                (loc : (W32) -> List[W32]),
-                (cached : (W32) -> List[W32]),
-                (live : (W32) -> List[W32]),
-                (fast : (Num) -> List[W32]),
-                (partial : (Num) -> List[W32]))
-              * (fp : GProp)(gs, (lim : Num)))(h))
-    || (
-         ∃ ptr : W32,
-           !(n == 0w)
-           && res == [V_num(ConstInt32(ptr))]
-           && !(ptr == 4294967295w)
-           && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
+∀ (d top fl n : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_malloc_checked_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    n,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      n == 0w
+      && res == [V_num(ConstInt32(0w))]
+      && ms == lim
+      && h == before
+      && (
+           (
+             tlsf_allocator(
+               d,
+               lim,
+               top,
+               xs,
+               hd,
+               fl,
+               sb,
+               bl,
+               ps,
+               sz,
+               loc,
+               cached,
+               live,
+               fast,
+               partial)
+             * fp(gs, lim))(h))
+      || res == [V_num(ConstInt32(4294967295w))]
+         && ms == lim
+         && h == before
+         && (
+              (
+                tlsf_allocator(
+                  d,
+                  lim,
+                  top,
+                  xs,
+                  hd,
+                  fl,
+                  sb,
+                  bl,
+                  ps,
+                  sz,
+                  loc,
+                  cached,
+                  live,
+                  fast,
+                  partial)
+                * fp(gs, lim))(h))
+      || (
+           ∃ ptr : W32,
+             !(n == 0w)
+             && res == [V_num(ConstInt32(ptr))]
+             && !(ptr == 4294967295w)
+             && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
 ```
 
 lemma `tlsf_malloc_small_round`
@@ -33975,46 +33413,50 @@ then
 definition `tlsf_malloc_ro`
 
 ```
-tlsf_malloc_ro(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (before : Heap),
-  (fp : GProp)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && h == before
-    && (
-         (
-           tlsf_allocator(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]),
-             (ps : List[W32]),
-             (sz : (W32) -> Num),
-             (loc : (W32) -> List[W32]),
-             (cached : (W32) -> List[W32]),
-             (live : (W32) -> List[W32]),
-             (fast : (Num) -> List[W32]),
-             (partial : (Num) -> List[W32]))
-           * (fp : GProp)(gs, (lim : Num)))(h)))
+∀ (d top fl : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_malloc_ro(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    before,
+    fp) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && h == before
+      && (
+           (
+             tlsf_allocator(
+               d,
+               lim,
+               top,
+               xs,
+               hd,
+               fl,
+               sb,
+               bl,
+               ps,
+               sz,
+               loc,
+               cached,
+               live,
+               fast,
+               partial)
+             * fp(gs, lim))(h)))
 ```
 
 lemma `tlsf_malloc_fast_word_address`
@@ -35808,232 +35250,244 @@ then
 definition `tlsf_malloc_page_pre`
 
 ```
-tlsf_malloc_page_pre(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (s : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(s))]
-    && 8 <= val(s)
-    && val(s) <= 256
-    && MOD(val(s), 8) == 0
-    && ms == lim
-    && h == before
-    && (
-         (
-           tlsf_allocator(
-             (d : W32),
-             (lim : Num),
-             (top : W32),
-             (xs : List[W32]),
-             (hd : (W32) -> W32),
-             (fl : W32),
-             (sb : (Num) -> W32),
-             (bl : (Num, Num) -> List[W32]),
-             (ps : List[W32]),
-             (sz : (W32) -> Num),
-             (loc : (W32) -> List[W32]),
-             (cached : (W32) -> List[W32]),
-             (live : (W32) -> List[W32]),
-             (fast : (Num) -> List[W32]),
-             (partial : (Num) -> List[W32]))
-           * (fp : GProp)(gs, ms))(h)))
+∀ (d top fl s : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_malloc_page_pre(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    s,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(s))]
+      && 8 <= val(s)
+      && val(s) <= 256
+      && MOD(val(s), 8) == 0
+      && ms == lim
+      && h == before
+      && (
+           (
+             tlsf_allocator(
+               d,
+               lim,
+               top,
+               xs,
+               hd,
+               fl,
+               sb,
+               bl,
+               ps,
+               sz,
+               loc,
+               cached,
+               live,
+               fast,
+               partial)
+             * fp(gs, ms))(h)))
 ```
 
 definition `tlsf_malloc_page_reserved`
 
 ```
-tlsf_malloc_page_reserved(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (s : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && (
-         tlsf_search(1080w, fl, sb, bl) == 0w
-         && res == [V_num(ConstInt32(0w))]
-         && h == before
-         && (
-              (
-                tlsf_allocator(
-                  (d : W32),
-                  (lim : Num),
-                  (top : W32),
-                  (xs : List[W32]),
-                  (hd : (W32) -> W32),
-                  (fl : W32),
-                  (sb : (Num) -> W32),
-                  (bl : (Num, Num) -> List[W32]),
-                  (ps : List[W32]),
-                  (sz : (W32) -> Num),
-                  (loc : (W32) -> List[W32]),
-                  (cached : (W32) -> List[W32]),
-                  (live : (W32) -> List[W32]),
-                  (fast : (Num) -> List[W32]),
-                  (partial : (Num) -> List[W32]))
-                * (fp : GProp)(gs, ms))(h))
-         || (
-              ∃ p : W32,
-                ∃ top2 : W32,
-                  ∃ xs2 : List[W32],
-                    ∃ hd2 : (W32) -> W32,
-                      ∃ fl2 : W32,
-                        ∃ sb2 : (Num) -> W32,
-                          ∃ bl2 : (Num, Num) -> List[W32],
-                            res == [V_num(ConstInt32(p))]
-                            && !(tlsf_search(1080w, fl, sb, bl) == 0w)
-                            && !(p == 0w)
-                            && !MEM(p, ps)
-                            && MEM(p, xs2)
-                            && tlsf_used(hd2(p))
-                            && tlsf_retains(xs, hd, xs2, hd2)
-                            && tlsf_page_allocate_geometry(
-                                 p,
-                                 val(tlsf_size(hd2(p))),
-                                 val(s))
-                            && (
-                                 (
-                                   tlsf_bytes(
-                                     val(p) + 8,
-                                     val(tlsf_size(hd2(p))))
-                                   * tlsf_allocator(
-                                       (d : W32),
-                                       (lim : Num),
-                                       top2,
-                                       xs2,
-                                       hd2,
-                                       fl2,
-                                       sb2,
-                                       bl2,
-                                       (ps : List[W32]),
-                                       (sz : (W32) -> Num),
-                                       (loc : (W32) -> List[W32]),
-                                       (cached : (W32) -> List[W32]),
-                                       (live : (W32) -> List[W32]),
-                                       (fast : (Num) -> List[W32]),
-                                       (partial : (Num) -> List[W32]))
-                                   * (fp : GProp)(gs, ms))(h)))))
+∀ (d top fl s : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_malloc_page_reserved(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    s,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && (
+           tlsf_search(1080w, fl, sb, bl) == 0w
+           && res == [V_num(ConstInt32(0w))]
+           && h == before
+           && (
+                (
+                  tlsf_allocator(
+                    d,
+                    lim,
+                    top,
+                    xs,
+                    hd,
+                    fl,
+                    sb,
+                    bl,
+                    ps,
+                    sz,
+                    loc,
+                    cached,
+                    live,
+                    fast,
+                    partial)
+                  * fp(gs, ms))(h))
+           || (
+                ∃ p : W32,
+                  ∃ top2 : W32,
+                    ∃ xs2 : List[W32],
+                      ∃ hd2 : (W32) -> W32,
+                        ∃ fl2 : W32,
+                          ∃ sb2 : (Num) -> W32,
+                            ∃ bl2 : (Num, Num) -> List[W32],
+                              res == [V_num(ConstInt32(p))]
+                              && !(tlsf_search(1080w, fl, sb, bl) == 0w)
+                              && !(p == 0w)
+                              && !MEM(p, ps)
+                              && MEM(p, xs2)
+                              && tlsf_used(hd2(p))
+                              && tlsf_retains(xs, hd, xs2, hd2)
+                              && tlsf_page_allocate_geometry(
+                                   p,
+                                   val(tlsf_size(hd2(p))),
+                                   val(s))
+                              && (
+                                   (
+                                     tlsf_bytes(
+                                       val(p) + 8,
+                                       val(tlsf_size(hd2(p))))
+                                     * tlsf_allocator(
+                                         d,
+                                         lim,
+                                         top2,
+                                         xs2,
+                                         hd2,
+                                         fl2,
+                                         sb2,
+                                         bl2,
+                                         ps,
+                                         sz,
+                                         loc,
+                                         cached,
+                                         live,
+                                         fast,
+                                         partial)
+                                     * fp(gs, ms))(h)))))
 ```
 
 definition `tlsf_malloc_page_post`
 
 ```
-tlsf_malloc_page_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (s : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && (
-         tlsf_search(1080w, fl, sb, bl) == 0w
-         && res == [V_num(ConstInt32(0w))]
-         && h == before
-         && (
-              (
-                tlsf_allocator(
-                  (d : W32),
-                  (lim : Num),
-                  (top : W32),
-                  (xs : List[W32]),
-                  (hd : (W32) -> W32),
-                  (fl : W32),
-                  (sb : (Num) -> W32),
-                  (bl : (Num, Num) -> List[W32]),
-                  (ps : List[W32]),
-                  (sz : (W32) -> Num),
-                  (loc : (W32) -> List[W32]),
-                  (cached : (W32) -> List[W32]),
-                  (live : (W32) -> List[W32]),
-                  (fast : (Num) -> List[W32]),
-                  (partial : (Num) -> List[W32]))
-                * (fp : GProp)(gs, ms))(h))
-         || (
-              ∃ p : W32,
-                ∃ top2 : W32,
-                  ∃ xs2 : List[W32],
-                    ∃ hd2 : (W32) -> W32,
-                      ∃ fl2 : W32,
-                        ∃ sb2 : (Num) -> W32,
-                          ∃ bl2 : (Num, Num) -> List[W32],
-                            res == [V_num(ConstInt32(p))]
-                            && !(tlsf_search(1080w, fl, sb, bl) == 0w)
-                            && !(p == 0w)
-                            && !MEM(p, ps)
-                            && MEM(p, xs2)
-                            && tlsf_used(hd2(p))
-                            && tlsf_retains(xs, hd, xs2, hd2)
-                            && tlsf_page_allocate_geometry(
-                                 p,
-                                 val(tlsf_size(hd2(p))),
-                                 val(s))
-                            && (
-                                 (
-                                   tlsf_page_allocate_fresh(
-                                     p,
-                                     val(tlsf_size(hd2(p))),
-                                     val((s : W32)))
-                                   * tlsf_allocator(
-                                       (d : W32),
-                                       (lim : Num),
-                                       top2,
-                                       xs2,
-                                       hd2,
-                                       fl2,
-                                       sb2,
-                                       bl2,
-                                       (ps : List[W32]),
-                                       (sz : (W32) -> Num),
-                                       (loc : (W32) -> List[W32]),
-                                       (cached : (W32) -> List[W32]),
-                                       (live : (W32) -> List[W32]),
-                                       (fast : (Num) -> List[W32]),
-                                       (partial : (Num) -> List[W32]))
-                                   * (fp : GProp)(gs, ms))(h)))))
+∀ (d top fl s : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_malloc_page_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    s,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && (
+           tlsf_search(1080w, fl, sb, bl) == 0w
+           && res == [V_num(ConstInt32(0w))]
+           && h == before
+           && (
+                (
+                  tlsf_allocator(
+                    d,
+                    lim,
+                    top,
+                    xs,
+                    hd,
+                    fl,
+                    sb,
+                    bl,
+                    ps,
+                    sz,
+                    loc,
+                    cached,
+                    live,
+                    fast,
+                    partial)
+                  * fp(gs, ms))(h))
+           || (
+                ∃ p : W32,
+                  ∃ top2 : W32,
+                    ∃ xs2 : List[W32],
+                      ∃ hd2 : (W32) -> W32,
+                        ∃ fl2 : W32,
+                          ∃ sb2 : (Num) -> W32,
+                            ∃ bl2 : (Num, Num) -> List[W32],
+                              res == [V_num(ConstInt32(p))]
+                              && !(tlsf_search(1080w, fl, sb, bl) == 0w)
+                              && !(p == 0w)
+                              && !MEM(p, ps)
+                              && MEM(p, xs2)
+                              && tlsf_used(hd2(p))
+                              && tlsf_retains(xs, hd, xs2, hd2)
+                              && tlsf_page_allocate_geometry(
+                                   p,
+                                   val(tlsf_size(hd2(p))),
+                                   val(s))
+                              && (
+                                   (
+                                     tlsf_page_allocate_fresh(
+                                       p,
+                                       val(tlsf_size(hd2(p))),
+                                       val(s))
+                                     * tlsf_allocator(
+                                         d,
+                                         lim,
+                                         top2,
+                                         xs2,
+                                         hd2,
+                                         fl2,
+                                         sb2,
+                                         bl2,
+                                         ps,
+                                         sz,
+                                         loc,
+                                         cached,
+                                         live,
+                                         fast,
+                                         partial)
+                                     * fp(gs, ms))(h)))))
 ```
 
 lemma `tlsf_malloc_page_take_post`
@@ -36554,71 +36008,65 @@ then
 definition `tlsf_malloc_page_spec`
 
 ```
-tlsf_malloc_page_spec(
-  (inst : Inst),
-  (d : W32),
-  (take_idx : Num),
-  (page_idx : Num),
-  (a : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  a == sfunc_ind(inst, page_idx)
-  && (
-       ∃ lim : Num,
-         ∃ top : W32,
-           ∃ xs : List[W32],
-             ∃ hd : (W32) -> W32,
-               ∃ fl : W32,
-                 ∃ sb : (Num) -> W32,
-                   ∃ bl : (Num, Num) -> List[W32],
-                     ∃ ps : List[W32],
-                       ∃ sz : (W32) -> Num,
-                         ∃ loc : (W32) -> List[W32],
-                           ∃ cached : (W32) -> List[W32],
-                             ∃ live : (W32) -> List[W32],
-                               ∃ fast : (Num) -> List[W32],
-                                 ∃ partial : (Num) -> List[W32],
-                                   ∃ s : W32,
-                                     ∃ before : Heap,
-                                       ∃ fp : GProp,
-                                         P == tlsf_malloc_page_pre(
-                                           d,
-                                           lim,
-                                           top,
-                                           xs,
-                                           hd,
-                                           fl,
-                                           sb,
-                                           bl,
-                                           ps,
-                                           sz,
-                                           loc,
-                                           cached,
-                                           live,
-                                           fast,
-                                           partial,
-                                           s,
-                                           before,
-                                           fp)
-                                         && Q == tlsf_malloc_page_post(
-                                              d,
-                                              lim,
-                                              top,
-                                              xs,
-                                              hd,
-                                              fl,
-                                              sb,
-                                              bl,
-                                              ps,
-                                              sz,
-                                              loc,
-                                              cached,
-                                              live,
-                                              fast,
-                                              partial,
-                                              s,
-                                              before,
-                                              fp)))
+∀ (inst : Inst) (d : W32) (take_idx page_idx a : Num) (P Q : FProp),
+  tlsf_malloc_page_spec(inst, d, take_idx, page_idx, a, P, Q) == (
+    a == sfunc_ind(inst, page_idx)
+    && (
+         ∃ lim : Num,
+           ∃ top : W32,
+             ∃ xs : List[W32],
+               ∃ hd : (W32) -> W32,
+                 ∃ fl : W32,
+                   ∃ sb : (Num) -> W32,
+                     ∃ bl : (Num, Num) -> List[W32],
+                       ∃ ps : List[W32],
+                         ∃ sz : (W32) -> Num,
+                           ∃ loc : (W32) -> List[W32],
+                             ∃ cached : (W32) -> List[W32],
+                               ∃ live : (W32) -> List[W32],
+                                 ∃ fast : (Num) -> List[W32],
+                                   ∃ partial : (Num) -> List[W32],
+                                     ∃ s : W32,
+                                       ∃ before : Heap,
+                                         ∃ fp : GProp,
+                                           P == tlsf_malloc_page_pre(
+                                             d,
+                                             lim,
+                                             top,
+                                             xs,
+                                             hd,
+                                             fl,
+                                             sb,
+                                             bl,
+                                             ps,
+                                             sz,
+                                             loc,
+                                             cached,
+                                             live,
+                                             fast,
+                                             partial,
+                                             s,
+                                             before,
+                                             fp)
+                                           && Q == tlsf_malloc_page_post(
+                                                d,
+                                                lim,
+                                                top,
+                                                xs,
+                                                hd,
+                                                fl,
+                                                sb,
+                                                bl,
+                                                ps,
+                                                sz,
+                                                loc,
+                                                cached,
+                                                live,
+                                                fast,
+                                                partial,
+                                                s,
+                                                before,
+                                                fp)))
 ```
 
 lemma `tlsf_malloc_page_spec_call`
@@ -36807,152 +36255,146 @@ then
 definition `tlsf_malloc_page_ready_post`
 
 ```
-tlsf_malloc_page_ready_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (s : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && (
-         res == [V_num(ConstInt32(0w))]
-         && tlsf_search(1080w, fl, sb, bl) == 0w
-         && h == before
-         && (
-              (
-                tlsf_allocator(
-                  (d : W32),
-                  (lim : Num),
-                  (top : W32),
-                  (xs : List[W32]),
-                  (hd : (W32) -> W32),
-                  (fl : W32),
-                  (sb : (Num) -> W32),
-                  (bl : (Num, Num) -> List[W32]),
-                  (ps : List[W32]),
-                  (sz : (W32) -> Num),
-                  (loc : (W32) -> List[W32]),
-                  (cached : (W32) -> List[W32]),
-                  (live : (W32) -> List[W32]),
-                  (fast : (Num) -> List[W32]),
-                  (partial : (Num) -> List[W32]))
-                * (fp : GProp)(gs, ms))(h))
-         || (
-              ∃ p : W32,
-                ∃ top2 : W32,
-                  ∃ xs2 : List[W32],
-                    ∃ hd2 : (W32) -> W32,
-                      ∃ fl2 : W32,
-                        ∃ sb2 : (Num) -> W32,
-                          ∃ bl2 : (Num, Num) -> List[W32],
-                            ∃ used0 : W32,
-                              ∃ prev0 : W32,
-                                ∃ b : W32,
-                                  ∃ bs : List[W32],
-                                    ∃ i : Num,
-                                      res == [V_num(ConstInt32(p))]
-                                      && !(
-                                           tlsf_search(1080w, fl, sb, bl)
-                                             == 0w)
-                                      && !(p == 0w)
-                                      && !MEM(p, ps)
-                                      && MEM(p, xs2)
-                                      && tlsf_used(hd2(p))
-                                      && tlsf_physical_ok(
-                                           d,
-                                           lim,
-                                           top2,
-                                           xs2,
-                                           hd2)
-                                      && tlsf_small_backing(
-                                           xs2,
-                                           hd2,
-                                           ps,
-                                           sz,
-                                           loc,
-                                           cached,
-                                           live,
-                                           lim)
-                                      && tlsf_small_lists_ok(
-                                           ps,
-                                           sz,
-                                           loc,
-                                           cached,
-                                           live,
-                                           fast,
-                                           partial)
-                                      && tlsf_page_allocate_geometry(
-                                           p,
-                                           val(tlsf_size(hd2(p))),
-                                           val(s))
-                                      && REVERSE(
-                                           tlsf_small_slots(
+∀ (d top fl s : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_malloc_page_ready_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    s,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && (
+           res == [V_num(ConstInt32(0w))]
+           && tlsf_search(1080w, fl, sb, bl) == 0w
+           && h == before
+           && (
+                (
+                  tlsf_allocator(
+                    d,
+                    lim,
+                    top,
+                    xs,
+                    hd,
+                    fl,
+                    sb,
+                    bl,
+                    ps,
+                    sz,
+                    loc,
+                    cached,
+                    live,
+                    fast,
+                    partial)
+                  * fp(gs, ms))(h))
+           || (
+                ∃ p : W32,
+                  ∃ top2 : W32,
+                    ∃ xs2 : List[W32],
+                      ∃ hd2 : (W32) -> W32,
+                        ∃ fl2 : W32,
+                          ∃ sb2 : (Num) -> W32,
+                            ∃ bl2 : (Num, Num) -> List[W32],
+                              ∃ used0 : W32,
+                                ∃ prev0 : W32,
+                                  ∃ b : W32,
+                                    ∃ bs : List[W32],
+                                      ∃ i : Num,
+                                        res == [V_num(ConstInt32(p))]
+                                        && !(
+                                             tlsf_search(1080w, fl, sb, bl)
+                                               == 0w)
+                                        && !(p == 0w)
+                                        && !MEM(p, ps)
+                                        && MEM(p, xs2)
+                                        && tlsf_used(hd2(p))
+                                        && tlsf_physical_ok(
+                                             d,
+                                             lim,
+                                             top2,
+                                             xs2,
+                                             hd2)
+                                        && tlsf_small_backing(
+                                             xs2,
+                                             hd2,
+                                             ps,
+                                             sz,
+                                             loc,
+                                             cached,
+                                             live,
+                                             lim)
+                                        && tlsf_small_lists_ok(
+                                             ps,
+                                             sz,
+                                             loc,
+                                             cached,
+                                             live,
+                                             fast,
+                                             partial)
+                                        && tlsf_page_allocate_geometry(
                                              p,
-                                             val(s),
-                                             tlsf_small_total(val(s))))
-                                           == CONS(b, bs)
-                                      && tlsf_small_page_ok(
-                                           lim,
-                                           p,
-                                           val(tlsf_size(hd2(p))),
-                                           val(s),
-                                           CONS(b, bs),
-                                           NIL,
-                                           NIL)
-                                      && i < tlsf_small_total(val(s))
-                                      && b == tlsf_small_slot(p, val(s), i)
-                                      && !(b == 0w)
-                                      && (
-                                           (
-                                             tlsf_page_allocate_build(
+                                             val(tlsf_size(hd2(p))),
+                                             val(s))
+                                        && REVERSE(
+                                             tlsf_small_slots(
                                                p,
-                                               val(tlsf_size(hd2(p))),
-                                               val((s : W32)),
-                                               tlsf_small_total(val(s)),
-                                               used0,
-                                               prev0)
-                                             * tlsf_allocator(
-                                                 (d : W32),
-                                                 (lim : Num),
-                                                 top2,
-                                                 xs2,
-                                                 hd2,
-                                                 fl2,
-                                                 sb2,
-                                                 bl2,
-                                                 (ps : List[W32]),
-                                                 (sz : (W32) -> Num),
-                                                 (
-                                                   loc : (W32) -> List[
-                                                     W32]),
-                                                 (
-                                                   cached : (W32) -> List[
-                                                     W32]),
-                                                 (
-                                                   live : (W32) -> List[
-                                                     W32]),
-                                                 (
-                                                   fast : (Num) -> List[
-                                                     W32]),
-                                                 (
-                                                   partial : (Num) -> List[
-                                                     W32]))
-                                             * (fp : GProp)(gs, ms)
-                                             * emp)(h)))))
+                                               val(s),
+                                               tlsf_small_total(val(s))))
+                                             == CONS(b, bs)
+                                        && tlsf_small_page_ok(
+                                             lim,
+                                             p,
+                                             val(tlsf_size(hd2(p))),
+                                             val(s),
+                                             CONS(b, bs),
+                                             NIL,
+                                             NIL)
+                                        && i < tlsf_small_total(val(s))
+                                        && b == tlsf_small_slot(p, val(s), i)
+                                        && !(b == 0w)
+                                        && (
+                                             (
+                                               tlsf_page_allocate_build(
+                                                 p,
+                                                 val(tlsf_size(hd2(p))),
+                                                 val(s),
+                                                 tlsf_small_total(val(s)),
+                                                 used0,
+                                                 prev0)
+                                               * tlsf_allocator(
+                                                   d,
+                                                   lim,
+                                                   top2,
+                                                   xs2,
+                                                   hd2,
+                                                   fl2,
+                                                   sb2,
+                                                   bl2,
+                                                   ps,
+                                                   sz,
+                                                   loc,
+                                                   cached,
+                                                   live,
+                                                   fast,
+                                                   partial)
+                                               * fp(gs, ms)
+                                               * emp)(h)))))
 ```
 
 lemma `tlsf_malloc_page_expand`
@@ -38031,59 +37473,63 @@ then
 definition `tlsf_malloc_take_selected_post`
 
 ```
-tlsf_malloc_take_selected_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (n : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && (
-         res == [V_num(ConstInt32(0w))]
-         && tlsf_search(n, fl, sb, bl) == 0w
-         && (
-              (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-                ms == lim
-                && h == before
-                && (
-                     (
-                       tlsf_allocator(
-                         (d : W32),
-                         (lim : Num),
-                         (top : W32),
-                         (xs : List[W32]),
-                         (hd : (W32) -> W32),
-                         (fl : W32),
-                         (sb : (Num) -> W32),
-                         (bl : (Num, Num) -> List[W32]),
-                         (ps : List[W32]),
-                         (sz : (W32) -> Num),
-                         (loc : (W32) -> List[W32]),
-                         (cached : (W32) -> List[W32]),
-                         (live : (W32) -> List[W32]),
-                         (fast : (Num) -> List[W32]),
-                         (partial : (Num) -> List[W32]))
-                       * (fp : GProp)(gs, (lim : Num)))(h)))(gs, ms, h)
-         || (
-              ∃ m : W32,
-                !(m == 0w)
-                && res == [V_num(ConstInt32(m))]
-                && m == tlsf_search(n, fl, sb, bl)
-                && tlsf_malloc_result(d, n, lim, fp, (m +₃₂ 8w), gs, ms, h))))
+∀ (d top fl n : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_malloc_take_selected_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    n,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && (
+           res == [V_num(ConstInt32(0w))]
+           && tlsf_search(n, fl, sb, bl) == 0w
+           && (
+                (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+                  ms == lim
+                  && h == before
+                  && (
+                       (
+                         tlsf_allocator(
+                           d,
+                           lim,
+                           top,
+                           xs,
+                           hd,
+                           fl,
+                           sb,
+                           bl,
+                           ps,
+                           sz,
+                           loc,
+                           cached,
+                           live,
+                           fast,
+                           partial)
+                         * fp(gs, lim))(h)))(gs, ms, h)
+           || (
+                ∃ m : W32,
+                  !(m == 0w)
+                  && res == [V_num(ConstInt32(m))]
+                  && m == tlsf_search(n, fl, sb, bl)
+                  && tlsf_malloc_result(d, n, lim, fp, (m +₃₂ 8w), gs, ms, h))))
 ```
 
 lemma `tlsf_malloc_take_post_result`
@@ -38350,78 +37796,82 @@ then
 definition `tlsf_malloc_ensure_post`
 
 ```
-tlsf_malloc_ensure_post(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (n : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(0w))]
-    && (
-         (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-           ms == lim
-           && h == before
-           && (
-                (
-                  tlsf_allocator(
-                    (d : W32),
-                    (lim : Num),
-                    (top : W32),
-                    (xs : List[W32]),
-                    (hd : (W32) -> W32),
-                    (fl : W32),
-                    (sb : (Num) -> W32),
-                    (bl : (Num, Num) -> List[W32]),
-                    (ps : List[W32]),
-                    (sz : (W32) -> Num),
-                    (loc : (W32) -> List[W32]),
-                    (cached : (W32) -> List[W32]),
-                    (live : (W32) -> List[W32]),
-                    (fast : (Num) -> List[W32]),
-                    (partial : (Num) -> List[W32]))
-                  * (fp : GProp)(gs, (lim : Num)))(h)))(gs, ms, h)
-    || res == [V_num(ConstInt32(1w))]
-       && lim <= ms
-       && (
-            ∃ top2 : W32,
-              ∃ xs2 : List[W32],
-                ∃ hd2 : (W32) -> W32,
-                  ∃ fl2 : W32,
-                    ∃ sb2 : (Num) -> W32,
-                      ∃ bl2 : (Num, Num) -> List[W32],
-                        (
+∀ (d top fl n : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_malloc_ensure_post(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    n,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(0w))]
+      && (
+           (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+             ms == lim
+             && h == before
+             && (
+                  (
+                    tlsf_allocator(
+                      d,
+                      lim,
+                      top,
+                      xs,
+                      hd,
+                      fl,
+                      sb,
+                      bl,
+                      ps,
+                      sz,
+                      loc,
+                      cached,
+                      live,
+                      fast,
+                      partial)
+                    * fp(gs, lim))(h)))(gs, ms, h)
+      || res == [V_num(ConstInt32(1w))]
+         && lim <= ms
+         && (
+              ∃ top2 : W32,
+                ∃ xs2 : List[W32],
+                  ∃ hd2 : (W32) -> W32,
+                    ∃ fl2 : W32,
+                      ∃ sb2 : (Num) -> W32,
+                        ∃ bl2 : (Num, Num) -> List[W32],
                           (
-                            tlsf_allocator(
-                              (d : W32),
-                              ms,
-                              top2,
-                              xs2,
-                              hd2,
-                              fl2,
-                              sb2,
-                              bl2,
-                              (ps : List[W32]),
-                              (sz : (W32) -> Num),
-                              (loc : (W32) -> List[W32]),
-                              (cached : (W32) -> List[W32]),
-                              (live : (W32) -> List[W32]),
-                              (fast : (Num) -> List[W32]),
-                              (partial : (Num) -> List[W32]))
-                            * (fp : GProp)(gs, (lim : Num)))(h))))
+                            (
+                              tlsf_allocator(
+                                d,
+                                ms,
+                                top2,
+                                xs2,
+                                hd2,
+                                fl2,
+                                sb2,
+                                bl2,
+                                ps,
+                                sz,
+                                loc,
+                                cached,
+                                live,
+                                fast,
+                                partial)
+                              * fp(gs, lim))(h))))
 ```
 
 lemma `tlsf_malloc_ensure_post_result`
@@ -38556,12 +38006,7 @@ then
           fast,
           partial,
           before,
-          fp),
-        vs,
-        lc,
-        gs,
-        ms,
-        h)
+          fp))(vs, lc, gs, ms, h)
       || (
            ∃ lim2 : Num,
              ∃ before2 : Heap,
@@ -38593,12 +38038,7 @@ then
                                   partial,
                                   before2,
                                   (gs : List[Value]) => (ms : Num) =>
-                                    fp(gs, lim)),
-                                vs,
-                                lc,
-                                gs,
-                                ms,
-                                h)),
+                                    fp(gs, lim)))(vs, lc, gs, ms, h)),
     NIL)
 ```
 
@@ -38700,7 +38140,7 @@ then
                              fast,
                              partial,
                              before2,
-                             (gs : List[Value]) => (ms : Num) => fp(gs, lim)),
+                             (gs : List[Value]) => (ms : Num) => fp(gs, lim)))(
                            vs,
                            lc,
                            gs,
@@ -43698,74 +43138,76 @@ then
 definition `tlsf_try_malloc_spec`
 
 ```
-tlsf_try_malloc_spec(
-  (inst : Inst),
-  (d : W32),
-  (initialize_idx : Num),
-  (page_idx : Num),
-  (take_idx : Num),
-  (ensure_idx : Num),
-  (try_idx : Num),
-  (j : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  j == sfunc_ind(inst, try_idx)
-  && (
-       ∃ lim : Num,
-         ∃ top : W32,
-           ∃ xs : List[W32],
-             ∃ hd : (W32) -> W32,
-               ∃ fl : W32,
-                 ∃ sb : (Num) -> W32,
-                   ∃ bl : (Num, Num) -> List[W32],
-                     ∃ ps : List[W32],
-                       ∃ sz : (W32) -> Num,
-                         ∃ loc : (W32) -> List[W32],
-                           ∃ cached : (W32) -> List[W32],
-                             ∃ live : (W32) -> List[W32],
-                               ∃ fast : (Num) -> List[W32],
-                                 ∃ partial : (Num) -> List[W32],
-                                   ∃ n : W32,
-                                     ∃ before : Heap,
-                                       ∃ fp : GProp,
-                                         P == tlsf_try_malloc_pre(
-                                           d,
-                                           lim,
-                                           top,
-                                           xs,
-                                           hd,
-                                           fl,
-                                           sb,
-                                           bl,
-                                           ps,
-                                           sz,
-                                           loc,
-                                           cached,
-                                           live,
-                                           fast,
-                                           partial,
-                                           n,
-                                           before,
-                                           fp)
-                                         && Q == tlsf_try_malloc_post(
-                                              d,
-                                              lim,
-                                              top,
-                                              xs,
-                                              hd,
-                                              fl,
-                                              sb,
-                                              bl,
-                                              ps,
-                                              sz,
-                                              loc,
-                                              cached,
-                                              live,
-                                              fast,
-                                              partial,
-                                              n,
-                                              before,
-                                              fp)))
+∀ (inst : Inst) (d : W32)
+  (initialize_idx page_idx take_idx ensure_idx try_idx j : Num) (P Q : FProp),
+  tlsf_try_malloc_spec(
+    inst,
+    d,
+    initialize_idx,
+    page_idx,
+    take_idx,
+    ensure_idx,
+    try_idx,
+    j,
+    P,
+    Q) == (
+    j == sfunc_ind(inst, try_idx)
+    && (
+         ∃ lim : Num,
+           ∃ top : W32,
+             ∃ xs : List[W32],
+               ∃ hd : (W32) -> W32,
+                 ∃ fl : W32,
+                   ∃ sb : (Num) -> W32,
+                     ∃ bl : (Num, Num) -> List[W32],
+                       ∃ ps : List[W32],
+                         ∃ sz : (W32) -> Num,
+                           ∃ loc : (W32) -> List[W32],
+                             ∃ cached : (W32) -> List[W32],
+                               ∃ live : (W32) -> List[W32],
+                                 ∃ fast : (Num) -> List[W32],
+                                   ∃ partial : (Num) -> List[W32],
+                                     ∃ n : W32,
+                                       ∃ before : Heap,
+                                         ∃ fp : GProp,
+                                           P == tlsf_try_malloc_pre(
+                                             d,
+                                             lim,
+                                             top,
+                                             xs,
+                                             hd,
+                                             fl,
+                                             sb,
+                                             bl,
+                                             ps,
+                                             sz,
+                                             loc,
+                                             cached,
+                                             live,
+                                             fast,
+                                             partial,
+                                             n,
+                                             before,
+                                             fp)
+                                           && Q == tlsf_try_malloc_post(
+                                                d,
+                                                lim,
+                                                top,
+                                                xs,
+                                                hd,
+                                                fl,
+                                                sb,
+                                                bl,
+                                                ps,
+                                                sz,
+                                                loc,
+                                                cached,
+                                                live,
+                                                fast,
+                                                partial,
+                                                n,
+                                                before,
+                                                fp)))
 ```
 
 lemma `tlsf_try_malloc_spec_call`
@@ -44725,12 +44167,7 @@ then
                     fast,
                     partial,
                     before,
-                    fp),
-                  vs,
-                  lc,
-                  gs,
-                  ms,
-                  h),
+                    fp))(vs, lc, gs, ms, h),
     NIL)
 ```
 
@@ -44760,57 +44197,61 @@ lemma `tlsf_malloc_early_failure`
 definition `tlsf_full_malloc_fast_pre`
 
 ```
-tlsf_full_malloc_fast_pre(
-  (d : W32),
-  (lim : Num),
-  (top : W32),
-  (xs : List[W32]),
-  (hd : (W32) -> W32),
-  (fl : W32),
-  (sb : (Num) -> W32),
-  (bl : (Num, Num) -> List[W32]),
-  (ps : List[W32]),
-  (sz : (W32) -> Num),
-  (loc : (W32) -> List[W32]),
-  (cached : (W32) -> List[W32]),
-  (live : (W32) -> List[W32]),
-  (fast : (Num) -> List[W32]),
-  (partial : (Num) -> List[W32]),
-  (n : W32),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    (
-      n == 0w
-      || val(n) <= 256
-         && (
-              !(fast(DIV(val(n) + 7, 8)) == NIL)
-              || !(partial(DIV(val(n) + 7, 8)) == NIL)
-              || !(tlsf_search(1080w, fl, sb, bl) == 0w))
-      || 256 < val(n) && !(tlsf_search(n, fl, sb, bl) == 0w))
-    && tlsf_try_malloc_pre(
-         d,
-         lim,
-         top,
-         xs,
-         hd,
-         fl,
-         sb,
-         bl,
-         ps,
-         sz,
-         loc,
-         cached,
-         live,
-         fast,
-         partial,
-         n,
-         before,
-         fp,
-         res,
-         gs,
-         ms,
-         h))
+∀ (d top fl n : W32) (lim : Num) (xs ps : List[W32]) (hd : (W32) -> W32)
+  (sb : (Num) -> W32) (bl : (Num, Num) -> List[W32]) (sz : (W32) -> Num)
+  (loc cached live : (W32) -> List[W32]) (fast partial : (Num) -> List[W32])
+  (before : Heap) (fp : GProp),
+  tlsf_full_malloc_fast_pre(
+    d,
+    lim,
+    top,
+    xs,
+    hd,
+    fl,
+    sb,
+    bl,
+    ps,
+    sz,
+    loc,
+    cached,
+    live,
+    fast,
+    partial,
+    n,
+    before,
+    fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      (
+        n == 0w
+        || val(n) <= 256
+           && (
+                !(fast(DIV(val(n) + 7, 8)) == NIL)
+                || !(partial(DIV(val(n) + 7, 8)) == NIL)
+                || !(tlsf_search(1080w, fl, sb, bl) == 0w))
+        || 256 < val(n) && !(tlsf_search(n, fl, sb, bl) == 0w))
+      && tlsf_try_malloc_pre(
+           d,
+           lim,
+           top,
+           xs,
+           hd,
+           fl,
+           sb,
+           bl,
+           ps,
+           sz,
+           loc,
+           cached,
+           live,
+           fast,
+           partial,
+           n,
+           before,
+           fp,
+           res,
+           gs,
+           ms,
+           h))
 ```
 
 lemma `tlsf_malloc_fast_prefix`
@@ -45322,74 +44763,76 @@ then
 definition `tlsf_full_malloc_fast_spec`
 
 ```
-tlsf_full_malloc_fast_spec(
-  (inst : Inst),
-  (d : W32),
-  (initialize_idx : Num),
-  (page_idx : Num),
-  (take_idx : Num),
-  (ensure_idx : Num),
-  (full_idx : Num),
-  (j : Num),
-  (P : FProp),
-  (Q : FProp)) == (
-  j == sfunc_ind(inst, full_idx)
-  && (
-       ∃ lim : Num,
-         ∃ top : W32,
-           ∃ xs : List[W32],
-             ∃ hd : (W32) -> W32,
-               ∃ fl : W32,
-                 ∃ sb : (Num) -> W32,
-                   ∃ bl : (Num, Num) -> List[W32],
-                     ∃ ps : List[W32],
-                       ∃ sz : (W32) -> Num,
-                         ∃ loc : (W32) -> List[W32],
-                           ∃ cached : (W32) -> List[W32],
-                             ∃ live : (W32) -> List[W32],
-                               ∃ fast : (Num) -> List[W32],
-                                 ∃ partial : (Num) -> List[W32],
-                                   ∃ n : W32,
-                                     ∃ before : Heap,
-                                       ∃ fp : GProp,
-                                         P == tlsf_full_malloc_fast_pre(
-                                           d,
-                                           lim,
-                                           top,
-                                           xs,
-                                           hd,
-                                           fl,
-                                           sb,
-                                           bl,
-                                           ps,
-                                           sz,
-                                           loc,
-                                           cached,
-                                           live,
-                                           fast,
-                                           partial,
-                                           n,
-                                           before,
-                                           fp)
-                                         && Q == tlsf_full_malloc_post(
-                                              d,
-                                              lim,
-                                              top,
-                                              xs,
-                                              hd,
-                                              fl,
-                                              sb,
-                                              bl,
-                                              ps,
-                                              sz,
-                                              loc,
-                                              cached,
-                                              live,
-                                              fast,
-                                              partial,
-                                              n,
-                                              before,
-                                              fp)))
+∀ (inst : Inst) (d : W32)
+  (initialize_idx page_idx take_idx ensure_idx full_idx j : Num) (P Q : FProp),
+  tlsf_full_malloc_fast_spec(
+    inst,
+    d,
+    initialize_idx,
+    page_idx,
+    take_idx,
+    ensure_idx,
+    full_idx,
+    j,
+    P,
+    Q) == (
+    j == sfunc_ind(inst, full_idx)
+    && (
+         ∃ lim : Num,
+           ∃ top : W32,
+             ∃ xs : List[W32],
+               ∃ hd : (W32) -> W32,
+                 ∃ fl : W32,
+                   ∃ sb : (Num) -> W32,
+                     ∃ bl : (Num, Num) -> List[W32],
+                       ∃ ps : List[W32],
+                         ∃ sz : (W32) -> Num,
+                           ∃ loc : (W32) -> List[W32],
+                             ∃ cached : (W32) -> List[W32],
+                               ∃ live : (W32) -> List[W32],
+                                 ∃ fast : (Num) -> List[W32],
+                                   ∃ partial : (Num) -> List[W32],
+                                     ∃ n : W32,
+                                       ∃ before : Heap,
+                                         ∃ fp : GProp,
+                                           P == tlsf_full_malloc_fast_pre(
+                                             d,
+                                             lim,
+                                             top,
+                                             xs,
+                                             hd,
+                                             fl,
+                                             sb,
+                                             bl,
+                                             ps,
+                                             sz,
+                                             loc,
+                                             cached,
+                                             live,
+                                             fast,
+                                             partial,
+                                             n,
+                                             before,
+                                             fp)
+                                           && Q == tlsf_full_malloc_post(
+                                                d,
+                                                lim,
+                                                top,
+                                                xs,
+                                                hd,
+                                                fl,
+                                                sb,
+                                                bl,
+                                                ps,
+                                                sz,
+                                                loc,
+                                                cached,
+                                                live,
+                                                fast,
+                                                partial,
+                                                n,
+                                                before,
+                                                fp)))
 ```
 
 lemma `tlsf_full_malloc_fast_spec_call`
@@ -45987,10 +45430,7 @@ if
                 gs,
                 ms,
                 h),
-       fr,
-       s,
-       f,
-       vs)
+       fr)(s, f, vs)
   6. reduce_trans(
        (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, [Call(try_idx)]))),
        (s2, f2, es2))
@@ -46029,10 +45469,7 @@ then
                   gs,
                   ms,
                   h),
-         fr,
-         s2,
-         f2,
-         vs2)
+         fr)(s2, f2, vs2)
 or
   ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
     reduce(s2, f2, es2, s3, f3, es3)
@@ -47344,7 +46781,7 @@ lemma `tlsf_public_free_drop`
     rp,
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
-      ∃ l : List[Value], st([V_num(ConstInt32(0w))], l, R, vs, lc, gs, ms, h),
+      ∃ l : List[Value], st([V_num(ConstInt32(0w))], l, R)(vs, lc, gs, ms, h),
     [Drop],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
@@ -47400,10 +46837,7 @@ lemma `tlsf_public_free_drop_result`
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ l : List[Value],
-        st(
-          [V_num(ConstInt32(0w))],
-          l,
-          tlsf_public_free_state(d, lim, fp),
+        st([V_num(ConstInt32(0w))], l, tlsf_public_free_state(d, lim, fp))(
           vs,
           lc,
           gs,
@@ -47611,10 +47045,7 @@ then
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ l : List[Value],
-        st(
-          [V_num(ConstInt32(0w))],
-          l,
-          tlsf_public_free_state(d, lim, fp),
+        st([V_num(ConstInt32(0w))], l, tlsf_public_free_state(d, lim, fp))(
           vs,
           lc,
           gs,
@@ -47975,10 +47406,7 @@ then
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ l : List[Value],
-        st(
-          [V_num(ConstInt32(0w))],
-          l,
-          tlsf_public_free_state(d, lim, fp),
+        st([V_num(ConstInt32(0w))], l, tlsf_public_free_state(d, lim, fp))(
           vs,
           lc,
           gs,
@@ -48054,10 +47482,7 @@ then
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ l : List[Value],
-        st(
-          [V_num(ConstInt32(0w))],
-          l,
-          tlsf_public_free_state(d, lim, fp),
+        st([V_num(ConstInt32(0w))], l, tlsf_public_free_state(d, lim, fp))(
           vs,
           lc,
           gs,
@@ -48130,10 +47555,7 @@ then
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ l : List[Value],
-        st(
-          [V_num(ConstInt32(0w))],
-          l,
-          tlsf_public_free_state(d, lim, fp),
+        st([V_num(ConstInt32(0w))], l, tlsf_public_free_state(d, lim, fp))(
           vs,
           lc,
           gs,
@@ -48632,12 +48054,7 @@ then
                       live,
                       fast,
                       partial)
-                    * fp(gs, lim))(h)),
-           vs,
-           lc,
-           gs,
-           ms,
-           h)
+                    * fp(gs, lim))(h)))(vs, lc, gs, ms, h)
       || (
            ∃ b : W32,
              (
@@ -48680,12 +48097,7 @@ then
                              partial)
                            * tlsf_bytes(val(b) + 8, val(tlsf_size(hd(b))))
                            * fp(gs, ms)
-                           * emp)(h)),
-                  vs,
-                  lc,
-                  gs,
-                  ms,
-                  h))
+                           * emp)(h)))(vs, lc, gs, ms, h))
       || (
            ∃ p : W32,
              ∃ b : W32,
@@ -48736,12 +48148,7 @@ then
                                partial)
                              * tlsf_bytes(val(b) + 8, sz(p))
                              * fp(gs, ms)
-                             * emp)(h)),
-                    vs,
-                    lc,
-                    gs,
-                    ms,
-                    h)))(vs, lc, gs, ms, h)
+                             * emp)(h)))(vs, lc, gs, ms, h)))(vs, lc, gs, ms, h)
 ```
 
 lemma `tlsf_public_free_label`
@@ -48834,12 +48241,7 @@ then
                       live,
                       fast,
                       partial)
-                    * fp(gs, lim))(h)),
-           vs,
-           lc,
-           gs,
-           ms,
-           h)
+                    * fp(gs, lim))(h)))(vs, lc, gs, ms, h)
       || (
            ∃ b : W32,
              (
@@ -48882,12 +48284,7 @@ then
                              partial)
                            * tlsf_bytes(val(b) + 8, val(tlsf_size(hd(b))))
                            * fp(gs, ms)
-                           * emp)(h)),
-                  vs,
-                  lc,
-                  gs,
-                  ms,
-                  h))
+                           * emp)(h)))(vs, lc, gs, ms, h))
       || (
            ∃ p : W32,
              ∃ b : W32,
@@ -48938,12 +48335,7 @@ then
                                partial)
                              * tlsf_bytes(val(b) + 8, sz(p))
                              * fp(gs, ms)
-                             * emp)(h)),
-                    vs,
-                    lc,
-                    gs,
-                    ms,
-                    h)),
+                             * emp)(h)))(vs, lc, gs, ms, h)),
     tlsf_public_free_code(d, free_idx),
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
@@ -49272,10 +48664,7 @@ if
                 gs,
                 ms,
                 h),
-       fr,
-       s,
-       f,
-       vs)
+       fr)(s, f, vs)
   6. reduce_trans(
        (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, [Call(public_idx)]))),
        (s2, f2, es2))
@@ -49292,10 +48681,7 @@ then
              vs == APPEND(vs0, res)
              && lc == lc0
              && tlsf_public_free_post(d, lim, fp, res, gs, ms, h),
-         fr,
-         s2,
-         f2,
-         vs2)
+         fr)(s2, f2, vs2)
 or
   ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
     reduce(s2, f2, es2, s3, f3, es3)
@@ -49340,70 +48726,56 @@ then
 definition `tlsf_safer_abort`
 
 ```
-tlsf_safer_abort(
-  0,
-  (s : Wstore),
-  (f : Wframe),
-  (es : List[Einstr]),
-  (q : Assn),
-  (l : List[Assn]),
-  (rq : Assn),
-  (ab : (Wstore, Wframe) -> Bool))
-  == true
-&& tlsf_safer_abort(
-     SUC((n : Num)),
-     (s : Wstore),
-     (f : Wframe),
-     (es : List[Einstr]),
-     (q : Assn),
-     (l : List[Assn]),
-     (rq : Assn),
-     (ab : (Wstore, Wframe) -> Bool)) == (
-     (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
-     || (
-          ∃ i : Num,
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr]) (q rq : Assn) (l : List[Assn])
+  (ab : (Wstore, Wframe) -> Bool) (n : Num),
+  tlsf_safer_abort(0, s, f, es, q, l, rq, ab) == true
+  && tlsf_safer_abort(SUC(n), s, f, es, q, l, rq, ab) == (
+       (∃ vs : List[Value], es == MAP(v_to_e, vs) && q(s, f, vs))
+       || (
+            ∃ i : Num,
+              ∃ vs : List[Value],
+                ∃ lh : Lholed,
+                  i < LENGTH(l)
+                  && es == lfill(
+                       lh,
+                       APPEND(MAP(v_to_e, vs), [Basic(Br(i + lh_depth(lh)))]))
+                  && EL(i, l, s, f, vs)
+                  && (
+                       ∀ s2 : Wstore,
+                         ∀ f2 : Wframe,
+                           ∀ es2 : List[Einstr],
+                             reduce(s, f, es, s2, f2, es2) → tlsf_safer_abort(
+                               n,
+                               s2,
+                               f2,
+                               es2,
+                               q,
+                               l,
+                               rq,
+                               ab)))
+       || (
             ∃ vs : List[Value],
               ∃ lh : Lholed,
-                i < LENGTH(l)
-                && es == lfill(
-                     lh,
-                     APPEND(MAP(v_to_e, vs), [Basic(Br(i + lh_depth(lh)))]))
-                && EL(i, l, s, f, vs)
-                && (
-                     ∀ s2 : Wstore,
-                       ∀ f2 : Wframe,
-                         ∀ es2 : List[Einstr],
-                           reduce(s, f, es, s2, f2, es2) → tlsf_safer_abort(
-                             n,
-                             s2,
-                             f2,
-                             es2,
-                             q,
-                             l,
-                             rq,
-                             ab)))
-     || (
-          ∃ vs : List[Value],
-            ∃ lh : Lholed,
-              es == lfill(lh, APPEND(MAP(v_to_e, vs), [Basic(Return)]))
-              && rq(s, f, vs))
-     || es == [Trap] && ab(s, f)
-     || (
-          ∃ s2 : Wstore,
-            ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
-        && (
-             ∀ s2 : Wstore,
-               ∀ f2 : Wframe,
-                 ∀ es2 : List[Einstr],
-                   reduce(s, f, es, s2, f2, es2) → tlsf_safer_abort(
-                     n,
-                     s2,
-                     f2,
-                     es2,
-                     q,
-                     l,
-                     rq,
-                     ab)))
+                es == lfill(lh, APPEND(MAP(v_to_e, vs), [Basic(Return)]))
+                && rq(s, f, vs))
+       || es == [Trap] && ab(s, f)
+       || (
+            ∃ s2 : Wstore,
+              ∃ f2 : Wframe,
+                ∃ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2))
+          && (
+               ∀ s2 : Wstore,
+                 ∀ f2 : Wframe,
+                   ∀ es2 : List[Einstr],
+                     reduce(s, f, es, s2, f2, es2) → tlsf_safer_abort(
+                       n,
+                       s2,
+                       f2,
+                       es2,
+                       q,
+                       l,
+                       rq,
+                       ab)))
 ```
 
 lemma `tlsf_safer_abort_of_safer`
@@ -49669,31 +49041,24 @@ then
 definition `tlsf_sl_abort_r`
 
 ```
-tlsf_sl_abort_r(
-  (fs : List[Cl]),
-  (tabs : Tabs),
-  (inst : Inst),
-  (rp : SAssn),
-  (P : SAssn),
-  (bs : List[B_e]),
-  (Q : SAssn),
-  (ls : List[SAssn]),
-  (A : SAssn)) == (
-  ∀ n : Num,
-    ∀ fr : HProp,
-      ∀ s : Wstore,
-        ∀ f : Wframe,
-          ∀ vs : List[Value],
-            keep(fs, tabs, inst, lift(P, fr), s, f, vs) → tlsf_safer_abort(
-              n,
-              s,
-              f,
-              APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
-              keep(fs, tabs, inst, lift(Q, fr)),
-              MAP(keep(fs, tabs, inst), MAP((x : SAssn) => lift(x, fr), ls)),
-              keep(fs, tabs, inst, lift(rp, fr)),
-              (s : Wstore) => (f : Wframe) =>
-                keep(fs, tabs, inst, lift(A, fr), s, f, NIL)))
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp P Q A : SAssn)
+  (bs : List[B_e]) (ls : List[SAssn]),
+  tlsf_sl_abort_r(fs, tabs, inst, rp, P, bs, Q, ls, A) == (
+    ∀ n : Num,
+      ∀ fr : HProp,
+        ∀ s : Wstore,
+          ∀ f : Wframe,
+            ∀ vs : List[Value],
+              keep(fs, tabs, inst, lift(P, fr), s, f, vs) → tlsf_safer_abort(
+                n,
+                s,
+                f,
+                APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
+                keep(fs, tabs, inst, lift(Q, fr)),
+                MAP(keep(fs, tabs, inst), MAP((x : SAssn) => lift(x, fr), ls)),
+                keep(fs, tabs, inst, lift(rp, fr)),
+                (s : Wstore) => (f : Wframe) =>
+                  keep(fs, tabs, inst, lift(A, fr), s, f, NIL)))
 ```
 
 lemma `tlsf_safer_abort_to_abort`
@@ -51462,70 +50827,59 @@ then
 definition `tlsf_malloc_start_pre`
 
 ```
-tlsf_malloc_start_pre(
-  (d : W32),
-  (n : W32),
-  (lim : Num),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    res == [V_num(ConstInt32(n))]
-    && val(n) <= 4160749568
-    && tlsf_initialize_valid(d, lim)
-    && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h))
+∀ (d n : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_malloc_start_pre(d, n, lim, before, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      res == [V_num(ConstInt32(n))]
+      && val(n) <= 4160749568
+      && tlsf_initialize_valid(d, lim)
+      && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h))
 ```
 
 definition `tlsf_try_malloc_start_post`
 
 ```
-tlsf_try_malloc_start_post(
-  (d : W32),
-  (n : W32),
-  (lim : Num),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    n == 0w
-    && res == [V_num(ConstInt32(0w))]
-    && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h)
-    || (
-         ∃ ptr : W32,
-           !(n == 0w)
-           && res == [V_num(ConstInt32(ptr))]
-           && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h))
-    || !(n == 0w)
-       && res == [V_num(ConstInt32(4294967295w))]
-       && tlsf_initialize_post(d, lim, before, fp, NIL, gs, ms, h))
+∀ (d n : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_try_malloc_start_post(d, n, lim, before, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      n == 0w
+      && res == [V_num(ConstInt32(0w))]
+      && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h)
+      || (
+           ∃ ptr : W32,
+             !(n == 0w)
+             && res == [V_num(ConstInt32(ptr))]
+             && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h))
+      || !(n == 0w)
+         && res == [V_num(ConstInt32(4294967295w))]
+         && tlsf_initialize_post(d, lim, before, fp, NIL, gs, ms, h))
 ```
 
 definition `tlsf_full_malloc_start_post`
 
 ```
-tlsf_full_malloc_start_post(
-  (d : W32),
-  (n : W32),
-  (lim : Num),
-  (before : Heap),
-  (fp : GProp)) == (
-  (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    n == 0w
-    && res == [V_num(ConstInt32(0w))]
-    && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h)
-    || (
-         ∃ ptr : W32,
-           !(n == 0w)
-           && res == [V_num(ConstInt32(ptr))]
-           && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
+∀ (d n : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_full_malloc_start_post(d, n, lim, before, fp) == (
+    (res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      n == 0w
+      && res == [V_num(ConstInt32(0w))]
+      && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h)
+      || (
+           ∃ ptr : W32,
+             !(n == 0w)
+             && res == [V_num(ConstInt32(ptr))]
+             && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
 ```
 
 definition `tlsf_malloc_start_abort`
 
 ```
-tlsf_malloc_start_abort((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
-  (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
-  (ms : Num) => (h : Heap) =>
-    tlsf_initialize_abort(d, lim, before, fp, vs, lc, gs, ms, h)
-    || tlsf_malloc_state(d, lim, fp, gs, ms, h))
+∀ (d : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_malloc_start_abort(d, lim, before, fp) == (
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      tlsf_initialize_abort(d, lim, before, fp, vs, lc, gs, ms, h)
+      || tlsf_malloc_state(d, lim, fp, gs, ms, h))
 ```
 
 lemma `tlsf_malloc_start_initialized`
@@ -52884,12 +52238,7 @@ then
                     fast,
                     partial,
                     before,
-                    fp),
-                  vs,
-                  lc,
-                  gs,
-                  ms,
-                  h),
+                    fp))(vs, lc, gs, ms, h),
     tlsf_malloc_start_full_tail(
       d,
       initialize_idx,
@@ -54801,118 +54150,109 @@ or
 definition `tlsf_malloc_api_ready`
 
 ```
-tlsf_malloc_api_ready((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    ms == lim
-    && h == before
-    && (
-         ∃ top : W32,
-           ∃ xs : List[W32],
-             ∃ hd : (W32) -> W32,
-               ∃ fl : W32,
-                 ∃ sb : (Num) -> W32,
-                   ∃ bl : (Num, Num) -> List[W32],
-                     ∃ ps : List[W32],
-                       ∃ sz : (W32) -> Num,
-                         ∃ loc : (W32) -> List[W32],
-                           ∃ cached : (W32) -> List[W32],
-                             ∃ live : (W32) -> List[W32],
-                               ∃ fast : (Num) -> List[W32],
-                                 ∃ partial : (Num) -> List[W32],
-                                   (
+∀ (d : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_malloc_api_ready(d, lim, before, fp) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      ms == lim
+      && h == before
+      && (
+           ∃ top : W32,
+             ∃ xs : List[W32],
+               ∃ hd : (W32) -> W32,
+                 ∃ fl : W32,
+                   ∃ sb : (Num) -> W32,
+                     ∃ bl : (Num, Num) -> List[W32],
+                       ∃ ps : List[W32],
+                         ∃ sz : (W32) -> Num,
+                           ∃ loc : (W32) -> List[W32],
+                             ∃ cached : (W32) -> List[W32],
+                               ∃ live : (W32) -> List[W32],
+                                 ∃ fast : (Num) -> List[W32],
+                                   ∃ partial : (Num) -> List[W32],
                                      (
-                                       tlsf_allocator(
-                                         (d : W32),
-                                         (lim : Num),
-                                         top,
-                                         xs,
-                                         hd,
-                                         fl,
-                                         sb,
-                                         bl,
-                                         ps,
-                                         sz,
-                                         loc,
-                                         cached,
-                                         live,
-                                         fast,
-                                         partial)
-                                       * (fp : GProp)(gs, (lim : Num)))(h))))
+                                       (
+                                         tlsf_allocator(
+                                           d,
+                                           lim,
+                                           top,
+                                           xs,
+                                           hd,
+                                           fl,
+                                           sb,
+                                           bl,
+                                           ps,
+                                           sz,
+                                           loc,
+                                           cached,
+                                           live,
+                                           fast,
+                                           partial)
+                                         * fp(gs, lim))(h))))
 ```
 
 definition `tlsf_malloc_api_heap`
 
 ```
-tlsf_malloc_api_heap((d : W32), (lim : Num), (before : Heap), (fp : GProp)) == (
-  (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    tlsf_malloc_api_ready(d, lim, before, fp, gs, ms, h)
-    || tlsf_initialize_valid(d, lim)
-       && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h))
+∀ (d : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_malloc_api_heap(d, lim, before, fp) == (
+    (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      tlsf_malloc_api_ready(d, lim, before, fp, gs, ms, h)
+      || tlsf_initialize_valid(d, lim)
+         && tlsf_initialize_saved(d, lim, before, fp, gs, ms, h))
 ```
 
 definition `tlsf_malloc_api_pre`
 
 ```
-tlsf_malloc_api_pre(
-  (d : W32),
-  (n : W32),
-  (lim : Num),
-  (before : Heap),
-  (fp : GProp)) == (
-  (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    vs == [V_num(ConstInt32(n))]
-    && val(n) <= 4160749568
-    && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h))
+∀ (d n : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_malloc_api_pre(d, n, lim, before, fp) == (
+    (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(n))]
+      && val(n) <= 4160749568
+      && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h))
 ```
 
 definition `tlsf_try_malloc_api_post`
 
 ```
-tlsf_try_malloc_api_post(
-  (d : W32),
-  (n : W32),
-  (lim : Num),
-  (before : Heap),
-  (fp : GProp)) == (
-  (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    n == 0w
-    && vs == [V_num(ConstInt32(0w))]
-    && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h)
-    || (
-         ∃ ptr : W32,
-           !(n == 0w)
-           && vs == [V_num(ConstInt32(ptr))]
-           && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h))
-    || !(n == 0w)
-       && vs == [V_num(ConstInt32(4294967295w))]
-       && tlsf_malloc_state(d, lim, fp, gs, ms, h))
+∀ (d n : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_try_malloc_api_post(d, n, lim, before, fp) == (
+    (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      n == 0w
+      && vs == [V_num(ConstInt32(0w))]
+      && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h)
+      || (
+           ∃ ptr : W32,
+             !(n == 0w)
+             && vs == [V_num(ConstInt32(ptr))]
+             && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h))
+      || !(n == 0w)
+         && vs == [V_num(ConstInt32(4294967295w))]
+         && tlsf_malloc_state(d, lim, fp, gs, ms, h))
 ```
 
 definition `tlsf_full_malloc_api_post`
 
 ```
-tlsf_full_malloc_api_post(
-  (d : W32),
-  (n : W32),
-  (lim : Num),
-  (before : Heap),
-  (fp : GProp)) == (
-  (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
-    n == 0w
-    && vs == [V_num(ConstInt32(0w))]
-    && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h)
-    || (
-         ∃ ptr : W32,
-           !(n == 0w)
-           && vs == [V_num(ConstInt32(ptr))]
-           && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
+∀ (d n : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_full_malloc_api_post(d, n, lim, before, fp) == (
+    (vs : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      n == 0w
+      && vs == [V_num(ConstInt32(0w))]
+      && tlsf_malloc_api_heap(d, lim, before, fp, gs, ms, h)
+      || (
+           ∃ ptr : W32,
+             !(n == 0w)
+             && vs == [V_num(ConstInt32(ptr))]
+             && tlsf_malloc_result(d, n, lim, fp, ptr, gs, ms, h)))
 ```
 
 definition `tlsf_malloc_api_abort`
 
 ```
-tlsf_malloc_api_abort((d : W32), (lim : Num), (before : Heap), (fp : GProp))
-  == tlsf_malloc_start_abort(d, lim, before, fp)
+∀ (d : W32) (lim : Num) (before : Heap) (fp : GProp),
+  tlsf_malloc_api_abort(d, lim, before, fp)
+    == tlsf_malloc_start_abort(d, lim, before, fp)
 ```
 
 lemma `tlsf_malloc_api_ready_model`
@@ -55973,9 +55313,9 @@ or
 definition `tlsf_malloc_api_frame`
 
 ```
-tlsf_malloc_api_frame((lim : Num), (fp : GProp), (gs : List[Value]), (h : Heap)) == (
-  ∃ rest : HProp,
-    ((rest * (fp : GProp)((gs : List[Value]), (lim : Num)))((h : Heap))))
+∀ (lim : Num) (fp : GProp) (gs : List[Value]) (h : Heap),
+  tlsf_malloc_api_frame(lim, fp, gs, h)
+    == (∃ rest : HProp, ((rest * fp(gs, lim))(h)))
 ```
 
 lemma `tlsf_malloc_api_heap_frame`

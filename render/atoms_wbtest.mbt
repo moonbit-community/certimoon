@@ -9,7 +9,7 @@ test "atomic notation renders literals in match branches" {
   )
   let (vars, body) = @basics.strip_forall(t)
   let scope = vars.to_array().map(@kernel.dest_var)
-  let marks = notation_marks(t, [], [atom])
+  let marks = notation_marks(t, [], [atom], [])
   let rendered = unmark(decorate(body, scope, marks).text, marks).0
   inspect(
     rendered,

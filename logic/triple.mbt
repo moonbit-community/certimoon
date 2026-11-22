@@ -45,6 +45,8 @@ fn define_triples() -> Unit raise {
   def(
     "lift",
     "lift((p : \{sassn}), (r : \{hprop}), (s : Wstore), (f : Wframe), (vs : List[Value])) == (∃ j : Num, smem_ind(f_inst(f)) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s, f) && star(p(vs, f_locs(f), gvals(s, f), mem_length(EL(j, s_mems(s)))), r, heap_of(EL(j, s_mems(s)))))",
+    groups=[2, 3],
+    doc="Lifts a separation assertion `p` with an arbitrary heap frame `r` to a WasmCert store, frame, and value stack on the instance's linear memory.",
   )
   def(
     "sl_triple",

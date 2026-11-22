@@ -63,6 +63,22 @@ class ReviewSiteTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid notation reference"):
             site.linked(site.theorems[0], 0)
 
+    def test_doc_comment_and_canonical_without_references(self):
+        self.definition["doc"] = "Combines `p` & `q` <safely>.\n\nSecond paragraph."
+        self.definition["statement"] = "∀ (p q : Bool), join(p, q) == p && q"
+        self.definition["canonical_statement"] = "join((p : Bool), (q : Bool)) == p && q"
+        self.write()
+        site = self.site()
+        entry = site.by_key["algebra/join"]
+        html_out = site.entry_html(entry, 0)
+        self.assertIn(
+            '<p class="doc">Combines <code>p</code> &amp; <code>q</code> &lt;safely&gt;.</p>'
+            '<p class="doc">Second paragraph.</p>',
+            html_out,
+        )
+        self.assertIn("<summary>Original statement</summary>", html_out)
+        self.assertIn("join((p : Bool), (q : Bool)) == p &amp;&amp; q", html_out)
+
 
 if __name__ == "__main__":
     unittest.main()
