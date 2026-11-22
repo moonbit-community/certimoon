@@ -2,7 +2,7 @@
 // The kernel's definition rule handles a fresh constant applied to distinct
 // variable parameters. Keep recursion, patterns, hidden variables/types, and
 // existing constants on the general processor (including benign redefinition).
-fn is_direct_definition(goal : @kernel.Term) -> Bool raise {
+fn is_direct_definition(goal : @kernel.Term) -> Bool {
   let (quantified, body) = @basics.strip_forall(goal)
   let equation = (Some(@kernel.dest_eq(body)) catch { _ => None })
   guard equation is Some((lhs, rhs)) else { return false }

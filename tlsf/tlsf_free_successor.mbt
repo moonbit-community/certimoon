@@ -2,7 +2,6 @@
 fn prove_tlsf_free_successor() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
   let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let z = "tlsf_size((h : \{w}))"

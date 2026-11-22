@@ -69,7 +69,6 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
   let native = "EL(sfunc_ind((inst : Inst),(push : Num)),(fs : List[Cl])) == Func_native(inst,Tf([T_num(T_i32)],[T_num(T_i32)]),[T_num(T_i32),T_num(T_i32),T_num(T_i32)],tlsf_push_code((d : \{w})))"
   let cond = "\{native} && \{old} && !tlsf_used(\{h}) && tlsf_bins_match(\{xs},tlsf_mark(\{hd},\{m}),(bl : \{bt})) && (lim : Num) <= (lim2 : Num) && lim2 <= 4294967296 && MOD(lim2,65536) == 0"
   let vars = "∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ d : \{w}, ∀ pop : Num, ∀ push : Num, ∀ ys : \{lw}, ∀ m : \{w}, ∀ e : \{w}, ∀ hd : \{ht}, ∀ fl : \{w}, ∀ sb : (Num) -> \{w}, ∀ bl : \{bt}, ∀ fp : \{rty}, ∀ lim : Num, ∀ lim2 : Num"
-  let agree = "∀ x : \{w}, MEM(x,(ys : \{lw})) → \{hd}(x) == (\{nh})(x)"
   let close = inst(thm("tlsf_ensure_extend_close"), [
     "(ys : \{lw})",
     "(d : \{w})",

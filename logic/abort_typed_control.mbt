@@ -2,8 +2,6 @@
 
 ///|
 fn prove_abort_typed_controls() -> Unit raise {
-  let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
   let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let at = "(Wstore,Wframe) -> Bool"
   let vars = "∀ n : Num, ∀ s : Wstore, ∀ f : Wframe, ∀ q : \{assn}, ∀ a : \{at}"

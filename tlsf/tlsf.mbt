@@ -1070,7 +1070,7 @@ fn prove_tlsf_bins() -> Unit raise {
       @theorems.left_and_exists_thm(),
       @class.eta_ax(),
     ]
-  let sl_pure = lemma(
+  let _ = lemma(
     "sl_pure",
     "∀ c : Bool, ∀ p : \{sassn}, ∀ q : \{sassn}, ∀ bs : List[B_e], (c → sl_triple(p, bs, q)) → sl_triple((vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => c && p(vs, lc, gs, ms, h), bs, q)",
     () => {
@@ -1086,7 +1086,7 @@ fn prove_tlsf_bins() -> Unit raise {
       ])
     },
   )
-  let sl_ex = lemma(
+  let _ = lemma(
     "sl_ex",
     "∀ pp : (A, List[Value], List[Value], List[Value], Num, \{heap}) -> Bool, ∀ bs : List[B_e], ∀ q : \{sassn}, (∀ x : A, sl_triple(pp(x), bs, q)) → sl_triple((vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => ∃ x : A, pp(x, vs, lc, gs, ms, h), bs, q)",
     () => {

@@ -9,7 +9,6 @@ fn prove_abort_typed_control_triples() -> Unit raise {
   let keep = (p : String, stack : String) => {
     "keep(\{env},lift(\{p},(fr : \{hprop})),(s : Wstore),(f : Wframe),\{stack})"
   }
-  let st = "st((v : List[Value]),(lc : List[Value]),(R : \{rty}))"
   let sn = "st((NIL : List[Value]),(lc : List[Value]),(R : \{rty}))"
   let _ = lemma(
     "sl_abort_typed_block_st_m",

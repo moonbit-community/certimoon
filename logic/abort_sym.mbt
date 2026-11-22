@@ -202,7 +202,7 @@ pub fn abort_sym_tac(
         g,
       )
     }
-    guard args_of(p, "st", 3) is Some(stargs) else {
+    guard args_of(p, "st", 3) is Some(_) else {
       return seq([renorm, abort_intro_tac(), abort_sym_tac(chunks, vc)])(g)
     }
     if p != a[3] {

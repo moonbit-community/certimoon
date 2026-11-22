@@ -5,7 +5,6 @@ fn prove_tlsf_initialize_stores() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let d = "(d : \{w})"
   let lim = "(lim : Num)"

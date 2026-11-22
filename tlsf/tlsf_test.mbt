@@ -544,7 +544,7 @@ test "compiled TLSF split keeps the whole block at the strict threshold" {
   )
   for
     (request, size, last) in [(16U, 280U, 0U), (16U, 280U, 2U), (16U, 272U, 2U)] {
-    let before = Array::makei(64, n => (n * 19 + 7).to_uint() & 255U)
+    let before = Array::makei(64, n => (n * 19 + 7).reinterpret_as_uint() & 255U)
     for k in 0..<4 {
       before[32 + k] = ((size | last) >> (8 * k)) & 255U
     }

@@ -3,12 +3,8 @@
 ///|
 fn free_have(s : String, proof : @tactics.Tactic) -> @tactics.Tactic raise {
   have(s, g => {
-    solve(proof)(g) catch {
-      err => {
-        ignore(show_goal("free claim: " + s)(g))
-        raise err
-      }
-    }
+    errdefer ignore(show_goal("free claim: " + s)(g))
+    solve(proof)(g)
   })
 }
 
@@ -30,12 +26,8 @@ fn free_intro() -> @tactics.Tactic {
 ///|
 fn free_at(s : String, tac : @tactics.Tactic) -> @tactics.Tactic {
   g => {
-    tac(g) catch {
-      err => {
-        ignore(show_goal(s)(g))
-        raise err
-      }
-    }
+    errdefer ignore(show_goal(s)(g))
+    tac(g)
   }
 }
 

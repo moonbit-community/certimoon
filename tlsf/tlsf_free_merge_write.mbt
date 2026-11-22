@@ -44,7 +44,6 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
       }
       let nt = if last { m } else { "(top : \{w})" }
       let xs = "APPEND((ys : \{lw}),CONS(\{m},CONS(\{r},\{zs})))"
-      let nx = "APPEND((ys : \{lw}),CONS(\{m},\{zs}))"
       let geom = "tlsf_free_geom((d : \{w}),(lim : Num),(top : \{w}),\{xs},\{hd},\{active})"
       let cond = "\{geom} && !tlsf_used(\{hm}) && !tlsf_used(\{hr}) && tlsf_bins_match(\{xs},tlsf_mark(tlsf_mark(\{hd},\{active}),\{other}),(bl : \{bt}))"
       let before = "tlsf_free_pair((d : \{w}),(top : \{w}),(ys : \{lw}),\{m},\{r},\{zs},\{hd},(fl : \{w}),(sb : (Num) -> \{w}),(bl : \{bt}))"

@@ -4,7 +4,6 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
   let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let m = "(m : \{w})"
@@ -32,22 +31,20 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
     let pfx = if prev { "(ys : \{lw})" } else { "APPEND((ys : \{lw}),[\{m}])" }
     let focus = if prev { m } else { r }
     let suffix = if prev { "CONS(\{r},(zs : \{lw}))" } else { "(zs : \{lw})" }
-    let point = (ls : String, src : String) => {
-      seq([
-        @tactics.x_gen_tac(tm("(x : \{w})")),
-        @tactics.disch_tac,
-        free_have(
-          "!((x : \{w}) == \{m}) && !(x == \{r})",
-          @meson.asm_meson_tac(ths([])),
-        ),
-        split_conjs(),
-        arw([
-          thm("tlsf_free_mark_fields"),
-          thm("tlsf_merge_headers"),
-          thm("tlsf_put"),
-        ]),
-      ])
-    }
+    let point = seq([
+      @tactics.x_gen_tac(tm("(x : \{w})")),
+      @tactics.disch_tac,
+      free_have(
+        "!((x : \{w}) == \{m}) && !(x == \{r})",
+        @meson.asm_meson_tac(ths([])),
+      ),
+      split_conjs(),
+      arw([
+        thm("tlsf_free_mark_fields"),
+        thm("tlsf_merge_headers"),
+        thm("tlsf_put"),
+      ]),
+    ])
     let left = seq([
       @tactics.match_mp_tac(
         inst(thm("tlsf_free_left_transfer"), [
@@ -61,14 +58,14 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
         ]),
       ),
       arw([]),
-      point("(ys : \{lw})", if prev { marked } else { hd }),
+      point,
     ])
     let right = seq([
       @tactics.match_mp_tac(
         inst(thm("tlsf_free_right_transfer"), ["(zs : \{lw})", marked, nh]),
       ),
       arw([]),
-      point("(zs : \{lw})", marked),
+      point,
     ])
     let _ = lemma(
       if prev {

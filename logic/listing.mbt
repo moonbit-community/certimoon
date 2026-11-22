@@ -231,7 +231,7 @@ fn dependencies_for(
   view : Array[Entry],
   pkg : String,
   defs : Array[(String, String, Array[String], Array[String])],
-) -> String raise {
+) -> String {
   let packages = ["wasm", "logic"] + (if pkg == "logic" { [] } else { [pkg] })
   let buf = StringBuilder()
   buf.write_string(
