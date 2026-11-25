@@ -1,0 +1,79 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/certimoon/extract/sample"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn add_all(@bigint.BigInt, @list.List[@bigint.BigInt]) -> @list.List[@bigint.BigInt]
+
+pub fn[A] append(@list.List[A], @list.List[A]) -> @list.List[A]
+
+pub fn bool_ops(Bool, Bool) -> @list.List[Bool]
+
+pub fn count_below(@bigint.BigInt, @list.List[@bigint.BigInt]) -> @bigint.BigInt
+
+pub fn euclid(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+
+pub fn[A] hd(@list.List[A]) -> A
+
+pub fn incs(@list.List[@bigint.BigInt]) -> @list.List[@bigint.BigInt]
+
+pub fn int_cmps(@bigint.BigInt, @bigint.BigInt) -> @list.List[Bool]
+
+pub fn int_ops(@bigint.BigInt, @bigint.BigInt) -> @list.List[@bigint.BigInt]
+
+pub fn leaves(Tree) -> @list.List[@bigint.BigInt]
+
+pub fn[A] length(@list.List[A]) -> @bigint.BigInt
+
+pub fn lg(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn[A : Eq, B] lookup(A, @list.List[(A, B)]) -> B?
+
+pub fn[A, B] map((A) -> B, @list.List[A]) -> @list.List[B]
+
+pub fn mirror(Tree) -> Tree
+
+pub fn mix32(UInt32, UInt32) -> UInt32
+
+pub fn num_cmps(@bigint.BigInt, @bigint.BigInt) -> @list.List[Bool]
+
+pub fn num_ops(@bigint.BigInt, @bigint.BigInt) -> @list.List[@bigint.BigInt]
+
+pub fn prefixes(@list.List[@bigint.BigInt]) -> @list.List[@list.List[@bigint.BigInt]]
+
+pub fn[A] reverse(@list.List[A]) -> @list.List[A]
+
+pub fn sq2(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn[A, B] swap((A, B)) -> (B, A)
+
+pub fn symmetric(Tree) -> Bool
+
+pub fn tsum(Tree) -> @bigint.BigInt
+
+pub fn w32_cmps(UInt32, UInt32) -> @list.List[Bool]
+
+pub fn w32_ops(UInt32, UInt32, @bigint.BigInt) -> @list.List[UInt32]
+
+pub fn w64_cmps(UInt64, UInt64) -> @list.List[Bool]
+
+pub fn w64_ops(UInt64, UInt64, @bigint.BigInt) -> @list.List[UInt64]
+
+pub fn w_conv(UInt32, UInt64) -> (@list.List[UInt64], (@list.List[UInt32], @list.List[@bigint.BigInt]))
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Tree {
+  Leaf(@bigint.BigInt)
+  Node(Tree, Tree)
+}
+
+// Type aliases
+
+// Traits

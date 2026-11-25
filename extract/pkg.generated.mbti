@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/certimoon/extract"
+
+import {
+  "bobzhang/hol_light/kernel",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Extraction {
+  // private fields
+}
+pub fn Extraction::add_datatype(Self, String) -> Unit raise
+pub fn Extraction::add_definition(Self, @kernel.Thm) -> Unit raise
+pub fn Extraction::new() -> Self
+pub fn Extraction::rename(Self, String, String) -> Unit raise
+pub fn Extraction::to_moonbit(Self) -> String raise
+
+// Type aliases
+
+// Traits
