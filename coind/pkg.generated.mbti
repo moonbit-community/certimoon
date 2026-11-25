@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/certimoon/coind"
+
+import {
+  "bobzhang/hol_light/kernel",
+}
+
+// Values
+pub fn coinductive_def(String, Array[(String, String)], Array[String], params? : Array[(String, String)], doc? : String) -> (@kernel.Thm, @kernel.Thm, @kernel.Thm) raise
+
+pub fn coinductive_definitions() -> Array[(@kernel.Thm, @kernel.Thm, @kernel.Thm)]
+
+pub fn listing() -> String
+
+pub fn load() -> Unit
+
+pub fn names() -> Array[String]
+
+pub fn new_coinductive_definition(@kernel.Term) -> (@kernel.Thm, @kernel.Thm, @kernel.Thm) raise
+
+pub fn thm(String) -> @kernel.Thm
+
+pub fn tm(String) -> @kernel.Term raise
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

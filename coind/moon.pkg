@@ -1,0 +1,28 @@
+import {
+  "moonbit-community/certimoon/render",
+  "bobzhang/hol_light/term_syntax",
+  "bobzhang/hol_light/kernel",
+  "bobzhang/hol_light/basics",
+  "bobzhang/hol_light/printer",
+  "bobzhang/hol_light/theory",
+  "bobzhang/hol_light/equal",
+  "bobzhang/hol_light/bool",
+  "bobzhang/hol_light/tactics",
+  "bobzhang/hol_light/meson",
+  "bobzhang/hol_light/nums",
+  "bobzhang/hol_light/ind_defs",
+  "moonbitlang/core/list",
+}
+
+import {
+  "bobzhang/hol_light/testkit",
+  "bobzhang/hol_light/kernel",
+  "bobzhang/hol_light/term_syntax",
+  "bobzhang/hol_light/bool",
+  "bobzhang/hol_light/tactics",
+  "bobzhang/hol_light/simp",
+  "bobzhang/hol_light/meson",
+  "bobzhang/hol_light/nums",
+  "moonbitlang/core/list",
+  "moonbitlang/core/test",
+} for "test"
