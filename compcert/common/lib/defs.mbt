@@ -1,0 +1,230 @@
+// Plumbing for the port of CompCert's lib/: every definition and lemma is
+// recorded under its CompCert name (lowercased, with a module prefix where
+// CompCert qualifies it: Int.add is int_add) and read back with `thm`.
+
+///|
+let thms : Map[String, @kernel.Thm] = Map([])
+
+///|
+/// One entry of the theory listing: what load() defines and proves, in
+/// order.
+priv struct Entry {
+  kind : String
+  name : String
+  text : String
+}
+
+///|
+let entries : Array[Entry] = []
+
+///|
+/// Whether load() is running: the theorems it records are the listing.
+let in_load : Ref[Bool] = Ref::{ val: false }
+
+///|
+/// A definition or lemma of the port, by name.
+pub fn thm(name : String) -> @kernel.Thm {
+  load()
+  match thms.get(name) {
+    Some(th) => th
+    None => abort("compcert/lib: no theorem " + name)
+  }
+}
+
+///|
+/// The names `thm` knows, in no particular order.
+pub fn names() -> Array[String] {
+  load()
+  thms.keys().collect()
+}
+
+///|
+fn record(
+  name : String,
+  th : @kernel.Thm,
+  kind~ : String = "lemma",
+  listed~ : Bool = true,
+) -> Unit {
+  if thms.contains(name) {
+    abort("compcert/lib: " + name + " recorded twice")
+  }
+  thms[name] = th
+  if in_load.val && listed {
+    entries.push({ kind, name, text: show(@kernel.concl(th)) })
+  }
+}
+
+///|
+/// The term `s`, in hol_light's term syntax.
+pub fn tm(s : String) -> @kernel.Term raise {
+  @term_syntax.parse_term(s)
+}
+
+///|
+/// `t` in the term syntax (or HOL Light's syntax, if the term syntax
+/// cannot print it).
+pub fn show(t : @kernel.Term) -> String {
+  @term_syntax.print_term(t) catch {
+    _ => @printer.string_of_term(t) catch { _ => "?" }
+  }
+}
+
+///|
+/// A definition by equations (`define`), recorded as `name`.
+fn def(name : String, s : String) -> @kernel.Thm raise {
+  let th = @define.define_(tm(s)) catch {
+    e => raise Failure("compcert/lib: defining " + name + ": " + e.to_string())
+  }
+  record(name, th, kind="definition")
+  th
+}
+
+///|
+/// Debugging: when set, `lemma` prints each lemma's name before proving it.
+pub let trace_lemmas : Ref[Bool] = Ref::{ val: false }
+
+///|
+/// A lemma proved by `tac`, recorded as `name`.
+fn lemma(name : String, stmt : String, tac : @tactics.Tactic) -> @kernel.Thm raise {
+  let goal = tm(stmt) catch {
+    e => raise Failure("compcert/lib: stating " + name + ": " + e.to_string())
+  }
+  if trace_lemmas.val {
+    println("proving " + name)
+  }
+  let th = @tactics.prove(goal, tac) catch {
+    e => raise Failure("compcert/lib: proving " + name + ": " + e.to_string())
+  }
+  record(name, th)
+  th
+}
+
+///|
+/// The datatypes the enums `spec` define (as `define_type` takes them),
+/// recorded as `name_induct` and `name_recursion`.
+fn datatype(name : String, spec : String) -> (@kernel.Thm, @kernel.Thm) raise {
+  let (induct, recursion) = @ind_types.define_type(spec) catch {
+    e => raise Failure("compcert/lib: datatype " + name + ": " + e.to_string())
+  }
+  record(name + "_induct", induct, kind="datatype")
+  record(name + "_recursion", recursion, listed=false)
+  (induct, recursion)
+}
+
+///|
+/// An inductive relation: `rels` (name, type in the term syntax), one rule
+/// per string, recorded as `name_rules`, `name_induct` and `name_cases`.
+/// As in Coq, each rule is quantified over its own free variables.
+fn inductive(
+  name : String,
+  rels : Array[(String, String)],
+  rules : Array[String],
+) -> (@kernel.Thm, @kernel.Thm, @kernel.Thm) raise {
+  let binders = rels.map(r => "(\{r.0} : \{r.1}) => ").join("")
+  let clauses = []
+  for i, r in rules {
+    let parsed = tm(binders + "(" + r + ")") catch {
+      e =>
+        raise Failure(
+          "compcert/lib: " + name + " rule " + i.to_string() + ": " + e.to_string(),
+        )
+    }
+    let (relvars, body) = @basics.strip_abs(parsed)
+    let fvs = @kernel.frees(body).filter(v => !relvars.iter().any(w => w == v))
+    clauses.push(@bool.list_mk_forall(fvs, body))
+  }
+  let spec = @bool.list_mk_conj(@list.List(clauses))
+  let (rules, induct, cases) = @ind_defs.new_inductive_definition(spec) catch {
+    e => raise Failure("compcert/lib: defining " + name + ": " + e.to_string())
+  }
+  record(name + "_rules", rules, kind="relation")
+  record(name + "_induct", induct, listed=false)
+  record(name + "_cases", cases, listed=false)
+  (rules, induct, cases)
+}
+
+///|
+/// The theory listing: what load() defines and proves, in order, one entry
+/// per line.
+pub fn listing() -> String {
+  load()
+  let buf = StringBuilder()
+  for e in entries {
+    buf.write_string(e.kind + " " + e.name + ": " + e.text + "\n")
+  }
+  buf.to_string()
+}
+
+// Tactic shorthands.
+
+///|
+fn seq(tacs : Array[@tactics.Tactic]) -> @tactics.Tactic {
+  @tactics.every(@list.List(tacs))
+}
+
+///|
+fn ths(xs : Array[@kernel.Thm]) -> @list.List[@kernel.Thm] {
+  @list.List(xs)
+}
+
+///|
+fn rw(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
+  @simp.rewrite_tac(ths(xs))
+}
+
+///|
+fn asm_rw(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
+  @simp.asm_rewrite_tac(ths(xs))
+}
+
+///|
+fn meson(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
+  @meson.asm_meson_tac(ths(xs))
+}
+
+///|
+fn strip() -> @tactics.Tactic {
+  @tactics.repeat_tac(@tactics.strip_tac)
+}
+
+///|
+/// Linear arithmetic over num (and int, through num's embedding).
+fn arith() -> @tactics.Tactic {
+  @int.arith_tac
+}
+
+///|
+/// Linear arithmetic over int.
+fn int_arith() -> @tactics.Tactic {
+  @int.int_arith_tac
+}
+
+///|
+/// The linear arithmetic fact `s` over num.
+fn arith_rule(s : String) -> @kernel.Thm raise {
+  @int.arith_rule(tm(s))
+}
+
+///|
+/// The linear arithmetic fact `s` over int.
+fn int_arith_rule(s : String) -> @kernel.Thm raise {
+  @int.int_arith(tm(s))
+}
+
+///|
+/// Induction with the induction theorem `th` of a datatype or relation.
+fn induct(th : @kernel.Thm) -> @tactics.Tactic raise {
+  seq([@tactics.match_mp_tac(th), strip()])
+}
+
+///|
+/// Debugging: prints the goal (and its assumptions) and leaves it.
+fn show_goal(label : String) -> @tactics.Tactic {
+  g => {
+    println(label + ": " + show(g.1))
+    for a in g.0 {
+      println("    assume " + show(@kernel.concl(a.1)))
+    }
+    @tactics.all_tac(g)
+  }
+}

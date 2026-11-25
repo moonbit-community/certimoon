@@ -1,0 +1,17 @@
+This module is a port to HOL Light of files from the CompCert verified
+compiler (https://github.com/AbsInt/CompCert), release v3.18:
+
+  The CompCert verified compiler is Copyright by Institut National de
+  Recherche en Informatique et en Automatique (INRIA) and AbsInt
+  Angewandte Informatik GmbH.
+
+The files ported here (all files in lib/ and common/, and the files of
+cfrontend/ and backend/ that CompCert lists as dual-licensed) are
+distributed by CompCert under both the INRIA Non-Commercial License
+Agreement and the GNU Lesser General Public License, version 2.1 or (at
+your option) any later version. This port uses the second: it is
+distributed under the GNU Lesser General Public License, version 2.1 or
+any later version (see LICENSE).
+
+The original authors of each ported file are named in that file's header.
+The port is by the CertiMoon contributors.

@@ -1,4 +1,5 @@
 members = [
   ".",
   "../hol-light.mbt",
+  "compcert/common",
 ]

@@ -1,0 +1,39 @@
+datatype positive_induct: ∀ P : (Positive) -> Bool, P(XH) && (∀ a : Positive, P(a) → P(XO(a))) && (∀ a : Positive, P(a) → P(XI(a))) → (∀ x : Positive, P(x))
+definition pos_to_num: pos_to_num(XH) == 1 && pos_to_num(XO((p : Positive))) == 2 * pos_to_num(p) && pos_to_num(XI(p)) == 2 * pos_to_num(p) + 1
+definition pos_succ: pos_succ(XH) == XO(XH) && pos_succ(XO((p : Positive))) == XI(p) && pos_succ(XI(p)) == XO(pos_succ(p))
+definition pos_pred_double: pos_pred_double(XH) == XH && pos_pred_double(XO((p : Positive))) == XI(pos_pred_double(p)) && pos_pred_double(XI(p)) == XI(XO(p))
+definition pos_pred: pos_pred(XH) == XH && pos_pred(XO((p : Positive))) == pos_pred_double(p) && pos_pred(XI(p)) == XO(p)
+definition pos_of_succ_nat: pos_of_succ_nat(0) == XH && pos_of_succ_nat(SUC((n : Num))) == pos_succ(pos_of_succ_nat(n))
+definition zpos: ∀ p : Positive, zpos(p) == int_of_num(pos_to_num(p))
+definition zneg: ∀ p : Positive, zneg(p) == -int_of_num(pos_to_num(p))
+lemma pos_to_num_pos: ∀ p : Positive, 0 < pos_to_num(p)
+lemma double_ne_succ_double: ∀ a : Num, ∀ b : Num, !(2 * a == 2 * b + 1)
+lemma succ_double_ne_double: ∀ a : Num, ∀ b : Num, !(2 * a + 1 == 2 * b)
+lemma pos_to_num_one_ne: ∀ p : Positive, !(1 == 2 * pos_to_num(p)) && !(2 * pos_to_num(p) == 1) && !(1 == 2 * pos_to_num(p) + 1) && !(2 * pos_to_num(p) + 1 == 1)
+lemma pos_to_num_inj: ∀ p : Positive, ∀ q : Positive, pos_to_num(p) == pos_to_num(q) → p == q
+lemma pos_to_num_succ: ∀ p : Positive, pos_to_num(pos_succ(p)) == pos_to_num(p) + 1
+lemma pos_to_num_pred_double: ∀ p : Positive, pos_to_num(pos_pred_double(p)) + 1 == 2 * pos_to_num(p)
+lemma pos_to_num_of_succ_nat: ∀ n : Num, pos_to_num(pos_of_succ_nat(n)) == n + 1
+lemma pos_of_succ_nat_to_num: ∀ p : Positive, pos_of_succ_nat(pos_to_num(p) - 1) == p
+lemma pos_to_num_pred: ∀ p : Positive, !(p == XH) → pos_to_num(pos_pred(p)) + 1 == pos_to_num(p)
+definition plt: ∀ x : Positive, ∀ y : Positive, plt(x, y) == (pos_to_num(x) < pos_to_num(y))
+definition ple: ∀ x : Positive, ∀ y : Positive, ple(x, y) == (pos_to_num(x) <= pos_to_num(y))
+lemma Plt_ne: ∀ x : Positive, ∀ y : Positive, plt(x, y) → !(x == y)
+lemma Plt_trans: ∀ x : Positive, ∀ y : Positive, ∀ z : Positive, plt(x, y) → plt(y, z) → plt(x, z)
+lemma Plt_succ: ∀ x : Positive, plt(x, pos_succ(x))
+lemma Plt_trans_succ: ∀ x : Positive, ∀ y : Positive, plt(x, y) → plt(x, pos_succ(y))
+lemma Plt_succ_inv: ∀ x : Positive, ∀ y : Positive, plt(x, pos_succ(y)) → plt(x, y) || x == y
+lemma Ple_refl: ∀ p : Positive, ple(p, p)
+lemma Ple_trans: ∀ p : Positive, ∀ q : Positive, ∀ r : Positive, ple(p, q) → ple(q, r) → ple(p, r)
+lemma Plt_Ple: ∀ p : Positive, ∀ q : Positive, plt(p, q) → ple(p, q)
+lemma Ple_succ: ∀ p : Positive, ple(p, pos_succ(p))
+lemma Plt_Ple_trans: ∀ p : Positive, ∀ q : Positive, ∀ r : Positive, plt(p, q) → ple(q, r) → plt(p, r)
+lemma Plt_strict: ∀ p : Positive, !plt(p, p)
+lemma plt_measure: plt == MEASURE(pos_to_num)
+lemma Plt_wf: WF(plt)
+lemma Ppred_Plt: ∀ x : Positive, !(x == XH) → plt(pos_pred(x), x)
+definition positive_rec_num: positive_rec_num((v1 : A), (f : (Positive, A) -> A), 0) == v1 && positive_rec_num(v1, f, SUC((n : Num))) == f(pos_of_succ_nat(n), positive_rec_num(v1, f, n))
+definition positive_rec: ∀ v1 : A, ∀ f : (Positive, A) -> A, ∀ p : Positive, positive_rec(v1, f, p) == positive_rec_num(v1, f, pos_to_num(p) - 1)
+lemma positive_rec_base: ∀ v1 : A, ∀ f : (Positive, A) -> A, positive_rec(v1, f, XH) == v1
+lemma positive_rec_succ: ∀ v1 : A, ∀ f : (Positive, A) -> A, ∀ x : Positive, positive_rec(v1, f, pos_succ(x)) == f(x, positive_rec(v1, f, x))
+lemma positive_Peano_ind: ∀ P : (Positive) -> Bool, P(XH) → (∀ x : Positive, P(x) → P(pos_succ(x))) → (∀ x : Positive, P(x))
