@@ -21,6 +21,8 @@ pub fn load() -> Unit {
     define_coqlib_positive()
     define_coqlib_z()
     define_coqlib_lists()
+    define_maps_ptree()
+    prove_maps_ptree()
   })() catch {
     e => {
       println("compcert/lib: " + e.to_string())

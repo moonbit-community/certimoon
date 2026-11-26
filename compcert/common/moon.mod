@@ -4,6 +4,7 @@ version = "0.1.0"
 
 import {
   "bobzhang/hol_light@0.1.0",
+  "moonbit-community/certimoon@0.1.0",
 }
 
 readme = "../PLAN.md"

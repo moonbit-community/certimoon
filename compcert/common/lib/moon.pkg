@@ -27,5 +27,8 @@ import {
 
 import {
   "bobzhang/hol_light/testkit",
+  "bobzhang/hol_light/compute",
+  "moonbit-community/certimoon/extract",
+  "moonbit-community/compcert_common/ptree",
   "moonbitlang/core/test",
 } for "test"

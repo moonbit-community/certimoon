@@ -1,0 +1,52 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/compcert_common/ptree"
+
+// Values
+pub fn[A] empty() -> Tree[A]
+
+pub fn[A] get(Positive, Tree[A]) -> A?
+
+pub fn[A] get1(Positive, Tree1[A]) -> A?
+
+pub fn[A] node(Tree[A], A?, Tree[A]) -> Tree[A]
+
+pub fn[A] rem1(Positive, Tree1[A]) -> Tree[A]
+
+pub fn[A] remove(Positive, Tree[A]) -> Tree[A]
+
+pub fn[A] set(Positive, A, Tree[A]) -> Tree[A]
+
+pub fn[A] set0(Positive, A) -> Tree1[A]
+
+pub fn[A] set1(Positive, A, Tree1[A]) -> Tree1[A]
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Positive {
+  XH
+  XO(Positive)
+  XI(Positive)
+}
+
+#derive(Eq)
+pub(all) enum Tree[A] {
+  Empty
+  Nodes(Tree1[A])
+}
+
+#derive(Eq)
+pub(all) enum Tree1[A] {
+  Node001(Tree1[A])
+  Node010(A)
+  Node011(A, Tree1[A])
+  Node100(Tree1[A])
+  Node101(Tree1[A], Tree1[A])
+  Node110(Tree1[A], A)
+  Node111(Tree1[A], A, Tree1[A])
+}
+
+// Type aliases
+
+// Traits
