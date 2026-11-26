@@ -10,6 +10,7 @@ let ext = @extract.Extraction::new()
 ext.add_datatype("tree")                 // made by define_type
 ext.add_definition(@define.define_(...)) // equations, however proved
 ext.rename("APPEND", "append")           // optional
+ext.rename_type("tree", "Tree")          // optional
 let source = ext.to_moonbit()            // one self-contained .mbt file
 ```
 

@@ -17,6 +17,7 @@ pub fn Extraction::add_datatype(Self, String) -> Unit raise
 pub fn Extraction::add_definition(Self, @kernel.Thm) -> Unit raise
 pub fn Extraction::new() -> Self
 pub fn Extraction::rename(Self, String, String) -> Unit raise
+pub fn Extraction::rename_type(Self, String, String) -> Unit raise
 pub fn Extraction::to_moonbit(Self) -> String raise
 
 // Type aliases

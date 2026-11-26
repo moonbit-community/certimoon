@@ -25,13 +25,15 @@ let keywords : Array[String] = [
 
 ///|
 /// MoonBit type and constructor names a kept name must avoid, so that a
-/// generated type or constructor never shadows one the mapping uses.
+/// generated type or constructor never shadows one the mapping uses. (The
+/// list constructors are not among them: the mapping always writes them
+/// qualified, `@list.Empty` and `@list.More`.)
 let reserved_upper : Array[String] = [
   "Bool", "Int", "UInt", "Int16", "UInt16", "Int64", "UInt64", "BigInt",
   "Byte", "Bytes", "Char", "String", "Double", "Float", "Unit", "Option",
   "Result", "Array", "FixedArray", "Map", "Set", "Ref", "Error", "Self",
   "List", "Iter", "Iter2", "Json", "Show", "Eq", "Compare", "Hash", "Default",
-  "Debug", "Logger", "Some", "None", "Empty", "More", "Ok", "Err", "Failure",
+  "Debug", "Logger", "Some", "None", "Ok", "Err", "Failure",
   "StringView", "ArrayView", "BytesView", "SourceLoc", "ArgsLoc", "Iterator",
 ]
 

@@ -52,11 +52,12 @@ pub struct Extraction {
   priv types : Array[Datatype]
   priv funs : Array[Fun]
   priv renames : Map[String, String]
+  priv type_renames : Map[String, String]
 }
 
 ///|
 pub fn Extraction::new() -> Extraction {
-  { types: [], funs: [], renames: {} }
+  { types: [], funs: [], renames: {}, type_renames: {} }
 }
 
 ///|
@@ -95,6 +96,25 @@ pub fn Extraction::rename(
     }
   }
   self.renames[hol] = name
+}
+
+///|
+/// Extract HOL type `hol` (a datatype) as the MoonBit type `name` instead
+/// of the default name.
+pub fn Extraction::rename_type(
+  self : Extraction,
+  hol : String,
+  name : String,
+) -> Unit raise {
+  if !is_plain(name, is_upper_start) || reserved_upper.contains(name) {
+    raise fail("rename_type " + hol + ": " + name + " is not a plain capitalised name")
+  }
+  for _, n in self.type_renames {
+    if n == name {
+      raise fail("rename_type " + hol + ": " + name + " is taken")
+    }
+  }
+  self.type_renames[hol] = name
 }
 
 ///|
@@ -310,8 +330,22 @@ fn Emitter::setup(self : Emitter) -> Unit raise {
       raise fail("rename of " + h + ", which is not extracted")
     }
   }
+  for h, _ in self.ext.type_renames {
+    if !self.ext.types.iter().any(d => d.hol == h) {
+      raise fail("rename_type of " + h + ", which is not extracted")
+    }
+  }
+  let taken_types = []
   for d in self.ext.types {
-    self.type_names[d.hol] = type_name(d.hol)
+    let n = match self.ext.type_renames.get(d.hol) {
+      Some(n) => n
+      None => type_name(d.hol)
+    }
+    if taken_types.contains(n) {
+      raise fail("two types named " + n)
+    }
+    taken_types.push(n)
+    self.type_names[d.hol] = n
     for i, c in d.ctors {
       self.ctor_of[c.hol] = (d, i)
     }
