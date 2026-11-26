@@ -109,8 +109,19 @@ each compiled function on sample inputs and checks the result against HOL
 `compute` on the same call (458 checks). It also checks that the
 extractor rejects input it cannot vouch for.
 
+`tautology_test.mbt` extracts the verified tautology checker of HOL
+Light's tutorial ("HOL as a functional programming language"): the
+formula type `Ite`, `norm` (nested well-founded recursion), `taut`,
+`tautology` and `holds`, with `MEM` from the `lists` library. The output
+is `__snapshot__/tautology.mbt`, compiled as the package `tautology`. The
+tutorial proves `TAUTOLOGY: ∀ e, tautology(e) == (∀ v, holds(v, e))`. The
+test checks the extracted `tautology` and `norm` against `compute` on 146
+calls, and checks `tautology` against brute force over `holds` on 2000
+pseudo-random formulas and on the tutorial's 6-atom example. `norm` is
+exponential in the worst case, so the random formulas have depth at most 4.
+
 After changing the extractor, run `moon test -u` on this package to update
-the snapshot. If the new output changes `sample`'s interface so that the
+the snapshots. If the new output changes `sample`'s interface so that the
 test no longer compiles, cut the differential test out, update the
 snapshot, then put the test back.
 

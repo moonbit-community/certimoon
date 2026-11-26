@@ -21,6 +21,8 @@ import {
   "bobzhang/hol_light/define",
   "bobzhang/hol_light/compute",
   "bobzhang/hol_light/library/words",
+  "bobzhang/hol_light/tutorial/HOL_as_a_functional_programming_language" @tutorial,
   "moonbit-community/certimoon/extract/sample",
+  "moonbit-community/certimoon/extract/tautology",
   "moonbitlang/core/test",
 } for "test"

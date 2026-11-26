@@ -207,7 +207,7 @@ fn hol() -> Hol raise {
   }
   // numerals are values: evaluating inside them only costs stack
   @compute.set_skip(cs, @kernel.mk_const("NUMERAL", @list.List([])), None)
-  let h = { ext, eval: @compute.cbv_conv(cs) }
+  let h : Hol = { ext, eval: @compute.cbv_conv(cs) }
   hol_state.val = Some(h)
   h
 }

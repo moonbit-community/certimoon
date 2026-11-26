@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/certimoon/extract/tautology"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn holds((@bigint.BigInt) -> Bool, Ite) -> Bool
+
+pub fn[A : Eq] mem(A, @list.List[A]) -> Bool
+
+pub fn norm(Ite) -> Ite
+
+pub fn taut((@list.List[@bigint.BigInt], @list.List[@bigint.BigInt]), Ite) -> Bool
+
+pub fn tautology(Ite) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Ite {
+  False
+  True
+  Atomic(@bigint.BigInt)
+  Ite(Ite, Ite, Ite)
+}
+
+// Type aliases
+
+// Traits
