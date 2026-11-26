@@ -1,0 +1,198 @@
+// CompCert's lib/Coqlib.v, continued: options, lists, lexicographic
+// orders and nonempty lists.
+//
+// Differences from Coq:
+// - Coq's In, ++, List.map, length and rev are HOL's MEM, APPEND, MAP,
+//   LENGTH and REVERSE; app_ass and in_app are HOL's APPEND_ASSOC and
+//   MEM_APPEND, restated under CompCert's names. Coq's `<->` is `==`.
+// - Relations parameterised in Coq by a section variable or an implicit
+//   argument (option_rel R, list_forall2 P, lex_ord ordA ordB,
+//   nlist_forall2 R) take it as their first arguments.
+// - Only what the slice uses is ported (see compcert/PLAN.md). Not yet
+//   ported: option_eq, sum_left_map, nth_error_in, nth_error_nil,
+//   list_length_z's lemmas, list_nth_z_range, the incl lemmas,
+//   list_map_exten, list_map_compose, list_map_identity, list_map_nth,
+//   list_length_map, list_append_map, list_append_map_inv,
+//   list_append_injective_l/r, list_fold_left/right and their lemmas,
+//   in_cns, list_in_insert, the list_disjoint lemmas, list_equiv,
+//   list_norepet_dec, list_map_norepet, list_norepet_app,
+//   list_norepet_append_commut, list_norepet_append_right/left, is_tail
+//   and its lemmas, list_forall2_in_left/right, list_drop and its lemmas,
+//   transitive_lex_ord, nlist_forall2_imply.
+
+///|
+fn define_coqlib_lists() -> Unit raise {
+  let option_distinct = @ind_types.distinctness("option")
+  let option_inj = @ind_types.injectivity("option")
+  let mem = @lists.mem()
+  let option_map = def(
+    "option_map",
+    "(option_map : ((A) -> B, Option[A]) -> Option[B])(f, NONE) == NONE && option_map(f, SOME(y)) == SOME(f(y))",
+  )
+  let _ = inductive("option_rel", [("option_rel", "((A, B) -> Bool, Option[A], Option[B]) -> Bool")], [
+    "option_rel(R, NONE, NONE)",
+    "R(x, y) → option_rel(R, SOME(x), SOME(y))",
+  ])
+  let _ = def(
+    "list_length_z_aux",
+    "(list_length_z_aux : (List[A], Int) -> Int)(NIL, acc) == acc && list_length_z_aux(CONS(h, t), acc) == list_length_z_aux(t, acc + int_of_num(1))",
+  )
+  let _ = def("list_length_z", "∀ l : List[A], list_length_z(l) == list_length_z_aux(l, \{z0})")
+  let nth_z = def(
+    "list_nth_z",
+    "(list_nth_z : (List[A], Int) -> Option[A])(NIL, n) == NONE && list_nth_z(CONS(h, t), n) == (if n == \{z0} { SOME(h) } else { list_nth_z(t, n - int_of_num(1)) })",
+  )
+  let _ = lemma(
+    "list_nth_z_in",
+    "∀ l : List[A], ∀ n : Int, ∀ x : A, list_nth_z(l, n) == SOME(x) → MEM(x, l)",
+    seq([
+      @lists.list_induct_tac,
+      rw([nth_z, mem, option_distinct]),
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @class.cond_cases_tac,
+      rw([option_inj]),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "list_nth_z_map",
+    "∀ f : (A) -> B, ∀ l : List[A], ∀ n : Int, list_nth_z(MAP(f, l), n) == option_map(f, list_nth_z(l, n))",
+    seq([
+      @tactics.gen_tac,
+      @lists.list_induct_tac,
+      rw([nth_z, @lists.map(), option_map]),
+      @tactics.gen_tac,
+      @class.cond_cases_tac,
+      asm_rw([option_map]),
+    ]),
+  )
+  let _ = lemma(
+    "list_in_map_inv",
+    "∀ f : (A) -> B, ∀ l : List[A], ∀ y : B, MEM(y, MAP(f, l)) → (∃ x : A, y == f(x) && MEM(x, l))",
+    seq([rw([@lists.mem_map()]), meson([])]),
+  )
+  let _ = lemma(
+    "app_ass",
+    "∀ l1 : List[A], ∀ l2 : List[A], ∀ l3 : List[A], APPEND(APPEND(l1, l2), l3) == APPEND(l1, APPEND(l2, l3))",
+    rw([@lists.append_assoc()]),
+  )
+  let _ = lemma(
+    "in_app",
+    "∀ x : A, ∀ l1 : List[A], ∀ l2 : List[A], MEM(x, APPEND(l1, l2)) == (MEM(x, l1) || MEM(x, l2))",
+    rw([@lists.mem_append()]),
+  )
+  let disjoint = def(
+    "list_disjoint",
+    "∀ l1 : List[A], ∀ l2 : List[A], list_disjoint(l1, l2) == (∀ x : A, ∀ y : A, MEM(x, l1) → MEM(y, l2) → !(x == y))",
+  )
+  let (norepet_rules, _, norepet_cases) = inductive("list_norepet", [("list_norepet", "(List[A]) -> Bool")], [
+    "list_norepet(NIL)",
+    "!MEM(h, t) && list_norepet(t) → list_norepet(CONS(h, t))",
+  ])
+  let list_distinct = @ind_types.distinctness("list")
+  let list_inj = @ind_types.injectivity("list")
+  let norepet_nil = lemma(
+    "list_norepet_nil_iff",
+    "list_norepet((NIL : List[A])) == true",
+    meson([norepet_rules]),
+  )
+  let norepet_cons = lemma(
+    "list_norepet_cons_iff",
+    "∀ h : A, ∀ t : List[A], list_norepet(CONS(h, t)) == (!MEM(h, t) && list_norepet(t))",
+    seq([
+      strip(),
+      @tactics.eq_tac,
+      @tactics.disch_then(th => @tactics.mp_tac(@simp.once_rewrite_rule(ths([norepet_cases]))(th))),
+      rw([list_distinct, list_inj]),
+      meson([norepet_rules]),
+    ]),
+  )
+  let _ = lemma(
+    "list_norepet_append",
+    "∀ l1 : List[A], ∀ l2 : List[A], list_norepet(l1) → list_norepet(l2) → list_disjoint(l1, l2) → list_norepet(APPEND(l1, l2))",
+    seq([
+      rw([disjoint]),
+      @lists.list_induct_tac,
+      rw([@lists.append(), norepet_cons, norepet_nil, @lists.mem_append(), mem]),
+      meson([]),
+    ]),
+  )
+  let norepet_append_conj = lemma(
+    "list_norepet_append_conj",
+    "∀ l1 : List[A], ∀ l2 : List[A], list_norepet(l1) && list_norepet(l2) && list_disjoint(l1, l2) → list_norepet(APPEND(l1, l2))",
+    meson([thm("list_norepet_append")]),
+  )
+  let mem_rev = lemma(
+    "mem_reverse",
+    "∀ x : A, ∀ l : List[A], MEM(x, REVERSE(l)) == MEM(x, l)",
+    seq([@tactics.gen_tac, @lists.list_induct_tac, asm_rw([@lists.reverse(), @lists.mem_append(), mem]), meson([])]),
+  )
+  let _ = lemma(
+    "list_norepet_rev",
+    "∀ l : List[A], list_norepet(l) → list_norepet(REVERSE(l))",
+    seq([
+      @lists.list_induct_tac,
+      rw([@lists.reverse(), norepet_cons, norepet_nil]),
+      strip(),
+      @tactics.match_mp_tac(norepet_append_conj),
+      rw([norepet_cons, norepet_nil, disjoint, mem, mem_rev]),
+      meson([]),
+    ]),
+  )
+  let (f2_rules, f2_induct, _) = inductive("list_forall2", [("list_forall2", "((A, B) -> Bool, List[A], List[B]) -> Bool")], [
+    "list_forall2(P, NIL, NIL)",
+    "P(a1, b1) && list_forall2(P, al, bl) → list_forall2(P, CONS(a1, al), CONS(b1, bl))",
+  ])
+  let f2_app = lemma(
+    "list_forall2_app_aux",
+    "∀ P : (A, B) -> Bool, ∀ a1 : List[A], ∀ b1 : List[B], list_forall2(P, a1, b1) → (∀ a2 : List[A], ∀ b2 : List[B], list_forall2(P, a2, b2) → list_forall2(P, APPEND(a1, a2), APPEND(b1, b2)))",
+    seq([@tactics.match_mp_tac(f2_induct), asm_rw([@lists.append()]), meson([f2_rules])]),
+  )
+  let _ = lemma(
+    "list_forall2_app",
+    "∀ P : (A, B) -> Bool, ∀ a2 : List[A], ∀ b2 : List[B], ∀ a1 : List[A], ∀ b1 : List[B], list_forall2(P, a1, b1) → list_forall2(P, a2, b2) → list_forall2(P, APPEND(a1, a2), APPEND(b1, b2))",
+    meson([f2_app]),
+  )
+  let _ = lemma(
+    "list_forall2_length",
+    "∀ P : (A, B) -> Bool, ∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P, l1, l2) → LENGTH(l1) == LENGTH(l2)",
+    seq([@tactics.match_mp_tac(f2_induct), strip(), asm_rw([@lists.length()])]),
+  )
+  let _ = lemma(
+    "list_forall2_imply",
+    "∀ P1 : (A, B) -> Bool, ∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P1, l1, l2) → (∀ P2 : (A, B) -> Bool, (∀ v1 : A, ∀ v2 : B, MEM(v1, l1) → MEM(v2, l2) → P1(v1, v2) → P2(v1, v2)) → list_forall2(P2, l1, l2))",
+    seq([@tactics.match_mp_tac(f2_induct), rw([mem]), meson([f2_rules])]),
+  )
+  let (lex_rules, _, lex_cases) = inductive("lex_ord", [("lex_ord", "((A, A) -> Bool, (B, B) -> Bool, (A, B), (A, B)) -> Bool")], [
+    "ordA(a1, a2) → lex_ord(ordA, ordB, (a1, b1), (a2, b2))",
+    "ordB(b1, b2) → lex_ord(ordA, ordB, (a, b1), (a, b2))",
+  ])
+  let lex_eq = lemma(
+    "lex_ord_lex",
+    "∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, lex_ord(ordA, ordB) == (fn { (r1, s1) => fn { (r2, s2) => ordA(r1, r2) || r1 == r2 && ordB(s1, s2) } })",
+    seq([
+      strip(),
+      rw([@class.fun_eq_thm(), @pair.forall_pair_thm()]),
+      strip(),
+      @tactics.eq_tac,
+      @tactics.disch_then(th => @tactics.mp_tac(@simp.once_rewrite_rule(ths([lex_cases]))(th))),
+      rw([@pair.pair_eq()]),
+      meson([lex_rules]),
+    ]),
+  )
+  let _ = lemma(
+    "wf_lex_ord",
+    "∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, WF(ordA) → WF(ordB) → WF(lex_ord(ordA, ordB))",
+    seq([rw([lex_eq]), strip(), @tactics.match_mp_tac(@wf.wf_lex()), asm_rw([])]),
+  )
+  // nonempty lists
+  let _ = datatype("nlist", "enum Nlist { Nbase(A); Ncons(A, Nlist) }")
+  let _ = def("nfirst", "(nfirst : (Nlist[A]) -> A)(Nbase(a)) == a && nfirst(Ncons(a, l)) == a")
+  let _ = def("nlast", "(nlast : (Nlist[A]) -> A)(Nbase(a)) == a && nlast(Ncons(a, l)) == nlast(l)")
+  let _ = def("nIn", "(nIn : (A, Nlist[A]) -> Bool)(x, Nbase(a)) == (a == x) && nIn(x, Ncons(a, l)) == (a == x || nIn(x, l))")
+  let _ = inductive("nlist_forall2", [("nlist_forall2", "((A, B) -> Bool, Nlist[A], Nlist[B]) -> Bool")], [
+    "R(a, b) → nlist_forall2(R, Nbase(a), Nbase(b))",
+    "R(a, b) && nlist_forall2(R, l, m) → nlist_forall2(R, Ncons(a, l), Ncons(b, m))",
+  ])
+  ignore(norepet_nil)
+}

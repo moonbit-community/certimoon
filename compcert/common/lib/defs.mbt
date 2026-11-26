@@ -114,7 +114,8 @@ fn datatype(name : String, spec : String) -> (@kernel.Thm, @kernel.Thm) raise {
 ///|
 /// An inductive relation: `rels` (name, type in the term syntax), one rule
 /// per string, recorded as `name_rules`, `name_induct` and `name_cases`.
-/// As in Coq, each rule is quantified over its own free variables.
+/// As in Coq, each rule is quantified over its own free variables. A
+/// rule's premises are a conjunction (`p && q → r`), as HOL requires.
 fn inductive(
   name : String,
   rels : Array[(String, String)],
@@ -178,6 +179,11 @@ fn asm_rw(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
 }
 
 ///|
+fn asm_simp(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
+  @simp.asm_simp_tac(ths(xs))
+}
+
+///|
 fn meson(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
   @meson.asm_meson_tac(ths(xs))
 }
@@ -219,7 +225,7 @@ fn induct(th : @kernel.Thm) -> @tactics.Tactic raise {
 
 ///|
 /// Debugging: prints the goal (and its assumptions) and leaves it.
-fn show_goal(label : String) -> @tactics.Tactic {
+pub fn show_goal(label : String) -> @tactics.Tactic {
   g => {
     println(label + ": " + show(g.1))
     for a in g.0 {
@@ -227,4 +233,34 @@ fn show_goal(label : String) -> @tactics.Tactic {
     }
     @tactics.all_tac(g)
   }
+}
+
+///|
+/// Linear arithmetic over int, with the assumptions (which it consumes).
+fn asm_int_arith() -> @tactics.Tactic {
+  seq([@tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))), int_arith()])
+}
+
+///|
+/// Proves `stmt` with `tac` and adds it to the assumptions.
+fn have(stmt : String, tac : @tactics.Tactic) -> @tactics.Tactic raise {
+  @tactics.thenl(
+    @tactics.subgoal_then(tm(stmt), th => @tactics.assume_tac(th)),
+    @list.List([tac, @tactics.all_tac]),
+  )
+}
+
+///|
+/// The int variable `v`, nonnegative by the assumptions, written as
+/// int_of_num(num_of_int(v)) everywhere (in the goal and the assumptions).
+fn nonneg(v : String) -> @tactics.Tactic raise {
+  @tactics.thenl(
+    @tactics.subgoal_then(tm("int_of_num(0) <= (" + v + " : Int)"), th => @tactics.mp_tac(
+      @drule.match_mp(@int.int_of_num_of_int())(th),
+    )),
+    @list.List([
+      asm_int_arith(),
+      @tactics.disch_then(th => @tactics.subst_all_tac(@equal.sym(th))),
+    ]),
+  )
 }

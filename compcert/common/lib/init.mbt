@@ -19,6 +19,8 @@ pub fn load() -> Unit {
     prove_positive()
     prove_positive_succ()
     define_coqlib_positive()
+    define_coqlib_z()
+    define_coqlib_lists()
   })() catch {
     e => {
       println("compcert/lib: " + e.to_string())
