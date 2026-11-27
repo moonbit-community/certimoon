@@ -206,7 +206,7 @@ fn prove_integers() -> Unit raise {
       rw([tpn, @arith.exp_add(), @arith.exp_1(), arith_rule("∀ a : Num, a * 2 == 2 * a")]),
       have("int_of_num(0) < int_of_num(2)", int_arith()),
       asm_simp([thm("zdiv_pos")]),
-      @tactics.match_mp_tac(@int.int_div_uniq()),
+      @decl.match_mp_tac(@int.int_div_uniq()),
       @tactics.exists_tac(tm("int_of_num(0)")),
       rw([@equal.gsym(@int.int_of_num_mul())]),
       int_arith(),
@@ -218,7 +218,7 @@ fn prove_integers() -> Unit raise {
     seq([
       @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), half_succ)),
       @tactics.mp_tac(dim_ge_1),
-      @tactics.disch_then(th => rw([@drule.match_mp(arith_rule("∀ n : Num, 1 <= n → n - 1 + 1 == n"))(th)])),
+      @tactics.disch_then(th => rw([@decl.match_mp(arith_rule("∀ n : Num, 1 <= n → n - 1 + 1 == n"))(th)])),
       rw([]),
     ]),
   )
@@ -226,7 +226,7 @@ fn prove_integers() -> Unit raise {
   let norm = rw([half, tpn, of_num_pow])
   let pow_pos = have(
     "int_of_num(0) < pow(int_of_num(2), \{dim})",
-    seq([@tactics.match_mp_tac(@int.int_pow_lt()), int_arith()]),
+    seq([@decl.match_mp_tac(@int.int_pow_lt()), int_arith()]),
   )
   let asm_norm_arith = seq([
     @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
@@ -336,7 +336,7 @@ fn prove_integers() -> Unit raise {
       pow_pos,
       asm_simp([thm("zmod_pos")]),
       rw([unsigned, repr]),
-      @simp.once_rewrite_tac(ths([@equal.gsym(@words.iword_rem_size())])),
+      @decl.once_rewrite_tac(ths([@equal.gsym(@words.iword_rem_size())])),
       rw([@words.int_val_iword_eq()]),
       have("!(pow(int_of_num(2), \{dim}) == int_of_num(0))", asm_int_arith()),
       asm_simp([@int.int_rem_pos(), @int.int_lt_rem()]),
@@ -463,7 +463,7 @@ fn prove_integers() -> Unit raise {
   let _ = lemma(
     "integers_eqm_repr_eq",
     "∀ x : Int, ∀ y : \{w}, " + eqm("x", "integers_unsigned(y)") + " → integers_repr(x) == y",
-    seq([strip(), @tactics.first_x_assum(th => rw([@drule.match_mp(samerepr)(th), repr_unsigned]))]),
+    seq([strip(), @tactics.first_x_assum(th => rw([@decl.match_mp(samerepr)(th), repr_unsigned]))]),
   )
   let unsigned_repr = lemma(
     "integers_unsigned_repr",
@@ -473,7 +473,7 @@ fn prove_integers() -> Unit raise {
   let signed_repr = lemma(
     "integers_signed_repr",
     "∀ z : Int, \{min_signed} <= z && z <= \{max_signed} → integers_signed(" + r("z") + ") == z",
-    seq([strip(), rw([signed_ival, repr]), @tactics.match_mp_tac(@words.ival_iword()), asm_norm_arith]),
+    seq([strip(), rw([signed_ival, repr]), @decl.match_mp_tac(@words.ival_iword()), asm_norm_arith]),
   )
   let _ = lemma(
     "integers_signed_eq_unsigned",
@@ -510,7 +510,7 @@ fn prove_integers() -> Unit raise {
       norm,
       pow_pos,
       asm_simp([thm("zmod_pos")]),
-      @tactics.match_mp_tac(@int.int_rem_uniq()),
+      @decl.match_mp_tac(@int.int_rem_uniq()),
       @tactics.exists_tac(tm("-int_of_num(1)")),
       asm_int_arith(),
     ]),
@@ -530,7 +530,7 @@ fn prove_integers() -> Unit raise {
     seq([
       strip(),
       rw([thm("integers_one")]),
-      @tactics.match_mp_tac(signed_repr),
+      @decl.match_mp_tac(signed_repr),
       have(
         "EXP(2, 1) <= EXP(2, \{dim} - 1)",
         seq([
@@ -551,7 +551,7 @@ fn prove_integers() -> Unit raise {
     "integers_signed((integers_mone : \{w})) == -int_of_num(1)",
     seq([
       rw([thm("integers_mone")]),
-      @tactics.match_mp_tac(signed_repr),
+      @decl.match_mp_tac(signed_repr),
       exp_pos,
       @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
       rw([half, @equal.gsym(@int.int_of_num_lt())]),
@@ -568,7 +568,7 @@ fn prove_integers() -> Unit raise {
     "integers_unsigned((integers_iwordsize : \{w})) == \{zwordsize}",
     seq([
       rw([thm("integers_iwordsize")]),
-      @tactics.match_mp_tac(unsigned_repr),
+      @decl.match_mp_tac(unsigned_repr),
       rw([tpn]),
       @tactics.mp_tac(@bool.ispec(tm(dim), @arith.lt_pow2_refl())),
       rw([@equal.gsym(@int.int_of_num_lt())]),
@@ -634,7 +634,7 @@ fn prove_integers() -> Unit raise {
     @class.cond_cases_tac,
     rw([unsigned_zero, unsigned_one]),
     strip(),
-    @tactics.match_mp_tac(@int.int_rem_uniq()),
+    @decl.match_mp_tac(@int.int_rem_uniq()),
     @tactics.first(@list.List([
       seq([@tactics.exists_tac(tm("int_of_num(0)")), asm_int_arith()]),
       seq([@tactics.exists_tac(tm("int_of_num(1)")), asm_int_arith()]),
@@ -1040,7 +1040,7 @@ fn prove_integers_testbit() -> Unit raise {
       strip(),
       rw([@words.word_eq_bits()]),
       @tactics.gen_tac,
-      @simp.once_rewrite_tac(ths([@words.bit_guard()])),
+      @decl.once_rewrite_tac(ths([@words.bit_guard()])),
       @tactics.first_x_assum(th => @tactics.mp_tac(@bool.ispec(tm("int_of_num(i)"), th))),
       rw([testbit_num] + num_facts),
       meson([]),
@@ -1133,7 +1133,7 @@ fn prove_integers_testbit() -> Unit raise {
     seq([
       strip(),
       rw([unsigned, @int.int_of_num_le()]),
-      @tactics.match_mp_tac(@words.val_le_bits()),
+      @decl.match_mp_tac(@words.val_le_bits()),
       strip(),
       @tactics.first_x_assum(th => @tactics.mp_tac(@bool.ispec(tm("int_of_num(i)"), th))),
       rw([testbit_num] + num_facts),
@@ -1257,14 +1257,14 @@ fn prove_integers_ext() -> Unit raise {
     "\{half_modulus} == two_p(\{zwordsize} - int_of_num(1))",
     seq([
       @tactics.mp_tac(@bool.ispec(tm("(UNIV : (N) -> Bool)"), @cart.dimindex_ge_1())),
-      @tactics.disch_then(th => rw([@drule.match_mp(@int.int_of_num_sub())(th)])),
+      @tactics.disch_then(th => rw([@decl.match_mp(@int.int_of_num_sub())(th)])),
       rw([thm("two_p_num"), thm("integers_half_modulus_exp")]),
     ]),
   )
   let tp_le = lemma(
     "integers_two_p_le_modulus",
     "∀ n : Int, int_of_num(0) <= n && n <= \{zwordsize} → two_p(n) <= \{modulus}",
-    seq([strip(), rw([tpn_tp]), @tactics.match_mp_tac(tp_mono), asm_int_arith()]),
+    seq([strip(), rw([tpn_tp]), @decl.match_mp_tac(tp_mono), asm_int_arith()]),
   )
   // shifts and powers of 2
   let shl_mul_two_p = lemma(
@@ -1321,8 +1321,8 @@ fn prove_integers_ext() -> Unit raise {
     xy + "∀ z : \{w}, !integers_lt(y, integers_zero) → integers_shr(integers_and(x, y), z) == integers_shru(integers_and(x, y), z)",
     seq([
       strip(),
-      @tactics.match_mp_tac(shr_shru_positive),
-      @tactics.match_mp_tac(and_positive),
+      @decl.match_mp_tac(shr_shru_positive),
+      @decl.match_mp_tac(and_positive),
       pops,
       rw([thm("integers_lt"), thm("integers_signed_zero")]),
       int_arith(),
@@ -1347,7 +1347,7 @@ fn prove_integers_ext() -> Unit raise {
       strip(),
       have(
         "div(\{ux}, \{modulus}) == int_of_num(0)",
-        seq([@tactics.match_mp_tac(@int.int_div_uniq()), @tactics.exists_tac(tm(ux)), asm_int_arith()]),
+        seq([@decl.match_mp_tac(@int.int_div_uniq()), @tactics.exists_tac(tm(ux)), asm_int_arith()]),
       ),
       asm_simp([
         thm("integers_mulhu"),
@@ -1387,11 +1387,11 @@ fn prove_integers_ext() -> Unit raise {
       strip(),
       have(
         "int_of_num(0) <= zzero_ext(n, \{ux}) && zzero_ext(n, \{ux}) < two_p(n)",
-        seq([@tactics.match_mp_tac(thm("Zzero_ext_range")), asm_int_arith()]),
+        seq([@decl.match_mp_tac(thm("Zzero_ext_range")), asm_int_arith()]),
       ),
-      have("two_p(n) <= \{modulus}", seq([@tactics.match_mp_tac(tp_le), asm_int_arith()])),
+      have("two_p(n) <= \{modulus}", seq([@decl.match_mp_tac(tp_le), asm_int_arith()])),
       rw([zero_ext]),
-      @tactics.match_mp_tac(thm("integers_unsigned_repr")),
+      @decl.match_mp_tac(thm("integers_unsigned_repr")),
       asm_int_arith(),
     ]),
   )
@@ -1416,7 +1416,7 @@ fn prove_integers_ext() -> Unit raise {
     nx + "n >= \{zwordsize} → integers_zero_ext(n, x) == x",
     seq([
       strip(),
-      have("\{modulus} <= two_p(n)", seq([rw([tpn_tp]), @tactics.match_mp_tac(tp_mono), asm_int_arith()])),
+      have("\{modulus} <= two_p(n)", seq([rw([tpn_tp]), @decl.match_mp_tac(tp_mono), asm_int_arith()])),
       range_x,
       mod_pos,
       strip(),
@@ -1425,7 +1425,7 @@ fn prove_integers_ext() -> Unit raise {
       asm_simp([zero_ext, thm("zzero_ext"), thm("zmod_pos")]),
       have(
         "rem(\{ux}, two_p(n)) == \{ux}",
-        seq([@tactics.match_mp_tac(@int.int_rem_lt()), asm_int_arith()]),
+        seq([@decl.match_mp_tac(@int.int_rem_lt()), asm_int_arith()]),
       ),
       asm_rw([thm("integers_repr_unsigned")]),
     ]),
@@ -1465,14 +1465,14 @@ fn prove_integers_ext() -> Unit raise {
       strip(),
       have(
         "-two_p(n - int_of_num(1)) <= zsign_ext(n, \{ux}) && zsign_ext(n, \{ux}) < two_p(n - int_of_num(1))",
-        seq([@tactics.match_mp_tac(thm("Zsign_ext_range")), asm_int_arith()]),
+        seq([@decl.match_mp_tac(thm("Zsign_ext_range")), asm_int_arith()]),
       ),
       have(
         "two_p(n - int_of_num(1)) <= \{half_modulus}",
-        seq([rw([half_power]), @tactics.match_mp_tac(tp_mono), asm_int_arith()]),
+        seq([rw([half_power]), @decl.match_mp_tac(tp_mono), asm_int_arith()]),
       ),
       rw([sign_ext]),
-      @tactics.match_mp_tac(thm("integers_signed_repr")),
+      @decl.match_mp_tac(thm("integers_signed_repr")),
       asm_int_arith(),
     ]),
   )
@@ -1507,21 +1507,21 @@ fn prove_integers_ext() -> Unit raise {
             @int.int_of_num_mul(),
             @int.int_of_num_eq(),
             @equal.gsym(@arith.exp_add()),
-            @drule.match_mp(arith_rule("∀ a : Num, ∀ b : Num, b <= a → a - b + b == a"))(th),
+            @decl.match_mp(arith_rule("∀ a : Num, ∀ b : Num, b <= a → a - b + b == a"))(th),
           ])),
         ]),
       ),
-      @tactics.match_mp_tac(thm("eqmod_trans")),
+      @decl.match_mp_tac(thm("eqmod_trans")),
       @tactics.exists_tac(tm("integers_signed(integers_sign_ext(int_of_num(num_of_int((n : Int))), (x : \{w})))")),
       @tactics.conj_tac,
       @tactics.first(@list.List([
-        seq([@tactics.match_mp_tac(eqmod_sign_ext), asm_int_arith()]),
+        seq([@decl.match_mp_tac(eqmod_sign_ext), asm_int_arith()]),
         seq([
-          @tactics.match_mp_tac(thm("eqmod_divides")),
+          @decl.match_mp_tac(thm("eqmod_divides")),
           @tactics.exists_tac(tm(modulus)),
           @tactics.conj_tac,
           @tactics.first(@list.List([
-            seq([@tactics.match_mp_tac(thm("eqmod_sym")), @tactics.match_accept_tac(thm("integers_eqm_signed_unsigned"))]),
+            seq([@decl.match_mp_tac(thm("eqmod_sym")), @decl.match_accept_tac(thm("integers_eqm_signed_unsigned"))]),
             @tactics.first_assum(th => @tactics.accept_tac(th)),
           ])),
         ]),
@@ -1586,8 +1586,8 @@ fn prove_integers_cmp() -> Unit raise {
     xyd + in_u("x") + " && " + in_u("y") + " → integers_ltu(integers_add(x, d), integers_add(y, d)) == integers_ltu(x, y)",
     seq([
       strip(),
-      have("integers_unsigned(\{r(u("x") + " + " + u("d"))}) == \{u("x")} + \{u("d")}", seq([@tactics.match_mp_tac(thm("integers_unsigned_repr")), asm_int_arith()])),
-      have("integers_unsigned(\{r(u("y") + " + " + u("d"))}) == \{u("y")} + \{u("d")}", seq([@tactics.match_mp_tac(thm("integers_unsigned_repr")), asm_int_arith()])),
+      have("integers_unsigned(\{r(u("x") + " + " + u("d"))}) == \{u("x")} + \{u("d")}", seq([@decl.match_mp_tac(thm("integers_unsigned_repr")), asm_int_arith()])),
+      have("integers_unsigned(\{r(u("y") + " + " + u("d"))}) == \{u("y")} + \{u("d")}", seq([@decl.match_mp_tac(thm("integers_unsigned_repr")), asm_int_arith()])),
       asm_rw([ltu, thm("integers_add")]),
       int_arith(),
     ]),
@@ -1597,8 +1597,8 @@ fn prove_integers_cmp() -> Unit raise {
     xyd + in_s("x") + " && " + in_s("y") + " → integers_lt(integers_add(x, d), integers_add(y, d)) == integers_lt(x, y)",
     seq([
       strip(),
-      have("integers_signed(\{r(s("x") + " + " + s("d"))}) == \{s("x")} + \{s("d")}", seq([@tactics.match_mp_tac(thm("integers_signed_repr")), asm_int_arith()])),
-      have("integers_signed(\{r(s("y") + " + " + s("d"))}) == \{s("y")} + \{s("d")}", seq([@tactics.match_mp_tac(thm("integers_signed_repr")), asm_int_arith()])),
+      have("integers_signed(\{r(s("x") + " + " + s("d"))}) == \{s("x")} + \{s("d")}", seq([@decl.match_mp_tac(thm("integers_signed_repr")), asm_int_arith()])),
+      have("integers_signed(\{r(s("y") + " + " + s("d"))}) == \{s("y")} + \{s("d")}", seq([@decl.match_mp_tac(thm("integers_signed_repr")), asm_int_arith()])),
       asm_rw([lt, thm("integers_add_signed")]),
       int_arith(),
     ]),
@@ -1641,7 +1641,7 @@ fn prove_integers_cmp() -> Unit raise {
       strip(),
       @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), thm("integers_unsigned_range"))),
       strip(),
-      have("\{s("x")} == \{u("x")}", seq([@tactics.match_mp_tac(thm("integers_signed_eq_unsigned")), asm_int_arith()])),
+      have("\{s("x")} == \{u("x")}", seq([@decl.match_mp_tac(thm("integers_signed_eq_unsigned")), asm_int_arith()])),
       asm_int_arith(),
     ]),
   )

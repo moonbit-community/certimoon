@@ -96,12 +96,12 @@ fn prove_zbits() -> Unit raise {
       rw([eqmod]),
       strip(),
       have("rem(x, modul) == y", seq([
-        @tactics.match_mp_tac(@int.int_rem_uniq()),
+        @decl.match_mp_tac(@int.int_rem_uniq()),
         @tactics.exists_tac(tm("(k : Int)")),
         asm_rw([]),
         asm_int_arith(),
       ])),
-      have("rem(x, modul) == x", seq([@tactics.match_mp_tac(@int.int_rem_lt()), asm_int_arith()])),
+      have("rem(x, modul) == x", seq([@decl.match_mp_tac(@int.int_rem_lt()), asm_int_arith()])),
       asm_int_arith(),
     ]),
   )
@@ -163,7 +163,7 @@ fn prove_zbits() -> Unit raise {
   )
   // two_p(n) is positive and zmod by it is rem
   let tp_rem = (n : String) => seq([
-    have("two_p(\{n}) > \{z0}", seq([@tactics.match_mp_tac(tp_pos), asm_int_arith()])),
+    have("two_p(\{n}) > \{z0}", seq([@decl.match_mp_tac(tp_pos), asm_int_arith()])),
     have("\{z0} < two_p(\{n})", asm_int_arith()),
     asm_simp([thm("zmod_pos")]),
   ])
@@ -196,14 +196,14 @@ fn prove_zbits() -> Unit raise {
     have("two_p(n) == int_of_num(2) * two_p(n - int_of_num(1))", seq([
       @tactics.mp_tac(@bool.spec(tm("(n : Int) - int_of_num(1)"), tp_s)),
       rw([int_arith_rule("∀ n : Int, n - int_of_num(1) + int_of_num(1) == n")]),
-      @tactics.disch_then(th => @tactics.match_mp_tac(th)),
+      @tactics.disch_then(th => @decl.match_mp_tac(th)),
       asm_int_arith(),
     ])),
-    have("two_p(n - int_of_num(1)) > \{z0}", seq([@tactics.match_mp_tac(tp_pos), asm_int_arith()])),
+    have("two_p(n - int_of_num(1)) > \{z0}", seq([@decl.match_mp_tac(tp_pos), asm_int_arith()])),
   ])
   let rem_bounds = seq([
-    have("\{z0} <= rem(x, two_p(n))", seq([@tactics.match_mp_tac(@int.int_rem_pos()), asm_int_arith()])),
-    have("rem(x, two_p(n)) < two_p(n)", seq([@tactics.match_mp_tac(@int.int_lt_rem()), asm_int_arith()])),
+    have("\{z0} <= rem(x, two_p(n))", seq([@decl.match_mp_tac(@int.int_rem_pos()), asm_int_arith()])),
+    have("rem(x, two_p(n)) < two_p(n)", seq([@decl.match_mp_tac(@int.int_lt_rem()), asm_int_arith()])),
   ])
   let _ = lemma(
     "Zsign_ext_range",
