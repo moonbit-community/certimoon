@@ -1,0 +1,23 @@
+import {
+  "bobzhang/hol_light/kernel",
+  "bobzhang/hol_light/basics",
+  "bobzhang/hol_light/equal",
+  "bobzhang/hol_light/bool",
+  "bobzhang/hol_light/drule",
+  "bobzhang/hol_light/nets",
+  "bobzhang/hol_light/tactics",
+  "bobzhang/hol_light/simp",
+  "bobzhang/hol_light/meson",
+  "bobzhang/hol_light/printer",
+  "bobzhang/hol_light/term_syntax",
+  "bobzhang/hol_light/testkit",
+  "moonbitlang/core/list",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+
+import {
+  "bobzhang/hol_light/lists",
+  "bobzhang/hol_light/meson",
+} for "test"
