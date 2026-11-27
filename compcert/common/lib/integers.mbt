@@ -45,7 +45,8 @@
 //   shifted_or_is_add; shrx_shr, shrx_shr_2 and shrx_carry; bits_zero_ext,
 //   bits_sign_ext, sign_ext_above, zero_ext_and, the widen and narrow
 //   lemmas, shru_shl, shr_shl and the shift/extension lemmas after them;
-//   and everything from one_bits on.
+//   one_bits; lt_sub_overflow, no_overlap and no_overlap_sound; size and
+//   the bitfield operations; and the Int64 and Ptrofs specializations.
 // - integers_half_modulus_exp and two_power_nat_S_half (not in Coq) give
 //   half_modulus as a power of 2.
 
@@ -1526,5 +1527,149 @@ fn prove_integers_ext() -> Unit raise {
         ]),
       ])),
     ]),
+  )
+}
+
+///|
+/// Integers.v: properties of comparisons (lines 3150-3270).
+fn prove_integers_cmp() -> Unit raise {
+  let unsigned = thm("integers_unsigned")
+  let eq = thm("integers_eq")
+  let lt = thm("integers_lt")
+  let ltu = thm("integers_ltu")
+  let cmp = thm("integers_cmp")
+  let cmpu = thm("integers_cmpu")
+  let cases = @ind_types.cases("comparison")
+  let on_c = seq([
+    @tactics.gen_tac,
+    @tactics.struct_cases_tac(@bool.spec(tm("(c : Comparison)"), cases)),
+  ])
+  let cxy = "∀ c : Comparison, ∀ x : \{w}, ∀ y : \{w}, "
+  let neg = thm("negate_comparison")
+  let swap = thm("swap_comparison")
+  let _ = lemma(
+    "integers_negate_cmp",
+    cxy + "integers_cmp(negate_comparison(c), x, y) == !integers_cmp(c, x, y)",
+    seq([on_c, rw([neg, cmp])]),
+  )
+  let _ = lemma(
+    "integers_negate_cmpu",
+    cxy + "integers_cmpu(negate_comparison(c), x, y) == !integers_cmpu(c, x, y)",
+    seq([on_c, rw([neg, cmpu])]),
+  )
+  let eq_sym = thm("integers_eq_sym")
+  let _ = lemma(
+    "integers_swap_cmp",
+    cxy + "integers_cmp(swap_comparison(c), x, y) == integers_cmp(c, y, x)",
+    seq([on_c, rw([swap, cmp, eq_sym])]),
+  )
+  let _ = lemma(
+    "integers_swap_cmpu",
+    cxy + "integers_cmpu(swap_comparison(c), x, y) == integers_cmpu(c, y, x)",
+    seq([on_c, rw([swap, cmpu, eq_sym])]),
+  )
+  let add_word = thm("integers_add_word")
+  let cancel = @words.word_rule(tm("∀ x : \{w}, ∀ d : \{w}, word_sub(word_add(x, d), d) == x"))
+  let translate_eq = lemma(
+    "integers_translate_eq",
+    "∀ x : \{w}, ∀ y : \{w}, ∀ d : \{w}, integers_eq(integers_add(x, d), integers_add(y, d)) == integers_eq(x, y)",
+    seq([rw([eq, unsigned, @int.int_of_num_eq(), @words.val_eq(), add_word]), meson([cancel])]),
+  )
+  let xyd = "∀ x : \{w}, ∀ y : \{w}, ∀ d : \{w}, "
+  let u = (v : String) => "integers_unsigned((\{v} : \{w}))"
+  let s = (v : String) => "integers_signed((\{v} : \{w}))"
+  let r = (e : String) => "(integers_repr : (Int) -> \{w})(\{e})"
+  let in_u = (v : String) => "int_of_num(0) <= \{u(v)} + \{u("d")} && \{u(v)} + \{u("d")} <= \{max_unsigned}"
+  let in_s = (v : String) => "\{min_signed} <= \{s(v)} + \{s("d")} && \{s(v)} + \{s("d")} <= \{max_signed}"
+  let translate_ltu = lemma(
+    "integers_translate_ltu",
+    xyd + in_u("x") + " && " + in_u("y") + " → integers_ltu(integers_add(x, d), integers_add(y, d)) == integers_ltu(x, y)",
+    seq([
+      strip(),
+      have("integers_unsigned(\{r(u("x") + " + " + u("d"))}) == \{u("x")} + \{u("d")}", seq([@tactics.match_mp_tac(thm("integers_unsigned_repr")), asm_int_arith()])),
+      have("integers_unsigned(\{r(u("y") + " + " + u("d"))}) == \{u("y")} + \{u("d")}", seq([@tactics.match_mp_tac(thm("integers_unsigned_repr")), asm_int_arith()])),
+      asm_rw([ltu, thm("integers_add")]),
+      int_arith(),
+    ]),
+  )
+  let translate_lt = lemma(
+    "integers_translate_lt",
+    xyd + in_s("x") + " && " + in_s("y") + " → integers_lt(integers_add(x, d), integers_add(y, d)) == integers_lt(x, y)",
+    seq([
+      strip(),
+      have("integers_signed(\{r(s("x") + " + " + s("d"))}) == \{s("x")} + \{s("d")}", seq([@tactics.match_mp_tac(thm("integers_signed_repr")), asm_int_arith()])),
+      have("integers_signed(\{r(s("y") + " + " + s("d"))}) == \{s("y")} + \{s("d")}", seq([@tactics.match_mp_tac(thm("integers_signed_repr")), asm_int_arith()])),
+      asm_rw([lt, thm("integers_add_signed")]),
+      int_arith(),
+    ]),
+  )
+  let cxyd = "∀ c : Comparison, " + xyd
+  let _ = lemma(
+    "integers_translate_cmpu",
+    cxyd + in_u("x") + " && " + in_u("y") + " → integers_cmpu(c, integers_add(x, d), integers_add(y, d)) == integers_cmpu(c, x, y)",
+    seq([on_c, strip(), asm_simp([cmpu, translate_eq, translate_ltu])]),
+  )
+  let _ = lemma(
+    "integers_translate_cmp",
+    cxyd + in_s("x") + " && " + in_s("y") + " → integers_cmp(c, integers_add(x, d), integers_add(y, d)) == integers_cmp(c, x, y)",
+    seq([on_c, strip(), asm_simp([cmp, translate_eq, translate_lt])]),
+  )
+  let notbool = [
+    thm("integers_is_false"),
+    thm("integers_is_true"),
+    thm("integers_notbool"),
+  ]
+  let _ = lemma(
+    "integers_notbool_isfalse_istrue",
+    "∀ x : \{w}, integers_is_false(x) → integers_is_true(integers_notbool(x))",
+    seq([
+      rw(notbool),
+      @tactics.gen_tac,
+      @tactics.disch_then(th => rw([th, thm("integers_eq_true"), thm("integers_one_not_zero")])),
+    ]),
+  )
+  let _ = lemma(
+    "integers_notbool_istrue_isfalse",
+    "∀ x : \{w}, integers_is_true(x) → integers_is_false(integers_notbool(x))",
+    seq([rw(notbool), strip(), asm_simp([thm("integers_eq_false")])]),
+  )
+  let _ = lemma(
+    "integers_ltu_range_test",
+    "∀ x : \{w}, ∀ y : \{w}, integers_ltu(x, y) && integers_unsigned(y) <= \{max_signed} → int_of_num(0) <= integers_signed(x) && integers_signed(x) < integers_unsigned(y)",
+    seq([
+      rw([ltu]),
+      strip(),
+      @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), thm("integers_unsigned_range"))),
+      strip(),
+      have("\{s("x")} == \{u("x")}", seq([@tactics.match_mp_tac(thm("integers_signed_eq_unsigned")), asm_int_arith()])),
+      asm_int_arith(),
+    ]),
+  )
+  let eq_signed = thm("integers_eq_signed")
+  let _ = lemma(
+    "integers_signed_eq",
+    "∀ x : \{w}, ∀ y : \{w}, integers_eq(x, y) == (integers_signed(x) == integers_signed(y))",
+    rw([eq_signed]),
+  )
+  let xy = "∀ x : \{w}, ∀ y : \{w}, "
+  let _ = lemma(
+    "integers_not_lt",
+    xy + "!integers_lt(y, x) == (integers_lt(x, y) || integers_eq(x, y))",
+    seq([rw([lt, eq_signed]), int_arith()]),
+  )
+  let _ = lemma(
+    "integers_lt_not",
+    xy + "integers_lt(y, x) == (!integers_lt(x, y) && !integers_eq(x, y))",
+    seq([rw([lt, eq_signed]), int_arith()]),
+  )
+  let _ = lemma(
+    "integers_not_ltu",
+    xy + "!integers_ltu(y, x) == (integers_ltu(x, y) || integers_eq(x, y))",
+    seq([rw([ltu, eq]), int_arith()]),
+  )
+  let _ = lemma(
+    "integers_ltu_not",
+    xy + "integers_ltu(y, x) == (!integers_ltu(x, y) && !integers_eq(x, y))",
+    seq([rw([ltu, eq]), int_arith()]),
   )
 }
