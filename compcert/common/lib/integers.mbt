@@ -31,10 +31,16 @@
 //   algebraic lemmas follow by word_rule.
 // - Coq's bool results (eq, lt, ltu, cmp, ...) are HOL's bool, and
 //   is_false and is_true are equations.
-// - Not ported yet: one_bits, is_power2, divmodu2 and divmods2 (x86 only),
-//   the lemmas about Z.testbit (eqm_same_bits, same_bits_eqm) with the
-//   bit-level section that follows, and half_modulus_power,
-//   two_wordsize_max_unsigned and max_signed_unsigned.
+// - testbit x i is bit(num_of_int(i), x) for 0 <= i (Coq: Z.testbit of
+//   unsigned x, which is false above the word size, as bit is).
+// - Not ported yet: one_bits, is_power2, divmodu2 and divmods2 (x86 only);
+//   the lemmas stated with Z.testbit (eqm_same_bits, same_bits_eqm,
+//   testbit_repr, bits_signed); sign_bit_of_unsigned, half_modulus_power,
+//   two_wordsize_max_unsigned and max_signed_unsigned; sub_add_not_3,
+//   sub_borrow_add_carry and the add/or connections (Z_add_is_or ...
+//   add_and); and from "Properties of shifts" on, all but shl_zero,
+//   shru_zero, shr_zero, and/or/xor with shl and shru, ltu_inv,
+//   ltu_iwordsize_inv and sub_ltu.
 // - integers_half_modulus_exp and two_power_nat_S_half (not in Coq) give
 //   half_modulus as a power of 2.
 
@@ -996,5 +1002,223 @@ fn prove_integers_div_bits() -> Unit raise {
     "integers_sub_add_not",
     xy + "integers_sub(x, y) == integers_add(integers_add(x, integers_not(y)), integers_one)",
     by_arith_bits,
+  )
+}
+
+///|
+/// Integers.v: testbit and the bit-level properties (lines 1129-1250),
+/// the bit-level view of and, or, xor and not, and shifts by zero and their
+/// interaction with the bitwise operations (lines 1620-1800).
+fn prove_integers_testbit() -> Unit raise {
+  let testbit = def(
+    "integers_testbit",
+    "∀ x : \{w}, ∀ i : Int, integers_testbit(x, i) == (int_of_num(0) <= i && bit(num_of_int(i), x))",
+  )
+  let unsigned = thm("integers_unsigned")
+  let repr = thm("integers_repr")
+  let iword_word = @equal.gsym(@words.word_iword())
+  let le0 = arith_rule("∀ n : Num, 0 <= n")
+  let xy = "∀ x : \{w}, ∀ y : \{w}, "
+  let x1 = "∀ x : \{w}, "
+  let testbit_num = lemma(
+    "integers_testbit_num",
+    "∀ x : \{w}, ∀ k : Num, integers_testbit(x, int_of_num(k)) == bit(k, x)",
+    rw([testbit, @int.int_of_num_le(), le0, @int.num_of_int_of_num()]),
+  )
+  let pops = @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th)))
+  let num_facts = [@int.int_of_num_le(), @int.int_of_num_lt(), @int.int_of_num_ge(), le0]
+  let _ = lemma(
+    "integers_same_bits_eq",
+    xy + "(∀ i : Int, int_of_num(0) <= i && i < \{zwordsize} → integers_testbit(x, i) == integers_testbit(y, i)) → x == y",
+    seq([
+      strip(),
+      rw([@words.word_eq_bits()]),
+      @tactics.gen_tac,
+      @simp.once_rewrite_tac(ths([@words.bit_guard()])),
+      @tactics.first_x_assum(th => @tactics.mp_tac(@bool.ispec(tm("int_of_num(i)"), th))),
+      rw([testbit_num] + num_facts),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_bits_above",
+    x1 + "∀ i : Int, i >= \{zwordsize} → !integers_testbit(x, i)",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @tactics.disch_tac,
+      nonneg("i"),
+      have("\{dim} <= num_of_int(i)", seq([pops, rw(num_facts), arith()])),
+      asm_simp([testbit_num, @words.bit_trivial()]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_bits_below",
+    x1 + "∀ i : Int, i < int_of_num(0) → !integers_testbit(x, i)",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @tactics.disch_tac,
+      have("!(int_of_num(0) <= i)", asm_int_arith()),
+      asm_rw([testbit]),
+    ]),
+  )
+  let zero_word = thm("integers_zero_word")
+  let one_word = thm("integers_one_word")
+  let mone_not = thm("integers_mone_not")
+  let _ = lemma(
+    "integers_bits_zero",
+    "∀ i : Int, !integers_testbit((integers_zero : \{w}), i)",
+    rw([testbit, zero_word, @words.bit_word_0()]),
+  )
+  let _ = lemma(
+    "integers_bits_one",
+    "∀ n : Int, integers_testbit((integers_one : \{w}), n) == (n == int_of_num(0))",
+    seq([
+      @tactics.gen_tac,
+      @class.asm_cases_tac(tm("int_of_num(0) <= (n : Int)")),
+      @tactics.first(@list.List([
+        seq([
+          nonneg("n"),
+          rw([testbit_num, one_word, @words.bit_word_1(), @int.int_of_num_eq()]),
+        ]),
+        seq([asm_rw([testbit]), asm_int_arith()]),
+      ])),
+    ]),
+  )
+  // 0 <= i < zwordsize, with i a num below dimindex
+  let in_range = seq([
+    strip(),
+    nonneg("i"),
+    have("num_of_int(i) < \{dim}", seq([pops, rw(num_facts), arith()])),
+  ])
+  let range = "∀ i : Int, int_of_num(0) <= i && i < \{zwordsize} → "
+  let _ = lemma(
+    "integers_bits_mone",
+    range + "integers_testbit((integers_mone : \{w}), i)",
+    seq([in_range, asm_rw([testbit_num, mone_not, @words.bit_word_not(), @words.bit_word_0()])]),
+  )
+  let bitop = (name : String, stmt : String, defs : Array[@kernel.Thm]) => lemma(
+    "integers_" + name,
+    stmt,
+    seq([in_range, asm_rw([testbit_num] + defs)]),
+  )
+  let _ = bitop(
+    "bits_and",
+    xy + range + "integers_testbit(integers_and(x, y), i) == (integers_testbit(x, i) && integers_testbit(y, i))",
+    [thm("integers_and"), @words.bit_word_and()],
+  )
+  let _ = bitop(
+    "bits_or",
+    xy + range + "integers_testbit(integers_or(x, y), i) == (integers_testbit(x, i) || integers_testbit(y, i))",
+    [thm("integers_or"), @words.bit_word_or()],
+  )
+  let _ = bitop(
+    "bits_xor",
+    xy + range + "integers_testbit(integers_xor(x, y), i) == !(integers_testbit(x, i) == integers_testbit(y, i))",
+    [thm("integers_xor"), @words.bit_word_xor()],
+  )
+  let _ = bitop(
+    "bits_not",
+    x1 + range + "integers_testbit(integers_not(x), i) == !integers_testbit(x, i)",
+    [thm("integers_not_word"), @words.bit_word_not()],
+  )
+  let _ = lemma(
+    "integers_bits_le",
+    xy + "(∀ i : Int, int_of_num(0) <= i && i < \{zwordsize} && integers_testbit(x, i) → integers_testbit(y, i)) → integers_unsigned(x) <= integers_unsigned(y)",
+    seq([
+      strip(),
+      rw([unsigned, @int.int_of_num_le()]),
+      @tactics.match_mp_tac(@words.val_le_bits()),
+      strip(),
+      @tactics.first_x_assum(th => @tactics.mp_tac(@bool.ispec(tm("int_of_num(i)"), th))),
+      rw([testbit_num] + num_facts),
+      meson([]),
+    ]),
+  )
+  // shifts as word operations
+  let tp_num = thm("two_p_num")
+  let exp_pos = have(
+    "∀ n : Num, int_of_num(0) < int_of_num(EXP(2, n))",
+    seq([rw([@int.int_of_num_lt(), @arith.exp_lt_0()]), @tactics.conv_tac(@calc_num.num_reduce_conv), rw([])]),
+  )
+  let shl_word = lemma(
+    "integers_shl_word",
+    xy + "integers_shl(x, y) == word_shl(x, val(y))",
+    rw([thm("integers_shl"), repr, unsigned, tp_num, @int.int_of_num_mul(), iword_word, @equal.gsym(@words.word_shl())]),
+  )
+  let shru_word = lemma(
+    "integers_shru_word",
+    xy + "integers_shru(x, y) == word_ushr(x, val(y))",
+    seq([
+      exp_pos,
+      asm_simp([thm("integers_shru"), repr, unsigned, tp_num, thm("zdiv_pos")]),
+      rw([@int.int_of_num_div(), iword_word, @equal.gsym(@words.word_ushr())]),
+    ]),
+  )
+  let shr_word = lemma(
+    "integers_shr_word",
+    xy + "integers_shr(x, y) == word_ishr(x, val(y))",
+    seq([
+      exp_pos,
+      asm_simp([thm("integers_shr"), repr, unsigned, tp_num, thm("zdiv_pos")]),
+      rw([thm("integers_signed_ival"), @equal.gsym(@int.int_of_num_pow()), @equal.gsym(@words.word_ishr())]),
+    ]),
+  )
+  let zero0 = [zero_word, @words.val_word_0()]
+  let _ = lemma("integers_shl_zero", x1 + "integers_shl(x, integers_zero) == x", rw([shl_word, @words.word_shl_zero()] + zero0))
+  let _ = lemma("integers_shru_zero", x1 + "integers_shru(x, integers_zero) == x", rw([shru_word, @words.word_ushr_zero()] + zero0))
+  let _ = lemma("integers_shr_zero", x1 + "integers_shr(x, integers_zero) == x", rw([shr_word, @words.word_ishr_zero()] + zero0))
+  // the bitwise operations commute with shifts, bit by bit
+  let bit_lemmas = [
+    @words.word_eq_bits(),
+    thm("integers_and"),
+    thm("integers_or"),
+    thm("integers_xor"),
+    @words.bit_word_and(),
+    @words.bit_word_or(),
+    @words.bit_word_xor(),
+    @words.bit_word_shl(),
+    @words.bit_word_ushr(),
+  ]
+  let by_bit = (shift : @kernel.Thm, facts : Array[@kernel.Thm]) => seq([
+    rw([shift] + bit_lemmas),
+    strip(),
+    meson([@words.bit_guard()] + facts),
+  ])
+  let sub_lt = arith_rule("∀ i : Num, ∀ n : Num, ∀ d : Num, i < d → i - n < d")
+  let add_lt = arith_rule("∀ i : Num, ∀ n : Num, ∀ d : Num, i + n < d → i < d")
+  let xyn = "∀ x : \{w}, ∀ y : \{w}, ∀ n : \{w}, "
+  for op in ["and", "or", "xor"] {
+    let _ = lemma(
+      "integers_\{op}_shl",
+      xyn + "integers_\{op}(integers_shl(x, n), integers_shl(y, n)) == integers_shl(integers_\{op}(x, y), n)",
+      by_bit(shl_word, [sub_lt]),
+    )
+    let _ = lemma(
+      "integers_\{op}_shru",
+      xyn + "integers_\{op}(integers_shru(x, n), integers_shru(y, n)) == integers_shru(integers_\{op}(x, y), n)",
+      by_bit(shru_word, [add_lt]),
+    )
+  }
+  let ltu = thm("integers_ltu")
+  let range_th = thm("integers_unsigned_range")
+  let _ = lemma(
+    "integers_ltu_inv",
+    xy + "integers_ltu(x, y) → int_of_num(0) <= integers_unsigned(x) && integers_unsigned(x) < integers_unsigned(y)",
+    seq([rw([ltu]), strip(), @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), range_th)), asm_int_arith()]),
+  )
+  let _ = lemma(
+    "integers_ltu_iwordsize_inv",
+    x1 + "integers_ltu(x, integers_iwordsize) → int_of_num(0) <= integers_unsigned(x) && integers_unsigned(x) < \{zwordsize}",
+    seq([
+      rw([ltu, thm("integers_unsigned_repr_wordsize")]),
+      strip(),
+      @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), range_th)),
+      asm_int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "integers_sub_ltu",
+    xy + "integers_ltu(x, y) → int_of_num(0) <= integers_unsigned(y) - integers_unsigned(x) && integers_unsigned(y) - integers_unsigned(x) <= integers_unsigned(y)",
+    seq([rw([ltu]), strip(), @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), range_th)), asm_int_arith()]),
   )
 }

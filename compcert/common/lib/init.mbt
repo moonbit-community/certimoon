@@ -26,6 +26,7 @@ pub fn load() -> Unit {
     define_integers()
     prove_integers()
     prove_integers_div_bits()
+    prove_integers_testbit()
     define_maps_ptree()
     prove_maps_ptree()
   })() catch {
