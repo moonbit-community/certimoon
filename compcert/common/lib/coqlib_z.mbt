@@ -4,7 +4,8 @@
 // - Z is HOL's Int. Coq's Z.div and Z.modulo (rounding down) are zdiv and
 //   zmod, defined through HOL's div and rem (which round so that the
 //   remainder is nonnegative); for a positive divisor they agree
-//   (zdiv_pos, zmod_pos). Z.to_nat is z_to_nat (0 on negative numbers, as
+//   (zdiv_pos, zmod_pos). Coq's Z.quot and Z.rem (rounding towards zero)
+//   are zquot and zrem. Z.to_nat is z_to_nat (0 on negative numbers, as
 //   in Coq; HOL's num_of_int is unspecified there). Z.max is HOL's max.
 // - Only the lemmas the slice uses are ported (see compcert/PLAN.md); the
 //   others are listed here and are ported when a file needs them:
@@ -28,6 +29,11 @@ fn define_coqlib_z() -> Unit raise {
     "∀ a : Int, ∀ b : Int, zdiv(a, b) == (if b == \{z0} { \{z0} } else { if \{z0} < b { div(a, b) } else { div(-a, -b) } })",
   )
   let zmod = def("zmod", "∀ a : Int, ∀ b : Int, zmod(a, b) == a - b * zdiv(a, b)")
+  let _ = def(
+    "zquot",
+    "∀ a : Int, ∀ b : Int, zquot(a, b) == (if (a < \{z0}) == (b < \{z0}) { div(abs(a), abs(b)) } else { -div(abs(a), abs(b)) })",
+  )
+  let _ = def("zrem", "∀ a : Int, ∀ b : Int, zrem(a, b) == a - b * zquot(a, b)")
   let to_nat = def("z_to_nat", "∀ z : Int, z_to_nat(z) == num_of_int(max(z, \{z0}))")
   let _ = def(
     "align",
