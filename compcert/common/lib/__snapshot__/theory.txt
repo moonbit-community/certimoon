@@ -376,6 +376,58 @@ lemma integers_not_lt: ∀ x : Word[N], ∀ y : Word[N], !integers_lt(y, x) == (
 lemma integers_lt_not: ∀ x : Word[N], ∀ y : Word[N], integers_lt(y, x) == (!integers_lt(x, y) && !integers_eq(x, y))
 lemma integers_not_ltu: ∀ x : Word[N], ∀ y : Word[N], !integers_ltu(y, x) == (integers_ltu(x, y) || integers_eq(x, y))
 lemma integers_ltu_not: ∀ x : Word[N], ∀ y : Word[N], integers_ltu(y, x) == (!integers_ltu(x, y) && !integers_eq(x, y))
+definition int64_iwordsize': int64_iwordsize' == integers_repr(int_of_num(64))
+definition int64_shl': ∀ x : Word[64], ∀ y : Word[32], int64_shl'(x, y) == integers_repr(integers_unsigned(x) * two_p(integers_unsigned(y)))
+definition int64_shru': ∀ x : Word[64], ∀ y : Word[32], int64_shru'(x, y) == integers_repr(zdiv(integers_unsigned(x), two_p(integers_unsigned(y))))
+definition int64_shr': ∀ x : Word[64], ∀ y : Word[32], int64_shr'(x, y) == integers_repr(zdiv(integers_signed(x), two_p(integers_unsigned(y))))
+definition int64_rol': ∀ x : Word[64], ∀ y : Word[32], int64_rol'(x, y) == integers_rol(x, integers_repr(integers_unsigned(y)))
+definition int64_ror': ∀ x : Word[64], ∀ y : Word[32], int64_ror'(x, y) == integers_ror(x, integers_repr(integers_unsigned(y)))
+definition int64_shrx': ∀ x : Word[64], ∀ y : Word[32], int64_shrx'(x, y) == integers_divs(x, int64_shl'(integers_one, y))
+definition int64_shr_carry': ∀ x : Word[64], ∀ y : Word[32], int64_shr_carry'(x, y) == (if integers_lt(x, integers_zero) && !integers_eq(integers_and(x, integers_sub(int64_shl'(integers_one, y), integers_one)), integers_zero) { integers_one } else { integers_zero })
+definition int64_loword: ∀ n : Word[64], int64_loword(n) == integers_repr(integers_unsigned(n))
+definition int64_hiword: ∀ n : Word[64], int64_hiword(n) == integers_repr(integers_unsigned(integers_shru(n, integers_repr(int_of_num(32)))))
+definition int64_ofwords: ∀ hi : Word[32], ∀ lo : Word[32], int64_ofwords(hi, lo) == integers_or(integers_shl(integers_repr(integers_unsigned(hi)), integers_repr(int_of_num(32))), integers_repr(integers_unsigned(lo)))
+definition int64_mul': ∀ x : Word[32], ∀ y : Word[32], int64_mul'(x, y) == integers_repr(integers_unsigned(x) * integers_unsigned(y))
+definition ptrofs_to_int: ∀ x : Word[64], ptrofs_to_int(x) == integers_repr(integers_unsigned(x))
+definition ptrofs_to_int64: ∀ x : Word[64], ptrofs_to_int64(x) == integers_repr(integers_unsigned(x))
+definition ptrofs_of_int: ∀ x : Word[32], ptrofs_of_int(x) == integers_repr(integers_unsigned(x))
+definition ptrofs_of_intu: ∀ x : Word[32], ptrofs_of_intu(x) == ptrofs_of_int(x)
+definition ptrofs_of_ints: ∀ x : Word[32], ptrofs_of_ints(x) == integers_repr(integers_signed(x))
+definition ptrofs_of_int64: ∀ x : Word[64], ptrofs_of_int64(x) == integers_repr(integers_unsigned(x))
+definition ptrofs_of_int64u: ∀ x : Word[64], ptrofs_of_int64u(x) == ptrofs_of_int64(x)
+definition ptrofs_of_int64s: ∀ x : Word[64], ptrofs_of_int64s(x) == integers_repr(integers_signed(x))
+definition ptrofs_agree64: ∀ a : Word[64], ∀ b : Word[64], ptrofs_agree64(a, b) == (integers_unsigned(a) == integers_unsigned(b))
+lemma int64_shl'_mul_two_p: ∀ x : Word[64], ∀ y : Word[32], int64_shl'(x, y) == integers_mul(x, integers_repr(two_p(integers_unsigned(y))))
+lemma int64_shl'_one_two_p: ∀ y : Word[32], int64_shl'(integers_one, y) == integers_repr(two_p(integers_unsigned(y)))
+lemma int64_shl'_mul: ∀ x : Word[64], ∀ y : Word[32], int64_shl'(x, y) == integers_mul(x, int64_shl'(integers_one, y))
+lemma int64_shl'_zero: ∀ x : Word[64], int64_shl'(x, integers_zero) == x
+lemma int64_shru'_zero: ∀ x : Word[64], int64_shru'(x, integers_zero) == x
+lemma int64_shr'_zero: ∀ x : Word[64], int64_shr'(x, integers_zero) == x
+lemma int64_shrx'_zero: ∀ x : Word[64], int64_shrx'(x, integers_zero) == x
+lemma int64_ofwords_join: ∀ hi : Word[32], ∀ lo : Word[32], int64_ofwords(hi, lo) == word_join(hi, lo)
+lemma int64_lo_ofwords: ∀ hi : Word[32], ∀ lo : Word[32], int64_loword(int64_ofwords(hi, lo)) == lo
+lemma int64_hi_ofwords: ∀ hi : Word[32], ∀ lo : Word[32], int64_hiword(int64_ofwords(hi, lo)) == hi
+lemma int64_ofwords_recompose: ∀ n : Word[64], int64_ofwords(int64_hiword(n), int64_loword(n)) == n
+lemma int64_decompose_and: ∀ xh : Word[32], ∀ xl : Word[32], ∀ yh : Word[32], ∀ yl : Word[32], integers_and(int64_ofwords(xh, xl), int64_ofwords(yh, yl)) == int64_ofwords(integers_and(xh, yh), integers_and(xl, yl))
+lemma int64_decompose_or: ∀ xh : Word[32], ∀ xl : Word[32], ∀ yh : Word[32], ∀ yl : Word[32], integers_or(int64_ofwords(xh, xl), int64_ofwords(yh, yl)) == int64_ofwords(integers_or(xh, yh), integers_or(xl, yl))
+lemma int64_decompose_xor: ∀ xh : Word[32], ∀ xl : Word[32], ∀ yh : Word[32], ∀ yl : Word[32], integers_xor(int64_ofwords(xh, xl), int64_ofwords(yh, yl)) == int64_ofwords(integers_xor(xh, yh), integers_xor(xl, yl))
+lemma int64_decompose_not: ∀ xh : Word[32], ∀ xl : Word[32], integers_not(int64_ofwords(xh, xl)) == int64_ofwords(integers_not(xh), integers_not(xl))
+lemma int64_ofwords_add': ∀ hi : Word[32], ∀ lo : Word[32], integers_unsigned(int64_ofwords(hi, lo)) == integers_unsigned(hi) * two_p(int_of_num(32)) + integers_unsigned(lo)
+lemma int64_ofwords_add: ∀ hi : Word[32], ∀ lo : Word[32], int64_ofwords(hi, lo) == integers_repr(integers_unsigned(hi) * two_p(int_of_num(32)) + integers_unsigned(lo))
+lemma ptrofs_agree64_eq: ∀ a : Word[64], ∀ b : Word[64], ptrofs_agree64(a, b) == (a == b)
+lemma ptrofs_agree64_repr: ∀ i : Int, ptrofs_agree64(integers_repr(i), integers_repr(i))
+lemma ptrofs_agree64_signed: ∀ a : Word[64], ∀ b : Word[64], ptrofs_agree64(a, b) → integers_signed(a) == integers_signed(b)
+lemma ptrofs_agree64_of_int: ∀ b : Word[64], ptrofs_agree64(ptrofs_of_int64(b), b)
+lemma ptrofs_agree64_of_int_eq: ∀ a : Word[64], ∀ b : Word[64], ptrofs_agree64(a, b) → ptrofs_of_int64(b) == a
+lemma ptrofs_agree64_to_int: ∀ a : Word[64], ptrofs_agree64(a, ptrofs_to_int64(a))
+lemma ptrofs_agree64_to_int_eq: ∀ a : Word[64], ∀ b : Word[64], ptrofs_agree64(a, b) → ptrofs_to_int64(a) == b
+lemma ptrofs_agree64_neg: ∀ a1 : Word[64], ∀ b1 : Word[64], ptrofs_agree64(a1, b1) → ptrofs_agree64(integers_neg(a1), integers_neg(b1))
+lemma ptrofs_agree64_add: ∀ a1 : Word[64], ∀ b1 : Word[64], ∀ a2 : Word[64], ∀ b2 : Word[64], ptrofs_agree64(a1, b1) && ptrofs_agree64(a2, b2) → ptrofs_agree64(integers_add(a1, a2), integers_add(b1, b2))
+lemma ptrofs_agree64_sub: ∀ a1 : Word[64], ∀ b1 : Word[64], ∀ a2 : Word[64], ∀ b2 : Word[64], ptrofs_agree64(a1, b1) && ptrofs_agree64(a2, b2) → ptrofs_agree64(integers_sub(a1, a2), integers_sub(b1, b2))
+lemma ptrofs_agree64_mul: ∀ a1 : Word[64], ∀ b1 : Word[64], ∀ a2 : Word[64], ∀ b2 : Word[64], ptrofs_agree64(a1, b1) && ptrofs_agree64(a2, b2) → ptrofs_agree64(integers_mul(a1, a2), integers_mul(b1, b2))
+lemma ptrofs_agree64_divs: ∀ a1 : Word[64], ∀ b1 : Word[64], ∀ a2 : Word[64], ∀ b2 : Word[64], ptrofs_agree64(a1, b1) && ptrofs_agree64(a2, b2) → ptrofs_agree64(integers_divs(a1, a2), integers_divs(b1, b2))
+lemma ptrofs_of_int64_to_int64: ∀ n : Word[64], ptrofs_of_int64(ptrofs_to_int64(n)) == n
+lemma ptrofs_to_int64_of_int64: ∀ n : Word[64], ptrofs_to_int64(ptrofs_of_int64(n)) == n
 datatype ptree_tree'_induct: ∀ P : (Ptree_tree'[A]) -> Bool, (∀ a : Ptree_tree'[A], P(a) → P(Node001(a))) && (∀ a : A, P(Node010(a))) && (∀ a0 : A, ∀ a1 : Ptree_tree'[A], P(a1) → P(Node011(a0, a1))) && (∀ a : Ptree_tree'[A], P(a) → P(Node100(a))) && (∀ a0 : Ptree_tree'[A], ∀ a1 : Ptree_tree'[A], P(a0) && P(a1) → P(Node101(a0, a1))) && (∀ a0 : Ptree_tree'[A], ∀ a1 : A, P(a0) → P(Node110(a0, a1))) && (∀ a0 : Ptree_tree'[A], ∀ a1 : A, ∀ a2 : Ptree_tree'[A], P(a0) && P(a2) → P(Node111(a0, a1, a2))) → (∀ x : Ptree_tree'[A], P(x))
 datatype ptree_tree_induct: ∀ P : (Ptree_tree[A]) -> Bool, P(Empty) && (∀ a : Ptree_tree'[A], P(Nodes(a))) → (∀ x : Ptree_tree[A], P(x))
 definition ptree_node: (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Empty : Ptree_tree[A]), (NONE : Option[A]), (Empty : Ptree_tree[A])) == (Empty : Ptree_tree[A]) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Empty : Ptree_tree[A]), (NONE : Option[A]), (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((r : Ptree_tree'[A]))) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node001 : (Ptree_tree'[A]) -> Ptree_tree'[A])(r)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Empty : Ptree_tree[A]), (SOME : (A) -> Option[A])((x : A)), (Empty : Ptree_tree[A])) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node010 : (A) -> Ptree_tree'[A])(x)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Empty : Ptree_tree[A]), (SOME : (A) -> Option[A])(x), (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(r)) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node011 : (A, Ptree_tree'[A]) -> Ptree_tree'[A])(x, r)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((l : Ptree_tree'[A])), (NONE : Option[A]), (Empty : Ptree_tree[A])) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node100 : (Ptree_tree'[A]) -> Ptree_tree'[A])(l)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(l), (NONE : Option[A]), (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(r)) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node101 : (Ptree_tree'[A], Ptree_tree'[A]) -> Ptree_tree'[A])(l, r)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(l), (SOME : (A) -> Option[A])(x), (Empty : Ptree_tree[A])) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node110 : (Ptree_tree'[A], A) -> Ptree_tree'[A])(l, x)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(l), (SOME : (A) -> Option[A])(x), (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(r)) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node111 : (Ptree_tree'[A], A, Ptree_tree'[A]) -> Ptree_tree'[A])(l, x, r))

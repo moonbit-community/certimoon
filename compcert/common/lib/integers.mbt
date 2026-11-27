@@ -46,7 +46,18 @@
 //   bits_sign_ext, sign_ext_above, zero_ext_and, the widen and narrow
 //   lemmas, shru_shl, shr_shl and the shift/extension lemmas after them;
 //   one_bits; lt_sub_overflow, no_overlap and no_overlap_sound; size and
-//   the bitfield operations; and the Int64 and Ptrofs specializations.
+//   the bitfield operations. From Int64: the bit-level lemmas (bits_shl'
+//   ...), the shift compositions and extensions with primed shifts,
+//   shrx'_carry, shrx'_shr_2, or_ror', one_bits', is_power2' and its
+//   lemmas, bits_hiword, bits_ofwords, ofwords_add'', the decompositions
+//   of shifts, add, sub, mul and comparisons, mul'_mulhu and int_sub_ltu.
+//   From Ptrofs: the section AGREE32 (Archi.ptr64 = false), and
+//   modulus_eq64 and eqm64, which say Int64's modulus is Ptrofs', true by
+//   definition here.
+// - Int64 and Ptrofs additions are int64_x and ptrofs_x at Word[64], with
+//   Int.int as Word[32]; int64_ofwords_join (not in Coq) proves ofwords
+//   equal to the words library's word_join, and ptrofs_agree64_eq that
+//   agree64 is equality.
 // - integers_half_modulus_exp and two_power_nat_S_half (not in Coq) give
 //   half_modulus as a power of 2.
 
@@ -1672,4 +1683,228 @@ fn prove_integers_cmp() -> Unit raise {
     xy + "integers_ltu(y, x) == (!integers_ltu(x, y) && !integers_eq(x, y))",
     seq([rw([ltu, eq]), int_arith()]),
   )
+}
+
+///|
+/// Integers.v: the Int64 additions (lines 3599-4708: shifts by a 32-bit
+/// amount, and 64-bit integers as pairs of 32-bit words) and the Ptrofs
+/// conversions with the section AGREE64 (lines 4726-4984). Ptrofs is
+/// Word[64], as RISC-V with Archi.ptr64 true; the section AGREE32, whose
+/// hypothesis is Archi.ptr64 = false, is not ported.
+fn define_integers_int64() -> Unit raise {
+  let w64 = "Word[64]"
+  let w32 = "Word[32]"
+  let u = (v : String) => "integers_unsigned(\{v})"
+  let r64 = (e : String) => "(integers_repr : (Int) -> \{w64})(\{e})"
+  let r32 = (e : String) => "(integers_repr : (Int) -> \{w32})(\{e})"
+  let _ = def("int64_iwordsize'", "(int64_iwordsize' : \{w32}) == integers_repr(int_of_num(64))")
+  let sh = (name : String, rhs : String) => def(
+    "int64_" + name,
+    "∀ x : \{w64}, ∀ y : \{w32}, (int64_\{name} : (\{w64}, \{w32}) -> \{w64})(x, y) == \{rhs}",
+  )
+  let _ = sh("shl'", r64("\{u("x")} * two_p(\{u("y")})"))
+  let _ = sh("shru'", r64("zdiv(\{u("x")}, two_p(\{u("y")}))"))
+  let _ = sh("shr'", r64("zdiv(integers_signed(x), two_p(\{u("y")}))"))
+  let _ = sh("rol'", "integers_rol(x, \{r64(u("y"))})")
+  let _ = sh("ror'", "integers_ror(x, \{r64(u("y"))})")
+  let _ = sh("shrx'", "integers_divs(x, int64_shl'(integers_one, y))")
+  let _ = sh(
+    "shr_carry'",
+    "(if integers_lt(x, integers_zero) && !integers_eq(integers_and(x, integers_sub(int64_shl'(integers_one, y), integers_one)), integers_zero) { integers_one } else { integers_zero })",
+  )
+  let _ = def("int64_loword", "∀ n : \{w64}, (int64_loword : (\{w64}) -> \{w32})(n) == integers_repr(\{u("n")})")
+  let _ = def(
+    "int64_hiword",
+    "∀ n : \{w64}, (int64_hiword : (\{w64}) -> \{w32})(n) == integers_repr(\{u("integers_shru(n, " + r64("int_of_num(32)") + ")")})",
+  )
+  let _ = def(
+    "int64_ofwords",
+    "∀ hi : \{w32}, ∀ lo : \{w32}, (int64_ofwords : (\{w32}, \{w32}) -> \{w64})(hi, lo) == integers_or(integers_shl(\{r64(u("hi"))}, \{r64("int_of_num(32)")}), \{r64(u("lo"))})",
+  )
+  let _ = def(
+    "int64_mul'",
+    "∀ x : \{w32}, ∀ y : \{w32}, (int64_mul' : (\{w32}, \{w32}) -> \{w64})(x, y) == integers_repr(\{u("x")} * \{u("y")})",
+  )
+  // Ptrofs
+  let conv = (name : String, from : String, to : String, rhs : String) => def(
+    "ptrofs_" + name,
+    "∀ x : \{from}, (ptrofs_\{name} : (\{from}) -> \{to})(x) == \{rhs}",
+  )
+  let _ = conv("to_int", w64, w32, r32(u("x")))
+  let _ = conv("to_int64", w64, w64, r64(u("x")))
+  let _ = conv("of_int", w32, w64, r64(u("x")))
+  let _ = conv("of_intu", w32, w64, "ptrofs_of_int(x)")
+  let _ = conv("of_ints", w32, w64, r64("integers_signed(x)"))
+  let _ = conv("of_int64", w64, w64, r64(u("x")))
+  let _ = conv("of_int64u", w64, w64, "ptrofs_of_int64(x)")
+  let _ = conv("of_int64s", w64, w64, r64("integers_signed(x)"))
+  let _ = def(
+    "ptrofs_agree64",
+    "∀ a : \{w64}, ∀ b : \{w64}, ptrofs_agree64(a, b) == (\{u("a")} == \{u("b")})",
+  )
+}
+
+///|
+fn prove_integers_int64() -> Unit raise {
+  let w64 = "Word[64]"
+  let w32 = "Word[32]"
+  let unsigned = thm("integers_unsigned")
+  let repr = thm("integers_repr")
+  let iword_word = @equal.gsym(@words.word_iword())
+  let dims = [@words.dimindex_64(), @words.dimindex_32()]
+  let num = @tactics.conv_tac(@calc_num.num_reduce_conv)
+  let xy = "∀ x : \{w64}, ∀ y : \{w32}, "
+  let x1 = "∀ x : \{w64}, "
+  let shl_p = thm("int64_shl'")
+  let shl_p_mul_two_p = lemma(
+    "int64_shl'_mul_two_p",
+    xy + "int64_shl'(x, y) == integers_mul(x, integers_repr(two_p(integers_unsigned(y))))",
+    rw([shl_p, thm("integers_mul_word"), repr, unsigned, @words.iword_int_mul(), iword_word, @words.word_val()]),
+  )
+  let one_l = int_arith_rule("∀ a : Int, int_of_num(1) * a == a")
+  let _ = lemma(
+    "int64_shl'_one_two_p",
+    "∀ y : \{w32}, int64_shl'(integers_one, y) == integers_repr(two_p(integers_unsigned(y)))",
+    rw([shl_p, thm("integers_unsigned_one"), one_l]),
+  )
+  let _ = lemma(
+    "int64_shl'_mul",
+    xy + "int64_shl'(x, y) == integers_mul(x, int64_shl'(integers_one, y))",
+    seq([rw([shl_p_mul_two_p, thm("integers_mul_word"), thm("integers_one_word")]), by_rule(@words.word_rule)]),
+  )
+  let zero32 = [
+    thm("integers_unsigned_zero"),
+    thm("two_p_num"),
+    @arith.exp(),
+    int_arith_rule("∀ a : Int, a * int_of_num(1) == a"),
+  ]
+  let one_pos = have("int_of_num(0) < int_of_num(1)", int_arith())
+  let _ = lemma(
+    "int64_shl'_zero",
+    x1 + "int64_shl'(x, integers_zero) == x",
+    rw([shl_p, thm("integers_repr_unsigned")] + zero32),
+  )
+  let _ = lemma(
+    "int64_shru'_zero",
+    x1 + "int64_shru'(x, integers_zero) == x",
+    seq([@tactics.gen_tac, one_pos, asm_simp([thm("int64_shru'"), thm("zdiv_pos"), @int.int_div_1(), thm("integers_repr_unsigned")] + zero32)]),
+  )
+  let _ = lemma(
+    "int64_shr'_zero",
+    x1 + "int64_shr'(x, integers_zero) == x",
+    seq([@tactics.gen_tac, one_pos, asm_simp([thm("int64_shr'"), thm("zdiv_pos"), @int.int_div_1(), thm("integers_repr_signed")] + zero32)]),
+  )
+  let _ = lemma(
+    "int64_shrx'_zero",
+    x1 + "int64_shrx'(x, integers_zero) == x",
+    seq([
+      @tactics.gen_tac,
+      have("int_of_num(dimindex((UNIV : (64) -> Bool))) > int_of_num(1)", seq([rw(dims), int_arith()])),
+      asm_simp([thm("int64_shrx'"), thm("int64_shl'_zero"), thm("integers_divs_one")]),
+    ]),
+  )
+  // 64-bit integers as pairs of words: as word operations, and then by
+  // bit-blasting
+  let to_bits = rw([
+    thm("int64_ofwords"),
+    thm("int64_hiword"),
+    thm("int64_loword"),
+    thm("integers_or"),
+    thm("integers_and"),
+    thm("integers_xor"),
+    thm("integers_not_word"),
+    thm("integers_shl_word"),
+    thm("integers_shru_word"),
+    repr,
+    unsigned,
+    iword_word,
+    @equal.gsym(@words.word_zx()),
+    @words.val_word(),
+  ] + dims)
+  let blast = seq([to_bits, num, by_rule(@words.bitblast_rule)])
+  let hl = "∀ hi : \{w32}, ∀ lo : \{w32}, "
+  let ofwords_join = lemma(
+    "int64_ofwords_join",
+    hl + "int64_ofwords(hi, lo) == (word_join : (\{w32}, \{w32}) -> \{w64})(hi, lo)",
+    blast,
+  )
+  let _ = lemma("int64_lo_ofwords", hl + "int64_loword(int64_ofwords(hi, lo)) == lo", blast)
+  let _ = lemma("int64_hi_ofwords", hl + "int64_hiword(int64_ofwords(hi, lo)) == hi", blast)
+  let _ = lemma("int64_ofwords_recompose", "∀ n : \{w64}, int64_ofwords(int64_hiword(n), int64_loword(n)) == n", blast)
+  let quad = "∀ xh : \{w32}, ∀ xl : \{w32}, ∀ yh : \{w32}, ∀ yl : \{w32}, "
+  for op in ["and", "or", "xor"] {
+    let _ = lemma(
+      "int64_decompose_" + op,
+      quad + "integers_\{op}(int64_ofwords(xh, xl), int64_ofwords(yh, yl)) == int64_ofwords(integers_\{op}(xh, yh), integers_\{op}(xl, yl))",
+      blast,
+    )
+  }
+  let _ = lemma(
+    "int64_decompose_not",
+    "∀ xh : \{w32}, ∀ xl : \{w32}, integers_not(int64_ofwords(xh, xl)) == int64_ofwords(integers_not(xh), integers_not(xl))",
+    blast,
+  )
+  let ofwords_add_p = lemma(
+    "int64_ofwords_add'",
+    hl + "integers_unsigned(int64_ofwords(hi, lo)) == integers_unsigned(hi) * two_p(int_of_num(32)) + integers_unsigned(lo)",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @tactics.mp_tac(@bool.ispec(tm("(hi : \{w32})"), @words.val_bound())),
+      @tactics.mp_tac(@bool.ispec(tm("(lo : \{w32})"), @words.val_bound())),
+      rw([ofwords_join, unsigned, @words.val_word_join(), thm("two_p_num")] + dims),
+      num,
+      strip(),
+      have(
+        "4294967296 * val((hi : \{w32})) + val((lo : \{w32})) < 18446744073709551616",
+        seq([@tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))), arith()]),
+      ),
+      asm_simp([@arith.mod_lt()]),
+      rw([@equal.gsym(@int.int_of_num_mul()), @equal.gsym(@int.int_of_num_add())]),
+      int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "int64_ofwords_add",
+    hl + "int64_ofwords(hi, lo) == integers_repr(integers_unsigned(hi) * two_p(int_of_num(32)) + integers_unsigned(lo))",
+    rw([@equal.gsym(ofwords_add_p), thm("integers_repr_unsigned")]),
+  )
+  // Ptrofs, in the section AGREE64 (Archi.ptr64 = true)
+  let agree = lemma(
+    "ptrofs_agree64_eq",
+    "∀ a : \{w64}, ∀ b : \{w64}, ptrofs_agree64(a, b) == (a == b)",
+    rw([thm("ptrofs_agree64"), unsigned, @int.int_of_num_eq(), @words.val_eq()]),
+  )
+  let conv = [
+    agree,
+    thm("ptrofs_to_int64"),
+    thm("ptrofs_of_int64"),
+    thm("integers_repr_unsigned"),
+  ]
+  let ab = "∀ a : \{w64}, ∀ b : \{w64}, "
+  let by_conv = seq([rw(conv), strip(), asm_rw([])])
+  let _ = lemma("ptrofs_agree64_repr", "∀ i : Int, ptrofs_agree64(integers_repr(i), integers_repr(i))", rw(conv))
+  let _ = lemma(
+    "ptrofs_agree64_signed",
+    ab + "ptrofs_agree64(a, b) → integers_signed(a) == integers_signed(b)",
+    by_conv,
+  )
+  let _ = lemma("ptrofs_agree64_of_int", "∀ b : \{w64}, ptrofs_agree64(ptrofs_of_int64(b), b)", rw(conv))
+  let _ = lemma("ptrofs_agree64_of_int_eq", ab + "ptrofs_agree64(a, b) → ptrofs_of_int64(b) == a", by_conv)
+  let _ = lemma("ptrofs_agree64_to_int", "∀ a : \{w64}, ptrofs_agree64(a, ptrofs_to_int64(a))", rw(conv))
+  let _ = lemma("ptrofs_agree64_to_int_eq", ab + "ptrofs_agree64(a, b) → ptrofs_to_int64(a) == b", by_conv)
+  let _ = lemma(
+    "ptrofs_agree64_neg",
+    "∀ a1 : \{w64}, ∀ b1 : \{w64}, ptrofs_agree64(a1, b1) → ptrofs_agree64(integers_neg(a1), integers_neg(b1))",
+    by_conv,
+  )
+  let four = "∀ a1 : \{w64}, ∀ b1 : \{w64}, ∀ a2 : \{w64}, ∀ b2 : \{w64}, "
+  for op in ["add", "sub", "mul", "divs"] {
+    let _ = lemma(
+      "ptrofs_agree64_" + op,
+      four + "ptrofs_agree64(a1, b1) && ptrofs_agree64(a2, b2) → ptrofs_agree64(integers_\{op}(a1, a2), integers_\{op}(b1, b2))",
+      by_conv,
+    )
+  }
+  let _ = lemma("ptrofs_of_int64_to_int64", "∀ n : \{w64}, ptrofs_of_int64(ptrofs_to_int64(n)) == n", rw(conv))
+  let _ = lemma("ptrofs_to_int64_of_int64", "∀ n : \{w64}, ptrofs_to_int64(ptrofs_of_int64(n)) == n", rw(conv))
 }
