@@ -35,12 +35,17 @@
 //   unsigned x, which is false above the word size, as bit is).
 // - Not ported yet: one_bits, is_power2, divmodu2 and divmods2 (x86 only);
 //   the lemmas stated with Z.testbit (eqm_same_bits, same_bits_eqm,
-//   testbit_repr, bits_signed); sign_bit_of_unsigned, half_modulus_power,
+//   testbit_repr, bits_signed); sign_bit_of_unsigned,
 //   two_wordsize_max_unsigned and max_signed_unsigned; sub_add_not_3,
 //   sub_borrow_add_carry and the add/or connections (Z_add_is_or ...
-//   add_and); and from "Properties of shifts" on, all but shl_zero,
-//   shru_zero, shr_zero, and/or/xor with shl and shru, ltu_inv,
-//   ltu_iwordsize_inv and sub_ltu.
+//   add_and); bits_shl, bits_shru, bits_shr, and/or/xor with shr, the
+//   shift compositions (shl_shl, shru_shru, shr_shr, and_shr_shru,
+//   shr_and_shru_and, shru_lt_zero, shr_lt_zero) and the rotations; the
+//   lemmas about is_power2 (divu_pow2, divs_pow2, modu_and, mul_pow2) and
+//   shifted_or_is_add; shrx_shr, shrx_shr_2 and shrx_carry; bits_zero_ext,
+//   bits_sign_ext, sign_ext_above, zero_ext_and, the widen and narrow
+//   lemmas, shru_shl, shr_shl and the shift/extension lemmas after them;
+//   and everything from one_bits on.
 // - integers_half_modulus_exp and two_power_nat_S_half (not in Coq) give
 //   half_modulus as a power of 2.
 
@@ -1220,5 +1225,306 @@ fn prove_integers_testbit() -> Unit raise {
     "integers_sub_ltu",
     xy + "integers_ltu(x, y) → int_of_num(0) <= integers_unsigned(y) - integers_unsigned(x) && integers_unsigned(y) - integers_unsigned(x) <= integers_unsigned(y)",
     seq([rw([ltu]), strip(), @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), range_th)), asm_int_arith()]),
+  )
+}
+
+///|
+/// Integers.v: shifts as multiplication and division by powers of 2
+/// (lines 2250-2330), shrx and shr on positive numbers, mulhu and mulhs,
+/// and the zero and sign extension lemmas that do not need testbit (lines
+/// 2440-2700).
+fn prove_integers_ext() -> Unit raise {
+  let unsigned = thm("integers_unsigned")
+  let repr = thm("integers_repr")
+  let iword_word = @equal.gsym(@words.word_iword())
+  let xy = "∀ x : \{w}, ∀ y : \{w}, "
+  let x1 = "∀ x : \{w}, "
+  let nx = "∀ n : Int, ∀ x : \{w}, "
+  let pops = @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th)))
+  let ux = "integers_unsigned((x : \{w}))"
+  let range_th = thm("integers_unsigned_range")
+  let range_x = @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), range_th))
+  let mod_pos = have(
+    "int_of_num(0) < \{modulus}",
+    seq([@tactics.mp_tac(@bool.ispec(tm(dim), thm("two_power_nat_pos"))), int_arith()]),
+  )
+  let tpn_tp = thm("two_power_nat_two_p")
+  let tp_mono = thm("two_p_monotone")
+  // the powers of 2 up to the word size
+  let half_power = lemma(
+    "integers_half_modulus_power",
+    "\{half_modulus} == two_p(\{zwordsize} - int_of_num(1))",
+    seq([
+      @tactics.mp_tac(@bool.ispec(tm("(UNIV : (N) -> Bool)"), @cart.dimindex_ge_1())),
+      @tactics.disch_then(th => rw([@drule.match_mp(@int.int_of_num_sub())(th)])),
+      rw([thm("two_p_num"), thm("integers_half_modulus_exp")]),
+    ]),
+  )
+  let tp_le = lemma(
+    "integers_two_p_le_modulus",
+    "∀ n : Int, int_of_num(0) <= n && n <= \{zwordsize} → two_p(n) <= \{modulus}",
+    seq([strip(), rw([tpn_tp]), @tactics.match_mp_tac(tp_mono), asm_int_arith()]),
+  )
+  // shifts and powers of 2
+  let shl_mul_two_p = lemma(
+    "integers_shl_mul_two_p",
+    xy + "integers_shl(x, y) == integers_mul(x, integers_repr(two_p(integers_unsigned(y))))",
+    rw([thm("integers_shl"), thm("integers_mul_word"), repr, unsigned, @words.iword_int_mul(), iword_word, @words.word_val()]),
+  )
+  let _ = lemma(
+    "integers_shl_mul",
+    xy + "integers_shl(x, y) == integers_mul(x, integers_shl(integers_one, y))",
+    seq([rw([shl_mul_two_p, thm("integers_mul_word"), thm("integers_one_word")]), by_rule(@words.word_rule)]),
+  )
+  let _ = lemma(
+    "integers_shru_div_two_p",
+    xy + "integers_shru(x, y) == integers_repr(zdiv(integers_unsigned(x), two_p(integers_unsigned(y))))",
+    rw([thm("integers_shru")]),
+  )
+  let _ = lemma(
+    "integers_shr_div_two_p",
+    xy + "integers_shr(x, y) == integers_repr(zdiv(integers_signed(x), two_p(integers_unsigned(y))))",
+    rw([thm("integers_shr")]),
+  )
+  let _ = lemma(
+    "integers_shrx_zero",
+    x1 + "\{zwordsize} > int_of_num(1) → integers_shrx(x, integers_zero) == x",
+    seq([strip(), asm_simp([thm("integers_shrx"), thm("integers_shl_zero"), thm("integers_divs_one")])]),
+  )
+  let signed_positive = thm("integers_signed_positive")
+  let shr_shru_positive = lemma(
+    "integers_shr_shru_positive",
+    xy + "integers_signed(x) >= int_of_num(0) → integers_shr(x, y) == integers_shru(x, y)",
+    seq([
+      strip(),
+      have(
+        "integers_signed((x : \{w})) == \{ux}",
+        meson([signed_positive, thm("integers_signed_eq_unsigned")]),
+      ),
+      asm_rw([thm("integers_shr"), thm("integers_shru")]),
+    ]),
+  )
+  let and_positive = lemma(
+    "integers_and_positive",
+    xy + "integers_signed(y) >= int_of_num(0) → integers_signed(integers_and(x, y)) >= int_of_num(0)",
+    seq([
+      rw([signed_positive]),
+      strip(),
+      @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), @bool.ispec(tm("(y : \{w})"), thm("integers_and_le")))),
+      rw([thm("integers_and_commut")]),
+      asm_int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "integers_shr_and_is_shru_and",
+    xy + "∀ z : \{w}, !integers_lt(y, integers_zero) → integers_shr(integers_and(x, y), z) == integers_shru(integers_and(x, y), z)",
+    seq([
+      strip(),
+      @tactics.match_mp_tac(shr_shru_positive),
+      @tactics.match_mp_tac(and_positive),
+      pops,
+      rw([thm("integers_lt"), thm("integers_signed_zero")]),
+      int_arith(),
+    ]),
+  )
+  // mulhu and mulhs
+  let zero_def = thm("integers_zero")
+  let times0 = int_arith_rule("∀ a : Int, a * int_of_num(0) == int_of_num(0)")
+  let div0 = [thm("zdiv_pos"), @int.int_div_zero(), zero_def]
+  let _ = lemma(
+    "integers_mulhu_zero",
+    x1 + "integers_mulhu(x, integers_zero) == integers_zero",
+    seq([@tactics.gen_tac, mod_pos, asm_simp([thm("integers_mulhu"), thm("integers_unsigned_zero"), times0] + div0)]),
+  )
+  let _ = lemma(
+    "integers_mulhu_one",
+    x1 + "integers_mulhu(x, integers_one) == integers_zero",
+    seq([
+      @tactics.gen_tac,
+      range_x,
+      mod_pos,
+      strip(),
+      have(
+        "div(\{ux}, \{modulus}) == int_of_num(0)",
+        seq([@tactics.match_mp_tac(@int.int_div_uniq()), @tactics.exists_tac(tm(ux)), asm_int_arith()]),
+      ),
+      asm_simp([
+        thm("integers_mulhu"),
+        thm("integers_unsigned_one"),
+        int_arith_rule("∀ a : Int, a * int_of_num(1) == a"),
+        thm("zdiv_pos"),
+        zero_def,
+      ]),
+    ]),
+  )
+  let commut = (name : String, f : String) => lemma(
+    "integers_" + name + "_commut",
+    xy + "integers_\{name}(x, y) == integers_\{name}(y, x)",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      have(
+        "\{f}((x : \{w})) * \{f}((y : \{w})) == \{f}(y) * \{f}(x)",
+        by_rule(@int.int_ring),
+      ),
+      asm_rw([thm("integers_" + name)]),
+    ]),
+  )
+  let _ = commut("mulhu", "integers_unsigned")
+  let _ = lemma(
+    "integers_mulhs_zero",
+    x1 + "integers_mulhs(x, integers_zero) == integers_zero",
+    seq([@tactics.gen_tac, mod_pos, asm_simp([thm("integers_mulhs"), thm("integers_signed_zero"), times0] + div0)]),
+  )
+  let _ = commut("mulhs", "integers_signed")
+  // zero and sign extension
+  let zero_ext = thm("integers_zero_ext")
+  let sign_ext = thm("integers_sign_ext")
+  let unsigned_zero_ext = lemma(
+    "integers_unsigned_zero_ext",
+    nx + "int_of_num(0) <= n && n < \{zwordsize} → integers_unsigned(integers_zero_ext(n, x)) == zzero_ext(n, integers_unsigned(x))",
+    seq([
+      strip(),
+      have(
+        "int_of_num(0) <= zzero_ext(n, \{ux}) && zzero_ext(n, \{ux}) < two_p(n)",
+        seq([@tactics.match_mp_tac(thm("Zzero_ext_range")), asm_int_arith()]),
+      ),
+      have("two_p(n) <= \{modulus}", seq([@tactics.match_mp_tac(tp_le), asm_int_arith()])),
+      rw([zero_ext]),
+      @tactics.match_mp_tac(thm("integers_unsigned_repr")),
+      asm_int_arith(),
+    ]),
+  )
+  let in_range = "int_of_num(0) <= n && n < \{zwordsize} → "
+  let _ = lemma(
+    "integers_zero_ext_mod",
+    nx + in_range + "integers_unsigned(integers_zero_ext(n, x)) == zmod(integers_unsigned(x), two_p(n))",
+    seq([strip(), asm_simp([unsigned_zero_ext, thm("Zzero_ext_mod")])]),
+  )
+  let _ = lemma(
+    "integers_zero_ext_range",
+    nx + in_range + "int_of_num(0) <= integers_unsigned(integers_zero_ext(n, x)) && integers_unsigned(integers_zero_ext(n, x)) < two_p(n)",
+    seq([strip(), asm_simp([unsigned_zero_ext]), meson([thm("Zzero_ext_range")])]),
+  )
+  let _ = lemma(
+    "integers_eqmod_zero_ext",
+    nx + in_range + "eqmod(two_p(n), integers_unsigned(integers_zero_ext(n, x)), integers_unsigned(x))",
+    seq([strip(), asm_simp([unsigned_zero_ext]), meson([thm("eqmod_Zzero_ext")])]),
+  )
+  let _ = lemma(
+    "integers_zero_ext_above",
+    nx + "n >= \{zwordsize} → integers_zero_ext(n, x) == x",
+    seq([
+      strip(),
+      have("\{modulus} <= two_p(n)", seq([rw([tpn_tp]), @tactics.match_mp_tac(tp_mono), asm_int_arith()])),
+      range_x,
+      mod_pos,
+      strip(),
+      have("int_of_num(0) < two_p(n)", asm_int_arith()),
+      have("!(n < int_of_num(0))", asm_int_arith()),
+      asm_simp([zero_ext, thm("zzero_ext"), thm("zmod_pos")]),
+      have(
+        "rem(\{ux}, two_p(n)) == \{ux}",
+        seq([@tactics.match_mp_tac(@int.int_rem_lt()), asm_int_arith()]),
+      ),
+      asm_rw([thm("integers_repr_unsigned")]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_zero_ext_below",
+    nx + "n <= int_of_num(0) → integers_zero_ext(n, x) == integers_zero",
+    seq([
+      strip(),
+      rw([zero_ext, thm("zzero_ext"), zero_def]),
+      @tactics.thenl(@class.asm_cases_tac(tm("(n : Int) < int_of_num(0)")), @list.List([
+        asm_rw([]),
+        seq([
+          have("n == int_of_num(0)", asm_int_arith()),
+          have("int_of_num(0) < int_of_num(1)", int_arith()),
+          asm_simp([
+            thm("two_p_num"),
+            @arith.exp(),
+            thm("zmod"),
+            thm("zdiv_pos"),
+            @int.int_div_1(),
+            int_arith_rule("∀ a : Int, a - int_of_num(1) * a == int_of_num(0)"),
+          ]),
+        ]),
+      ])),
+    ]),
+  )
+  let _ = lemma(
+    "integers_sign_ext_below",
+    nx + "n <= int_of_num(0) → integers_sign_ext(n, x) == integers_zero",
+    seq([strip(), asm_rw([sign_ext, thm("zsign_ext"), zero_def])]),
+  )
+  let signed_sign_ext = lemma(
+    "integers_signed_sign_ext",
+    nx + "int_of_num(0) < n && n < \{zwordsize} → integers_signed(integers_sign_ext(n, x)) == zsign_ext(n, integers_unsigned(x))",
+    seq([
+      strip(),
+      have(
+        "-two_p(n - int_of_num(1)) <= zsign_ext(n, \{ux}) && zsign_ext(n, \{ux}) < two_p(n - int_of_num(1))",
+        seq([@tactics.match_mp_tac(thm("Zsign_ext_range")), asm_int_arith()]),
+      ),
+      have(
+        "two_p(n - int_of_num(1)) <= \{half_modulus}",
+        seq([rw([half_power]), @tactics.match_mp_tac(tp_mono), asm_int_arith()]),
+      ),
+      rw([sign_ext]),
+      @tactics.match_mp_tac(thm("integers_signed_repr")),
+      asm_int_arith(),
+    ]),
+  )
+  let in_range1 = "int_of_num(0) < n && n < \{zwordsize} → "
+  let _ = lemma(
+    "integers_sign_ext_range",
+    nx + in_range1 + "-two_p(n - int_of_num(1)) <= integers_signed(integers_sign_ext(n, x)) && integers_signed(integers_sign_ext(n, x)) < two_p(n - int_of_num(1))",
+    seq([strip(), asm_simp([signed_sign_ext]), meson([thm("Zsign_ext_range")])]),
+  )
+  let eqmod_sign_ext = lemma(
+    "integers_eqmod_sign_ext",
+    nx + in_range1 + "eqmod(two_p(n), integers_signed(integers_sign_ext(n, x)), integers_unsigned(x))",
+    seq([strip(), asm_simp([signed_sign_ext]),
+      have("int_of_num(0) <= n", asm_int_arith()),
+      meson([thm("eqmod_Zsign_ext")]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_eqmod_sign_ext'",
+    nx + in_range1 + "eqmod(two_p(n), integers_unsigned(integers_sign_ext(n, x)), integers_unsigned(x))",
+    seq([
+      strip(),
+      nonneg("n"),
+      have(
+        "∃ c : Int, \{modulus} == c * two_p(int_of_num(num_of_int((n : Int))))",
+        seq([
+          @tactics.exists_tac(tm("int_of_num(EXP(2, \{dim} - num_of_int((n : Int))))")),
+          have("num_of_int((n : Int)) <= \{dim}", seq([pops, rw([@int.int_of_num_lt(), @int.int_of_num_le()]), arith()])),
+          @tactics.first_x_assum(th => rw([
+            thm("two_power_nat"),
+            thm("two_p_num"),
+            @int.int_of_num_mul(),
+            @int.int_of_num_eq(),
+            @equal.gsym(@arith.exp_add()),
+            @drule.match_mp(arith_rule("∀ a : Num, ∀ b : Num, b <= a → a - b + b == a"))(th),
+          ])),
+        ]),
+      ),
+      @tactics.match_mp_tac(thm("eqmod_trans")),
+      @tactics.exists_tac(tm("integers_signed(integers_sign_ext(int_of_num(num_of_int((n : Int))), (x : \{w})))")),
+      @tactics.conj_tac,
+      @tactics.first(@list.List([
+        seq([@tactics.match_mp_tac(eqmod_sign_ext), asm_int_arith()]),
+        seq([
+          @tactics.match_mp_tac(thm("eqmod_divides")),
+          @tactics.exists_tac(tm(modulus)),
+          @tactics.conj_tac,
+          @tactics.first(@list.List([
+            seq([@tactics.match_mp_tac(thm("eqmod_sym")), @tactics.match_accept_tac(thm("integers_eqm_signed_unsigned"))]),
+            @tactics.first_assum(th => @tactics.accept_tac(th)),
+          ])),
+        ]),
+      ])),
+    ]),
   )
 }
