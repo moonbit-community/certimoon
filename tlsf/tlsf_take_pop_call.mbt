@@ -4,8 +4,8 @@ fn prove_tlsf_take_pop_call() -> Unit raise {
   let lw = "List[\{w}]"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let cell = (a : String, v : String) => {
     "pts(val((\{a} : \{w})), serialise_i32((\{v} : \{w})))"
@@ -57,7 +57,7 @@ fn prove_tlsf_take_pop_call() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths(rws))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths(rws))),
         rw([thm("tlsf_proved_spec")]),
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(

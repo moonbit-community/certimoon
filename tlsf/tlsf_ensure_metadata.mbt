@@ -4,8 +4,8 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let base = "tlsf_base((d : \{w}))"
   let slot = "tlsf_top_cell((d : \{w}))"
@@ -18,7 +18,7 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
         @tactics.disch_tac,
         have(
           "val(word_add((d : \{w}),word(15))) == val(d)+15",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         @tactics.mp_tac(
           inst(@bool.conjuncts_rule(@words.val_word_and_le()).to_array()[0], [
@@ -29,7 +29,7 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
         arw([]),
         @tactics.disch_tac,
         rw([thm("tlsf_top_cell")]),
-        @tactics.match_mp_tac(thm("val_add_small")),
+        @decl.match_mp_tac(thm("val_add_small")),
         rw([thm("tlsf_base")]),
         @int.asm_arith_tac,
       ])
@@ -59,7 +59,7 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
           seq([
             @tactics.undisch_tac(tm(old)),
             rw([thm("tlsf_physical_ok")]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         @tactics.first_x_assum(th => {
@@ -125,7 +125,7 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
           @words.dimindex_32(),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
         @int.asm_arith_tac,
       ])
     },

@@ -5,7 +5,7 @@
 fn prove_tlsf_free_bytes() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let cell = (a : String, v : String) => {
     "pts(\{a},serialise_i32((\{v} : \{w})))"
   }

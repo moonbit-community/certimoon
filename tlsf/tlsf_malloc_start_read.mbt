@@ -24,8 +24,8 @@ fn prove_tlsf_malloc_start_read() -> Unit raise {
   let address = "val(" + slot + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let _ = startup_lemma(
     "tlsf_malloc_start_read_bounds",
     "∀ d : " +
@@ -43,13 +43,13 @@ fn prove_tlsf_malloc_start_read() -> Unit raise {
       gen,
       strip,
       @tactics.rule_assum_tac(
-        @simp.rewrite_rule(ths([thm("tlsf_initialize_valid")])),
+        @decl.rewrite_rule(ths([thm("tlsf_initialize_valid")])),
       ),
       split_conjs(),
       have(
         address + " == " + base + "+1908",
         seq([
-          @tactics.match_mp_tac(thm("tlsf_initialize_offset")),
+          @decl.match_mp_tac(thm("tlsf_initialize_offset")),
           arw([]),
           @tactics.conv_tac(@calc_num.num_reduce_conv),
         ]),
@@ -81,7 +81,7 @@ fn prove_tlsf_malloc_start_read() -> Unit raise {
               @kernel.concl(th),
               tm(address + " == 4*(4*DIV(val(" + d + ")+15,16)+477)"),
             ) {
-            @simp.rewrite_tac(ths([th, @arith.mod_mult()]))
+            @decl.rewrite_tac(ths([th, @arith.mod_mult()]))
           } else {
             @tactics.no_tac
           }
@@ -139,7 +139,7 @@ fn prove_tlsf_malloc_start_read() -> Unit raise {
           ]),
           g,
         )
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths([first, last, thm("tlsf_initialize_serial_zero")]),
         )(g)
       },

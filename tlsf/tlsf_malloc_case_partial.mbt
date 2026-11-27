@@ -20,7 +20,7 @@ fn prove_tlsf_malloc_case_partial() -> Unit raise {
       ")"
     let q = malloc_attempt_post(v, a, n)
     let code = malloc_part(v, "body")
-    let export_path = @simp.rewrite_rule(ths([@words.word_val()]))(
+    let export_path = @decl.rewrite_rule(ths([@words.word_val()]))(
       inst(
         thm("tlsf_malloc_" + v + "_partial_export"),
         malloc_export_arguments(v, a, n, "partial"),

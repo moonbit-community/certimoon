@@ -67,11 +67,11 @@ fn malloc_close_entry(which : String, locals : Int32) -> Unit raise {
     () => {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths([thm(prefix + "_spec")])),
+        @decl.rewrite_tac(ths([thm(prefix + "_spec")])),
         seq(
           exvars.map(x => @tactics.exists_tac(tm("(" + x.0 + " : " + x.1 + ")"))),
         ),
-        @simp.rewrite_tac(ths([])),
+        @decl.rewrite_tac(ths([])),
       ])
     },
   )
@@ -107,7 +107,7 @@ fn malloc_close_entry(which : String, locals : Int32) -> Unit raise {
         strip,
         @logic.match_mp_tac(thm("sl_funs_g")),
         gen,
-        @simp.rewrite_tac(ths([thm(prefix + "_spec")])),
+        @decl.rewrite_tac(ths([thm(prefix + "_spec")])),
         strip,
         subst_vars(),
         seq(
@@ -118,9 +118,9 @@ fn malloc_close_entry(which : String, locals : Int32) -> Unit raise {
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(
           @list.List([
-            solve(@simp.asm_rewrite_tac(ths([]))),
+            solve(@decl.asm_rewrite_tac(ths([]))),
             solve(
-              @simp.rewrite_tac(
+              @decl.rewrite_tac(
                 ths([
                   @wasm.thm("n_zeros"),
                   @wasm.thm("bitzero"),
@@ -150,7 +150,7 @@ fn malloc_close_entry(which : String, locals : Int32) -> Unit raise {
             solve(
               seq([
                 gen,
-                @simp.rewrite_tac(
+                @decl.rewrite_tac(
                   ths([
                     thm(
                       if which == "try" {
@@ -171,7 +171,7 @@ fn malloc_close_entry(which : String, locals : Int32) -> Unit raise {
                 ),
                 @tactics.repeat_tac(@tactics.strip_tac),
                 subst_vars(),
-                @simp.rewrite_tac(ths([@lists.length()])),
+                @decl.rewrite_tac(ths([@lists.length()])),
                 @tactics.try_tac(@tactics.conv_tac(@calc_num.num_reduce_conv)),
               ]),
             ),
@@ -209,9 +209,9 @@ fn malloc_close_entry(which : String, locals : Int32) -> Unit raise {
             ),
             seq([
               @logic.match_mp_tac(thm("sl_call_g")),
-              @simp.rewrite_tac(ths([@class.eta_ax()])),
-              @tactics.match_accept_tac(
-                @simp.rewrite_rule(ths([@class.eta_ax()]))(call),
+              @decl.rewrite_tac(ths([@class.eta_ax()])),
+              @decl.match_accept_tac(
+                @decl.rewrite_rule(ths([@class.eta_ax()]))(call),
               ),
             ]),
           ]),

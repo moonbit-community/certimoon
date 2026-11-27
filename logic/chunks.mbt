@@ -5,7 +5,7 @@
 fn prove_chunk_example() -> Unit raise {
   let same = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
     @tactics.conv_tac(@words.word_reduce_conv),
   ])
   let one = "V_num(ConstInt32((word(1) : \{w32})))"
@@ -42,7 +42,7 @@ fn prove_chunk_control_example() -> Unit raise {
   let same = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.try_tac(@tactics.disch_tac),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
   ])
   let chunk = sym_prove(
     "chunk_hidden_locals",
@@ -65,7 +65,7 @@ fn prove_chunk_control_example() -> Unit raise {
   let ret = seq([
     same,
     @tactics.exists_tac(tm("(NIL : List[Value])")),
-    @simp.asm_rewrite_tac(ths([@lists.append()])),
+    @decl.asm_rewrite_tac(ths([@lists.append()])),
   ])
   let dead_path = seq([
     same,
@@ -108,9 +108,9 @@ fn prove_g_chunk_example() -> Unit raise {
   let same = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.repeat_tac(@tactics.strip_tac),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
     @tactics.exists_tac(tm("(NIL : List[Value])")),
-    @simp.asm_rewrite_tac(ths([@lists.append()])),
+    @decl.asm_rewrite_tac(ths([@lists.append()])),
   ])
   let chunk = sym_prove(
     "chunk_general_return",

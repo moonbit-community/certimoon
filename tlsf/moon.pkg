@@ -1,11 +1,12 @@
 import {
+  "moonbit-community/certimoon/decl",
   "bobzhang/hol_light/kernel",
   "bobzhang/hol_light/basics",
   "bobzhang/hol_light/equal",
   "bobzhang/hol_light/bool",
   "bobzhang/hol_light/drule",
   "bobzhang/hol_light/tactics",
-  "bobzhang/hol_light/simp",
+  "bobzhang/hol_light/theory",
   "bobzhang/hol_light/theorems",
   "bobzhang/hol_light/class",
   "bobzhang/hol_light/meson",
@@ -24,5 +25,6 @@ import {
 
 import {
   "bobzhang/hol_light/pair",
+  "bobzhang/hol_light/simp",
   "moonbitlang/core/test",
 } for "test"

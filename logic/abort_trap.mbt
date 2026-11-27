@@ -4,8 +4,8 @@
 ///|
 fn prove_abort_traps() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let top = @wasm.thm("trap_top")
   let vals = [
@@ -22,7 +22,7 @@ fn prove_abort_traps() -> Unit raise {
       rw([top]),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(vals))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(vals))),
       arw([]),
     ]),
   )
@@ -39,7 +39,7 @@ fn prove_abort_traps() -> Unit raise {
           solve(
             seq([
               strip,
-              @meson.asm_meson_tac(ths([thm("first_nonval_eq")] + vals)),
+              @decl.asm_meson_tac(ths([thm("first_nonval_eq")] + vals)),
             ]),
           ),
           solve(
@@ -55,10 +55,10 @@ fn prove_abort_traps() -> Unit raise {
       ),
     ]),
   )
-  let nottrap = @simp.rewrite_rule(ths([@lists.map(), @lists.cons_11()]))(
+  let nottrap = @decl.rewrite_rule(ths([@lists.map(), @lists.cons_11()]))(
     @bool.spec(tm("[(v : Value)]"), thm("vals_not_trap")),
   )
-  let head = @simp.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+  let head = @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
     @bool.spec(tm("(NIL : List[Value])"), thm("abort_trap_first_nonvalue")),
   )
   let ctor = @ind_types.distinctness("einstr")
@@ -83,7 +83,7 @@ fn prove_abort_traps() -> Unit raise {
       rw([@theorems.left_exists_and_thm(), @theorems.right_exists_and_thm()]),
       @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
       arw([@equal.gsym(top)]),
-      @meson.asm_meson_tac(ths([top])),
+      @decl.asm_meson_tac(ths([top])),
     ]),
   )
   let _ = lemma(
@@ -95,7 +95,7 @@ fn prove_abort_traps() -> Unit raise {
       @tactics.eq_tac,
       @tactics.first(
         @list.List([
-          solve(@meson.asm_meson_tac(ths([@wasm.thm("trap_top_prefix")]))),
+          solve(@decl.asm_meson_tac(ths([@wasm.thm("trap_top_prefix")]))),
           solve(
             seq([
               rw([top]),
@@ -128,10 +128,10 @@ fn prove_abort_traps() -> Unit raise {
       ]),
       @tactics.first(
         @list.List([
-          solve(@simp.asm_simp_tac(ths([thm("abort_trap_append")]))),
+          solve(@decl.asm_simp_tac(ths([thm("abort_trap_append")]))),
           solve(
             seq([
-              @simp.simp_tac(
+              @decl.simp_tac(
                 ths([thm("abort_trap_first_nonvalue"), head, ctor] + vals),
               ),
               @int.arith_tac,
@@ -141,25 +141,25 @@ fn prove_abort_traps() -> Unit raise {
       ),
     ]),
   )
-  let skip = @simp.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+  let skip = @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
     @bool.spec(tm("[(v : Value)]"), thm("abort_trap_drop_values")),
   )
   let skip_num = @bool.gen_all(
-    @simp.rewrite_rule(
+    @decl.rewrite_rule(
       ths([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
     )(@bool.spec(tm("[V_num((v : V_num))]"), thm("abort_trap_drop_values"))),
   )
   let skip_vec = @bool.gen_all(
-    @simp.rewrite_rule(
+    @decl.rewrite_rule(
       ths([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
     )(@bool.spec(tm("[V_vec((v : V_vec))]"), thm("abort_trap_drop_values"))),
   )
   let skip_ref = @bool.gen_all(
-    @simp.rewrite_rule(
+    @decl.rewrite_rule(
       ths([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
     )(@bool.spec(tm("[V_ref((v : V_ref))]"), thm("abort_trap_drop_values"))),
   )
-  let literal = @tactics.prove(
+  let literal = @decl.prove(
     tm("trap_top([Trap])"),
     seq([
       rw([top]),
@@ -184,11 +184,11 @@ fn prove_abort_traps() -> Unit raise {
     "abort_trap_simple",
     "∀ es : List[Einstr], ∀ es2 : List[Einstr], reduce_simple(es,es2) → (trap_top(es) → trap_top(es2))",
     seq([
-      @tactics.match_mp_tac(@wasm.thm("reduce_simple_induct")),
+      @decl.match_mp_tac(@wasm.thm("reduce_simple_induct")),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.rule_assum_tac(
-        @simp.simp_rule(
+        @decl.simp_rule(
           ths(
             [
               thm("abort_trap_first_nonvalue"),
@@ -204,7 +204,7 @@ fn prove_abort_traps() -> Unit raise {
       ),
       arw(facts),
       @tactics.try_tac(
-        @meson.asm_meson_tac(ths([@wasm.thm("lfilled_trap_iff")])),
+        @decl.asm_meson_tac(ths([@wasm.thm("lfilled_trap_iff")])),
       ),
     ]),
   )
@@ -212,15 +212,15 @@ fn prove_abort_traps() -> Unit raise {
     "abort_trap_reduce_strong",
     "∀ s : Wstore, ∀ f : Wframe, ∀ es : List[Einstr], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], reduce(s,f,es,s2,f2,es2) → !ALL(is_val,es) && (trap_top(es) → s2 == s && f2 == f && trap_top(es2))",
     seq([
-      @tactics.match_mp_tac(@wasm.thm("reduce_induct")),
+      @decl.match_mp_tac(@wasm.thm("reduce_induct")),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.rule_assum_tac(
-        @simp.rewrite_rule(ths([@wasm.thm("lfilled_eq")])),
+        @decl.rewrite_rule(ths([@wasm.thm("lfilled_eq")])),
       ),
       subst_vars(),
       @tactics.rule_assum_tac(
-        @simp.simp_rule(
+        @decl.simp_rule(
           ths(
             [
               thm("abort_trap_first_nonvalue"),
@@ -234,9 +234,9 @@ fn prove_abort_traps() -> Unit raise {
           ),
         ),
       ),
-      @simp.asm_simp_tac(ths(facts)),
+      @decl.asm_simp_tac(ths(facts)),
       @tactics.try_tac(
-        @meson.asm_meson_tac(
+        @decl.asm_meson_tac(
           ths([
             @wasm.thm("lfill_vals"),
             @wasm.thm("reduce_simple_ok"),
@@ -253,7 +253,7 @@ fn prove_abort_traps() -> Unit raise {
   let _ = lemma(
     "abort_trap_reduce",
     "∀ s : Wstore, ∀ f : Wframe, ∀ es : List[Einstr], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], reduce(s,f,es,s2,f2,es2) → (trap_top(es) → s2 == s && f2 == f && trap_top(es2))",
-    @meson.meson_tac(ths([thm("abort_trap_reduce_strong")])),
+    @decl.meson_tac(ths([thm("abort_trap_reduce_strong")])),
   )
   let _ = lemma(
     "safe_abort_top_trap",
@@ -274,7 +274,7 @@ fn prove_abort_traps() -> Unit raise {
               @tactics.exists_tac(tm("(s : Wstore)")),
               @tactics.exists_tac(tm("(f : Wframe)")),
               @tactics.exists_tac(tm("([Trap] : List[Einstr])")),
-              @tactics.match_mp_tac(thm("trap_step")),
+              @decl.match_mp_tac(thm("trap_step")),
               arw([]),
             ]),
           ),
@@ -282,12 +282,12 @@ fn prove_abort_traps() -> Unit raise {
             seq([
               gen,
               @tactics.disch_then(th => {
-                @tactics.mp_tac(@drule.match_mp(thm("abort_trap_reduce"))(th))
+                @tactics.mp_tac(@decl.match_mp(thm("abort_trap_reduce"))(th))
               }),
               arw([]),
               strip,
               subst_vars(),
-              @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+              @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
               arw([]),
             ]),
           ),

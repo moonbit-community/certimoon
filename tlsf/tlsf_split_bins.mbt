@@ -5,8 +5,8 @@ fn prove_tlsf_split_bins() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let oldfree = "MEM((x : \{w}), (xs : \{lw})) && !tlsf_used((hd : \{ht})(x))"
   let newfree = "MEM((x : \{w}), (ys : \{lw})) && !tlsf_used((nh : \{ht})(x))"
@@ -27,7 +27,7 @@ fn prove_tlsf_split_bins() -> Unit raise {
           .map(@tactics.assume_tac),
         )
       }),
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ])
   }
   let direction = (rev : Bool) => {
@@ -47,7 +47,7 @@ fn prove_tlsf_split_bins() -> Unit raise {
     seq([
       @tactics.disch_then(th => {
         @tactics.strip_assume_tac(
-          @simp.rewrite_rule(ths([thm("tlsf_bins_match")]))(th),
+          @decl.rewrite_rule(ths([thm("tlsf_bins_match")]))(th),
         )
       }),
       rw([thm("tlsf_bins_match")]),
@@ -91,7 +91,7 @@ fn prove_tlsf_split_bins() -> Unit raise {
           tm("(i : Num) == (f : Num) && (k : Num) == (j : Num)"),
         ),
         arw([@lists.mem()]),
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )
@@ -163,7 +163,7 @@ fn prove_tlsf_split_bins() -> Unit raise {
                   ),
                   solve(
                     seq([
-                      @simp.asm_simp_tac(ths([other])),
+                      @decl.asm_simp_tac(ths([other])),
                       point([
                         inst(cov, ["(m : \{w})"]),
                         inst(rel, ["(m : \{w})"]),

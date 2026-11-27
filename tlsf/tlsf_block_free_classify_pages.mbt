@@ -77,7 +77,7 @@ fn prove_tlsf_block_free_classify_pages() -> Unit raise {
         },
         free_have(
           "val(word_add((p : \{w}),word(12))) == val(p)+12",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         g => {
           let focus0 = block_under(
@@ -86,7 +86,7 @@ fn prove_tlsf_block_free_classify_pages() -> Unit raise {
           )
           let focus = @equal.conv_rule(
             @equal.rand_conv(
-              @simp.rewrite_conv(ths([thm("tlsf_small_page_total_focus")])),
+              @decl.rewrite_conv(ths([thm("tlsf_small_page_total_focus")])),
             ),
             focus0,
           )

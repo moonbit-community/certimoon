@@ -10,8 +10,8 @@ fn prove_tlsf_free_paths() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let both = (a : @tactics.Tactic, b : @tactics.Tactic) => {
     @tactics.thenl(@tactics.conj_tac, @list.List([a, b]))
@@ -75,7 +75,7 @@ fn prove_tlsf_free_paths() -> Unit raise {
         } else {
           " && tlsf_used(hd((p : \{w})))"
         })
-      let tst = @simp.rewrite_rule(ths(norm))(
+      let tst = @decl.rewrite_rule(ths(norm))(
         inst(
           thm(
             "tlsf_free_\{dir}" +
@@ -203,8 +203,8 @@ fn prove_tlsf_free_paths() -> Unit raise {
         "path fold",
         seq([
           rw([@class.eta_ax()]),
-          @tactics.match_mp_tac(
-            @simp.rewrite_rule(ths(norm + [@class.eta_ax()]))(fold),
+          @decl.match_mp_tac(
+            @decl.rewrite_rule(ths(norm + [@class.eta_ax()]))(fold),
           ),
           arw(
             norm +
@@ -221,7 +221,7 @@ fn prove_tlsf_free_paths() -> Unit raise {
       let callback : @tactics.Tactic = if merge {
         g => {
           let (_, _, _, labels) = triple_l_terms(g.1)
-          let body = @simp.rewrite_rule(ths(norm))(
+          let body = @decl.rewrite_rule(ths(norm))(
             inst(
               thm(
                 "tlsf_free_merge_\{dir}" +
@@ -295,7 +295,7 @@ fn prove_tlsf_free_paths() -> Unit raise {
           arw(norm + [@lists.mem_append(), @lists.mem()]),
           strip,
           @tactics.rule_assum_tac(
-            @simp.rewrite_rule(ths([thm("tlsf_block_ok")])),
+            @decl.rewrite_rule(ths([thm("tlsf_block_ok")])),
           ),
           split_conjs(),
         ])
@@ -347,7 +347,7 @@ fn prove_tlsf_free_paths() -> Unit raise {
       let merge_facts = if merge {
         seq([
           @tactics.mp_tac(
-            @simp.rewrite_rule(ths(norm))(
+            @decl.rewrite_rule(ths(norm))(
               inst(thm("tlsf_free_pair_geometry"), [
                 "(qs : \{lw})",
                 other_suffix,
@@ -364,11 +364,11 @@ fn prove_tlsf_free_paths() -> Unit raise {
           arw(norm),
           strip,
           @tactics.rule_assum_tac(
-            @simp.rewrite_rule(ths([thm("tlsf_block_ok")])),
+            @decl.rewrite_rule(ths([thm("tlsf_block_ok")])),
           ),
           split_conjs(),
           @tactics.mp_tac(
-            @simp.rewrite_rule(ths(norm))(
+            @decl.rewrite_rule(ths(norm))(
               inst(thm("tlsf_free_bin_decompose"), [
                 xs,
                 "(hd : \{ht})",
@@ -381,7 +381,7 @@ fn prove_tlsf_free_paths() -> Unit raise {
           arw(norm + [@lists.mem_append(), @lists.mem()]),
           strip,
           @tactics.mp_tac(
-            @simp.rewrite_rule(ths(norm))(
+            @decl.rewrite_rule(ths(norm))(
               inst(thm("tlsf_free_merge_\{dir}_work"), [
                 "(xs0 : \{lw})",
                 "(hd0 : \{ht})",
@@ -422,18 +422,18 @@ fn prove_tlsf_free_paths() -> Unit raise {
           seq([
             gen,
             strip,
-            @tactics.rule_assum_tac(@simp.rewrite_rule(ths(norm))),
+            @tactics.rule_assum_tac(@decl.rewrite_rule(ths(norm))),
             facts,
             merge_facts,
             rw([thm("tlsf_free_\{dir}_parts")]),
-            @tactics.match_mp_tac(thm("sl_seq_g")),
+            @decl.match_mp_tac(thm("sl_seq_g")),
             @tactics.exists_tac(tt[2]),
             both(
               free_at("test lift", free_lift(tst)),
               free_at(
                 "branch",
                 seq([
-                  @tactics.match_mp_tac(
+                  @decl.match_mp_tac(
                     inst(
                       thm(
                         if merge {

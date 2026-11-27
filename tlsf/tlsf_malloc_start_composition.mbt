@@ -2,17 +2,17 @@
 
 ///|
 fn startup_lift_g(path : @kernel.Thm) -> @tactics.Tactic raise {
-  let path = @simp.rewrite_rule(ths([@class.eta_ax()]))(@bool.spec_all(path))
+  let path = @decl.rewrite_rule(ths([@class.eta_ax()]))(@bool.spec_all(path))
   let c = @kernel.concl(path)
   let body = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
   let a = args_of(body, "sl_triple_g", 9).unwrap()
   seq([
-    @tactics.match_mp_tac(thm("tlsf_sl_abort_r_of_g")),
+    @decl.match_mp_tac(thm("tlsf_sl_abort_r_of_g")),
     @tactics.exists_tac(a[0]),
     @tactics.thenl(
       @tactics.conj_tac,
       @list.List([
-        @tactics.match_accept_tac(thm("tlsf_start_empty_specs")),
+        @decl.match_accept_tac(thm("tlsf_start_empty_specs")),
         free_apply(path),
       ]),
     ),
@@ -21,7 +21,7 @@ fn startup_lift_g(path : @kernel.Thm) -> @tactics.Tactic raise {
 
 ///|
 fn startup_lift_m(path : @kernel.Thm) -> @tactics.Tactic raise {
-  seq([@tactics.match_mp_tac(thm("tlsf_sl_abort_r_of_m")), free_apply(path)])
+  seq([@decl.match_mp_tac(thm("tlsf_sl_abort_r_of_m")), free_apply(path)])
 }
 
 ///|
@@ -34,7 +34,7 @@ fn startup_conseq(
   let body = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
   let a = args_of(body, "tlsf_sl_abort_r", 9).unwrap()
   seq([
-    @tactics.match_mp_tac(thm("tlsf_sl_abort_r_conseq")),
+    @decl.match_mp_tac(thm("tlsf_sl_abort_r_conseq")),
     @tactics.exists_tac(a[4]),
     @tactics.exists_tac(a[6]),
     @tactics.exists_tac(a[8]),
@@ -64,7 +64,7 @@ fn startup_weaken(
       thm("tlsf_sl_abort_r_weaken"),
     )
     seq([
-      @tactics.match_mp_tac(rule),
+      @decl.match_mp_tac(rule),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.first(@list.List([solve(core), solve(same_tac()), solve(vc)])),
     ])(g)
@@ -86,7 +86,7 @@ fn startup_intro_ex() -> @tactics.Tactic {
     )
     seq([
       beta_goal(),
-      @tactics.match_mp_tac(@equal.beta_rule(rule)),
+      @decl.match_mp_tac(@equal.beta_rule(rule)),
       @tactics.gen_tac,
     ])(g)
   }

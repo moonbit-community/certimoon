@@ -52,8 +52,8 @@ fn prove_tlsf_block_free_reclaim_pages() -> Unit raise {
   let pre = own([pages, table])
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let ac = [
     thm("star_assoc"),
     thm("star_comm"),
@@ -178,7 +178,7 @@ fn prove_tlsf_block_free_reclaim_pages() -> Unit raise {
                 thm("tlsf_small_page_size_focus"),
               ]
               let focus = @equal.conv_rule(
-                @equal.rand_conv(@simp.rewrite_conv(ths(nf))),
+                @equal.rand_conv(@decl.rewrite_conv(ths(nf))),
                 focus0,
               )
               let path = inst(
@@ -257,7 +257,7 @@ fn prove_tlsf_block_free_reclaim_pages() -> Unit raise {
                       ]),
                     ),
                     g => {
-                      @tactics.match_mp_tac(
+                      @decl.match_mp_tac(
                         @bool.spec(
                           tm("(h : " + heap + ")"),
                           block_under(recover, g),

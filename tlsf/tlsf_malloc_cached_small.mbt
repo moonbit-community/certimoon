@@ -48,7 +48,7 @@ fn prove_tlsf_malloc_cached_small() -> Unit raise {
   ])
   let pb = "word_add(" + b + ",word(8))"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let cond = "val(" +
     a[0] +
     ") <= 4294965088 && " +
@@ -122,7 +122,7 @@ fn prove_tlsf_malloc_cached_small() -> Unit raise {
             "8 <= " + s + " && " + s + " <= 256 && MOD(" + s + ",8) == 0",
             seq([
               @tactics.undisch_tac(tm(page)),
-              @simp.rewrite_tac(ths([thm("tlsf_small_page_ok")])),
+              @decl.rewrite_tac(ths([thm("tlsf_small_page_ok")])),
               page_publish_atomic([]),
             ]),
           ),
@@ -156,7 +156,7 @@ fn prove_tlsf_malloc_cached_small() -> Unit raise {
                 " <= (lim : Num)",
                 seq([
                   @tactics.undisch_tac(tm(page)),
-                  @simp.rewrite_tac(ths([thm("tlsf_small_page_ok")])),
+                  @decl.rewrite_tac(ths([thm("tlsf_small_page_ok")])),
                   page_publish_atomic([]),
                 ]),
               ),
@@ -175,7 +175,7 @@ fn prove_tlsf_malloc_cached_small() -> Unit raise {
               inst(thm("tlsf_small_table_focus"), [a[0], n[13], n[14], k]),
               g,
             )
-            let restEq = @simp.rewrite_rule(
+            let restEq = @decl.rewrite_rule(
               ths([thm("tlsf_page_publish_put_class_same")]),
             )(
               inst(
@@ -290,7 +290,7 @@ fn prove_tlsf_malloc_cached_small() -> Unit raise {
                 "),word(1912)))",
               ),
             )
-            let comm = @simp.rewrite_rule(ths([thm("tlsf_base")]))(comm)
+            let comm = @decl.rewrite_rule(ths([thm("tlsf_base")]))(comm)
             let defs = [
               comm,
               thm("tlsf_small_table_item"),

@@ -40,7 +40,7 @@ fn prove_tlsf_block_free_tail_last() -> Unit raise {
     "(free_idx : Num)",
   ]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let solveZ = (hasPrev : Bool) => {
     let prefix = if hasPrev { "(a : " + lw + ")" } else { "(NIL : " + lw + ")" }
     let label = if hasPrev { "prev" } else { "head" }

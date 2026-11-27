@@ -55,11 +55,11 @@ fn prove_tlsf_malloc_cached_member() -> Unit raise {
     () => {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths([thm("tlsf_small_put")])),
+        @decl.rewrite_tac(ths([thm("tlsf_small_put")])),
         @class.cond_cases_tac,
         subst_vars(),
-        @simp.asm_rewrite_tac(ths([thm("tlsf_small_remove_member")])),
-        @meson.meson_tac(ths([])),
+        @decl.asm_rewrite_tac(ths([thm("tlsf_small_remove_member")])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -125,8 +125,8 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
     other +
     ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let cachedCount = (q : String, x : String) => {
     "tlsf_count(" + x + "," + a[13] + "(DIV(" + a[9] + "(" + q + "),8))) == 1"

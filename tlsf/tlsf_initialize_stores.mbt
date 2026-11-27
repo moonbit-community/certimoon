@@ -4,7 +4,7 @@
 fn prove_tlsf_initialize_stores() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let d = "(d : \{w})"
   let lim = "(lim : Num)"
@@ -53,14 +53,14 @@ fn prove_tlsf_initialize_stores() -> Unit raise {
   )
   let r2 = "(gs : List[Value]) => (ms : Num) => star(\{cell(m,"word(2)")},(\{frame})(gs,ms))"
   let before = inst(thm("tlsf_initialize_size_before_raw"), rawargs + [r2])
-  let size = @simp.rewrite_rule(ths([@lists.append()]))(
+  let size = @decl.rewrite_rule(ths([@lists.append()]))(
     inst(thm("st_memory_size_at"), ["[\{i(m)}]", lc, lim, r2]),
   )
   let size = @bool.mp(
     size,
     @logic.prove(
       @basics.dest_imp(@kernel.concl(size)).0,
-      seq([gen, beta_goal(), rw(lift_rws()), @meson.meson_tac(ths([]))]),
+      seq([gen, beta_goal(), rw(lift_rws()), @decl.meson_tac(ths([]))]),
     ),
   )
   let after = inst(thm("tlsf_initialize_size_after_raw"), rawargs + [lim])
@@ -74,14 +74,14 @@ fn prove_tlsf_initialize_stores() -> Unit raise {
         gen,
         @tactics.disch_tac,
         rw([thm("tlsf_initialize_size_parts")]),
-        @tactics.match_mp_tac(thm("sl_seq_m")),
+        @decl.match_mp_tac(thm("sl_seq_m")),
         @tactics.exists_tac(bt[2]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             initialize_m_conseq(before, ent, ent),
             seq([
-              @tactics.match_mp_tac(thm("sl_seq_m")),
+              @decl.match_mp_tac(thm("sl_seq_m")),
               @tactics.exists_tac(stt[2]),
               @tactics.thenl(
                 @tactics.conj_tac,

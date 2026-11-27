@@ -21,7 +21,7 @@ fn prove_tlsf_block_free_tail_code() -> Unit raise {
     "tlsf_block_free_tail_parts",
     "∀ d : \{w}, ∀ free_idx : Num, tlsf_block_free_code(d,free_idx) == APPEND(tlsf_block_free_release(d,free_idx),tlsf_block_free_tail(d,free_idx))",
     () => {
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([
           thm("tlsf_block_free_parts"),
           thm("tlsf_block_free_tail"),

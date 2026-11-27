@@ -16,10 +16,10 @@ fn malloc_api_frame_close() -> @tactics.Tactic {
         }
         let rest = small_star(factors.filter(x => x != client).map(show))
         return seq([
-          @simp.rewrite_tac(ths([thm("tlsf_malloc_api_frame")])),
+          @decl.rewrite_tac(ths([thm("tlsf_malloc_api_frame")])),
           @tactics.exists_tac(tm(rest)),
-          @tactics.rule_assum_tac(@simp.rewrite_rule(ths(malloc_ac()))),
-          @simp.asm_rewrite_tac(ths(malloc_ac())),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths(malloc_ac()))),
+          @decl.asm_rewrite_tac(ths(malloc_ac())),
         ])(g)
       }
     }
@@ -84,7 +84,7 @@ fn prove_tlsf_malloc_api_frame() -> Unit raise {
       page_quantify(vars + extra) + source + " → " + frame,
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths(defs.map(thm))),
+        @decl.rewrite_tac(ths(defs.map(thm))),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         subst_vars(),
         free_at(
@@ -106,7 +106,7 @@ fn prove_tlsf_malloc_api_frame() -> Unit raise {
       frame,
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths([thm(name)])),
+        @decl.rewrite_tac(ths([thm(name)])),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         @tactics.first_assum(th => {
           let head = head_name(@kernel.concl(th))
@@ -120,7 +120,7 @@ fn prove_tlsf_malloc_api_frame() -> Unit raise {
             return @tactics.no_tac
           }
           @tactics.accept_tac(
-            @drule.match_mp(
+            @decl.match_mp(
               @bool.spec_all(thm("tlsf_malloc_api_" + source + "_frame")),
             )(th),
           )
@@ -145,7 +145,7 @@ fn prove_tlsf_malloc_api_frame() -> Unit raise {
     ",(gs : List[Value]),(h : \{heap})) && a <= (x : Num) && x < a + LENGTH(bs) → h(x) == SOME(EL(x-a,bs))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("tlsf_malloc_api_frame")])),
+      @decl.rewrite_tac(ths([thm("tlsf_malloc_api_frame")])),
       beta_goal(),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       free_apply(
@@ -157,8 +157,8 @@ fn prove_tlsf_malloc_api_frame() -> Unit raise {
           "(x : Num)",
         ]),
       ),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(malloc_ac()))),
-      @simp.asm_rewrite_tac(ths(malloc_ac())),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(malloc_ac()))),
+      @decl.asm_rewrite_tac(ths(malloc_ac())),
     ]),
   )
 }
@@ -214,7 +214,7 @@ fn prove_tlsf_malloc_api_bytes() -> Unit raise {
         } else {
           return @tactics.no_tac
         }
-        @tactics.assume_tac(@drule.match_mp(@bool.spec_all(thm(name)))(th))
+        @tactics.assume_tac(@decl.match_mp(@bool.spec_all(thm(name)))(th))
       }),
       free_apply(
         inst(thm("tlsf_malloc_api_client_byte"), [

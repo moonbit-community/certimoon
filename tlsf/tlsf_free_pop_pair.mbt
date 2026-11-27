@@ -5,8 +5,8 @@ fn prove_tlsf_free_pop_pair() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
@@ -53,7 +53,7 @@ fn prove_tlsf_free_pop_pair() -> Unit raise {
       "tlsf_spare(\{other},\{h})",
     ]
     let frame = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim : Num) && \{star(ps)}(h)"
-    let raw = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+    let raw = @decl.rewrite_rule(ths([@class.eta_ax()]))(
       inst(thm("tlsf_free_pop_invoke"), [
         "(fs : List[Cl])",
         "(tabs : List[(Tab_t,List[V_ref])])",
@@ -138,7 +138,7 @@ fn prove_tlsf_free_pop_pair() -> Unit raise {
                 tm("tlsf_block_ok(val(\{other}),(lim : Num),\{other},\{hd})"),
               ),
               rw([thm("tlsf_block_ok")]),
-              @meson.meson_tac(ths([])),
+              @decl.meson_tac(ths([])),
             ]),
           ),
           seq(
@@ -146,7 +146,7 @@ fn prove_tlsf_free_pop_pair() -> Unit raise {
               free_have(
                 field(k),
                 seq([
-                  @tactics.match_mp_tac(
+                  @decl.match_mp_tac(
                     inst(thm("tlsf_block_field_address"), [
                       "val(\{other})",
                       "(lim : Num)",
@@ -164,7 +164,7 @@ fn prove_tlsf_free_pop_pair() -> Unit raise {
           free_have(
             show(view),
             seq([
-              @tactics.match_mp_tac(
+              @decl.match_mp_tac(
                 inst(thm("tlsf_payload_links"), [
                   "val(\{other})+8",
                   "val(tlsf_size(\{h}))",
@@ -173,7 +173,7 @@ fn prove_tlsf_free_pop_pair() -> Unit raise {
               @int.asm_arith_tac,
             ]),
           ),
-          @tactics.match_mp_tac(thm("sl_conseq_m")),
+          @decl.match_mp_tac(thm("sl_conseq_m")),
           @tactics.exists_tac(rt[3]),
           @tactics.exists_tac(rt[5]),
           @tactics.thenl(
@@ -183,7 +183,7 @@ fn prove_tlsf_free_pop_pair() -> Unit raise {
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
-                  seq([@tactics.match_mp_tac(raw), arw([])]),
+                  seq([@decl.match_mp_tac(raw), arw([])]),
                   ent_tac(rws, [
                     "tlsf_prev((us : " + lw + "))",
                     "tlsf_hd((vs : " + lw + "))",

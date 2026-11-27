@@ -8,8 +8,8 @@ fn prove_tlsf_find_all() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let large = "tlsf_large((d : \{w}), (limit : Num), (top : \{w}), (xs : \{lw}), (hd : \{ht}), (fl : \{w}), (sb : (Num) -> \{w}), (bl : \{bt}))"
   let region = "tlsf_chain((d : \{w}), (limit : Num), (top : \{w}), (xs : \{lw}), (hd : \{ht}))"
@@ -54,7 +54,7 @@ fn prove_tlsf_find_all() -> Unit raise {
     have(
       "tlsf_search_domain((s : \{w}), (fl : \{w}), (sb : (Num) -> \{w}))",
       seq([
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_ro_domain"), [
             "(s : \{w})",
             "(d : \{w})",
@@ -102,7 +102,7 @@ fn prove_tlsf_find_all() -> Unit raise {
     have(
       "tlsf_find_result((s : \{w}), (xs : \{lw}), (hd : \{ht}), \{search})",
       seq([
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_large_search_sound_frame"), [
             "(s : \{w})",
             "(d : \{w})",
@@ -140,7 +140,7 @@ fn prove_tlsf_find_all() -> Unit raise {
         seq([
           gen,
           strip,
-          @tactics.match_mp_tac(thm("sl_conseq")),
+          @decl.match_mp_tac(thm("sl_conseq")),
           @tactics.exists_tac(tm(pure_pre)),
           @tactics.exists_tac(parts[2]),
           @tactics.thenl(
@@ -151,10 +151,10 @@ fn prove_tlsf_find_all() -> Unit raise {
                 @tactics.conj_tac,
                 @list.List([
                   seq([
-                    @tactics.match_mp_tac(thm("sl_pure")),
+                    @decl.match_mp_tac(thm("sl_pure")),
                     @tactics.disch_tac,
                     rw([@class.eta_ax()]),
-                    @tactics.match_mp_tac(path),
+                    @decl.match_mp_tac(path),
                     arw([]),
                   ]),
                   post,

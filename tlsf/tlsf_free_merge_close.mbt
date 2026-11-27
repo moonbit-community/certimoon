@@ -8,8 +8,8 @@ fn prove_tlsf_free_merge_close() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let cell = (a : String, v : String) => {
     "pts(\{a},serialise_i32((\{v} : \{w})))"
@@ -81,12 +81,12 @@ fn prove_tlsf_free_merge_close() -> Unit raise {
             free_have(
               "tlsf_regions(\{p},\{ls},\{nh}) == tlsf_regions(\{p},\{ls},\{hd})",
               seq([
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(thm("tlsf_regions_cong"), [ls, p, nh, hd]),
                 ),
                 @tactics.x_gen_tac(tm("(x : \{w})")),
                 @tactics.disch_tac,
-                @meson.asm_meson_tac(ths([@lists.mem_append()])),
+                @decl.asm_meson_tac(ths([@lists.mem_append()])),
               ]),
             )
           }),

@@ -13,7 +13,7 @@ fn prove_tlsf_block_free_model_cases() -> Unit raise {
   let pages = "tlsf_block_free_pages((ps : \{lw}),(cached : \{ls}),(live : \{ls}),(p : \{w}))"
   let part = "tlsf_block_free_partial((partial : (Num) -> \{lw}),(sz : (\{w}) -> Num),(cached : \{ls}),(live : \{ls}),(p : \{w}))"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let defs = [thm("tlsf_block_free_pages"), thm("tlsf_block_free_partial")]
   let _ = lemma(

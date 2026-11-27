@@ -5,8 +5,8 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
@@ -43,7 +43,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
   let postR = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim2 : Num) && star(\{large},(fp : \{rty})(gs,ms),h)"
   let lc = "[\{i("m")},\{i("e")}]"
   let frame = "(gs : List[Value]) => (ms : Num) => \{star(metadata+["tlsf_bytes(val(\{m})+16,val(\{cap})-8)"])}"
-  let raw = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+  let raw = @decl.rewrite_rule(ths([@class.eta_ax()]))(
     inst(thm("tlsf_ensure_free_tail_raw"), [
       "(fs : List[Cl])",
       "(tabs : List[(Tab_t,List[V_ref])])",
@@ -130,7 +130,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
         arw([]),
         strip,
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(
+          @decl.rewrite_rule(
             ths([@kernel.assume_rule(tm("(\{nh})(\{m}) == \{rh}"))]),
           ),
         ),
@@ -141,8 +141,8 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
         have(
           "tlsf_bins_match(\{xs},\{nh},\{nbl})",
           seq([
-            @tactics.match_mp_tac(
-              @simp.rewrite_rule(
+            @decl.match_mp_tac(
+              @decl.rewrite_rule(
                 ths([@kernel.assume_rule(tm("(\{nh})(\{m}) == \{rh}"))]),
               )(inst(thm("tlsf_extend_bins"), [xs, hd, nh, "(bl : \{bt})", m])),
             ),
@@ -171,7 +171,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
                 ),
                 arw([]),
                 strip,
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(thm("tlsf_block_field_address"), [
                     "val(\{m})",
                     "(lim : Num)",
@@ -187,7 +187,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
           }),
         ),
         have("8 <= val(\{cap})", @int.asm_arith_tac),
-        @tactics.match_mp_tac(thm("sl_conseq_m")),
+        @decl.match_mp_tac(thm("sl_conseq_m")),
         @tactics.exists_tac(tm(existsP)),
         @tactics.exists_tac(tm("st(NIL,\{lc},\{postR})")),
         rw([]),
@@ -219,7 +219,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
                 @logic.match_mp_tac(thm("sl_ex_m")),
                 beta_goal(),
                 @tactics.x_gen_tac(tm("(nf0 : \{w})")),
-                @tactics.match_mp_tac(thm("sl_conseq_m")),
+                @decl.match_mp_tac(thm("sl_conseq_m")),
                 @tactics.exists_tac(rt[3]),
                 @tactics.exists_tac(rt[5]),
                 rw([]),
@@ -228,7 +228,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
                   @list.List([
                     solve(
                       seq([
-                        @tactics.match_mp_tac(raw),
+                        @decl.match_mp_tac(raw),
                         arw([@equal.gsym(@words.val_eq_0())]),
                         @int.asm_arith_tac,
                       ]),

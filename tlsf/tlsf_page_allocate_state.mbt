@@ -52,7 +52,7 @@ fn define_tlsf_page_allocate_state() -> Unit raise {
 
 ///|
 fn prove_tlsf_page_allocate_parts() -> Unit raise {
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let _ = lemma(
     "tlsf_page_allocate_parts",
     "∀ take_idx : Num, tlsf_page_allocate_code(take_idx) == APPEND(tlsf_page_allocate_call(take_idx),APPEND(tlsf_page_allocate_guard(take_idx),APPEND(tlsf_page_allocate_begin(take_idx),APPEND(tlsf_page_allocate_loop(take_idx),[Local_get(1)]))))",

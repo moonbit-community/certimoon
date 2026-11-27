@@ -18,9 +18,9 @@ fn prove_abort_symbolic_examples() -> Unit raise {
     ")))])]"
   let vc = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([thm("st")])),
+    @decl.rewrite_tac(ths([thm("st")])),
     @tactics.repeat_tac(@tactics.strip_tac),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
   ])
   let _ = lemma(
     "example_abort_typed_if",

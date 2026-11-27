@@ -6,8 +6,8 @@ fn prove_tlsf_malloc_reads() -> Unit raise {
   let a = block_model_args()
   let model = page_model_variables()
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let client = "(client : " + hprop + ")"
   let h = "(h : " + heap + ")"
@@ -170,7 +170,7 @@ fn prove_tlsf_malloc_reads() -> Unit raise {
         subst_only("xs"),
         g => {
           @tactics.strip_assume_tac(
-            @simp.rewrite_rule(ths([thm("tlsf_top_cell")]))(
+            @decl.rewrite_rule(ths([thm("tlsf_top_cell")]))(
               block_under(
                 inst(thm("tlsf_ensure_metadata_guards"), [
                   "(ys : List[" + w + "])",

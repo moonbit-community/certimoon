@@ -35,7 +35,7 @@ fn prove_tlsf_full_malloc_slow_body(tail_only~ : Bool = false) -> Unit raise {
       "(" + x.0 + " : " + x.1 + ")"
     }
   })
-  let retry = @simp.pure_rewrite_rule(ths([thm("tlsf_malloc_checked_post")]))(
+  let retry = @decl.pure_rewrite_rule(ths([thm("tlsf_malloc_checked_post")]))(
     inst(thm("tlsf_malloc_retry_checked"), retryargs),
   )
   let cond = "tlsf_physical_ok(" +

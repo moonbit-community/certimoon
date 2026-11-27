@@ -47,13 +47,13 @@ fn prove_tlsf_public_free_malloc() -> Unit raise {
     () => {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths([thm("tlsf_malloc_result")])),
+        @decl.rewrite_tac(ths([thm("tlsf_malloc_result")])),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         seq(a[2:].to_owned().map(x => @tactics.exists_tac(tm(x)))),
-        @simp.rewrite_tac(ths([thm("tlsf_public_free_pre")])),
-        @simp.asm_rewrite_tac(ths([])),
+        @decl.rewrite_tac(ths([thm("tlsf_public_free_pre")])),
+        @decl.asm_rewrite_tac(ths([])),
         @tactics.exists_tac(tm("(cap : Num)")),
-        @simp.asm_rewrite_tac(ths([])),
+        @decl.asm_rewrite_tac(ths([])),
         @tactics.first_x_assum(th => {
           if head_name(@kernel.concl(th)) == "star" {
             @tactics.mp_tac(th)
@@ -61,7 +61,7 @@ fn prove_tlsf_public_free_malloc() -> Unit raise {
             @tactics.no_tac
           }
         }),
-        @simp.asm_rewrite_tac(ths(malloc_ac())),
+        @decl.asm_rewrite_tac(ths(malloc_ac())),
       ])
     },
   )

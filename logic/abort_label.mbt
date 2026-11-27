@@ -4,8 +4,8 @@
 fn prove_abort_labels() -> Unit raise {
   let at = "(Wstore,Wframe) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let inst = (th : @kernel.Thm, xs : Array[String]) => {
     @bool.ispecl(@list.List(xs.map(tm)), th)
   }
@@ -25,8 +25,8 @@ fn prove_abort_labels() -> Unit raise {
         ]),
       ),
       rw([@lists.map(), @lists.append()]),
-      @tactics.disch_then(th => @tactics.match_mp_tac(th)),
-      @tactics.match_mp_tac(rb),
+      @tactics.disch_then(th => @decl.match_mp_tac(th)),
+      @decl.match_mp_tac(rb),
       arw([]),
     ]),
   )
@@ -45,8 +45,8 @@ fn prove_abort_labels() -> Unit raise {
               @tactics.exists_tac(tm("(s : Wstore)")),
               @tactics.exists_tac(tm("(f : Wframe)")),
               @tactics.exists_tac(tm("MAP(v_to_e,(vs : List[Value]))")),
-              @tactics.match_mp_tac(thm("abort_reduce_simple")),
-              @tactics.match_accept_tac(rs[27]),
+              @decl.match_mp_tac(thm("abort_reduce_simple")),
+              @decl.match_accept_tac(rs[27]),
             ]),
           ),
           solve(
@@ -54,8 +54,8 @@ fn prove_abort_labels() -> Unit raise {
               @tactics.exists_tac(tm("(s : Wstore)")),
               @tactics.exists_tac(tm("(f : Wframe)")),
               @tactics.exists_tac(tm("([Trap] : List[Einstr])")),
-              @tactics.match_mp_tac(thm("abort_reduce_simple")),
-              @tactics.match_accept_tac(rs[28]),
+              @decl.match_mp_tac(thm("abort_reduce_simple")),
+              @decl.match_accept_tac(rs[28]),
             ]),
           ),
           solve(
@@ -67,8 +67,8 @@ fn prove_abort_labels() -> Unit raise {
                   "[Label((m : Num),(e0 : List[Einstr]),(es2 : List[Einstr]))]",
                 ),
               ),
-              @tactics.match_mp_tac(
-                @simp.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+              @decl.match_mp_tac(
+                @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
                   inst(thm("reduce_label"), [
                     "(s : Wstore)", "(f : Wframe)", "(NIL : List[Value])", "(m : Num)",
                     "(e0 : List[Einstr])", "(es : List[Einstr])", "(s2 : Wstore)",
@@ -83,7 +83,7 @@ fn prove_abort_labels() -> Unit raise {
       ),
     ]),
   )
-  let steps = @simp.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+  let steps = @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
     inst(thm("label_steps"), [
       "(s : Wstore)", "(f : Wframe)", "(NIL : List[Value])", "(m : Num)", "(e0 : List[Einstr])",
       "(es : List[Einstr])", "(s2 : Wstore)", "(f2 : Wframe)", "(es2 : List[Einstr])",
@@ -99,32 +99,32 @@ fn prove_abort_labels() -> Unit raise {
         seq([
           gen,
           @tactics.disch_tac,
-          @tactics.match_mp_tac(thm("safe_abort_step")),
+          @decl.match_mp_tac(thm("safe_abort_step")),
           @tactics.thenl(
             @tactics.conj_tac,
             @list.List([
-              @meson.asm_meson_tac(ths([thm("safe_abort_label_can_step")])),
+              @decl.asm_meson_tac(ths([thm("safe_abort_label_can_step")])),
               seq([
                 gen,
                 @tactics.disch_then(th => {
-                  @tactics.strip_assume_tac(@drule.match_mp(steps)(th))
+                  @tactics.strip_assume_tac(@decl.match_mp(steps)(th))
                 }),
                 subst_vars(),
                 @tactics.first(
                   @list.List([
                     solve(
                       seq([
-                        @tactics.first_assum(th => @tactics.match_mp_tac(th)),
-                        @meson.asm_meson_tac(
+                        @tactics.first_assum(th => @decl.match_mp_tac(th)),
+                        @decl.asm_meson_tac(
                           ths([thm("safe_abort_after_step")]),
                         ),
                       ]),
                     ),
                     solve(
                       seq([
-                        @tactics.match_mp_tac(thm("safe_abort_vals")),
-                        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([sa]))),
-                        @meson.asm_meson_tac(
+                        @decl.match_mp_tac(thm("safe_abort_vals")),
+                        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([sa]))),
+                        @decl.asm_meson_tac(
                           ths([
                             thm("map_v_to_e_inj"),
                             thm("vals_not_trap"),
@@ -135,9 +135,9 @@ fn prove_abort_labels() -> Unit raise {
                     ),
                     solve(
                       seq([
-                        @tactics.match_mp_tac(thm("safe_abort_trap")),
-                        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([sa]))),
-                        @meson.asm_meson_tac(
+                        @decl.match_mp_tac(thm("safe_abort_trap")),
+                        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([sa]))),
+                        @decl.asm_meson_tac(
                           ths([
                             thm("vals_not_trap"),
                             @wasm.thm("reduce_not_trap"),
@@ -148,10 +148,10 @@ fn prove_abort_labels() -> Unit raise {
                     solve(
                       seq([
                         @tactics.rule_assum_tac(
-                          @simp.rewrite_rule(ths([sa, @wasm.thm("lfilled_eq")])),
+                          @decl.rewrite_rule(ths([sa, @wasm.thm("lfilled_eq")])),
                         ),
                         subst_vars(),
-                        @meson.asm_meson_tac(
+                        @decl.asm_meson_tac(
                           ths([
                             thm("br_not_vals"),
                             thm("br_not_trap"),

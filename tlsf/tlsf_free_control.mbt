@@ -4,8 +4,8 @@ fn prove_tlsf_free_control() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let env = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ rp : \{sassn}"
@@ -18,7 +18,7 @@ fn prove_tlsf_free_control() -> Unit raise {
     } else {
       "(c : \{w}) == word(0)"
     }
-    let rule = @simp.rewrite_rule(ths([@lists.append()]))(
+    let rule = @decl.rewrite_rule(ths([@lists.append()]))(
       inst(thm("sl_if_st_g"), [
         "(G : \{gt})",
         "(fs : List[Cl])",
@@ -47,12 +47,12 @@ fn prove_tlsf_free_control() -> Unit raise {
         seq([
           gen,
           strip,
-          @tactics.match_mp_tac(rule),
+          @decl.match_mp_tac(rule),
           arw([]),
-          @tactics.match_mp_tac(thm("sl_block_st_g")),
+          @decl.match_mp_tac(thm("sl_block_st_g")),
           beta_goal(),
           rw([@lists.append(), @class.eta_ax()]),
-          @tactics.first_x_assum(th => @tactics.match_accept_tac(th)),
+          @tactics.first_x_assum(th => @decl.match_accept_tac(th)),
         ])
       },
     )

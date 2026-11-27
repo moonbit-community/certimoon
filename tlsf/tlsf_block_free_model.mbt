@@ -43,8 +43,8 @@ fn prove_tlsf_block_free_model() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_small_remove_member",
@@ -213,8 +213,8 @@ fn prove_tlsf_block_free_model() -> Unit raise {
 fn prove_tlsf_block_free_counts() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let _ = lemma(
     "tlsf_small_remove_count",

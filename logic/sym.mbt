@@ -46,7 +46,7 @@ fn prove_sym_rules() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @class.bool_cases_tac(tm("(b : Bool)")),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([
           @wasm.thm("wasm_bool"),
           @equal.gsym(@words.val_eq()),
@@ -94,15 +94,15 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
   // reasoning about pre- and postconditions that are lambdas
   let simple = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([st])),
+    @decl.rewrite_tac(ths([st])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @simp.asm_rewrite_tac(ths([])),
-    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+    @decl.asm_rewrite_tac(ths([])),
+    @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
   let conseq = (p : String, q : String, ls : String, triple : @tactics.Tactic) => {
     seq([
-      @tactics.match_mp_tac(rule("sl_conseq_l")),
+      @decl.match_mp_tac(rule("sl_conseq_l")),
       @tactics.exists_tac(tm(p)),
       @tactics.exists_tac(tm(q)),
       @tactics.exists_tac(tm(ls)),
@@ -120,14 +120,14 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
         "(p : \{sa})",
         "(q : \{sa})",
         "(ls : List[\{sa}])",
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ),
     ]),
   )
   // [i] then rest
   let cons_append = (i : String, rest : String) => {
     @equal.gsym(
-      @simp.rewrite_conv(ths([@lists.append()]))(tm("APPEND([\{i}], \{rest})")),
+      @decl.rewrite_conv(ths([@lists.append()]))(tm("APPEND([\{i}], \{rest})")),
     )
   }
   if !g {
@@ -137,9 +137,9 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.strip_tac),
         @tactics.subst1_tac(cons_append("(i : B_e)", "(rest : List[B_e])")),
-        @tactics.match_mp_tac(thm("sl_seq_l")),
+        @decl.match_mp_tac(thm("sl_seq_l")),
         @tactics.exists_tac(tm("(q : \{sa})")),
-        @meson.asm_meson_tac(ths([thm("sl_triple_l_of")])),
+        @decl.asm_meson_tac(ths([thm("sl_triple_l_of")])),
       ]),
     )
   }
@@ -149,9 +149,9 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.subst1_tac(cons_append("(i : B_e)", "(rest : List[B_e])")),
-      @tactics.match_mp_tac(rule("sl_seq_l")),
+      @decl.match_mp_tac(rule("sl_seq_l")),
       @tactics.exists_tac(tm("(q : \{sa})")),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
     ]),
   )
   let state = "st((v : List[Value]), (l : List[Value]), (R : \{rty}))"
@@ -163,7 +163,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      conseq(state, state, ls, @tactics.match_accept_tac(rule("sl_nil_l"))),
+      conseq(state, state, ls, @decl.match_accept_tac(rule("sl_nil_l"))),
     ]),
   )
   let br_pre = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], ∃ vb : List[Value], vs == APPEND(vs0, vb) && EL(i, ls, vb, lc, gs, ms, h))"
@@ -178,7 +178,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
         sa_false,
         ls,
         seq([
-          @tactics.match_mp_tac(rule("sl_br")),
+          @decl.match_mp_tac(rule("sl_br")),
           @tactics.first_assum(th => @tactics.accept_tac(th)),
         ]),
       ),
@@ -190,11 +190,11 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
   let top = "st(APPEND(v, [\{x}]), l, R)"
   let to_pre_c = (rest : @tactics.Tactic) => {
     seq([
-      @tactics.match_mp_tac(rule("sl_pre_l")),
+      @decl.match_mp_tac(rule("sl_pre_l")),
       @tactics.exists_tac(tm(pre_c)),
       @tactics.thenl(
         @tactics.conj_tac,
-        @list.List([solve(@simp.rewrite_tac(ths([thm("st_snoc_ex")]))), rest]),
+        @list.List([solve(@decl.rewrite_tac(ths([thm("st_snoc_ex")]))), rest]),
       ),
     ])
   }
@@ -205,7 +205,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       @tactics.subst1_tac(cons_append("Br_if((i : Num))", "(rest : List[B_e])")),
-      @tactics.match_mp_tac(rule("sl_seq_l")),
+      @decl.match_mp_tac(rule("sl_seq_l")),
       @tactics.exists_tac(
         tm(
           "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (c : \{w32}) == word(0) && \{state}(vs, lc, gs, ms, h)",
@@ -216,24 +216,24 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
         @list.List([
           to_pre_c(
             @tactics.thenl(
-              seq([@tactics.match_mp_tac(rule("sl_br_if")), @tactics.conj_tac]),
+              seq([@decl.match_mp_tac(rule("sl_br_if")), @tactics.conj_tac]),
               @list.List([
                 // c ≠ 0: br, whose postcondition is false
                 seq([
                   @tactics.disch_tac,
-                  conseq(state, sa_false, ls, @meson.asm_meson_tac(ths([]))),
+                  conseq(state, sa_false, ls, @decl.asm_meson_tac(ths([]))),
                 ]),
                 seq([
                   @tactics.disch_tac,
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @simp.asm_rewrite_tac(ths([])),
+                  @decl.asm_rewrite_tac(ths([])),
                 ]),
               ]),
             ),
           ),
           seq([
-            @tactics.match_mp_tac(rule("sl_pure_l")),
-            @simp.rewrite_tac(ths([@class.eta_ax()])),
+            @decl.match_mp_tac(rule("sl_pure_l")),
+            @decl.rewrite_tac(ths([@class.eta_ax()])),
             @tactics.first_assum(th => @tactics.accept_tac(th)),
           ]),
         ]),
@@ -248,8 +248,8 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
       @tactics.disch_tac,
       to_pre_c(
         seq([
-          @tactics.match_mp_tac(rule("sl_if")),
-          @simp.rewrite_tac(ths([@class.eta_ax()])),
+          @decl.match_mp_tac(rule("sl_if")),
+          @decl.rewrite_tac(ths([@class.eta_ax()])),
           @tactics.first_assum(th => @tactics.accept_tac(th)),
         ]),
       ),
@@ -272,7 +272,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      @tactics.match_mp_tac(rule("sl_conseq_l")),
+      @decl.match_mp_tac(rule("sl_conseq_l")),
       @tactics.exists_tac(block_pre),
       @tactics.exists_tac(block_post),
       @tactics.exists_tac(tm(ls)),
@@ -281,11 +281,11 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
         @list.List([
           solve(
             seq([
-              @tactics.match_mp_tac(block),
+              @decl.match_mp_tac(block),
               @tactics.conj_tac,
               seq([
                 @tactics.repeat_tac(@tactics.strip_tac),
-                @simp.asm_rewrite_tac(ths([])),
+                @decl.asm_rewrite_tac(ths([])),
               ]),
               @tactics.first_assum(th => @tactics.accept_tac(th)),
             ]),
@@ -310,7 +310,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(rule("sl_conseq_l")),
+      @decl.match_mp_tac(rule("sl_conseq_l")),
       @tactics.exists_tac(loop_pre),
       @tactics.exists_tac(loop_post),
       @tactics.exists_tac(tm(ls)),
@@ -319,7 +319,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
         @list.List([
           solve(
             seq([
-              @tactics.match_mp_tac(looped),
+              @decl.match_mp_tac(looped),
               @tactics.first_assum(th => @tactics.accept_tac(th)),
             ]),
           ),
@@ -373,7 +373,7 @@ fn rule_of(goal : @kernel.Term, name : String) -> @kernel.Thm raise {
 ///|
 /// Rewrites `norm_thms` (and `extra`) and numeral arithmetic to the end.
 pub fn norm_conv(extra~ : Array[@kernel.Thm] = []) -> @equal.Conv raise {
-  let rw = @simp.rewrite_conv(ths(norm_thms() + extra))
+  let rw = @decl.rewrite_conv(ths(norm_thms() + extra))
   @equal.repeatc(
     @equal.changed_conv(@equal.thenc(rw, @calc_num.num_reduce_conv)),
   )
@@ -468,7 +468,7 @@ fn last_apart_tac() -> @tactics.Tactic {
       @lists.mk_list(@list.List(items[:n - 1].to_owned()), values_ty()),
       @lists.mk_list(@list.List([items[n - 1]]), values_ty()),
     )
-    let th = @simp.rewrite_conv(ths([@lists.append()]))(apart)
+    let th = @decl.rewrite_conv(ths([@lists.append()]))(apart)
     if !@basics.aconv(@equal.rhs(@kernel.concl(th)), top) {
       raise Failure(
         "certimoon/logic: sym: cannot take the top apart in " + show(s),
@@ -542,7 +542,7 @@ fn step_rule(
   }
   let avoid = @kernel.frees(p) + @kernel.frees(instr)
   for name in rules {
-    let th = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+    let th = @decl.rewrite_rule(ths([@class.eta_ax()]))(
       fresh_spec(thm(name), avoid),
     )
     let c = @kernel.concl(th)
@@ -619,7 +619,7 @@ fn compute_results(th : @kernel.Thm) -> @kernel.Thm raise {
 /// The facts a branch adds, simplified.
 fn fact_tac() -> @tactics.Tactic {
   @tactics.disch_then(th => {
-    let th = @simp.rewrite_rule(ths([thm("wasm_bool_zero")]))(th)
+    let th = @decl.rewrite_rule(ths([thm("wasm_bool_zero")]))(th)
     @tactics.strip_assume_tac(th)
   })
 }
@@ -645,11 +645,11 @@ fn vc_tac(sym : Sym) -> @tactics.Tactic raise {
     @tactics.try_tac(
       @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
     ),
-    @simp.asm_rewrite_tac(ths(norm_thms() + rws)),
+    @decl.asm_rewrite_tac(ths(norm_thms() + rws)),
     @tactics.try_tac(
       @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
     ),
-    @simp.asm_rewrite_tac(ths(norm_thms() + rws)),
+    @decl.asm_rewrite_tac(ths(norm_thms() + rws)),
   ])
 }
 
@@ -663,7 +663,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
     let renorm = @tactics.conv_tac(pre_conv(norm_conv()))
     // A return can leave an unreachable normal continuation.
     if @basics.aconv(@basics.strip_abs(p).1, tm("F")) {
-      return seq([renorm, @tactics.match_accept_tac(rule_of(g.1, "sl_false_l"))])(
+      return seq([renorm, @decl.match_accept_tac(rule_of(g.1, "sl_false_l"))])(
         g,
       )
     }
@@ -673,7 +673,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
     if @basics.is_list(code) && @basics.dest_list(code).is_empty() {
       return seq([
         renorm,
-        @tactics.match_mp_tac(rule_of(g.1, "sl_nil_st")),
+        @decl.match_mp_tac(rule_of(g.1, "sl_nil_st")),
         vc_tac(sym),
       ])(g)
     }
@@ -709,7 +709,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
       }
       return seq([
         renorm,
-        @tactics.match_mp_tac(@bool.ispec(q, rule_of(g.1, "sl_cons_l"))),
+        @decl.match_mp_tac(@bool.ispec(q, rule_of(g.1, "sl_cons_l"))),
         @tactics.conj_tac,
         sym_tac(sym),
       ])(g)
@@ -719,7 +719,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         need_last("br")
         seq([
           renorm,
-          @tactics.match_mp_tac(rule_of(g.1, "sl_br_st")),
+          @decl.match_mp_tac(rule_of(g.1, "sl_br_st")),
           @tactics.conj_tac,
           vc_tac(sym),
         ])(g)
@@ -728,7 +728,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         seq([
           renorm,
           split_tac(1),
-          @tactics.match_mp_tac(rule_of(g.1, "sl_br_if_st")),
+          @decl.match_mp_tac(rule_of(g.1, "sl_br_if_st")),
           @tactics.conj_tac,
           fact_tac(),
           @tactics.first(@list.List([contra_tac(), sym_tac(sym)])),
@@ -738,7 +738,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         seq([
           renorm,
           split_tac(1),
-          @tactics.match_mp_tac(rule_of(g.1, "sl_if_st")),
+          @decl.match_mp_tac(rule_of(g.1, "sl_if_st")),
           @tactics.conj_tac,
           fact_tac(),
           @tactics.first(@list.List([contra_tac(), sym_tac(sym)])),
@@ -748,7 +748,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         need_last("block")
         seq([
           renorm,
-          @tactics.match_mp_tac(rule_of(g.1, "sl_block_st")),
+          @decl.match_mp_tac(rule_of(g.1, "sl_block_st")),
           beta_goal(),
           sym_tac(sym),
         ])(g)
@@ -767,7 +767,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         @tactics.thenl(
           seq([
             renorm,
-            @tactics.match_mp_tac(@bool.ispec(inv, rule_of(g.1, "sl_loop_st"))),
+            @decl.match_mp_tac(@bool.ispec(inv, rule_of(g.1, "sl_loop_st"))),
             beta_goal(),
             @tactics.conj_tac,
           ]),
@@ -777,7 +777,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
       "Return" if is_g(g.1) =>
         seq([
           renorm,
-          @tactics.match_mp_tac(rule_of(g.1, "sl_return_st")),
+          @decl.match_mp_tac(rule_of(g.1, "sl_return_st")),
           vc_tac(sym),
         ])(g)
       "Call" if is_g(g.1) && sym.next_call.val < sym.calls.length() => {
@@ -785,12 +785,12 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         sym.next_call.val = sym.next_call.val + 1
         let spec = @bool.ispecl(@list.List(terms.map(tm)), sym.specs[which])
         let k = spec_arity(spec)
-        let rule = @drule.match_mp(rule_of(g.1, "sl_call_spec"))(spec)
+        let rule = @decl.match_mp(rule_of(g.1, "sl_call_spec"))(spec)
         @tactics.thenl(
           seq([
             renorm,
             split_tac(k),
-            @tactics.match_mp_tac(rule),
+            @decl.match_mp_tac(rule),
             @tactics.conj_tac,
           ]),
           @list.List([
@@ -815,13 +815,13 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
           below,
           rule_name="sl_call_indirect_st",
         )
-        let rule = @drule.match_mp(rule_of(g.1, "sl_call_indirect_st"))(spec)
+        let rule = @decl.match_mp(rule_of(g.1, "sl_call_indirect_st"))(spec)
         @tactics.thenl(
           seq([
             renorm,
             split_tac(k + 1),
             last_apart_tac(),
-            @tactics.match_mp_tac(rule),
+            @decl.match_mp_tac(rule),
             @tactics.conj_tac,
           ]),
           @list.List([vc_tac(sym), sym_tac(sym)]),
@@ -829,12 +829,12 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
       }
       "Call" if is_g(g.1) => {
         let (k, spec) = call_spec(sym, g.1, instr, p)
-        let rule = @drule.match_mp(rule_of(g.1, "sl_call_st"))(spec)
+        let rule = @decl.match_mp(rule_of(g.1, "sl_call_st"))(spec)
         @tactics.thenl(
           seq([
             renorm,
             split_tac(k),
-            @tactics.match_mp_tac(rule),
+            @decl.match_mp_tac(rule),
             @tactics.conj_tac,
           ]),
           @list.List([vc_tac(sym), sym_tac(sym)]),
@@ -965,7 +965,7 @@ fn cell_step(
     }
     let inst = @bool.ispecl(@list.List(terms), rule)
     let (hyp, _) = @basics.dest_imp(@kernel.concl(inst))
-    guard (Some(prove(hyp, @simp.rewrite_tac(addr_rws))) catch { _ => None })
+    guard (Some(prove(hyp, @decl.rewrite_tac(addr_rws))) catch { _ => None })
       is Some(hth) else {
       continue
     }
@@ -973,7 +973,7 @@ fn cell_step(
     // R with the cell first
     let eq = prove(
       @basics.mk_eq(mk_star(first, rest0), mk_star(part, others)),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([thm("star_assoc"), thm("star_comm"), thm("star_left_comm")]),
       ),
     )
@@ -1019,16 +1019,16 @@ fn step_tac(
       show(p),
     )
   }
-  let step = @drule.match_mp(rule_of(goal, "sl_step_l"))(th)
+  let step = @decl.match_mp(rule_of(goal, "sl_step_l"))(th)
   if is_g(goal) {
     // the instruction has no calls
     let cf = prove(
       @basics.list_mk_comb(tm("call_free_b"), @list.List([code])),
       call_free_tac(),
     )
-    @tactics.match_mp_tac(@drule.match_mp(step)(cf))
+    @decl.match_mp_tac(@decl.match_mp(step)(cf))
   } else {
-    @tactics.match_mp_tac(step)
+    @decl.match_mp_tac(step)
   }
 }
 
@@ -1058,7 +1058,7 @@ fn chunk_step(
       Some(d) => [d]
       None => []
     }
-    let th = @simp.rewrite_rule(ths(defs + [@class.eta_ax()]))(fresh)
+    let th = @decl.rewrite_rule(ths(defs + [@class.eta_ax()]))(fresh)
     let c = @kernel.concl(th)
     let tr = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
     guard args_of(tr, "sl_triple", 3) is Some([pp, chunk, _]) else { continue }
@@ -1092,13 +1092,13 @@ fn chunk_step(
         @basics.aconv(a[2], triple_l_terms(goal).2) {
         return if is_g(goal) {
           seq([
-            @tactics.match_mp_tac(thm("sl_triple_g_of")),
+            @decl.match_mp_tac(thm("sl_triple_g_of")),
             @tactics.thenl(
               @tactics.conj_tac,
               @list.List([
                 call_free_tac(),
                 seq([
-                  @tactics.match_mp_tac(thm("sl_triple_l_of")),
+                  @decl.match_mp_tac(thm("sl_triple_l_of")),
                   @tactics.accept_tac(closed),
                 ]),
               ]),
@@ -1106,29 +1106,29 @@ fn chunk_step(
           ])
         } else {
           seq([
-            @tactics.match_mp_tac(thm("sl_triple_l_of")),
+            @decl.match_mp_tac(thm("sl_triple_l_of")),
             @tactics.accept_tac(closed),
           ])
         }
       }
       let app = @basics.mk_icomb(@basics.mk_icomb(tm("APPEND"), prefix), rest)
-      let eq = @simp.rewrite_conv(ths([@lists.append()]))(app)
+      let eq = @decl.rewrite_conv(ths([@lists.append()]))(app)
       seq([
         @tactics.subst1_tac(@equal.gsym(eq)),
-        @tactics.match_mp_tac(rule_of(goal, "sl_seq_l")),
+        @decl.match_mp_tac(rule_of(goal, "sl_seq_l")),
         @tactics.exists_tac(a[2]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             if is_g(goal) {
               seq([
-                @tactics.match_mp_tac(thm("sl_triple_g_of")),
+                @decl.match_mp_tac(thm("sl_triple_g_of")),
                 @tactics.thenl(
                   @tactics.conj_tac,
                   @list.List([
                     call_free_tac(),
                     seq([
-                      @tactics.match_mp_tac(thm("sl_triple_l_of")),
+                      @decl.match_mp_tac(thm("sl_triple_l_of")),
                       @tactics.accept_tac(closed),
                     ]),
                   ]),
@@ -1136,7 +1136,7 @@ fn chunk_step(
               ])
             } else {
               seq([
-                @tactics.match_mp_tac(thm("sl_triple_l_of")),
+                @decl.match_mp_tac(thm("sl_triple_l_of")),
                 @tactics.accept_tac(closed),
               ])
             },
@@ -1233,7 +1233,7 @@ fn call_spec(
     }
     // the spec's function must be the call's
     let rule = rule_of(goal, rule_name)
-    guard (Some(@drule.match_mp(rule)(th)) catch { _ => None }) is Some(_) else {
+    guard (Some(@decl.match_mp(rule)(th)) catch { _ => None }) is Some(_) else {
       continue
     }
     return (k, th)
@@ -1285,12 +1285,12 @@ pub fn intro_tac() -> @tactics.Tactic {
       return seq([
         @tactics.conv_tac(
           pre_conv(
-            @simp.pure_rewrite_conv(
+            @decl.pure_rewrite_conv(
               ths([@theorems.left_or_distrib(), @theorems.right_or_distrib()]),
             ),
           ),
         ),
-        @tactics.match_mp_tac(thm("sl_or_g")),
+        @decl.match_mp_tac(thm("sl_or_g")),
         @tactics.conj_tac,
       ])(g)
     }
@@ -1300,10 +1300,10 @@ pub fn intro_tac() -> @tactics.Tactic {
       let th = @equal.beta_rule(
         @bool.ispecl(@list.List([pp, bs, q, ls]), rule_of(g.1, "sl_ex_l")),
       )
-      return seq([@tactics.match_mp_tac(th), @tactics.gen_tac])(g)
+      return seq([@decl.match_mp_tac(th), @tactics.gen_tac])(g)
     }
     if has_exists(body) {
-      let rw = @simp.pure_rewrite_conv(
+      let rw = @decl.pure_rewrite_conv(
         ths([@theorems.left_and_exists_thm(), @theorems.right_and_exists_thm()]),
       )
       return @tactics.conv_tac(pre_conv(rw))(g)
@@ -1323,7 +1323,7 @@ pub fn intro_tac() -> @tactics.Tactic {
         } else {
           @tactics.disch_then(th => @tactics.strip_assume_tac(th))
         }
-        return seq([@tactics.match_mp_tac(rule_of(g.1, "sl_pure_l")), facts])(g)
+        return seq([@decl.match_mp_tac(rule_of(g.1, "sl_pure_l")), facts])(g)
       }
     }
     let conjs = @basics.conjuncts(body).to_array()
@@ -1394,7 +1394,7 @@ pub fn intro_tac() -> @tactics.Tactic {
     }
     @tactics.thenl(
       seq([
-        @tactics.match_mp_tac(rule_of(g.1, "sl_pre_l")),
+        @decl.match_mp_tac(rule_of(g.1, "sl_pre_l")),
         @tactics.exists_tac(p2),
         @tactics.conj_tac,
       ]),
@@ -1402,13 +1402,13 @@ pub fn intro_tac() -> @tactics.Tactic {
         // the same conjuncts, rearranged
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
-          @simp.rewrite_tac(ths([thm("st")])),
+          @decl.rewrite_tac(ths([thm("st")])),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           subst_vars(),
-          @simp.asm_rewrite_tac(ths([])),
+          @decl.asm_rewrite_tac(ths([])),
           // the state's R is written out: so are the facts it came from
-          @tactics.rule_assum_tac(@simp.rewrite_rule(ths(norm_thms()))),
-          @simp.asm_rewrite_tac(ths([])),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths(norm_thms()))),
+          @decl.asm_rewrite_tac(ths([])),
           g => {
             raise Failure(
               "certimoon/logic: sym: cannot rearrange the precondition: " +
@@ -1525,19 +1525,29 @@ pub fn sym_prove(
   doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
-  sym_prove_term(
+  let goal = tm(stmt)
+  // the symbolic execution runs now, or (in a check session) only when
+  // this example is checked
+  @decl.lemma(
+    "logic",
     name,
-    tm(stmt),
-    invs,
-    vcs,
-    afters~,
-    rules~,
-    chunks~,
-    rws~,
-    specs~,
-    calls~,
+    goal,
+    () => sym_prove_term(
+      name,
+      goal,
+      invs,
+      vcs,
+      afters~,
+      rules~,
+      chunks~,
+      rws~,
+      specs~,
+      calls~,
+      kind~,
+      doc~,
+      loc~,
+    ),
     kind~,
-    doc~,
     loc~,
   )
 }
@@ -1577,7 +1587,7 @@ pub fn sym_prove_term(
   let (code, unfold) = match program_def(code) {
     Some(d) =>
       (
-        @kernel.dest_eq(@kernel.concl(@simp.pure_rewrite_conv(ths([d]))(code))).1,
+        @kernel.dest_eq(@kernel.concl(@decl.pure_rewrite_conv(ths([d]))(code))).1,
         [d],
       )
     None => (code, [])
@@ -1616,11 +1626,11 @@ pub fn sym_prove_term(
     },
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.try_tac(@tactics.disch_then(th => @tactics.strip_assume_tac(th))),
-    @simp.pure_rewrite_tac(ths(unfold)),
+    @decl.pure_rewrite_tac(ths(unfold)),
     if g {
       beta_goal()
     } else {
-      @tactics.match_mp_tac(thm("sl_triple_of_l"))
+      @decl.match_mp_tac(thm("sl_triple_of_l"))
     },
     sym_tac(sym),
   ])

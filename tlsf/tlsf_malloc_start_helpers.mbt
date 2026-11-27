@@ -23,7 +23,7 @@ fn startup_forward(lemma : @kernel.Thm) -> @tactics.Tactic {
         for j = n - 2; j >= 0; j = j - 1 {
           c = @bool.conj(chosen[j], c) catch { _ => return None }
         }
-        return Some(@drule.match_mp(lemma)(c)) catch { _ => None }
+        return Some(@decl.match_mp(lemma)(c)) catch { _ => None }
       }
       for a in cands[k] {
         if go(k + 1, chosen + [a]) is Some(th) {
@@ -68,8 +68,8 @@ fn startup_rw_inst(name : String) -> @tactics.Tactic {
       n == name
     if lhs_ok {
       seq([
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([th]))),
-        @simp.rewrite_tac(ths([th])),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([th]))),
+        @decl.rewrite_tac(ths([th])),
         @tactics.assume_tac(th),
       ])
     } else {
@@ -110,16 +110,16 @@ fn startup_vc(extra~ : Array[@kernel.Thm] = []) -> @tactics.Tactic raise {
           @calc_num.num_reduce_conv,
           @equal.conv_rule(
             @words.word_reduce_conv,
-            @simp.rewrite_rule(ths(rws))(th),
+            @decl.rewrite_rule(ths(rws))(th),
           ),
         )
       }),
       split_conjs(),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @simp.asm_rewrite_tac(ths(rws)),
+      @decl.asm_rewrite_tac(ths(rws)),
       @tactics.conv_tac(@words.word_reduce_conv),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @simp.asm_rewrite_tac(ths(rws)),
+      @decl.asm_rewrite_tac(ths(rws)),
       @tactics.first(
         @list.List([
           solve(@int.asm_arith_tac),

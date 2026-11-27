@@ -4,8 +4,8 @@
 fn prove_tlsf_find_math() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let xor_ones = lemma(
     "tlsf_xor_ones",
@@ -35,7 +35,7 @@ fn prove_tlsf_find_math() -> Unit raise {
         @tactics.disch_tac,
         have(
           "MOD(val((k : \{w})), 32) == val(k)",
-          seq([@tactics.match_mp_tac(@arith.mod_lt()), arw([])]),
+          seq([@decl.match_mp_tac(@arith.mod_lt()), arw([])]),
         ),
         rw([
           cut,
@@ -62,7 +62,7 @@ fn prove_tlsf_find_math() -> Unit raise {
         rw([@words.word_jshl(), @words.val_word_1(), @words.dimindex_32()]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         rw([@words.bit_word_shl(), @words.dimindex_32()]),
-        @simp.asm_simp_tac(ths([bits])),
+        @decl.asm_simp_tac(ths([bits])),
         @int.arith_tac,
       ])
     },
@@ -77,7 +77,7 @@ fn prove_tlsf_find_math() -> Unit raise {
         rw([@words.dimindex_32(), @words.val_word()]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         @tactics.disch_tac,
-        @tactics.match_mp_tac(@arith.mod_lt()),
+        @decl.match_mp_tac(@arith.mod_lt()),
         @int.asm_arith_tac,
       ])
     },
@@ -112,7 +112,7 @@ fn prove_tlsf_find_math() -> Unit raise {
         ),
         rw([@words.dimindex_32()]),
         arw([]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -138,8 +138,8 @@ fn prove_tlsf_find_math() -> Unit raise {
         @tactics.mp_tac(inst(hit, ["word_and((x : \{w}), (mask : \{w}))"])),
         arw([@words.bit_word_and()]),
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_sync")]))),
-        @meson.asm_meson_tac(ths([])),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_sync")]))),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )
@@ -147,7 +147,7 @@ fn prove_tlsf_find_math() -> Unit raise {
     "tlsf_ctz_range",
     "∀ x : \{w}, ∀ mask : \{w}, ∀ n : Num, ∀ ne : (Num) -> Bool, tlsf_sync(x, n, ne) && !((word(word_ctz(word_and(x, mask))) : \{w}) == word(32)) → val((word(word_ctz(word_and(x, mask))) : \{w})) < n",
     () => {
-      seq([gen, rw([cv, thm("tlsf_ctz_test")]), @meson.meson_tac(ths([select]))])
+      seq([gen, rw([cv, thm("tlsf_ctz_test")]), @decl.meson_tac(ths([select]))])
     },
   )
   let _ = lemma(
@@ -169,8 +169,8 @@ fn prove_tlsf_find_math() -> Unit raise {
         @tactics.mp_tac(inst(hit, ["(x : \{w})"])),
         arw([]),
         @tactics.disch_tac,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_sync")]))),
-        @meson.asm_meson_tac(ths([])),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_sync")]))),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )
@@ -198,7 +198,7 @@ fn prove_tlsf_find_math() -> Unit raise {
           ]),
         ),
         arw([]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -226,7 +226,7 @@ fn prove_tlsf_find_math() -> Unit raise {
           ]),
         ),
         arw([]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -237,7 +237,7 @@ fn prove_tlsf_find_math() -> Unit raise {
       seq([
         gen,
         rw([cv, thm("tlsf_ctz_test")]),
-        @meson.meson_tac(ths([thm("tlsf_masked_select")])),
+        @decl.meson_tac(ths([thm("tlsf_masked_select")])),
       ])
     },
   )
@@ -248,7 +248,7 @@ fn prove_tlsf_find_math() -> Unit raise {
       seq([
         gen,
         rw([cv, thm("tlsf_ctz_test")]),
-        @meson.meson_tac(ths([thm("tlsf_next_select")])),
+        @decl.meson_tac(ths([thm("tlsf_next_select")])),
       ])
     },
   )

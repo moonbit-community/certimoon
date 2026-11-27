@@ -6,8 +6,8 @@ fn prove_tlsf_take_control() -> Unit raise {
   let w = w32
   let gt = "(Num, (List[Value], List[Value], Num, \{heap}) -> Bool, (List[Value], List[Value], Num, \{heap}) -> Bool) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let lc0 = "[(l0 : Value), (l1 : Value), (l2 : Value), \{i("n")}, (l4 : Value), (l5 : Value)]"
@@ -39,16 +39,16 @@ fn prove_tlsf_take_control() -> Unit raise {
     @tactics.thenl(@tactics.conj_tac, @list.List([a, b]))
   }
   let lift = seq([
-    @tactics.match_mp_tac(thm("sl_triple_g_of")),
+    @decl.match_mp_tac(thm("sl_triple_g_of")),
     both(
       call_free_tac(),
       seq([
-        @tactics.match_mp_tac(thm("sl_triple_l_of")),
+        @decl.match_mp_tac(thm("sl_triple_l_of")),
         @tactics.accept_tac(source),
       ]),
     ),
   ])
-  let if_rule = @simp.rewrite_rule(ths([@lists.append()]))(
+  let if_rule = @decl.rewrite_rule(ths([@lists.append()]))(
     inst(thm("sl_if_st_g"), [
       "(G : \{gt})",
       "(fs : List[Cl])",
@@ -67,17 +67,17 @@ fn prove_tlsf_take_control() -> Unit raise {
     ]),
   )
   let branch = seq([
-    @tactics.match_mp_tac(if_rule),
+    @decl.match_mp_tac(if_rule),
     arw([]),
-    @tactics.match_mp_tac(thm("sl_block_st_g")),
+    @decl.match_mp_tac(thm("sl_block_st_g")),
     beta_goal(),
     rw([@lists.append()]),
-    @tactics.first_x_assum(th => @tactics.match_accept_tac(th)),
+    @tactics.first_x_assum(th => @decl.match_accept_tac(th)),
   ])
   let rest = seq([
-    @tactics.match_mp_tac(thm("sl_cons_g")),
+    @decl.match_mp_tac(thm("sl_cons_g")),
     @tactics.exists_tac(tm(falsep)),
-    both(branch, @tactics.match_accept_tac(thm("sl_false_g"))),
+    both(branch, @decl.match_accept_tac(thm("sl_false_g"))),
   ])
   let _ = lemma(
     "tlsf_take_tail_success",
@@ -87,13 +87,13 @@ fn prove_tlsf_take_control() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_take_tail")]),
-        @tactics.match_mp_tac(thm("sl_cons_g")),
+        @decl.match_mp_tac(thm("sl_cons_g")),
         @tactics.exists_tac(tm("st([\{i("m")}], \{lc1}, \{r})")),
         both(lift, rest),
       ])
     },
   )
-  let concrete_def = @simp.rewrite_conv(
+  let concrete_def = @decl.rewrite_conv(
     ths([
       thm("tlsf_take_tail"),
       thm("tlsf_take_success"),
@@ -116,7 +116,7 @@ fn prove_tlsf_take_control() -> Unit raise {
   derived(
     "tlsf_take_tail_zero",
     "\{env}∀ n : \{w}, ∀ l0 : Value, ∀ l1 : Value, ∀ l2 : Value, ∀ l4 : Value, ∀ l5 : Value, ∀ R : \{rty}, ∀ d : \{w}, ∀ pop : Num, ∀ push : Num, ∀ ls : List[\{sassn}], sl_triple_g(G, fs, tabs, inst, rp, st([\{i("word(0)")}], \{lc0}, \{r}), tlsf_take_tail((d : \{w}), (pop : Num), (push : Num)), st([\{i("word(0)")}], \{lc_zero}, \{r}), ls)",
-    fn() raise { @simp.rewrite_rule(ths([@equal.gsym(concrete_def)]))(raw) },
+    fn() raise { @decl.rewrite_rule(ths([@equal.gsym(concrete_def)]))(raw) },
     kind="lemma",
   )
 }

@@ -2,8 +2,8 @@
 fn prove_tlsf_split_calls() -> Unit raise {
   let ft = "(List[Value], List[Value], Num, \{heap}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let pb = body_pre("(P : \{ft})", "(args : List[Value])", "(zs : List[Value])")
   let qb = body_post("(Q : \{ft})")
@@ -19,7 +19,7 @@ fn prove_tlsf_split_calls() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_funs_g")),
+        @decl.match_mp_tac(thm("sl_funs_g")),
         gen,
         rw([thm("tlsf_proved_spec")]),
         strip,
@@ -37,9 +37,9 @@ fn prove_tlsf_split_calls() -> Unit raise {
               seq([
                 gen,
                 @tactics.try_tac(strip),
-                @tactics.match_mp_tac(thm("sl_triple_g_of")),
+                @decl.match_mp_tac(thm("sl_triple_g_of")),
                 arw([]),
-                @tactics.match_mp_tac(thm("sl_triple_l_of")),
+                @decl.match_mp_tac(thm("sl_triple_l_of")),
                 @tactics.first_x_assum(th => {
                   @tactics.accept_tac(
                     @bool.spec(tm("(args : List[Value])"), th),

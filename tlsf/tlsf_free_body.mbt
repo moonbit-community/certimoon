@@ -7,8 +7,8 @@ fn prove_tlsf_free_body_focused() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let params = "(d : \{w}),(m : \{w}),(lim : Num),(top : \{w}),(xs : \{lw}),(hd : \{ht}),(fl : \{w}),(sb : (Num) -> \{w}),(bl : \{bt}),(fp : \{rty})"
@@ -66,34 +66,34 @@ fn prove_tlsf_free_body_focused() -> Unit raise {
         ),
         subst_vars(),
         rw([thm("tlsf_free_code_parts")]),
-        @tactics.match_mp_tac(thm("sl_seq_g")),
+        @decl.match_mp_tac(thm("sl_seq_g")),
         @tactics.exists_tac(tm(work("F", "F"))),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             free_apply(start),
             seq([
-              @tactics.match_mp_tac(thm("sl_seq_g")),
+              @decl.match_mp_tac(thm("sl_seq_g")),
               @tactics.exists_tac(tm(work("T", "F"))),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
                   seq([
-                    @tactics.match_mp_tac(thm("tlsf_free_prev_phase")),
+                    @decl.match_mp_tac(thm("tlsf_free_prev_phase")),
                     arw([]),
                   ]),
                   seq([
-                    @tactics.match_mp_tac(thm("sl_seq_g")),
+                    @decl.match_mp_tac(thm("sl_seq_g")),
                     @tactics.exists_tac(tm(work("T", "T"))),
                     @tactics.thenl(
                       @tactics.conj_tac,
                       @list.List([
                         seq([
-                          @tactics.match_mp_tac(thm("tlsf_free_next_phase")),
+                          @decl.match_mp_tac(thm("tlsf_free_next_phase")),
                           arw([]),
                         ]),
                         seq([
-                          @tactics.match_mp_tac(thm("tlsf_free_finish")),
+                          @decl.match_mp_tac(thm("tlsf_free_finish")),
                           arw([]),
                         ]),
                       ]),

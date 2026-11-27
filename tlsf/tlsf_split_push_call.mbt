@@ -3,7 +3,7 @@ fn prove_tlsf_split_push_call() -> Unit raise {
   let w = w32
   let bt = "(Num) -> (Num) -> List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let h = "(hd : \{w})"
   let f = "(word_sub(word(27), word(word_clz(tlsf_size(\{h})))) : \{w})"
@@ -67,7 +67,7 @@ fn prove_tlsf_split_push_call() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_size")]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_size")]))),
         rw([thm("tlsf_proved_spec")]),
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(

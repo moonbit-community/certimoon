@@ -27,7 +27,7 @@ fn g_chunk_step(
       Some(d) => [d]
       None => []
     }
-    let th = @simp.pure_rewrite_rule(ths(defs + [@class.eta_ax()]))(fresh)
+    let th = @decl.pure_rewrite_rule(ths(defs + [@class.eta_ax()]))(fresh)
     let c = @kernel.concl(th)
     let tr = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
     guard args_of(tr, "sl_triple_g", 9) is Some(a) else { continue }
@@ -60,10 +60,10 @@ fn g_chunk_step(
     let apply = (closed : @kernel.Thm) => {
       let a = args_of(@kernel.concl(closed), "sl_triple_g", 9).unwrap()
       let app = @basics.mk_icomb(@basics.mk_icomb(tm("APPEND"), prefix), rest)
-      let eq = @simp.rewrite_conv(ths([@lists.append()]))(app)
+      let eq = @decl.rewrite_conv(ths([@lists.append()]))(app)
       seq([
         @tactics.subst1_tac(@equal.gsym(eq)),
-        @tactics.match_mp_tac(thm("sl_seq_g")),
+        @decl.match_mp_tac(thm("sl_seq_g")),
         @tactics.exists_tac(a[7]),
         @tactics.thenl(
           @tactics.conj_tac,

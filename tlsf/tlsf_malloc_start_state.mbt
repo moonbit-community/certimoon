@@ -133,7 +133,7 @@ fn prove_tlsf_malloc_start_state() -> Unit raise {
     "),NIL,gs,ms,h) == (ms == tlsf_initialize_limit(d,lim) && star(tlsf_allocator(" +
     args.join(",") +
     "),fp(gs,lim),h))",
-    @simp.rewrite_tac(
+    @decl.rewrite_tac(
       ths([
         thm("tlsf_initialize_post"),
         thm("tlsf_allocator_empty_pages"),
@@ -149,10 +149,10 @@ fn prove_tlsf_malloc_start_state() -> Unit raise {
       name +
       "_malloc_start_post(d,n,lim,before,fp,res,gs,ms,h) → LENGTH(res) == 1",
       seq([
-        @simp.rewrite_tac(ths([thm("tlsf_" + name + "_malloc_start_post")])),
+        @decl.rewrite_tac(ths([thm("tlsf_" + name + "_malloc_start_post")])),
         @tactics.repeat_tac(@tactics.strip_tac),
         subst_vars(),
-        @simp.rewrite_tac(ths([@lists.length()])),
+        @decl.rewrite_tac(ths([@lists.length()])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ]),
     )

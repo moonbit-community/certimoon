@@ -9,8 +9,8 @@ fn prove_tlsf_split_all() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let cell = (a : String, x : String) => {
     "pts(val((\{a} : \{w})), serialise_i32((\{x} : \{w})))"
@@ -36,8 +36,8 @@ fn prove_tlsf_split_all() -> Unit raise {
   let nbl = "tlsf_push_bl(\{rs}, \{r}, (bl : \{bt}))"
   let payload = "tlsf_bytes(val((m : \{w})) + 8, val((n : \{w})))"
   let ac = [thm("star_assoc"), thm("star_comm"), thm("star_left_comm")]
-  let rdef = @simp.rewrite_conv(ths([thm("tlsf_remainder")]))(tm(r))
-  let rsdef = @simp.rewrite_conv(ths([thm("tlsf_remainder_size")]))(tm(rs))
+  let rdef = @decl.rewrite_conv(ths([thm("tlsf_remainder")]))(tm(r))
+  let rsdef = @decl.rewrite_conv(ths([thm("tlsf_remainder_size")]))(tm(rs))
   let normal = [
     @equal.gsym(thm("tlsf_size")),
     @equal.gsym(rdef),
@@ -111,7 +111,7 @@ fn prove_tlsf_split_all() -> Unit raise {
       "(l5 : Value)",
       frame,
     ])
-    let path = @simp.rewrite_rule(ths(normal))(raw)
+    let path = @decl.rewrite_rule(ths(normal))(raw)
     let p = args_of(@basics.dest_imp(@kernel.concl(path)).1, "sl_triple_g", 9).unwrap()[5]
     let large = "tlsf_large((d : \{w}), (lim : Num), \{newtop}, \{newxs}, \{nh}, \{nfl}, \{nsb}, \{nbl})"
     let q = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => LENGTH(lc) == 6 && EL(0, lc) == V_num(ConstInt32((m : \{w}))) && EL(3, lc) == V_num(ConstInt32((n : \{w}))) && vs == NIL && ms == (lim : Num) && star(\{large}, star(\{payload}, (fp : \{rty})(gs, ms)), h)"
@@ -132,7 +132,7 @@ fn prove_tlsf_split_all() -> Unit raise {
       rw(lift_rws()),
       strip,
       @tactics.mp_tac(
-        @simp.rewrite_rule(
+        @decl.rewrite_rule(
           ths([thm("tlsf_regions"), @lists.not_cons_nil()] + lift_rws() + ac),
         )(close),
       ),
@@ -160,7 +160,7 @@ fn prove_tlsf_split_all() -> Unit raise {
         lift_rws() +
         ac,
       ),
-      @meson.meson_tac(ths([])),
+      @decl.meson_tac(ths([])),
     ])
     let tactic = seq([
       gen,
@@ -171,7 +171,7 @@ fn prove_tlsf_split_all() -> Unit raise {
       @tactics.mp_tac(inst(thm("tlsf_split_focus"), args)),
       arw([]),
       strip,
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.not_cons_nil()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.not_cons_nil()]))),
       @tactics.mp_tac(
         inst(thm("tlsf_split_bins_focus"), [
           "(ys : \{lw})",
@@ -186,7 +186,7 @@ fn prove_tlsf_split_all() -> Unit raise {
       @tactics.disch_tac,
       have(
         "tlsf_size(\{seed}) == \{rs}",
-        seq([@tactics.match_mp_tac(thm("tlsf_remainder_seed_size")), arw([])]),
+        seq([@decl.match_mp_tac(thm("tlsf_remainder_seed_size")), arw([])]),
       ),
       @tactics.mp_tac(
         inst(thm("tlsf_push_size_cong"), [
@@ -225,7 +225,7 @@ fn prove_tlsf_split_all() -> Unit raise {
       ),
       arw([]),
       @tactics.disch_tac,
-      @tactics.match_mp_tac(thm("tlsf_split_in_module")),
+      @decl.match_mp_tac(thm("tlsf_split_in_module")),
       arw([]),
       tlsf_split_conseq(path, ent_tac([], []), post),
     ])
@@ -291,7 +291,7 @@ fn prove_tlsf_split_all() -> Unit raise {
     let pre_ent = seq([
       have(
         show(eqcut),
-        seq([@tactics.match_mp_tac(cut), arw([]), @int.asm_arith_tac]),
+        seq([@decl.match_mp_tac(cut), arw([]), @int.asm_arith_tac]),
       ),
       gen,
       rw([thm("st")] + lift_rws()),
@@ -315,7 +315,7 @@ fn prove_tlsf_split_all() -> Unit raise {
           @tactics.x_gen_tac(tm(x)),
         ])
       }) +
-      [rw([@class.eta_ax()]), @tactics.match_mp_tac(focused), arw([])],
+      [rw([@class.eta_ax()]), @decl.match_mp_tac(focused), arw([])],
     )
     let allvars = vars.replace(
       old="∀ w0 : \{w}, ∀ w1 : \{w}, ∀ pf : \{w}, ∀ nf : \{w}, ",
@@ -346,7 +346,7 @@ fn prove_tlsf_split_all() -> Unit raise {
               rw([thm("tlsf_physical_ok")]),
               strip,
               arw([]),
-              @tactics.match_mp_tac(
+              @decl.match_mp_tac(
                 inst(thm("tlsf_layout_members"), [
                   oldxs,
                   "(word(0) : \{w})",
@@ -370,7 +370,7 @@ fn prove_tlsf_split_all() -> Unit raise {
           @tactics.first_x_assum(th => {
             if head_name(@kernel.concl(th)) == "tlsf_block_ok" {
               @tactics.strip_assume_tac(
-                @simp.rewrite_rule(ths([thm("tlsf_block_ok")]))(th),
+                @decl.rewrite_rule(ths([thm("tlsf_block_ok")]))(th),
               )
             } else {
               @tactics.no_tac
@@ -381,16 +381,16 @@ fn prove_tlsf_split_all() -> Unit raise {
               have(
                 "val(word_add(\{r}, word(\{k}))) == val(\{r}) + \{k}",
                 seq([
-                  @tactics.match_mp_tac(thm("val_add_small")),
+                  @decl.match_mp_tac(thm("val_add_small")),
                   @int.asm_arith_tac,
                 ]),
               )
             }),
           ),
-          @tactics.match_mp_tac(thm("sl_conseq_m")),
+          @decl.match_mp_tac(thm("sl_conseq_m")),
           @tactics.exists_tac(expre),
           @tactics.exists_tac(tm(q)),
-          @simp.rewrite_tac(ths([])),
+          @decl.rewrite_tac(ths([])),
           @tactics.repeat_tac(@tactics.conj_tac),
           @tactics.first(
             @list.List([solve(core), solve(pre_ent), solve(same_tac())]),

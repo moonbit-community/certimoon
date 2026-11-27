@@ -45,7 +45,7 @@ fn malloc_extra_rewrites() -> Array[@kernel.Thm] {
 fn malloc_vc(extra~ : Array[@kernel.Thm] = []) -> @tactics.Tactic raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let rws = malloc_extra_rewrites() + extra
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let norm = (g : @tactics.Goal) => {
     let eqs = g.0
       .to_array()
@@ -63,10 +63,10 @@ fn malloc_vc(extra~ : Array[@kernel.Thm] = []) -> @tactics.Tactic raise {
         if eqs.any(e => @kernel.concl(e) == @kernel.concl(th)) {
           th
         } else {
-          @simp.rewrite_rule(ths(eqs + rws))(th)
+          @decl.rewrite_rule(ths(eqs + rws))(th)
         }
       }),
-      @simp.rewrite_tac(ths(eqs)),
+      @decl.rewrite_tac(ths(eqs)),
     ])(g)
   }
   let simple = seq([

@@ -2,8 +2,8 @@
 fn prove_tlsf_initialize_growth_math() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let d = "(d : \{w})"
   let lim = "(lim : Num)"
@@ -30,7 +30,7 @@ fn prove_tlsf_initialize_growth_math() -> Unit raise {
         free_have("DIV(\{lim},65536) < 4294967296", @int.asm_arith_tac),
         rw([@words.val_word(), @words.dimindex_32()]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
         @int.asm_arith_tac,
       ])
     },

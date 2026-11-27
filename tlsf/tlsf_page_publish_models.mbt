@@ -9,8 +9,8 @@ fn prove_tlsf_page_publish_models() -> Unit raise {
   let b = "(b : " + w + ")"
   let bs = "(bs : " + lw + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let model = page_model_variables()
   let geometry = [3, 4, 8, 9, 10, 11, 12, 1, 13, 14].map(i => a[i])
@@ -269,7 +269,7 @@ fn prove_tlsf_page_publish_models() -> Unit raise {
               g,
             )
             @tactics.strip_assume_tac(
-              @simp.rewrite_rule(ths([thm("tlsf_small_used"), @lists.length()]))(
+              @decl.rewrite_rule(ths([thm("tlsf_small_used"), @lists.length()]))(
                 t,
               ),
             )(g)

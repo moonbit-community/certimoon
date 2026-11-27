@@ -6,8 +6,8 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let _ = lemma(
     "tlsf_coalesced_focus",
     "∀ ys : \{lw}, ∀ zs : \{lw}, ∀ m : \{w}, ∀ hd : \{ht}, tlsf_coalesced(APPEND(ys,CONS(m,zs)),hd) == (tlsf_coalesced(ys,hd) && tlsf_coalesced(zs,hd) && (ys == NIL || tlsf_used(hd(tlsf_end(word(0),ys))) || tlsf_used(hd(m))) && (zs == NIL || tlsf_used(hd(m)) || tlsf_used(hd(HD(zs)))))",
@@ -23,7 +23,7 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
         gen,
         @tactics.first(
           @list.List([
-            solve(@meson.meson_tac(ths([]))),
+            solve(@decl.meson_tac(ths([]))),
             solve(
               seq([
                 @tactics.strip_assume_tac(
@@ -37,7 +37,7 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
                   @lists.hd(),
                   @lists.not_cons_nil(),
                 ]),
-                @meson.meson_tac(ths([])),
+                @decl.meson_tac(ths([])),
               ]),
             ),
           ]),
@@ -49,7 +49,7 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let mono = (xs : String) => {
     seq([
-      @tactics.match_mp_tac(
+      @decl.match_mp_tac(
         inst(thm("tlsf_coalesced_mono"), [xs, "(hd : \{ht})", "(nh : \{ht})"]),
       ),
       arw([]),
@@ -64,8 +64,8 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
           .map(@tactics.assume_tac),
         )
       }),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.mem_append()]))),
-      @meson.asm_meson_tac(ths([])),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.mem_append()]))),
+      @decl.asm_meson_tac(ths([])),
     ])
   }
   let _ = lemma(
@@ -88,7 +88,7 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
               thm("tlsf_coalesced"),
               @lists.not_cons_nil(),
             ]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         split_conjs(),

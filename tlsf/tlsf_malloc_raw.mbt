@@ -29,7 +29,7 @@ fn prove_tlsf_malloc_cached_raw() -> Unit raise {
         @tactics.no_tac
       }
     }),
-    @simp.asm_rewrite_tac(ths(malloc_ac())),
+    @decl.asm_rewrite_tac(ths(malloc_ac())),
   ])
   let vars = malloc_env_variables() +
     [

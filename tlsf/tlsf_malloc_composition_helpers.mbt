@@ -9,7 +9,7 @@ fn malloc_false() -> String {
 fn malloc_program_code(code : String) -> @kernel.Term raise {
   let t = tm(code)
   let name = head_name(t)
-  @equal.rhs(@kernel.concl(@simp.rewrite_conv(ths([thm(name)]))(t)))
+  @equal.rhs(@kernel.concl(@decl.rewrite_conv(ths([thm(name)]))(t)))
 }
 
 ///|
@@ -100,12 +100,12 @@ fn prove_tlsf_malloc_guard_facts() -> Unit raise {
         @tactics.disch_tac,
         g => {
           @tactics.strip_assume_tac(
-            @simp.rewrite_rule(ths([thm("tlsf_base")]))(
+            @decl.rewrite_rule(ths([thm("tlsf_base")]))(
               block_under(inst(thm("tlsf_malloc_initialized_guards"), a), g),
             ),
           )(g)
         },
-        @simp.asm_rewrite_tac(
+        @decl.asm_rewrite_tac(
           ths([
             thm("tlsf_base"),
             @words.word_ugt_v1(),

@@ -5,8 +5,8 @@ fn prove_tlsf_ensure_free_success() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let m = "(m : \{w})"
   let hd = "(hd : \{ht})"
@@ -86,9 +86,9 @@ fn prove_tlsf_ensure_free_success() -> Unit raise {
     @tactics.disch_then(th => {
       @tactics.assume_tac(@bool.spec(tm("(h : \{heap})"), th))
     }),
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths(ac))),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths(ac))),
     arw(ac),
-    @meson.asm_meson_tac(ths([])),
+    @decl.asm_meson_tac(ths([])),
   ])
   let _ = lemma(
     "tlsf_ensure_free_success",
@@ -100,7 +100,7 @@ fn prove_tlsf_ensure_free_success() -> Unit raise {
         have(
           "tlsf_bins_match(\{xs},tlsf_mark(\{hd},\{m}),\{nbl})",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_pop_bins_match"), [
                 xs,
                 hd,
@@ -113,14 +113,14 @@ fn prove_tlsf_ensure_free_success() -> Unit raise {
             arw([@lists.mem_append(), @lists.mem()]),
           ]),
         ),
-        @tactics.match_mp_tac(thm("sl_seq_m")),
+        @decl.match_mp_tac(thm("sl_seq_m")),
         @tactics.exists_tac(pt[5]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
-            seq([@tactics.match_mp_tac(pop), arw([])]),
+            seq([@decl.match_mp_tac(pop), arw([])]),
             seq([
-              @tactics.match_mp_tac(thm("sl_conseq_m")),
+              @decl.match_mp_tac(thm("sl_conseq_m")),
               @tactics.exists_tac(rt[3]),
               @tactics.exists_tac(rt[5]),
               rw([]),
@@ -129,7 +129,7 @@ fn prove_tlsf_ensure_free_success() -> Unit raise {
                 @list.List([
                   solve(
                     seq([
-                      @tactics.match_mp_tac(resize),
+                      @decl.match_mp_tac(resize),
                       arw([]),
                       @int.asm_arith_tac,
                     ]),

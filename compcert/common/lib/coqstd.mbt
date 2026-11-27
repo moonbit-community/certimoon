@@ -87,7 +87,7 @@ fn prove_positive() -> Unit raise {
     "pos_to_num_inj",
     "∀ p : Positive, ∀ q : Positive, pos_to_num(p) == pos_to_num(q) → p == q",
     seq([
-      @tactics.match_mp_tac(induct_th),
+      @decl.match_mp_tac(induct_th),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.try_tac(seq([@tactics.gen_tac, @tactics.disch_tac, @tactics.gen_tac])),
       @tactics.try_tac(@tactics.gen_tac),
@@ -102,7 +102,7 @@ fn prove_positive() -> Unit raise {
         arith_rule("∀ a : Num, ∀ b : Num, (2 * a == 2 * b) == (a == b)"),
         arith_rule("∀ a : Num, ∀ b : Num, (2 * a + 1 == 2 * b + 1) == (a == b)"),
       ]),
-      @tactics.try_tac(@tactics.first_assum(th => @tactics.match_accept_tac(th))),
+      @tactics.try_tac(@tactics.first_assum(th => @decl.match_accept_tac(th))),
     ]),
   )
   let succ = thm("pos_succ")
@@ -142,7 +142,7 @@ fn prove_positive_succ() -> Unit raise {
     "∀ p : Positive, pos_of_succ_nat(pos_to_num(p) - 1) == p",
     seq([
       @tactics.gen_tac,
-      @tactics.match_mp_tac(inj),
+      @decl.match_mp_tac(inj),
       rw([of_succ]),
       @tactics.mp_tac(@bool.spec(tm("(p : Positive)"), pos)),
       arith(),

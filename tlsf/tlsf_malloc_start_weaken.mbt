@@ -56,7 +56,7 @@ fn prove_tlsf_start_weaken() -> Unit raise {
     env +
     ",rp2,P2,bs,Q2,[L2],A2)",
     seq([
-      @simp.rewrite_tac(ths([thm("tlsf_sl_abort_r"), @lists.map()])),
+      @decl.rewrite_tac(ths([thm("tlsf_sl_abort_r"), @lists.map()])),
       @tactics.repeat_tac(@tactics.strip_tac),
       g => {
         let a = args_of(g.1, "tlsf_safer_abort", 8).unwrap()
@@ -75,8 +75,8 @@ fn prove_tlsf_start_weaken() -> Unit raise {
           show(a[6]),
         ])
         return seq([
-          @tactics.match_mp_tac(rule),
-          @simp.rewrite_tac(ths([@lists.length()])),
+          @decl.match_mp_tac(rule),
+          @decl.rewrite_tac(ths([@lists.length()])),
           @tactics.repeat_tac(@tactics.conj_tac),
           @tactics.first(
             @list.List([
@@ -88,10 +88,10 @@ fn prove_tlsf_start_weaken() -> Unit raise {
                   free_have("(i : Num) == 0", @int.asm_arith_tac),
                   subst_only("i"),
                   @tactics.rule_assum_tac(
-                    @simp.rewrite_rule(ths([@lists.el(), @lists.hd()])),
+                    @decl.rewrite_rule(ths([@lists.el(), @lists.hd()])),
                   ),
-                  @simp.rewrite_tac(ths([@lists.el(), @lists.hd()])),
-                  @tactics.match_mp_tac(thm("abort_keep_lift_mono")),
+                  @decl.rewrite_tac(ths([@lists.el(), @lists.hd()])),
+                  @decl.match_mp_tac(thm("abort_keep_lift_mono")),
                   @tactics.exists_tac(tm("(L : " + sa + ")")),
                   startup_meson(ths([])),
                 ]),
@@ -99,7 +99,7 @@ fn prove_tlsf_start_weaken() -> Unit raise {
               solve(
                 seq([
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @tactics.match_mp_tac(thm("abort_keep_lift_mono")),
+                  @decl.match_mp_tac(thm("abort_keep_lift_mono")),
                   @tactics.exists_tac(tm("(Q : " + sa + ")")),
                   startup_meson(ths([])),
                 ]),
@@ -107,7 +107,7 @@ fn prove_tlsf_start_weaken() -> Unit raise {
               solve(
                 seq([
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @tactics.match_mp_tac(thm("abort_keep_lift_mono")),
+                  @decl.match_mp_tac(thm("abort_keep_lift_mono")),
                   @tactics.exists_tac(tm("(rp : " + sa + ")")),
                   startup_meson(ths([])),
                 ]),
@@ -115,7 +115,7 @@ fn prove_tlsf_start_weaken() -> Unit raise {
               solve(
                 seq([
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @tactics.match_mp_tac(thm("abort_keep_lift_mono")),
+                  @decl.match_mp_tac(thm("abort_keep_lift_mono")),
                   @tactics.exists_tac(tm("(A : " + sa + ")")),
                   startup_meson(ths([])),
                 ]),
@@ -124,7 +124,7 @@ fn prove_tlsf_start_weaken() -> Unit raise {
                 free_have(
                   keep("P") + "((s : Wstore),(f : Wframe),(vs : List[Value]))",
                   seq([
-                    @tactics.match_mp_tac(thm("abort_keep_lift_mono")),
+                    @decl.match_mp_tac(thm("abort_keep_lift_mono")),
                     @tactics.exists_tac(tm("(P2 : " + sa + ")")),
                     startup_meson(ths([])),
                   ]),

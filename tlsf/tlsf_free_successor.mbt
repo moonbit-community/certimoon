@@ -2,13 +2,13 @@
 fn prove_tlsf_free_successor() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let z = "tlsf_size((h : \{w}))"
   let p = "word_add(word_add((m : \{w}),\{z}),word(8))"
   let rb = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @simp.rewrite_rule(ths([@words.dimindex_32()]))(
+    @decl.rewrite_rule(ths([@words.dimindex_32()]))(
       @bool.ispec(tm("(r : \{w})"), @words.val_bound()),
     ),
   )
@@ -23,7 +23,7 @@ fn prove_tlsf_free_successor() -> Unit raise {
         free_have(
           "val(word_add((m : \{w}),\{z})) == val(m)+val(\{z})",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_val_add_exact")),
+            @decl.match_mp_tac(thm("tlsf_val_add_exact")),
             @int.asm_arith_tac,
           ]),
         ),

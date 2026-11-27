@@ -4,8 +4,8 @@ fn prove_tlsf_free_flags() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let mark = "tlsf_mark((hd : \{ht}),(m : \{w}))"
   let rel = "tlsf_release((hd : \{ht}),(m : \{w}))"
   for
@@ -42,7 +42,7 @@ fn prove_tlsf_free_flags() -> Unit raise {
     () => {
       seq([
         gen,
-        @tactics.match_mp_tac(thm("tlsf_layout_fields")),
+        @decl.match_mp_tac(thm("tlsf_layout_fields")),
         gen,
         @tactics.disch_tac,
         rw([thm("tlsf_free_mark_fields")]),

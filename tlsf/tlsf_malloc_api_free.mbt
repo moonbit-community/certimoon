@@ -40,17 +40,17 @@ fn prove_tlsf_malloc_api_free() -> Unit raise {
       @tactics.first_assum(th => {
         if head_name(@kernel.concl(th)) == "tlsf_full_malloc_api_post" {
           @tactics.mp_tac(
-            @simp.pure_rewrite_rule(ths([thm("tlsf_full_malloc_api_post")]))(th),
+            @decl.pure_rewrite_rule(ths([thm("tlsf_full_malloc_api_post")]))(th),
           )
         } else {
           @tactics.no_tac
         }
       }),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       subst_vars(),
       @tactics.exists_tac(tm(ptr)),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
       free_apply(
         @equal.beta_rule(
           inst(thm("tlsf_public_free_malloc_result"), [

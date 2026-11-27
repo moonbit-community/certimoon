@@ -31,7 +31,9 @@ failed or conditional results do not enter the verified registry. This lets
 independent proof fixes share one declaration setup.
 
 The API equivalents are `@tlsf.check_lemma(name)`,
-`@tlsf.prepare_checks().check(name)`, and `@tlsf.verify()`.
+`@tlsf.prepare_checks().check(name)`, and `@tlsf.verify()`. Since the
+cross-package checks below, `check NAME` and `list` cover WasmCert and the
+core logic as well.
 
 ## What a successful check establishes
 
@@ -65,13 +67,14 @@ declarations in the same process.
 - TLSF's statement declarations retain lazy tactic/VC builders. The statement
   is parsed once and its `Term` is retained by the builder, preserving inferred
   type variables even when proof execution happens much later.
-- Scoped helpers in `logic/proof_check.mbt` collect declarations, limit theorem
-  lookup to earlier positions, check conclusions/premises, and keep conditional
-  results private. Ordinary `prove` remains strict outside that scope.
-- HOL's `PART_MATCH` rejects changes to hypotheses during matching. Conditional
-  polymorphic rewrite premises are therefore explicitly type-instantiated
-  before use, using types appearing in the available declaration prefix.
-  Matching modus ponens specializes against its actual goal. The resulting
+- Scoped helpers (first in `logic/proof_check.mbt`, now package `decl`)
+  collect declarations, limit theorem lookup to earlier positions, check
+  conclusions/premises, and keep conditional results private. Ordinary
+  `prove` remains strict outside that scope.
+- HOL's `PART_MATCH` rejects changes to hypotheses during matching. The first
+  implementation type-instantiated conditional polymorphic rewrite premises
+  ahead of time, using types appearing in the declaration prefix; package
+  `decl` now instantiates them where they are used (see below). The resulting
   hypotheses are still checked against earlier schemas at the boundary.
 - The initialization zero-suffix proof now reads its arithmetic condition
   from the implication's antecedent. Its former `hypotheses[0]` lookup selected
@@ -315,3 +318,94 @@ All 25 allocator tests pass, including full replay, concrete native-premise
 fixtures, public malloc's read-free zero-request execution, and the regenerated
 snapshots. Public-wrapper Wasm-engine traces retain live small and large client
 canaries through startup, growth, retry, failed growth, and subsequent free.
+
+## Checks across packages (package decl)
+
+Since 2026-11-27, a check session assumes the lemmas of WasmCert and the
+core logic too, not only TLSF's. `check NAME` builds WasmCert, the core
+logic and TLSF with every lemma's statement supplied by the kernel's
+assumption rule and no lemma proof run, stops at NAME, and runs NAME's
+proof. NAME may be a lemma of any of the three packages (`list` shows them
+all). Definitions, datatypes, inductive relations and programs still run
+through the kernel; so does whatever a package computes outside a named
+lemma (rewrite nets, case splits for the instruction rules), and the HOL
+core and `Library/words`.
+
+The machinery is package `decl`, shared with the CompCert port
+(`compcert/common/cmd/check`). Each package's `lemma`, `record` and `thm`
+route through it; outside a session they behave exactly as before.
+
+What a pass establishes is unchanged: the closed implication from the
+premises the proof used to its statement. Premises may now be lemmas of
+any earlier package, and appear at the type the proof used them.
+
+### Polymorphic premises
+
+hol_light's PART_MATCH (under MATCH_MP_TAC, REWRITE_TAC, SIMP_TAC, ...)
+refuses a match that changes a theorem's hypotheses, which is what using an
+assumed polymorphic lemma at a specific type does. Package decl has a
+wrapper for each such rule and tactic that instantiates the theorem's types
+first; outside a session each wrapper is the hol_light function itself.
+Proofs call the wrappers (`@decl.rewrite_tac`, `@decl.match_mp_tac`, ...);
+`python3 tools/check_decl_calls.py` lists any direct call, and `--fix`
+renames them. Rewriting and matching are exact; SIMP and MESON get the type
+instances that the goal's constants call for (equality and the binders
+excluded, since they occur at every type), and MESON takes a premise that
+is still polymorphic as an antecedent of the goal. A type that only appears
+during the search is missed, and the check then fails (a false FAIL, never
+a false PASS: the kernel builds every theorem).
+
+This replaces the schema-type expansion (`conditional_instances`) of the
+first implementation.
+
+A lemma whose statement has free variables (some of logic's arity and
+no-branch lemmas do) is assumed closed over them and specialized back, so
+that its hypothesis has no free variables to block `ABS`.
+
+### Setup that stays lazy
+
+A session still runs whatever a package computes outside a named lemma. Two
+such computations dominated, and now happen inside the lemma that needs them:
+the step cases of the instruction rules (`logic/rules.mbt` and
+`readonly.mbt`, through `lazily`), about 12.6 s, and the symbolic execution
+of `sym_prove` examples, which is now a declared lemma like TLSF's, about
+3 s. Full replay computes the same
+theorems, in the proof that uses them.
+
+### Measurements
+
+Measured with `python3 tools/benchmark_tlsf_checks.py --repeat 2` on
+**wasm-gc debug** (moon 0.1.20261126, moonc v1.0.0-rc1+3c0520448): fresh
+processes from one executable, compilation excluded, median of two samples.
+"Before" is the first implementation's figures above (`tlsf_exp_le` and
+`tlsf_find_sound` from the 2026-11-17 table, `tlsf_full_malloc_run` from the
+integration run, which was not a sequential benchmark).
+
+| Workload | Before | Process wall | Declarations | Speedup over verify |
+|---|---:|---:|---:|---:|
+| Full verification | 209–252 s | 229.1 s | — | 1.00x |
+| `tlsf_exp_le` | 76.6 s | 35.1 s | 24.0 s | 6.52x |
+| `tlsf_find_sound` | 104.3 s | 59.4 s | 24.0 s | 3.86x |
+| `tlsf_full_malloc_run` | 148.4 s | 51.7 s | 40.6 s | 4.43x |
+
+Process wall time includes about 11 s of HOL startup (`fn init`) before the
+first phase timer. `tlsf_find_sound`'s own proof is 24 s of search. A late
+lemma pays for constructing more TLSF declarations (`tlsf_full_malloc_run`).
+Full verification reported 1,466 closed declarations and three approved
+axioms in both samples.
+
+Raw results: [cross-package benchmark](benchmarks/tlsf-checks-decl-wasm-gc-debug-2026-11-27.json).
+
+### Validation
+
+- `check --keep-going --all`: all 1,735 lemmas of WasmCert, the core logic
+  and TLSF pass conditionally, each as a closed implication, in one 4-minute
+  process; full verification passes all of them too.
+- CompCert `lib/`: all 74 lemmas pass `check --all`; `verify` reports 134
+  closed declarations and three axioms.
+- Package tests: decl 13, wasm 35, logic 20, tlsf 25 and compcert lib 5 pass.
+  The wasm and logic `theory.json` snapshots changed only in source
+  locations (an audit ignoring `file` and `line` finds every entry
+  unchanged); every other snapshot is unchanged.
+- `python3 tools/check_decl_calls.py` finds no direct call, and its tests
+  pass.

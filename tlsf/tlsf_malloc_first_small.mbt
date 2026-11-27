@@ -33,7 +33,7 @@ fn prove_tlsf_malloc_first_publish_small() -> Unit raise {
     ]
   let argv = vs.map(v => "(" + v.0 + " : " + v.1 + ")")
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let own = (xs : Array[String]) => {
     "(gs : List[Value]) => (ms : Num) => " +
     small_star(xs + ["(fp : " + rty + ")(gs,ms)"])
@@ -233,7 +233,7 @@ fn prove_tlsf_malloc_first_publish_small() -> Unit raise {
                 },
               ],
             )
-            let restEq = @simp.rewrite_rule(
+            let restEq = @decl.rewrite_rule(
               ths([thm("tlsf_page_publish_put_class_same")]),
             )(restEq)
             let focusNew = @equal.conv_rule(
@@ -400,7 +400,7 @@ fn prove_tlsf_malloc_first_publish_small() -> Unit raise {
                   } else {
                     pagesNewRest
                   }
-                  let r = @simp.rewrite_rule(
+                  let r = @decl.rewrite_rule(
                     ths(g.0.to_array().map(t => t.1) + [thm("tlsf_small_put")]),
                   )(r)
                   @tactics.assume_tac(r)(g)

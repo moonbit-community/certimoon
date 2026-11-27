@@ -14,8 +14,8 @@ fn prove_tlsf_page_allocate_module() -> Unit raise {
   let q = "tlsf_page_allocate_post(" + params + ")"
   let pv = page_quantify(vs)
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let spec = "tlsf_page_allocate_spec((inst : Inst),(d : \{w}),(take_idx : Num),(page_idx : Num))"
   let ex = vs.filter(v => v.0 != "d").map(v => "∃ \{v.0} : \{v.1}, ").join("")
@@ -71,7 +71,7 @@ fn prove_tlsf_page_allocate_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_funs_g")),
+        @decl.match_mp_tac(thm("sl_funs_g")),
         gen,
         rw([thm("tlsf_page_allocate_spec")]),
         strip,
@@ -143,7 +143,7 @@ fn prove_tlsf_page_allocate_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
+        @decl.match_mp_tac(thm("sl_triple_m_of_g")),
         @tactics.exists_tac(tm(spec)),
         @tactics.thenl(
           @tactics.conj_tac,
@@ -161,10 +161,10 @@ fn prove_tlsf_page_allocate_module() -> Unit raise {
               ]),
             ),
             seq([
-              @tactics.match_mp_tac(thm("sl_call_g")),
+              @decl.match_mp_tac(thm("sl_call_g")),
               rw([@class.eta_ax()]),
-              @tactics.match_accept_tac(
-                @simp.rewrite_rule(ths([@class.eta_ax()]))(spec_call),
+              @decl.match_accept_tac(
+                @decl.rewrite_rule(ths([@class.eta_ax()]))(spec_call),
               ),
             ]),
           ]),

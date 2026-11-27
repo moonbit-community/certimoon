@@ -65,9 +65,9 @@ fn define_ast() -> Unit raise {
   // left unspecified (Wasm_Type_Abs.wasm_float, Wasm_Base_Defs consts)
   for p in [("f32", w32), ("f64", w64), ("v128", w128)] {
     let (name, w) = p
-    let exists = @tactics.prove(
+    let exists = @decl.prove(
       tm("∃ x : \{w}, (UNIV : (\{w}) -> Bool)(x)"),
-      @meson.meson_tac(@list.List([@sets.in_univ(), @sets.in_()])),
+      @decl.meson_tac(@list.List([@sets.in_univ(), @sets.in_()])),
     )
     let def_th = @class.new_type_definition(name, ("mk_" + name, "dest_" + name), exists)
     record(name + "_typedef", def_th)

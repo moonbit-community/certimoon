@@ -19,11 +19,11 @@ fn page_g_conseq(
     9,
   ).unwrap()
   seq([
-    @tactics.match_mp_tac(thm("sl_conseq_g")),
+    @decl.match_mp_tac(thm("sl_conseq_g")),
     @tactics.exists_tac(a[5]),
     @tactics.exists_tac(a[7]),
     @tactics.exists_tac(a[8]),
-    @simp.rewrite_tac(ths([@class.eta_ax(), @lists.length()])),
+    @decl.rewrite_tac(ths([@class.eta_ax(), @lists.length()])),
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.first(
       @list.List([
@@ -35,7 +35,7 @@ fn page_g_conseq(
             @tactics.repeat_tac(@tactics.gen_tac),
             beta_goal(),
             @tactics.repeat_tac(@tactics.strip_tac),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
           ]),
         ),
       ]),
@@ -52,8 +52,8 @@ fn prove_tlsf_page_allocate_body_tail() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let envvars = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ rp : \{sassn}"
   let envargs = "(G : \{gt}),(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst),(rp : \{sassn})"
@@ -169,7 +169,7 @@ fn prove_tlsf_page_allocate_body_tail() -> Unit raise {
         arw([]),
       ])
       let core = seq([
-        @tactics.match_mp_tac(@simp.rewrite_rule(ths([@class.eta_ax()]))(path)),
+        @decl.match_mp_tac(@decl.rewrite_rule(ths([@class.eta_ax()]))(path)),
         callback,
       ])
       page_g_conseq(path, same_tac(), seq([gen, beta_goal(), rw([])]), core)(g)
@@ -189,7 +189,7 @@ fn prove_tlsf_page_allocate_body_tail() -> Unit raise {
         gen,
         @tactics.conv_tac(
           pre_conv(
-            @simp.rewrite_conv(
+            @decl.rewrite_conv(
               ths([
                 thm("tlsf_page_allocate_reserved"),
                 @theorems.left_or_distrib(),
@@ -199,7 +199,7 @@ fn prove_tlsf_page_allocate_body_tail() -> Unit raise {
           ),
         ),
         beta_goal(),
-        @tactics.match_mp_tac(thm("tlsf_page_or_g")),
+        @decl.match_mp_tac(thm("tlsf_page_or_g")),
         @tactics.thenl(@tactics.conj_tac, @list.List([failure, success])),
       ])
     },

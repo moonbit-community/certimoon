@@ -6,8 +6,8 @@ fn prove_tlsf_block_free_lists_ext() -> Unit raise {
   let lw = "List[\{w}]"
   let ls = "(\{w}) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vars = "∀ ps : \{lw}, ∀ sz : (\{w}) -> Num, ∀ loc : \{ls}, ∀ cached : \{ls}, ∀ live : \{ls}, ∀ fast : (Num) -> \{lw}, ∀ part1 : (Num) -> \{lw}, ∀ part2 : (Num) -> \{lw}"
   let args = "(ps : \{lw}),(sz : (\{w}) -> Num),(loc : \{ls}),(cached : \{ls}),(live : \{ls}),(fast : (Num) -> \{lw})"
@@ -62,7 +62,7 @@ fn prove_tlsf_block_free_lists_ext() -> Unit raise {
         gen,
         @tactics.disch_tac,
         rw([thm("tlsf_small_table")]),
-        @tactics.match_mp_tac(thm("tlsf_istar_cong")),
+        @decl.match_mp_tac(thm("tlsf_istar_cong")),
         gen,
         @tactics.disch_tac,
         free_have(

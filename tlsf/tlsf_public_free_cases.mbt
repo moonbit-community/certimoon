@@ -145,7 +145,7 @@ fn public_free_allocator_facts(a : Array[String]) -> @tactics.Tactic raise {
           @tactics.no_tac
         }
       }),
-      @simp.asm_rewrite_tac(ths(malloc_ac())),
+      @decl.asm_rewrite_tac(ths(malloc_ac())),
     ])(g)
   })
 }
@@ -162,8 +162,8 @@ fn prove_tlsf_public_free_cases() -> Unit raise {
   let p = "(p : " + w + ")"
   let b = "(b : " + w + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let frame = seq([
     rw([thm("st")]),

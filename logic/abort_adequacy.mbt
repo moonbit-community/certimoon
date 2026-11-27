@@ -4,8 +4,8 @@
 ///|
 fn prove_abort_adequacy() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let env = "(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst)"
   let pre = "keep(\{env},lift((P : \{sassn}),(fr : \{hprop})),(s : Wstore),(f : Wframe),(vs : List[Value]))"
   let q = "keep(\{env},lift((Q : \{sassn}),(fr : \{hprop})))"
@@ -19,7 +19,7 @@ fn prove_abort_adequacy() -> Unit raise {
     seq([
       gen,
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(thm("safe_abort_adequate")),
+      @decl.match_mp_tac(thm("safe_abort_adequate")),
       @tactics.mp_tac(
         @bool.ispecl(
           @list.List(
@@ -32,12 +32,12 @@ fn prove_abort_adequacy() -> Unit raise {
         ),
       ),
       arw([@pair.fst(), @pair.snd()]),
-      @tactics.disch_then(th => @tactics.match_mp_tac(th)),
+      @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @tactics.x_gen_tac(tm("(n : Num)")),
       rw([@class.eta_ax()]),
       @tactics.first_x_assum(th => {
         if show(@kernel.concl(th)).contains("sl_abort_m") {
-          @tactics.match_mp_tac(
+          @decl.match_mp_tac(
             @bool.ispecl(
               @list.List(
                 [
@@ -48,7 +48,7 @@ fn prove_abort_adequacy() -> Unit raise {
                   "(n : Num)",
                 ].map(tm),
               ),
-              @simp.rewrite_rule(ths([thm("sl_abort_m")]))(th),
+              @decl.rewrite_rule(ths([thm("sl_abort_m")]))(th),
             ),
           )
         } else {

@@ -4,7 +4,7 @@ fn initialize_m_conseq(
   pre : @tactics.Tactic,
   post : @tactics.Tactic,
 ) -> @tactics.Tactic raise {
-  let path = @simp.rewrite_rule(ths([@class.eta_ax(), @lists.append()]))(
+  let path = @decl.rewrite_rule(ths([@class.eta_ax(), @lists.append()]))(
     @bool.spec_all(path),
   )
   let c = @kernel.concl(path)
@@ -18,12 +18,12 @@ fn initialize_m_conseq(
   let apply = free_apply(path)
   let core = if raw {
     seq([
-      @tactics.match_mp_tac(thm("sl_triple_m_of")),
+      @decl.match_mp_tac(thm("sl_triple_m_of")),
       @tactics.thenl(
         @tactics.conj_tac,
         @list.List([
           call_free_tac(),
-          seq([@tactics.match_mp_tac(thm("sl_triple_l_of")), apply]),
+          seq([@decl.match_mp_tac(thm("sl_triple_l_of")), apply]),
         ]),
       ),
     ])
@@ -31,10 +31,10 @@ fn initialize_m_conseq(
     apply
   }
   seq([
-    @tactics.match_mp_tac(thm("sl_conseq_m")),
+    @decl.match_mp_tac(thm("sl_conseq_m")),
     @tactics.exists_tac(p),
     @tactics.exists_tac(q),
-    @simp.rewrite_tac(ths([@class.eta_ax(), @lists.append()])),
+    @decl.rewrite_tac(ths([@class.eta_ax(), @lists.append()])),
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.first(@list.List([solve(pre), solve(core), solve(post)])),
   ])
@@ -47,7 +47,7 @@ fn initialize_abort_conseq(
   post : @tactics.Tactic,
   on_abort~ : @tactics.Tactic = same_tac(),
 ) -> @tactics.Tactic raise {
-  let path = @simp.rewrite_rule(ths([@class.eta_ax(), @lists.append()]))(
+  let path = @decl.rewrite_rule(ths([@class.eta_ax(), @lists.append()]))(
     @bool.spec_all(path),
   )
   let c = @kernel.concl(path)
@@ -67,7 +67,7 @@ fn initialize_abort_conseq(
           xs[5],
           target[6],
           seq([
-            @tactics.match_mp_tac(thm("sl_abort_m_of")),
+            @decl.match_mp_tac(thm("sl_abort_m_of")),
             initialize_m_conseq(path, same_tac(), same_tac()),
           ]),
         )
@@ -77,18 +77,18 @@ fn initialize_abort_conseq(
           xs[2],
           target[6],
           seq([
-            @tactics.match_mp_tac(thm("sl_abort_m_of")),
+            @decl.match_mp_tac(thm("sl_abort_m_of")),
             initialize_m_conseq(path, same_tac(), same_tac()),
           ]),
         )
       _ => raise Failure("initialize_abort_conseq: expected a compiled triple")
     }
     seq([
-      @tactics.match_mp_tac(thm("sl_abort_conseq_m")),
+      @decl.match_mp_tac(thm("sl_abort_conseq_m")),
       @tactics.exists_tac(p),
       @tactics.exists_tac(q),
       @tactics.exists_tac(a),
-      @simp.rewrite_tac(ths([@class.eta_ax(), @lists.append()])),
+      @decl.rewrite_tac(ths([@class.eta_ax(), @lists.append()])),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.first(
         @list.List([solve(pre), solve(core), solve(post), solve(on_abort)]),

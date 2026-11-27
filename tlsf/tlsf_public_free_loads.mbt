@@ -6,8 +6,8 @@ fn prove_tlsf_public_free_loads() -> Unit raise {
   let b = "(b : " + w + ")"
   let p = "(p : " + w + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   for small in [false, true] {
     let tag = if small { "(word(4) : " + w + ")" } else { a[4] + "(" + b + ")" }
@@ -78,7 +78,7 @@ fn prove_tlsf_public_free_loads() -> Unit raise {
           free_at(
             "public free: header view",
             free_apply(
-              @simp.rewrite_rule(ths([@theorems.imp_imp()]))(
+              @decl.rewrite_rule(ths([@theorems.imp_imp()]))(
                 inst(
                   thm(
                     "tlsf_public_free_read_" +

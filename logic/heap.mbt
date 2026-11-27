@@ -46,8 +46,8 @@ let x_num : String = "(x : Num)"
 fn pointwise(extra : Array[@kernel.Thm]) -> @tactics.Tactic raise {
   seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @tactics.repeat_tac(@tactics.then_tac(@class.cond_cases_tac, @simp.asm_rewrite_tac(ths(extra)))),
-    @tactics.try_tac(@simp.asm_rewrite_tac(ths(extra))),
+    @tactics.repeat_tac(@tactics.then_tac(@class.cond_cases_tac, @decl.asm_rewrite_tac(ths(extra)))),
+    @tactics.try_tac(@decl.asm_rewrite_tac(ths(extra))),
   ])
 }
 
@@ -71,42 +71,42 @@ fn prove_heap() -> Unit raise {
   let hdisj_sym = lemma(
     "hdisj_sym",
     "∀ h1 : \{heap}, ∀ h2 : \{heap}, hdisj(h1, h2) == hdisj(h2, h1)",
-    seq([@simp.rewrite_tac(ths([hdisj])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([hdisj])), @decl.meson_tac(ths([]))]),
   )
   let hunion_none = lemma(
     "hunion_none",
     "∀ h1 : \{heap}, ∀ h2 : \{heap}, ∀ x : Num, hunion(h1, h2)(x) == NONE == (h1(x) == NONE && h2(x) == NONE)",
-    seq([@simp.rewrite_tac(ths([hunion])), pointwise(opt)]),
+    seq([@decl.rewrite_tac(ths([hunion])), pointwise(opt)]),
   )
   let hunion_comm = lemma(
     "hunion_comm",
     "∀ h1 : \{heap}, ∀ h2 : \{heap}, hdisj(h1, h2) → hunion(h1, h2) == hunion(h2, h1)",
     seq([
-      @simp.rewrite_tac(ths([hdisj, hunion, fun_eq])),
+      @decl.rewrite_tac(ths([hdisj, hunion, fun_eq])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first_x_assum(th => @tactics.disj_cases_tac(@bool.spec(tm(x_num), th))),
-      @simp.asm_rewrite_tac(ths(opt)),
-      @tactics.try_tac(@tactics.then_tac(@class.cond_cases_tac, @simp.asm_rewrite_tac(ths(opt)))),
+      @decl.asm_rewrite_tac(ths(opt)),
+      @tactics.try_tac(@tactics.then_tac(@class.cond_cases_tac, @decl.asm_rewrite_tac(ths(opt)))),
     ]),
   )
   let hdisj_union = lemma(
     "hdisj_union",
     "∀ h1 : \{heap}, ∀ h2 : \{heap}, ∀ h3 : \{heap}, hdisj(hunion(h1, h2), h3) == (hdisj(h1, h3) && hdisj(h2, h3))",
-    seq([@simp.rewrite_tac(ths([hdisj, hunion_none])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([hdisj, hunion_none])), @decl.meson_tac(ths([]))]),
   )
   let hdisj_union_r = lemma(
     "hdisj_union_r",
     "∀ h1 : \{heap}, ∀ h2 : \{heap}, ∀ h3 : \{heap}, hdisj(h1, hunion(h2, h3)) == (hdisj(h1, h2) && hdisj(h1, h3))",
-    seq([@simp.rewrite_tac(ths([hdisj, hunion_none])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([hdisj, hunion_none])), @decl.meson_tac(ths([]))]),
   )
   let hunion_assoc = lemma(
     "hunion_assoc",
     "∀ h1 : \{heap}, ∀ h2 : \{heap}, ∀ h3 : \{heap}, hunion(hunion(h1, h2), h3) == hunion(h1, hunion(h2, h3))",
     seq([
-      @simp.rewrite_tac(ths([hunion, fun_eq])),
+      @decl.rewrite_tac(ths([hunion, fun_eq])),
       @tactics.repeat_tac(@tactics.gen_tac),
       cases_none(["h1", "h2"]),
-      @simp.asm_rewrite_tac(ths(opt)),
+      @decl.asm_rewrite_tac(ths(opt)),
     ]),
   )
   // a split of h into hunion(a, b), and of b or a again: the witnesses
@@ -116,26 +116,26 @@ fn prove_heap() -> Unit raise {
     "star_comm",
     "∀ p : \{hprop}, ∀ q : \{hprop}, star(p, q) == star(q, p)",
     seq([
-      @simp.rewrite_tac(ths([star, fun_eq])),
+      @decl.rewrite_tac(ths([star, fun_eq])),
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.eq_tac,
       @tactics.repeat_tac(@tactics.strip_tac),
       ex(["(h2 @)", "(h1 @)"]),
-      @meson.asm_meson_tac(facts),
+      @decl.asm_meson_tac(facts),
     ]),
   )
   // after the witnesses, each conjunct is an assumption, or follows by
   // splitting the disjointness of unions, or by associativity
   let finish = seq([
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([hdisj_union, hdisj_union_r]))),
-    @simp.asm_rewrite_tac(ths([hunion_assoc, hdisj_union, hdisj_union_r])),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([hdisj_union, hdisj_union_r]))),
+    @decl.asm_rewrite_tac(ths([hunion_assoc, hdisj_union, hdisj_union_r])),
   ])
   let _ = lemma(
     "star_assoc",
     "∀ p : \{hprop}, ∀ q : \{hprop}, ∀ r : \{hprop}, star(star(p, q), r) == star(p, star(q, r))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([star])),
+      @decl.rewrite_tac(ths([star])),
       @tactics.abs_tac,
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.thenl(
@@ -164,6 +164,6 @@ fn prove_heap() -> Unit raise {
   let _ = lemma(
     "star_mono",
     "∀ p : \{hprop}, ∀ p2 : \{hprop}, ∀ q : \{hprop}, ∀ q2 : \{hprop}, ∀ h : \{heap}, (∀ h1 : \{heap}, p(h1) → p2(h1)) && (∀ h2 : \{heap}, q(h2) → q2(h2)) && star(p, q)(h) → star(p2, q2)(h)",
-    seq([@simp.rewrite_tac(ths([star])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([star])), @decl.meson_tac(ths([]))]),
   )
 }

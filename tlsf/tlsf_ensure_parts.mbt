@@ -2,7 +2,7 @@
 fn prove_tlsf_ensure_parts() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let defs = [
     "tlsf_ensure_code", "tlsf_ensure_prefix", "tlsf_ensure_used_amount", "tlsf_ensure_free_amount",
     "tlsf_ensure_guard", "tlsf_ensure_used_write", "tlsf_ensure_free_write", "tlsf_ensure_prefix_before_size",

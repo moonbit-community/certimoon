@@ -38,7 +38,7 @@ fn abort_closed_step(
       a[4],
       a[5],
       seq([
-        @tactics.match_mp_tac(thm("sl_abort_m_of")),
+        @decl.match_mp_tac(thm("sl_abort_m_of")),
         @tactics.accept_tac(path),
       ]),
     )
@@ -49,15 +49,15 @@ fn abort_closed_step(
       a[1],
       a[2],
       seq([
-        @tactics.match_mp_tac(thm("sl_abort_m_of")),
-        @tactics.match_mp_tac(thm("sl_triple_m_of")),
+        @decl.match_mp_tac(thm("sl_abort_m_of")),
+        @decl.match_mp_tac(thm("sl_triple_m_of")),
         @tactics.conj_tac,
         @tactics.first(
           @list.List([
             solve(call_free_tac()),
             solve(
               seq([
-                @tactics.match_mp_tac(thm("sl_triple_l_of")),
+                @decl.match_mp_tac(thm("sl_triple_l_of")),
                 @tactics.accept_tac(path),
               ]),
             ),
@@ -73,7 +73,7 @@ fn abort_closed_step(
     return g => {
       let a = args_of(g.1, "sl_abort_m", 7).unwrap()[6]
       seq([
-        @tactics.match_mp_tac(thm("sl_abort_conseq_m")),
+        @decl.match_mp_tac(thm("sl_abort_conseq_m")),
         @tactics.exists_tac(p),
         @tactics.exists_tac(q),
         @tactics.exists_tac(a),
@@ -83,10 +83,10 @@ fn abort_closed_step(
     }
   }
   let app = @basics.list_mk_icomb("APPEND", @list.List([code, rest]))
-  let eq = @simp.rewrite_conv(ths([@lists.append()]))(app)
+  let eq = @decl.rewrite_conv(ths([@lists.append()]))(app)
   seq([
     @tactics.subst1_tac(@equal.gsym(eq)),
-    @tactics.match_mp_tac(thm("sl_abort_seq_m")),
+    @decl.match_mp_tac(thm("sl_abort_seq_m")),
     @tactics.exists_tac(q),
     @tactics.thenl(
       @tactics.conj_tac,
@@ -121,7 +121,7 @@ fn abort_chunk(
       Some(d) => [d]
       None => []
     }
-    let fresh = @simp.pure_rewrite_rule(ths(defs + [@class.eta_ax()]))(fresh)
+    let fresh = @decl.pure_rewrite_rule(ths(defs + [@class.eta_ax()]))(fresh)
     let c = @kernel.concl(fresh)
     let tr = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
     let a = @basics.strip_comb(tr).1.to_array()
@@ -180,7 +180,7 @@ pub fn abort_sym_tac(
   vc : @tactics.Tactic,
 ) -> @tactics.Tactic {
   g => {
-    let eta = @simp.pure_rewrite_conv(ths([@class.eta_ax()]))
+    let eta = @decl.pure_rewrite_conv(ths([@class.eta_ax()]))
     let normalized = @equal.rhs(@kernel.concl(eta(g.1)))
     if normalized != g.1 {
       return seq([@tactics.conv_tac(eta), abort_sym_tac(chunks, vc)])(g)
@@ -191,14 +191,14 @@ pub fn abort_sym_tac(
     let a = args_of(g.1, "sl_abort_m", 7).unwrap()
     if program_def(a[4]) is Some(d) {
       return seq([
-        @tactics.conv_tac(abort_arg_conv(4, @simp.pure_rewrite_conv(ths([d])))),
+        @tactics.conv_tac(abort_arg_conv(4, @decl.pure_rewrite_conv(ths([d])))),
         abort_sym_tac(chunks, vc),
       ])(g)
     }
     let p = @equal.rhs(@kernel.concl(norm_conv()(a[3])))
     let renorm = @tactics.conv_tac(abort_pre_conv(norm_conv()))
     if @basics.aconv(@basics.strip_abs(p).1, tm("F")) {
-      return seq([renorm, @tactics.match_accept_tac(thm("sl_abort_false_m"))])(
+      return seq([renorm, @decl.match_accept_tac(thm("sl_abort_false_m"))])(
         g,
       )
     }
@@ -214,14 +214,14 @@ pub fn abort_sym_tac(
     let code = @basics.dest_list(a[4]).to_array()
     if code.is_empty() {
       return seq([
-        @tactics.match_mp_tac(thm("sl_abort_conseq_m")),
+        @decl.match_mp_tac(thm("sl_abort_conseq_m")),
         @tactics.exists_tac(p),
         @tactics.exists_tac(p),
         @tactics.exists_tac(a[6]),
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(
           @list.List([
-            solve(@tactics.match_accept_tac(thm("sl_abort_nil_m"))),
+            solve(@decl.match_accept_tac(thm("sl_abort_nil_m"))),
             solve(vc),
           ]),
         ),
@@ -238,7 +238,7 @@ pub fn abort_sym_tac(
         )
       }
       return seq([
-        @tactics.match_mp_tac(thm("sl_abort_typed_if_st_m")),
+        @decl.match_mp_tac(thm("sl_abort_typed_if_st_m")),
         @tactics.conj_tac,
         fact_tac(),
         abort_sym_tac(chunks, vc),
@@ -251,12 +251,12 @@ pub fn abort_sym_tac(
         )
       }
       return seq([
-        @tactics.match_mp_tac(thm("sl_abort_typed_block_st_m")),
+        @decl.match_mp_tac(thm("sl_abort_typed_block_st_m")),
         abort_sym_tac(chunks, vc),
       ])(g)
     }
     if head_name(instr) == "Unreachable" && code.length() == 1 {
-      return seq([@tactics.match_mp_tac(thm("sl_abort_unreachable_m")), vc])(g)
+      return seq([@decl.match_mp_tac(thm("sl_abort_unreachable_m")), vc])(g)
     }
     let step = step_rule(step_rules, instr, p)
     let rest = @lists.mk_list(

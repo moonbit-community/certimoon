@@ -31,10 +31,10 @@ fn prove_frame_steps() -> Unit raise {
       @tactics.strip_tac,
       have(
         "trap_top([Frame((n : Num), (f1 : Wframe), (es : List[Einstr]))])",
-        @meson.asm_meson_tac(ths([@wasm.thm("lfilled_trap_iff")])),
+        @decl.asm_meson_tac(ths([@wasm.thm("lfilled_trap_iff")])),
       ),
       @tactics.undisch_tac(tm("trap_top([Frame((n : Num), (f1 : Wframe), (es : List[Einstr]))])")),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths(
           [
             trap_top,
@@ -49,9 +49,9 @@ fn prove_frame_steps() -> Unit raise {
       ),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.rule_assum_tac(
-        @simp.rewrite_rule(ths([@wasm.thm("map_v_to_e_eq_cons"), @wasm.thm("eq_v_to_e"), @lists.cons_11()] + ctor)),
+        @decl.rewrite_rule(ths([@wasm.thm("map_v_to_e_eq_cons"), @wasm.thm("eq_v_to_e"), @lists.cons_11()] + ctor)),
       ),
-      @meson.asm_meson_tac(ths(ctor)),
+      @decl.asm_meson_tac(ths(ctor)),
     ]),
   )
   let frame = "Frame((m : Num), (f1 : Wframe), (es : List[Einstr]))"
@@ -63,12 +63,12 @@ fn prove_frame_steps() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.conv_tac(
         @equal.rator_conv(
-          @equal.rand_conv(@equal.thenc(@simp.pure_once_rewrite_conv(ths([@wasm.thm("reduce_simple_cases")])), arity_conv)),
+          @equal.rand_conv(@equal.thenc(@decl.pure_once_rewrite_conv(ths([@wasm.thm("reduce_simple_cases")])), arity_conv)),
         ),
       ),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @meson.asm_meson_tac(ths([no_trap_frame])),
+      @decl.asm_meson_tac(ths([no_trap_frame])),
     ]),
   )
   let inner = "(∃ f1' : Wframe, ∃ es' : List[Einstr], reduce(s, f1, es, s2, f1', es') && f2 == f0 && e2 == [Frame(m, f1', es')])"
@@ -79,14 +79,14 @@ fn prove_frame_steps() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.conv_tac(
         @equal.rator_conv(
-          @equal.rand_conv(@equal.thenc(@simp.pure_once_rewrite_conv(ths([@wasm.thm("reduce_base_cases")])), arity_conv)),
+          @equal.rand_conv(@equal.thenc(@decl.pure_once_rewrite_conv(ths([@wasm.thm("reduce_base_cases")])), arity_conv)),
         ),
       ),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @simp.rewrite_tac(ths([])),
-      @tactics.try_tac(@tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(frame_simple)(th)))),
-      @meson.asm_meson_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
+      @tactics.try_tac(@tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(frame_simple)(th)))),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   let arity = @bool.gen_all(prove_arities("frame", frame, 0, trap=[thm("no_trap_x"), einstr_d]))
@@ -101,10 +101,10 @@ fn prove_frame_steps() -> Unit raise {
     "∀ s : Wstore, ∀ f0 : Wframe, ∀ vs0 : List[Value], ∀ m : Num, ∀ f1 : Wframe, ∀ es : List[Einstr], ∀ vsx : List[Value], ∀ rest : List[Einstr], ∀ e : List[Einstr], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ e' : List[Einstr], \{code} == lfill(LBase(vsx, rest), e) && reduce_base(s, f0, e, s2, f2, e') → lfill(LBase(vsx, rest), e') == APPEND(MAP(v_to_e, vs0), e') && ((s2 == s && f2 == f0 && \{result2}) || \{inner2})",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([lfill]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([lfill]))),
       have(
         "last_redex((e : List[Einstr])) || trap_top(e)",
-        @meson.asm_meson_tac(ths([@wasm.thm("reduce_base_shape")])),
+        @decl.asm_meson_tac(ths([@wasm.thm("reduce_base_shape")])),
       ),
       @tactics.mp_tac(
         @bool.ispecl(
@@ -112,24 +112,24 @@ fn prove_frame_steps() -> Unit raise {
           @wasm.thm("step_basic_lbase"),
         ),
       ),
-      @simp.asm_rewrite_tac(ths([@wasm.thm("all_vals_map"), einstr_d])),
+      @decl.asm_rewrite_tac(ths([@wasm.thm("all_vals_map"), einstr_d])),
       @tactics.repeat_tac(@tactics.strip_tac),
       have(
         "ALL(is_val, (suf : List[Einstr]))",
         seq([
           @tactics.mp_tac(@bool.ispec(tm(vs0), @wasm.thm("all_vals_map"))),
-          @simp.asm_rewrite_tac(ths([@lists.all_append()])),
-          @meson.meson_tac(ths([])),
+          @decl.asm_rewrite_tac(ths([@lists.all_append()])),
+          @decl.meson_tac(ths([])),
         ]),
       ),
-      have("LENGTH((suf : List[Einstr])) == 0", seq([@tactics.match_mp_tac(arity), @meson.asm_meson_tac(ths([]))])),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.length_eq_nil()]))),
+      have("LENGTH((suf : List[Einstr])) == 0", seq([@decl.match_mp_tac(arity), @decl.asm_meson_tac(ths([]))])),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.length_eq_nil()]))),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.append(), @lists.append_nil(), thm("map_v_to_e_inj")]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.append(), @lists.append_nil(), thm("map_v_to_e_inj")]))),
       subst_vars(),
-      @tactics.first_assum(th => @tactics.mp_tac(@drule.match_mp(thm("frame_base"))(th))),
-      @simp.rewrite_tac(ths([lfill, @lists.append(), @lists.append_nil()])),
-      @meson.meson_tac(ths([])),
+      @tactics.first_assum(th => @tactics.mp_tac(@decl.match_mp(thm("frame_base"))(th))),
+      @decl.rewrite_tac(ths([lfill, @lists.append(), @lists.append_nil()])),
+      @decl.meson_tac(ths([])),
     ]),
   )
   // a label context's hole holds a label, not this frame
@@ -138,7 +138,7 @@ fn prove_frame_steps() -> Unit raise {
     "∀ s : Wstore, ∀ f0 : Wframe, ∀ vs0 : List[Value], ∀ m : Num, ∀ f1 : Wframe, ∀ es : List[Einstr], ∀ vsx : List[Value], ∀ n : Num, ∀ e1 : List[Einstr], ∀ l : Lholed, ∀ rest : List[Einstr], ∀ e : List[Einstr], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ e' : List[Einstr], \{code} == lfill(LRec(vsx, n, e1, l, rest), e) && reduce_base(s, f0, e, s2, f2, e') → false",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([lfill]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([lfill]))),
       @tactics.mp_tac(
         @bool.ispecl(
           @list.List([
@@ -151,7 +151,7 @@ fn prove_frame_steps() -> Unit raise {
           @wasm.thm("snoc_first_nonval"),
         ),
       ),
-      @simp.asm_rewrite_tac(
+      @decl.asm_rewrite_tac(
         ths([@wasm.thm("all_vals_map"), @wasm.thm("is_val_clauses")] + ctor),
       ),
     ]),
@@ -161,14 +161,14 @@ fn prove_frame_steps() -> Unit raise {
     "∀ s : Wstore, ∀ f0 : Wframe, ∀ vs0 : List[Value], ∀ m : Num, ∀ f1 : Wframe, ∀ es : List[Einstr], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], reduce(s, f0, \{code}, s2, f2, es2) → (∃ f1' : Wframe, ∃ es' : List[Einstr], reduce(s, f1, es, s2, f1', es') && f2 == f0 && es2 == APPEND(MAP(v_to_e, vs0), [Frame(m, f1', es')])) || (s2 == s && f2 == f0 && (∃ e2 : List[Einstr], es2 == APPEND(MAP(v_to_e, vs0), e2) && \{result}))",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(@wasm.thm("reduce_imp_decomp"))(th))),
+      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(@wasm.thm("reduce_imp_decomp"))(th))),
       @tactics.disj_cases_tac(@bool.spec(tm("(lh : Lholed)"), @ind_types.cases("lholed"))),
       @tactics.first_x_assum(th => @tactics.strip_assume_tac(th)),
       subst_vars(),
       @tactics.orelse_tac(forward2(in_base), forward2(not_label)),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @simp.asm_rewrite_tac(ths([])),
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
 }
@@ -199,8 +199,8 @@ fn prove_return_stuck() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.strip_tac,
-      @tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(@wasm.thm("lfill_vals"))(th))),
-      @simp.rewrite_tac(ths([@lists.all_append(), @lists.all()] + is_val + [b_e])),
+      @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(@wasm.thm("lfill_vals"))(th))),
+      @decl.rewrite_tac(ths([@lists.all_append(), @lists.all()] + is_val + [b_e])),
     ]),
   )
   let _ = lemma(
@@ -209,8 +209,8 @@ fn prove_return_stuck() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.strip_tac,
-      @tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(@wasm.thm("lfill_trap"))(th))),
-      @simp.rewrite_tac(ths([thm("snoc_eq"), @lists.append_eq_nil(), @lists.last(), einstr, @equal.gsym(einstr)] + not_cons)),
+      @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(@wasm.thm("lfill_trap"))(th))),
+      @decl.rewrite_tac(ths([thm("snoc_eq"), @lists.append_eq_nil(), @lists.last(), einstr, @equal.gsym(einstr)] + not_cons)),
     ]),
   )
   let noret_simple = @bool.gen_all(
@@ -248,21 +248,21 @@ fn prove_return_stuck() -> Unit raise {
           @wasm.thm("step_basic"),
         ),
       ),
-      @simp.asm_rewrite_tac(ths([einstr])),
+      @decl.asm_rewrite_tac(ths([einstr])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.all_append()]))),
-      @meson.asm_meson_tac(ths([noret])),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.all_append()]))),
+      @decl.asm_meson_tac(ths([noret])),
     ]),
   )
   let no_step2 = lemma(
     "ret_no_step2",
     "∀ s : Wstore, ∀ f : Wframe, ∀ a : List[Value], ∀ vs : List[Value], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], !reduce(s, f, APPEND(MAP(v_to_e, a), \{ret}), s2, f2, es2)",
     seq([
-      @simp.rewrite_tac(ths([@lists.append_assoc()])),
+      @decl.rewrite_tac(ths([@lists.append_assoc()])),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @tactics.match_mp_tac(ret_no_step),
-      @simp.rewrite_tac(ths([@lists.all_append(), @wasm.thm("all_vals_map")])),
+      @decl.match_mp_tac(ret_no_step),
+      @decl.rewrite_tac(ths([@lists.all_append(), @wasm.thm("all_vals_map")])),
     ]),
   )
   let vals = [@lists.all_append(), @lists.all(), @wasm.thm("all_vals_map")] + is_val + ctor
@@ -270,10 +270,10 @@ fn prove_return_stuck() -> Unit raise {
     "no_trap_top_ret",
     "∀ a : List[Value], ∀ vs : List[Value], !trap_top(APPEND(MAP(v_to_e, a), \{ret}))",
     seq([
-      @simp.rewrite_tac(ths([@lists.append_assoc()])),
+      @decl.rewrite_tac(ths([@lists.append_assoc()])),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @tactics.match_mp_tac(thm("no_trap_top_snoc")),
-      @simp.rewrite_tac(ths(vals)),
+      @decl.match_mp_tac(thm("no_trap_top_snoc")),
+      @decl.rewrite_tac(ths(vals)),
     ]),
   )
   let normal = [lfill, depth, @equal.gsym(@lists.append_assoc()), @lists.append(), @wasm.thm("map_app_assoc")]
@@ -281,16 +281,16 @@ fn prove_return_stuck() -> Unit raise {
   let lh2_cases = @tactics.struct_cases_tac(@bool.spec(tm("(lh2 : Lholed)"), @ind_types.cases("lholed")))
   let case_tac = seq([
     lh2_cases,
-    @simp.simp_tac(ths(normal + [thm("first_nonval_eq")] + is_val + ctor)),
+    @decl.simp_tac(ths(normal + [thm("first_nonval_eq")] + is_val + ctor)),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+    @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
   let br_ret = lemma(
     "br_ret_distinct",
     "∀ lh1 : Lholed, ∀ lh2 : Lholed, ∀ vs1 : List[Value], ∀ vs2 : List[Value], ∀ k : Num, !(lfill(lh1, APPEND(MAP(v_to_e, vs1), [Basic(Br(k))])) == lfill(lh2, APPEND(MAP(v_to_e, vs2), [Basic(Return)])))",
     @tactics.thenl(
-      @tactics.then_tac(@tactics.match_mp_tac(induct), @tactics.conj_tac),
+      @tactics.then_tac(@decl.match_mp_tac(induct), @tactics.conj_tac),
       @list.List([
         seq([@tactics.repeat_tac(@tactics.gen_tac), case_tac]),
         seq([@tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_tac, @tactics.repeat_tac(@tactics.gen_tac), case_tac]),
@@ -313,23 +313,23 @@ fn prove_return_stuck() -> Unit raise {
         @wasm.thm("reduce_append"),
       ),
     ),
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([lfill, depth] + assoc))),
-    @simp.asm_rewrite_tac(ths(assoc + vals)),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([lfill, depth] + assoc))),
+    @decl.asm_rewrite_tac(ths(assoc + vals)),
     @tactics.repeat_tac(@tactics.strip_tac),
   ])
   let _ = lemma(
     "return_stuck",
     "∀ lh : Lholed, ∀ vs : List[Value], ∀ s : Wstore, ∀ f : Wframe, ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], !reduce(s, f, lfill(lh, \{ret}), s2, f2, es2)",
     @tactics.thenl(
-      @tactics.then_tac(@tactics.match_mp_tac(induct), @tactics.conj_tac),
+      @tactics.then_tac(@decl.match_mp_tac(induct), @tactics.conj_tac),
       @list.List([
         seq([
           @tactics.x_gen_tac(tm("(a0 : List[Value])")),
           @tactics.x_gen_tac(tm("(a1 : List[Einstr])")),
           @tactics.repeat_tac(@tactics.strip_tac),
           append_step("APPEND(APPEND(MAP(v_to_e, (a0 : List[Value])), MAP(v_to_e, (vs : List[Value]))), [Basic(Return)])", "(a1 : List[Einstr])"),
-          @tactics.rule_assum_tac(@simp.rewrite_rule(ths([no_step2, no_trap_ret]))),
-          @meson.asm_meson_tac(ths([])),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths([no_step2, no_trap_ret]))),
+          @decl.asm_meson_tac(ths([])),
         ]),
         seq([
           @tactics.x_gen_tac(tm("(a0 : List[Value])")),
@@ -343,18 +343,18 @@ fn prove_return_stuck() -> Unit raise {
             "APPEND(MAP(v_to_e, (a0 : List[Value])), [Label((a1 : Num), (a2 : List[Einstr]), lfill((a3 : Lholed), \{ret}))])",
             "(a4 : List[Einstr])",
           ),
-          @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("no_trap_top_label")]))),
-          @tactics.try_tac(solve(@simp.asm_rewrite_tac(ths([])))),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("no_trap_top_label")]))),
+          @tactics.try_tac(solve(@decl.asm_rewrite_tac(ths([])))),
           // the four cases of label_steps, in order
           @tactics.thenl(
-            @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(thm("label_steps"))(th))),
+            @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(thm("label_steps"))(th))),
             @list.List([
-              @meson.asm_meson_tac(ths([])),
-              @meson.asm_meson_tac(ths([thm("ret_not_vals"), @wasm.thm("all_vals_map")])),
-              @meson.asm_meson_tac(ths([thm("ret_not_trap")])),
+              @decl.asm_meson_tac(ths([])),
+              @decl.asm_meson_tac(ths([thm("ret_not_vals"), @wasm.thm("all_vals_map")])),
+              @decl.asm_meson_tac(ths([thm("ret_not_trap")])),
               seq([
-                @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@wasm.thm("lfilled_eq")]))),
-                @meson.asm_meson_tac(ths([br_ret])),
+                @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@wasm.thm("lfilled_eq")]))),
+                @decl.asm_meson_tac(ths([br_ret])),
               ]),
             ]),
           ),
@@ -393,8 +393,8 @@ fn prove_frame_safe() -> Unit raise {
     "∀ s : Wstore, ∀ f : Wframe, ∀ vs0 : List[Value], ∀ e : List[Einstr], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ e2 : List[Einstr], reduce_base(s, f, e, s2, f2, e2) → reduce(s, f, APPEND(MAP(v_to_e, vs0), e), s2, f2, APPEND(MAP(v_to_e, vs0), e2))",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.first_x_assum(th => @tactics.mp_tac(@bool.ispec(tm("LBase((vs0 : List[Value]), NIL)"), @drule.match_mp(@wasm.thm("decomp_reduce"))(th)))),
-      @simp.rewrite_tac(ths([lfill, @lists.append_nil()])),
+      @tactics.first_x_assum(th => @tactics.mp_tac(@bool.ispec(tm("LBase((vs0 : List[Value]), NIL)"), @decl.match_mp(@wasm.thm("decomp_reduce"))(th)))),
+      @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
     ]),
   )
   let frame = "Frame((m : Num), (f1 : Wframe), (es : List[Einstr]))"
@@ -407,7 +407,7 @@ fn prove_frame_safe() -> Unit raise {
       @tactics.gen_tac,
       @tactics.disch_tac,
       @tactics.mp_tac(@bool.spec(tm("(vs : List[Value])"), @wasm.thm("all_vals_map"))),
-      @simp.asm_rewrite_tac(ths([@lists.all(), @wasm.thm("is_val_clauses")])),
+      @decl.asm_rewrite_tac(ths([@lists.all(), @wasm.thm("is_val_clauses")])),
     ]),
   )
   let ret_not_map = lemma(
@@ -417,7 +417,7 @@ fn prove_frame_safe() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
       @tactics.mp_tac(@bool.ispecl(@list.List([tm("(lh : Lholed)"), tm("(vs : List[Value])")]), thm("ret_not_vals"))),
-      @simp.asm_rewrite_tac(ths([@wasm.thm("all_vals_map")])),
+      @decl.asm_rewrite_tac(ths([@wasm.thm("all_vals_map")])),
     ]),
   )
   let impossible = [
@@ -433,7 +433,7 @@ fn prove_frame_safe() -> Unit raise {
     "frame_can_step",
     "∀ n : Num, ∀ s : Wstore, ∀ f0 : Wframe, ∀ vs0 : List[Value], ∀ m : Num, ∀ f1 : Wframe, ∀ es : List[Einstr], ∀ qin : \{a}, safel(SUC(n), s, f1, es, qin, NIL) → (∃ s2 : Wstore, ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s, f0, \{code}, s2, f2, es2))",
     seq([
-      @simp.rewrite_tac(ths(no_br)),
+      @decl.rewrite_tac(ths(no_br)),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @tactics.first(@list.List([
@@ -442,17 +442,17 @@ fn prove_frame_safe() -> Unit raise {
           @tactics.exists_tac(tm("(s : Wstore)")),
           @tactics.exists_tac(tm("(f0 : Wframe)")),
           @tactics.exists_tac(tm("APPEND(MAP(v_to_e, (vs0 : List[Value])), MAP(v_to_e, (vs : List[Value])))")),
-          @tactics.match_mp_tac(after_vals),
-          @tactics.match_mp_tac(rb_lift),
-          @tactics.match_accept_tac(frame_vals),
+          @decl.match_mp_tac(after_vals),
+          @decl.match_mp_tac(rb_lift),
+          @decl.match_accept_tac(frame_vals),
         ])),
         // the content steps: so does the frame
         solve(seq([
           @tactics.exists_tac(tm("(s2 : Wstore)")),
           @tactics.exists_tac(tm("(f0 : Wframe)")),
           @tactics.exists_tac(tm("APPEND(MAP(v_to_e, (vs0 : List[Value])), [Frame((m : Num), (f2 : Wframe), (es2 : List[Einstr]))])")),
-          @tactics.match_mp_tac(after_vals),
-          @tactics.match_mp_tac(rb_frame),
+          @decl.match_mp_tac(after_vals),
+          @decl.match_mp_tac(rb_frame),
           @tactics.first_assum(th => @tactics.accept_tac(th)),
         ])),
       ])),
@@ -465,12 +465,12 @@ fn prove_frame_safe() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(
         @tactics.conjuncts_then2(
-          c => @tactics.strip_assume_tac(@simp.rewrite_rule(ths(no_br))(c)),
-          c => @tactics.strip_assume_tac(@drule.match_mp(thm("frame_steps"))(c)),
+          c => @tactics.strip_assume_tac(@decl.rewrite_rule(ths(no_br))(c)),
+          c => @tactics.strip_assume_tac(@decl.match_mp(thm("frame_steps"))(c)),
         ),
       ),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@wasm.thm("lfilled_eq"), thm("map_v_to_e_inj")]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@wasm.thm("lfilled_eq"), thm("map_v_to_e_inj")]))),
       // split the conjunctions that rewriting made
       @tactics.repeat_tac(
         @tactics.first_x_assum(th => if @basics.is_conj(@kernel.concl(th)) {
@@ -482,7 +482,7 @@ fn prove_frame_safe() -> Unit raise {
       subst_vars(),
       // the impossible cases: the content is values, a trap or a return,
       // and steps; or it is values and also a trap or a return
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(impossible))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(impossible))),
       @tactics.try_tac(@tactics.first_assum(th => @tactics.contr_tac(th))),
       @tactics.first(@list.List([
         // a step inside
@@ -490,16 +490,16 @@ fn prove_frame_safe() -> Unit raise {
           @tactics.disj1_tac,
           @tactics.exists_tac(tm("(f1' : Wframe)")),
           @tactics.exists_tac(tm("(es' : List[Einstr])")),
-          @simp.asm_rewrite_tac(ths([])),
-          @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+          @decl.asm_rewrite_tac(ths([])),
+          @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
           @tactics.first_assum(th => @tactics.accept_tac(th)),
         ])),
         // out, with the values
         solve(seq([
           @tactics.disj2_tac,
-          @simp.asm_rewrite_tac(ths([@lists.map_append()])),
+          @decl.asm_rewrite_tac(ths([@lists.map_append()])),
           @tactics.exists_tac(tm("(vs : List[Value])")),
-          @simp.asm_rewrite_tac(ths([])),
+          @decl.asm_rewrite_tac(ths([])),
         ])),
       ])),
     ]),
@@ -510,27 +510,27 @@ fn prove_frame_safe() -> Unit raise {
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
-        @simp.rewrite_tac(ths([safel])),
+        @decl.rewrite_tac(ths([safel])),
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-          @tactics.conv_tac(@simp.once_rewrite_conv(ths([safel]))),
+          @tactics.conv_tac(@decl.once_rewrite_conv(ths([safel]))),
           @tactics.disj2_tac,
           @tactics.disj2_tac,
           @tactics.thenl(
             @tactics.conj_tac,
             @list.List([
-              @meson.asm_meson_tac(ths([can_step])),
+              @decl.asm_meson_tac(ths([can_step])),
               seq([
                 @tactics.repeat_tac(@tactics.strip_tac),
-                @tactics.first_x_assum(r => @tactics.first_assum(sf => @tactics.mp_tac(@drule.match_mp(next)(@bool.conj(sf, r))))),
+                @tactics.first_x_assum(r => @tactics.first_assum(sf => @tactics.mp_tac(@decl.match_mp(next)(@bool.conj(sf, r))))),
                 @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
                 subst_vars(),
                 @tactics.first(@list.List([
                   // still inside the frame
-                  solve(seq([@tactics.first_x_assum(th => @tactics.match_mp_tac(th)), @meson.asm_meson_tac(ths([]))])),
+                  solve(seq([@tactics.first_x_assum(th => @decl.match_mp_tac(th)), @decl.asm_meson_tac(ths([]))])),
                   // out of it, with values
-                  solve(seq([@tactics.match_mp_tac(thm("safel_vals")), @meson.asm_meson_tac(ths([]))])),
+                  solve(seq([@decl.match_mp_tac(thm("safel_vals")), @decl.asm_meson_tac(ths([]))])),
                 ])),
               ]),
             ]),

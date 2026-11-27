@@ -81,10 +81,10 @@ fn prove_tlsf_malloc_full_growth() -> Unit raise {
     malloc_fresh_args(a)[2:8].to_owned()
   let normal = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
+    @decl.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
     @tactics.repeat_tac(@tactics.strip_tac),
     seq(choices.map(x => @tactics.exists_tac(tm(x)))),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
   ])
   let vc = @tactics.first(
     @list.List([solve(malloc_abort_vc(a)), solve(normal)]),

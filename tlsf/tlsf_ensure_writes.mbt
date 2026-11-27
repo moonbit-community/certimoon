@@ -11,7 +11,7 @@ fn prove_tlsf_ensure_writes() -> Unit raise {
         @tactics.no_tac
       }
     }),
-    @simp.rewrite_tac(
+    @decl.rewrite_tac(
       ths([
         thm("star_assoc"),
         thm("star_comm"),

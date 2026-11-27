@@ -56,7 +56,7 @@ fn define_tlsf_free_parts() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths([
             thm("tlsf_free_prev_body"),
             thm("tlsf_free_prev_args"),
@@ -73,7 +73,7 @@ fn define_tlsf_free_parts() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths([
             thm("tlsf_free_next_body"),
             thm("tlsf_free_next_args"),
@@ -90,7 +90,7 @@ fn define_tlsf_free_parts() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths([
             thm("tlsf_free_prev"),
             thm("tlsf_free_prev_test"),
@@ -107,7 +107,7 @@ fn define_tlsf_free_parts() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths([
             thm("tlsf_free_next"),
             thm("tlsf_free_next_test"),
@@ -124,7 +124,7 @@ fn define_tlsf_free_parts() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths([
             thm("tlsf_free_code"),
             thm("tlsf_free_clear"),

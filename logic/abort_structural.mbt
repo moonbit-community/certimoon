@@ -33,8 +33,8 @@ fn prove_abort_structural() -> Unit raise {
       ") => ∃ x : X, pp(x,vs,lc,gs,ms,h)",
     ),
     seq([
-      @simp.rewrite_tac(ths([thm("sl_abort_m"), thm("keep"), thm("lift_ex")])),
-      @meson.meson_tac(ths([])),
+      @decl.rewrite_tac(ths([thm("sl_abort_m"), thm("keep"), thm("lift_ex")])),
+      @decl.meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -55,8 +55,8 @@ fn prove_abort_structural() -> Unit raise {
       ") => c && p(vs,lc,gs,ms,h)",
     ),
     seq([
-      @simp.rewrite_tac(ths([thm("sl_abort_m"), thm("keep"), thm("lift_pure")])),
-      @meson.meson_tac(ths([])),
+      @decl.rewrite_tac(ths([thm("sl_abort_m"), thm("keep"), thm("lift_pure")])),
+      @decl.meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -68,7 +68,7 @@ fn prove_abort_structural() -> Unit raise {
     sassn +
     ", " +
     tr(sa_false),
-    @simp.rewrite_tac(
+    @decl.rewrite_tac(
       ths([thm("sl_abort_m"), thm("keep"), thm("lift"), thm("star")]),
     ),
   )
@@ -91,11 +91,11 @@ fn prove_abort_structural() -> Unit raise {
     tr("p2"),
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(thm("sl_abort_conseq_m")),
+      @decl.match_mp_tac(thm("sl_abort_conseq_m")),
       @tactics.exists_tac(tm("(p : " + sassn + ")")),
       @tactics.exists_tac(tm("(Q : " + sassn + ")")),
       @tactics.exists_tac(tm("(A : " + sassn + ")")),
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
 }

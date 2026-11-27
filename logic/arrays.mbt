@@ -28,7 +28,7 @@ fn prove_array_rules() -> Unit raise {
     "∀ xs : List[\{w}], ∀ ys : List[\{w}], words_bytes(APPEND(xs, ys)) == APPEND(words_bytes(xs), words_bytes(ys))",
     seq([
       @lists.list_induct_tac,
-      @simp.asm_rewrite_tac(ths([words_bytes, @lists.append(), @lists.append_assoc()])),
+      @decl.asm_rewrite_tac(ths([words_bytes, @lists.append(), @lists.append_assoc()])),
     ]),
   )
   let wb_length = lemma(
@@ -36,28 +36,28 @@ fn prove_array_rules() -> Unit raise {
     "∀ xs : List[\{w}], LENGTH(words_bytes(xs)) == 4 * LENGTH(xs)",
     seq([
       @lists.list_induct_tac,
-      @simp.asm_rewrite_tac(ths([words_bytes, @lists.length(), @lists.length_append(), ser_len])),
+      @decl.asm_rewrite_tac(ths([words_bytes, @lists.length(), @lists.length_append(), ser_len])),
       @tactics.try_tac(@int.arith_tac),
     ]),
   )
   let _ = lemma(
     "arr_split",
     "∀ a : Num, ∀ xs : List[\{w}], ∀ ys : List[\{w}], arr(a, APPEND(xs, ys)) == star(arr(a, xs), arr(a + 4 * LENGTH(xs), ys))",
-    @simp.rewrite_tac(ths([arr, wb_append, thm("pts_split"), wb_length])),
+    @decl.rewrite_tac(ths([arr, wb_append, thm("pts_split"), wb_length])),
   )
   let arr_cons = lemma(
     "arr_cons",
     "∀ a : Num, ∀ x : \{w}, ∀ xs : List[\{w}], arr(a, CONS(x, xs)) == star(pts(a, serialise_i32(x)), arr(a + 4, xs))",
-    @simp.rewrite_tac(ths([arr, words_bytes, thm("pts_split"), ser_len])),
+    @decl.rewrite_tac(ths([arr, words_bytes, thm("pts_split"), ser_len])),
   )
   let left_comm = lemma(
     "star_left_comm",
     "∀ p : \{hprop}, ∀ q : \{hprop}, ∀ r : \{hprop}, star(p, star(q, r)) == star(q, star(p, r))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([@equal.gsym(star_assoc)])),
+      @decl.rewrite_tac(ths([@equal.gsym(star_assoc)])),
       @tactics.subst1_tac(@bool.ispecl(@list.List([tm("(p : \{hprop})"), tm("(q : \{hprop})")]), thm("star_comm"))),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   let arr_focus = lemma(
@@ -65,14 +65,14 @@ fn prove_array_rules() -> Unit raise {
     "∀ a : Num, ∀ ys : List[\{w}], ∀ x : \{w}, ∀ zs : List[\{w}], arr(a, APPEND(ys, CONS(x, zs))) == star(pts(a + 4 * LENGTH(ys), serialise_i32(x)), star(arr(a, ys), arr(a + 4 * LENGTH(ys) + 4, zs)))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("arr_split"), arr_cons])),
-      @tactics.match_accept_tac(left_comm),
+      @decl.rewrite_tac(ths([thm("arr_split"), arr_cons])),
+      @decl.match_accept_tac(left_comm),
     ]),
   )
   let star_pure_r = lemma(
     "star_pure_r",
     "∀ c : Bool, ∀ p : \{hprop}, ∀ r : \{hprop}, ∀ h : \{heap}, star(p, (h1 : \{heap}) => c && r(h1), h) == (c && star(p, r, h))",
-    seq([@simp.rewrite_tac(ths([star])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([star])), @decl.meson_tac(ths([]))]),
   )
   // the array rules, from sl_store_i32 and sl_load_i32 with the rest of
   // the array (and the stack and locals) as the frame
@@ -83,13 +83,13 @@ fn prove_array_rules() -> Unit raise {
   let at = @kernel.assume_rule(tm("val((k : \{w})) + (off : Num) == (a : Num) + 4 * LENGTH((ys : List[\{w}]))"))
   let ent = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([thm("st"), star_pure_r, @class.eta_ax()])),
+    @decl.rewrite_tac(ths([thm("st"), star_pure_r, @class.eta_ax()])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
     @tactics.try_tac(@tactics.exists_tac(tm("(v : List[Value])"))),
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([arr_focus, star_assoc, at]))),
-    @simp.rewrite_tac(ths([arr_focus, star_assoc, star_pure_r, @class.eta_ax(), roundtrip, at])),
-    @simp.asm_rewrite_tac(ths([])),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([arr_focus, star_assoc, at]))),
+    @decl.rewrite_tac(ths([arr_focus, star_assoc, star_pure_r, @class.eta_ax(), roundtrip, at])),
+    @decl.asm_rewrite_tac(ths([])),
   ])
   let array_rule = (name : String, stmt : String, base : String, args : Array[String]) => {
     let inst = @bool.ispecl(@list.List(args.map(tm)), thm(base))
@@ -101,12 +101,12 @@ fn prove_array_rules() -> Unit raise {
       stmt,
       seq([
         @tactics.repeat_tac(@tactics.strip_tac),
-        @tactics.match_mp_tac(thm("sl_conseq")),
+        @decl.match_mp_tac(thm("sl_conseq")),
         @tactics.exists_tac(p),
         @tactics.exists_tac(q),
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(@list.List([
-          solve(seq([@tactics.match_mp_tac(inst), @simp.rewrite_tac(ths([ser_len]))])),
+          solve(seq([@decl.match_mp_tac(inst), @decl.rewrite_tac(ths([ser_len]))])),
           solve(ent),
         ])),
       ]),
@@ -146,7 +146,7 @@ fn prove_cell_rules() -> Unit raise {
   let one = (base : String, x : String) => seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.mp_tac(@bool.ispecl(@list.List(args(x).map(tm)), thm(base))),
-    @simp.rewrite_tac(
+    @decl.rewrite_tac(
       ths([
         @lists.append(),
         @lists.length(),
@@ -186,9 +186,9 @@ fn prove_array_at_rules() -> Unit raise {
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       have("val((J : \{w})) * 4 < 4294967296", @int.asm_arith_tac),
       have("val((P : \{w})) + val((J : \{w})) * 4 < 4294967296", @int.asm_arith_tac),
-      @simp.rewrite_tac(ths(val_lemmas)),
+      @decl.rewrite_tac(ths(val_lemmas)),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+      @decl.asm_simp_tac(ths([@arith.mod_lt()])),
       @int.asm_arith_tac,
     ]),
   )
@@ -204,20 +204,20 @@ fn prove_array_at_rules() -> Unit raise {
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
     have(
       "∃ vi : List[\{w}], ∃ vs : List[\{w}], \{split} && \{xs_eq}",
-      seq([@tactics.match_mp_tac(thm("split_at")), @tactics.first_assum(th => @tactics.accept_tac(th))]),
+      seq([@decl.match_mp_tac(thm("split_at")), @tactics.first_assum(th => @tactics.accept_tac(th))]),
     ),
     @tactics.first_x_assum(th => @tactics.strip_assume_tac(th)),
     // the array as vi ++ [its element] ++ vs, and the index as LENGTH(vi)
-    @tactics.undisch_then(tm(xs_eq), th => @simp.once_rewrite_tac(ths([th]))),
+    @tactics.undisch_then(tm(xs_eq), th => @decl.once_rewrite_tac(ths([th]))),
     @tactics.undisch_then(tm(split), th => seq([
       @tactics.assume_tac(th),
-      @simp.rewrite_tac(ths([@equal.gsym(th), thm("el_split"), thm("list_update_split")])),
+      @decl.rewrite_tac(ths([@equal.gsym(th), thm("el_split"), thm("list_update_split")])),
     ])),
-    @tactics.match_mp_tac(thm(base)),
-    @simp.asm_rewrite_tac(ths([])),
-    @tactics.match_mp_tac(addr_at),
+    @decl.match_mp_tac(thm(base)),
+    @decl.asm_rewrite_tac(ths([])),
+    @decl.match_mp_tac(addr_at),
     @tactics.exists_tac(tm("LENGTH((xs : List[\{w}]))")),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
   ])
   let _ = lemma(
     "st_arr_load_at",

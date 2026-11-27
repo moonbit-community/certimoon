@@ -67,7 +67,7 @@ fn prove_tlsf_start_safety() -> Unit raise {
     ab +
     ", "
   let sa = thm("tlsf_safer_abort")
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let _ = startup_lemma(
     "tlsf_safer_abort_of_safer",
@@ -78,7 +78,7 @@ fn prove_tlsf_start_safety() -> Unit raise {
       @nums.induct_tac,
       rw([sa, thm("safer")]),
       strip,
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   let _ = startup_lemma(
@@ -90,7 +90,7 @@ fn prove_tlsf_start_safety() -> Unit raise {
       @nums.induct_tac,
       rw([sa, thm("safe_abort")]),
       strip,
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   let _ = startup_lemma(
@@ -106,9 +106,9 @@ fn prove_tlsf_start_safety() -> Unit raise {
     ", q(s,f,vs) → tlsf_safer_abort(n,s,f,MAP(v_to_e,vs),q,l,rq,ab)",
     seq([
       strip,
-      @tactics.match_mp_tac(thm("tlsf_safer_abort_of_safer")),
-      @tactics.match_mp_tac(thm("safer_vals")),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.match_mp_tac(thm("tlsf_safer_abort_of_safer")),
+      @decl.match_mp_tac(thm("safer_vals")),
+      @decl.asm_rewrite_tac(ths([])),
     ]),
   )
   let _ = startup_lemma(
@@ -116,7 +116,7 @@ fn prove_tlsf_start_safety() -> Unit raise {
     "∀ n : Num, " +
     vars +
     "(∃ s2 : Wstore, ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s,f,es,s2,f2,es2)) && (∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], reduce(s,f,es,s2,f2,es2) → tlsf_safer_abort(n,s2,f2,es2,q,l,rq,ab)) → tlsf_safer_abort(SUC(n),s,f,es,q,l,rq,ab)",
-    seq([rw([sa]), @meson.meson_tac(ths([]))]),
+    seq([rw([sa]), @decl.meson_tac(ths([]))]),
   )
   let _ = startup_lemma(
     "tlsf_safer_abort_after_step",
@@ -125,7 +125,7 @@ fn prove_tlsf_start_safety() -> Unit raise {
     "∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], tlsf_safer_abort(SUC(n),s,f,es,q,l,rq,ab) && reduce(s,f,es,s2,f2,es2) → tlsf_safer_abort(n,s2,f2,es2,q,l,rq,ab)",
     seq([
       rw([sa]),
-      @meson.meson_tac(
+      @decl.meson_tac(
         ths([
           @wasm.thm("reduce_not_vals"),
           @wasm.thm("reduce_not_trap"),
@@ -151,9 +151,9 @@ fn prove_tlsf_start_safety() -> Unit raise {
     "trap_top(es) && ab(s,f) → tlsf_safer_abort(n,s,f,es,q,l,rq,ab)",
     seq([
       strip,
-      @tactics.match_mp_tac(thm("tlsf_safer_abort_of_abort")),
-      @tactics.match_mp_tac(thm("safe_abort_top_trap")),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.match_mp_tac(thm("tlsf_safer_abort_of_abort")),
+      @decl.match_mp_tac(thm("safe_abort_top_trap")),
+      @decl.asm_rewrite_tac(ths([])),
     ]),
   )
   let ctor = @ind_types.distinctness("einstr")
@@ -179,11 +179,11 @@ fn prove_tlsf_start_safety() -> Unit raise {
       ]),
       strip,
       @tactics.orelse_tac(
-        solve(@simp.asm_rewrite_tac(ths([]))),
+        solve(@decl.asm_rewrite_tac(ths([]))),
         seq([
           @tactics.first_x_assum(th => {
             @tactics.mp_tac(
-              @drule.match_mp(@wasm.thm("lfill_trap"))(@equal.gsym(th)),
+              @decl.match_mp(@wasm.thm("lfill_trap"))(@equal.gsym(th)),
             )
           }),
           rw([

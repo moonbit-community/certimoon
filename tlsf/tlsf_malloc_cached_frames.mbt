@@ -13,8 +13,8 @@ fn prove_tlsf_malloc_cached_frames() -> Unit raise {
   let nr = n.copy()
   nr[8] = rest[8]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_malloc_cached_pages_rest",
     page_quantify(
@@ -55,7 +55,7 @@ fn prove_tlsf_malloc_cached_frames() -> Unit raise {
           @words.dimindex_32(),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @simp.asm_simp_tac(ths([@arith.mod_lt(), @arith.mult_sym()])),
+        @decl.asm_simp_tac(ths([@arith.mod_lt(), @arith.mult_sym()])),
       ])
     },
   )

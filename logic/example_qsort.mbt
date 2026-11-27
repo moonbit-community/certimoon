@@ -65,12 +65,12 @@ fn prove_qsort_lemmas() -> Unit raise {
   let el_at = thm("el_at")
   let upd_at = thm("update_at")
   // the same list, appended differently
-  let same_list = seq([@simp.rewrite_tac(ths([@equal.gsym(assoc)] + lists)), @tactics.try_tac(@int.arith_tac)])
+  let same_list = seq([@decl.rewrite_tac(ths([@equal.gsym(assoc)] + lists)), @tactics.try_tac(@int.arith_tac)])
   let by_at = (th : @kernel.Thm, args : Array[String]) => seq([
-    @tactics.match_mp_tac(@bool.ispecl(@list.List(args.map(tm)), th)),
+    @decl.match_mp_tac(@bool.ispecl(@list.List(args.map(tm)), th)),
     @tactics.conj_tac,
     same_list,
-    seq([@simp.rewrite_tac(ths(lists)), @tactics.try_tac(@int.arith_tac)]),
+    seq([@decl.rewrite_tac(ths(lists)), @tactics.try_tac(@int.arith_tac)]),
   ])
   let x0 = "APPEND((A : \{lw}), APPEND((L : \{lw}), APPEND((G : \{lw}), CONS((u : \{w}), (R : \{lw})))))"
   let k1 = "LENGTH((A : \{lw})) + LENGTH((L : \{lw}))"
@@ -102,10 +102,10 @@ fn prove_qsort_lemmas() -> Unit raise {
       // rewrite the goal with the fact `stmt`, proved by `proof`
       let step = (stmt : String, proof : @tactics.Tactic) => seq([
         have(stmt, proof),
-        @tactics.first_x_assum(th => @simp.rewrite_tac(ths([th]))),
+        @tactics.first_x_assum(th => @decl.rewrite_tac(ths([th]))),
       ])
       let nil_case = seq([
-        step("EL(\{k1}, APPEND(A, APPEND(L, CONS(\{u}, \{r})))) == u", @tactics.match_accept_tac(thm("el_mid2"))),
+        step("EL(\{k1}, APPEND(A, APPEND(L, CONS(\{u}, \{r})))) == u", @decl.match_accept_tac(thm("el_mid2"))),
         step(
           "list_update(APPEND(A, APPEND(L, CONS(\{u}, \{r}))), \{k1}, u) == APPEND(\{al}, CONS(u, R))",
           by_at(upd_at, ["APPEND(A, APPEND(L, CONS(\{u}, \{r})))", al, u, r, k1, u]),
@@ -130,7 +130,7 @@ fn prove_qsort_lemmas() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.thenl(
-          seq([g_cases, @simp.rewrite_tac(ths([rot, @lists.append(), @lists.length(), arith("∀ n : Num, n + 0 == n")]))]),
+          seq([g_cases, @decl.rewrite_tac(ths([rot, @lists.append(), @lists.length(), arith("∀ n : Num, n + 0 == n")]))]),
           @list.List([nil_case, cons_case]),
         ),
       ])
@@ -143,14 +143,14 @@ fn prove_qsort_lemmas() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       g_cases,
-      @simp.rewrite_tac(ths([rot] + filter_rws)),
-      @tactics.try_tac(seq([g => @class.cond_cases_tac(g), @simp.rewrite_tac(ths([@lists.length()])), @int.arith_tac])),
+      @decl.rewrite_tac(ths([rot] + filter_rws)),
+      @tactics.try_tac(seq([g => @class.cond_cases_tac(g), @decl.rewrite_tac(ths([@lists.length()])), @int.arith_tac])),
     ]),
   )
   let _ = lemma(
     "length_rot",
     "∀ G : \{lw}, LENGTH(rot(G)) == LENGTH(G)",
-    seq([@tactics.gen_tac, g_cases, @simp.rewrite_tac(ths([rot] + lists)), @tactics.try_tac(@int.arith_tac)]),
+    seq([@tactics.gen_tac, g_cases, @decl.rewrite_tac(ths([rot] + lists)), @tactics.try_tac(@int.arith_tac)]),
   )
   let _ = lemma(
     "all_rot",
@@ -158,19 +158,19 @@ fn prove_qsort_lemmas() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       g_cases,
-      @simp.rewrite_tac(ths([rot, @lists.all_append(), @lists.all()])),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @decl.rewrite_tac(ths([rot, @lists.all_append(), @lists.all()])),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   // perm by counting each value
   let by_counts = (cases : Array[String]) => seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths(filter_rws + [thm("count_rot")])),
+    @decl.rewrite_tac(ths(filter_rws + [thm("count_rot")])),
     @tactics.disch_tac,
     @tactics.x_gen_tac(tm("(y : \{w})")),
     @tactics.first_x_assum(th => @tactics.mp_tac(@bool.spec(tm("(y : \{w})"), th))),
     seq(cases.map(c => @class.asm_cases_tac(tm("(\{c} : \{w}) == (y : \{w})")))),
-    @simp.asm_rewrite_tac(ths([@lists.length(), @lists.length_append(), thm("count_rot")])),
+    @decl.asm_rewrite_tac(ths([@lists.length(), @lists.length_append(), thm("count_rot")])),
     @tactics.try_tac(@int.arith_tac),
   ])
   let _ = lemma(
@@ -246,7 +246,7 @@ fn qs_words() -> @tactics.Tactic raise {
   let fact = (stmt : String, th : String) => @tactics.try_tac(
     have(
       stmt,
-      seq([@tactics.match_mp_tac(thm(th)), @simp.rewrite_tac(ths([val_eq_0])), @int.asm_arith_tac]),
+      seq([@decl.match_mp_tac(thm(th)), @decl.rewrite_tac(ths([val_eq_0])), @int.asm_arith_tac]),
     ),
   )
   seq([
@@ -254,7 +254,7 @@ fn qs_words() -> @tactics.Tactic raise {
     fact("val(word_add((i : \{w}), word(1))) == val(i) + 1", "val_add_small"),
     fact("val(word_add((i' : \{w}), word(1))) == val(i') + 1", "val_add_small"),
     fact("val(word_add((j : \{w}), word(1))) == val(j) + 1", "val_add_small"),
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@equal.gsym(@words.val_eq()), @words.word_ult_v1(), @arith.not_lt()]))),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@equal.gsym(@words.val_eq()), @words.word_ult_v1(), @arith.not_lt()]))),
     use_eqs(t => eq_of(t, "val(word_")),
   ])
 }
@@ -269,7 +269,7 @@ fn partition_vcs() -> Array[@tactics.Tactic] raise {
   let arith = @tactics.try_tac(@int.asm_arith_tac)
   let lengths = [thm("length_list_update"), @lists.length_append(), @lists.length(), thm("length_rot")]
   // an address inside the array
-  let bounds = seq([qs_words(), @simp.rewrite_tac(ths(lengths)), arith])
+  let bounds = seq([qs_words(), @decl.rewrite_tac(ths(lengths)), arith])
   // the indices i and j as lengths, so el_mid and part_swap apply
   let at = (eqs : Array[String]) => {
     let shown = eqs.map(e => show(tm(e)))
@@ -281,22 +281,22 @@ fn partition_vcs() -> Array[@tactics.Tactic] raise {
   let split_u = seq([
     have(
       "∃ u : \{w}, ∃ U2 : List[\{w}], (Us : List[\{w}]) == CONS(u, U2)",
-      seq([@tactics.match_mp_tac(thm("nonempty_cons")), @int.asm_arith_tac]),
+      seq([@decl.match_mp_tac(thm("nonempty_cons")), @int.asm_arith_tac]),
     ),
     @tactics.first_x_assum(th => @tactics.strip_assume_tac(th)),
     subst_only("Us"),
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.append(), @lists.length()]))),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.append(), @lists.length()]))),
     at([k_i, k_j]),
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("el_mid")]))),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("el_mid")]))),
   ])
   let finish = seq([
-    @simp.rewrite_tac(
+    @decl.rewrite_tac(
       ths(
         [@equal.gsym(@lists.append_assoc()), @lists.append(), @lists.all_append(), @lists.all(), thm("all_rot")] +
         lengths,
       ),
     ),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
     arith,
   ])
   [
@@ -309,22 +309,22 @@ fn partition_vcs() -> Array[@tactics.Tactic] raise {
         "EL(val((hi : \{w})) - 1, APPEND((A : List[\{w}]), APPEND((Bt : List[\{w}]), CONS((pv : \{w}), (Cs : List[\{w}]))))) == pv",
         seq([
           have("val((hi : \{w})) - 1 == LENGTH((A : List[\{w}])) + LENGTH((Bt : List[\{w}]))", @int.asm_arith_tac),
-          @tactics.first_x_assum(th => @simp.rewrite_tac(ths([th]))),
-          @tactics.match_accept_tac(thm("el_mid2")),
+          @tactics.first_x_assum(th => @decl.rewrite_tac(ths([th]))),
+          @decl.match_accept_tac(thm("el_mid2")),
         ]),
       ),
-      @simp.asm_rewrite_tac(ths([@lists.append(), @lists.all(), thm("perm_refl"), @lists.length()])),
+      @decl.asm_rewrite_tac(ths([@lists.append(), @lists.all(), thm("perm_refl"), @lists.length()])),
       arith,
     ]),
     // j = hi - 1: out of the loop, U is empty
     seq([
       qs_words(),
       have("LENGTH((Us : List[\{w}])) == 0", @int.asm_arith_tac),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.length_eq_nil()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.length_eq_nil()]))),
       subst_only("Us"),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.append(), @lists.append_nil()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.append(), @lists.append_nil()]))),
       ex([l("L"), l("G")]),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
       arith,
     ]),
     bounds,
@@ -336,15 +336,15 @@ fn partition_vcs() -> Array[@tactics.Tactic] raise {
     seq([
       qs_words(),
       split_u,
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("part_swap")]))),
-      @tactics.first_assum(th => @tactics.assume_tac(@drule.match_mp(thm("perm_move"))(th))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("part_swap")]))),
+      @tactics.first_assum(th => @tactics.assume_tac(@decl.match_mp(thm("perm_move"))(th))),
       ex(["APPEND(\{l("L")}, [(u : \{w})])", "rot(\{l("G")})", l("U2")]),
       finish,
     ]),
     // a[j] >= pv: it joins G
     seq([qs_words(), split_u, ex([l("L"), "APPEND(\{l("G")}, [(u : \{w})])", l("U2")]), finish]),
     // the next j
-    seq([qs_words(), ex([l("L'"), l("G'"), l("Us'")]), @simp.asm_rewrite_tac(ths([])), arith]),
+    seq([qs_words(), ex([l("L'"), l("G'"), l("Us'")]), @decl.asm_rewrite_tac(ths([])), arith]),
     bounds,
     bounds,
     bounds,
@@ -352,8 +352,8 @@ fn partition_vcs() -> Array[@tactics.Tactic] raise {
     seq([
       qs_words(),
       at([k_i, "val((hi : \{w})) - 1 == LENGTH((A : List[\{w}])) + LENGTH((L : List[\{w}])) + LENGTH((G : List[\{w}]))"]),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("part_swap")]))),
-      @tactics.first_assum(th => @tactics.assume_tac(@drule.match_mp(thm("perm_rot"))(th))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("part_swap")]))),
+      @tactics.first_assum(th => @tactics.assume_tac(@decl.match_mp(thm("perm_rot"))(th))),
       ex([l("L"), "rot(\{l("G")})"]),
       finish,
     ]),
@@ -394,10 +394,10 @@ fn prove_quicksort() -> Unit raise {
     "∀ inst : Inst, ∀ p : \{w}, ∀ lo : \{w}, ∀ hi : \{w}, ∀ A : \{lw}, ∀ B : \{lw}, ∀ Cs : \{lw}, ∀ fp : \{rty}, qs_spec(inst, sfunc_ind(inst, 0), \{qs_p}, \{qs_q})",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("qs_spec")])),
+      @decl.rewrite_tac(ths([thm("qs_spec")])),
       @tactics.disj1_tac,
       seq(["(p : \{w})", "(lo : \{w})", "(hi : \{w})", "(A : \{lw})", "(B : \{lw})", "(Cs : \{lw})", "(fp : \{rty})"].map(v => @tactics.exists_tac(tm(v)))),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   let part_call = lemma(
@@ -405,10 +405,10 @@ fn prove_quicksort() -> Unit raise {
     "∀ inst : Inst, ∀ p : \{w}, ∀ lo : \{w}, ∀ hi : \{w}, ∀ A : \{lw}, ∀ Bt : \{lw}, ∀ pv : \{w}, ∀ Cs : \{lw}, ∀ fp : \{rty}, qs_spec(inst, sfunc_ind(inst, 1), \{pt_p}, \{pt_q})",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("qs_spec")])),
+      @decl.rewrite_tac(ths([thm("qs_spec")])),
       @tactics.disj2_tac,
       seq(["(p : \{w})", "(lo : \{w})", "(hi : \{w})", "(A : \{lw})", "(Bt : \{lw})", "(pv : \{w})", "(Cs : \{lw})", "(fp : \{rty})"].map(v => @tactics.exists_tac(tm(v)))),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   prove_qs_list_lemmas()
@@ -458,10 +458,10 @@ fn prove_partition_fn() -> @kernel.Thm raise {
   let p2 = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{facts}) && st(NIL, APPEND(args, \{zs}), \{r})(vs, lc, gs, ms, h)"
   let simple = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([thm("st")])),
+    @decl.rewrite_tac(ths([thm("st")])),
     @tactics.repeat_tac(@tactics.strip_tac),
-    @simp.asm_rewrite_tac(ths([])),
-    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+    @decl.asm_rewrite_tac(ths([])),
+    @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
   let stmt = "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ p : \{w}, ∀ lo : \{w}, ∀ hi : \{w}, ∀ A : \{lw}, ∀ Bt : \{lw}, ∀ pv : \{w}, ∀ Cs : \{lw}, ∀ fp : \{rty}, ∀ args : List[Value], sl_triple_g(qs_spec(inst), fs, tabs, inst, \{qb}, \{pb}, \{code}, \{qb}, [\{qb}])"
   lemma(
@@ -469,33 +469,33 @@ fn prove_partition_fn() -> @kernel.Thm raise {
     stmt,
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @tactics.match_mp_tac(thm("sl_pre_g")),
+      @decl.match_mp_tac(thm("sl_pre_g")),
       @tactics.exists_tac(tm(p2)),
       @tactics.thenl(
         @tactics.conj_tac,
         @list.List([
           simple,
           seq([
-            @tactics.match_mp_tac(thm("sl_pure_g")),
+            @decl.match_mp_tac(thm("sl_pure_g")),
             @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
             subst_only("args"),
-            @simp.rewrite_tac(ths([@lists.append()])),
-            @tactics.match_mp_tac(thm("sl_conseq_g")),
+            @decl.rewrite_tac(ths([@lists.append()])),
+            @decl.match_mp_tac(thm("sl_conseq_g")),
             @tactics.exists_tac(tm(pre)),
             @tactics.exists_tac(tm(post)),
             @tactics.exists_tac(tm("[\{qb}]")),
             @tactics.repeat_tac(@tactics.conj_tac),
             @tactics.first(@list.List([
               solve(seq([
-                @tactics.match_mp_tac(thm("sl_triple_g_of")),
+                @decl.match_mp_tac(thm("sl_triple_g_of")),
                 @tactics.thenl(
                   @tactics.conj_tac,
                   @list.List([
                     call_free_tac(),
                     seq([
-                      @tactics.match_mp_tac(thm("sl_triple_l_of")),
-                      @tactics.match_mp_tac(part_th),
-                      @simp.asm_rewrite_tac(ths([])),
+                      @decl.match_mp_tac(thm("sl_triple_l_of")),
+                      @decl.match_mp_tac(part_th),
+                      @decl.asm_rewrite_tac(ths([])),
                     ]),
                   ]),
                 ),
@@ -536,16 +536,16 @@ fn prove_quicksort_specs(qs_code : String, qs_th : @kernel.Thm, qs_call : @kerne
         @tactics.accept_tac(@bool.ispecl(@list.List((["(fs : List[Cl])", "(tabs : List[(Tab_t, List[V_ref])])", "(inst : Inst)"] + vars + ["(args : List[Value])"]).map(tm)), body)),
       ])),
       solve(seq([
-        @simp.rewrite_tac(ths(zeros)),
+        @decl.rewrite_tac(ths(zeros)),
         @tactics.repeat_tac(
-          seq([@tactics.conv_tac(@equal.changed_conv(@equal.top_depth_conv(x => @ind_types.match_conv(x)))), @simp.rewrite_tac(ths(zeros))]),
+          seq([@tactics.conv_tac(@equal.changed_conv(@equal.top_depth_conv(x => @ind_types.match_conv(x)))), @decl.rewrite_tac(ths(zeros))]),
         ),
       ])),
       solve(seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths([])),
+        @decl.rewrite_tac(ths([])),
         @tactics.repeat_tac(@tactics.strip_tac),
-        @simp.asm_rewrite_tac(ths([@lists.length()])),
+        @decl.asm_rewrite_tac(ths([@lists.length()])),
       ])),
     ])),
   ])
@@ -555,9 +555,9 @@ fn prove_quicksort_specs(qs_code : String, qs_th : @kernel.Thm, qs_call : @kerne
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(thm("sl_funs_g")),
+      @decl.match_mp_tac(thm("sl_funs_g")),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("qs_spec")])),
+      @decl.rewrite_tac(ths([thm("qs_spec")])),
       @tactics.thenl(
         @tactics.repeat_tac(@tactics.strip_tac),
         @list.List([
@@ -583,33 +583,33 @@ fn prove_quicksort_specs(qs_code : String, qs_th : @kernel.Thm, qs_call : @kerne
   let qq = cargs[cargs.length() - 1]
   let simple = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([@lists.append(), @lists.append_nil(), @lists.length(), @words.val_word_0(), @arith.add_clauses()])),
+    @decl.rewrite_tac(ths([@lists.append(), @lists.append_nil(), @lists.length(), @words.val_word_0(), @arith.add_clauses()])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @simp.asm_rewrite_tac(ths([@lists.append(), @lists.append_nil(), @arith.add_clauses()])),
-    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+    @decl.asm_rewrite_tac(ths([@lists.append(), @lists.append_nil(), @arith.add_clauses()])),
+    @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
-  let th = @tactics.prove(
+  let th = @decl.prove(
     tm(
       "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ p : \{w}, ∀ n : \{w}, ∀ xs : \{lw}, ∀ fp : \{rty}, ∀ vs0 : List[Value], ∀ lc0 : List[Value], \{natives} && LENGTH(xs) == val(n) && val(p) + 4 * val(n) < 4294967296 → sl_triple_m(fs, tabs, inst, \{pre}, [Call(0)], \{post}, NIL)",
     ),
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
+      @decl.match_mp_tac(thm("sl_triple_m_of_g")),
       @tactics.exists_tac(tm("qs_spec((inst : Inst))")),
       @tactics.thenl(
         @tactics.conj_tac,
         @list.List([
-          seq([@tactics.match_mp_tac(specs), @simp.asm_rewrite_tac(ths([]))]),
+          seq([@decl.match_mp_tac(specs), @decl.asm_rewrite_tac(ths([]))]),
           seq([
-            @tactics.match_mp_tac(thm("sl_conseq_g")),
+            @decl.match_mp_tac(thm("sl_conseq_g")),
             @tactics.exists_tac(with_spec(call_pre("(Pv : \{fprop})", "(vs0 : List[Value])", "(lc0 : List[Value])"), "Pv", pp)),
             @tactics.exists_tac(with_spec(call_post("(Qv : \{fprop})", "(vs0 : List[Value])", "(lc0 : List[Value])"), "Qv", qq)),
             @tactics.exists_tac(tm("(NIL : List[\{sassn}])")),
             @tactics.repeat_tac(@tactics.conj_tac),
             @tactics.first(@list.List([
-              solve(seq([@tactics.match_mp_tac(thm("sl_call_g")), @tactics.accept_tac(call)])),
+              solve(seq([@decl.match_mp_tac(thm("sl_call_g")), @tactics.accept_tac(call)])),
               solve(simple),
             ])),
           ]),
@@ -677,7 +677,7 @@ fn prove_quicksort_closed(example : @kernel.Thm, natives : String) -> Unit raise
     thm("arr_in_mem"),
   )
   let layout = "APPEND(before, APPEND(words_bytes"
-  let th = @tactics.prove(
+  let th = @decl.prove(
     tm(
       "∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, ∀ p : \{w}, ∀ n : \{w}, ∀ xs : \{lw}, ∀ before : \{bytes}, ∀ after : \{bytes}, ∀ vs0 : List[Value], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], \{natives} && s_funcs(s) == fs && f_inst(f) == inst && smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s, f) && LENGTH(xs) == val(n) && val(p) + 4 * val(n) < 4294967296 && SND(EL(j, s_mems(s))) == \{layout}(xs), after)) && LENGTH(before) == val(p) && reduce_trans((s, f, APPEND(MAP(v_to_e, \{stack}), [Basic(Call(0))])), (s2, f2, es2)) → (∃ ys : \{lw}, sorted(ys) && perm(ys, xs) && es2 == MAP(v_to_e, vs0) && s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst && f_locs(f2) == f_locs(f) && gvals(s2, f2) == gvals(s, f) && SND(EL(j, s_mems(s2))) == \{layout}(ys), after))) || (∃ s3 : Wstore, ∃ f3 : Wframe, ∃ es3 : List[Einstr], reduce(s2, f2, es2, s3, f3, es3))",
     ),
@@ -686,25 +686,25 @@ fn prove_quicksort_closed(example : @kernel.Thm, natives : String) -> Unit raise
       // the array and the bytes around it are the memory's bytes
       have(
         "star(arr(val((p : \{w})), (xs : \{lw})), \{rest}, heap_of(\{m0}))",
-        seq([@tactics.mp_tac(arr_in_mem("(xs : \{lw})", m0)), @simp.asm_rewrite_tac(ths([]))]),
+        seq([@tactics.mp_tac(arr_in_mem("(xs : \{lw})", m0)), @decl.asm_rewrite_tac(ths([]))]),
       ),
       @tactics.mp_tac(triple),
       @tactics.thenl(
         @tactics.ants_tac,
-        @list.List([@simp.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
+        @list.List([@decl.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
       ),
       @tactics.mp_tac(adequate),
-      @simp.asm_rewrite_tac(ths([@lists.map(), thm("star_pure_r"), @class.eta_ax()])),
+      @decl.asm_rewrite_tac(ths([@lists.map(), thm("star_pure_r"), @class.eta_ax()])),
       // and back, at the end
       have(
         "∀ ys : \{lw}, ∀ m : \{mem_ty}, LENGTH(ys) == val((n : \{w})) && star(arr(val((p : \{w})), ys), \{rest}, heap_of(m)) → SND(m) == \{layout}(ys), after))",
         seq([
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.mp_tac(arr_in_mem("(ys : \{lw})", "(m : \{mem_ty})")),
-          @simp.asm_rewrite_tac(ths([])),
+          @decl.asm_rewrite_tac(ths([])),
         ]),
       ),
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   record("quicksort_closed", th, kind="theorem")
@@ -730,7 +730,7 @@ fn prove_qs_list_lemmas() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       have("val((lo : \{w})) <= val((hi : \{w}))", @int.asm_arith_tac),
-      @simp.asm_rewrite_tac(ths([@words.word_ult_v1(), @words.val_word_sub_cases(), @words.val_word(), @words.dimindex_32()])),
+      @decl.asm_rewrite_tac(ths([@words.word_ult_v1(), @words.val_word_sub_cases(), @words.val_word(), @words.dimindex_32()])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       @int.asm_arith_tac,
     ]),
@@ -742,9 +742,9 @@ fn prove_qs_list_lemmas() -> Unit raise {
     seq([
       @tactics.gen_tac,
       b_cases("B"),
-      @simp.rewrite_tac(ths([thm("sorted"), @lists.pairwise(), @lists.length(), @lists.all()])),
+      @decl.rewrite_tac(ths([thm("sorted"), @lists.pairwise(), @lists.length(), @lists.all()])),
       @tactics.try_tac(b_cases("t")),
-      @simp.rewrite_tac(ths([@lists.pairwise(), @lists.length(), @lists.all()])),
+      @decl.rewrite_tac(ths([@lists.pairwise(), @lists.length(), @lists.all()])),
       @tactics.try_tac(@int.arith_tac),
     ]),
   )
@@ -754,10 +754,10 @@ fn prove_qs_list_lemmas() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @lists.list_induct_tac,
-      @simp.rewrite_tac(ths([@lists.mem(), @lists.filter(), @lists.length()])),
+      @decl.rewrite_tac(ths([@lists.mem(), @lists.filter(), @lists.length()])),
       @tactics.try_tac(seq([
         g => @class.cond_cases_tac(g),
-        @simp.asm_rewrite_tac(ths([@lists.length()])),
+        @decl.asm_rewrite_tac(ths([@lists.length()])),
       ])),
       @tactics.try_tac(@int.arith_tac),
     ]),
@@ -766,16 +766,16 @@ fn prove_qs_list_lemmas() -> Unit raise {
     "perm_all",
     "∀ P : (\{w}) -> Bool, ∀ xs : \{lw}, ∀ ys : \{lw}, perm(xs, ys) && ALL(P, ys) → ALL(P, xs)",
     seq([
-      @simp.rewrite_tac(ths([thm("perm"), @equal.gsym(@lists.all_mem()), thm("mem_count")])),
-      @meson.meson_tac(ths([])),
+      @decl.rewrite_tac(ths([thm("perm"), @equal.gsym(@lists.all_mem()), thm("mem_count")])),
+      @decl.meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
     "sorted_join",
     "∀ ys : \{lw}, ∀ pv : \{w}, ∀ ys2 : \{lw}, sorted(ys) && sorted(ys2) && ALL((x : \{w}) => val(x) < val(pv), ys) && ALL((x : \{w}) => val(pv) <= val(x), ys2) → sorted(APPEND(ys, CONS(pv, ys2)))",
     seq([
-      @simp.rewrite_tac(ths(sorted_rws)),
-      @meson.meson_tac(
+      @decl.rewrite_tac(ths(sorted_rws)),
+      @decl.meson_tac(
         ths([arith("∀ a : Num, ∀ b : Num, a < b → a <= b"), arith("∀ a : Num, ∀ b : Num, ∀ c : Num, a < b && b <= c → a <= c")]),
       ),
     ]),
@@ -785,13 +785,13 @@ fn prove_qs_list_lemmas() -> Unit raise {
     "∀ ys : \{lw}, ∀ L : \{lw}, ∀ ys2 : \{lw}, ∀ G : \{lw}, ∀ Bt : \{lw}, ∀ pv : \{w}, perm(ys, L) && perm(ys2, G) && perm(APPEND(L, G), Bt) → perm(APPEND(ys, CONS(pv, ys2)), APPEND(Bt, [pv]))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("perm"), @lists.filter_append(), @lists.length_append(), @lists.filter(), @lists.length()])),
+      @decl.rewrite_tac(ths([thm("perm"), @lists.filter_append(), @lists.length_append(), @lists.filter(), @lists.length()])),
       @tactics.repeat_tac(@tactics.strip_tac),
       seq(
         ["ys", "ys2", "L"].map(_ => @tactics.first_x_assum(th => @tactics.mp_tac(@bool.spec(tm("(y : \{w})"), th)))),
       ),
       @class.asm_cases_tac(tm("(pv : \{w}) == (y : \{w})")),
-      @simp.asm_rewrite_tac(ths([@lists.length(), @lists.length_append(), @lists.filter()])),
+      @decl.asm_rewrite_tac(ths([@lists.length(), @lists.length_append(), @lists.filter()])),
       @int.arith_tac,
     ]),
   )
@@ -800,11 +800,11 @@ fn prove_qs_list_lemmas() -> Unit raise {
     "∀ B : \{lw}, ∀ Cs : \{lw}, !(B == NIL) → APPEND(BUTLAST(B), CONS(LAST(B), Cs)) == APPEND(B, Cs) && LENGTH(BUTLAST(B)) + 1 == LENGTH(B) && APPEND(BUTLAST(B), [LAST(B)]) == B",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @tactics.disch_then(th => @tactics.assume_tac(@drule.match_mp(@lists.append_butlast_last())(th))),
+      @tactics.disch_then(th => @tactics.assume_tac(@decl.match_mp(@lists.append_butlast_last())(th))),
       @tactics.first_assum(th => @tactics.assume_tac(@equal.ap_term(tm("(LENGTH : (\{lw}) -> Num)"), th))),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.length_append(), @lists.length()]))),
-      @simp.once_rewrite_tac(ths([cons_as_snoc()])),
-      @simp.asm_rewrite_tac(ths([@lists.append_nil()])),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.length_append(), @lists.length()]))),
+      @decl.once_rewrite_tac(ths([cons_as_snoc()])),
+      @decl.asm_rewrite_tac(ths([@lists.append_nil()])),
       @int.asm_arith_tac,
     ]),
   )
@@ -814,9 +814,9 @@ fn prove_qs_list_lemmas() -> Unit raise {
 /// APPEND(l, CONS(x, m)) is APPEND(APPEND(l, [x]), m) (not a rewrite to
 /// repeat: its right side matches its left).
 fn cons_as_snoc() -> @kernel.Thm raise {
-  @tactics.prove(
+  @decl.prove(
     tm("∀ l : List[A], ∀ x : A, ∀ m : List[A], APPEND(l, CONS(x, m)) == APPEND(APPEND(l, [x]), m)"),
-    @simp.rewrite_tac(ths([@equal.gsym(@lists.append_assoc()), @lists.append()])),
+    @decl.rewrite_tac(ths([@equal.gsym(@lists.append_assoc()), @lists.append()])),
   )
 }
 
@@ -830,18 +830,18 @@ fn quicksort_vcs() -> Array[@tactics.Tactic] raise {
   // the segment's length: < 2 (returned) or >= 2
   let segment = seq([
     @tactics.mp_tac(@bool.ispecl(@list.List([v("hi"), v("lo"), l("A"), l("B")].map(tm)), thm("qs_split"))),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
     @tactics.disch_tac,
   ])
   // B is BUTLAST(B) ++ [LAST(B)]
   let split_b = seq([
     segment,
-    have("!((B : \{lw}) == NIL)", seq([@tactics.disch_tac, subst_vars(), @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.length()]))), @int.asm_arith_tac])),
-    @tactics.first_assum(th => @tactics.strip_assume_tac(@bool.spec(tm(l("Cs")), @drule.match_mp(@bool.spec(tm(l("B")), thm("butlast_cons")))(th)))),
+    have("!((B : \{lw}) == NIL)", seq([@tactics.disch_tac, subst_vars(), @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.length()]))), @int.asm_arith_tac])),
+    @tactics.first_assum(th => @tactics.strip_assume_tac(@bool.spec(tm(l("Cs")), @decl.match_mp(@bool.spec(tm(l("B")), thm("butlast_cons")))(th)))),
   ])
   let lengths = seq([
-    @simp.rewrite_tac(ths([@lists.length_append(), @lists.length()])),
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.length_append(), @lists.length()]))),
+    @decl.rewrite_tac(ths([@lists.length_append(), @lists.length()])),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.length_append(), @lists.length()]))),
     @int.asm_arith_tac,
   ])
   [
@@ -849,18 +849,18 @@ fn quicksort_vcs() -> Array[@tactics.Tactic] raise {
     seq([
       segment,
       @tactics.exists_tac(tm(l("B"))),
-      have("sorted((B : \{lw}))", seq([@tactics.match_mp_tac(thm("sorted_short")), @tactics.first_assum(th => @tactics.accept_tac(th))])),
-      @simp.asm_rewrite_tac(ths([thm("perm_refl")])),
+      have("sorted((B : \{lw}))", seq([@decl.match_mp_tac(thm("sorted_short")), @tactics.first_assum(th => @tactics.accept_tac(th))])),
+      @decl.asm_rewrite_tac(ths([thm("perm_refl")])),
     ]),
     // the partition's precondition: B is BUTLAST(B) ++ [LAST(B)]
-    seq([split_b, @simp.asm_rewrite_tac(ths([])), @int.asm_arith_tac]),
+    seq([split_b, @decl.asm_rewrite_tac(ths([])), @int.asm_arith_tac]),
     // the left part's bound
     seq([split_b, lengths]),
     // the right part starts after the pivot
     seq([
       split_b,
-      have("val(word_add((i : \{w}), word(1))) == val(i) + 1", seq([@tactics.match_mp_tac(thm("val_add_small")), lengths])),
-      @simp.asm_rewrite_tac(ths([])),
+      have("val(word_add((i : \{w}), word(1))) == val(i) + 1", seq([@decl.match_mp_tac(thm("val_add_small")), lengths])),
+      @decl.asm_rewrite_tac(ths([])),
       lengths,
     ]),
     // both parts sorted, around the pivot
@@ -869,19 +869,19 @@ fn quicksort_vcs() -> Array[@tactics.Tactic] raise {
       @tactics.exists_tac(tm("APPEND(\{l("ys")}, CONS(LAST(\{l("B")}), \{l("ys'")}))")),
       have(
         "sorted(APPEND(\{l("ys")}, CONS(LAST(\{l("B")}), \{l("ys'")})))",
-        seq([@tactics.match_mp_tac(thm("sorted_join")), @meson.asm_meson_tac(ths([thm("perm_all")]))]),
+        seq([@decl.match_mp_tac(thm("sorted_join")), @decl.asm_meson_tac(ths([thm("perm_all")]))]),
       ),
       have(
         "perm(APPEND(\{l("ys")}, CONS(LAST(\{l("B")}), \{l("ys'")})), APPEND(BUTLAST(B), [LAST(B)]))",
-        seq([@tactics.match_mp_tac(thm("perm_join")), @meson.asm_meson_tac(ths([]))]),
+        seq([@decl.match_mp_tac(thm("perm_join")), @decl.asm_meson_tac(ths([]))]),
       ),
       // BUTLAST(B) ++ [LAST(B)] is B
       @tactics.first_assum(th => if show(@kernel.concl(th)).has_prefix("APPEND(BUTLAST") && show(@kernel.concl(th)).contains("[LAST") {
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([th])))
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([th])))
       } else {
         @tactics.no_tac
       }),
-      @simp.asm_rewrite_tac(ths([@equal.gsym(@lists.append_assoc()), @lists.append()])),
+      @decl.asm_rewrite_tac(ths([@equal.gsym(@lists.append_assoc()), @lists.append()])),
       lengths,
     ]),
   ]

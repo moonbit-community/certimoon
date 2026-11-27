@@ -18,13 +18,13 @@ fn prove_tlsf_start_block() -> Unit raise {
     @lists.append(),
     @lists.append_nil(),
   ]
-  let step = @simp.rewrite_rule(ths(norm))(
+  let step = @decl.rewrite_rule(ths(norm))(
     inst(thm("block_step"), [
       "(s : Wstore)", "(f : Wframe)", "(NIL : List[Value])", "(ot : Option[Valtype])",
       "(bs : List[B_e])",
     ]),
   )
-  let label = @simp.rewrite_rule(ths(norm))(
+  let label = @decl.rewrite_rule(ths(norm))(
     inst(thm("tlsf_safer_abort_label"), [
       "(n : Num)",
       "(ab : (Wstore,Wframe) -> Bool)",
@@ -59,7 +59,7 @@ fn prove_tlsf_start_block() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(thm("tlsf_safer_abort_step")),
+      @decl.match_mp_tac(thm("tlsf_safer_abort_step")),
       @tactics.thenl(
         @tactics.conj_tac,
         @list.List([
@@ -72,15 +72,15 @@ fn prove_tlsf_start_block() -> Unit raise {
           seq([
             @tactics.repeat_tac(@tactics.gen_tac),
             @tactics.disch_then(th => {
-              @tactics.mp_tac(@drule.match_mp(cases)(th))
+              @tactics.mp_tac(@decl.match_mp(cases)(th))
             }),
-            @simp.asm_rewrite_tac(ths(norm)),
+            @decl.asm_rewrite_tac(ths(norm)),
             @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
             @tactics.repeat_tac(@tactics.strip_tac),
-            @tactics.rule_assum_tac(@simp.rewrite_rule(ths(norm))),
+            @tactics.rule_assum_tac(@decl.rewrite_rule(ths(norm))),
             split_conjs(),
             subst_vars(),
-            @tactics.match_mp_tac(label),
+            @decl.match_mp_tac(label),
             startup_meson(ths([thm("tlsf_safer_abort_vals")])),
           ]),
         ]),
@@ -120,34 +120,34 @@ fn prove_tlsf_start_block() -> Unit raise {
     sn +
     ",[Block(Tbv(ot),bs)],Q,ls,A)",
     seq([
-      @simp.rewrite_tac(ths([thm("tlsf_sl_abort_r")])),
+      @decl.rewrite_tac(ths([thm("tlsf_sl_abort_r")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       have(
         "(vs : List[Value]) == NIL",
         startup_meson(ths([thm("abort_keep_st_values")])),
       ),
       subst_vars(),
-      @simp.rewrite_tac(ths([@lists.map(), @lists.append()])),
+      @decl.rewrite_tac(ths([@lists.map(), @lists.append()])),
       @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
       @tactics.first(
         @list.List([
-          solve(@simp.rewrite_tac(ths([thm("tlsf_safer_abort")]))),
+          solve(@decl.rewrite_tac(ths([thm("tlsf_safer_abort")]))),
           seq([
-            @tactics.match_mp_tac(thm("tlsf_start_block_step")),
+            @decl.match_mp_tac(thm("tlsf_start_block_step")),
             @tactics.exists_tac(
               tm("keep(" + env + ",lift(" + q + ",(fr : " + hprop + ")))"),
             ),
             @tactics.exists_tac(
               tm("keep(" + env + ",lift(" + lb + ",(fr : " + hprop + ")))"),
             ),
-            @simp.rewrite_tac(ths([@lists.map()])),
+            @decl.rewrite_tac(ths([@lists.map()])),
             @tactics.repeat_tac(@tactics.conj_tac),
             @tactics.first(
               @list.List([
                 solve(startup_meson(ths([]))),
                 solve(
                   seq([
-                    @simp.rewrite_tac(
+                    @decl.rewrite_tac(
                       ths([
                         thm("keep"),
                         thm("lift"),
@@ -174,13 +174,13 @@ fn prove_tlsf_start_block() -> Unit raise {
                       ]),
                       th,
                     )
-                    @tactics.match_mp_tac(
-                      @simp.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                    @decl.match_mp_tac(
+                      @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
                         point,
                       ),
                     )
                   }),
-                  @simp.asm_rewrite_tac(ths([])),
+                  @decl.asm_rewrite_tac(ths([])),
                 ]),
               ]),
             ),

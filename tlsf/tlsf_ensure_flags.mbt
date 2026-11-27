@@ -2,8 +2,8 @@
 fn prove_tlsf_ensure_flags() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let alg = [thm("tlsf_and_or"), thm("tlsf_and_assoc")]
   let norm = seq([
@@ -24,7 +24,7 @@ fn prove_tlsf_ensure_flags() -> Unit raise {
         @tactics.mp_tac(inst(thm("tlsf_clean_low_bits"), ["(z : \{w})"])),
         arw([]),
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_size")]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_size")]))),
         rw([thm("tlsf_size"), thm("tlsf_used"), thm("tlsf_last")]),
         norm,
       ])
@@ -53,7 +53,7 @@ fn prove_tlsf_ensure_flags() -> Unit raise {
         @tactics.mp_tac(inst(thm("tlsf_clean_low_bits"), ["(z : \{w})"])),
         arw([]),
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_size")]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_size")]))),
         rw([thm("tlsf_size"), thm("tlsf_used"), thm("tlsf_last")]),
         norm,
       ])

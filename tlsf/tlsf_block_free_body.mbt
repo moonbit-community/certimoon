@@ -71,8 +71,8 @@ fn prove_tlsf_block_free_body() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @simp.rewrite_tac(ths([thm("tlsf_block_free_tail_parts")])),
-        @tactics.match_mp_tac(thm("sl_seq_g")),
+        @decl.rewrite_tac(ths([thm("tlsf_block_free_tail_parts")])),
+        @decl.match_mp_tac(thm("sl_seq_g")),
         @tactics.exists_tac(tm(mid)),
         @tactics.thenl(
           @tactics.conj_tac,

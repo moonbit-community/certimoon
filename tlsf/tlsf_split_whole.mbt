@@ -16,19 +16,19 @@ fn tlsf_split_conseq(
   let a = args_of(tr, "sl_triple_g", 9).unwrap()
   let use_path = if @basics.is_imp(@kernel.concl(path)) {
     seq([
-      @tactics.match_mp_tac(path),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.match_mp_tac(path),
+      @decl.asm_rewrite_tac(ths([])),
       @int.asm_arith_tac,
     ])
   } else {
     @tactics.accept_tac(path)
   }
   seq([
-    @tactics.match_mp_tac(thm("sl_conseq_g")),
+    @decl.match_mp_tac(thm("sl_conseq_g")),
     @tactics.exists_tac(a[5]),
     @tactics.exists_tac(a[7]),
     @tactics.exists_tac(a[8]),
-    @simp.rewrite_tac(ths([@lists.length(), @arith.lt_0()])),
+    @decl.rewrite_tac(ths([@lists.length(), @arith.lt_0()])),
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.first(@list.List([solve(use_path), solve(pre), solve(post)])),
   ])
@@ -41,8 +41,8 @@ fn prove_tlsf_split_whole() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let cell = (a : String, x : String) => {
     "pts(val((\{a} : \{w})), serialise_i32((\{x} : \{w})))"
@@ -91,7 +91,7 @@ fn prove_tlsf_split_whole() -> Unit raise {
     "(l5 : Value)",
     frame,
   ])
-  let path = @simp.rewrite_rule(ths([@equal.gsym(thm("tlsf_size"))]))(path0)
+  let path = @decl.rewrite_rule(ths([@equal.gsym(thm("tlsf_size"))]))(path0)
   let p = args_of(@basics.dest_imp(@kernel.concl(path)).1, "sl_triple_g", 9).unwrap()[5]
   let large = "tlsf_large((d : \{w}), (lim : Num), (top : \{w}), \{oldxs}, \{mark}, (fl : \{w}), (sb : (Num) -> \{w}), (bl : \{bt}))"
   let q = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => LENGTH(lc) == 6 && EL(0, lc) == V_num(ConstInt32((m : \{w}))) && EL(3, lc) == V_num(ConstInt32((n : \{w}))) && vs == NIL && ms == (lim : Num) && star(\{large}, star(\{payload}, (fp : \{rty})(gs, ms)), h)"
@@ -116,7 +116,7 @@ fn prove_tlsf_split_whole() -> Unit raise {
     rw(lift_rws()),
     strip,
     @tactics.mp_tac(
-      @simp.rewrite_rule(
+      @decl.rewrite_rule(
         ths([thm("star_assoc"), thm("star_comm"), thm("star_left_comm")]),
       )(close),
     ),
@@ -140,7 +140,7 @@ fn prove_tlsf_split_whole() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("tlsf_split_in_module")),
+        @decl.match_mp_tac(thm("tlsf_split_in_module")),
         arw([]),
         tlsf_split_conseq(path, ent_tac([], []), post),
       ])

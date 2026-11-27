@@ -70,15 +70,15 @@ fn prove_tlsf_malloc_start_full() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(thm("tlsf_sl_abort_m_of_r")),
-      @simp.pure_rewrite_tac(ths([thm("tlsf_malloc_full_prefix")])),
-      @tactics.match_mp_tac(thm("tlsf_sl_abort_r_block")),
+      @decl.match_mp_tac(thm("tlsf_sl_abort_m_of_r")),
+      @decl.pure_rewrite_tac(ths([thm("tlsf_malloc_full_prefix")])),
+      @decl.match_mp_tac(thm("tlsf_sl_abort_r_block")),
       beta_goal(),
       @tactics.conv_tac(
         norm_conv(extra=[@equal.beta_rule(arity), thm("tbv_results")]),
       ),
       free_apply(
-        @simp.pure_rewrite_rule(ths([thm("tlsf_malloc_first_body")]))(first),
+        @decl.pure_rewrite_rule(ths([thm("tlsf_malloc_first_body")]))(first),
       ),
     ]),
   )
@@ -177,7 +177,7 @@ fn prove_tlsf_malloc_start_full() -> Unit raise {
               @tactics.repeat_tac(@tactics.gen_tac),
               beta_goal(),
               @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-              @simp.rewrite_tac(ths([thm("tlsf_malloc_start_abort")])),
+              @decl.rewrite_tac(ths([thm("tlsf_malloc_start_abort")])),
               @tactics.disj2_tac,
               free_apply(
                 inst(thm("tlsf_malloc_start_state_frame"), [
@@ -190,7 +190,7 @@ fn prove_tlsf_malloc_start_full() -> Unit raise {
                   "(h : \{heap})",
                 ]),
               ),
-              @simp.asm_rewrite_tac(ths([])),
+              @decl.asm_rewrite_tac(ths([])),
             ]),
           ]),
         ),
@@ -219,8 +219,8 @@ fn prove_tlsf_malloc_start_full() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @simp.pure_rewrite_tac(ths([thm("tlsf_malloc_start_full_parts")])),
-      @tactics.match_mp_tac(thm("tlsf_sl_abort_r_seq")),
+      @decl.pure_rewrite_tac(ths([thm("tlsf_malloc_start_full_parts")])),
+      @decl.match_mp_tac(thm("tlsf_sl_abort_r_seq")),
       @tactics.exists_tac(tm(q)),
       @tactics.thenl(
         @tactics.conj_tac,

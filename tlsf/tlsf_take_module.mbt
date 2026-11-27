@@ -10,8 +10,8 @@ fn prove_tlsf_take_module() -> Unit raise {
   let ft = "(List[Value], List[Value], Num, \{heap}) -> Bool"
   let gt = "(Num, \{ft}, \{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let same = seq([gen, beta_goal(), strip, arw([])])
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
@@ -73,7 +73,7 @@ fn prove_tlsf_take_module() -> Unit raise {
         "(before : \{heap})",
       ]),
     ),
-    @meson.asm_meson_tac(ths([])),
+    @decl.asm_meson_tac(ths([])),
   ])
   let _ = lemma(
     "tlsf_take_body",
@@ -82,7 +82,7 @@ fn prove_tlsf_take_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_conseq_g")),
+        @decl.match_mp_tac(thm("sl_conseq_g")),
         @tactics.exists_tac(tm(pp)),
         @tactics.exists_tac(tm(bq)),
         @tactics.exists_tac(tm("[\{bq}]")),
@@ -93,11 +93,11 @@ fn prove_tlsf_take_module() -> Unit raise {
             solve(pre),
             solve(
               seq([
-                @tactics.match_mp_tac(thm("sl_pure_g")),
+                @decl.match_mp_tac(thm("sl_pure_g")),
                 strip,
                 rw([@class.eta_ax()]),
-                @tactics.match_mp_tac(
-                  @simp.rewrite_rule(ths([@class.eta_ax()]))(focused),
+                @decl.match_mp_tac(
+                  @decl.rewrite_rule(ths([@class.eta_ax()]))(focused),
                 ),
                 arw([]),
               ]),
@@ -148,7 +148,7 @@ fn prove_tlsf_take_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_funs_g")),
+        @decl.match_mp_tac(thm("sl_funs_g")),
         gen,
         rw([thm("tlsf_take_spec")]),
         strip,
@@ -179,7 +179,7 @@ fn prove_tlsf_take_module() -> Unit raise {
               ]),
             ),
             solve(
-              seq([gen, @tactics.match_mp_tac(thm("tlsf_take_body")), arw([])]),
+              seq([gen, @decl.match_mp_tac(thm("tlsf_take_body")), arw([])]),
             ),
             solve(
               seq([
@@ -204,17 +204,17 @@ fn prove_tlsf_take_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
+        @decl.match_mp_tac(thm("sl_triple_m_of_g")),
         @tactics.exists_tac(tm(spec)),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
-            seq([@tactics.match_mp_tac(specs), arw([])]),
+            seq([@decl.match_mp_tac(specs), arw([])]),
             seq([
-              @tactics.match_mp_tac(thm("sl_call_g")),
+              @decl.match_mp_tac(thm("sl_call_g")),
               rw([@class.eta_ax()]),
-              @tactics.match_accept_tac(
-                @simp.rewrite_rule(ths([@class.eta_ax()]))(spec_call),
+              @decl.match_accept_tac(
+                @decl.rewrite_rule(ths([@class.eta_ax()]))(spec_call),
               ),
             ]),
           ]),

@@ -4,8 +4,8 @@ fn prove_tlsf_ensure_models() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let xs = "APPEND((ys : \{lw}),[(m : \{w})])"
   let old = "tlsf_physical_ok((d : \{w}),(lim : Num),(m : \{w}),\{xs},(hd : \{ht}))"
@@ -34,7 +34,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
         strip,
         have(
           "MOD((nextlim : Num),8) == 0",
-          seq([@tactics.match_mp_tac(thm("tlsf_page_aligned8")), arw([])]),
+          seq([@decl.match_mp_tac(thm("tlsf_page_aligned8")), arw([])]),
         ),
         have("val((m : \{w}))+24 <= (nextlim : Num)", @int.asm_arith_tac),
         @tactics.mp_tac(
@@ -52,7 +52,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
           seq([
             gen,
             @tactics.disch_tac,
-            have("!((x : \{w}) == (m : \{w}))", @meson.asm_meson_tac(ths([]))),
+            have("!((x : \{w}) == (m : \{w}))", @decl.asm_meson_tac(ths([]))),
             rw([thm("tlsf_extend_headers"), thm("tlsf_put")]),
             arw([]),
           ]),
@@ -62,7 +62,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
           rw([thm("tlsf_extend_headers"), thm("tlsf_put")]),
         ),
         arw([]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_physical_extend_last"), [
             "(ys : \{lw})",
             "(d : \{w})",
@@ -98,7 +98,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
           seq([
             rw([@words.val_word(), @words.dimindex_32()]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+            @decl.asm_simp_tac(ths([@arith.mod_lt()])),
           ]),
         ),
         have(
@@ -118,7 +118,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
           "MOD((nextlim : Num),8) == 0 && MOD((lim : Num),8) == 0",
           seq([
             @tactics.conj_tac,
-            @tactics.match_mp_tac(thm("tlsf_page_aligned8")),
+            @decl.match_mp_tac(thm("tlsf_page_aligned8")),
             arw([]),
           ]),
         ),
@@ -148,7 +148,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
             @tactics.disch_tac,
             have(
               "!((x : \{w}) == (m : \{w})) && !(x == \{r})",
-              @meson.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
+              @decl.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
             ),
             rw([thm("tlsf_append_headers"), thm("tlsf_put")]),
             arw([]),
@@ -159,7 +159,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
           seq([
             rw([thm("tlsf_append_headers"), thm("tlsf_put")]),
             arw([]),
-            @meson.asm_meson_tac(ths([])),
+            @decl.asm_meson_tac(ths([])),
           ]),
         ),
         @tactics.first_x_assum(th => {
@@ -170,7 +170,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
           }
         }),
         arw([]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_physical_append_last"), [
             "(ys : \{lw})",
             "(d : \{w})",

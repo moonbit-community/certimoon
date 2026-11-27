@@ -46,7 +46,7 @@ fn public_free_fold() -> @tactics.Tactic {
           @tactics.no_tac
         }
       }),
-      @simp.asm_rewrite_tac(ths(malloc_ac())),
+      @decl.asm_rewrite_tac(ths(malloc_ac())),
     ])(g)
   }
 }
@@ -56,8 +56,8 @@ fn prove_tlsf_public_free_post() -> Unit raise {
   let a = block_model_args()
   let fp = "(fp : " + rty + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_public_free_state_current",
@@ -137,9 +137,9 @@ fn public_free_final_vc(
         @tactics.repeat_tac(@tactics.gen_tac),
         beta_goal(),
         @tactics.repeat_tac(@tactics.strip_tac),
-        @simp.asm_rewrite_tac(ths([thm("st")] + extra)),
+        @decl.asm_rewrite_tac(ths([thm("st")] + extra)),
         @tactics.try_tac(subst_vars()),
-        @simp.asm_rewrite_tac(ths(extra)),
+        @decl.asm_rewrite_tac(ths(extra)),
         public_free_fold(),
       ]),
     ]),

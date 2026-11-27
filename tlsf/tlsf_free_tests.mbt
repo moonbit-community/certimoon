@@ -7,8 +7,8 @@ fn prove_tlsf_free_tests() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
@@ -164,7 +164,7 @@ fn prove_tlsf_free_tests() -> Unit raise {
           ],
         )
       }
-      let raw = @simp.rewrite_rule(
+      let raw = @decl.rewrite_rule(
         ths(
           [no_neighbour, @equal.gsym(thm("tlsf_size"))] +
           (if !prev && !missing {
@@ -195,7 +195,7 @@ fn prove_tlsf_free_tests() -> Unit raise {
         lc
       }
       let core = if @basics.is_imp(c) {
-        seq([@tactics.match_mp_tac(raw), arw([])])
+        seq([@decl.match_mp_tac(raw), arw([])])
       } else {
         @tactics.accept_tac(raw)
       }
@@ -208,7 +208,7 @@ fn prove_tlsf_free_tests() -> Unit raise {
           seq([
             gen,
             strip,
-            @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_used")]))),
+            @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_used")]))),
             if prev || missing {
               @tactics.all_tac
             } else {
@@ -231,7 +231,7 @@ fn prove_tlsf_free_tests() -> Unit raise {
             } else {
               @tactics.all_tac
             },
-            @tactics.match_mp_tac(thm("sl_conseq")),
+            @decl.match_mp_tac(thm("sl_conseq")),
             @tactics.exists_tac(rt[0]),
             @tactics.exists_tac(rt[2]),
             @tactics.thenl(

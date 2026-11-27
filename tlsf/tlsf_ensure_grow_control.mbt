@@ -2,8 +2,8 @@
 fn prove_tlsf_ensure_grow_control() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
@@ -36,7 +36,7 @@ fn prove_tlsf_ensure_grow_control() -> Unit raise {
   let neg = state("[" + i("word(4294967295)") + "]", old)
   let pos = state("[" + i("word(DIV((lim : Num),65536))") + "]", fresh)
   let cap = "DIV((lim : Num),65536)+val((c : \{w})) <= 65536"
-  let raw = @simp.rewrite_rule(ths([@lists.append()]))(
+  let raw = @decl.rewrite_rule(ths([@lists.append()]))(
     inst(thm("st_memory_grow"), [
       "(NIL : List[Value])",
       "(lc0 : List[Value])",
@@ -70,7 +70,7 @@ fn prove_tlsf_ensure_grow_control() -> Unit raise {
     ],
   )
   let cap_pos = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => \{cap} && (\{pos})(vs,lc,gs,ms,h)"
-  let or_th = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+  let or_th = @decl.rewrite_rule(ths([@class.eta_ax()]))(
     inst(
       thm("sl_or_g"),
       args[0:5].to_owned() +
@@ -84,20 +84,20 @@ fn prove_tlsf_ensure_grow_control() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_seq_g")),
+        @decl.match_mp_tac(thm("sl_seq_g")),
         @tactics.exists_tac(rt[2]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
-              @tactics.match_mp_tac(thm("sl_triple_g_of")),
+              @decl.match_mp_tac(thm("sl_triple_g_of")),
               @tactics.conj_tac,
               @tactics.first(
                 @list.List([
                   solve(call_free_tac()),
                   solve(
                     seq([
-                      @tactics.match_mp_tac(thm("sl_triple_l_of")),
+                      @decl.match_mp_tac(thm("sl_triple_l_of")),
                       @tactics.accept_tac(raw),
                     ]),
                   ),
@@ -105,39 +105,39 @@ fn prove_tlsf_ensure_grow_control() -> Unit raise {
               ),
             ]),
             seq([
-              @tactics.match_mp_tac(or_th),
+              @decl.match_mp_tac(or_th),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
                   seq([
-                    @tactics.match_mp_tac(thm("sl_seq_g")),
+                    @decl.match_mp_tac(thm("sl_seq_g")),
                     @tactics.exists_tac(tm(sf)),
                     @tactics.thenl(
                       @tactics.conj_tac,
                       @list.List([
-                        seq([@tactics.match_mp_tac(failure), arw([])]),
-                        @tactics.match_accept_tac(thm("sl_false_g")),
+                        seq([@decl.match_mp_tac(failure), arw([])]),
+                        @decl.match_accept_tac(thm("sl_false_g")),
                       ]),
                     ),
                   ]),
                   seq([
-                    @tactics.match_mp_tac(thm("sl_pure_g")),
+                    @decl.match_mp_tac(thm("sl_pure_g")),
                     @tactics.disch_tac,
-                    @tactics.match_mp_tac(thm("sl_seq_g")),
+                    @decl.match_mp_tac(thm("sl_seq_g")),
                     @tactics.exists_tac(tm(good)),
                     @tactics.thenl(
                       @tactics.conj_tac,
                       @list.List([
                         seq([
                           rw([@class.eta_ax()]),
-                          @tactics.match_mp_tac(ok),
-                          @tactics.match_mp_tac(
+                          @decl.match_mp_tac(ok),
+                          @decl.match_mp_tac(
                             thm("tlsf_page_result_not_failure"),
                           ),
                           arw([]),
                         ]),
                         seq([
-                          @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+                          @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
                           arw([]),
                         ]),
                       ]),

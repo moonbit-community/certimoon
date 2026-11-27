@@ -6,8 +6,8 @@ fn prove_tlsf_block_free_unlink_list() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let _arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let _arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let head_append = lemma(
     "tlsf_small_head_append",
     "∀ a : \{lw}, ∀ z : \{lw}, !(a == NIL) → tlsf_small_head(APPEND(a,z)) == tlsf_small_head(a)",
@@ -129,7 +129,7 @@ fn prove_tlsf_block_free_unlink_list() -> Unit raise {
                 free_have(
                   "val(word_add((\{v.0} : \{w}),word(\{v.1}))) == val(\{v.0})+\{v.1}",
                   seq([
-                    @tactics.match_mp_tac(thm("val_add_small")),
+                    @decl.match_mp_tac(thm("val_add_small")),
                     @int.asm_arith_tac,
                   ]),
                 )
@@ -166,7 +166,7 @@ fn prove_tlsf_block_free_unlink_list() -> Unit raise {
               let scalar = ths([thm("tlsf_base"), classTh])
               let math = g.0
                 .to_array()
-                .map(v => @simp.rewrite_rule(scalar)(v.1)) +
+                .map(v => @decl.rewrite_rule(scalar)(v.1)) +
                 [
                   classTh,
                   thm("tlsf_base"),
@@ -205,7 +205,7 @@ fn prove_tlsf_block_free_unlink_list() -> Unit raise {
                 thm("star_emp_hl"),
                 thm("star_emp_hr"),
               ])
-              let before = @simp.rewrite_rule(listnorm)(
+              let before = @decl.rewrite_rule(listnorm)(
                 inst(thm("tlsf_small_dlist_unlink_view"), [
                   a,
                   z,
@@ -214,7 +214,7 @@ fn prove_tlsf_block_free_unlink_list() -> Unit raise {
                   "(p : " + w + ")",
                 ]),
               )
-              let after = @simp.rewrite_rule(listnorm)(
+              let after = @decl.rewrite_rule(listnorm)(
                 inst(thm("tlsf_small_dlist_removed_view"), [
                   a,
                   z,

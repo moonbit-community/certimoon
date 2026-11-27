@@ -14,8 +14,8 @@ fn prove_tlsf_block_free_hlist() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let ft = "(\{w}) -> \{hprop}"
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ac = [
@@ -52,7 +52,7 @@ fn prove_tlsf_block_free_hlist() -> Unit raise {
         ),
         arw([]),
         @tactics.ap_term_tac,
-        @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+        @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
         small_meson(ths([])),
       ])
     },

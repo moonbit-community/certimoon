@@ -3,11 +3,13 @@ package "moonbit-community/certimoon/tlsf"
 
 import {
   "bobzhang/hol_light/kernel",
-  "moonbit-community/certimoon/logic",
+  "moonbit-community/certimoon/decl",
 }
 
 // Values
-pub fn check_lemma(String) -> @logic.LemmaCheck raise
+pub fn build() -> Unit raise
+
+pub fn check_lemma(String) -> @decl.Check raise
 
 pub fn dependencies() -> String raise
 
@@ -19,11 +21,11 @@ pub fn load() -> Unit
 
 pub fn names() -> Array[String]
 
-pub fn prepare_checks(until? : String?) -> @logic.ProofPlan raise
+pub fn prepare_checks(until? : String?) -> @decl.Plan raise
 
 pub fn thm(String) -> @kernel.Thm
 
-pub fn verify() -> Unit raise
+pub fn verify() -> Int32 raise
 
 // Errors
 

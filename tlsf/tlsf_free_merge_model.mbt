@@ -4,8 +4,8 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let hd = "(hd : \{ht})"
   let m = "(m : \{w})"
@@ -76,7 +76,7 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
           @tactics.disch_tac,
           free_have(
             "!((x : \{w}) == \{m}) && !(x == \{r})",
-            @meson.asm_meson_tac(ths([@lists.mem_append()])),
+            @decl.asm_meson_tac(ths([@lists.mem_append()])),
           ),
           split_conjs(),
           arw([thm("tlsf_merge_headers"), thm("tlsf_put")]),
@@ -85,7 +85,7 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
       free_have(
         "tlsf_layout((word(0) : \{w}),tlsf_origin((d : \{w})),(lim : Num),\{nt},\{nx},\{nh})",
         seq([
-          @tactics.match_mp_tac(
+          @decl.match_mp_tac(
             inst(thm("tlsf_layout_contract"), [
               "(ys : \{lw})",
               "(zs : \{lw})",
@@ -105,7 +105,7 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
             @list.List([
               solve(@int.asm_arith_tac),
               solve(
-                seq([@tactics.match_mp_tac(thm("tlsf_merge_aligned")), arw([])]),
+                seq([@decl.match_mp_tac(thm("tlsf_merge_aligned")), arw([])]),
               ),
             ]),
           ),
@@ -114,7 +114,7 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
       free_have(
         "tlsf_coalesced(\{nx},\{marked})",
         seq([
-          @tactics.match_mp_tac(
+          @decl.match_mp_tac(
             inst(thm("tlsf_coalesced_contract"), [
               "(ys : \{lw})",
               "(zs : \{lw})",
@@ -129,12 +129,12 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
           @tactics.disch_tac,
           free_have(
             "!((x : \{w}) == \{m}) && !(x == \{r}) && !(x == \{a})",
-            @meson.asm_meson_tac(ths([@lists.mem_append()])),
+            @decl.asm_meson_tac(ths([@lists.mem_append()])),
           ),
           split_conjs(),
           free_have(
             "\{hd}((x : \{w})) == (\{nh})(x)",
-            @meson.asm_meson_tac(ths([])),
+            @decl.asm_meson_tac(ths([])),
           ),
           arw([thm("tlsf_free_mark_fields")]),
         ]),

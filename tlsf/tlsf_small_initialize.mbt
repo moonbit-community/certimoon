@@ -6,8 +6,8 @@ fn prove_tlsf_small_initialize() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let empty = "(j : Num) => (NIL : \{lw})"
   let em = "(p : \{w}) => (NIL : \{lw})"
   let zero = "(p : \{w}) => (0 : Num)"
@@ -39,7 +39,7 @@ fn prove_tlsf_small_initialize() -> Unit raise {
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         rw([thm("tlsf_initialize_serial_zero")]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )

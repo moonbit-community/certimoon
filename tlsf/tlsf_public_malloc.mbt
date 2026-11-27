@@ -36,8 +36,8 @@ fn malloc_api_run(name : String, vars : Array[(String, String)]) -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(adequate),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.match_mp_tac(adequate),
+      @decl.asm_rewrite_tac(ths([])),
       free_apply(source),
     ]),
   )
@@ -168,7 +168,7 @@ fn prove_tlsf_public_malloc() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(thm("sl_abort_pre_m")),
+      @decl.match_mp_tac(thm("sl_abort_pre_m")),
       @tactics.exists_tac(
         tm("st(" + locals + "," + caller + "," + bounded + ")"),
       ),
@@ -177,17 +177,17 @@ fn prove_tlsf_public_malloc() -> Unit raise {
         @list.List([
           startup_vc(extra=[thm("tlsf_malloc_api_pre")]),
           seq([
-            @simp.pure_rewrite_tac(ths(normalize)),
+            @decl.pure_rewrite_tac(ths(normalize)),
             beta_goal(),
-            @tactics.match_mp_tac(
-              @equal.beta_rule(@simp.pure_rewrite_rule(ths(normalize))(rule)),
+            @decl.match_mp_tac(
+              @equal.beta_rule(@decl.pure_rewrite_rule(ths(normalize))(rule)),
             ),
             @tactics.repeat_tac(@tactics.conj_tac),
             @tactics.first(
               @list.List([
-                solve(@simp.asm_rewrite_tac(ths([]))),
+                solve(@decl.asm_rewrite_tac(ths([]))),
                 solve(
-                  @simp.rewrite_tac(
+                  @decl.rewrite_tac(
                     ths([
                       @wasm.thm("n_zeros"),
                       @wasm.thm("map_option"),
@@ -198,7 +198,7 @@ fn prove_tlsf_public_malloc() -> Unit raise {
                 ),
                 solve(
                   seq([
-                    @tactics.match_mp_tac(thm("sl_abort_pre_m")),
+                    @decl.match_mp_tac(thm("sl_abort_pre_m")),
                     @tactics.exists_tac(
                       tm(
                         "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => " +
@@ -215,11 +215,11 @@ fn prove_tlsf_public_malloc() -> Unit raise {
                       @list.List([
                         malloc_api_vc(),
                         seq([
-                          @tactics.match_mp_tac(thm("sl_abort_pure_m")),
+                          @decl.match_mp_tac(thm("sl_abort_pure_m")),
                           @tactics.disch_tac,
                           free_apply(
                             @equal.beta_rule(
-                              @simp.pure_rewrite_rule(ths(normalize))(
+                              @decl.pure_rewrite_rule(ths(normalize))(
                                 thm("tlsf_public_malloc_body"),
                               ),
                             ),

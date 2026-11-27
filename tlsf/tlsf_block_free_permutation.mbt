@@ -7,8 +7,8 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
   let lw = "List[\{w}]"
   let ft = "(\{w}) -> \{hprop}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_small_count_empty",
@@ -40,7 +40,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
             free_have(
               "(ys : \{lw}) == NIL",
               seq([
-                @tactics.match_mp_tac(thm("tlsf_small_count_empty")),
+                @decl.match_mp_tac(thm("tlsf_small_count_empty")),
                 gen,
                 rw([thm("tlsf_count")]),
                 small_meson(ths([])),
@@ -116,7 +116,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
                   small_meson(ths([thm("tlsf_count_zero")])),
                 ),
                 @tactics.accept_tac(
-                  @simp.rewrite_rule(
+                  @decl.rewrite_rule(
                     ths([
                       thm("tlsf_small_count_cons"),
                       @kernel.assume_rule(
@@ -151,7 +151,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
             @tactics.disch_tac,
             arw([thm("tlsf_small_hlist")]),
             @tactics.ap_term_tac,
-            @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+            @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
             arw([]),
           ]),
         ]),

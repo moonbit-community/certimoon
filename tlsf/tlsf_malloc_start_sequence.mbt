@@ -17,10 +17,10 @@ fn prove_tlsf_start_sequence() -> Unit raise {
         "(t1 : Wstore)", "(t2 : Wframe)", "(t3 : List[Einstr])",
       ]),
     ),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
   ])
   // the steps of APPEND(es1, es2) are steps of es1 (`facts` shows es1 is
   // not values or [Trap])
@@ -42,12 +42,12 @@ fn prove_tlsf_start_sequence() -> Unit raise {
           @wasm.thm("reduce_append"),
         ),
       ),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.orelse_tac(
         seq([
           subst_vars(),
-          @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+          @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
           @tactics.exists_tac(tm("(q : \{a})")),
           startup_meson(ths([le_suc])),
         ]),
@@ -66,15 +66,15 @@ fn prove_tlsf_start_sequence() -> Unit raise {
           ),
           @tactics.first(
             @list.List([
-              solve(@simp.rewrite_tac(ths([safer]))),
+              solve(@decl.rewrite_tac(ths([safer]))),
               solve(
                 seq([
                   @tactics.disch_then(th => {
                     @tactics.assume_tac(
-                      @drule.match_mp(thm("tlsf_safer_abort_trap_assert"))(th),
+                      @decl.match_mp(thm("tlsf_safer_abort_trap_assert"))(th),
                     )
                   }),
-                  @tactics.match_mp_tac(thm("tlsf_safer_abort_top_trap")),
+                  @decl.match_mp_tac(thm("tlsf_safer_abort_top_trap")),
                   propagate_trap,
                 ]),
               ),
@@ -96,14 +96,14 @@ fn prove_tlsf_start_sequence() -> Unit raise {
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
-        @simp.rewrite_tac(ths([safer])),
+        @decl.rewrite_tac(ths([safer])),
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
           @tactics.conv_tac(
             @equal.rator_conv(
               @equal.rand_conv(
                 @equal.rator_conv(
-                  @equal.rand_conv(@simp.pure_once_rewrite_conv(ths([safer]))),
+                  @equal.rand_conv(@decl.pure_once_rewrite_conv(ths([safer]))),
                 ),
               ),
             ),
@@ -115,7 +115,7 @@ fn prove_tlsf_start_sequence() -> Unit raise {
               seq([subst_vars(), startup_meson(ths([@arith.le_refl()]))]),
               // es1 stopped at a br: so does APPEND(es1, es2)
               seq([
-                @simp.rewrite_tac(ths([safer])),
+                @decl.rewrite_tac(ths([safer])),
                 @tactics.disj2_tac,
                 @tactics.disj1_tac,
                 @tactics.exists_tac(tm("(i : Num)")),
@@ -127,7 +127,7 @@ fn prove_tlsf_start_sequence() -> Unit raise {
                 @tactics.first(
                   @list.List([
                     solve(
-                      @simp.asm_rewrite_tac(
+                      @decl.asm_rewrite_tac(
                         ths([lfill_wrap, @lists.map(), @lists.append()]),
                       ),
                     ),
@@ -139,7 +139,7 @@ fn prove_tlsf_start_sequence() -> Unit raise {
               ]),
               // es1 stopped at a return: so does APPEND(es1, es2)
               seq([
-                @simp.rewrite_tac(ths([safer])),
+                @decl.rewrite_tac(ths([safer])),
                 @tactics.disj2_tac,
                 @tactics.disj2_tac,
                 @tactics.disj1_tac,
@@ -147,14 +147,14 @@ fn prove_tlsf_start_sequence() -> Unit raise {
                 @tactics.exists_tac(
                   tm("lh_wrap(NIL, (es2 : List[Einstr]), (lh : Lholed))"),
                 ),
-                @simp.asm_rewrite_tac(
+                @decl.asm_rewrite_tac(
                   ths([lfill_wrap, @lists.map(), @lists.append()]),
                 ),
               ]),
               // es1 is the specified trap: later instructions cannot run.
               seq([
                 subst_vars(),
-                @tactics.match_mp_tac(thm("tlsf_safer_abort_top_trap")),
+                @decl.match_mp_tac(thm("tlsf_safer_abort_top_trap")),
                 startup_meson(
                   ths([
                     thm("tlsf_start_literal_trap"),
@@ -166,7 +166,7 @@ fn prove_tlsf_start_sequence() -> Unit raise {
                 ),
               ]),
               seq([
-                @simp.rewrite_tac(ths([safer])),
+                @decl.rewrite_tac(ths([safer])),
                 @tactics.disj2_tac,
                 @tactics.disj2_tac,
                 @tactics.disj2_tac,

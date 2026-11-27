@@ -4,8 +4,8 @@
 ///|
 fn prove_tlsf_page_allocate_bytes() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_page_allocate_word_prefix",
     "∀ a : Num, ∀ n : Num, 4 <= n → tlsf_bytes(a,n) == ((h : \{heap}) => ∃ v : \{w32}, star(pts(a,serialise_i32(v)),tlsf_bytes(a+4,n-4),h))",
@@ -28,7 +28,7 @@ fn prove_tlsf_page_allocate_bytes() -> Unit raise {
     let own = small_star(ps + ["tlsf_bytes(a+\{4*n},(len : Num)-\{4*n})"])
     let ghosts = Array::makei(n, j => "∃ w\{j} : \{w32}, ").join("")
     let steps = Array::makei(n, j => {
-      @simp.rewrite_rule(ths([@arith.add_clauses(), @arith.sub_0()]))(
+      @decl.rewrite_rule(ths([@arith.add_clauses(), @arith.sub_0()]))(
         inst(thm("tlsf_page_allocate_word_prefix"), [
           "(a : Num)+\{4*j}",
           "(len : Num)-\{4*j}",
@@ -95,7 +95,7 @@ fn prove_tlsf_page_allocate_bytes() -> Unit raise {
 
 ///|
 fn prove_tlsf_page_allocate_one() -> Unit raise {
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_page_allocate_istar_one",
     "∀ f : (Num) -> \{hprop}, tlsf_istar(f,1) == f(0)",

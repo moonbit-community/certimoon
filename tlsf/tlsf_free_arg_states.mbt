@@ -5,7 +5,7 @@ fn prove_tlsf_free_arg_states() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
@@ -82,7 +82,7 @@ fn prove_tlsf_free_arg_states() -> Unit raise {
         frame,
       ],
     )
-    let raw = @simp.rewrite_rule(
+    let raw = @decl.rewrite_rule(
       ths(
         [@class.eta_ax(), @equal.gsym(thm("tlsf_size"))] +
         (if prev { [] } else { [@equal.sym(@kernel.assume_rule(tm(eqr)))] }),
@@ -126,7 +126,7 @@ fn prove_tlsf_free_arg_states() -> Unit raise {
                 ]),
               ),
               @tactics.mp_tac(
-                @simp.rewrite_rule(ths([thm("tlsf_free_geom_facts")]))(
+                @decl.rewrite_rule(ths([thm("tlsf_free_geom_facts")]))(
                   @kernel.assume_rule(tm(geom)),
                 ),
               ),
@@ -135,7 +135,7 @@ fn prove_tlsf_free_arg_states() -> Unit raise {
               strip,
               free_have(
                 eqr,
-                seq([@tactics.match_mp_tac(thm("tlsf_free_successor")), arw([])]),
+                seq([@decl.match_mp_tac(thm("tlsf_free_successor")), arw([])]),
               ),
               @tactics.pop_assum_list(all => {
                 seq(
@@ -147,7 +147,7 @@ fn prove_tlsf_free_arg_states() -> Unit raise {
               }),
             ])
           },
-          @tactics.match_mp_tac(thm("sl_conseq")),
+          @decl.match_mp_tac(thm("sl_conseq")),
           @tactics.exists_tac(rt[0]),
           @tactics.exists_tac(rt[2]),
           @tactics.thenl(

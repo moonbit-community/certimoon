@@ -7,8 +7,8 @@ fn prove_tlsf_ensure_bins() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let other = thm("tlsf_bin_add_count_other")
   let point = (proofs : Array[@kernel.Thm]) => {
@@ -22,7 +22,7 @@ fn prove_tlsf_ensure_bins() -> Unit raise {
           .map(@tactics.assume_tac),
         )
       }),
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ])
   }
   let cov = @kernel.assume_rule(
@@ -79,7 +79,7 @@ fn prove_tlsf_ensure_bins() -> Unit raise {
                   ),
                   solve(
                     seq([
-                      @simp.asm_simp_tac(ths([other])),
+                      @decl.asm_simp_tac(ths([other])),
                       point([
                         inst(cov, ["(m : \{w})"]),
                         inst(rel, ["(m : \{w})"]),

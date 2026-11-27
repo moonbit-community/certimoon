@@ -24,7 +24,7 @@ fn prove_tlsf_block_free_tail_stable() -> Unit raise {
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let env = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ rp : \{sassn}, ∀ labels : List[\{sassn}], ∀ pop : Num, ∀ push : Num, ∀ free_idx : Num"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let natives = block_native_hyp()
   for full in [true, false] {
     let branch = if full {
@@ -106,7 +106,7 @@ fn prove_tlsf_block_free_tail_stable() -> Unit raise {
               g,
             )
             let flag = block_flag(args, p, false, full, g)
-            let gate = @simp.rewrite_conv(
+            let gate = @decl.rewrite_conv(
               ths(
                 if full {
                   [
@@ -127,7 +127,7 @@ fn prove_tlsf_block_free_tail_stable() -> Unit raise {
             } else {
               seq([
                 rw([thm("tlsf_block_free_else")]),
-                @tactics.match_mp_tac(thm("sl_seq_g")),
+                @decl.match_mp_tac(thm("sl_seq_g")),
                 @tactics.exists_tac(lastq),
                 @tactics.thenl(
                   @tactics.conj_tac,
@@ -148,7 +148,7 @@ fn prove_tlsf_block_free_tail_stable() -> Unit raise {
             }
             seq([
               rw([thm("tlsf_block_free_tail")]),
-              @tactics.match_mp_tac(thm("sl_seq_g")),
+              @decl.match_mp_tac(thm("sl_seq_g")),
               @tactics.exists_tac(ca[2]),
               @tactics.thenl(
                 @tactics.conj_tac,

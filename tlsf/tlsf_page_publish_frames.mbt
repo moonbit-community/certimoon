@@ -13,8 +13,8 @@ fn prove_tlsf_page_publish_frames() -> Unit raise {
   let vs = page_model_variables() +
     [("p", w), ("b", w), ("bs", lw), ("s", "Num")]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   for fresh in [false, true] {
     let n = publish_args(a, p, b, bs, s, fresh)
     let oldrest = a.copy()

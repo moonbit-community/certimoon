@@ -18,8 +18,8 @@ fn prove_tlsf_take_retains() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
 
   let _ = lemma(
@@ -32,7 +32,7 @@ fn prove_tlsf_take_retains() -> Unit raise {
         strip,
         gen,
         strip,
-        free_have("!((x : \{w}) == (m : \{w}))", @meson.asm_meson_tac(ths([]))),
+        free_have("!((x : \{w}) == (m : \{w}))", @decl.asm_meson_tac(ths([]))),
         arw([thm("tlsf_mark"), thm("tlsf_put")]),
       ])
     },
@@ -52,10 +52,10 @@ fn prove_tlsf_take_retains() -> Unit raise {
         strip,
         free_have(
           "!((x : \{w}) == (m : \{w})) && !(x == \{r})",
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(ths([@lists.mem_append(), @lists.mem()])),
+          @decl.rewrite_rule(ths([@lists.mem_append(), @lists.mem()])),
         ),
         arw([
           thm("tlsf_split_headers"),
@@ -63,7 +63,7 @@ fn prove_tlsf_take_retains() -> Unit raise {
           @lists.mem_append(),
           @lists.mem(),
         ]),
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )

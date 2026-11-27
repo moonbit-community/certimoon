@@ -23,8 +23,8 @@ fn prove_tlsf_malloc_table_addresses() -> Unit raise {
   let base = "word_and(word_add(" + d + ",word(15)),word(4294967280))"
   let sh = "word_jshl(" + kw + ",word(3))"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let _rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let _rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   for fast in [true, false] {
     let off = if fast { "1912" } else { "1916" }
     let addr = if fast {
@@ -52,7 +52,7 @@ fn prove_tlsf_malloc_table_addresses() -> Unit raise {
               inst(thm("tlsf_malloc_small_shift"), ["val(" + kw + ")"]),
               g,
             )
-            let shift = @simp.rewrite_rule(ths([@words.word_val()]))(shift)
+            let shift = @decl.rewrite_rule(ths([@words.word_val()]))(shift)
             @tactics.assume_tac(shift)(g)
           },
           free_have(
@@ -95,8 +95,8 @@ fn prove_tlsf_malloc_loads() -> Unit raise {
     (a + ["(before : " + heap + ")", "(fp : " + rty + ")"]).join(",") +
     ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   for kind in ["fast", "partial", "top"] {
     let fast = kind == "fast"
     let top = kind == "top"
@@ -177,7 +177,7 @@ fn prove_tlsf_malloc_loads() -> Unit raise {
                 "(h : " + heap + ")",
               ],
             )
-            let view = @simp.rewrite_rule(g.0.map(x => x.1))(view)
+            let view = @decl.rewrite_rule(g.0.map(x => x.1))(view)
             free_apply(view)(g)
           },
         ])

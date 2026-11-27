@@ -2,8 +2,8 @@
 fn prove_tlsf_ensure_logic() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let same = seq([gen, beta_goal(), strip, arw([])])
   let r = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim : Num) && (R : \{rty})(gs, ms, h)"
@@ -17,7 +17,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
     () => {
       seq([
         gen,
-        @tactics.match_mp_tac(thm("sl_conseq")),
+        @decl.match_mp_tac(thm("sl_conseq")),
         @tactics.exists_tac(terms[0]),
         @tactics.exists_tac(terms[2]),
         @tactics.thenl(
@@ -34,7 +34,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
                   strip,
                   subst_vars(),
                   arw([]),
-                  @meson.asm_meson_tac(ths([])),
+                  @decl.asm_meson_tac(ths([])),
                 ]),
               ]),
             ),
@@ -55,7 +55,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(thm("sl_conseq")),
+        @decl.match_mp_tac(thm("sl_conseq")),
         @tactics.exists_tac(at_parts[0]),
         @tactics.exists_tac(at_parts[2]),
         @tactics.thenl(
@@ -66,7 +66,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
               @tactics.conj_tac,
               @list.List([
                 @tactics.accept_tac(at_raw),
-                seq([gen, rw([thm("st")]), strip, @meson.asm_meson_tac(ths([]))]),
+                seq([gen, rw([thm("st")]), strip, @decl.asm_meson_tac(ths([]))]),
               ]),
             ),
           ]),
@@ -94,7 +94,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
     () => {
       seq([
         gen,
-        @tactics.match_mp_tac(thm("sl_conseq")),
+        @decl.match_mp_tac(thm("sl_conseq")),
         @tactics.exists_tac(gparts[0]),
         @tactics.exists_tac(gparts[2]),
         @tactics.thenl(
@@ -144,7 +144,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
     () => {
       seq([
         rw([thm("keep"), thm("lift"), thm("star_or"), @class.eta_ax()]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )

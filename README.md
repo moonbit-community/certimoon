@@ -53,7 +53,7 @@ rewrites its `pkg.generated.mbti` files. Check this module's packages
 alone, which keeps their own interface files current:
 
 ```bash
-moon check wasm logic tlsf
+moon check decl wasm logic tlsf
 ```
 
 Do not run `moon fmt` here: it formats every workspace member, hol-light.mbt
@@ -80,21 +80,25 @@ Loading a package replays its proofs; there is no theorem cache. The
 `tlsf` package loads that logic and then verifies the allocator. Loading
 `logic` alone does not replay TLSF.
 
-For TLSF proof development, check one lemma with earlier TLSF lemma statements
-as explicit premises:
+For proof development, check one lemma with the statements of every lemma
+before it (in WasmCert, the core logic or TLSF) as explicit premises:
 
 ```bash
 ulimit -s 65520
 moon run cmd/tlsf --target wasm-gc -- check tlsf_find_sound
-moon run cmd/tlsf --target wasm-gc -- check tlsf_full_malloc_run
+moon run cmd/tlsf --target wasm-gc -- check sl_binop
 ```
 
-This runs that registered proof body and stops declaration setup at its
-statement. HOL, WasmCert, and the core logic still replay normally. TLSF
-definitions are checked normally too; small unnamed setup derivations may run
-while constructing declarations. The output says `CONDITIONAL PASS` and lists
-the earlier premises used. It does not establish those premises. No assumptions
-enter the normal theorem registry, and the kernel's axiom set is unchanged.
+This builds WasmCert, the core logic and TLSF with each lemma's statement
+assumed and no lemma's proof run, stops at the named lemma, and runs its
+proof. Definitions, datatypes, inductive relations and programs are still
+made through the kernel, as is what a package derives outside a named lemma;
+HOL and `Library/words` still load normally. The output says
+`CONDITIONAL PASS` and lists the earlier premises used. It does not
+establish those premises. No assumptions enter the normal theorem
+registry, and the kernel's axiom set is unchanged. The checks are package
+`decl`'s, which the CompCert port uses too (`moon run
+compcert/common/cmd/check --target wasm-gc -- check NAME`).
 
 Pass several lemma names to share setup, `check --keep-going NAME1 NAME2` to
 report all selected checks even if some fail (with a nonzero exit status),
@@ -102,6 +106,12 @@ report all selected checks even if some fail (with a nonzero exit status),
 independently, or `list` to list the available names and source locations.
 These commands prepare the complete catalog. Each proof can use only earlier
 declarations, even when a later declaration is already in the catalog.
+
+Proofs call package `decl`'s matching and rewriting rules
+(`@decl.rewrite_tac`, `@decl.match_mp_tac`, `@decl.asm_meson_tac`, ...)
+rather than hol_light's: outside a check they are hol_light's, and inside
+one they also take assumed polymorphic lemmas. `python3
+tools/check_decl_calls.py` lists direct calls; `--fix` renames them.
 
 Full verification is a separate command:
 
@@ -117,7 +127,7 @@ verification after changing statements or definitions, and before accepting a
 change; individual conditional checks are the faster development loop.
 
 The API equivalents are `@tlsf.check_lemma(name)`,
-`@tlsf.prepare_checks().check(name)`, and `@tlsf.verify()`. Use a fresh process to
+`@tlsf.prepare_checks().check(name)` (a `@decl.Plan`), and `@tlsf.verify()`. Use a fresh process to
 switch from conditional setup to full replay: kernel definitions cannot be
 rolled back. Set `WASMCERT_PROOF_TRACE=1` for tactic tracing.
 

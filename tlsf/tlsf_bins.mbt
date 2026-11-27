@@ -10,8 +10,8 @@
 ///|
 fn prove_tlsf_all_bins() -> Unit raise {
   let w = w32
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let fty = "(Num) -> \{hprop}"
   // an iterated separating conjunction: F(0) * ... * F(n - 1)
@@ -32,17 +32,17 @@ fn prove_tlsf_all_bins() -> Unit raise {
         have(
           "(ff : \{fty})(n) == (gg : \{fty})(n)",
           seq([
-            @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+            @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
             @int.arith_tac,
           ]),
         ),
         have(
           "tlsf_istar((ff : \{fty}), n) == tlsf_istar((gg : \{fty}), n)",
           seq([
-            @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+            @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
             @tactics.gen_tac,
             @tactics.disch_tac,
-            @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+            @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
             @int.asm_arith_tac,
           ]),
         ),
@@ -69,7 +69,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
                 have(
                   "tlsf_istar((i : Num) => if i == n { emp } else { (ff : \{fty})(i) }, n) == tlsf_istar(ff, n)",
                   seq([
-                    @tactics.match_mp_tac(cong),
+                    @decl.match_mp_tac(cong),
                     @tactics.gen_tac,
                     @tactics.disch_tac,
                     have("!((i : Num) == n)", @int.asm_arith_tac),
@@ -77,7 +77,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
                   ]),
                 ),
                 arw([thm("star_emp_hr")]),
-                @tactics.match_accept_tac(thm("star_comm")),
+                @decl.match_accept_tac(thm("star_comm")),
               ]),
             ),
             // k < n
@@ -192,7 +192,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
           ]),
         ),
         arw([]),
-        @tactics.match_mp_tac(sync_set),
+        @decl.match_mp_tac(sync_set),
         arw([]),
         @int.arith_tac,
       ])
@@ -216,7 +216,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
           ]),
         ),
         arw([]),
-        @tactics.match_mp_tac(sync_set),
+        @decl.match_mp_tac(sync_set),
         arw([]),
         @int.arith_tac,
       ])
@@ -252,7 +252,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
           ]),
         ),
         arw([]),
-        @tactics.match_mp_tac(thm("tlsf_sync_clear")),
+        @decl.match_mp_tac(thm("tlsf_sync_clear")),
         arw([]),
       ])
     },
@@ -336,7 +336,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
           ]),
         ),
         arw([]),
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )
@@ -396,7 +396,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
     @bool.undisch(inst(focus, [n, ff, k]))
   }
   // a definition's equation at exactly this term
-  let def_at = (name : String, t : String) => @simp.rewr_conv(thm(name))(tm(t))
+  let def_at = (name : String, t : String) => @decl.rewr_conv(thm(name))(tm(t))
   let level_at = (s : String, xs : String) => {
     def_at("tlsf_level", "tlsf_level(\{dt}, \{fv}, \{s}, \{xs})")
   }

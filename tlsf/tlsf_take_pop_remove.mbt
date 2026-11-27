@@ -5,8 +5,8 @@ fn prove_tlsf_take_pop_remove() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_pop_bl_at",
@@ -38,7 +38,7 @@ fn prove_tlsf_take_pop_remove() -> Unit raise {
   let after = "APPEND((us : \{lw}), (vs : \{lw}))"
   let nb = "tlsf_pop_bl(\{scalar}, \{bl}, \{after})"
   let oldmatch = "tlsf_bins_match(\{xs}, \{hd}, \{bl})"
-  let cov = @simp.rewrite_rule(ths([thm("tlsf_bins_match")]))(
+  let cov = @decl.rewrite_rule(ths([thm("tlsf_bins_match")]))(
     @kernel.assume_rule(tm(oldmatch)),
   )
   let cov = @bool.spec(tm(m), @bool.conjunct1(cov))
@@ -53,7 +53,7 @@ fn prove_tlsf_take_pop_remove() -> Unit raise {
           "tlsf_count(\{m}, \{before}) == 1",
           seq([@tactics.mp_tac(cov), arw([])]),
         ),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_bins_match_detach"), [xs, hd, bl, nb, m]),
         ),
         arw([]),
@@ -63,7 +63,7 @@ fn prove_tlsf_take_pop_remove() -> Unit raise {
             seq([
               gen,
               @tactics.disch_tac,
-              @tactics.match_mp_tac(
+              @decl.match_mp_tac(
                 inst(thm("tlsf_pop_bl_other_count"), [
                   scalar,
                   bl,
@@ -86,7 +86,7 @@ fn prove_tlsf_take_pop_remove() -> Unit raise {
                 @list.List([
                   solve(
                     seq([
-                      @tactics.match_mp_tac(
+                      @decl.match_mp_tac(
                         inst(thm("tlsf_remove_self_count"), [
                           "(us : \{lw})",
                           "(vs : \{lw})",
@@ -100,7 +100,7 @@ fn prove_tlsf_take_pop_remove() -> Unit raise {
                     seq([
                       have(
                         "!(\{f} == (i : Num) && \{j} == (j : Num))",
-                        @meson.asm_meson_tac(ths([])),
+                        @decl.asm_meson_tac(ths([])),
                       ),
                       @tactics.mp_tac(
                         inst(thm("tlsf_bins_match_exact"), [

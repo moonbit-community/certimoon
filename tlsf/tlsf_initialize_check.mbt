@@ -2,8 +2,8 @@
 fn prove_tlsf_initialize_check() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let env = "(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst)"
   let ev = "∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst"
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
@@ -16,18 +16,18 @@ fn prove_tlsf_initialize_check() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(thm("sl_abort_if_st_m")),
+        @decl.match_mp_tac(thm("sl_abort_if_st_m")),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
               @tactics.disch_tac,
-              @tactics.match_mp_tac(thm("sl_abort_unreachable_m")),
+              @decl.match_mp_tac(thm("sl_abort_unreachable_m")),
               arw([]),
             ]),
             seq([
               @tactics.disch_tac,
-              @tactics.match_accept_tac(thm("sl_abort_nil_m")),
+              @decl.match_accept_tac(thm("sl_abort_nil_m")),
             ]),
           ]),
         ),
@@ -52,7 +52,7 @@ fn prove_tlsf_initialize_check() -> Unit raise {
     size,
     @logic.prove(
       @basics.dest_imp(@kernel.concl(size)).0,
-      seq([rw([thm("tlsf_initialize_saved")]), @meson.meson_tac(ths([]))]),
+      seq([rw([thm("tlsf_initialize_saved")]), @decl.meson_tac(ths([]))]),
     ),
   )
   let rt = args_of(@kernel.concl(size), "sl_triple", 3).unwrap()
@@ -73,27 +73,27 @@ fn prove_tlsf_initialize_check() -> Unit raise {
       seq([
         gen,
         rw([thm("tlsf_initialize_check_parts")]),
-        @tactics.match_mp_tac(thm("sl_abort_seq_m")),
+        @decl.match_mp_tac(thm("sl_abort_seq_m")),
         @tactics.exists_tac(rt[2]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             initialize_abort_conseq(size, same_tac(), same_tac()),
             seq([
-              @tactics.match_mp_tac(thm("sl_abort_seq_m")),
+              @decl.match_mp_tac(thm("sl_abort_seq_m")),
               @tactics.exists_tac(tt[2]),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
                   initialize_abort_conseq(check_test, same_tac(), same_tac()),
                   seq([
-                    @tactics.match_mp_tac(thm("tlsf_initialize_abort_if")),
+                    @decl.match_mp_tac(thm("tlsf_initialize_abort_if")),
                     rw([
                       thm("st"),
                       thm("tlsf_initialize_saved"),
                       thm("tlsf_initialize_abort"),
                     ]),
-                    @meson.meson_tac(ths([])),
+                    @decl.meson_tac(ths([])),
                   ]),
                 ]),
               ),

@@ -8,7 +8,11 @@ let thms : Map[String, @kernel.Thm] = Map([])
 /// A definition or lemma of the logic, by name.
 pub fn thm(name : String) -> @kernel.Thm {
   load()
-  if conditional_thm(name) is Some(th) {
+  // in a check session, the session's theorems (assumed lemmas) come first
+  let session = @decl.lookup("logic", name) catch {
+    e => abort(e.to_string())
+  }
+  if session is Some(th) {
     return th
   }
   match thms.get(name) {
@@ -38,7 +42,10 @@ pub fn record(
   doc~ : String = "",
   loc~ : SourceLoc,
 ) -> Unit {
-  if conditional_record(name, th, kind, loc) {
+  if @decl.record("logic", name, th, kind~, loc~) &&
+    (@decl.checking() || (kind != "definition" && kind != "program")) {
+    // a session keeps lemmas (assumed or derived from assumptions) to
+    // itself; definitions go to the registry as well
     return
   }
   if thms.contains(name) {
@@ -75,7 +82,7 @@ pub fn def(
     e =>
       raise Failure("certimoon/logic: defining " + name + ": " + e.to_string())
   }
-  if in_load.val && !checking_proof() && !groups.is_empty() {
+  if in_load.val && !@decl.active() && !groups.is_empty() {
     register_curry(th, groups)
   }
   record(name, th, kind="definition", doc~, loc~)
@@ -161,7 +168,15 @@ pub fn lemma(
   doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
-  lemma_term(name, tm(stmt), tac, kind~, doc~, loc~)
+  let goal = tm(stmt)
+  @decl.lemma(
+    "logic",
+    name,
+    goal,
+    () => lemma_term(name, goal, tac, kind~, doc~, loc~),
+    kind~,
+    loc~,
+  )
 }
 
 ///|
@@ -208,7 +223,7 @@ pub fn seq(tacs : Array[@tactics.Tactic]) -> @tactics.Tactic {
 ///|
 /// A list of theorems, for the rewriting and MESON tactics.
 pub fn ths(xs : Array[@kernel.Thm]) -> @list.List[@kernel.Thm] {
-  @list.List(conditional_instances(xs))
+  @list.List(xs)
 }
 
 ///|

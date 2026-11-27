@@ -104,7 +104,7 @@ fn define_float_ops() -> Unit raise {
   // serialise_f32 x has 4 bytes, and so on (Isabelle: specification)
   for p in [("f32", "F32", 4), ("f64", "F64", 8), ("v128", "V128", 16)] {
     let (name, t, n) = p
-    let exists = @tactics.prove(
+    let exists = @decl.prove(
       tm(
         "∃ f : (\{t}) -> \{bytes}, ∀ x : \{t}, LENGTH(f(x)) == \{n}",
       ),
@@ -112,7 +112,7 @@ fn define_float_ops() -> Unit raise {
         @tactics.exists_tac(
           tm("(x : \{t}) => REPLICATE(\{n}, (word : (Num) -> \{w8})(0))"),
         ),
-        @simp.rewrite_tac(@list.List([@lists.length_replicate()])),
+        @decl.rewrite_tac(@list.List([@lists.length_replicate()])),
       ),
     )
     let spec = @nums.new_specification(@list.List(["serialise_" + name]))(exists)

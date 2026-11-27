@@ -6,8 +6,8 @@
 fn prove_readonly_load() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   def(
     "has_i32",
@@ -26,7 +26,7 @@ fn prove_readonly_load() -> Unit raise {
       strip,
       @tactics.exists_tac(tm("star((q : \{hprop}), (r : \{hprop}))")),
       rw([@equal.gsym(thm("star_assoc"))]),
-      @simp.once_rewrite_tac(ths([thm("star")])),
+      @decl.once_rewrite_tac(ths([thm("star")])),
       beta_goal(),
       @tactics.exists_tac(tm("(h1 : \{heap})")),
       @tactics.exists_tac(tm("(h2 : \{heap})")),
@@ -61,7 +61,7 @@ fn prove_readonly_load() -> Unit raise {
   let k = "Basic(EConstNum(ConstInt32((k : \{w}))))"
   let load = "Basic(Load(T_i32, NONE, (a : Num), (off : Num)))"
   let prefix = @bool.gen_all(thm("prefix_load"))
-  let cases = @wasm.step_cases(s, f, tm("[\{k}, \{load}]"))
+  let cases = lazily(() => @wasm.step_cases(s, f, tm("[\{k}, \{load}]")))
   let rb = @bool.conjuncts_rule(@wasm.thm("reduce_base_rules")).to_array()
   let mem = "EL((j : Num), s_mems((s : Wstore)))"
   let ph = "(h0 : \{heap}) => (p : \{sassn})((vs0 : List[Value]), f_locs((f : Wframe)), gvals((s : Wstore), f), mem_length(\{mem}), h0)"
@@ -74,7 +74,7 @@ fn prove_readonly_load() -> Unit raise {
     prefix,
     cases,
     seq([
-      @tactics.match_mp_tac(rb[12]),
+      @decl.match_mp_tac(rb[12]),
       @tactics.exists_tac(tm("(j : Num)")),
       @tactics.exists_tac(tm(mem)),
       arw([@wasm.thm("t_num_length")]),
@@ -82,7 +82,7 @@ fn prove_readonly_load() -> Unit raise {
     facts=have(
       "load(\{mem}, val((k : \{w})), (off : Num), 4) == SOME(serialise_i32((x : \{w})))",
       seq([
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           readonly_inst(thm("has_i32_load"), [
             mem,
             "val((k : \{w}))",
@@ -90,7 +90,7 @@ fn prove_readonly_load() -> Unit raise {
             "(x : \{w})",
           ]),
         ),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           readonly_inst(thm("has_i32_star"), [
             ph,
             "(r : \{hprop})",
@@ -108,7 +108,7 @@ fn prove_readonly_load() -> Unit raise {
       ].map(@wasm.thm) +
       [
         thm("deserialise_serialise_i32"),
-        @simp.rewrite_rule(ths([@wasm.thm("deserialise_i32")]))(
+        @decl.rewrite_rule(ths([@wasm.thm("deserialise_i32")]))(
           thm("deserialise_serialise_i32"),
         ),
       ],
@@ -131,7 +131,7 @@ fn prove_readonly_load() -> Unit raise {
     subst_vars(),
     @tactics.try_tac(@tactics.exists_tac(tm(v))),
     arw([]),
-    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+    @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
   let _ = lemma(
     "st_load_read",
@@ -139,7 +139,7 @@ fn prove_readonly_load() -> Unit raise {
     seq([
       gen,
       @tactics.disch_tac,
-      @tactics.match_mp_tac(thm("sl_conseq")),
+      @decl.match_mp_tac(thm("sl_conseq")),
       @tactics.exists_tac(triple[0]),
       @tactics.exists_tac(triple[2]),
       @tactics.thenl(

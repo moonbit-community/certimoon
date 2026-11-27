@@ -57,7 +57,7 @@ fn calls_ctor_facts() -> Array[@kernel.Thm] raise {
 fn has_call_conv() -> @equal.Conv raise {
   let b_eq = thm("has_call_b_eq")
   let e_eq = thm("has_call_eq")
-  let rws = @simp.rewrite_conv(ths(calls_ctor_facts()))
+  let rws = @decl.rewrite_conv(ths(calls_ctor_facts()))
   let unwind = @equal.top_depth_conv(@ind_types.unwind_conv)
   t => {
     let (f, args) = @basics.strip_comb(t)
@@ -70,7 +70,7 @@ fn has_call_conv() -> @equal.Conv raise {
       raise Failure("has_call_conv")
     }
     let eq = if name == "has_call_b" { b_eq } else { e_eq }
-    @equal.thenc(@simp.rewr_conv(eq), @equal.thenc(rws, @equal.try_conv(unwind)))(t)
+    @equal.thenc(@decl.rewr_conv(eq), @equal.thenc(rws, @equal.try_conv(unwind)))(t)
   }
 }
 
@@ -112,12 +112,12 @@ fn prove_call_free() -> Unit raise {
     "∀ b : B_e, has_call_b(b) == ((∃ j : Num, b == Call(j)) || (∃ t : Num, ∃ j : Num, b == Call_indirect(t, j)) || (∃ t : Num, b == Table_set(t)) || (∃ t : Num, b == Table_grow(t)) || (∃ t : Num, ∃ e : Num, b == Table_init(t, e)) || (∃ t : Num, ∃ u : Num, b == Table_copy(t, u)) || (∃ t : Num, b == Table_fill(t)) || (∃ tb : Tb, ∃ bs : List[B_e], b == Block(tb, bs) && EX(has_call_b, bs)) || (∃ tb : Tb, ∃ bs : List[B_e], b == Loop(tb, bs) && EX(has_call_b, bs)) || (∃ tb : Tb, ∃ bs1 : List[B_e], ∃ bs2 : List[B_e], b == If(tb, bs1, bs2) && (EX(has_call_b, bs1) || EX(has_call_b, bs2))))",
     seq([
       @tactics.gen_tac,
-      @tactics.conv_tac(@equal.rator_conv(@equal.rand_conv(@simp.rewr_conv(thm("has_call_b_cases"))))),
-      @simp.rewrite_tac(ths([ex_mem])),
+      @tactics.conv_tac(@equal.rator_conv(@equal.rand_conv(@decl.rewr_conv(thm("has_call_b_cases"))))),
+      @decl.rewrite_tac(ths([ex_mem])),
       // the disjuncts for the instructions themselves are the same on both
       // sides; MESON matches the nested ones
       @tactics.repeat_tac(@tactics.ap_term_tac),
-      @meson.meson_tac(ths([])),
+      @decl.meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -125,9 +125,9 @@ fn prove_call_free() -> Unit raise {
     "∀ e : Einstr, has_call(e) == ((∃ b : B_e, e == Basic(b) && has_call_b(b)) || (∃ a : Num, e == Invoke(a)) || (∃ n : Num, ∃ f : Wframe, ∃ es : List[Einstr], e == Frame(n, f, es)) || (∃ n : Num, ∃ es : List[Einstr], ∃ les : List[Einstr], e == Label(n, es, les) && (EX(has_call, es) || EX(has_call, les))))",
     seq([
       @tactics.gen_tac,
-      @tactics.conv_tac(@equal.rator_conv(@equal.rand_conv(@simp.rewr_conv(thm("has_call_cases"))))),
-      @simp.rewrite_tac(ths([ex_mem])),
-      @meson.meson_tac(ths([])),
+      @tactics.conv_tac(@equal.rator_conv(@equal.rand_conv(@decl.rewr_conv(thm("has_call_cases"))))),
+      @decl.rewrite_tac(ths([ex_mem])),
+      @decl.meson_tac(ths([])),
     ]),
   )
 }
@@ -144,12 +144,12 @@ fn prove_call_free_step() -> Unit raise {
     "∀ vs : List[Value], call_free(MAP(v_to_e, vs))",
     seq([
       @lists.list_induct_tac,
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([cf]))),
-      @simp.rewrite_tac(ths(lists)),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([cf]))),
+      @decl.rewrite_tac(ths(lists)),
       @tactics.struct_cases_tac(@bool.ispec(tm("(h : Value)"), @ind_types.cases("value"))),
-      @simp.rewrite_tac(ths([@wasm.thm("v_to_e")])),
+      @decl.rewrite_tac(ths([@wasm.thm("v_to_e")])),
       hc,
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -157,27 +157,27 @@ fn prove_call_free_step() -> Unit raise {
     "∀ bs : List[B_e], call_free(MAP(Basic, bs)) == call_free_b(bs)",
     seq([
       @lists.list_induct_tac,
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([cf, thm("call_free_b")]))),
-      @simp.rewrite_tac(ths(lists + [thm("call_free_b")])),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([cf, thm("call_free_b")]))),
+      @decl.rewrite_tac(ths(lists + [thm("call_free_b")])),
       hc,
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
     ]),
   )
   let lfill = @wasm.thm("lfill")
-  let vals = @simp.rewrite_rule(ths([cf]))(thm("call_free_vals"))
+  let vals = @decl.rewrite_rule(ths([cf]))(thm("call_free_vals"))
   let _ = lemma(
     "call_free_lfill_nil",
     "∀ lh : Lholed, ∀ es : List[Einstr], call_free(lfill(lh, es)) == (call_free(lfill(lh, NIL)) && call_free(es))",
     seq([
-      @tactics.match_mp_tac(@wasm.thm("lholed_induct")),
-      @simp.rewrite_tac(ths([lfill] + lists)),
+      @decl.match_mp_tac(@wasm.thm("lholed_induct")),
+      @decl.rewrite_tac(ths([lfill] + lists)),
       hc,
-      @simp.rewrite_tac(ths(lists + [vals, @class.de_morgan_thm()])),
+      @decl.rewrite_tac(ths(lists + [vals, @class.de_morgan_thm()])),
       @tactics.repeat_tac(@tactics.strip_tac),
       // the hypothesis's right side matches its left: rewrite with it once
-      @tactics.try_tac(@tactics.first_x_assum(th => @simp.once_rewrite_tac(ths([th])))),
-      @simp.rewrite_tac(ths([@lists.all()])),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @tactics.try_tac(@tactics.first_x_assum(th => @decl.once_rewrite_tac(ths([th])))),
+      @decl.rewrite_tac(ths([@lists.all()])),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   // the context's part, named so that rewriting with it stops
@@ -185,7 +185,7 @@ fn prove_call_free_step() -> Unit raise {
   let _ = lemma(
     "call_free_lfill",
     "∀ lh : Lholed, ∀ es : List[Einstr], call_free(lfill(lh, es)) == (call_free_ctx(lh) && call_free(es))",
-    seq([@simp.rewrite_tac(ths([thm("call_free_ctx")])), @tactics.match_accept_tac(thm("call_free_lfill_nil"))]),
+    seq([@decl.rewrite_tac(ths([thm("call_free_ctx")])), @decl.match_accept_tac(thm("call_free_lfill_nil"))]),
   )
   let _ = lemma(
     "no_call_v_to_e",
@@ -193,9 +193,9 @@ fn prove_call_free_step() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @tactics.struct_cases_tac(@bool.ispec(tm("(v : Value)"), @ind_types.cases("value"))),
-      @simp.rewrite_tac(ths([@wasm.thm("v_to_e")])),
+      @decl.rewrite_tac(ths([@wasm.thm("v_to_e")])),
       hc,
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -203,7 +203,7 @@ fn prove_call_free_step() -> Unit raise {
     "s_tabs(s_funcs_update(v0, (s : Wstore))) == s_tabs(s) && s_tabs(s_mems_update(v2, s)) == s_tabs(s) && s_tabs(s_globs_update(v3, s)) == s_tabs(s) && s_tabs(s_elems_update(v4, s)) == s_tabs(s) && s_tabs(s_datas_update(v5, s)) == s_tabs(s)",
     seq([
       @tactics.struct_cases_tac(@bool.ispec(tm("(s : Wstore)"), @ind_types.cases("wstore"))),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths(
           ["s_tabs", "s_funcs_update", "s_mems_update", "s_globs_update", "s_elems_update", "s_datas_update"].map(
             n => @wasm.thm(n),
@@ -217,7 +217,7 @@ fn prove_call_free_step() -> Unit raise {
     "s_funcs(s_tabs_update(v1, (s : Wstore))) == s_funcs(s) && s_funcs(s_mems_update(v2, s)) == s_funcs(s) && s_funcs(s_globs_update(v3, s)) == s_funcs(s) && s_funcs(s_elems_update(v4, s)) == s_funcs(s) && s_funcs(s_datas_update(v5, s)) == s_funcs(s)",
     seq([
       @tactics.struct_cases_tac(@bool.ispec(tm("(s : Wstore)"), @ind_types.cases("wstore"))),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths(
           ["s_funcs", "s_tabs_update", "s_mems_update", "s_globs_update", "s_elems_update", "s_datas_update"].map(
             n => @wasm.thm(n),
@@ -233,7 +233,7 @@ fn prove_call_free_step() -> Unit raise {
 /// values, MAP(Basic, ...) and contexts.
 fn call_free_rws() -> Array[@kernel.Thm] raise {
   let cf = thm("call_free")
-  let unfold = @simp.rewrite_rule(ths([cf, thm("call_free_b")]))
+  let unfold = @decl.rewrite_rule(ths([cf, thm("call_free_b")]))
   [
     cf,
     @lists.all(),
@@ -256,30 +256,30 @@ fn prove_call_free_steps() -> Unit raise {
   let hc = @tactics.conv_tac(@equal.top_depth_conv(has_call_conv()))
   let lfilled = @wasm.thm("lfilled_eq")
   let rws = call_free_rws() + [lfilled]
-  let unfold = @simp.rewrite_rule(ths([thm("call_free")]))
+  let unfold = @decl.rewrite_rule(ths([thm("call_free")]))
   let finish = (extra : Array[@kernel.Thm], lemmas : Array[@kernel.Thm]) => seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths(rws + extra)),
+    @decl.rewrite_tac(ths(rws + extra)),
     hc,
-    @simp.rewrite_tac(ths(rws + extra)),
+    @decl.rewrite_tac(ths(rws + extra)),
     // unfolding can expose more instructions to decide
     hc,
-    @simp.rewrite_tac(ths(rws + extra)),
+    @decl.rewrite_tac(ths(rws + extra)),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @simp.asm_rewrite_tac(ths(rws + extra)),
-    @tactics.try_tac(@meson.asm_meson_tac(ths(lemmas))),
+    @decl.asm_rewrite_tac(ths(rws + extra)),
+    @tactics.try_tac(@decl.asm_meson_tac(ths(lemmas))),
   ])
   let simple = lemma(
     "simple_call_free",
     "∀ es : List[Einstr], ∀ es2 : List[Einstr], reduce_simple(es, es2) → call_free(es) → call_free(es2)",
-    seq([@tactics.match_mp_tac(@wasm.thm("reduce_simple_induct")), finish([], [])]),
+    seq([@decl.match_mp_tac(@wasm.thm("reduce_simple_induct")), finish([], [])]),
   )
   let _ = lemma(
     "call_free_step",
     "∀ s : Wstore, ∀ f : Wframe, ∀ es : List[Einstr], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], reduce(s, f, es, s2, f2, es2) → call_free(es) → s_funcs(s2) == s_funcs(s) && s_tabs(s2) == s_tabs(s) && f_inst(f2) == f_inst(f) && call_free(es2)",
     seq([
-      @tactics.match_mp_tac(@wasm.thm("reduce_induct")),
+      @decl.match_mp_tac(@wasm.thm("reduce_induct")),
       finish(
         [thm("s_funcs_updates"), thm("s_tabs_updates"), @wasm.thm("f_inst"), @wasm.thm("supdate_glob")],
         [unfold(simple), unfold(thm("call_free_lfill"))],
@@ -309,12 +309,12 @@ fn prove_module_triples() -> Unit raise {
   // a step from here: the next state is in the module, and call-free
   let steps = seq([
     @tactics.repeat_tac(@tactics.strip_tac),
-    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
-    @tactics.first_assum(th => @tactics.mp_tac(@drule.match_mp(step)(th))),
-    @simp.asm_rewrite_tac(ths([])),
+    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+    @tactics.first_assum(th => @tactics.mp_tac(@decl.match_mp(step)(th))),
+    @decl.asm_rewrite_tac(ths([])),
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-    @simp.asm_rewrite_tac(ths([])),
-    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+    @decl.asm_rewrite_tac(ths([])),
+    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
     @tactics.first_assum(th => @tactics.accept_tac(th)),
   ])
   let _ = lemma(
@@ -323,10 +323,10 @@ fn prove_module_triples() -> Unit raise {
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
-        @simp.rewrite_tac(ths([safel])),
+        @decl.rewrite_tac(ths([safel])),
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
-          @simp.rewrite_tac(ths([safel])),
+          @decl.rewrite_tac(ths([safel])),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           subst_vars(),
           @tactics.first(@list.List([
@@ -334,7 +334,7 @@ fn prove_module_triples() -> Unit raise {
             solve(seq([
               @tactics.disj1_tac,
               @tactics.exists_tac(tm("(vs : List[Value])")),
-              @simp.asm_rewrite_tac(ths([keep])),
+              @decl.asm_rewrite_tac(ths([keep])),
             ])),
             // a br out
             solve(seq([
@@ -343,7 +343,7 @@ fn prove_module_triples() -> Unit raise {
               @tactics.exists_tac(tm("(i : Num)")),
               @tactics.exists_tac(tm("(vs : List[Value])")),
               @tactics.exists_tac(tm("(lh : Lholed)")),
-              @simp.asm_simp_tac(ths([@lists.length_map(), @lists.el_map(), keep])),
+              @decl.asm_simp_tac(ths([@lists.length_map(), @lists.el_map(), keep])),
               steps,
             ])),
             // a step
@@ -369,44 +369,44 @@ fn prove_module_triples() -> Unit raise {
       ]),
     ),
   )
-  let unfold = @simp.rewrite_rule(ths([thm("call_free"), thm("call_free_b")]))
+  let unfold = @decl.rewrite_rule(ths([thm("call_free"), thm("call_free_b")]))
   let _ = lemma(
     "sl_triple_m_of",
     "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ p : \{sa}, ∀ bs : List[B_e], ∀ q : \{sa}, ∀ ls : List[\{sa}], call_free_b(bs) && sl_triple_l(p, bs, q, ls) → sl_triple_m(fs, tabs, inst, p, bs, q, ls)",
     seq([
-      @simp.rewrite_tac(ths([thm("sl_triple_m"), thm("sl_triple_l"), thm("triple_l"), keep])),
+      @decl.rewrite_tac(ths([thm("sl_triple_m"), thm("sl_triple_l"), thm("triple_l"), keep])),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(thm("safel_keep")),
-      @simp.asm_rewrite_tac(
+      @decl.match_mp_tac(thm("safel_keep")),
+      @decl.asm_rewrite_tac(
         ths([thm("call_free"), @lists.all_append(), unfold(thm("call_free_vals")), unfold(thm("call_free_basic"))]),
       ),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("call_free_b")]))),
-      @simp.asm_rewrite_tac(ths([])),
-      @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("call_free_b")]))),
+      @decl.asm_rewrite_tac(ths([])),
+      @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
       @tactics.first_assum(th => @tactics.accept_tac(th)),
     ]),
   )
   let _ = lemma(
     "sl_seq_m",
     "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ p : \{sa}, ∀ bs1 : List[B_e], ∀ q : \{sa}, ∀ bs2 : List[B_e], ∀ r : \{sa}, ∀ ls : List[\{sa}], sl_triple_m(fs, tabs, inst, p, bs1, q, ls) && sl_triple_m(fs, tabs, inst, q, bs2, r, ls) → sl_triple_m(fs, tabs, inst, p, APPEND(bs1, bs2), r, ls)",
-    seq([@simp.rewrite_tac(ths([thm("sl_triple_m")])), @meson.meson_tac(ths([thm("triple_l_seq")]))]),
+    seq([@decl.rewrite_tac(ths([thm("sl_triple_m")])), @decl.meson_tac(ths([thm("triple_l_seq")]))]),
   )
   let ent = (x : String, y : String) => "(∀ vs : List[Value], ∀ lc : List[Value], ∀ gs : List[Value], ∀ ms : Num, ∀ h : \{heap}, \{x}(vs, lc, gs, ms, h) → \{y}(vs, lc, gs, ms, h))"
   let _ = lemma(
     "sl_conseq_m",
     "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ p : \{sa}, ∀ p2 : \{sa}, ∀ bs : List[B_e], ∀ q : \{sa}, ∀ q2 : \{sa}, ∀ ls : List[\{sa}], \{ent("p2", "p")} && sl_triple_m(fs, tabs, inst, p, bs, q, ls) && \{ent("q", "q2")} → sl_triple_m(fs, tabs, inst, p2, bs, q2, ls)",
     seq([
-      @simp.rewrite_tac(ths([thm("sl_triple_m")])),
+      @decl.rewrite_tac(ths([thm("sl_triple_m")])),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(thm("triple_l_conseq")),
+      @decl.match_mp_tac(thm("triple_l_conseq")),
       @tactics.exists_tac(tm("keep(fs, tabs, inst, lift((p : \{sa}), (r : \{hprop})))")),
       @tactics.exists_tac(tm("keep(fs, tabs, inst, lift((q : \{sa}), (r : \{hprop})))")),
       @tactics.exists_tac(tm("MAP(keep(fs, tabs, inst), MAP((x : \{sa}) => lift(x, (r : \{hprop})), (ls : List[\{sa}])))")),
-      @simp.asm_rewrite_tac(ths([keep])),
+      @decl.asm_rewrite_tac(ths([keep])),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @simp.asm_rewrite_tac(ths([])),
-      @tactics.match_mp_tac(thm("lift_mono")),
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
+      @decl.match_mp_tac(thm("lift_mono")),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
 }

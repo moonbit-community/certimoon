@@ -4,8 +4,8 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_physical_last",
@@ -15,7 +15,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
         gen,
         @tactics.disch_tac,
         @tactics.assume_tac(inst(thm("snoc_cases"), ["(xs : \{lw})"])),
-        @meson.asm_meson_tac(
+        @decl.asm_meson_tac(
           ths([thm("tlsf_focus_last"), thm("tlsf_physical_ok")]),
         ),
       ])
@@ -56,7 +56,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
                       @tactics.conj_tac,
                       arw([]),
                       @tactics.first_x_assum(th => {
-                        @tactics.match_mp_tac(
+                        @decl.match_mp_tac(
                           inst(th, [
                             next,
                             "(oldlim : Num)",
@@ -106,7 +106,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
     have(
       pref,
       seq([
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_path_limit"), [
             "(ys : \{lw})",
             "(a : Num)",
@@ -129,7 +129,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
         gen,
         strip,
         unfold_old,
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_layout_glue"), [
             "(ys : \{lw})",
             "(NIL : \{lw})",
@@ -157,12 +157,12 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
         gen,
         strip,
         unfold_old,
-        have("MOD((oldlim : Num),8) == 0", @meson.asm_meson_tac(ths([]))),
+        have("MOD((oldlim : Num),8) == 0", @decl.asm_meson_tac(ths([]))),
         have(
           "!((r : \{w}) == word(0))",
           seq([rw([@equal.gsym(@words.val_eq_0())]), @int.asm_arith_tac]),
         ),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_layout_glue"), [
             "(ys : \{lw})",
             "[(r : \{w})]",
@@ -189,9 +189,9 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
   let physvars = "∀ ys : \{lw}, ∀ d : \{w}, ∀ oldlim : Num, ∀ newlim : Num, ∀ m : \{w}, ∀ hd : \{ht}, ∀ nh : \{ht}"
   let physical = "tlsf_physical_ok((d : \{w}),(oldlim : Num),(m : \{w}),\{xs},(hd : \{ht}))"
   let newbounds = "(newlim : Num) <= 4294967296 && MOD(newlim,65536) == 0"
-  let ground = @meson.asm_meson_tac(ths([]))
+  let ground = @decl.asm_meson_tac(ths([]))
   let mono = seq([
-    @tactics.match_mp_tac(
+    @decl.match_mp_tac(
       inst(thm("tlsf_coalesced_mono"), [xs, "(hd : \{ht})", "(nh : \{ht})"]),
     ),
     arw([]),
@@ -218,7 +218,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
         have(
           "tlsf_layout((word(0) : \{w}),tlsf_origin((d : \{w})),(newlim : Num),(m : \{w}),\{xs},(nh : \{ht}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_layout_extend_last"), [
                 "(ys : \{lw})",
                 "(word(0) : \{w})",
@@ -249,7 +249,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
         have(
           "tlsf_layout((word(0) : \{w}),tlsf_origin((d : \{w})),(newlim : Num),(r : \{w}),APPEND((ys : \{lw}),[(m : \{w}),r]),(nh : \{ht}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_layout_append_last"), [
                 "(ys : \{lw})",
                 "(word(0) : \{w})",
@@ -267,7 +267,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
         ),
         have("tlsf_coalesced(\{xs},(nh : \{ht}))", mono),
         arw([@lists.append_eq_nil(), @lists.not_cons_nil()]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_coalesced_splice"), [
             "(ys : \{lw})",
             "(m : \{w})",

@@ -66,8 +66,8 @@ fn prove_tlsf_malloc_page_body() -> Unit raise {
     [1, 2, 3, 4, 5].map(j => ("l\{j}", "Value")),
   )
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let constant = inst(thm("st_const"), [
     "(NIL : List[Value])",
@@ -86,7 +86,7 @@ fn prove_tlsf_malloc_page_body() -> Unit raise {
         rw([thm("tlsf_page_allocate_call")]),
         @tactics.subst1_tac(
           @equal.gsym(
-            @simp.rewrite_conv(ths([@lists.append()]))(
+            @decl.rewrite_conv(ths([@lists.append()]))(
               tm(
                 "APPEND([EConstNum(ConstInt32((word(1080) : " +
                 w +
@@ -179,7 +179,7 @@ fn prove_tlsf_malloc_page_body() -> Unit raise {
                 ),
               ),
             ]),
-            @tactics.match_accept_tac(
+            @decl.match_accept_tac(
               inst(
                 thm("tlsf_malloc_page_tail_reserved"),
                 ["(G : " + gt + ")"] +

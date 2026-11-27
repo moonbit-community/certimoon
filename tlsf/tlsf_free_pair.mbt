@@ -6,8 +6,8 @@ fn prove_tlsf_free_pair() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let xs = "APPEND((ys : \{lw}),CONS((m : \{w}),CONS((r : \{w}),(zs : \{lw}))))"
   let hd = "(hd : \{ht})"
@@ -62,7 +62,7 @@ fn prove_tlsf_free_pair() -> Unit raise {
         free_have(
           b1,
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_layout_members"), [
                 xs,
                 "(p : \{w})",
@@ -79,7 +79,7 @@ fn prove_tlsf_free_pair() -> Unit raise {
         free_have(
           b2,
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_layout_members"), [
                 xs,
                 "(p : \{w})",
@@ -117,7 +117,7 @@ fn prove_tlsf_free_pair() -> Unit raise {
         arw([]),
         free_have("!(val((m : \{w})) == 0)", arw([@words.val_eq_0()])),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(ths([@class.de_morgan_thm()])),
+          @decl.rewrite_rule(ths([@class.de_morgan_thm()])),
         ),
         split_conjs(),
         arw([]),

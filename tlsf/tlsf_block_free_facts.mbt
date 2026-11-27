@@ -6,8 +6,8 @@ fn prove_tlsf_block_free_facts() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vars = "∀ p : \{w}, ∀ s : Num, ∀ b : \{w}, ∀ loc : \{lw}, ∀ cached : \{lw}, ∀ live : \{lw}"
   let ok = "tlsf_small_partition((p : \{w}),(s : Num),(loc : \{lw}),(cached : \{lw}),(live : \{lw}))"
@@ -110,7 +110,7 @@ fn prove_tlsf_block_free_facts() -> Unit raise {
         free_have(
           "!MEM((b : \{w}),(a : \{lw})) && !MEM(b,(z : \{lw}))",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_small_count_one_split")),
+            @decl.match_mp_tac(thm("tlsf_small_count_one_split")),
             @tactics.mp_tac(
               inst(thm("tlsf_small_live_unique"), [
                 "(p : " + w + ")",
@@ -141,7 +141,7 @@ fn prove_tlsf_block_free_facts() -> Unit raise {
         arw([]),
         @tactics.disch_tac,
         arw([thm("tlsf_small_release_used")]),
-        @tactics.match_mp_tac(thm("tlsf_small_release_partition")),
+        @decl.match_mp_tac(thm("tlsf_small_release_partition")),
         arw([]),
       ])
     },

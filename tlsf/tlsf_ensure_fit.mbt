@@ -4,8 +4,8 @@ fn prove_tlsf_ensure_fit() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let m = "(m : \{w})"
   let hd = "(hd : \{ht})"
@@ -70,7 +70,7 @@ fn prove_tlsf_ensure_fit() -> Unit raise {
                 "0 < val(\{p}) && val(\{e})+8 <= val(\{p})*65536",
                 seq([
                   arw([thm("tlsf_ensure_pages")]),
-                  @tactics.match_mp_tac(thm("tlsf_used_pages_fit")),
+                  @decl.match_mp_tac(thm("tlsf_used_pages_fit")),
                   arw([]),
                 ]),
               ),
@@ -118,7 +118,7 @@ fn prove_tlsf_ensure_fit() -> Unit raise {
                 "val(\{e}) <= val(tlsf_size(\{h}))+val(\{p})*65536",
                 seq([
                   arw([thm("tlsf_ensure_pages")]),
-                  @tactics.match_mp_tac(thm("tlsf_free_pages_fit")),
+                  @decl.match_mp_tac(thm("tlsf_free_pages_fit")),
                   arw([]),
                 ]),
               ),

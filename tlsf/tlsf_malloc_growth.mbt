@@ -34,8 +34,8 @@ fn prove_tlsf_malloc_growth_retains() -> Unit raise {
     a[1] +
     ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_malloc_backing_used",
@@ -149,7 +149,7 @@ fn prove_tlsf_malloc_growth_retains() -> Unit raise {
                     @words.dimindex_32(),
                   ]),
                   @tactics.conv_tac(@calc_num.num_reduce_conv),
-                  @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+                  @decl.asm_simp_tac(ths([@arith.mod_lt()])),
                   @int.asm_arith_tac,
                 ]),
                 seq([

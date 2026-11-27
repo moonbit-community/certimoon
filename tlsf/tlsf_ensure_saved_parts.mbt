@@ -5,8 +5,8 @@ fn prove_tlsf_ensure_saved_parts() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let d = "(d : \{w})"
   let m = "(m : \{w})"
@@ -41,7 +41,7 @@ fn prove_tlsf_ensure_saved_parts() -> Unit raise {
     "(pop : Num)",
     "(push : Num)",
   ])
-  let prefix = @simp.rewrite_rule(ths([ro_given]))(prefix0)
+  let prefix = @decl.rewrite_rule(ths([ro_given]))(prefix0)
   let p_concl = @basics.dest_imp(@kernel.concl(prefix)).1
   let guards = inst(thm("tlsf_ensure_metadata_guards"), [
     "(ys : \{lw})",
@@ -57,7 +57,7 @@ fn prove_tlsf_ensure_saved_parts() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(prefix),
+        @decl.match_mp_tac(prefix),
         @tactics.mp_tac(guards),
         arw([thm("tlsf_top_cell"), thm("tlsf_base")]),
       ])
@@ -74,7 +74,7 @@ fn prove_tlsf_ensure_saved_parts() -> Unit raise {
     "(before : \{heap})",
     frame,
   ])
-  let free = @simp.rewrite_rule(ths([ro_given]))(free0)
+  let free = @decl.rewrite_rule(ths([ro_given]))(free0)
   let _ = lemma(
     "tlsf_ensure_free_amount_saved",
     "\{vars}, ∀ e : \{w}, ∀ pop : Num, ∀ push : Num, \{facts} → \{show(@kernel.concl(free))}",
@@ -95,7 +95,7 @@ fn prove_tlsf_ensure_saved_parts() -> Unit raise {
         have(
           "star(\{bare},\{zero},(heap0 : \{heap}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_star_forget_heap_eq"), [
                 bare,
                 zero,

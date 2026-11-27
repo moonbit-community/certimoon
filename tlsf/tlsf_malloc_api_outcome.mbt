@@ -70,7 +70,7 @@ fn prove_tlsf_malloc_api_outcomes() -> Unit raise {
         "(vs,gs,ms,h)",
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
-          @simp.rewrite_tac(ths([thm(oldname)])),
+          @decl.rewrite_tac(ths([thm(oldname)])),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           if cold {
             malloc_api_when_assumed(
@@ -91,9 +91,9 @@ fn prove_tlsf_malloc_api_outcomes() -> Unit raise {
                       free_apply(
                         inst(thm("tlsf_malloc_api_ready_model"), a + tail),
                       ),
-                      @simp.rewrite_tac(ths([thm("tlsf_malloc_ro")])),
+                      @decl.rewrite_tac(ths([thm("tlsf_malloc_ro")])),
                       subst_vars(),
-                      @simp.asm_rewrite_tac(ths([])),
+                      @decl.asm_rewrite_tac(ths([])),
                     ]),
                   ),
                 ),
@@ -115,7 +115,7 @@ fn prove_tlsf_malloc_api_outcomes() -> Unit raise {
                         ),
                       ),
                       subst_vars(),
-                      @simp.asm_rewrite_tac(ths([@arith.le_refl()])),
+                      @decl.asm_rewrite_tac(ths([@arith.le_refl()])),
                     ]),
                   ),
                 ),
@@ -123,7 +123,7 @@ fn prove_tlsf_malloc_api_outcomes() -> Unit raise {
             )
           },
           subst_vars(),
-          @simp.asm_rewrite_tac(
+          @decl.asm_rewrite_tac(
             ths([
               thm("tlsf_" + name + "_malloc_api_post"),
               thm("tlsf_malloc_api_heap"),

@@ -30,8 +30,8 @@ fn prove_tlsf_block_free_page_view() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ac = [
     thm("star_assoc"),
@@ -109,7 +109,7 @@ fn prove_tlsf_block_free_page_view() -> Unit raise {
         expose,
         free_have(
           "tlsf_small_slot_heap((p : \{w}),(s : Num),(live : \{lw}),(i : Num)) == star(pts(val(tlsf_small_slot(p,s,i)),serialise_i32((word(4) : \{w}))),pts(val(tlsf_small_slot(p,s,i))+4,serialise_i32(p)))",
-          seq([@tactics.match_mp_tac(thm("tlsf_small_live_owned")), arw([])]),
+          seq([@decl.match_mp_tac(thm("tlsf_small_live_owned")), arw([])]),
         ),
         @tactics.mp_tac(
           inst(thm("tlsf_istar_focus"), [
@@ -243,7 +243,7 @@ fn prove_tlsf_block_free_page_view() -> Unit raise {
           ),
         ]),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(
+          @decl.rewrite_rule(
             ths([
               @kernel.assume_rule(
                 tm(

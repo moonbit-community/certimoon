@@ -17,8 +17,8 @@ fn prove_tlsf_physical() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   def("tlsf_size", "tlsf_size((hd : \{w})) == word_and(hd, word(4294967292))")
@@ -43,7 +43,7 @@ fn prove_tlsf_physical() -> Unit raise {
     "tlsf_header_class_bounds",
     "∀ hd : \{w}, 16 <= val(tlsf_size(hd)) → tlsf_level_of(hd) < 28 && tlsf_slot_of(hd) < 16",
     () => {
-      seq([gen, rw(class_rws), @meson.meson_tac(ths([thm("tlsf_code_bounds")]))])
+      seq([gen, rw(class_rws), @decl.meson_tac(ths([thm("tlsf_code_bounds")]))])
     },
   )
   let _ = lemma(
@@ -70,7 +70,7 @@ fn prove_tlsf_physical() -> Unit raise {
         gen,
         rw([block]),
         strip,
-        @tactics.match_mp_tac(thm("val_add_small")),
+        @decl.match_mp_tac(thm("val_add_small")),
         @int.asm_arith_tac,
       ])
     },
@@ -112,7 +112,7 @@ fn prove_tlsf_physical() -> Unit raise {
                   "(a : Num) + 8 + val(tlsf_size((hd : \{ht})((h : \{w})))) <= val((m : \{w}))",
                   seq([
                     @tactics.first_x_assum(th => {
-                      @tactics.match_mp_tac(
+                      @decl.match_mp_tac(
                         inst(th, [
                           "(h : \{w})",
                           "(a : Num) + 8 + val(tlsf_size((hd : \{ht})((h : \{w}))))",
@@ -163,7 +163,7 @@ fn prove_tlsf_physical() -> Unit raise {
             solve(
               seq([
                 @tactics.first_x_assum(th => {
-                  @tactics.match_mp_tac(
+                  @decl.match_mp_tac(
                     inst(th, [
                       "(h : \{w})",
                       "(a : Num) + 8 + val(tlsf_size((hd : \{ht})((h : \{w}))))",
@@ -214,7 +214,7 @@ fn prove_tlsf_physical() -> Unit raise {
               rw([@equal.gsym(@lists.all_mem())]),
               gen,
               @tactics.disch_tac,
-              @tactics.match_mp_tac(
+              @decl.match_mp_tac(
                 inst(lower, [
                   "(t : \{lw})",
                   "(h : \{w})",
@@ -229,7 +229,7 @@ fn prove_tlsf_physical() -> Unit raise {
             ]),
             seq([
               @tactics.first_x_assum(th => {
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(th, [
                     "(h : \{w})",
                     "(a : Num) + 8 + val(tlsf_size((hd : \{ht})((h : \{w}))))",
@@ -253,7 +253,7 @@ fn prove_tlsf_physical() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(@lists.pairwise_implies()),
+        @decl.match_mp_tac(@lists.pairwise_implies()),
         @tactics.exists_tac(
           tm(
             "(m : \{w}) => (n : \{w}) => val(m) + 8 + val(tlsf_size((hd : \{ht})(m))) <= val(n)",
@@ -264,7 +264,7 @@ fn prove_tlsf_physical() -> Unit raise {
           @tactics.conj_tac,
           @list.List([
             seq([
-              @tactics.match_mp_tac(
+              @decl.match_mp_tac(
                 inst(thm("tlsf_layout_order"), [
                   "(xs : \{lw})",
                   "(p : \{w})",
@@ -321,8 +321,8 @@ fn prove_tlsf_physical() -> Unit raise {
         arw([]),
         @tactics.first(
           @list.List([
-            solve(@meson.asm_meson_tac(ths([]))),
-            solve(seq([rw([count_zero]), @meson.asm_meson_tac(ths([]))])),
+            solve(@decl.asm_meson_tac(ths([]))),
+            solve(seq([rw([count_zero]), @decl.asm_meson_tac(ths([]))])),
           ]),
         ),
       ])
@@ -459,20 +459,20 @@ fn prove_tlsf_physical() -> Unit raise {
           thm("tlsf_physical_ok"),
           thm("star_pure_hl"),
         ]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
   let _ = lemma(
     "tlsf_large_free_exact",
     "∀ d : \{w}, ∀ ms : Num, ∀ top : \{w}, ∀ xs : \{lw}, ∀ hd : \{ht}, ∀ fl : \{w}, ∀ sb : (Num) -> \{w}, ∀ bl : \{bt}, ∀ h : \{heap}, ∀ m : \{w}, ∀ f : Num, ∀ j : Num, tlsf_large(d, ms, top, xs, hd, fl, sb, bl, h) && f < 28 && j < 16 → tlsf_count(m, bl(f)(j)) == (if MEM(m, xs) && !tlsf_used(hd(m)) && tlsf_level_of(hd(m)) == f && tlsf_slot_of(hd(m)) == j { 1 } else { 0 })",
-    () => seq([gen, rw([thm("tlsf_large")]), @meson.meson_tac(ths([exact]))]),
+    () => seq([gen, rw([thm("tlsf_large")]), @decl.meson_tac(ths([exact]))]),
   )
   let _ = lemma(
     "tlsf_large_order",
     "∀ d : \{w}, ∀ ms : Num, ∀ top : \{w}, ∀ xs : \{lw}, ∀ hd : \{ht}, ∀ fl : \{w}, ∀ sb : (Num) -> \{w}, ∀ bl : \{bt}, ∀ h : \{heap}, tlsf_large(d, ms, top, xs, hd, fl, sb, bl, h) → PAIRWISE((m : \{w}) => (n : \{w}) => val(m) + 8 + val(tlsf_size(hd(m))) <= val(n), xs)",
     () => {
-      @meson.meson_tac(
+      @decl.meson_tac(
         ths([thm("tlsf_large_layout"), thm("tlsf_layout_order")]),
       )
     },
@@ -486,18 +486,18 @@ fn prove_tlsf_physical() -> Unit raise {
         strip,
         have(
           "tlsf_layout(word(0), tlsf_origin((d : \{w})), (ms : Num), (top : \{w}), (xs : \{lw}), (hd : \{ht}))",
-          @meson.asm_meson_tac(ths([thm("tlsf_large_layout")])),
+          @decl.asm_meson_tac(ths([thm("tlsf_large_layout")])),
         ),
         have(
           "tlsf_block_ok(val((m : \{w})), (ms : Num), m, (hd : \{ht}))",
-          @meson.asm_meson_tac(ths([members])),
+          @decl.asm_meson_tac(ths([members])),
         ),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(
+          @decl.rewrite_rule(
             ths([block, thm("tlsf_large"), thm("tlsf_bins_match")]),
           ),
         ),
-        @meson.asm_meson_tac(ths([thm("tlsf_header_class_bounds")])),
+        @decl.asm_meson_tac(ths([thm("tlsf_header_class_bounds")])),
       ])
     },
   )

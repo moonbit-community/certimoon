@@ -2,8 +2,8 @@
 fn prove_tlsf_split_flags() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let alg = [thm("tlsf_and_or"), thm("tlsf_and_assoc")]
   let zero = [@words.word_and_0(), @words.word_or_0()]
@@ -91,7 +91,7 @@ fn prove_tlsf_split_flags() -> Unit raise {
         @tactics.mp_tac(inst(cleanlow, ["(n : \{w})"])),
         arw([]),
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_size")]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_size")]))),
         rw([thm("tlsf_size"), thm("tlsf_last"), thm("tlsf_used")]),
         norm,
       ])
@@ -108,7 +108,7 @@ fn prove_tlsf_split_flags() -> Unit raise {
         @tactics.mp_tac(inst(cleanlow, ["(s : \{w})"])),
         arw([]),
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_size")]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_size")]))),
         rw([thm("tlsf_size"), thm("tlsf_last"), thm("tlsf_used")]),
         norm,
       ])
@@ -122,7 +122,7 @@ fn prove_tlsf_split_flags() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_size")]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_size")]))),
         rw([thm("tlsf_size")]),
         norm,
       ])
@@ -135,7 +135,7 @@ fn prove_tlsf_split_flags() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_size")]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_size")]))),
         norm,
       ])
     },

@@ -5,8 +5,8 @@
 fn prove_tlsf_initialize_ready() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let d = "(d : \{w})"
   let lim = "(lim : Num)"
@@ -40,7 +40,7 @@ fn prove_tlsf_initialize_ready() -> Unit raise {
     let condition = @basics.dest_imp(@kernel.concl(instance)).0
     let rule = @equal.conv_rule(
       @calc_num.num_reduce_conv,
-      @simp.rewrite_rule(ths(normal))(@bool.undisch(instance)),
+      @decl.rewrite_rule(ths(normal))(@bool.undisch(instance)),
     )
     (condition, rule)
   })
@@ -76,7 +76,7 @@ fn prove_tlsf_initialize_ready() -> Unit raise {
         free_have(
           "tlsf_bins(\{d},word(0),(f : Num) => word(0),(f : Num) => (j : Num) => (NIL : List[\{w}])) == pts(\{base},REPLICATE(1908,(word(0) : Word[8])))",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_initialize_empty_bins")),
+            @decl.match_mp_tac(thm("tlsf_initialize_empty_bins")),
             arw([]),
           ]),
         ),
@@ -84,7 +84,7 @@ fn prove_tlsf_initialize_ready() -> Unit raise {
           "val(tlsf_top_cell(\{d})) == \{base}+1908",
           seq([
             rw([thm("tlsf_top_cell")]),
-            @tactics.match_mp_tac(thm("tlsf_initialize_offset")),
+            @decl.match_mp_tac(thm("tlsf_initialize_offset")),
             arw([]),
             @int.asm_arith_tac,
           ]),

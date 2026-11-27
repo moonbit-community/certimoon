@@ -6,8 +6,8 @@ fn prove_tlsf_block_free_publish() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let _rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let _arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let _rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let _arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (p : String, k : Int32, v : String) => {
     "pts(val((\{p} : \{w}))+\{k},serialise_i32((\{v} : \{w})))"
@@ -90,7 +90,7 @@ fn prove_tlsf_block_free_publish() -> Unit raise {
               free_have(
                 "val(word_add((\{v.0} : \{w}),word(\{v.1}))) == val(\{v.0})+\{v.1}",
                 seq([
-                  @tactics.match_mp_tac(thm("val_add_small")),
+                  @decl.match_mp_tac(thm("val_add_small")),
                   @int.asm_arith_tac,
                 ]),
               )
@@ -125,7 +125,7 @@ fn prove_tlsf_block_free_publish() -> Unit raise {
               ),
             )
             let scalar = ths([thm("tlsf_base"), classTh])
-            let math = g.0.to_array().map(v => @simp.rewrite_rule(scalar)(v.1)) +
+            let math = g.0.to_array().map(v => @decl.rewrite_rule(scalar)(v.1)) +
               [
                 classTh,
                 thm("tlsf_base"),

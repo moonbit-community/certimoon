@@ -9,8 +9,8 @@ fn prove_tlsf_small_transport() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let ls = "(\{w}) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let modelvars = "∀ ps : \{lw}, ∀ sz : (\{w}) -> Num, ∀ loc : \{ls}, ∀ cached : \{ls}, ∀ live : \{ls}"
   let agree = "∀ p : \{w}, MEM(p,(ps : \{lw})) → tlsf_size((hd2 : \{ht})(p)) == tlsf_size((hd : \{ht})(p))"
@@ -29,7 +29,7 @@ fn prove_tlsf_small_transport() -> Unit raise {
         ),
         arw([]),
         @tactics.ap_term_tac,
-        @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+        @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
         small_meson(ths([])),
       ])
     },

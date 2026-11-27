@@ -327,7 +327,7 @@ fn define_tlsf_initialize_control_code() -> Unit raise {
 ///|
 fn prove_tlsf_initialize_control_parts() -> Unit raise {
   let w = w32
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let abort_guard = "[If(Tbv(NONE),[Unreachable],NIL)]"
   let vars = "∀ d : \{w}, ∀ push : Num"
   let _ = lemma(

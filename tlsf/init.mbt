@@ -9,7 +9,7 @@ let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
 ///|
 /// Replay the TLSF proofs once; the core logic loads first.
 pub fn load() -> Unit {
-  if conditional_started.val {
+  if @decl.started() {
     abort(
       "certimoon/tlsf: full replay requires a fresh process after conditional setup",
     )

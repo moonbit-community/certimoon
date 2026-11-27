@@ -19,8 +19,8 @@ fn prove_tlsf_page_allocate_raw() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_tac,
-        @tactics.match_mp_tac(thm("st_binop")),
-        @simp.asm_rewrite_tac(
+        @decl.match_mp_tac(thm("st_binop")),
+        @decl.asm_rewrite_tac(
           ths([
             @wasm.thm("app_binop"),
             @wasm.thm("app_binop_i_v"),
@@ -64,7 +64,7 @@ fn prove_tlsf_page_allocate_raw() -> Unit raise {
         @tactics.no_tac
       }
     }),
-    @simp.asm_rewrite_tac(
+    @decl.asm_rewrite_tac(
       ths([
         thm("star_assoc"),
         thm("star_comm"),
@@ -79,7 +79,7 @@ fn prove_tlsf_page_allocate_raw() -> Unit raise {
       "tlsf_page_allocate_begin_raw",
       "\{vars}, !(word_add(s,word(8)) == word(0)) → sl_triple(st(NIL,[\{i(s)},\{i(p)},l2,l3,l4,l5],\{pred(before)}),tlsf_page_allocate_begin(take_idx),st(NIL,[\{i(s)},\{i(p)},\{i(b0)},\{i("word(1)")},l4,\{i(total)}],\{pred(after)}))",
       [],
-      () => [@meson.asm_meson_tac(ths([])), vc],
+      () => [@decl.asm_meson_tac(ths([])), vc],
       rules=["st_page_allocate_udiv"] + step_rules,
       kind="lemma",
     ),

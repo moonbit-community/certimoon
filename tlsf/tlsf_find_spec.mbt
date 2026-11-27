@@ -7,8 +7,8 @@ fn prove_tlsf_find_spec() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let value_mask = @equal.conv_rule(
     @words.word_reduce_conv,
@@ -29,7 +29,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
         @tactics.disch_tac,
         have(
           "val(word_add((s : \{w}), word(15))) == val(s) + 15",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         rw([thm("tlsf_align"), value_mask]),
         arw([]),
@@ -110,14 +110,14 @@ fn prove_tlsf_find_spec() -> Unit raise {
         have(
           "val(tlsf_align((s : \{w}))) <= val(tlsf_size((hd : \{w})))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_find_sound"), [
                 "tlsf_align((s : \{w}))",
                 "tlsf_size((hd : \{w}))",
               ]),
             ),
             @tactics.rule_assum_tac(
-              @simp.rewrite_rule(
+              @decl.rewrite_rule(
                 ths([
                   thm("tlsf_search_f"),
                   thm("tlsf_search_j"),
@@ -127,7 +127,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
               ),
             ),
             @tactics.rule_assum_tac(
-              @simp.rewrite_rule(
+              @decl.rewrite_rule(
                 ths([
                   @bool.undisch(inst(idx, [r])),
                   @bool.undisch(inst(idx, ["tlsf_size((hd : \{w}))"])),
@@ -165,11 +165,11 @@ fn prove_tlsf_find_spec() -> Unit raise {
         strip,
         have(
           "MEM((m : \{w}), (bl : \{bt})((f : Num))((j : Num)))",
-          @meson.asm_meson_tac(ths([head_member])),
+          @decl.asm_meson_tac(ths([head_member])),
         ),
         have(
           "MEM((m : \{w}), (xs : \{lw})) && !tlsf_used((hd : \{ht})(m)) && tlsf_level_of(hd(m)) == (f : Num) && tlsf_slot_of(hd(m)) == (j : Num)",
-          @meson.asm_meson_tac(
+          @decl.asm_meson_tac(
             ths([
               inst(thm("tlsf_bins_match_member"), [
                 "(xs : \{lw})",
@@ -192,7 +192,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
         have(
           "tlsf_block_ok(val((m : \{w})), (lim : Num), m, (hd : \{ht}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_layout_members"), [
                 "(xs : \{lw})",
                 "(p : \{w})",
@@ -206,8 +206,8 @@ fn prove_tlsf_find_spec() -> Unit raise {
             arw([]),
           ]),
         ),
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("tlsf_block_ok")]))),
-        @meson.asm_meson_tac(
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_block_ok")]))),
+        @decl.asm_meson_tac(
           ths([inst(size_sound, ["(s : \{w})", "(hd : \{ht})((m : \{w}))"])]),
         ),
       ])
@@ -232,7 +232,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
         have("16 <= val(\{r})", @int.asm_arith_tac),
         @tactics.mp_tac(inst(thm("tlsf_code_bounds"), [r])),
         arw([thm("tlsf_search_f"), thm("tlsf_search_j")]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -264,7 +264,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
       "tlsf_sync((sb : (Num) -> \{w})(\{va(fw)}), 16, (j : Num) => !((bl : \{bt})(\{va(fw)})(j) == NIL))",
       seq([
         @tactics.first_x_assum(th => {
-          @tactics.match_mp_tac(@bool.spec(tm(va(fw)), th))
+          @decl.match_mp_tac(@bool.spec(tm(va(fw)), th))
         }),
         arw([]),
       ]),
@@ -370,7 +370,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
           "tlsf_hd((bl : \{bt})(\{va(fw)})(\{va(jw)}))",
         ]),
       ),
-      @simp.asm_simp_tac(ths([])),
+      @decl.asm_simp_tac(ths([])),
       @tactics.try_tac(@int.asm_arith_tac),
     ])
   }
@@ -411,7 +411,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
       seq([
         gen,
         rw([thm("star")]),
-        @meson.meson_tac(ths([thm("tlsf_bins_sync")])),
+        @decl.meson_tac(ths([thm("tlsf_bins_sync")])),
       ])
     },
   )
@@ -422,7 +422,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
       seq([
         gen,
         rw([thm("tlsf_ro")]),
-        @meson.meson_tac(ths([sync_frame, thm("tlsf_search_domain_sync")])),
+        @decl.meson_tac(ths([sync_frame, thm("tlsf_search_domain_sync")])),
       ])
     },
   )
@@ -433,7 +433,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
       seq([
         gen,
         rw([thm("tlsf_large"), thm("star")]),
-        @meson.meson_tac(ths([thm("tlsf_bins_sync")])),
+        @decl.meson_tac(ths([thm("tlsf_bins_sync")])),
       ])
     },
   )
@@ -445,7 +445,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_find_result")]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_search_sound"), [
             "(s : \{w})",
             "(fl : \{w})",
@@ -459,7 +459,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
             "(hd : \{ht})",
           ]),
         ),
-        @meson.asm_meson_tac(
+        @decl.asm_meson_tac(
           ths([large_tables, thm("tlsf_large_layout"), thm("tlsf_large")]),
         ),
       ])
@@ -468,6 +468,6 @@ fn prove_tlsf_find_spec() -> Unit raise {
   let _ = lemma(
     "tlsf_large_search_sound_frame",
     "∀ s : \{w}, ∀ d : \{w}, ∀ limit : Num, ∀ top : \{w}, ∀ xs : \{lw}, ∀ hd : \{ht}, ∀ fl : \{w}, ∀ sb : (Num) -> \{w}, ∀ bl : \{bt}, ∀ p : \{hprop}, ∀ h : \{heap}, 16 <= val(s) && val(s) <= 4160749568 && star(tlsf_large(d, limit, top, xs, hd, fl, sb, bl), p, h) → tlsf_find_result(s, xs, hd, tlsf_search(s, fl, sb, bl))",
-    () => seq([gen, rw([thm("star")]), @meson.meson_tac(ths([large_sound]))]),
+    () => seq([gen, rw([thm("star")]), @decl.meson_tac(ths([large_sound]))]),
   )
 }

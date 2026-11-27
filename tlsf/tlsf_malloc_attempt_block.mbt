@@ -33,10 +33,10 @@ fn prove_tlsf_malloc_attempt_blocks() -> Unit raise {
     () => {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths([thm("tlsf_try_malloc_post")])),
+        @decl.rewrite_tac(ths([thm("tlsf_try_malloc_post")])),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         subst_vars(),
-        @simp.rewrite_tac(ths([@lists.length()])),
+        @decl.rewrite_tac(ths([@lists.length()])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ])
     },
@@ -98,14 +98,14 @@ fn prove_tlsf_malloc_attempt_blocks() -> Unit raise {
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-          @simp.pure_rewrite_tac(ths([thm(head_name(tm(code)))])),
+          @decl.pure_rewrite_tac(ths([thm(head_name(tm(code)))])),
           @logic.match_mp_tac(thm("sl_block_st_g")),
           beta_goal(),
           @tactics.conv_tac(
             norm_conv(extra=[@equal.beta_rule(label), thm("tbv_results")]),
           ),
           free_apply(
-            @simp.pure_rewrite_rule(ths([thm("tlsf_malloc_" + v + "_body")]))(
+            @decl.pure_rewrite_rule(ths([thm("tlsf_malloc_" + v + "_body")]))(
               chunk,
             ),
           ),
@@ -155,8 +155,8 @@ fn prove_tlsf_malloc_attempt_blocks() -> Unit raise {
             @tactics.conj_tac,
             @list.List([
               seq([
-                @simp.rewrite_tac(ths([thm("specs_ok")])),
-                @meson.meson_tac(ths([])),
+                @decl.rewrite_tac(ths([thm("specs_ok")])),
+                @decl.meson_tac(ths([])),
               ]),
               free_apply(inst(all, instargs)),
             ]),

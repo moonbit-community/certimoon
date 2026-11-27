@@ -4,13 +4,13 @@ fn prove_tlsf_ensure_amounts() -> Unit raise {
   let failvc = seq([
     @tactics.exists_tac(tm("(NIL : List[Value])")),
     @tactics.exists_tac(tm("[V_num(ConstInt32((word(0) : \{w})))]")),
-    @simp.asm_rewrite_tac(ths([@lists.append()])),
+    @decl.asm_rewrite_tac(ths([@lists.append()])),
     @tactics.first_x_assum(th => {
-      @tactics.match_mp_tac(
+      @decl.match_mp_tac(
         inst(th, ["(gs : List[Value])", "(ms : Num)", "(h : \{heap})"]),
       )
     }),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
   ])
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let e = "(e : \{w})"

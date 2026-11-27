@@ -7,8 +7,8 @@ fn prove_tlsf_block_free_last_lists() -> Unit raise {
   let lw = "List[\{w}]"
   let ls = "(\{w}) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let v = "∀ ps : \{lw}, ∀ sz : (\{w}) -> Num, ∀ loc : \{ls}, ∀ cached : \{ls}, ∀ live : \{ls}, ∀ fast : (Num) -> \{lw}, ∀ partial : (Num) -> \{lw}, ∀ p : \{w}, ∀ b : \{w}"
   let args = "(ps : \{lw}),(sz : (\{w}) -> Num),(loc : \{ls}),(cached : \{ls}),(live : \{ls}),(fast : (Num) -> \{lw}),(partial : (Num) -> \{lw})"
@@ -118,7 +118,7 @@ fn prove_tlsf_block_free_last_lists() -> Unit raise {
           ]),
         ),
         @tactics.conv_tac(@equal.sym_conv),
-        @tactics.match_mp_tac(thm("tlsf_small_remove_absent")),
+        @decl.match_mp_tac(thm("tlsf_small_remove_absent")),
         arw([]),
       ])
     },

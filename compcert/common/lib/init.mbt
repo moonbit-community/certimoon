@@ -11,10 +11,53 @@ pub fn load() -> Unit {
     return
   }
   loaded.val = true
+  build_lib() catch {
+    e => {
+      println("compcert/lib: " + e.to_string())
+      abort(e.to_string())
+    }
+  }
+}
+
+///|
+/// The port as a check session (package decl) builds it, once: like
+/// `load`, but a failure is raised rather than aborting.
+pub fn build() -> Unit raise {
+  if loaded.val {
+    return
+  }
+  loaded.val = true
+  build_lib()
+}
+
+///|
+/// Full replay: load the port, require closed theorems, and audit axioms.
+/// Returns the number of lemmas and definitions.
+pub fn verify() -> Int raise {
+  if @decl.started() {
+    raise Failure(
+      "compcert/lib: full replay requires a fresh process after a check session",
+    )
+  }
+  load()
+  for name in names() {
+    if !@kernel.hyp(thm(name)).is_empty() {
+      raise Failure("compcert/lib: full replay left hypotheses: " + name)
+    }
+  }
+  @testkit.check_axioms()
+  names().length()
+}
+
+///|
+fn build_lib() -> Unit raise {
   @words.load()
   @theory.begin_theory("CompCertLib")
   in_load.val = true
-  (fn() raise {
+  defer {
+    in_load.val = false
+  }
+  {
     define_positive()
     prove_positive()
     prove_positive_succ()
@@ -23,11 +66,5 @@ pub fn load() -> Unit {
     define_coqlib_lists()
     define_maps_ptree()
     prove_maps_ptree()
-  })() catch {
-    e => {
-      println("compcert/lib: " + e.to_string())
-      abort(e.to_string())
-    }
   }
-  in_load.val = false
 }

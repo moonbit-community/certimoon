@@ -42,8 +42,8 @@ fn prove_call_indirect_steps() -> Unit raise {
     "\{vars}, ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], \{found} && reduce(s, f, \{code}, s2, f2, es2) → s2 == s && f2 == f && es2 == APPEND(MAP(v_to_e, vs0), [Invoke(a)])",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(prefix)(th))),
-      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(cases)(th))),
+      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(prefix)(th))),
+      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(cases)(th))),
       subst_vars(),
       // the table's entry is a: the other assumptions about it, rewritten
       // with it, say i_cl is a, or contradict it (the trap's conditions)
@@ -52,15 +52,15 @@ fn prove_call_indirect_steps() -> Unit raise {
         if @basics.is_eq(t) &&
           @basics.strip_comb(@equal.lhs(t)).0 is Const("stab", _) &&
           @kernel.rand(@kernel.rand(@equal.rhs(t))) is Var("a", _) {
-          seq([@tactics.rule_assum_tac(@simp.rewrite_rule(ths([th]))), @tactics.assume_tac(th)])
+          seq([@tactics.rule_assum_tac(@decl.rewrite_rule(ths([th]))), @tactics.assume_tac(th)])
         } else {
           @tactics.no_tac
         }
       }),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(refs))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(refs))),
       subst_vars(),
-      @simp.asm_rewrite_tac(ths(refs)),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+      @decl.asm_rewrite_tac(ths(refs)),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
     ]),
   )
   let rb = @wasm.thm("reduce_base_rules")
@@ -69,11 +69,11 @@ fn prove_call_indirect_steps() -> Unit raise {
     "\{vars}, \{found} → reduce(s, f, \{code}, s, f, APPEND(MAP(v_to_e, vs0), [Invoke(a)]))",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(thm("reduce_after_vals")),
-      @tactics.match_mp_tac(rule_with(rb, ["Call_indirect(", "Invoke(i_cl)"])),
+      @decl.match_mp_tac(thm("reduce_after_vals")),
+      @decl.match_mp_tac(rule_with(rb, ["Call_indirect(", "Invoke(i_cl)"])),
       @tactics.exists_tac(tm("f_inst((f : Wframe))")),
       @tactics.exists_tac(tm("stypes(f_inst((f : Wframe)), (j : Num))")),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
     ]),
   )
 }
@@ -113,7 +113,7 @@ fn prove_call_indirect_g() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @simp.rewrite_tac(ths([thm("sl_triple_g"), @lists.map()])),
+      @decl.rewrite_tac(ths([thm("sl_triple_g"), @lists.map()])),
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       // the stack is the arguments' stack with c on top
@@ -121,16 +121,16 @@ fn prove_call_indirect_g() -> Unit raise {
         "∃ vs1 : List[Value], (vs : List[Value]) == APPEND(vs1, [V_num(ConstInt32(\{c_t}))])",
         seq([
           keep_assum(th => @tactics.mp_tac(th)),
-          @simp.rewrite_tac(ths([thm("keep_in_mod")] + lift_facts())),
+          @decl.rewrite_tac(ths([thm("keep_in_mod")] + lift_facts())),
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.exists_tac(tm("APPEND((vs0 : List[Value]), (args : List[Value]))")),
-          @simp.asm_rewrite_tac(ths([])),
+          @decl.asm_rewrite_tac(ths([])),
         ]),
       ),
       @tactics.first_x_assum(th => @tactics.x_choose_tac(tm(vs1), th)),
       subst_only("vs"),
       // the code: c's instruction, then call_indirect
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([@lists.map_append(), @lists.map(), @wasm.thm("v_to_e"), @equal.gsym(@lists.append_assoc()), @lists.append()]),
       ),
       // the module: the instance, functions and tables are inst, fs, tabs
@@ -138,20 +138,20 @@ fn prove_call_indirect_g() -> Unit raise {
         "in_mod((fs : List[Cl]), (tabs : List[(Tab_t, List[V_ref])]), (inst : Inst), (s : Wstore), (f : Wframe))",
         seq([
           keep_assum(th => @tactics.mp_tac(th)),
-          @simp.rewrite_tac(ths([thm("keep_in_mod")])),
+          @decl.rewrite_tac(ths([thm("keep_in_mod")])),
           @tactics.disch_then(th => @tactics.accept_tac(@bool.conjunct1(th))),
         ]),
       ),
       cases_n_specs(),
-      @simp.rewrite_tac(ths([thm("safer")])),
+      @decl.rewrite_tac(ths([thm("safer")])),
       safer_steps(
         seq([
           @tactics.exists_tac(tm("(s : Wstore)")),
           @tactics.exists_tac(tm("(f : Wframe)")),
           @tactics.exists_tac(tm("APPEND(MAP(v_to_e, \{vs1}), [Invoke((a : Num))])")),
-          @tactics.match_mp_tac(thm("call_indirect_can_step")),
-          @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("in_mod")]))),
-          @simp.asm_rewrite_tac(ths(found)),
+          @decl.match_mp_tac(thm("call_indirect_can_step")),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("in_mod")]))),
+          @decl.asm_rewrite_tac(ths(found)),
         ]),
         seq([
           @tactics.mp_tac(
@@ -165,26 +165,26 @@ fn prove_call_indirect_g() -> Unit raise {
               thm("call_indirect_step"),
             ),
           ),
-          @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("in_mod")]))),
-          @simp.asm_rewrite_tac(ths(found)),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("in_mod")]))),
+          @decl.asm_rewrite_tac(ths(found)),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           subst_only("s2"),
           subst_only("f2"),
           subst_only("es2"),
           // the call of a, by its spec
           specs_assum(th => @tactics.mp_tac(th)),
-          @simp.rewrite_tac(ths([thm("specs_ok"), thm("inv_ok")])),
+          @decl.rewrite_tac(ths([thm("specs_ok"), thm("inv_ok")])),
           @tactics.disch_then(th => {
             @tactics.mp_tac(
               @bool.ispecl(@list.List([tm("(a : Num)"), tm("(P : \{fprop})"), tm("(Q : \{fprop})")]), th),
             )
           }),
-          @simp.asm_rewrite_tac(ths([])),
-          @tactics.disch_then(th => @tactics.match_mp_tac(th)),
+          @decl.asm_rewrite_tac(ths([])),
+          @tactics.disch_then(th => @decl.match_mp_tac(th)),
           @tactics.thenl(
             @tactics.conj_tac,
             @list.List([
-              @simp.rewrite_tac(ths([arith("∀ n : Num, n <= SUC(n)")])),
+              @decl.rewrite_tac(ths([arith("∀ n : Num, n <= SUC(n)")])),
               // the precondition, with c taken off the stack
               seq([
                 @tactics.first_assum(th => {
@@ -194,16 +194,16 @@ fn prove_call_indirect_g() -> Unit raise {
                     @tactics.no_tac
                   }
                 }),
-                @simp.rewrite_tac(ths([thm("keep_in_mod")])),
+                @decl.rewrite_tac(ths([thm("keep_in_mod")])),
                 @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-                @simp.asm_rewrite_tac(ths([])),
-                @tactics.match_mp_tac(thm("lift_mono")),
+                @decl.asm_rewrite_tac(ths([])),
+                @decl.match_mp_tac(thm("lift_mono")),
                 @tactics.exists_tac(tm(pre)),
                 @tactics.exists_tac(tm("APPEND(\{vs1}, [V_num(ConstInt32(\{c_t}))])")),
-                @simp.asm_rewrite_tac(ths([@lists.append_rcancel()])),
+                @decl.asm_rewrite_tac(ths([@lists.append_rcancel()])),
                 @tactics.repeat_tac(@tactics.strip_tac),
                 @tactics.exists_tac(tm("(args : List[Value])")),
-                @simp.asm_rewrite_tac(ths([])),
+                @decl.asm_rewrite_tac(ths([])),
               ]),
             ]),
           ),
@@ -216,7 +216,7 @@ fn prove_call_indirect_g() -> Unit raise {
   // the code after the call starting from them
   let st = thm("st")
   let cons_append = @equal.gsym(
-    @simp.rewrite_conv(ths([@lists.append()]))(tm("APPEND([Call_indirect((ti : Num), (j : Num))], (rest : List[B_e]))")),
+    @decl.rewrite_conv(ths([@lists.append()]))(tm("APPEND([Call_indirect((ti : Num), (j : Num))], (rest : List[B_e]))")),
   )
   let q = "(res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => res == aout && Rout(gs, ms, h)"
   let after = "st(APPEND(v0, aout), l, Rout)"
@@ -224,20 +224,20 @@ fn prove_call_indirect_g() -> Unit raise {
   // the exact state is the call's precondition, with args ain
   let to_pre = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([st])),
+    @decl.rewrite_tac(ths([st])),
     @tactics.repeat_tac(@tactics.strip_tac),
     @tactics.exists_tac(tm("(ain : List[Value])")),
-    @simp.asm_rewrite_tac(ths([@lists.append_assoc()])),
-    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([@lists.append_assoc()])),
+    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+    @decl.asm_rewrite_tac(ths([])),
   ])
   let simple = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([st])),
+    @decl.rewrite_tac(ths([st])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @simp.asm_rewrite_tac(ths([])),
-    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+    @decl.asm_rewrite_tac(ths([])),
+    @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
   let _ = lemma(
     "sl_call_indirect_st_g",
@@ -247,10 +247,10 @@ fn prove_call_indirect_g() -> Unit raise {
       @tactics.disch_tac,
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       @tactics.subst1_tac(cons_append),
-      @tactics.match_mp_tac(thm("sl_seq_g")),
+      @decl.match_mp_tac(thm("sl_seq_g")),
       @tactics.exists_tac(tm(after)),
-      @simp.asm_rewrite_tac(ths([])),
-      @tactics.match_mp_tac(thm("sl_conseq_g")),
+      @decl.asm_rewrite_tac(ths([])),
+      @decl.match_mp_tac(thm("sl_conseq_g")),
       @tactics.exists_tac(tm(pre_v0)),
       @tactics.exists_tac(tm(call_post("(\{q})", "v0", "l"))),
       @tactics.exists_tac(tm("(ls : List[\{sa}])")),
@@ -259,9 +259,9 @@ fn prove_call_indirect_g() -> Unit raise {
         @list.List([
           solve(
             seq([
-              @tactics.match_mp_tac(thm("sl_call_indirect_g")),
+              @decl.match_mp_tac(thm("sl_call_indirect_g")),
               @tactics.exists_tac(tm("(a : Num)")),
-              @simp.asm_rewrite_tac(ths([])),
+              @decl.asm_rewrite_tac(ths([])),
             ]),
           ),
           solve(to_pre),

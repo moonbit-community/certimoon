@@ -23,8 +23,8 @@ fn prove_tlsf_find_query() -> Unit raise {
       })
     },
   )
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let mask = "word_sub(word_jshl(word(1), word_sub(word(27), word(word_clz(\{ss})))), word(1))"
   let _ = lemma(
     "tlsf_round_code",
@@ -75,7 +75,7 @@ fn prove_tlsf_find_query() -> Unit raise {
   let nn = "(f : Num) => !((sb : (Num) -> \{w})(f) == word(0))"
   let root_range = (mask : String) => {
     seq([
-      @tactics.match_mp_tac(
+      @decl.match_mp_tac(
         inst(thm("tlsf_ctz_range"), ["(fl : \{w})", mask, "28", nn]),
       ),
       arw([]),
@@ -86,7 +86,7 @@ fn prove_tlsf_find_query() -> Unit raise {
       "tlsf_sync((sb : (Num) -> \{w})(\{val(fw)}), 16, (j : Num) => !((bl : \{bt})(\{val(fw)})(j) == NIL))",
       seq([
         @tactics.first_x_assum(th => {
-          @tactics.match_mp_tac(@bool.spec(tm(val(fw)), th))
+          @decl.match_mp_tac(@bool.spec(tm(val(fw)), th))
         }),
         arw([]),
       ]),
@@ -96,7 +96,7 @@ fn prove_tlsf_find_query() -> Unit raise {
     strip,
     have("\{val(ff)} < 28", root_range(cut("tlsf_search_f(s)"))),
     row_sync(ff),
-    @tactics.match_mp_tac(
+    @decl.match_mp_tac(
       inst(thm("tlsf_ctz_range"), [
         "(sb : (Num) -> \{w})(\{val(ff)})",
         cut("tlsf_search_j(s)"),
@@ -113,7 +113,7 @@ fn prove_tlsf_find_query() -> Unit raise {
       root_range("word_jshl(\{cut("tlsf_search_f(s)")}, word(1))"),
     ),
     row_sync(gg),
-    @tactics.match_mp_tac(
+    @decl.match_mp_tac(
       inst(thm("tlsf_ctz_plain_range"), [
         "(sb : (Num) -> \{w})(\{val(gg)})",
         "16",
@@ -180,7 +180,7 @@ fn prove_tlsf_find_query() -> Unit raise {
   let rules = ["st_tlsf_load_fl", "st_tlsf_load_sb", "st_tlsf_load_head"] +
     step_rules
   let vc = seq([
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths(rws))),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths(rws))),
     arw(rws + [@lists.append(), @lists.length(), thm("tbv_results")]),
     g => {
       let (vs, _) = @basics.strip_exists(g.1)
@@ -196,7 +196,7 @@ fn prove_tlsf_find_query() -> Unit raise {
       }
     },
     arw(rws + [@lists.append(), @lists.length(), thm("tbv_results")]),
-    @simp.asm_simp_tac(ths([])),
+    @decl.asm_simp_tac(ths([])),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
   ])
   let _ = sym_prove(

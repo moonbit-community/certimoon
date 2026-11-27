@@ -27,7 +27,7 @@ fn prove_tlsf_start_structural() -> Unit raise {
     a +
     ")"
   }
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let _ = startup_lemma(
     "tlsf_sl_abort_r_ex",
     quant +
@@ -117,21 +117,21 @@ fn prove_tlsf_start_structural() -> Unit raise {
           show(a[6]),
         ])
         return seq([
-          @tactics.match_mp_tac(rule),
-          @simp.rewrite_tac(ths([@lists.length_map()])),
+          @decl.match_mp_tac(rule),
+          @decl.rewrite_tac(ths([@lists.length_map()])),
           @tactics.repeat_tac(@tactics.conj_tac),
           @tactics.first(
             @list.List([
               solve(
                 seq([
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @simp.asm_rewrite_tac(ths([])),
+                  @decl.asm_rewrite_tac(ths([])),
                 ]),
               ),
               solve(
                 seq([
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @tactics.match_mp_tac(thm("abort_keep_lift_mono")),
+                  @decl.match_mp_tac(thm("abort_keep_lift_mono")),
                   @tactics.exists_tac(tm("(A : " + sa + ")")),
                   startup_meson(ths([])),
                 ]),
@@ -139,7 +139,7 @@ fn prove_tlsf_start_structural() -> Unit raise {
               solve(
                 seq([
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @tactics.match_mp_tac(thm("abort_keep_lift_mono")),
+                  @decl.match_mp_tac(thm("abort_keep_lift_mono")),
                   @tactics.exists_tac(tm("(Q : " + sa + ")")),
                   startup_meson(ths([])),
                 ]),
@@ -148,7 +148,7 @@ fn prove_tlsf_start_structural() -> Unit raise {
                 have(
                   keep("P") + "((s : Wstore),(f : Wframe),(vs : List[Value]))",
                   seq([
-                    @tactics.match_mp_tac(thm("abort_keep_lift_mono")),
+                    @decl.match_mp_tac(thm("abort_keep_lift_mono")),
                     @tactics.exists_tac(tm("(P2 : " + sa + ")")),
                     startup_meson(ths([])),
                   ]),

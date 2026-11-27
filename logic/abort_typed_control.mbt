@@ -2,13 +2,13 @@
 
 ///|
 fn prove_abort_typed_controls() -> Unit raise {
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let at = "(Wstore,Wframe) -> Bool"
   let vars = "∀ n : Num, ∀ s : Wstore, ∀ f : Wframe, ∀ q : \{assn}, ∀ a : \{at}"
   let rs = @bool.conjuncts_rule(@wasm.thm("reduce_simple_rules")).to_array()
   let block = "[Basic(Block(Tbv((v : Option[Valtype])),(bs : List[B_e])))]"
   let enter = "[Label(LENGTH(tbv_results((v : Option[Valtype]))),NIL,MAP(Basic,(bs : List[B_e])))]"
-  let blockstep = @simp.rewrite_rule(
+  let blockstep = @decl.rewrite_rule(
     ths([@lists.map(), @lists.append(), thm("tbv_results"), @lists.length()]),
   )(
     @bool.ispecl(
@@ -27,7 +27,7 @@ fn prove_abort_typed_controls() -> Unit raise {
     block,
     enter,
     @tactics.accept_tac(blockstep),
-    seq([@tactics.match_mp_tac(thm("safe_abort_label")), arw([])]),
+    seq([@decl.match_mp_tac(thm("safe_abort_label")), arw([])]),
   )
   let i = "Basic(EConstNum(ConstInt32((c : \{w32}))))"
   let ifcode = "[\{i},Basic(If(Tbv((v : Option[Valtype])),(bs1 : List[B_e]),(bs2 : List[B_e])))]"
@@ -40,14 +40,14 @@ fn prove_abort_typed_controls() -> Unit raise {
     seq([
       @class.asm_cases_tac(tm("(c : \{w32}) == word(0)")),
       arw([]),
-      @tactics.match_mp_tac(thm("abort_reduce_simple")),
+      @decl.match_mp_tac(thm("abort_reduce_simple")),
       @tactics.first(
         @list.List([
-          solve(seq([@tactics.match_mp_tac(rs[25]), arw([])])),
-          solve(seq([@tactics.match_mp_tac(rs[26]), arw([])])),
+          solve(seq([@decl.match_mp_tac(rs[25]), arw([])])),
+          solve(seq([@decl.match_mp_tac(rs[26]), arw([])])),
         ]),
       ),
     ]),
-    @meson.asm_meson_tac(ths([])),
+    @decl.asm_meson_tac(ths([])),
   )
 }

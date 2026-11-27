@@ -22,6 +22,16 @@ let props_loaded : Ref[Bool] = Ref::{ val: false }
 
 ///|
 /// Proves the facts about reduction (once).
+///|
+/// The WasmCert port as a check session builds it: the definitions, then
+/// the facts about reduction (`props`).
+pub fn build() -> Unit raise {
+  load()
+  props()
+}
+
+///|
+/// Prove the facts about reduction (once), after the definitions.
 pub fn props() -> Unit raise {
   if props_loaded.val {
     return
@@ -51,21 +61,31 @@ fn lemma(
   tac : @tactics.Tactic,
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
-  if trace_props.val {
-    println("proving " + name)
-  }
-  // when tracing, show the goals a failing proof leaves
-  let tac = if trace_props.val {
-    @tactics.then_tac(tac, @tactics.print_goal_tac)
-  } else {
-    tac
-  }
-  let th = @tactics.prove(tm(stmt), tac) catch {
-    e => raise Failure("certimoon/wasm: proving " + name + ": " + e.to_string())
-  }
-  record(name, th)
-  list_entry("lemma", name, th, loc~)
-  th
+  let goal = tm(stmt)
+  @decl.lemma(
+    "wasm",
+    name,
+    goal,
+    () => {
+      if trace_props.val {
+        println("proving " + name)
+      }
+      // when tracing, show the goals a failing proof leaves
+      let tac = if trace_props.val {
+        @tactics.then_tac(tac, @tactics.print_goal_tac)
+      } else {
+        tac
+      }
+      let th = @decl.prove(goal, tac) catch {
+        e =>
+          raise Failure("certimoon/wasm: proving " + name + ": " + e.to_string())
+      }
+      record(name, th)
+      list_entry("lemma", name, th, loc~)
+      th
+    },
+    loc~,
+  )
 }
 
 ///|
@@ -177,22 +197,22 @@ fn prove_values() -> Unit raise {
     "∀ e : Einstr, is_val(e) == ((∃ x : V_num, e == Basic(EConstNum(x))) || (∃ y : V_vec, e == Basic(EConstVec(y))) || (∃ r : V_ref, e == Ref(r)))",
     seq([
       @tactics.gen_tac,
-      @simp.rewrite_tac(ths([thm("is_val")])),
-      @meson.meson_tac(ths([@ind_types.cases("value"), thm("v_to_e")])),
+      @decl.rewrite_tac(ths([thm("is_val")])),
+      @decl.meson_tac(ths([@ind_types.cases("value"), thm("v_to_e")])),
     ]),
   )
   let is_val_basic = lemma(
     "is_val_basic",
     "∀ b : B_e, is_val(Basic(b)) == ((∃ x : V_num, b == EConstNum(x)) || (∃ y : V_vec, b == EConstVec(y)))",
-    @simp.rewrite_tac(ths([is_val_cases] + ctor_facts())),
+    @decl.rewrite_tac(ths([is_val_cases] + ctor_facts())),
   )
   let _ = lemma(
     "is_val_clauses",
     "(∀ x : V_num, is_val(Basic(EConstNum(x)))) && (∀ y : V_vec, is_val(Basic(EConstVec(y)))) && (∀ r : V_ref, is_val(Ref(r))) && !is_val(Trap) && (∀ i : Num, !is_val(Invoke(i))) && (∀ n : Num, ∀ es : List[Einstr], ∀ les : List[Einstr], !is_val(Label(n, es, les))) && (∀ n : Num, ∀ f : Wframe, ∀ es : List[Einstr], !is_val(Frame(n, f, es))) && (∀ v : Value, is_val(v_to_e(v)))",
     seq([
-      @simp.rewrite_tac(ths([is_val_basic, is_val_cases] + ctor_facts())),
+      @decl.rewrite_tac(ths([is_val_basic, is_val_cases] + ctor_facts())),
       @tactics.try_tac(
-        @meson.meson_tac(ths([thm("is_val"), @ind_types.cases("value"), thm("v_to_e")])),
+        @decl.meson_tac(ths([thm("is_val"), @ind_types.cases("value"), thm("v_to_e")])),
       ),
     ]),
   )
@@ -201,8 +221,8 @@ fn prove_values() -> Unit raise {
     "∀ l1 : List[A], ∀ l2 : List[A], ∀ x : A, APPEND(l1, l2) == [x] == ((l1 == [x] && l2 == NIL) || (l1 == NIL && l2 == [x]))",
     seq([
       @lists.list_induct_tac,
-      @simp.rewrite_tac(ths([@lists.append(), @lists.append_eq_nil()] + ctor_facts())),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @decl.rewrite_tac(ths([@lists.append(), @lists.append_eq_nil()] + ctor_facts())),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   let map_cons = lemma(
@@ -212,8 +232,8 @@ fn prove_values() -> Unit raise {
       @tactics.gen_tac,
       @tactics.gen_tac,
       @lists.list_induct_tac,
-      @simp.rewrite_tac(ths([@lists.map()] + ctor_facts())),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @decl.rewrite_tac(ths([@lists.map()] + ctor_facts())),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   let vals_map = lemma(
@@ -221,14 +241,14 @@ fn prove_values() -> Unit raise {
     "∀ es : List[Einstr], ALL(is_val, es) == (∃ vs : List[Value], es == MAP(v_to_e, vs))",
     seq([
       @lists.list_induct_tac,
-      @simp.asm_rewrite_tac(ths([@lists.all(), thm("is_val"), map_cons, @lists.map()] + ctor_facts())),
-      @tactics.try_tac(@meson.meson_tac(ths([@lists.map()]))),
+      @decl.asm_rewrite_tac(ths([@lists.all(), thm("is_val"), map_cons, @lists.map()] + ctor_facts())),
+      @tactics.try_tac(@decl.meson_tac(ths([@lists.map()]))),
     ]),
   )
   let _ = lemma(
     "all_vals_map",
     "∀ vs : List[Value], ALL(is_val, MAP(v_to_e, vs))",
-    seq([@simp.rewrite_tac(ths([vals_map])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([vals_map])), @decl.meson_tac(ths([]))]),
   )
 }
 
@@ -240,56 +260,56 @@ fn prove_lfill() -> Unit raise {
   let _ = lemma(
     "lfill_nil",
     "∀ es : List[Einstr], lfill(LBase(NIL, NIL), es) == es",
-    @simp.rewrite_tac(ths([lfill, @lists.map(), append, @lists.append_nil()])),
+    @decl.rewrite_tac(ths([lfill, @lists.map(), append, @lists.append_nil()])),
   )
   // the rules of Lfilled, with the label written CONS(Label(...), rest)
   let base_rule = lemma(
     "lfilled_base",
     "∀ vs : List[Value], ∀ rest : List[Einstr], ∀ es : List[Einstr], Lfilled(0, LBase(vs, rest), es, APPEND(MAP(v_to_e, vs), APPEND(es, rest)))",
-    @meson.meson_tac(ths([thm("Lfilled_rules")])),
+    @decl.meson_tac(ths([thm("Lfilled_rules")])),
   )
   let rec_rule = lemma(
     "lfilled_rec",
     "∀ vs : List[Value], ∀ n : Num, ∀ e0 : List[Einstr], ∀ l : Lholed, ∀ rest : List[Einstr], ∀ k : Num, ∀ es : List[Einstr], ∀ lk : List[Einstr], Lfilled(k, l, es, lk) → Lfilled(k + 1, LRec(vs, n, e0, l, rest), es, APPEND(MAP(v_to_e, vs), CONS(Label(n, e0, lk), rest)))",
     seq([
-      @simp.rewrite_tac(ths([])),
-      @meson.meson_tac(ths([@simp.rewrite_rule(ths([append]))(thm("Lfilled_rules"))])),
+      @decl.rewrite_tac(ths([])),
+      @decl.meson_tac(ths([@decl.rewrite_rule(ths([append]))(thm("Lfilled_rules"))])),
     ]),
   )
   let lfilled_imp = lemma(
     "lfilled_imp",
     "∀ k : Num, ∀ lh : Lholed, ∀ es : List[Einstr], ∀ les : List[Einstr], Lfilled(k, lh, es, les) → k == lh_depth(lh) && les == lfill(lh, es)",
     seq([
-      @tactics.match_mp_tac(thm("Lfilled_induct")),
+      @decl.match_mp_tac(thm("Lfilled_induct")),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @simp.asm_rewrite_tac(ths([depth, lfill, append])),
+      @decl.asm_rewrite_tac(ths([depth, lfill, append])),
     ]),
   )
   let lfill_imp = lemma(
     "lfill_imp",
     "∀ lh : Lholed, ∀ k : Num, ∀ es : List[Einstr], ∀ les : List[Einstr], k == lh_depth(lh) && les == lfill(lh, es) → Lfilled(k, lh, es, les)",
     seq([
-      @tactics.match_mp_tac(thm("lholed_induct")),
-      @simp.rewrite_tac(ths([depth, lfill])),
+      @decl.match_mp_tac(thm("lholed_induct")),
+      @decl.rewrite_tac(ths([depth, lfill])),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @simp.asm_rewrite_tac(ths([])),
-      @meson.asm_meson_tac(ths([base_rule, rec_rule])),
+      @decl.asm_rewrite_tac(ths([])),
+      @decl.asm_meson_tac(ths([base_rule, rec_rule])),
     ]),
   )
   let lfilled_eq = lemma(
     "lfilled_eq",
     "∀ k : Num, ∀ lh : Lholed, ∀ es : List[Einstr], ∀ les : List[Einstr], Lfilled(k, lh, es, les) == (k == lh_depth(lh) && les == lfill(lh, es))",
-    @meson.meson_tac(ths([lfilled_imp, lfill_imp])),
+    @decl.meson_tac(ths([lfilled_imp, lfill_imp])),
   )
   let _ = lemma(
     "lfilled_lfill",
     "∀ lh : Lholed, ∀ es : List[Einstr], Lfilled(lh_depth(lh), lh, es, lfill(lh, es))",
-    @simp.rewrite_tac(ths([lfilled_eq])),
+    @decl.rewrite_tac(ths([lfilled_eq])),
   )
   let _ = lemma(
     "lfilled_deterministic",
     "∀ k : Num, ∀ lh : Lholed, ∀ es : List[Einstr], ∀ l1 : List[Einstr], ∀ l2 : List[Einstr], Lfilled(k, lh, es, l1) && Lfilled(k, lh, es, l2) → l1 == l2",
-    seq([@simp.rewrite_tac(ths([lfilled_eq])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([lfilled_eq])), @decl.meson_tac(ths([]))]),
   )
   let assoc = [@lists.map_append(), @equal.gsym(@lists.append_assoc()), append]
   let lfill_wrap = lemma(
@@ -298,18 +318,18 @@ fn prove_lfill() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @tactics.gen_tac,
-      @tactics.match_mp_tac(thm("lholed_induct")),
-      @simp.rewrite_tac(ths([thm("lh_wrap"), lfill, depth] + assoc)),
+      @decl.match_mp_tac(thm("lholed_induct")),
+      @decl.rewrite_tac(ths([thm("lh_wrap"), lfill, depth] + assoc)),
     ]),
   )
   let _ = lemma(
     "lfill_compose",
     "∀ lh : Lholed, ∀ l1 : Lholed, ∀ es : List[Einstr], lfill(lh, lfill(l1, es)) == lfill(lh_compose(lh, l1), es) && lh_depth(lh_compose(lh, l1)) == lh_depth(lh) + lh_depth(l1)",
     seq([
-      @tactics.match_mp_tac(thm("lholed_induct")),
-      @simp.rewrite_tac(ths([thm("lh_compose"), lfill, depth, lfill_wrap])),
+      @decl.match_mp_tac(thm("lholed_induct")),
+      @decl.rewrite_tac(ths([thm("lh_compose"), lfill, depth, lfill_wrap])),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @simp.asm_rewrite_tac(ths([@arith.add_ac(), @arith.add_clauses()])),
+      @decl.asm_rewrite_tac(ths([@arith.add_ac(), @arith.add_clauses()])),
     ]),
   )
   let all_vals_map = thm("all_vals_map")
@@ -318,21 +338,21 @@ fn prove_lfill() -> Unit raise {
     "lfill_vals",
     "∀ lh : Lholed, ∀ es : List[Einstr], ALL(is_val, lfill(lh, es)) → ALL(is_val, es)",
     seq([
-      @tactics.match_mp_tac(thm("lholed_induct")),
-      @simp.rewrite_tac(ths([lfill, @lists.all_append(), @lists.all(), is_val_clauses])),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @decl.match_mp_tac(thm("lholed_induct")),
+      @decl.rewrite_tac(ths([lfill, @lists.all_append(), @lists.all(), is_val_clauses])),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   let _ = lemma(
     "lfill_trap",
     "∀ lh : Lholed, ∀ es : List[Einstr], lfill(lh, es) == [Trap] → es == [Trap] || es == NIL",
     seq([
-      @tactics.match_mp_tac(thm("lholed_induct")),
-      @simp.rewrite_tac(
+      @decl.match_mp_tac(thm("lholed_induct")),
+      @decl.rewrite_tac(
         ths([lfill, thm("append_eq_sing"), @lists.append_eq_nil()] + ctor_facts()),
       ),
       @tactics.try_tac(
-        @meson.meson_tac(ths([all_vals_map, @lists.all(), is_val_clauses])),
+        @decl.meson_tac(ths([all_vals_map, @lists.all(), is_val_clauses])),
       ),
     ]),
   )
@@ -358,10 +378,10 @@ fn val_facts() -> Array[@kernel.Thm] raise {
 ///|
 fn prove_not_steps() -> Unit raise {
   let finish = (extra : Array[@kernel.Thm]) => seq([
-    @simp.rewrite_tac(ths(val_facts())),
+    @decl.rewrite_tac(ths(val_facts())),
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.try_tac(
-      @meson.meson_tac(
+      @decl.meson_tac(
         ths(
           [thm("lfill_vals"), thm("lfill_trap"), @lists.all(), thm("is_val_clauses")] +
           extra,
@@ -372,22 +392,22 @@ fn prove_not_steps() -> Unit raise {
   let simple = lemma(
     "reduce_simple_ok",
     "∀ es : List[Einstr], ∀ es' : List[Einstr], reduce_simple(es, es') → !ALL(is_val, es) && !(es == [Trap])",
-    seq([@tactics.match_mp_tac(thm("reduce_simple_induct")), finish([])]),
+    seq([@decl.match_mp_tac(thm("reduce_simple_induct")), finish([])]),
   )
   let ok = lemma(
     "reduce_ok",
     "∀ s : Wstore, ∀ f : Wframe, ∀ es : List[Einstr], ∀ s' : Wstore, ∀ f' : Wframe, ∀ es' : List[Einstr], reduce(s, f, es, s', f', es') → !ALL(is_val, es) && !(es == [Trap])",
-    seq([@tactics.match_mp_tac(thm("reduce_induct")), finish([simple])]),
+    seq([@decl.match_mp_tac(thm("reduce_induct")), finish([simple])]),
   )
   let _ = lemma(
     "reduce_not_vals",
     "∀ s : Wstore, ∀ f : Wframe, ∀ vs : List[Value], ∀ s' : Wstore, ∀ f' : Wframe, ∀ es' : List[Einstr], !reduce(s, f, MAP(v_to_e, vs), s', f', es')",
-    @meson.meson_tac(ths([ok, thm("all_vals_map")])),
+    @decl.meson_tac(ths([ok, thm("all_vals_map")])),
   )
   let _ = lemma(
     "reduce_not_trap",
     "∀ s : Wstore, ∀ f : Wframe, ∀ s' : Wstore, ∀ f' : Wframe, ∀ es' : List[Einstr], !reduce(s, f, [Trap], s', f', es')",
-    @meson.meson_tac(ths([ok])),
+    @decl.meson_tac(ths([ok])),
   )
 }
 
@@ -399,9 +419,9 @@ fn prove_decompose() -> Unit raise {
     "reduce_base_reduce",
     "∀ s : Wstore, ∀ f : Wframe, ∀ es : List[Einstr], ∀ s' : Wstore, ∀ f' : Wframe, ∀ es' : List[Einstr], reduce_base(s, f, es, s', f', es') → reduce(s, f, es, s', f', es')",
     seq([
-      @tactics.match_mp_tac(thm("reduce_base_induct")),
+      @decl.match_mp_tac(thm("reduce_base_induct")),
       @tactics.repeat_tac(@tactics.conj_tac),
-      @tactics.first(@list.List(reduce_rules.map(@tactics.match_accept_tac))),
+      @tactics.first(@list.List(reduce_rules.map(@decl.match_accept_tac))),
     ]),
   )
   let lfill_nil = thm("lfill_nil")
@@ -411,15 +431,15 @@ fn prove_decompose() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.exists_tac(tm("(LBase(NIL, NIL) : Lholed)")),
-      @simp.rewrite_tac(ths([lfill_nil])),
-      @meson.asm_meson_tac(ths([])),
+      @decl.rewrite_tac(ths([lfill_nil])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   let context = rule_of("reduce", context_rule_index)
   let decomp_reduce = lemma(
     "decomp_reduce",
     "∀ s : Wstore, ∀ f : Wframe, ∀ lh : Lholed, ∀ e : List[Einstr], ∀ s' : Wstore, ∀ f' : Wframe, ∀ e' : List[Einstr], reduce_base(s, f, e, s', f', e') → reduce(s, f, lfill(lh, e), s', f', lfill(lh, e'))",
-    @meson.meson_tac(ths([context, base_reduce, thm("lfilled_lfill")])),
+    @decl.meson_tac(ths([context, base_reduce, thm("lfilled_lfill")])),
   )
   // each rule but the context rule is a base rule (reduce_base has the same
   // rules without it, in the same order); the context rule composes
@@ -427,16 +447,16 @@ fn prove_decompose() -> Unit raise {
   // failure on every case it did not fit.
   let base_case = (r : @kernel.Thm) => seq([
     @tactics.repeat_tac(@tactics.strip_tac),
-    @tactics.match_mp_tac(base_lift),
+    @decl.match_mp_tac(base_lift),
     if @basics.is_imp(@basics.strip_forall(@kernel.concl(r)).1) {
-      seq([@tactics.match_mp_tac(r), @meson.asm_meson_tac(ths([decomp_reduce]))])
+      seq([@decl.match_mp_tac(r), @decl.asm_meson_tac(ths([decomp_reduce]))])
     } else {
-      @tactics.match_accept_tac(r)
+      @decl.match_accept_tac(r)
     },
   ])
   let context_case = seq([
     @tactics.repeat_tac(@tactics.strip_tac),
-    @meson.asm_meson_tac(ths([thm("lfilled_eq"), thm("lfill_compose")])),
+    @decl.asm_meson_tac(ths([thm("lfilled_eq"), thm("lfill_compose")])),
   ])
   let cases = reduce_rules.mapi((k, _) => if k == context_rule_index {
     context_case
@@ -447,14 +467,14 @@ fn prove_decompose() -> Unit raise {
     "reduce_imp_decomp",
     "∀ s : Wstore, ∀ f : Wframe, ∀ les : List[Einstr], ∀ s' : Wstore, ∀ f' : Wframe, ∀ les' : List[Einstr], reduce(s, f, les, s', f', les') → (∃ lh : Lholed, ∃ e : List[Einstr], ∃ e' : List[Einstr], les == lfill(lh, e) && les' == lfill(lh, e') && reduce_base(s, f, e, s', f', e'))",
     @tactics.thenl(
-      seq([@tactics.match_mp_tac(thm("reduce_induct")), @tactics.repeat_tac(@tactics.conj_tac)]),
+      seq([@decl.match_mp_tac(thm("reduce_induct")), @tactics.repeat_tac(@tactics.conj_tac)]),
       @list.List(cases),
     ),
   )
   let _ = lemma(
     "reduce_decompose",
     "∀ s : Wstore, ∀ f : Wframe, ∀ les : List[Einstr], ∀ s' : Wstore, ∀ f' : Wframe, ∀ les' : List[Einstr], reduce(s, f, les, s', f', les') == (∃ lh : Lholed, ∃ e : List[Einstr], ∃ e' : List[Einstr], les == lfill(lh, e) && les' == lfill(lh, e') && reduce_base(s, f, e, s', f', e'))",
-    @meson.meson_tac(ths([imp, decomp_reduce])),
+    @decl.meson_tac(ths([imp, decomp_reduce])),
   )
 }
 
@@ -489,7 +509,7 @@ fn forward(lemma : @kernel.Thm, split? : Bool = true) -> @tactics.Tactic {
     let arr = asl.to_array()
     let (_, body) = @basics.strip_forall(@kernel.concl(lemma))
     let n = @basics.conjuncts(@basics.dest_imp(body).0).length()
-    let rule = @drule.match_mp(lemma)
+    let rule = @decl.match_mp(lemma)
     let premises = @basics.conjuncts(@basics.dest_imp(body).0).to_array()
     // the assumptions each premise matches on its own
     let candidates = premises.map(p => arr.filter(a => (try {
@@ -536,7 +556,7 @@ fn prove_lists() -> Unit raise {
   let nil_eq_append = lemma(
     "nil_eq_append",
     "∀ x : List[A], ∀ y : List[A], NIL == APPEND(x, y) == (x == NIL && y == NIL)",
-    @meson.meson_tac(ths([@lists.append_eq_nil()])),
+    @decl.meson_tac(ths([@lists.append_eq_nil()])),
   )
   let _ = lemma(
     "cons_eq_append",
@@ -545,19 +565,19 @@ fn prove_lists() -> Unit raise {
       @tactics.gen_tac,
       @tactics.gen_tac,
       @lists.list_induct_tac,
-      @simp.rewrite_tac(ths([append] + list_facts())),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @decl.rewrite_tac(ths([append] + list_facts())),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   let nil_case = seq([
-    @simp.rewrite_tac(ths([append, @theorems.unwind_thm1(), nil_eq_append])),
-    @tactics.try_tac(@meson.meson_tac(ths([append]))),
+    @decl.rewrite_tac(ths([append, @theorems.unwind_thm1(), nil_eq_append])),
+    @tactics.try_tac(@decl.meson_tac(ths([append]))),
   ])
   let cons_case = seq([
     @tactics.gen_tac,
     @lists.list_induct_tac,
-    @simp.asm_rewrite_tac(ths([append, @theorems.unwind_thm1(), nil_eq_append] + list_facts())),
-    @tactics.try_tac(@meson.meson_tac(ths([]))),
+    @decl.asm_rewrite_tac(ths([append, @theorems.unwind_thm1(), nil_eq_append] + list_facts())),
+    @tactics.try_tac(@decl.meson_tac(ths([]))),
   ])
   let _ = lemma(
     "append_split",
@@ -573,12 +593,12 @@ fn prove_shapes() -> Unit raise {
     "lfill_zero_trap",
     "∀ lh : Lholed, ∀ es : List[Einstr], 0 == lh_depth(lh) && es == lfill(lh, [Trap]) → trap_top(es)",
     seq([
-      @tactics.match_mp_tac(thm("lholed_induct")),
-      @simp.rewrite_tac(
+      @decl.match_mp_tac(thm("lholed_induct")),
+      @decl.rewrite_tac(
         ths([thm("lh_depth"), thm("lfill"), thm("trap_top"), @lists.append(), not_zero]),
       ),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
     ]),
   )
   let shape_facts = [
@@ -600,22 +620,22 @@ fn prove_shapes() -> Unit raise {
   let per_rule = (extra : Array[@kernel.Thm]) => seq([
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.repeat_tac(@tactics.strip_tac),
-    @simp.asm_rewrite_tac(ths(shape_facts)),
+    @decl.asm_rewrite_tac(ths(shape_facts)),
     @tactics.try_tac(
-      @meson.asm_meson_tac(ths([lfill_zero_trap, thm("lfilled_eq")] + extra)),
+      @decl.asm_meson_tac(ths([lfill_zero_trap, thm("lfilled_eq")] + extra)),
     ),
   ])
   let simple_shape = lemma(
     "reduce_simple_shape",
     "∀ es : List[Einstr], ∀ es' : List[Einstr], reduce_simple(es, es') → last_redex(es) || trap_top(es)",
-    seq([@tactics.match_mp_tac(thm("reduce_simple_induct")), per_rule([])]),
+    seq([@decl.match_mp_tac(thm("reduce_simple_induct")), per_rule([])]),
   )
   let _ = lemma(
     "reduce_base_shape",
     "∀ s : Wstore, ∀ f : Wframe, ∀ es : List[Einstr], ∀ s' : Wstore, ∀ f' : Wframe, ∀ es' : List[Einstr], reduce_base(s, f, es, s', f', es') → last_redex(es) || trap_top(es)",
     seq([
-      @tactics.match_mp_tac(thm("reduce_base_induct")),
-      per_rule([@simp.rewrite_rule(ths([thm("last_redex")]))(simple_shape)]),
+      @decl.match_mp_tac(thm("reduce_base_induct")),
+      per_rule([@decl.rewrite_rule(ths([thm("last_redex")]))(simple_shape)]),
     ]),
   )
 }
@@ -632,10 +652,10 @@ fn prove_append() -> Unit raise {
     "∀ m : List[Einstr], ∀ m3 : List[Einstr], last_redex(APPEND(m, m3)) && !ALL(is_val, m) → m3 == NIL",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("last_redex"), @lists.butlast_append()])),
+      @decl.rewrite_tac(ths([thm("last_redex"), @lists.butlast_append()])),
       @class.cond_cases_tac,
-      @simp.asm_rewrite_tac(ths([all_append])),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @decl.asm_rewrite_tac(ths([all_append])),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   let trap_prefix = lemma(
@@ -643,29 +663,29 @@ fn prove_append() -> Unit raise {
     "∀ m : List[Einstr], ∀ m3 : List[Einstr], trap_top(APPEND(m, m3)) && !ALL(is_val, m) → trap_top(m)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("trap_top")])),
+      @decl.rewrite_tac(ths([thm("trap_top")])),
       @tactics.strip_tac,
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([split, thm("cons_eq_append")]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([split, thm("cons_eq_append")]))),
       split_assums(),
       subst_vars(),
       @tactics.try_tac(
-        @meson.asm_meson_tac(ths([all_vals_map, all_append, @lists.append_nil()])),
+        @decl.asm_meson_tac(ths([all_vals_map, all_append, @lists.append_nil()])),
       ),
     ]),
   )
   let map_app = lemma(
     "map_app_assoc",
     "∀ vs : List[Value], ∀ vs2 : List[Value], ∀ x : List[Einstr], APPEND(MAP(v_to_e, vs), APPEND(MAP(v_to_e, vs2), x)) == APPEND(MAP(v_to_e, APPEND(vs, vs2)), x)",
-    @simp.rewrite_tac(ths([@lists.map_append(), assoc_r])),
+    @decl.rewrite_tac(ths([@lists.map_append(), assoc_r])),
   )
   let trap_vals = lemma(
     "trap_top_vals",
     "∀ vs : List[Value], ∀ m : List[Einstr], trap_top(m) → trap_top(APPEND(MAP(v_to_e, vs), m))",
     seq([
-      @simp.rewrite_tac(ths([thm("trap_top")])),
+      @decl.rewrite_tac(ths([thm("trap_top")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @meson.meson_tac(ths([map_app])),
+      @decl.meson_tac(ths([map_app])),
     ]),
   )
   // splitting APPEND(es1, es2) = lfill(lh, e) at the end of es1
@@ -674,11 +694,11 @@ fn prove_append() -> Unit raise {
     "∀ es1 : List[Einstr], ∀ es2 : List[Einstr], ∀ vs : List[Value], ∀ y : List[Einstr], APPEND(es1, es2) == APPEND(MAP(v_to_e, vs), y) && !ALL(is_val, es1) → (∃ m : List[Einstr], es1 == APPEND(MAP(v_to_e, vs), m) && y == APPEND(m, es2) && !ALL(is_val, m))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([split])),
+      @decl.rewrite_tac(ths([split])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([all_append, all_vals_map]))),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([all_vals_map, all_append]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([all_append, all_vals_map]))),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([all_vals_map, all_append]))),
     ]),
   )
   let vals_prefix = lemma(
@@ -687,8 +707,8 @@ fn prove_append() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.mp_tac(@bool.spec(@kernel.mk_var("vs", ty("List[Value]")), all_vals_map)),
-      @simp.asm_rewrite_tac(ths([all_append])),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @decl.asm_rewrite_tac(ths([all_append])),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   let rec_split = lemma(
@@ -697,13 +717,13 @@ fn prove_append() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.strip_tac,
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([split, thm("cons_eq_append")]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([split, thm("cons_eq_append")]))),
       split_assums(),
       subst_vars(),
       @tactics.rule_assum_tac(
-        @simp.rewrite_rule(ths([@lists.append_nil(), all_vals_map, all_append, @lists.all()])),
+        @decl.rewrite_rule(ths([@lists.append_nil(), all_vals_map, all_append, @lists.all()])),
       ),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([vals_prefix]))),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([vals_prefix]))),
     ]),
   )
   let last_cases = lemma(
@@ -713,13 +733,13 @@ fn prove_append() -> Unit raise {
       @tactics.gen_tac,
       @tactics.thenl(@tactics.eq_tac, @list.List([
       seq([
-        @simp.rewrite_tac(ths([thm("last_redex")])),
+        @decl.rewrite_tac(ths([thm("last_redex")])),
         @tactics.strip_tac,
-        @meson.asm_meson_tac(ths([thm("vals_map"), @lists.append_butlast_last()])),
+        @decl.asm_meson_tac(ths([thm("vals_map"), @lists.append_butlast_last()])),
       ]),
       seq([
         @tactics.strip_tac,
-        @simp.asm_rewrite_tac(
+        @decl.asm_rewrite_tac(
           ths(
             [
               thm("last_redex"),
@@ -740,19 +760,19 @@ fn prove_append() -> Unit raise {
       ])),
     ]),
   )
-  let normalize = @simp.rewrite_rule(ths([assoc_r, map_app, append]))
+  let normalize = @decl.rewrite_rule(ths([assoc_r, map_app, append]))
   let base_split = lemma(
     "lbase_split",
     "∀ vs : List[Value], ∀ rest : List[Einstr], ∀ e : List[Einstr], ∀ es1 : List[Einstr], ∀ es2 : List[Einstr], APPEND(es1, es2) == APPEND(MAP(v_to_e, vs), APPEND(e, rest)) && !ALL(is_val, es1) && (last_redex(e) || trap_top(e)) → (∃ x : List[Einstr], es1 == APPEND(MAP(v_to_e, vs), APPEND(e, x)) && rest == APPEND(x, es2)) || trap_top(es1)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("last_redex_cases"), thm("trap_top")])),
+      @decl.rewrite_tac(ths([thm("last_redex_cases"), thm("trap_top")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @tactics.rule_assum_tac(normalize),
-      @simp.rewrite_tac(ths([assoc_r, map_app, append])),
+      @decl.rewrite_tac(ths([assoc_r, map_app, append])),
       @tactics.try_tac(
-        @meson.asm_meson_tac(ths([rec_split, thm("is_val_clauses")])),
+        @decl.asm_meson_tac(ths([rec_split, thm("is_val_clauses")])),
       ),
     ]),
   )
@@ -760,40 +780,40 @@ fn prove_append() -> Unit raise {
   let base_app = lemma(
     "lfill_base_app",
     "∀ vs : List[Value], ∀ x : List[Einstr], ∀ e2 : List[Einstr], ∀ es2 : List[Einstr], APPEND(lfill(LBase(vs, x), e2), es2) == APPEND(MAP(v_to_e, vs), APPEND(e2, APPEND(x, es2)))",
-    @simp.rewrite_tac(ths([lfill, assoc_r])),
+    @decl.rewrite_tac(ths([lfill, assoc_r])),
   )
   let rec_app = lemma(
     "lfill_rec_app",
     "∀ vs : List[Value], ∀ n : Num, ∀ e0 : List[Einstr], ∀ l : Lholed, ∀ x : List[Einstr], ∀ e2 : List[Einstr], ∀ es2 : List[Einstr], APPEND(lfill(LRec(vs, n, e0, l, x), e2), es2) == APPEND(MAP(v_to_e, vs), CONS(Label(n, e0, lfill(l, e2)), APPEND(x, es2)))",
-    @simp.rewrite_tac(ths([lfill, assoc_r, append])),
+    @decl.rewrite_tac(ths([lfill, assoc_r, append])),
   )
   let rec_label = lemma(
     "lrec_split_label",
     "∀ vs : List[Value], ∀ n : Num, ∀ e0 : List[Einstr], ∀ li : List[Einstr], ∀ rest : List[Einstr], ∀ es1 : List[Einstr], ∀ es2 : List[Einstr], ∀ q : Bool, APPEND(es1, es2) == APPEND(MAP(v_to_e, vs), CONS(Label(n, e0, li), rest)) && !ALL(is_val, es1) && q → (∃ x : List[Einstr], es1 == APPEND(MAP(v_to_e, vs), CONS(Label(n, e0, li), x)) && rest == APPEND(x, es2))",
-    @meson.meson_tac(ths([rec_split, thm("is_val_clauses")])),
+    @decl.meson_tac(ths([rec_split, thm("is_val_clauses")])),
   )
   let lfill_split = lemma(
     "lfill_split",
     "∀ lh : Lholed, ∀ e : List[Einstr], ∀ es1 : List[Einstr], ∀ es2 : List[Einstr], APPEND(es1, es2) == lfill(lh, e) && !ALL(is_val, es1) && (last_redex(e) || trap_top(e)) → (∃ lh1 : Lholed, es1 == lfill(lh1, e) && (∀ e2 : List[Einstr], lfill(lh, e2) == APPEND(lfill(lh1, e2), es2))) || trap_top(es1)",
     seq([
-      @tactics.match_mp_tac(thm("lholed_induct")),
+      @decl.match_mp_tac(thm("lholed_induct")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths([lfill])),
+        @decl.rewrite_tac(ths([lfill])),
         @tactics.repeat_tac(@tactics.gen_tac),
-        @tactics.disch_then(th => @tactics.strip_assume_tac(@drule.match_mp(base_split)(th))),
+        @tactics.disch_then(th => @tactics.strip_assume_tac(@decl.match_mp(base_split)(th))),
         subst_vars(),
-        @tactics.try_tac(@meson.asm_meson_tac(ths([lfill, base_app]))),
+        @tactics.try_tac(@decl.asm_meson_tac(ths([lfill, base_app]))),
       ]),
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_tac,
-        @simp.rewrite_tac(ths([lfill])),
+        @decl.rewrite_tac(ths([lfill])),
         @tactics.repeat_tac(@tactics.gen_tac),
-        @tactics.disch_then(th => @tactics.strip_assume_tac(@drule.match_mp(rec_label)(th))),
+        @tactics.disch_then(th => @tactics.strip_assume_tac(@decl.match_mp(rec_label)(th))),
         subst_vars(),
-        @tactics.try_tac(@meson.asm_meson_tac(ths([lfill, rec_app]))),
+        @tactics.try_tac(@decl.asm_meson_tac(ths([lfill, rec_app]))),
       ]),
       ])),
     ]),
@@ -804,12 +824,12 @@ fn prove_append() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(
-        @simp.rewrite_rule(ths([thm("reduce_decompose")]))(th),
+        @decl.rewrite_rule(ths([thm("reduce_decompose")]))(th),
       )),
       forward(thm("reduce_base_shape"), split=false),
       forward(lfill_split),
       subst_vars(),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([thm("decomp_reduce")]))),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([thm("decomp_reduce")]))),
     ]),
   )
 }
@@ -827,7 +847,7 @@ fn prove_step_basic() -> Unit raise {
     seq([
       @lists.list_induct_tac,
       @lists.list_induct_tac,
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths(
           [
             @lists.append(),
@@ -840,13 +860,13 @@ fn prove_step_basic() -> Unit raise {
           list_facts(),
         ),
       ),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
     ]),
   )
   let first_nonval2 = lemma(
     "snoc_first_nonval2",
     "∀ cs : List[Einstr], ∀ x : Einstr, ∀ vs : List[Value], ∀ h : Einstr, ∀ rest : List[Einstr], APPEND(cs, [x]) == APPEND(MAP(v_to_e, vs), CONS(h, rest)) && ALL(is_val, cs) → is_val(h) || (h == x && rest == NIL && cs == MAP(v_to_e, vs))",
-    @meson.meson_tac(ths([first_nonval])),
+    @decl.meson_tac(ths([first_nonval])),
   )
   let last_cases = thm("last_redex_cases")
   let assoc_r = @equal.gsym(@lists.append_assoc())
@@ -856,15 +876,15 @@ fn prove_step_basic() -> Unit raise {
     "∀ cs : List[Einstr], ∀ x : Einstr, ∀ vs : List[Value], ∀ rest : List[Einstr], ∀ e : List[Einstr], APPEND(cs, [x]) == APPEND(MAP(v_to_e, vs), APPEND(e, rest)) && ALL(is_val, cs) && !(x == Trap) && (last_redex(e) || trap_top(e)) → rest == NIL && (∃ suf : List[Einstr], cs == APPEND(MAP(v_to_e, vs), suf) && e == APPEND(suf, [x]))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([last_cases, thm("trap_top")])),
+      @decl.rewrite_tac(ths([last_cases, thm("trap_top")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([assoc_r, map_app, @lists.append()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([assoc_r, map_app, @lists.append()]))),
       forward(first_nonval2),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("is_val_clauses")]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("is_val_clauses")]))),
       subst_vars(),
-      @simp.asm_rewrite_tac(ths([@lists.map_append()])),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+      @decl.asm_rewrite_tac(ths([@lists.map_append()])),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
     ]),
   )
   let lrec = lemma(
@@ -873,8 +893,8 @@ fn prove_step_basic() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       forward(first_nonval2),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("is_val_clauses")]))),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("is_val_clauses")]))),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
     ]),
   )
   let lfill = thm("lfill")
@@ -885,18 +905,18 @@ fn prove_step_basic() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(
-        @simp.rewrite_rule(ths([thm("reduce_decompose")]))(th),
+        @decl.rewrite_rule(ths([thm("reduce_decompose")]))(th),
       )),
       @tactics.disj_cases_tac(@bool.spec(lh, @ind_types.cases("lholed"))),
       split_assums(),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([lfill]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([lfill]))),
       forward(thm("reduce_base_shape"), split=false),
       @tactics.try_tac(forward(lrec)),
       @tactics.try_tac(forward(lbase)),
       subst_vars(),
-      @simp.rewrite_tac(ths([lfill, append_nil])),
-      @tactics.try_tac(@meson.asm_meson_tac(ths([append_nil]))),
+      @decl.rewrite_tac(ths([lfill, append_nil])),
+      @tactics.try_tac(@decl.asm_meson_tac(ths([append_nil]))),
     ]),
   )
 }
@@ -907,7 +927,7 @@ fn prove_inversion_lemmas() -> Unit raise {
   let _ = lemma(
     "map_v_to_e_eq_cons",
     "∀ vs : List[Value], ∀ h : Einstr, ∀ t : List[Einstr], MAP(v_to_e, vs) == CONS(h, t) == (∃ v : Value, ∃ vs2 : List[Value], vs == CONS(v, vs2) && h == v_to_e(v) && t == MAP(v_to_e, vs2))",
-    @meson.meson_tac(ths([thm("map_v_to_e_cons")])),
+    @decl.meson_tac(ths([thm("map_v_to_e_cons")])),
   )
   let _ = lemma(
     "eq_v_to_e",
@@ -919,8 +939,8 @@ fn prove_inversion_lemmas() -> Unit raise {
       ),
       split_assums(),
       subst_vars(),
-      @simp.rewrite_tac(ths([thm("v_to_e")] + ctor_facts())),
-      @tactics.try_tac(@meson.meson_tac(ths([]))),
+      @decl.rewrite_tac(ths([thm("v_to_e")] + ctor_facts())),
+      @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
   let _ = lemma(
@@ -932,16 +952,16 @@ fn prove_inversion_lemmas() -> Unit raise {
         @tactics.eq_tac,
         @list.List([
           seq([
-            @simp.rewrite_tac(ths([thm("lfilled_eq")])),
+            @decl.rewrite_tac(ths([thm("lfilled_eq")])),
             @tactics.repeat_tac(@tactics.strip_tac),
             forward(thm("lfill_zero_trap")),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
           ]),
           seq([
-            @simp.rewrite_tac(ths([thm("trap_top")])),
+            @decl.rewrite_tac(ths([thm("trap_top")])),
             @tactics.repeat_tac(@tactics.strip_tac),
             @tactics.exists_tac(tm("LBase((vs : List[Value]), (r : List[Einstr]))")),
-            @simp.asm_rewrite_tac(
+            @decl.asm_rewrite_tac(
               ths([thm("lfilled_eq"), thm("lfill"), thm("lh_depth"), @lists.append()]),
             ),
           ]),
@@ -1000,7 +1020,7 @@ fn inversion_conv(t : @kernel.Term) -> @kernel.Thm raise {
         }
         more.push(@ind_types.injectivity(t)) catch { _ => () }
       }
-      let c = @simp.rewrite_conv(ths(logic + lists + list_facts() + ctor_facts() + more))
+      let c = @decl.rewrite_conv(ths(logic + lists + list_facts() + ctor_facts() + more))
       inversion_rewrite.val = Some(c)
       c
     }
@@ -1054,7 +1074,7 @@ pub fn step_cases(
     thm("step_basic"),
   )
   // the side conditions hold and APPEND(cs, [x]) is es
-  let side = @simp.rewrite_rule(
+  let side = @decl.rewrite_rule(
     ths([@lists.append(), @lists.all(), thm("is_val_clauses"), thm("is_val_basic")] + ctor_facts()),
   )
   let th = side(th)

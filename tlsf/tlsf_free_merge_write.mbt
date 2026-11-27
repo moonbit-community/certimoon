@@ -8,8 +8,8 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
@@ -91,7 +91,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
         "(l2 : Value)",
         frame,
       ])
-      let raw = @simp.rewrite_rule(
+      let raw = @decl.rewrite_rule(
         ths(
           [
             @equal.gsym(thm("tlsf_size")),
@@ -132,7 +132,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
         @tactics.mp_tac(close),
         arw([]),
         @tactics.disch_then(th => {
-          @tactics.match_mp_tac(@bool.spec(tm("(h : " + heap + ")"), th))
+          @decl.match_mp_tac(@bool.spec(tm("(h : " + heap + ")"), th))
         }),
         @tactics.first_x_assum(th => {
           if head_name(@kernel.concl(th)) == "star" {
@@ -193,12 +193,12 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
           strip,
           free_have(
             "(n : \{w}) == word_add(word_add(\{r},tlsf_size(\{hr})),word(8))",
-            seq([@tactics.match_mp_tac(thm("tlsf_free_successor")), arw([])]),
+            seq([@decl.match_mp_tac(thm("tlsf_free_successor")), arw([])]),
           ),
           free_have(
             sideeq,
             seq([
-              @tactics.match_mp_tac(thm("tlsf_free_successor_prev")),
+              @decl.match_mp_tac(thm("tlsf_free_successor_prev")),
               arw([]),
             ]),
           ),
@@ -249,7 +249,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
               seq([
                 @tactics.x_gen_tac(tm("(x : \{w})")),
                 @tactics.disch_tac,
-                @meson.asm_meson_tac(ths([])),
+                @decl.asm_meson_tac(ths([])),
               ]),
             ),
             pairfacts,
@@ -263,7 +263,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
                   tm("tlsf_block_ok(val(\{r}),(lim : Num),\{r},\{hd})"),
                 ),
                 rw([thm("tlsf_block_ok")]),
-                @meson.meson_tac(ths([])),
+                @decl.meson_tac(ths([])),
               ]),
             ),
             split_conjs(),
@@ -273,7 +273,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
             free_have(
               "val(word_add(\{r},word(4))) == val(\{r})+4",
               seq([
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(thm("tlsf_block_field_address"), [
                     "val(\{r})",
                     "(lim : Num)",
@@ -307,7 +307,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
               })
             },
             @tactics.rule_assum_tac(
-              @simp.rewrite_rule(ths([@lists.not_cons_nil()])),
+              @decl.rewrite_rule(ths([@lists.not_cons_nil()])),
             ),
             free_have(
               bitcond,
@@ -317,7 +317,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
               heq,
               seq([
                 rw([thm("tlsf_merge_headers"), thm("tlsf_put")]),
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(
                     thm(
                       if last {
@@ -332,7 +332,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
                 arw([]),
               ]),
             ),
-            @tactics.match_mp_tac(thm("sl_conseq")),
+            @decl.match_mp_tac(thm("sl_conseq")),
             @tactics.exists_tac(rt[0]),
             @tactics.exists_tac(rt[2]),
             @tactics.thenl(
@@ -348,7 +348,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
                 ),
                 @tactics.thenl(
                   @tactics.conj_tac,
-                  @list.List([seq([@tactics.match_mp_tac(raw), arw([])]), post]),
+                  @list.List([seq([@decl.match_mp_tac(raw), arw([])]), post]),
                 ),
               ]),
             ),

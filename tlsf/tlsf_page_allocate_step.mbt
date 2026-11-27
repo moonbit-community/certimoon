@@ -4,8 +4,8 @@
 fn prove_tlsf_page_allocate_step() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let p = "(p : \{w})"
   let s = "(s : \{w})"
@@ -66,7 +66,7 @@ fn prove_tlsf_page_allocate_step() -> Unit raise {
         free_have(
           "word_add(word_add(\{p},word(32)),word_mul(word(k),word_add(\{s},word(8)))) == \{b}",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_page_allocate_slot_word"), [p, cap, s, k]),
             ),
             arw([]),
@@ -79,7 +79,7 @@ fn prove_tlsf_page_allocate_step() -> Unit raise {
             rw([thm("tlsf_page_allocate_geometry")]),
             strip,
             @tactics.repeat_tac(@tactics.conj_tac),
-            @tactics.match_mp_tac(thm("val_add_small")),
+            @decl.match_mp_tac(thm("val_add_small")),
             @int.asm_arith_tac,
           ]),
         ),
@@ -90,7 +90,7 @@ fn prove_tlsf_page_allocate_step() -> Unit raise {
         free_have(
           "\{build(k)} == ((h : \{heap}) => ∃ w0 : \{w}, ∃ w1 : \{w}, ∃ w2 : \{w}, \{work("w0","w1","w2",head)}(h))",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_page_allocate_work_open")),
+            @decl.match_mp_tac(thm("tlsf_page_allocate_work_open")),
             arw([]),
           ]),
         ),
@@ -98,7 +98,7 @@ fn prove_tlsf_page_allocate_step() -> Unit raise {
           "\{build("SUC(k)")} == \{work("word(4)",p,head,b)}",
           seq([
             @tactics.conv_tac(@equal.sym_conv),
-            @tactics.match_mp_tac(thm("tlsf_page_allocate_work_close")),
+            @decl.match_mp_tac(thm("tlsf_page_allocate_work_close")),
             arw([]),
           ]),
         ),

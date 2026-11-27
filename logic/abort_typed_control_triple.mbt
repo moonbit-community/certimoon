@@ -1,8 +1,8 @@
 ///|
 fn prove_abort_typed_control_triples() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vars = "∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst"
   let env = "(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst)"
@@ -18,7 +18,7 @@ fn prove_abort_typed_control_triples() -> Unit raise {
       @tactics.repeat_tac(@tactics.strip_tac),
       have(
         "(vs : List[Value]) == NIL",
-        @meson.asm_meson_tac(ths([thm("abort_keep_st_values")])),
+        @decl.asm_meson_tac(ths([thm("abort_keep_st_values")])),
       ),
       subst_vars(),
       rw([@lists.map(), @lists.append()]),
@@ -28,10 +28,10 @@ fn prove_abort_typed_control_triples() -> Unit raise {
           solve(rw([thm("safe_abort")])),
           solve(
             seq([
-              @tactics.match_mp_tac(thm("safe_abort_typed_block")),
+              @decl.match_mp_tac(thm("safe_abort_typed_block")),
               @tactics.first_x_assum(th => {
-                @tactics.match_mp_tac(
-                  @simp.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                @decl.match_mp_tac(
+                  @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
                     @bool.ispecl(
                       @list.List(
                         [
@@ -67,11 +67,11 @@ fn prove_abort_typed_control_triples() -> Unit raise {
       @tactics.repeat_tac(@tactics.strip_tac),
       have(
         "(vs : List[Value]) == [\{i}]",
-        @meson.asm_meson_tac(ths([thm("abort_keep_st_values")])),
+        @decl.asm_meson_tac(ths([thm("abort_keep_st_values")])),
       ),
       have(
         keep(sn, "NIL"),
-        @meson.asm_meson_tac(ths([thm("abort_keep_st_transport")])),
+        @decl.asm_meson_tac(ths([thm("abort_keep_st_transport")])),
       ),
       subst_vars(),
       rw([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
@@ -81,7 +81,7 @@ fn prove_abort_typed_control_triples() -> Unit raise {
           solve(rw([thm("safe_abort")])),
           solve(
             seq([
-              @tactics.match_mp_tac(thm("safe_abort_typed_if")),
+              @decl.match_mp_tac(thm("safe_abort_typed_if")),
               @tactics.conj_tac,
               @tactics.disch_tac,
               @tactics.first_x_assum(branch => {
@@ -99,8 +99,8 @@ fn prove_abort_typed_control_triples() -> Unit raise {
                     ),
                     body,
                   )
-                  @tactics.match_mp_tac(
-                    @simp.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                  @decl.match_mp_tac(
+                    @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
                       point,
                     ),
                   )
@@ -122,8 +122,8 @@ fn prove_abort_typed_control_triples() -> Unit raise {
     seq([
       gen,
       strip,
-      @tactics.match_mp_tac(thm("sl_abort_typed_if_blocks_m")),
-      @meson.asm_meson_tac(ths([thm("sl_abort_typed_block_st_m")])),
+      @decl.match_mp_tac(thm("sl_abort_typed_if_blocks_m")),
+      @decl.asm_meson_tac(ths([thm("sl_abort_typed_block_st_m")])),
     ]),
   )
 }

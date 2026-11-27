@@ -2,8 +2,8 @@
 fn prove_tlsf_ensure_pages() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_shr16_value",
@@ -67,7 +67,7 @@ fn prove_tlsf_ensure_pages() -> Unit raise {
         rw([thm("tlsf_shr16_value")]),
         have(
           "val(word_add((e : \{w}),word(65543))) == val(e)+65543",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         arw([]),
       ])
@@ -85,7 +85,7 @@ fn prove_tlsf_ensure_pages() -> Unit raise {
           "val(word_sub((e : \{w}),(z : \{w}))) == val(e)-val(z)",
           seq([
             rw([@words.val_word_sub_cases()]),
-            @simp.asm_simp_tac(ths([])),
+            @decl.asm_simp_tac(ths([])),
             @int.asm_arith_tac,
           ]),
         ),

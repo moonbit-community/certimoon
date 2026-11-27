@@ -22,17 +22,17 @@ fn prove_tlsf_malloc_start_model() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
       @tactics.mp_tac(inst(thm("tlsf_initialize_limit_bounds"), [d, lim])),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       @tactics.rule_assum_tac(
-        @simp.rewrite_rule(ths([thm("tlsf_initialize_valid")])),
+        @decl.rewrite_rule(ths([thm("tlsf_initialize_valid")])),
       ),
       split_conjs(),
       have(
         physical,
         seq([
           free_apply(inst(thm("tlsf_initialize_physical"), [d, next])),
-          @simp.asm_rewrite_tac(ths([])),
+          @decl.asm_rewrite_tac(ths([])),
         ]),
       ),
       g => {
@@ -40,7 +40,7 @@ fn prove_tlsf_malloc_start_model() -> Unit raise {
           block_under(inst(thm("tlsf_malloc_guard_facts"), a), g),
         )(g)
       },
-      @simp.asm_rewrite_tac(
+      @decl.asm_rewrite_tac(
         ths([
           thm("tlsf_small_backing"),
           thm("tlsf_small_lists_ok"),

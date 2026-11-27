@@ -3,8 +3,8 @@ fn prove_tlsf_ensure_views() -> Unit raise {
   let b = "Word[8]"
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let zero = "pts((a : Num)+(n : Num),REPLICATE((k : Num),(word(0) : \{b})))"
   let old = "star(tlsf_bytes((a : Num),(n : Num)),\{zero})"
@@ -16,7 +16,7 @@ fn prove_tlsf_ensure_views() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("star_mono"), [
             old,
             fresh,
@@ -73,7 +73,7 @@ fn prove_tlsf_ensure_views() -> Unit raise {
         @tactics.undisch_tac(
           tm("pts((a : Num),REPLICATE(\{n},(word(0) : \{b})),(h : \{heap}))"),
         ),
-        @simp.asm_simp_tac(
+        @decl.asm_simp_tac(
           ths([
             inst(thm("tlsf_zeros_word"), ["(a : Num)", n]),
             inst(thm("tlsf_zeros_word"), ["(a : Num)+4", n + "-4"]),
@@ -94,7 +94,7 @@ fn prove_tlsf_ensure_views() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("star_mono"), [
             "pts((a : Num),REPLICATE((n : Num),(word(0) : \{b})))",
             head,
@@ -106,7 +106,7 @@ fn prove_tlsf_ensure_views() -> Unit raise {
         arw([]),
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_new_memory_view"), [
             "(a : Num)",
             "(n : Num)",

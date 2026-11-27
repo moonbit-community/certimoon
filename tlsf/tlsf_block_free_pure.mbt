@@ -6,8 +6,8 @@ fn prove_tlsf_block_free_pure() -> Unit raise {
   let lw = "List[\{w}]"
   let ls = "(\{w}) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let v = "∀ lim : Num, ∀ p : \{w}, ∀ cap : Num, ∀ s : Num, ∀ loc : \{lw}, ∀ cached : \{lw}, ∀ live : \{lw}, ∀ b : \{w}"
   let ok = "tlsf_small_page_ok((lim : Num),(p : \{w}),(cap : Num),(s : Num),(loc : \{lw}),(cached : \{lw}),(live : \{lw}))"
@@ -66,7 +66,7 @@ fn prove_tlsf_block_free_pure() -> Unit raise {
         @class.asm_cases_tac(tm("(q : " + w + ") == (p : " + w + ")")),
         subst_vars(),
         arw([]),
-        @tactics.match_mp_tac(thm("tlsf_small_page_release_ok")),
+        @decl.match_mp_tac(thm("tlsf_small_page_release_ok")),
         arw([]),
       ])
     },

@@ -10,8 +10,8 @@ fn prove_tlsf_take_success() -> Unit raise {
   let ft = "(List[Value], List[Value], Num, \{heap}) -> Bool"
   let gt = "(Num, \{ft}, \{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let m = "(m : \{w})"
   let n = "(n : \{w})"
@@ -80,8 +80,8 @@ fn prove_tlsf_take_success() -> Unit raise {
   let vars = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ Q : \{ft}, ∀ d : \{w}, ∀ pop : Num, ∀ push : Num, ∀ ys : \{lw}, ∀ zs : \{lw}, ∀ m : \{w}, ∀ n : \{w}, ∀ lim : Num, ∀ top : \{w}, ∀ hd : \{ht}, ∀ fl : \{w}, ∀ sb : (Num) -> \{w}, ∀ bl : \{bt}, ∀ us : \{lw}, ∀ bs : \{lw}, ∀ l1 : Value, ∀ l2 : Value, ∀ l4 : Value, ∀ l5 : Value, ∀ fp : \{rty}, ∀ ls : List[\{sassn}]"
   let from_module = (th : @kernel.Thm) => {
     seq([
-      @tactics.match_mp_tac(thm("sl_triple_g_of_m_closed")),
-      @tactics.match_mp_tac(th),
+      @decl.match_mp_tac(thm("sl_triple_g_of_m_closed")),
+      @decl.match_mp_tac(th),
       arw([]),
     ])
   }
@@ -96,7 +96,7 @@ fn prove_tlsf_take_success() -> Unit raise {
     ret_r,
     "(ls : List[\{sassn}])",
   ])
-  let ret = @simp.rewrite_rule(ths([@class.eta_ax()]))(ret0)
+  let ret = @decl.rewrite_rule(ths([@class.eta_ax()]))(ret0)
   let _ = lemma(
     "tlsf_take_success_body",
     "\{vars}, \{cond} → sl_triple_g(G, fs, tabs, inst, \{rp}, \{show(pt[3])}, tlsf_take_success(d, pop, push), \{falsep}, ls)",
@@ -104,11 +104,11 @@ fn prove_tlsf_take_success() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([]))),
         have(
           "tlsf_bins_match(\{oldxs}, tlsf_mark(\{hd}, \{m}), \{nbl})",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_pop_bins_match"), [
                 oldxs,
                 hd,
@@ -122,14 +122,14 @@ fn prove_tlsf_take_success() -> Unit raise {
           ]),
         ),
         rw([thm("tlsf_take_success")]),
-        @tactics.match_mp_tac(thm("sl_seq_g")),
+        @decl.match_mp_tac(thm("sl_seq_g")),
         @tactics.exists_tac(pt[5]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             from_module(pop),
             seq([
-              @tactics.match_mp_tac(thm("sl_seq_g")),
+              @decl.match_mp_tac(thm("sl_seq_g")),
               @tactics.exists_tac(st[5]),
               @tactics.thenl(
                 @tactics.conj_tac,
@@ -137,7 +137,7 @@ fn prove_tlsf_take_success() -> Unit raise {
                   from_module(split),
                   seq([
                     rw([@class.eta_ax()]),
-                    @tactics.match_mp_tac(ret),
+                    @decl.match_mp_tac(ret),
                     arw([]),
                   ]),
                 ]),

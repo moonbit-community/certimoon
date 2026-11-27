@@ -13,8 +13,8 @@ fn prove_tlsf_small_ownership() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ac = [
     thm("star_assoc"),
@@ -96,7 +96,7 @@ fn prove_tlsf_small_ownership() -> Unit raise {
       seq([
         gen,
         rw([thm("tlsf_allocator_frame")]),
-        @meson.meson_tac(ths([thm("tlsf_small_backing_used")])),
+        @decl.meson_tac(ths([thm("tlsf_small_backing_used")])),
       ])
     },
   )
@@ -137,7 +137,7 @@ fn prove_tlsf_small_ownership() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths(ac))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths(ac))),
         @tactics.mp_tac(
           inst(thm("write_pts"), [
             "(a : Num)",

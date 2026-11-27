@@ -117,7 +117,7 @@ fn prove_tlsf_malloc_ensure_call() -> Unit raise {
           seq([
             @tactics.repeat_tac(@tactics.gen_tac),
             beta_goal(),
-            @simp.rewrite_tac(ths([@lists.append()])),
+            @decl.rewrite_tac(ths([@lists.append()])),
             @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
             @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
             g => {
@@ -140,7 +140,7 @@ fn prove_tlsf_malloc_ensure_call() -> Unit raise {
                 ),
               )(g)
             },
-            @simp.rewrite_tac(
+            @decl.rewrite_tac(
               ths([
                 thm("tlsf_malloc_ensure_post"),
                 thm("st"),
@@ -148,7 +148,7 @@ fn prove_tlsf_malloc_ensure_call() -> Unit raise {
               ]),
             ),
             @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
             @tactics.try_tac(@tactics.disj2_tac),
             seq(
               (["(ms : Num)", "(h : " + heap + ")"] +
@@ -156,7 +156,7 @@ fn prove_tlsf_malloc_ensure_call() -> Unit raise {
                 @tactics.exists_tac(tm(x))
               }),
             ),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
           ]),
         ),
       ])

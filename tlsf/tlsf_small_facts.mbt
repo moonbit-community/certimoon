@@ -6,8 +6,8 @@ fn prove_tlsf_small_facts() -> Unit raise {
   let lw = "List[\{w}]"
   let ls = "(\{w}) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ps = "(ps : \{lw})"
   let sz = "(sz : (\{w}) -> Num)"
@@ -86,7 +86,7 @@ fn prove_tlsf_small_facts() -> Unit raise {
               @tactics.mp_tac(@bool.spec(tm("(p : \{w})"), th))
             }),
             arw([]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         free_have(
@@ -101,7 +101,7 @@ fn prove_tlsf_small_facts() -> Unit raise {
               )
             }),
             arw([]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         @tactics.thenl(
@@ -137,13 +137,13 @@ fn prove_tlsf_small_facts() -> Unit raise {
     () => {
       seq([
         rw([thm("tlsf_small_backing"), thm("tlsf_small_page_ok")]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
   let _ = lemma(
     "tlsf_small_cached_exact",
     "\{mv}, ∀ p : \{w}, ∀ b : \{w}, tlsf_small_lists_ok(\{models}) && MEM(p,ps) && MEM(b,cached(p)) → tlsf_count(b,fast(DIV(sz(p),8))) == 1",
-    () => seq([rw([thm("tlsf_small_lists_ok")]), @meson.meson_tac(ths([]))]),
+    () => seq([rw([thm("tlsf_small_lists_ok")]), @decl.meson_tac(ths([]))]),
   )
 }

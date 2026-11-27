@@ -31,7 +31,7 @@ fn prove_array_sum_lemmas() -> Unit raise {
     "∀ ys : List[\{w}], ∀ y : \{w}, wsum(APPEND(ys, [y])) == word_add(wsum(ys), y)",
     seq([
       @lists.list_induct_tac,
-      @simp.asm_rewrite_tac(ths([wsum, @lists.append(), @words.word_add_0(), @words.word_add_assoc()])),
+      @decl.asm_rewrite_tac(ths([wsum, @lists.append(), @words.word_add_0(), @words.word_add_assoc()])),
     ]),
   )
   let val_lemmas = [@words.val_word_add(), @words.val_word_mul(), @words.val_word(), @words.dimindex_32()]
@@ -42,7 +42,7 @@ fn prove_array_sum_lemmas() -> Unit raise {
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
     subst_vars(),
-    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.length_append(), @lists.length()]))),
+    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.length_append(), @lists.length()]))),
   ])
   let _ = lemma(
     "asum_addr",
@@ -51,9 +51,9 @@ fn prove_array_sum_lemmas() -> Unit raise {
       take_apart,
       have("val((i : \{w})) * 4 < 4294967296", @int.asm_arith_tac),
       have("val((p : \{w})) + val((i : \{w})) * 4 < 4294967296", @int.asm_arith_tac),
-      @simp.rewrite_tac(ths(val_lemmas)),
+      @decl.rewrite_tac(ths(val_lemmas)),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+      @decl.asm_simp_tac(ths([@arith.mod_lt()])),
       @int.asm_arith_tac,
     ]),
   )
@@ -64,19 +64,19 @@ fn prove_array_sum_lemmas() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.struct_cases_tac(@bool.ispec(tm("(zs : List[\{w}])"), @lists.list_cases())),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([@lists.cons_11(), @lists.not_cons_nil(), @equal.gsym(@lists.not_cons_nil()), @words.word_ult_v1()]),
       ),
       take_apart,
       have("val((i : \{w})) < val((n : \{w}))", @int.asm_arith_tac),
-      have("val(\{i1}) == val((i : \{w})) + 1", @meson.asm_meson_tac(ths([thm("val_add_one")]))),
+      have("val(\{i1}) == val((i : \{w})) + 1", @decl.asm_meson_tac(ths([thm("val_add_one")]))),
       @tactics.first(@list.List([
         // zs empty: i + 1 = n, which is not below n
         solve(@int.asm_arith_tac),
         seq([
           @tactics.exists_tac(tm("(h : \{w})")),
           @tactics.exists_tac(tm("(t : List[\{w}])")),
-          @simp.asm_rewrite_tac(ths([@lists.length_append(), @lists.length()])),
+          @decl.asm_rewrite_tac(ths([@lists.length_append(), @lists.length()])),
           @int.asm_arith_tac,
         ]),
       ])),
@@ -87,16 +87,16 @@ fn prove_array_sum_lemmas() -> Unit raise {
     "\{vars}, \{shape} && !word_ult(\{i1}, n) → \{i1} == n && word_add(wsum(ys), y) == wsum(xs)",
     seq([
       take_apart,
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@words.word_ult_v1()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@words.word_ult_v1()]))),
       have("val((i : \{w})) < val((n : \{w}))", @int.asm_arith_tac),
-      have("val(\{i1}) == val((i : \{w})) + 1", @meson.asm_meson_tac(ths([thm("val_add_one")]))),
+      have("val(\{i1}) == val((i : \{w})) + 1", @decl.asm_meson_tac(ths([thm("val_add_one")]))),
       @tactics.conj_tac,
       @tactics.first(@list.List([
-        solve(seq([@simp.rewrite_tac(ths([@equal.gsym(@words.val_eq())])), @int.asm_arith_tac])),
+        solve(seq([@decl.rewrite_tac(ths([@equal.gsym(@words.val_eq())])), @int.asm_arith_tac])),
         solve(seq([
-          have("(zs : List[\{w}]) == NIL", seq([@simp.rewrite_tac(ths([@equal.gsym(@lists.length_eq_nil())])), @int.asm_arith_tac])),
+          have("(zs : List[\{w}]) == NIL", seq([@decl.rewrite_tac(ths([@equal.gsym(@lists.length_eq_nil())])), @int.asm_arith_tac])),
           subst_vars(),
-          @simp.rewrite_tac(ths([thm("wsum_snoc")])),
+          @decl.rewrite_tac(ths([thm("wsum_snoc")])),
         ])),
       ])),
     ]),
@@ -107,11 +107,11 @@ fn prove_array_sum_lemmas() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.struct_cases_tac(@bool.ispec(tm("(xs : List[\{w}])"), @lists.list_cases())),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([@words.word_ult_v1(), @words.val_word_0(), @lists.length(), @lists.cons_11(), @equal.gsym(@lists.not_cons_nil())]),
       ),
       @tactics.try_tac(@int.arith_tac),
-      @meson.meson_tac(ths([])),
+      @decl.meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -119,7 +119,7 @@ fn prove_array_sum_lemmas() -> Unit raise {
     "∀ n : \{w}, ∀ xs : List[\{w}], !word_ult(word(0), n) && LENGTH(xs) == val(n) → n == word(0) && xs == NIL",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([@words.word_ult_v1(), @words.val_word_0(), val_eq_0, @equal.gsym(@lists.length_eq_nil())])),
+      @decl.rewrite_tac(ths([@words.word_ult_v1(), @words.val_word_0(), val_eq_0, @equal.gsym(@lists.length_eq_nil())])),
       @int.arith_tac,
     ]),
   )
@@ -148,7 +148,7 @@ fn prove_example_array_sum() -> Unit raise {
         @tactics.exists_tac(tm("(NIL : List[\{w}])")),
         @tactics.exists_tac(tm("(y : \{w})")),
         @tactics.exists_tac(tm("(zs : List[\{w}])")),
-        @simp.asm_rewrite_tac(ths([thm("wsum"), @lists.append(), @lists.length(), @words.val_word_0()])),
+        @decl.asm_rewrite_tac(ths([thm("wsum"), @lists.append(), @lists.length(), @words.val_word_0()])),
       ]),
       // the word read is at p + 4i
       by_lemma(thm("asum_addr"), args),
@@ -159,12 +159,12 @@ fn prove_example_array_sum() -> Unit raise {
         @tactics.exists_tac(tm("APPEND((ys : List[\{w}]), [(y : \{w})])")),
         @tactics.exists_tac(tm("(y2 : \{w})")),
         @tactics.exists_tac(tm("(zs2 : List[\{w}])")),
-        @simp.asm_rewrite_tac(ths([thm("wsum_snoc"), @equal.gsym(@lists.append_assoc()), @lists.append()])),
+        @decl.asm_rewrite_tac(ths([thm("wsum_snoc"), @equal.gsym(@lists.append_assoc()), @lists.append()])),
       ]),
       // out of the loop
       by_lemma(thm("asum_exit"), args),
       // n = 0: xs is empty
-      seq([by_lemma(thm("asum_none"), ["(n : \{w})", "(xs : List[\{w}])"]), @simp.asm_rewrite_tac(ths([thm("wsum")]))]),
+      seq([by_lemma(thm("asum_none"), ["(n : \{w})", "(xs : List[\{w}])"]), @decl.asm_rewrite_tac(ths([thm("wsum")]))]),
     ],
   )
 }

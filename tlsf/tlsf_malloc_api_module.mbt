@@ -25,10 +25,10 @@ fn malloc_api_post_ent(full : Bool, cold : Bool) -> @tactics.Tactic raise {
   seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     beta_goal(),
-    @simp.rewrite_tac(ths([@lists.append()])),
+    @decl.rewrite_tac(ths([@lists.append()])),
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
     subst_vars(),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
     g => {
       let name = "tlsf_" +
         (if full { "full" } else { "try" }) +
@@ -194,7 +194,7 @@ fn prove_tlsf_malloc_api_modules() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @simp.pure_rewrite_tac(
+        @decl.pure_rewrite_tac(
           ths([
             thm("tlsf_malloc_api_pre"),
             thm("tlsf_malloc_api_heap"),
@@ -203,7 +203,7 @@ fn prove_tlsf_malloc_api_modules() -> Unit raise {
         ),
         @logic.abort_sym_tac(
           [
-            @simp.rewrite_rule(ths([thm("tlsf_malloc_ro")]))(
+            @decl.rewrite_rule(ths([thm("tlsf_malloc_ro")]))(
               thm("tlsf_" + name + "_malloc_api_ready_call"),
             ),
             thm("tlsf_" + name + "_malloc_api_startup_call"),

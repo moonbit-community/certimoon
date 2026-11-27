@@ -39,6 +39,13 @@ let eleminst_ty : String = "(T_ref, List[V_ref])"
 /// relation's `<rel>_rules` / `<rel>_induct` / `<rel>_cases`.
 pub fn thm(name : String) -> @kernel.Thm {
   load()
+  // in a check session, the session's theorems (assumed lemmas) come first
+  let session = @decl.lookup("wasm", name) catch {
+    e => abort(e.to_string())
+  }
+  if session is Some(th) {
+    return th
+  }
   if thms.get(name) is None && !props_loaded.val {
     // the facts about reduction are proved on first use
     props() catch {
@@ -60,6 +67,10 @@ pub fn names() -> Array[String] {
 
 ///|
 fn record(name : String, th : @kernel.Thm) -> Unit {
+  if @decl.record("wasm", name, th) && @decl.checking() {
+    // a checked proof's result is conditional: keep it out of the registry
+    return
+  }
   if thms.contains(name) {
     abort("certimoon/wasm: " + name + " recorded twice")
   }

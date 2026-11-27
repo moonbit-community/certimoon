@@ -38,7 +38,7 @@ fn merge_by(name : String) -> @tactics.Tactic {
   @tactics.first_x_assum(th => {
     let c = @kernel.concl(th)
     if @basics.is_eq(c) && @basics.strip_comb(@equal.lhs(c)).0 is Const(n, _) && n == name {
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([th])))
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([th])))
     } else {
       @tactics.no_tac
     }
@@ -63,7 +63,7 @@ pub fn split_conjs() -> @tactics.Tactic {
 pub fn use_eqs(pick : (@kernel.Term) -> Bool) -> @tactics.Tactic {
   g => {
     let eqs = g.0.to_array().filter(a => pick(@kernel.concl(a.1))).map(a => a.1)
-    seq([@tactics.rule_assum_tac(@simp.rewrite_rule(ths(eqs))), @simp.rewrite_tac(ths(eqs))])(g)
+    seq([@tactics.rule_assum_tac(@decl.rewrite_rule(ths(eqs))), @decl.rewrite_tac(ths(eqs))])(g)
   }
 }
 
@@ -89,8 +89,8 @@ fn rw_inst(name : String) -> @tactics.Tactic {
       n == name
     if lhs_ok {
       seq([
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([th]))),
-        @simp.rewrite_tac(ths([th])),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([th]))),
+        @decl.rewrite_tac(ths([th])),
         @tactics.assume_tac(th),
       ])
     } else {
@@ -121,7 +121,7 @@ pub fn solve(tac : @tactics.Tactic) -> @tactics.Tactic {
 pub fn by_lemma(th : @kernel.Thm, args : Array[String]) -> @tactics.Tactic raise {
   seq([
     @tactics.mp_tac(@bool.ispecl(@list.List(args.map(tm)), th)),
-    @simp.asm_rewrite_tac(ths([])),
+    @decl.asm_rewrite_tac(ths([])),
     @tactics.try_tac(@tactics.disch_then(th => @tactics.strip_assume_tac(th))),
   ])
 }
@@ -134,7 +134,7 @@ pub fn forward2(lemma : @kernel.Thm) -> @tactics.Tactic {
     let asms = g.0.to_array()
     for a in asms {
       for b in asms {
-        let th : @kernel.Thm? = Some(@drule.match_mp(lemma)(@bool.conj(a.1, b.1))) catch {
+        let th : @kernel.Thm? = Some(@decl.match_mp(lemma)(@bool.conj(a.1, b.1))) catch {
           _ => None
         }
         if th is Some(th) {
@@ -166,7 +166,7 @@ fn forward2_3(lemma : @kernel.Thm) -> @tactics.Tactic {
         for j = n - 2; j >= 0; j = j - 1 {
           c = @bool.conj(chosen[j], c) catch { _ => return None }
         }
-        return try Some(@drule.match_mp(lemma)(c)) catch { _ => None }
+        return try Some(@decl.match_mp(lemma)(c)) catch { _ => None }
       }
       for a in cands[k] {
         if go(k + 1, chosen + [a]) is Some(th) {

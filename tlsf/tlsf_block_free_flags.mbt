@@ -2,8 +2,8 @@
 fn prove_tlsf_block_free_flags() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let _rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let _rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_small_usage_flag",
@@ -31,7 +31,7 @@ fn prove_tlsf_block_free_flags() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(thm("tlsf_small_usage_flag")),
+        @decl.match_mp_tac(thm("tlsf_small_usage_flag")),
         arw([]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ])

@@ -11,8 +11,8 @@ fn prove_tlsf_public_free_body() -> Unit raise {
   let l2 = "(l2 : Value)"
   let q = public_free_post(a, fp)
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let label = lemma(
     "tlsf_public_free_label",
@@ -67,7 +67,7 @@ fn prove_tlsf_public_free_body() -> Unit raise {
       seq([
         gen,
         strip,
-        @simp.pure_rewrite_tac(ths([thm("tlsf_public_free_code")])),
+        @decl.pure_rewrite_tac(ths([thm("tlsf_public_free_code")])),
         free_intro(),
         @tactics.conv_tac(pre_conv(norm_conv())),
         free_at(
@@ -86,7 +86,7 @@ fn prove_tlsf_public_free_body() -> Unit raise {
                 solve(g => {
                   let path = @equal.conv_rule(
                     norm_conv(),
-                    @simp.pure_rewrite_rule(ths([thm("tlsf_public_free_body")]))(
+                    @decl.pure_rewrite_rule(ths([thm("tlsf_public_free_body")]))(
                       thm("tlsf_public_free_" + which + "_case"),
                     ),
                   )

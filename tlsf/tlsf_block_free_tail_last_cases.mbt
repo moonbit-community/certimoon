@@ -31,8 +31,8 @@ fn prove_tlsf_block_free_tail_last_cases() -> Unit raise {
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let env = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ rp : \{sassn}, ∀ labels : List[\{sassn}], ∀ pop : Num, ∀ push : Num, ∀ free_idx : Num"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let classify = inst(
     thm("tlsf_block_free_classify_pages"),
     ["(free_idx : Num)"] +
@@ -129,7 +129,7 @@ fn prove_tlsf_block_free_tail_last_cases() -> Unit raise {
             free_have(
               "!MEM(" + p + "," + a + ") && !MEM(" + p + "," + z + ")",
               seq([
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(thm("tlsf_small_count_one_split"), [a, z, p]),
                 ),
                 @tactics.mp_tac(
@@ -228,9 +228,9 @@ fn prove_tlsf_block_free_tail_last_cases() -> Unit raise {
                 ),
               )
               let eqs = block_model_case("last", args, p, g).map(th => {
-                @simp.rewrite_rule(ths([remove]))(th)
+                @decl.rewrite_rule(ths([remove]))(th)
               })
-              let models = @simp.rewrite_rule(ths(eqs))(
+              let models = @decl.rewrite_rule(ths(eqs))(
                 block_under(
                   inst(thm("tlsf_block_free_models"), args + [p, b]),
                   g,
@@ -260,7 +260,7 @@ fn prove_tlsf_block_free_tail_last_cases() -> Unit raise {
                   fp,
                 ],
               )
-              let gate = @simp.rewrite_conv(
+              let gate = @decl.rewrite_conv(
                 ths([@kernel.assume_rule(tm(usage + " < " + total))]),
               )(tm(block_gate(args, p)))
               let firstFlag = block_flag(args, p, false, false, g)
@@ -268,7 +268,7 @@ fn prove_tlsf_block_free_tail_last_cases() -> Unit raise {
               seq([
                 @tactics.strip_assume_tac(models),
                 rw([thm("tlsf_block_free_tail")]),
-                @tactics.match_mp_tac(thm("sl_seq_g")),
+                @decl.match_mp_tac(thm("sl_seq_g")),
                 @tactics.exists_tac(ca[2]),
                 @tactics.thenl(
                   @tactics.conj_tac,
@@ -279,7 +279,7 @@ fn prove_tlsf_block_free_tail_last_cases() -> Unit raise {
                       firstFlag,
                       seq([
                         rw([thm("tlsf_block_free_else")]),
-                        @tactics.match_mp_tac(thm("sl_seq_g")),
+                        @decl.match_mp_tac(thm("sl_seq_g")),
                         @tactics.exists_tac(lastq),
                         @tactics.thenl(
                           @tactics.conj_tac,

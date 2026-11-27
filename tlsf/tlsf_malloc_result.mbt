@@ -14,8 +14,8 @@ fn prove_tlsf_malloc_result() -> Unit raise {
   let cap = "val(tlsf_size(" + a[4] + "(" + p + ")))"
   let pb = "word_add(" + b + ",word(8))"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let physical = "tlsf_physical_ok(" + a[:5].to_owned().join(",") + ")"
   let payload = "tlsf_page_publish_payload(" + b + "," + s + ")"
@@ -199,7 +199,7 @@ fn prove_tlsf_malloc_result() -> Unit raise {
             if @kernel.concl(th) == @kernel.concl(eq) {
               th
             } else {
-              @simp.rewrite_rule(ths([eq]))(th)
+              @decl.rewrite_rule(ths([eq]))(th)
             }
           })(g)
         },
@@ -223,7 +223,7 @@ fn prove_tlsf_malloc_result() -> Unit raise {
             arw([]),
             g => {
               free_apply(
-                @simp.rewrite_rule(g.0.map(x => x.1))(
+                @decl.rewrite_rule(g.0.map(x => x.1))(
                   inst(thm("tlsf_malloc_payload_frame"), [b, s, frame, h]),
                 ),
               )(g)
@@ -239,7 +239,7 @@ fn prove_tlsf_malloc_result() -> Unit raise {
             if @kernel.concl(th) == @kernel.concl(eq) {
               th
             } else {
-              @simp.rewrite_rule(ths([eq]))(th)
+              @decl.rewrite_rule(ths([eq]))(th)
             }
           })(g)
         },

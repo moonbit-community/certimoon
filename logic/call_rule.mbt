@@ -20,10 +20,10 @@ fn prove_call_steps() -> Unit raise {
     "∀ s : Wstore, ∀ f : Wframe, ∀ vs0 : List[Value], ∀ j : Num, ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], reduce(s, f, APPEND(MAP(v_to_e, vs0), [Basic(Call(j))]), s2, f2, es2) → s2 == s && f2 == f && es2 == APPEND(MAP(v_to_e, vs0), [Invoke(sfunc_ind(f_inst(f), j))])",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(prefix)(th))),
-      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(cases)(th))),
+      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(prefix)(th))),
+      @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(cases)(th))),
       subst_vars(),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   let rb = @wasm.thm("reduce_base_rules")
@@ -32,8 +32,8 @@ fn prove_call_steps() -> Unit raise {
     "∀ s : Wstore, ∀ f : Wframe, ∀ vs0 : List[Value], ∀ j : Num, reduce(s, f, APPEND(MAP(v_to_e, vs0), [Basic(Call(j))]), s, f, APPEND(MAP(v_to_e, vs0), [Invoke(sfunc_ind(f_inst(f), j))]))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @tactics.match_mp_tac(thm("reduce_after_vals")),
-      @tactics.match_accept_tac(rule_with(rb, ["Call(", "Invoke(sfunc_ind"])),
+      @decl.match_mp_tac(thm("reduce_after_vals")),
+      @decl.match_accept_tac(rule_with(rb, ["Call(", "Invoke(sfunc_ind"])),
     ]),
   )
   // the native function a is the one invoked
@@ -64,7 +64,7 @@ fn prove_call_steps() -> Unit raise {
       @tactics.first_x_assum(th => if @basics.strip_comb(@kernel.concl(th)).0 is Const("reduce_base", _) {
         @tactics.strip_assume_tac(
           @equal.conv_rule(
-            @equal.thenc(@simp.pure_once_rewrite_conv(ths([@wasm.thm("reduce_base_cases")])), arity_conv),
+            @equal.thenc(@decl.pure_once_rewrite_conv(ths([@wasm.thm("reduce_base_cases")])), arity_conv),
             th,
           ),
         )
@@ -73,20 +73,20 @@ fn prove_call_steps() -> Unit raise {
       }),
       subst_vars(),
       // no simple step ends with an invoke
-      @tactics.try_tac(solve(seq([forward2(noinvoke), @simp.rewrite_tac(ths([]))]))),
+      @tactics.try_tac(solve(seq([forward2(noinvoke), @decl.rewrite_tac(ths([]))]))),
       // the invoked function is ours: compare it, and its zeros, with the rule's
       merge_by("EL"),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(cl))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(cl))),
       split_conjs(),
       subst_vars(),
       // the same types now: the same zeros
       @tactics.try_tac(merge_by("n_zeros")),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(cl))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(cl))),
       split_conjs(),
       subst_vars(),
       @tactics.try_tac(@tactics.first_assum(th => @tactics.contr_tac(th))),
       @tactics.exists_tac(tm("(vcs : List[Value])")),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
     ]),
   )
 }
@@ -119,28 +119,28 @@ fn prove_invoke_steps() -> Unit raise {
           @wasm.thm("step_basic"),
         ),
       ),
-      @simp.asm_rewrite_tac(ths([@wasm.thm("all_vals_map"), einstr_d])),
+      @decl.asm_rewrite_tac(ths([@wasm.thm("all_vals_map"), einstr_d])),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       have(
         "ALL(is_val, (suf : List[Einstr]))",
         seq([
           @tactics.mp_tac(@bool.ispec(tm("APPEND((vs0 : List[Value]), (args : List[Value]))"), @wasm.thm("all_vals_map"))),
-          @simp.asm_rewrite_tac(ths([@lists.all_append()])),
-          @meson.meson_tac(ths([])),
+          @decl.asm_rewrite_tac(ths([@lists.all_append()])),
+          @decl.meson_tac(ths([])),
         ]),
       ),
       forward2_3(thm("invoke_base")),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.map_append()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.map_append()]))),
       have(
         "MAP(v_to_e, (vs0 : List[Value])) == (pre : List[Einstr]) && MAP(v_to_e, (args : List[Value])) == MAP(v_to_e, (vcs : List[Value]))",
-        seq([@tactics.match_mp_tac(thm("append_len_eq")), @simp.asm_rewrite_tac(ths([@lists.length_map()]))]),
+        seq([@decl.match_mp_tac(thm("append_len_eq")), @decl.asm_rewrite_tac(ths([@lists.length_map()]))]),
       ),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("map_v_to_e_inj")]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("map_v_to_e_inj")]))),
       split_conjs(),
       subst_vars(),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   let rb = @wasm.thm("reduce_base_rules")
@@ -150,10 +150,10 @@ fn prove_invoke_steps() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @simp.rewrite_tac(ths([@lists.map_append(), @equal.gsym(@lists.append_assoc())])),
-      @tactics.match_mp_tac(thm("reduce_after_vals")),
-      @tactics.match_mp_tac(rule_with(rb, ["Func_native"])),
-      @meson.asm_meson_tac(ths([])),
+      @decl.rewrite_tac(ths([@lists.map_append(), @equal.gsym(@lists.append_assoc())])),
+      @decl.match_mp_tac(thm("reduce_after_vals")),
+      @decl.match_mp_tac(rule_with(rb, ["Func_native"])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
 }
@@ -164,7 +164,7 @@ fn prove_invoke_steps() -> Unit raise {
 fn prove_call_safe() -> Unit raise {
   let a = assn
   let safel = thm("safel")
-  let unfold = @tactics.conv_tac(@simp.once_rewrite_conv(ths([safel])))
+  let unfold = @tactics.conv_tac(@decl.once_rewrite_conv(ths([safel])))
   let n_cases = (v : String) => @tactics.struct_cases_tac(@bool.spec(tm("(\{v} : Num)"), @nums.num_cases()))
   let content = "[Label(LENGTH(t2s), NIL, MAP(Basic, es))]"
   let callee = "Wframe(APPEND(args, zs), i)"
@@ -186,11 +186,11 @@ fn prove_call_safe() -> Unit raise {
             @tactics.exists_tac(tm("(s : Wstore)")),
             @tactics.exists_tac(tm("(f : Wframe)")),
             @tactics.exists_tac(tm("APPEND(MAP(v_to_e, APPEND((vs0 : List[Value]), (args : List[Value]))), [Invoke(sfunc_ind(f_inst((f : Wframe)), (j : Num)))])")),
-            @tactics.match_accept_tac(thm("call_can_step")),
+            @decl.match_accept_tac(thm("call_can_step")),
           ]),
           seq([
             @tactics.repeat_tac(@tactics.strip_tac),
-            @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(thm("call_step"))(th))),
+            @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(thm("call_step"))(th))),
             subst_vars(),
             n_cases("n'"),
             unfold,
@@ -234,10 +234,10 @@ fn prove_call_safe() -> Unit raise {
                   forward2_3(thm("invoke_step")),
                         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
                   subst_vars(),
-                        @tactics.match_mp_tac(thm("frame_safe")),
+                        @decl.match_mp_tac(thm("frame_safe")),
                   @tactics.exists_tac(tm("(qin : \{a})")),
                   @tactics.conj_tac,
-                  @tactics.first_assum(th => @tactics.match_accept_tac(th)),
+                  @tactics.first_assum(th => @decl.match_accept_tac(th)),
                 ]),
               ]),
             ),
@@ -268,13 +268,13 @@ fn prove_sl_call() -> Unit raise {
           thm("label_safe"),
         ),
       ),
-      @simp.rewrite_tac(ths([@lists.map(), @lists.append(), @lists.append_nil()])),
-      @tactics.disch_then(th => @tactics.match_mp_tac(th)),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([@lists.map(), @lists.append(), @lists.append_nil()])),
+      @tactics.disch_then(th => @decl.match_mp_tac(th)),
+      @decl.asm_rewrite_tac(ths([])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first(@list.List([
-        solve(@meson.asm_meson_tac(ths([]))),
-        solve(seq([@tactics.match_mp_tac(thm("safel_vals")), @tactics.first_assum(th => @tactics.accept_tac(th))])),
+        solve(@decl.asm_meson_tac(ths([]))),
+        solve(seq([@decl.match_mp_tac(thm("safel_vals")), @tactics.first_assum(th => @tactics.accept_tac(th))])),
       ])),
     ]),
   )
@@ -291,13 +291,13 @@ fn prove_sl_call() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @simp.rewrite_tac(ths([thm("sl_triple_m"), thm("triple_l"), thm("keep")])),
+      @decl.rewrite_tac(ths([thm("sl_triple_m"), thm("triple_l"), thm("keep")])),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths(lift_facts())),
+      @decl.rewrite_tac(ths(lift_facts())),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       subst_only("vs"),
-      @simp.rewrite_tac(ths([@lists.map()])),
-      @tactics.match_mp_tac(thm("call_safe")),
+      @decl.rewrite_tac(ths([@lists.map()])),
+      @decl.match_mp_tac(thm("call_safe")),
       @tactics.exists_tac(tm("(inst : Inst)")),
       @tactics.exists_tac(tm("(t1s : List[Valtype])")),
       @tactics.exists_tac(tm("(t2s : List[Valtype])")),
@@ -305,9 +305,9 @@ fn prove_sl_call() -> Unit raise {
       @tactics.exists_tac(tm("(es : List[B_e])")),
       @tactics.exists_tac(tm("(zs : List[Value])")),
       @tactics.exists_tac(tm(qin)),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
       // the caller's facts with its instance written inst
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("gvals"), thm("globs_ok")]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("gvals"), thm("globs_ok")]))),
       rw_inst("f"),
       @tactics.thenl(
         @tactics.conj_tac,
@@ -315,33 +315,33 @@ fn prove_sl_call() -> Unit raise {
           // the frame's content is safe: the body's triple, in the callee's frame
           seq([
             @tactics.gen_tac,
-            @tactics.match_mp_tac(label_top),
+            @decl.match_mp_tac(label_top),
             @tactics.thenl(
               @tactics.conj_tac,
               @list.List([
                 seq([
                   @tactics.first_x_assum(body => if @basics.is_forall(@kernel.concl(body)) && show(@kernel.concl(body)).contains("sl_triple_m") {
-                    @tactics.first_assum(len => @tactics.mp_tac(@drule.match_mp(body)(len)))
+                    @tactics.first_assum(len => @tactics.mp_tac(@decl.match_mp(body)(len)))
                   } else {
                     @tactics.no_tac
                   }),
-                  @simp.rewrite_tac(ths([thm("sl_triple_m"), thm("triple_l"), thm("keep"), @lists.map()])),
+                  @decl.rewrite_tac(ths([thm("sl_triple_m"), thm("triple_l"), thm("keep"), @lists.map()])),
                   @tactics.disch_then(th => @tactics.mp_tac(
                     @bool.ispecl(@list.List([tm("(r : \{hprop})"), tm("(s : Wstore)"), tm(callee), tm("(NIL : List[Value])"), tm("(k : Num)")]), th),
                   )),
-                  @simp.rewrite_tac(ths(lift_facts() + frame_facts + [@lists.map(), @lists.append()])),
+                  @decl.rewrite_tac(ths(lift_facts() + frame_facts + [@lists.map(), @lists.append()])),
                   @tactics.ants_tac,
-                  @meson.asm_meson_tac(ths([])),
+                  @decl.asm_meson_tac(ths([])),
                   @tactics.disch_then(th => @tactics.accept_tac(th)),
                 ]),
                 // the body's results have the function's arity
                 seq([
                   @tactics.repeat_tac(@tactics.gen_tac),
-                  @simp.rewrite_tac(ths([thm("keep")] + lift_facts())),
+                  @decl.rewrite_tac(ths([thm("keep")] + lift_facts())),
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(thm("star_some"))(th))),
-                  @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
-                  @meson.asm_meson_tac(ths([])),
+                  @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(thm("star_some"))(th))),
+                  @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+                  @decl.asm_meson_tac(ths([])),
                 ]),
               ]),
             ),
@@ -349,11 +349,11 @@ fn prove_sl_call() -> Unit raise {
           // the body's results, in the caller's frame, are the call's
           seq([
             @tactics.repeat_tac(@tactics.gen_tac),
-            @simp.rewrite_tac(ths([thm("keep"), thm("gvals"), thm("globs_ok")] + lift_facts())),
+            @decl.rewrite_tac(ths([thm("keep"), thm("gvals"), thm("globs_ok")] + lift_facts())),
             @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
             rw_inst("f2"),
-            @simp.asm_rewrite_tac(ths([])),
-            @meson.asm_meson_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
+            @decl.asm_meson_tac(ths([])),
           ]),
         ]),
       ),

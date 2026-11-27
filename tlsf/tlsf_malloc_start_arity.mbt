@@ -14,10 +14,10 @@ fn prove_tlsf_start_keep_arity() -> Unit raise {
     startup_env() +
     ",lift(P,fr),s,f,vs) → LENGTH(vs) == m",
     seq([
-      @simp.rewrite_tac(ths([thm("keep"), thm("lift")])),
+      @decl.rewrite_tac(ths([thm("keep"), thm("lift")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first_assum(th => {
-        @tactics.strip_assume_tac(@drule.match_mp(thm("star_some"))(th))
+        @tactics.strip_assume_tac(@decl.match_mp(thm("star_some"))(th))
       }),
       startup_meson(ths([])),
     ]),

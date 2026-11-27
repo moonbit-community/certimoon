@@ -21,6 +21,8 @@ pub fn body_post(String) -> String
 
 pub fn body_pre(String, String, String) -> String
 
+pub fn build() -> Unit raise
+
 pub fn by_lemma(@kernel.Thm, Array[String]) -> (((@list.List[(String, @kernel.Thm)], @kernel.Term)) -> ((@list.List[@kernel.Term], (@list.List[(Int64, @kernel.Term)], @list.List[(@kernel.Term, @kernel.Term)], @list.List[(@kernel.HolType, @kernel.HolType)])), @list.List[(@list.List[(String, @kernel.Thm)], @kernel.Term)], ((@list.List[(Int64, @kernel.Term)], @list.List[(@kernel.Term, @kernel.Term)], @list.List[(@kernel.HolType, @kernel.HolType)]), @list.List[@kernel.Thm]) -> @kernel.Thm raise) raise) raise
 
 pub fn call_free_tac() -> (((@list.List[(String, @kernel.Thm)], @kernel.Term)) -> ((@list.List[@kernel.Term], (@list.List[(Int64, @kernel.Term)], @list.List[(@kernel.Term, @kernel.Term)], @list.List[(@kernel.HolType, @kernel.HolType)])), @list.List[(@list.List[(String, @kernel.Thm)], @kernel.Term)], ((@list.List[(Int64, @kernel.Term)], @list.List[(@kernel.Term, @kernel.Term)], @list.List[(@kernel.HolType, @kernel.HolType)]), @list.List[@kernel.Thm]) -> @kernel.Thm raise) raise) raise
@@ -30,8 +32,6 @@ pub fn call_post(String, String, String) -> String
 pub fn call_pre(String, String, String) -> String
 
 pub fn checking_proof() -> Bool
-
-pub fn collect_proofs(String, () -> Unit raise, until? : String?) -> ProofPlan raise
 
 #callsite(autofill(loc))
 pub fn declare_proof(String, @kernel.Term, () -> @kernel.Thm raise, kind? : String, loc~ : SourceLoc) -> @kernel.Thm raise
@@ -149,18 +149,6 @@ pub fn Extension::dependencies(Self) -> String raise
 pub fn Extension::listing(Self) -> String raise
 pub fn Extension::listing_json(Self) -> String raise
 pub fn Extension::names(Self) -> Array[String]
-
-type LemmaCheck
-pub fn LemmaCheck::name(Self) -> String
-pub fn LemmaCheck::premises(Self) -> Array[String]
-pub fn LemmaCheck::statement(Self) -> @kernel.Term
-pub fn LemmaCheck::theorem(Self) -> @kernel.Thm
-
-type ProofPlan
-pub fn ProofPlan::check(Self, String) -> LemmaCheck raise
-pub fn ProofPlan::kind(Self, String) -> String?
-pub fn ProofPlan::location(Self, String) -> String?
-pub fn ProofPlan::names(Self) -> Array[String]
 
 // Type aliases
 

@@ -28,8 +28,8 @@ fn prove_tlsf_malloc_take_result() -> Unit raise {
       ("h", heap),
     ],
   )
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ws = [
@@ -136,7 +136,7 @@ fn prove_tlsf_malloc_take_result() -> Unit raise {
           @kernel.concl(th) == @kernel.concl(m) {
           th
         } else {
-          @simp.rewrite_rule(ths([ms, m]))(th)
+          @decl.rewrite_rule(ths([ms, m]))(th)
         }
       })(g)
     },
@@ -160,7 +160,7 @@ fn prove_tlsf_malloc_take_result() -> Unit raise {
           "(h : " + heap + ")",
         ],
       )
-      free_apply(@simp.rewrite_rule(g.0.map(x => x.1))(result))(g)
+      free_apply(@decl.rewrite_rule(g.0.map(x => x.1))(result))(g)
     },
     arw([]),
     arw([@arith.le_refl()]),

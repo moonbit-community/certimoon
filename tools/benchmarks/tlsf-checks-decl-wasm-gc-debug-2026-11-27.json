@@ -1,0 +1,248 @@
+{
+  "started_utc": "2026-11-27T08:40:26.513909+00:00",
+  "target": "wasm-gc",
+  "mode": "debug",
+  "stack_limits_bytes": [
+    67092480,
+    67092480
+  ],
+  "platform": "macOS-26.6.2-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "source_head": "8b6290e956ad1b765c5247366a982b3a1f15318a",
+  "hol_head": "a2648148ecfbbf1787597fa46b302384ef40f909",
+  "moon": "moon 0.1.20261126 (ccd306a 2026-11-26)",
+  "moonrun": "moonrun 0.1.20261126 (ccd306a 2026-11-26)",
+  "moonc": "v1.0.0-rc1+3c0520448 (2026-11-26)",
+  "artifact_sha256": "f9e85c94f1b133d1bdf72a6678f19844abb032c8cb56ddb86f8ef439884a3472",
+  "runs": [
+    {
+      "repeat": 1,
+      "selection": [
+        "verify"
+      ],
+      "wall_seconds": 229.28968766704202,
+      "events": [
+        {
+          "phase": "full_replay",
+          "ms": 218213.387292
+        },
+        {
+          "status": "VERIFIED",
+          "declarations": 1466,
+          "axioms": 3
+        },
+        {
+          "phase": "total",
+          "ms": 218213.874875
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "selection": [
+        "check",
+        "tlsf_exp_le"
+      ],
+      "wall_seconds": 35.41965162509587,
+      "events": [
+        {
+          "phase": "declarations",
+          "ms": 24218.426875
+        },
+        {
+          "status": "CONDITIONAL PASS",
+          "name": "tlsf_exp_le",
+          "ms": 0.256583,
+          "premises": [],
+          "closed_implication": true
+        },
+        {
+          "phase": "total",
+          "ms": 24219.395208
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "selection": [
+        "check",
+        "tlsf_find_sound"
+      ],
+      "wall_seconds": 59.3054915840039,
+      "events": [
+        {
+          "phase": "declarations",
+          "ms": 23958.815959
+        },
+        {
+          "status": "CONDITIONAL PASS",
+          "name": "tlsf_find_sound",
+          "ms": 24202.249167,
+          "premises": [
+            "tlsf_exp_le",
+            "tlsf_exp_nz",
+            "tlsf_exp_fli",
+            "tlsf_round_bounds",
+            "tlsf_class"
+          ],
+          "closed_implication": true
+        },
+        {
+          "phase": "total",
+          "ms": 48161.8455
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "selection": [
+        "check",
+        "tlsf_full_malloc_run"
+      ],
+      "wall_seconds": 51.74329112493433,
+      "events": [
+        {
+          "phase": "declarations",
+          "ms": 40605.034
+        },
+        {
+          "status": "CONDITIONAL PASS",
+          "name": "tlsf_full_malloc_run",
+          "ms": 9.118459000000001,
+          "premises": [
+            "sl_abort_m_adequate",
+            "tlsf_full_malloc_all"
+          ],
+          "closed_implication": true
+        },
+        {
+          "phase": "total",
+          "ms": 40614.888375
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "selection": [
+        "verify"
+      ],
+      "wall_seconds": 228.9325332499575,
+      "events": [
+        {
+          "phase": "full_replay",
+          "ms": 217849.960625
+        },
+        {
+          "status": "VERIFIED",
+          "declarations": 1466,
+          "axioms": 3
+        },
+        {
+          "phase": "total",
+          "ms": 217850.46025
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "selection": [
+        "check",
+        "tlsf_exp_le"
+      ],
+      "wall_seconds": 34.82508295797743,
+      "events": [
+        {
+          "phase": "declarations",
+          "ms": 23744.443707999995
+        },
+        {
+          "status": "CONDITIONAL PASS",
+          "name": "tlsf_exp_le",
+          "ms": 0.24025,
+          "premises": [],
+          "closed_implication": true
+        },
+        {
+          "phase": "total",
+          "ms": 23745.429791000002
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "selection": [
+        "check",
+        "tlsf_find_sound"
+      ],
+      "wall_seconds": 59.4845905409893,
+      "events": [
+        {
+          "phase": "declarations",
+          "ms": 23999.396459
+        },
+        {
+          "status": "CONDITIONAL PASS",
+          "name": "tlsf_find_sound",
+          "ms": 24385.497583,
+          "premises": [
+            "tlsf_exp_le",
+            "tlsf_exp_nz",
+            "tlsf_exp_fli",
+            "tlsf_round_bounds",
+            "tlsf_class"
+          ],
+          "closed_implication": true
+        },
+        {
+          "phase": "total",
+          "ms": 48385.676083
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "selection": [
+        "check",
+        "tlsf_full_malloc_run"
+      ],
+      "wall_seconds": 51.652336208033375,
+      "events": [
+        {
+          "phase": "declarations",
+          "ms": 40613.835291
+        },
+        {
+          "status": "CONDITIONAL PASS",
+          "name": "tlsf_full_malloc_run",
+          "ms": 9.681415999999999,
+          "premises": [
+            "sl_abort_m_adequate",
+            "tlsf_full_malloc_all"
+          ],
+          "closed_implication": true
+        },
+        {
+          "phase": "total",
+          "ms": 40624.311667
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "full_median_seconds": 229.11111045849975,
+    "lemmas": {
+      "tlsf_exp_le": {
+        "cold_median_seconds": 35.12236729153665,
+        "speedup": 6.523225173199191
+      },
+      "tlsf_find_sound": {
+        "cold_median_seconds": 59.3950410624966,
+        "speedup": 3.85741143300877
+      },
+      "tlsf_full_malloc_run": {
+        "cold_median_seconds": 51.69781366648385,
+        "speedup": 4.431736938365626
+      }
+    }
+  }
+}

@@ -33,7 +33,7 @@ fn prove_tlsf_start_frames() -> Unit raise {
     "tlsf_frame_abort_can_step",
     "∀ n : Num, ∀ ab : (Wstore,Wframe) -> Bool, ∀ s : Wstore, ∀ f0 : Wframe, ∀ vs0 : List[Value], ∀ m : Num, ∀ f1 : Wframe, ∀ es : List[Einstr], ∀ qin : \{a}, ∀ rin : \{a}, tlsf_safer_abort(SUC(n), s, f1, es, qin, NIL, rin, (ab : (Wstore,Wframe) -> Bool)) && \{rin_len} → (∃ s2 : Wstore, ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s, f0, \{code}, s2, f2, es2))",
     seq([
-      @simp.rewrite_tac(ths(no_br)),
+      @decl.rewrite_tac(ths(no_br)),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @tactics.first(
@@ -48,9 +48,9 @@ fn prove_tlsf_start_frames() -> Unit raise {
                   "APPEND(MAP(v_to_e, (vs0 : List[Value])), MAP(v_to_e, (vs : List[Value])))",
                 ),
               ),
-              @tactics.match_mp_tac(after_vals),
-              @tactics.match_mp_tac(rb_lift),
-              @tactics.match_accept_tac(frame_vals),
+              @decl.match_mp_tac(after_vals),
+              @decl.match_mp_tac(rb_lift),
+              @decl.match_accept_tac(frame_vals),
             ]),
           ),
           // a return: the frame leaves with its values
@@ -63,12 +63,12 @@ fn prove_tlsf_start_frames() -> Unit raise {
                   "APPEND(MAP(v_to_e, (vs0 : List[Value])), MAP(v_to_e, (vs : List[Value])))",
                 ),
               ),
-              @tactics.match_mp_tac(after_vals),
-              @tactics.match_mp_tac(rb_lift),
-              @tactics.match_mp_tac(frame_ret),
+              @decl.match_mp_tac(after_vals),
+              @decl.match_mp_tac(rb_lift),
+              @decl.match_mp_tac(frame_ret),
               @tactics.exists_tac(tm("lh_depth((lh : Lholed))")),
               @tactics.exists_tac(tm("(lh : Lholed)")),
-              @simp.rewrite_tac(ths([@wasm.thm("lfilled_lfill")])),
+              @decl.rewrite_tac(ths([@wasm.thm("lfilled_lfill")])),
               startup_meson(ths([])),
             ]),
           ),
@@ -80,9 +80,9 @@ fn prove_tlsf_start_frames() -> Unit raise {
               @tactics.exists_tac(
                 tm("APPEND(MAP(v_to_e,(vs0 : List[Value])),[Trap])"),
               ),
-              @tactics.match_mp_tac(after_vals),
-              @tactics.match_mp_tac(rb_lift),
-              @tactics.match_accept_tac(frame_trap),
+              @decl.match_mp_tac(after_vals),
+              @decl.match_mp_tac(rb_lift),
+              @decl.match_accept_tac(frame_trap),
             ]),
           ),
           // the content steps: so does the frame
@@ -95,8 +95,8 @@ fn prove_tlsf_start_frames() -> Unit raise {
                   "APPEND(MAP(v_to_e, (vs0 : List[Value])), [Frame((m : Num), (f2 : Wframe), (es2 : List[Einstr]))])",
                 ),
               ),
-              @tactics.match_mp_tac(after_vals),
-              @tactics.match_mp_tac(rb_frame),
+              @decl.match_mp_tac(after_vals),
+              @decl.match_mp_tac(rb_frame),
               @tactics.first_assum(th => @tactics.accept_tac(th)),
             ]),
           ),
@@ -125,12 +125,12 @@ fn prove_tlsf_start_frames() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(
         @tactics.conjuncts_then2(
-          c => @tactics.strip_assume_tac(@simp.rewrite_rule(ths(no_br))(c)),
+          c => @tactics.strip_assume_tac(@decl.rewrite_rule(ths(no_br))(c)),
           c => {
             @tactics.conjuncts_then2(
               c1 => {
                 @tactics.strip_assume_tac(
-                  @drule.match_mp(thm("frame_steps"))(c1),
+                  @decl.match_mp(thm("frame_steps"))(c1),
                 )
               },
               c2 => @tactics.assume_tac(c2),
@@ -140,13 +140,13 @@ fn prove_tlsf_start_frames() -> Unit raise {
       ),
       subst_vars(),
       @tactics.rule_assum_tac(
-        @simp.rewrite_rule(
+        @decl.rewrite_rule(
           ths([@wasm.thm("lfilled_eq"), thm("map_v_to_e_inj")]),
         ),
       ),
       split_conjs(),
       subst_vars(),
-      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(impossible))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(impossible))),
       @tactics.try_tac(@tactics.first_assum(th => @tactics.contr_tac(th))),
       @tactics.first(
         @list.List([
@@ -156,8 +156,8 @@ fn prove_tlsf_start_frames() -> Unit raise {
               @tactics.disj1_tac,
               @tactics.exists_tac(tm("(f1' : Wframe)")),
               @tactics.exists_tac(tm("(es' : List[Einstr])")),
-              @simp.asm_rewrite_tac(ths([])),
-              @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+              @decl.asm_rewrite_tac(ths([])),
+              @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
               @tactics.first_assum(th => @tactics.accept_tac(th)),
             ]),
           ),
@@ -166,16 +166,16 @@ fn prove_tlsf_start_frames() -> Unit raise {
             seq([
               @tactics.disj2_tac,
               @tactics.disj1_tac,
-              @simp.asm_rewrite_tac(ths([@lists.map_append()])),
+              @decl.asm_rewrite_tac(ths([@lists.map_append()])),
               @tactics.exists_tac(tm("(vs : List[Value])")),
-              @simp.asm_rewrite_tac(ths([])),
+              @decl.asm_rewrite_tac(ths([])),
             ]),
           ),
           solve(
             seq([
               @tactics.disj2_tac,
               @tactics.disj2_tac,
-              @simp.asm_rewrite_tac(ths([])),
+              @decl.asm_rewrite_tac(ths([])),
             ]),
           ),
           // out, with a return's values
@@ -183,7 +183,7 @@ fn prove_tlsf_start_frames() -> Unit raise {
             seq([
               @tactics.disj2_tac,
               @tactics.disj1_tac,
-              @simp.asm_rewrite_tac(ths([@lists.map_append()])),
+              @decl.asm_rewrite_tac(ths([@lists.map_append()])),
               @meson.gen_meson_tac(0L, 16L, 1L, ths([thm("ret_frame_case")])),
             ]),
           ),
@@ -197,12 +197,12 @@ fn prove_tlsf_start_frames() -> Unit raise {
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
-        @simp.rewrite_tac(ths([thm("safe_abort")])),
+        @decl.rewrite_tac(ths([thm("safe_abort")])),
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           have(rin_len, startup_meson(ths([]))),
-          @tactics.match_mp_tac(thm("safe_abort_step")),
+          @decl.match_mp_tac(thm("safe_abort_step")),
           @tactics.thenl(
             @tactics.conj_tac,
             @list.List([
@@ -216,7 +216,7 @@ fn prove_tlsf_start_frames() -> Unit raise {
                   @list.List([
                     solve(
                       seq([
-                        @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+                        @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
                         @tactics.exists_tac(tm("(qin : \{a})")),
                         @tactics.exists_tac(tm("(rin : \{a})")),
                         @tactics.exists_tac(
@@ -227,13 +227,13 @@ fn prove_tlsf_start_frames() -> Unit raise {
                     ),
                     solve(
                       seq([
-                        @tactics.match_mp_tac(thm("safe_abort_vals")),
+                        @decl.match_mp_tac(thm("safe_abort_vals")),
                         startup_meson(ths([])),
                       ]),
                     ),
                     solve(
                       seq([
-                        @tactics.match_mp_tac(thm("safe_abort_top_trap")),
+                        @decl.match_mp_tac(thm("safe_abort_top_trap")),
                         startup_meson(
                           ths([
                             thm("abort_trap_drop_values"),

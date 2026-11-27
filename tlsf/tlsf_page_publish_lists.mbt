@@ -58,10 +58,10 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
   let nv = vs.map(v => (v.0 + "2", v.1))
   let na = nv.map(v => "(" + v.0 + " : " + v.1 + ")")
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let arw = (ts : Array[@kernel.Thm]) => {
     (g : @tactics.Goal) => {
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths(
           g.0
           .to_array()

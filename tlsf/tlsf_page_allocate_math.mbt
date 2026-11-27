@@ -5,8 +5,8 @@
 fn prove_tlsf_page_allocate_math() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_page_allocate_total_word",
@@ -17,7 +17,7 @@ fn prove_tlsf_page_allocate_math() -> Unit raise {
         strip,
         free_have(
           "val(word_add((s : \{w}),word(8))) == val(s)+8",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         @tactics.thenl(
           @tactics.conj_tac,
@@ -57,7 +57,7 @@ fn prove_tlsf_page_allocate_math() -> Unit raise {
         strip,
         free_have(
           "(8+(s : Num))*((k : Num)+1) <= (8+s)*tlsf_small_total(s)",
-          seq([@tactics.match_mp_tac(@arith.le_mult2()), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(@arith.le_mult2()), @int.asm_arith_tac]),
         ),
         free_have(
           "val((p : \{w}))+32+(8+(s : Num))*(k : Num) < 4294967296",
@@ -65,7 +65,7 @@ fn prove_tlsf_page_allocate_math() -> Unit raise {
         ),
         rw([thm("tlsf_small_slot"), @words.val_word(), @words.dimindex_32()]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
         @int.asm_arith_tac,
       ])
     },
@@ -98,7 +98,7 @@ fn prove_tlsf_page_allocate_math() -> Unit raise {
 
 ///|
 fn prove_tlsf_page_allocate_compare() -> Unit raise {
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_page_allocate_compare",
     "∀ k : Num, ∀ n : Num, k <= n && n <= 66 → word_ult((word(k) : \{w32}),word(n)) == (k < n)",
@@ -116,7 +116,7 @@ fn prove_tlsf_page_allocate_compare() -> Unit raise {
           @words.dimindex_32(),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
       ])
     },
   )

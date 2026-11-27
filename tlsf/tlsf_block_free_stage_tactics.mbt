@@ -50,7 +50,7 @@ fn block_prepare(
   let geometry = [3, 4, 8, 9, 10, 11, 12, 1, 13, 14].map(i => args[i])
   let backingargs = [3, 4, 8, 9, 10, 11, 12, 1].map(i => args[i])
   let u = block_usage(args, p)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   seq([
     free_have(
       "tlsf_count(" + p + "," + args[8] + ") == 1",
@@ -144,7 +144,7 @@ fn block_flag(
     tm(if taken { condition } else { "!(" + condition + ")" }),
   )
   @equal.conv_rule(
-    @equal.rand_conv(@simp.rewrite_conv(ths([fact]))),
+    @equal.rand_conv(@decl.rewrite_conv(ths([fact]))),
     block_under(rule, g),
   )
 }
@@ -156,14 +156,14 @@ fn block_if(
   body : @tactics.Tactic,
 ) -> @tactics.Tactic raise {
   seq([
-    @tactics.match_mp_tac(
+    @decl.match_mp_tac(
       thm("tlsf_block_free_if_" + (if taken { "taken" } else { "skipped" })),
     ),
     @tactics.thenl(
       @tactics.conj_tac,
       @list.List([
         seq([
-          @simp.rewrite_tac(ths([flag])),
+          @decl.rewrite_tac(ths([flag])),
           @tactics.conv_tac(@words.word_reduce_conv),
         ]),
         seq([@tactics.gen_tac, body]),
@@ -178,8 +178,8 @@ fn block_same_post(
   params : Array[String],
 ) -> @tactics.Tactic raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let ac = [
     thm("star_assoc"),
     thm("star_comm"),
@@ -200,7 +200,7 @@ fn block_same_post(
         raise Failure("block_same_post: expected allocator post")
       }
       let states = all[20:].to_owned().map(show)
-      let fold = @simp.rewrite_rule(ths(eqs))(
+      let fold = @decl.rewrite_rule(ths(eqs))(
         inst(thm("tlsf_block_free_post_same"), params + states),
       )
       seq([

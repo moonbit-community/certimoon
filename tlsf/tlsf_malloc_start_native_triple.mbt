@@ -3,8 +3,8 @@
 ///|
 fn prove_tlsf_start_native_triple() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let env = "(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst)"
   let bp = "st(NIL,CONS((arg : Value),(zs : List[Value])),(P : \{rty}))"
@@ -36,8 +36,8 @@ fn prove_tlsf_start_native_triple() -> Unit raise {
       ),
       subst_vars(),
       rw([@lists.map(), @lists.append()]),
-      @tactics.match_mp_tac(
-        @simp.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+      @decl.match_mp_tac(
+        @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
           thm("tlsf_start_native_call"),
         ),
       ),
@@ -48,7 +48,7 @@ fn prove_tlsf_start_native_triple() -> Unit raise {
       @tactics.exists_tac(tm(kin)),
       @tactics.exists_tac(tm(ain)),
       @tactics.rule_assum_tac(
-        @simp.rewrite_rule(
+        @decl.rewrite_rule(
           ths(
             [thm("keep"), thm("abort_st_heap"), thm("gvals"), thm("globs_ok")] +
             startup_lift_facts(),
@@ -90,9 +90,9 @@ fn prove_tlsf_start_native_triple() -> Unit raise {
                         "(NIL : List[Value])",
                       ].map(tm),
                     ),
-                    @simp.rewrite_rule(ths([thm("tlsf_sl_abort_r")]))(th),
+                    @decl.rewrite_rule(ths([thm("tlsf_sl_abort_r")]))(th),
                   )
-                  let point = @simp.rewrite_rule(
+                  let point = @decl.rewrite_rule(
                     ths(
                       [thm("keep"), thm("abort_st_heap")] +
                       startup_lift_facts() +
@@ -100,7 +100,7 @@ fn prove_tlsf_start_native_triple() -> Unit raise {
                       [@lists.map(), @lists.append()],
                     ),
                   )(point)
-                  seq([@tactics.match_mp_tac(point)])
+                  seq([@decl.match_mp_tac(point)])
                 } else {
                   @tactics.no_tac
                 }
@@ -126,7 +126,7 @@ fn prove_tlsf_start_native_triple() -> Unit raise {
                 @tactics.try_tac(
                   @tactics.first_assum(th => {
                     @tactics.strip_assume_tac(
-                      @drule.match_mp(thm("star_some"))(th),
+                      @decl.match_mp(thm("star_some"))(th),
                     )
                   }),
                 ),

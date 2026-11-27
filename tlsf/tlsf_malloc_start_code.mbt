@@ -42,7 +42,7 @@ fn define_tlsf_malloc_start_code() -> Unit raise {
       "," +
       malloc_part(v, "resume") +
       "))",
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([
           thm("tlsf_malloc_" + v + "_body"),
           thm("tlsf_malloc_" + v + "_start_head"),
@@ -78,7 +78,7 @@ fn define_tlsf_malloc_start_code() -> Unit raise {
     "),tlsf_malloc_start_full_tail(" +
     params.join(",") +
     "))",
-    @simp.rewrite_tac(
+    @decl.rewrite_tac(
       ths([
         thm("tlsf_full_malloc_code"),
         thm("tlsf_malloc_full_prefix"),

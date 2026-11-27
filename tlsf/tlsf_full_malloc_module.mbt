@@ -116,9 +116,9 @@ fn prove_tlsf_full_malloc_slow_call() -> Unit raise {
           @list.List([
             seq([
               @tactics.repeat_tac(@tactics.gen_tac),
-              @simp.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
+              @decl.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
               @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-              @simp.asm_rewrite_tac(ths([])),
+              @decl.asm_rewrite_tac(ths([])),
               g => {
                 @tactics.strip_assume_tac(
                   block_under(
@@ -134,7 +134,7 @@ fn prove_tlsf_full_malloc_slow_call() -> Unit raise {
                   ),
                 )(g)
               },
-              @simp.asm_rewrite_tac(ths([])),
+              @decl.asm_rewrite_tac(ths([])),
             ]),
             seq([
               @logic.match_mp_tac(thm("sl_abort_pure_m")),
@@ -144,12 +144,12 @@ fn prove_tlsf_full_malloc_slow_call() -> Unit raise {
                 seq([
                   @tactics.disch_tac,
                   @tactics.undisch_tac(tm("!" + malloc_available(a, n))),
-                  @simp.asm_rewrite_tac(ths([])),
+                  @decl.asm_rewrite_tac(ths([])),
                 ]),
               ),
               free_have(
                 "!(val(" + n + ") == 0)",
-                @simp.asm_rewrite_tac(ths([@words.val_eq_0()])),
+                @decl.asm_rewrite_tac(ths([@words.val_eq_0()])),
               ),
               free_have("0 < val(" + n + ")", @int.asm_arith_tac),
               free_apply(rule),
@@ -157,7 +157,7 @@ fn prove_tlsf_full_malloc_slow_call() -> Unit raise {
               @tactics.first(
                 @list.List([
                   solve(
-                    @simp.rewrite_tac(
+                    @decl.rewrite_tac(
                       ths([
                         @wasm.thm("n_zeros"),
                         @wasm.thm("bitzero"),
@@ -276,10 +276,10 @@ fn prove_tlsf_full_malloc_module() -> Unit raise {
                         seq([
                           @tactics.repeat_tac(@tactics.gen_tac),
                           beta_goal(),
-                          @simp.rewrite_tac(ths([@lists.append()])),
+                          @decl.rewrite_tac(ths([@lists.append()])),
                           @tactics.repeat_tac(@tactics.strip_tac),
                           subst_vars(),
-                          @simp.asm_rewrite_tac(ths([])),
+                          @decl.asm_rewrite_tac(ths([])),
                         ]),
                       ),
                     ]),

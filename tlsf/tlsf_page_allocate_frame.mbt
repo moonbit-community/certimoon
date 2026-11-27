@@ -8,8 +8,8 @@ fn prove_tlsf_page_allocate_frame() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let ls = "(\{w}) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let models = "(ps : \{lw}),(sz : (\{w}) -> Num),(loc : \{ls}),(cached : \{ls}),(live : \{ls})"
   let before = "tlsf_small_backing((xs : \{lw}),(hd : \{ht}),\{models},(lim : Num))"
@@ -52,7 +52,7 @@ fn prove_tlsf_page_allocate_frame() -> Unit raise {
         ),
         arw([]),
         @tactics.disch_tac,
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_small_backing_transport"), [
             "(xs : " + lw + ")",
             "(hd : " + ht + ")",
@@ -98,7 +98,7 @@ fn prove_tlsf_page_allocate_frame() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("tlsf_small_transport")),
+        @decl.match_mp_tac(thm("tlsf_small_transport")),
         @tactics.mp_tac(
           inst(thm("tlsf_page_allocate_retains_pages"), [
             "(xs : " + lw + ")",
@@ -128,8 +128,8 @@ fn prove_tlsf_page_allocate_large_frame() -> Unit raise {
   let ls = "(\{w}) -> \{lw}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vars = "∀ d : \{w}, ∀ lim : Num, ∀ top : \{w}, ∀ xs : \{lw}, ∀ hd : \{ht}, ∀ p : \{w}, ∀ s : Num"
   let geom = "tlsf_page_allocate_geometry((p : \{w}),val(tlsf_size((hd : \{ht})(p))),(s : Num))"
@@ -200,7 +200,7 @@ fn prove_tlsf_page_allocate_large_frame() -> Unit raise {
         free_have(
           "tlsf_small_backing((xs2 : \{lw}),(hd2 : \{ht}),\{models},(lim : Num))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_page_allocate_backing"), oldargs),
             ),
             arw([]),
@@ -209,7 +209,7 @@ fn prove_tlsf_page_allocate_large_frame() -> Unit raise {
         free_have(
           "\{small("hd")} == \{small("hd2")}",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(
                 thm("tlsf_page_allocate_small_transport"),
                 ["(d : " + w + ")"] +

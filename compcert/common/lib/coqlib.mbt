@@ -42,7 +42,7 @@ fn define_coqlib_positive() -> Unit raise {
       strip(),
       @class.asm_cases_tac(tm("pos_to_num((x : Positive)) == pos_to_num((y : Positive))")),
       @tactics.first(@list.List([
-        seq([@tactics.disj2_tac, @tactics.first_x_assum(th => @tactics.accept_tac(@drule.match_mp(inj)(th)))]),
+        seq([@tactics.disj2_tac, @tactics.first_x_assum(th => @tactics.accept_tac(@decl.match_mp(inj)(th)))]),
         seq([@tactics.disj1_tac, @tactics.pop_assum_list(l => @tactics.map_every(th => @tactics.mp_tac(th), l)), arith()]),
       ])),
     ]),
@@ -65,7 +65,7 @@ fn define_coqlib_positive() -> Unit raise {
     seq([
       rw([plt]),
       strip(),
-      @tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(thm("pos_to_num_pred"))(th))),
+      @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(thm("pos_to_num_pred"))(th))),
       arith(),
     ]),
   )
@@ -90,11 +90,11 @@ fn define_coqlib_positive() -> Unit raise {
       strip(),
       rw([rec_def, to_succ, arith_rule("∀ n : Num, n + 1 - 1 == n")]),
       @tactics.mp_tac(
-        @drule.match_mp(arith_rule("∀ n : Num, 0 < n → n == SUC(n - 1)"))(
+        @decl.match_mp(arith_rule("∀ n : Num, 0 < n → n == SUC(n - 1)"))(
           @bool.spec(tm("(x : Positive)"), thm("pos_to_num_pos")),
         ),
       ),
-      @tactics.disch_then(th => @simp.once_rewrite_tac(ths([th]))),
+      @tactics.disch_then(th => @decl.once_rewrite_tac(ths([th]))),
       rw([thm("positive_rec_num"), arith_rule("∀ n : Num, SUC(n) - 1 == n"), thm("pos_of_succ_nat_to_num")]),
     ]),
   )
@@ -103,11 +103,11 @@ fn define_coqlib_positive() -> Unit raise {
     "∀ P : (Positive) -> Bool, P(XH) → (∀ x : Positive, P(x) → P(pos_succ(x))) → (∀ x : Positive, P(x))",
     seq([
       strip(),
-      @simp.once_rewrite_tac(ths([@equal.sym(@bool.spec(tm("(x : Positive)"), thm("pos_of_succ_nat_to_num")))])),
+      @decl.once_rewrite_tac(ths([@equal.sym(@bool.spec(tm("(x : Positive)"), thm("pos_of_succ_nat_to_num")))])),
       @tactics.spec_tac(tm("pos_to_num((x : Positive)) - 1"), tm("(n : Num)")),
       @nums.induct_tac,
       asm_rw([thm("pos_of_succ_nat")]),
-      @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+      @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
       @tactics.first_assum(th => @tactics.accept_tac(th)),
     ]),
   )

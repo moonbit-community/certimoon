@@ -5,8 +5,8 @@ fn prove_tlsf_small_geometry() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_small_slots_member",
@@ -22,7 +22,7 @@ fn prove_tlsf_small_geometry() -> Unit raise {
         ]),
         gen,
         arw([]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -75,7 +75,7 @@ fn prove_tlsf_small_geometry() -> Unit raise {
         strip,
         free_have(
           "(8+(s : Num))*((i : Num)+1) <= (8+s)*tlsf_small_total(s)",
-          seq([@tactics.match_mp_tac(@arith.le_mult2()), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(@arith.le_mult2()), @int.asm_arith_tac]),
         ),
         free_have(
           "val((p : \{w}))+32+(8+(s : Num))*(i : Num) < 4294967296",
@@ -86,7 +86,7 @@ fn prove_tlsf_small_geometry() -> Unit raise {
           seq([
             rw([thm("tlsf_small_slot"), @words.val_word(), @words.dimindex_32()]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @tactics.match_mp_tac(@arith.mod_lt()),
+            @decl.match_mp_tac(@arith.mod_lt()),
             arw([]),
           ]),
         ),
@@ -111,8 +111,8 @@ fn prove_tlsf_small_slot_separation() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let args = [
     "(lim : Num)",

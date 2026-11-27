@@ -5,7 +5,7 @@ fn prove_tlsf_block_free_publish_table() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let _arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let _arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let k = "DIV((s : Num),8)"
   let old = "(partial : (Num) -> \{lw})"
   let entries = "\{old}(\{k})"

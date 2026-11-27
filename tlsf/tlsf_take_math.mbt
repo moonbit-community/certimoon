@@ -3,8 +3,8 @@ fn prove_tlsf_take_math() -> Unit raise {
   let w = w32
   let bt = "(Num) -> (Num) -> List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_align_mod",
@@ -34,8 +34,8 @@ fn prove_tlsf_take_math() -> Unit raise {
         have(
           "DIV(val((s : \{w})) + 15, 16) == DIV(val(s), 16)",
           seq([
-            @tactics.match_mp_tac(
-              @simp.rewrite_rule(ths([@arith.add_clauses()]))(
+            @decl.match_mp_tac(
+              @decl.rewrite_rule(ths([@arith.add_clauses()]))(
                 @equal.conv_rule(
                   @calc_num.num_reduce_conv,
                   inst(@arith.div_add_eq(), ["16", "val((s : \{w}))", "15"]),
@@ -63,9 +63,9 @@ fn prove_tlsf_take_math() -> Unit raise {
         @tactics.mp_tac(inst(thm("tlsf_align_bounds"), ["(s : \{w})"])),
         arw([]),
         strip,
-        @tactics.match_mp_tac(thm("tlsf_align_fixed")),
+        @decl.match_mp_tac(thm("tlsf_align_fixed")),
         arw([]),
-        @tactics.match_mp_tac(thm("tlsf_align_mod")),
+        @decl.match_mp_tac(thm("tlsf_align_mod")),
         arw([]),
       ])
     },

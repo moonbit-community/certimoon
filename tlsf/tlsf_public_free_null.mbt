@@ -6,7 +6,7 @@ fn prove_tlsf_public_free_null() -> Unit raise {
   let a = block_model_args()
   let fp = "(fp : " + rty + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_public_free_null_guard",
@@ -132,7 +132,7 @@ fn prove_tlsf_public_free_null() -> Unit raise {
             @tactics.undisch_tac(
               tm("tlsf_physical_ok(" + a[:5].to_owned().join(",") + ")"),
             ),
-            @simp.rewrite_tac(ths([thm("tlsf_physical_ok")])),
+            @decl.rewrite_tac(ths([thm("tlsf_physical_ok")])),
             small_meson(ths([])),
           ]),
         ),

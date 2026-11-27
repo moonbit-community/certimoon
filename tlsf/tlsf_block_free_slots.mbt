@@ -6,8 +6,8 @@ fn prove_tlsf_block_free_slots() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let v = "∀ n : Num, ∀ p : \{w}, ∀ s : Num, ∀ live : \{lw}, ∀ b : \{w}, ∀ i : Num"
   let old = "tlsf_small_slot_heap((p : \{w}),(s : Num),(live : \{lw}))"
@@ -22,7 +22,7 @@ fn prove_tlsf_block_free_slots() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("tlsf_istar_cong")),
+        @decl.match_mp_tac(thm("tlsf_istar_cong")),
         @tactics.x_gen_tac(tm("(j : Num)")),
         @tactics.disch_tac,
         @class.asm_cases_tac(tm("(j : Num) == (i : Num)")),

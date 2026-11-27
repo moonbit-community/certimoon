@@ -5,8 +5,8 @@ fn prove_tlsf_split_bin_focus() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_push_bl_add",
@@ -77,7 +77,7 @@ fn prove_tlsf_split_bin_focus() -> Unit raise {
         arw([]),
         strip,
         rw([thm("tlsf_push_bl_add")]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_bins_match_insert"), [
             oldxs,
             newxs,
@@ -110,7 +110,7 @@ fn prove_tlsf_split_bin_focus() -> Unit raise {
                   ]),
                 ),
                 arw([]),
-                @meson.meson_tac(ths([])),
+                @decl.meson_tac(ths([])),
               ]),
             ),
             solve(
@@ -121,7 +121,7 @@ fn prove_tlsf_split_bin_focus() -> Unit raise {
                   thm("tlsf_put"),
                 ]),
                 arw([@lists.mem_append(), @lists.mem()]),
-                @meson.asm_meson_tac(ths([])),
+                @decl.asm_meson_tac(ths([])),
               ]),
             ),
           ]),

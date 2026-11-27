@@ -16,18 +16,18 @@ fn prove_loop_rule() -> Unit raise {
       @nums.induct_tac,
       @list.List([
         seq([
-          @simp.rewrite_tac(ths([@arith.le()])),
+          @decl.rewrite_tac(ths([@arith.le()])),
           @tactics.repeat_tac(@tactics.strip_tac),
           subst_vars(),
-          @simp.rewrite_tac(ths([safel])),
+          @decl.rewrite_tac(ths([safel])),
         ]),
         seq([
           @tactics.gen_tac,
           @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.num_cases())),
-          @simp.rewrite_tac(ths([safel, @arith.le_suc()])),
+          @decl.rewrite_tac(ths([safel, @arith.le_suc()])),
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.first(@list.List([
-            solve(seq([@tactics.disj1_tac, @meson.asm_meson_tac(ths([]))])),
+            solve(seq([@tactics.disj1_tac, @decl.asm_meson_tac(ths([]))])),
             solve(seq([
               @tactics.disj2_tac,
               @tactics.disj1_tac,
@@ -36,11 +36,11 @@ fn prove_loop_rule() -> Unit raise {
               @tactics.exists_tac(tm("(lh : Lholed)")),
               @tactics.repeat_tac(@tactics.conj_tac),
               @tactics.first(@list.List([
-                solve(@simp.asm_rewrite_tac(ths([]))),
+                solve(@decl.asm_rewrite_tac(ths([]))),
                 seq([
                   @tactics.repeat_tac(@tactics.strip_tac),
-                  @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
-                  @meson.asm_meson_tac(ths([])),
+                  @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+                  @decl.asm_meson_tac(ths([])),
                 ]),
               ])),
             ])),
@@ -50,11 +50,11 @@ fn prove_loop_rule() -> Unit raise {
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
-                  @meson.asm_meson_tac(ths([])),
+                  @decl.asm_meson_tac(ths([])),
                   seq([
                     @tactics.repeat_tac(@tactics.strip_tac),
-                    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
-                    @meson.asm_meson_tac(ths([])),
+                    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+                    @decl.asm_meson_tac(ths([])),
                   ]),
                 ]),
               ),
@@ -95,16 +95,16 @@ fn prove_loop_rule() -> Unit raise {
       have(
         "reduce_base((s : Wstore), (f : Wframe), APPEND(MAP(v_to_e, (NIL : List[Value])), [\{loop_e}]), s, f, [Label(0, [\{loop_e}], APPEND(MAP(v_to_e, (NIL : List[Value])), MAP(Basic, (bs : List[B_e]))))])",
         seq([
-          @tactics.match_mp_tac(rb[37]),
-          @simp.rewrite_tac(ths([tb_tf_tbv, @ind_types.injectivity("tf"), @lists.length()])),
+          @decl.match_mp_tac(rb[37]),
+          @decl.rewrite_tac(ths([tb_tf_tbv, @ind_types.injectivity("tf"), @lists.length()])),
           @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
-          @simp.rewrite_tac(ths([@lists.length()])),
-          @tactics.try_tac(@meson.meson_tac(ths([]))),
+          @decl.rewrite_tac(ths([@lists.length()])),
+          @tactics.try_tac(@decl.meson_tac(ths([]))),
         ]),
       ),
-      @tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(@wasm.thm("decomp_reduce"))(th))),
+      @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(@wasm.thm("decomp_reduce"))(th))),
       @tactics.disch_then(th => @tactics.mp_tac(@bool.ispec(tm("LBase(\{vs0}, NIL)"), th))),
-      @simp.rewrite_tac(ths([@wasm.thm("lfill")] + lists)),
+      @decl.rewrite_tac(ths([@wasm.thm("lfill")] + lists)),
     ]),
   )
   let sa = "\{sassn}"
@@ -117,7 +117,7 @@ fn prove_loop_rule() -> Unit raise {
     "∀ ot : Option[Valtype], ∀ bs : List[B_e], ∀ linv : (List[Value], List[Value], Num, \{heap}) -> Bool, ∀ qb : \{sa}, ∀ ls : List[\{sa}], ∀ vs0 : List[Value], sl_triple_l(\{lb}, bs, qb, CONS(\{lb}, ls)) → sl_triple_l(\{pre}, [Loop(Tbv(ot), bs)], \{post}, ls)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("sl_triple_l"), thm("triple_l")])),
+      @decl.rewrite_tac(ths([thm("sl_triple_l"), thm("triple_l")])),
       @tactics.disch_tac,
       @tactics.x_gen_tac(tm(fr)),
       @tactics.repeat_tac(@tactics.gen_tac),
@@ -129,34 +129,34 @@ fn prove_loop_rule() -> Unit raise {
       @tactics.thenl(
         @nums.induct_tac,
         @list.List([
-          @simp.rewrite_tac(ths([safel])),
+          @decl.rewrite_tac(ths([safel])),
           seq([
             @tactics.repeat_tac(@tactics.gen_tac),
             @tactics.disch_then(th => @tactics.mp_tac(th)),
-            @simp.rewrite_tac(ths(lift_facts())),
+            @decl.rewrite_tac(ths(lift_facts())),
             @tactics.repeat_tac(@tactics.strip_tac),
             subst_vars(),
-            @tactics.rule_assum_tac(@simp.rewrite_rule(ths(lists))),
-            @simp.rewrite_tac(ths(lists)),
-            @simp.rewrite_tac(ths([safel])),
+            @tactics.rule_assum_tac(@decl.rewrite_rule(ths(lists))),
+            @decl.rewrite_tac(ths(lists)),
+            @decl.rewrite_tac(ths([safel])),
             @tactics.disj2_tac,
             @tactics.disj2_tac,
             @tactics.thenl(
               @tactics.conj_tac,
               @list.List([
-                @meson.meson_tac(ths([loop_step])),
+                @decl.meson_tac(ths([loop_step])),
                 seq([
                   @tactics.x_gen_tac(tm("(t1 : Wstore)")),
                   @tactics.x_gen_tac(tm("(t2 : Wframe)")),
                   @tactics.x_gen_tac(tm("(t3 : List[Einstr])")),
                   @tactics.disch_tac,
-                  @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(prefix)(th))),
-                  @tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(cases)(th))),
-                  @simp.rewrite_tac(ths([tb_tf_tbv, @ind_types.injectivity("tf")] + lists)),
+                  @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(prefix)(th))),
+                  @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(cases)(th))),
+                  @decl.rewrite_tac(ths([tb_tf_tbv, @ind_types.injectivity("tf")] + lists)),
                   @tactics.repeat_tac(@tactics.strip_tac),
                   subst_vars(),
-                  @simp.rewrite_tac(ths(lists)),
-                  @tactics.match_mp_tac(thm("label_safe")),
+                  @decl.rewrite_tac(ths(lists)),
+                  @decl.match_mp_tac(thm("label_safe")),
                   @tactics.exists_tac(tm("lift((qb : \{sa}), \{fr})")),
                   @tactics.exists_tac(tm("lift(\{lb}, \{fr})")),
                   @tactics.thenl(
@@ -167,8 +167,8 @@ fn prove_loop_rule() -> Unit raise {
                         @tactics.first_x_assum(th => @tactics.mp_tac(
                           @bool.ispecl(@list.List([tm(fr), s_, f_, tm("(NIL : List[Value])"), tm("(n : Num)")]), th),
                         )),
-                        @simp.rewrite_tac(ths(lists + lift_facts())),
-                        @meson.asm_meson_tac(ths([])),
+                        @decl.rewrite_tac(ths(lists + lift_facts())),
+                        @decl.asm_meson_tac(ths([])),
                       ]),
                       @tactics.thenl(
                         @tactics.conj_tac,
@@ -176,27 +176,27 @@ fn prove_loop_rule() -> Unit raise {
                           // the body's values leave the loop
                           seq([
                             @tactics.repeat_tac(@tactics.strip_tac),
-                            @tactics.match_mp_tac(thm("lift_mono")),
+                            @decl.match_mp_tac(thm("lift_mono")),
                             @tactics.exists_tac(tm("(qb : \{sa})")),
                             @tactics.exists_tac(tm("(vs : List[Value])")),
-                            @simp.asm_rewrite_tac(ths([])),
-                            @meson.meson_tac(ths([])),
+                            @decl.asm_rewrite_tac(ths([])),
+                            @decl.meson_tac(ths([])),
                           ]),
                           // a br 0 runs the loop again, from the invariant
                           seq([
                             @tactics.repeat_tac(@tactics.gen_tac),
                             @tactics.disch_tac,
                             @tactics.disch_then(th => @tactics.mp_tac(th)),
-                            @simp.rewrite_tac(ths(lift_facts())),
+                            @decl.rewrite_tac(ths(lift_facts())),
                             @tactics.repeat_tac(@tactics.strip_tac),
                             subst_vars(),
-                            @simp.rewrite_tac(ths(lists)),
-                            @tactics.match_mp_tac(thm("safel_down")),
+                            @decl.rewrite_tac(ths(lists)),
+                            @decl.match_mp_tac(thm("safel_down")),
                             @tactics.exists_tac(tm("(n : Num)")),
-                            @simp.asm_rewrite_tac(ths([])),
-                            @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
-                            @simp.rewrite_tac(ths(lift_facts())),
-                            @meson.asm_meson_tac(ths([])),
+                            @decl.asm_rewrite_tac(ths([])),
+                            @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+                            @decl.rewrite_tac(ths(lift_facts())),
+                            @decl.asm_meson_tac(ths([])),
                           ]),
                         ]),
                       ),

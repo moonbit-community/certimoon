@@ -8,8 +8,8 @@ fn prove_tlsf_take_facts() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let large = "tlsf_large((d : \{w}), (lim : Num), (top : \{w}), (xs : \{lw}), (hd : \{ht}), (fl : \{w}), (sb : (Num) -> \{w}), (bl : \{bt}))"
   let facts = "tlsf_physical_ok((d : \{w}), (lim : Num), (top : \{w}), (xs : \{lw}), (hd : \{ht})) && tlsf_bins_match((xs : \{lw}), (hd : \{ht}), (bl : \{bt})) && tlsf_tables_sync((fl : \{w}), (sb : (Num) -> \{w}), (bl : \{bt}))"
@@ -22,7 +22,7 @@ fn prove_tlsf_take_facts() -> Unit raise {
         gen,
         rw([thm("tlsf_large"), thm("tlsf_chain"), thm("star")]),
         strip,
-        @meson.asm_meson_tac(ths([thm("tlsf_bins_sync")])),
+        @decl.asm_meson_tac(ths([thm("tlsf_bins_sync")])),
       ])
     },
   )
@@ -63,7 +63,7 @@ fn prove_tlsf_take_facts() -> Unit raise {
           ]),
         ),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(ths([thm("tlsf_physical_ok")])),
+          @decl.rewrite_rule(ths([thm("tlsf_physical_ok")])),
         ),
         @tactics.repeat_tac(
           @tactics.first_x_assum(th => {
@@ -88,7 +88,7 @@ fn prove_tlsf_take_facts() -> Unit raise {
         strip,
         have(
           "tlsf_count((m : \{w}), (bl : \{bt})(tlsf_level_of((hd : \{ht})(m)))(tlsf_slot_of(hd(m)))) == 1",
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ),
         rw([thm("tlsf_count_member")]),
         arw([]),

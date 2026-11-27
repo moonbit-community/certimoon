@@ -16,7 +16,7 @@ fn prove_tlsf_free_args() -> Unit raise {
         @tactics.no_tac
       }
     }),
-    @simp.asm_rewrite_tac(
+    @decl.asm_rewrite_tac(
       ths([thm("star_assoc"), thm("star_comm"), thm("star_left_comm")]),
     ),
   ])

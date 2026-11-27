@@ -4,7 +4,7 @@
 ///|
 fn prove_tlsf_initialize_raw() -> Unit raise {
   let w = w32
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
     "pts(val((\{a} : \{w})),serialise_i32((\{v} : \{w})))"

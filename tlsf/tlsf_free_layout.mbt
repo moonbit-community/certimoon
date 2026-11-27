@@ -7,8 +7,8 @@ fn prove_tlsf_free_layout() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_layout_prev",
@@ -77,7 +77,7 @@ fn prove_tlsf_free_layout() -> Unit raise {
         @tactics.strip_assume_tac(inst(@lists.list_cases(), ["(zs : \{lw})"])),
         subst_vars(),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(
+          @decl.rewrite_rule(
             ths([
               thm("tlsf_layout"),
               thm("tlsf_block_ok"),
@@ -88,7 +88,7 @@ fn prove_tlsf_free_layout() -> Unit raise {
         split_conjs(),
         rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.not_cons_nil()]),
         use_eqs(t => @basics.is_eq(t)),
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@arith.add_assoc()]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@arith.add_assoc()]))),
         arw([
           thm("tlsf_layout"),
           thm("tlsf_block_ok"),
@@ -125,7 +125,7 @@ fn prove_tlsf_free_layout() -> Unit raise {
         free_have(
           "tlsf_layout(tlsf_end((p : \{w}),(ys : \{lw})),val((m : \{w})),(lim : Num),\{nt},CONS(m,(zs : \{lw})),(nh : \{ht}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_layout_contract_head"), [
                 "(zs : \{lw})",
                 "tlsf_end((p : \{w}),(ys : \{lw}))",
@@ -139,10 +139,10 @@ fn prove_tlsf_free_layout() -> Unit raise {
               ]),
             ),
             arw([]),
-            @meson.asm_meson_tac(ths([@lists.mem_append()])),
+            @decl.asm_meson_tac(ths([@lists.mem_append()])),
           ]),
         ),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_layout_glue"), [
             "(ys : \{lw})",
             "(zs : \{lw})",
@@ -157,7 +157,7 @@ fn prove_tlsf_free_layout() -> Unit raise {
           ]),
         ),
         arw([]),
-        @meson.asm_meson_tac(ths([@lists.mem_append()])),
+        @decl.asm_meson_tac(ths([@lists.mem_append()])),
       ])
     },
   )

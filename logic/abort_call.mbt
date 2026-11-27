@@ -4,8 +4,8 @@
 fn prove_abort_unit_call() -> Unit raise {
   let at = "(Wstore,Wframe) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let inst = (th : @kernel.Thm, xs : Array[String]) => {
     @bool.ispecl(@list.List(xs.map(tm)), th)
@@ -22,7 +22,7 @@ fn prove_abort_unit_call() -> Unit raise {
           solve(rw([thm("safe_abort")])),
           solve(
             seq([
-              @tactics.match_mp_tac(thm("safe_abort_step")),
+              @decl.match_mp_tac(thm("safe_abort_step")),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
@@ -74,10 +74,10 @@ fn prove_abort_unit_call() -> Unit raise {
     @lists.length(),
     @lists.append_nil(),
   ]
-  let callcan = @simp.rewrite_rule(ths(normal))(
+  let callcan = @decl.rewrite_rule(ths(normal))(
     inst(thm("call_can_step"), sf + ["(NIL : List[Value])", "(j : Num)"]),
   )
-  let callstep = @simp.rewrite_rule(ths(normal))(
+  let callstep = @decl.rewrite_rule(ths(normal))(
     inst(thm("call_step"), sf + ["(NIL : List[Value])", "(j : Num)"]),
   )
   let ivargs = sf +
@@ -85,10 +85,10 @@ fn prove_abort_unit_call() -> Unit raise {
       "(NIL : List[Value])", "(NIL : List[Value])", addr, "(i : Inst)", "(NIL : List[Valtype])",
       "(NIL : List[Valtype])", "(ts : List[Valtype])", "(code : List[B_e])", "(zs : List[Value])",
     ]
-  let ivcan = @simp.rewrite_rule(ths(normal))(
+  let ivcan = @decl.rewrite_rule(ths(normal))(
     inst(thm("invoke_can_step"), ivargs),
   )
-  let ivstep = @simp.rewrite_rule(ths(normal))(inst(thm("invoke_step"), ivargs))
+  let ivstep = @decl.rewrite_rule(ths(normal))(inst(thm("invoke_step"), ivargs))
   let vars = "∀ n : Num, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, ∀ i : Inst, ∀ ts : List[Valtype], ∀ code : List[B_e], ∀ zs : List[Value], ∀ qin : \{assn}, ∀ ain : \{at}, ∀ q : \{assn}, ∀ a : \{at}"
   let _ = lemma(
     "safe_abort_call_unit",
@@ -96,7 +96,7 @@ fn prove_abort_unit_call() -> Unit raise {
     seq([
       gen,
       strip,
-      @tactics.match_mp_tac(thm("safe_abort_deterministic_step")),
+      @decl.match_mp_tac(thm("safe_abort_deterministic_step")),
       @tactics.exists_tac(tm("(s : Wstore)")),
       @tactics.exists_tac(tm("(f : Wframe)")),
       @tactics.exists_tac(tm("[Invoke(\{addr})]")),
@@ -104,33 +104,33 @@ fn prove_abort_unit_call() -> Unit raise {
       @tactics.first(
         @list.List([
           solve(@tactics.accept_tac(callcan)),
-          solve(@meson.asm_meson_tac(ths([callstep]))),
+          solve(@decl.asm_meson_tac(ths([callstep]))),
           solve(
             seq([
               gen,
-              @tactics.match_mp_tac(thm("safe_abort_deterministic_step")),
+              @decl.match_mp_tac(thm("safe_abort_deterministic_step")),
               @tactics.exists_tac(tm("(s : Wstore)")),
               @tactics.exists_tac(tm("(f : Wframe)")),
               @tactics.exists_tac(tm(frame)),
               @tactics.repeat_tac(@tactics.conj_tac),
               @tactics.first(
                 @list.List([
-                  solve(seq([@tactics.match_mp_tac(ivcan), arw([])])),
-                  solve(@meson.asm_meson_tac(ths([ivstep]))),
+                  solve(seq([@decl.match_mp_tac(ivcan), arw([])])),
+                  solve(@decl.asm_meson_tac(ths([ivstep]))),
                   solve(
                     seq([
                       gen,
-                      @tactics.match_mp_tac(thm("safe_abort_frame")),
+                      @decl.match_mp_tac(thm("safe_abort_frame")),
                       @tactics.exists_tac(tm("(qin : \{assn})")),
                       @tactics.exists_tac(tm("(ain : \{at})")),
                       @tactics.thenl(
                         @tactics.conj_tac,
                         @list.List([
                           seq([
-                            @tactics.match_mp_tac(thm("safe_abort_label")),
-                            @meson.asm_meson_tac(ths([])),
+                            @decl.match_mp_tac(thm("safe_abort_label")),
+                            @decl.asm_meson_tac(ths([])),
                           ]),
-                          @meson.asm_meson_tac(ths([])),
+                          @decl.asm_meson_tac(ths([])),
                         ]),
                       ),
                     ]),

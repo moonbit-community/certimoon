@@ -17,12 +17,40 @@ pub fn load() -> Unit {
     return
   }
   loaded.val = true
-  @wasm.props() catch {
-    e => abort("certimoon/logic: " + e.to_string())
+  build_logic() catch {
+    e => {
+      let msg = match e {
+        Failure(m) => m
+        _ => e.to_string()
+      }
+      // abort's message does not reach the test output on every target
+      println("certimoon/logic: loading failed: " + msg)
+      abort("certimoon/logic: loading failed: " + msg)
+    }
   }
+}
+
+///|
+/// The logic as a check session (package decl) builds it, once: like
+/// `load`, but a failure is raised rather than aborting.
+pub fn build() -> Unit raise {
+  if loaded.val {
+    return
+  }
+  loaded.val = true
+  build_logic()
+}
+
+///|
+fn build_logic() -> Unit raise {
+  @wasm.build()
   @theory.begin_theory("WasmLogic")
   in_load.val = true
-  (fn() raise {
+  defer {
+    in_load.val = false
+    @theory.end_theory()
+  }
+  {
     section("Lists and words (facts.mbt)")
     prove_list_facts()
     prove_word_facts()
@@ -128,17 +156,5 @@ pub fn load() -> Unit {
     prove_abort_symbolic_examples()
     prove_g_chunk_example()
     prove_disjunctive_example()
-  })() catch {
-    e => {
-      let msg = match e {
-        Failure(m) => m
-        _ => e.to_string()
-      }
-      // abort's message does not reach the test output on every target
-      println("certimoon/logic: loading failed: " + msg)
-      abort("certimoon/logic: loading failed: " + msg)
-    }
   }
-  in_load.val = false
-  @theory.end_theory()
 }

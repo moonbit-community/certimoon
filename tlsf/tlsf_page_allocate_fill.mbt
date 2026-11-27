@@ -11,7 +11,7 @@ fn page_conseq(
   let body = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
   let a = args_of(body, "sl_triple", 3).unwrap()
   seq([
-    @tactics.match_mp_tac(thm("sl_conseq")),
+    @decl.match_mp_tac(thm("sl_conseq")),
     @tactics.exists_tac(a[0]),
     @tactics.exists_tac(a[2]),
     @tactics.thenl(
@@ -49,8 +49,8 @@ fn prove_tlsf_page_allocate_fill() -> Unit raise {
   let geom = "tlsf_page_allocate_geometry(\{p},\{cap},val(\{s}))"
   let vars = "∀ take_idx : Num, ∀ p : \{w}, ∀ cap : Num, ∀ s : \{w}, ∀ used0 : \{w}, ∀ prev0 : \{w}, ∀ fp : \{rty}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let last = sym_prove(
     "tlsf_page_allocate_result",
     "\{vars}, \{geom} → sl_triple(\{done},[Local_get(1)],\{q})",
@@ -101,7 +101,7 @@ fn prove_tlsf_page_allocate_fill() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(thm("sl_seq")),
+        @decl.match_mp_tac(thm("sl_seq")),
         @tactics.exists_tac(looptr[2]),
         @tactics.conj_tac,
         @tactics.first(
@@ -172,7 +172,7 @@ fn prove_tlsf_page_allocate_fill() -> Unit raise {
         rw([thm("tlsf_page_allocate_fill")]),
         @tactics.subst1_tac(
           @equal.gsym(
-            @simp.rewrite_conv(
+            @decl.rewrite_conv(
               ths([
                 thm("tlsf_page_allocate_begin"),
                 thm("tlsf_page_allocate_loop"),
@@ -187,7 +187,7 @@ fn prove_tlsf_page_allocate_fill() -> Unit raise {
             ),
           ),
         ),
-        @tactics.match_mp_tac(thm("sl_seq")),
+        @decl.match_mp_tac(thm("sl_seq")),
         @tactics.exists_tac(begintr[2]),
         @tactics.thenl(
           @tactics.conj_tac,

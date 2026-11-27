@@ -14,7 +14,7 @@ fn public_free_read_tac(rws : Array[@kernel.Thm]) -> @tactics.Tactic raise {
   let rules = rws + lift_rws() + [thm("has_i32")]
   seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths(rules)),
+    @decl.rewrite_tac(ths(rules)),
     beta_goal(),
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
     g => {
@@ -46,7 +46,7 @@ fn public_free_read_tac(rws : Array[@kernel.Thm]) -> @tactics.Tactic raise {
             @tactics.no_tac
           }
         }),
-        @simp.asm_rewrite_tac(ths(ac)),
+        @decl.asm_rewrite_tac(ths(ac)),
       ])(g)
     },
   ])
@@ -58,7 +58,7 @@ fn prove_tlsf_public_free_reads() -> Unit raise {
   let a = block_model_args()
   let m = "(m : " + w + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_public_free_read_large",

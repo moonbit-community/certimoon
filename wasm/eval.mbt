@@ -132,7 +132,7 @@ fn setup() -> Unit raise {
   // list structure: APPEND, MAP and v_to_e on written-out lists
   list_rewrite.val = Some(
     @equal.thenc(
-      @simp.pure_rewrite_conv(
+      @decl.pure_rewrite_conv(
         @list.List([@lists.append(), @lists.map(), thm("v_to_e")]),
       ),
       @calc_num.num_reduce_conv,
@@ -578,7 +578,7 @@ fn in_context(
   guard a is [_, _, es, _, _, es2] else { raise Failure("certimoon/wasm eval: in_context") }
   let lf1 = build(es)
   let lf2 = build(es2)
-  @drule.match_mp(rule("context"))(@bool.conj(step, @bool.conj(lf1, lf2)))
+  @decl.match_mp(rule("context"))(@bool.conj(step, @bool.conj(lf1, lf2)))
 }
 
 ///|
@@ -1218,7 +1218,7 @@ pub fn run(cfg : @kernel.Term, max_steps? : Int = 10000) -> @kernel.Thm raise {
   }
   let mut acc = apply_rule("trans_refl", [("c", cur)])
   for i = steps.length() - 1; i >= 0; i = i - 1 {
-    acc = @drule.match_mp(rule("trans_step"))(@bool.conj(steps[i], acc))
+    acc = @decl.match_mp(rule("trans_step"))(@bool.conj(steps[i], acc))
   }
   // reduce_trans(cfg, final) from reduce_trans(cfg', final), cfg == cfg'
   let rt = @kernel.rator(@kernel.rator(@kernel.concl(acc)))
@@ -1242,10 +1242,10 @@ pub fn outcome(cfg : @kernel.Term, max_steps? : Int = 10000) -> @kernel.Thm rais
     vs.rev_in_place()
     let goal = call("computes", [cfg, s2, value_list(vs[:])])
     let defs = @list.List([thm("v_stack_to_es"), @lists.reverse(), @lists.append()])
-    @tactics.prove(
+    @decl.prove(
       goal,
       @tactics.then_tac(
-        @simp.pure_rewrite_tac(@list.List([thm("computes")])),
+        @decl.pure_rewrite_tac(@list.List([thm("computes")])),
         @tactics.then_tac(
           @tactics.exists_tac(f2),
           @tactics.then_tac(
@@ -1253,7 +1253,7 @@ pub fn outcome(cfg : @kernel.Term, max_steps? : Int = 10000) -> @kernel.Thm rais
               @equal.rand_conv(
                 @equal.rand_conv(
                   @equal.rand_conv(
-                    @equal.thenc(@simp.pure_rewrite_conv(defs), list_conv),
+                    @equal.thenc(@decl.pure_rewrite_conv(defs), list_conv),
                   ),
                 ),
               ),
@@ -1264,10 +1264,10 @@ pub fn outcome(cfg : @kernel.Term, max_steps? : Int = 10000) -> @kernel.Thm rais
       ),
     )
   } else {
-    @tactics.prove(
+    @decl.prove(
       call("traps", [cfg, s2]),
       @tactics.then_tac(
-        @simp.pure_rewrite_tac(@list.List([thm("traps")])),
+        @decl.pure_rewrite_tac(@list.List([thm("traps")])),
         @tactics.then_tac(@tactics.exists_tac(f2), @tactics.accept_tac(th)),
       ),
     )

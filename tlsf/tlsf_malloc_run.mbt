@@ -54,7 +54,7 @@ fn prove_tlsf_malloc_runs() -> Unit raise {
           @tactics.repeat_tac(@tactics.gen_tac),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           @logic.match_mp_tac(adequate),
-          @simp.asm_rewrite_tac(ths([@class.eta_ax()])),
+          @decl.asm_rewrite_tac(ths([@class.eta_ax()])),
           free_apply(source),
         ])
       },

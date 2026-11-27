@@ -58,7 +58,7 @@ fn define_tlsf_take_state() -> Unit raise {
     () => {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths([
             thm("tlsf_take_code"),
             thm("tlsf_find_code"),

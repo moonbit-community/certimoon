@@ -5,8 +5,8 @@ fn prove_tlsf_free_begin_models() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let nh = "tlsf_release((hd : \{ht}),(m : \{w}))"
   let marked = "tlsf_mark(\{nh},(m : \{w}))"
@@ -25,7 +25,7 @@ fn prove_tlsf_free_begin_models() -> Unit raise {
         free_have(
           "tlsf_layout((word(0) : \{w}),tlsf_origin((d : \{w})),(lim : Num),(top : \{w}),\{xs},(hd : \{ht})) == tlsf_layout(word(0),tlsf_origin(d),lim,top,xs,\{marked})",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_layout_fields")),
+            @decl.match_mp_tac(thm("tlsf_layout_fields")),
             gen,
             @tactics.disch_tac,
             rw(fields),
@@ -34,7 +34,7 @@ fn prove_tlsf_free_begin_models() -> Unit raise {
         free_have(
           "tlsf_coalesced(\{xs},\{marked})",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_coalesced_mono"), [xs, "(hd : \{ht})", marked]),
             ),
             @tactics.conj_tac,
@@ -44,11 +44,11 @@ fn prove_tlsf_free_begin_models() -> Unit raise {
                   seq([
                     @tactics.undisch_tac(tm(old)),
                     rw([thm("tlsf_physical_ok")]),
-                    @meson.meson_tac(ths([])),
+                    @decl.meson_tac(ths([])),
                   ]),
                 ),
                 solve(
-                  seq([gen, strip, rw(fields), @meson.asm_meson_tac(ths([]))]),
+                  seq([gen, strip, rw(fields), @decl.asm_meson_tac(ths([]))]),
                 ),
               ]),
             ),
@@ -61,13 +61,13 @@ fn prove_tlsf_free_begin_models() -> Unit raise {
             rw([thm("tlsf_physical_ok"), thm("tlsf_free_geom")]),
             strip,
             arw([]),
-            @meson.asm_meson_tac(ths([])),
+            @decl.asm_meson_tac(ths([])),
           ]),
         ),
         free_have(
           "tlsf_bins_match(\{xs},\{marked},(bl : \{bt}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_free_bins_transport"), [
                 xs,
                 xs,
@@ -94,7 +94,7 @@ fn prove_tlsf_free_begin_models() -> Unit raise {
                     strip,
                     free_have(
                       "!((x : \{w}) == (m : \{w}))",
-                      @meson.asm_meson_tac(ths([])),
+                      @decl.asm_meson_tac(ths([])),
                     ),
                     arw(raw),
                   ]),

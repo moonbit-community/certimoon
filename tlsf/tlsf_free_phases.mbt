@@ -6,8 +6,8 @@ fn prove_tlsf_free_phases() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let norm = [
     @equal.gsym(@lists.append_assoc()),
     @lists.append(),
@@ -22,9 +22,9 @@ fn prove_tlsf_free_phases() -> Unit raise {
     let apply = (kind : String) => {
       seq([
         rw(norm),
-        @tactics.rule_assum_tac(@simp.rewrite_rule(ths(norm))),
-        @tactics.match_mp_tac(
-          @simp.rewrite_rule(ths(norm))(
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths(norm))),
+        @decl.match_mp_tac(
+          @decl.rewrite_rule(ths(norm))(
             @bool.spec_all(thm("tlsf_free_\{dir}_\{kind}_path")),
           ),
         ),
@@ -56,10 +56,10 @@ fn prove_tlsf_free_phases() -> Unit raise {
           gen,
           @tactics.disch_tac,
           @tactics.conv_tac(
-            pre_conv(@simp.rewrite_conv(ths([thm("tlsf_free_work")]))),
+            pre_conv(@decl.rewrite_conv(ths([thm("tlsf_free_work")]))),
           ),
           free_at("phase intro", free_intro()),
-          @tactics.rule_assum_tac(@simp.rewrite_rule(ths(norm))),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths(norm))),
           @tactics.strip_assume_tac(
             if prev {
               inst(thm("snoc_cases"), ["(ys : \{lw})"])

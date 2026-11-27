@@ -5,8 +5,8 @@
 fn prove_tlsf_block_free_addresses() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_small_class_shift",
@@ -23,7 +23,7 @@ fn prove_tlsf_block_free_addresses() -> Unit raise {
           @words.dimindex_32(),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @simp.asm_simp_tac(ths([@arith.mod_lt(), @arith.mult_sym()])),
+        @decl.asm_simp_tac(ths([@arith.mod_lt(), @arith.mult_sym()])),
       ])
     },
   )
@@ -46,7 +46,7 @@ fn prove_tlsf_block_free_addresses() -> Unit raise {
           seq([
             rw([@words.val_word(), @words.dimindex_32()]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @tactics.match_mp_tac(@arith.mod_lt()),
+            @decl.match_mp_tac(@arith.mod_lt()),
             @int.asm_arith_tac,
           ]),
         ),
@@ -64,7 +64,7 @@ fn prove_tlsf_block_free_addresses() -> Unit raise {
         arw([]),
         free_have(
           "word_jshl((word(DIV((s : Num),8)) : \{w}),word(3)) == word(8*DIV(s,8))",
-          seq([@tactics.match_mp_tac(thm("tlsf_small_class_shift")), arw([])]),
+          seq([@decl.match_mp_tac(thm("tlsf_small_class_shift")), arw([])]),
         ),
         arw([]),
         free_have(

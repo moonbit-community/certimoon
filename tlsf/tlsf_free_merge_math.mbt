@@ -2,8 +2,8 @@
 fn prove_tlsf_free_merge_math() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_merge_aligned",
@@ -24,7 +24,7 @@ fn prove_tlsf_free_merge_math() -> Unit raise {
         arw([]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -43,7 +43,7 @@ fn prove_tlsf_free_merge_math() -> Unit raise {
         free_have(
           "val(word_add(tlsf_size(\{a}),tlsf_size(\{b}))) == val(tlsf_size(\{a}))+val(tlsf_size(\{b}))",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_val_add_exact")),
+            @decl.match_mp_tac(thm("tlsf_val_add_exact")),
             @int.asm_arith_tac,
           ]),
         ),
@@ -66,13 +66,13 @@ fn prove_tlsf_free_merge_math() -> Unit raise {
           "MOD(val(\{z}),8) == 0",
           seq([
             arw([]),
-            @tactics.match_mp_tac(thm("tlsf_merge_aligned")),
+            @decl.match_mp_tac(thm("tlsf_merge_aligned")),
             arw([]),
           ]),
         ),
         free_have(
           "MOD(val(\{z}),4) == 0",
-          seq([@tactics.match_mp_tac(thm("tlsf_mod8_4")), arw([])]),
+          seq([@decl.match_mp_tac(thm("tlsf_mod8_4")), arw([])]),
         ),
         arw([thm("tlsf_size_clean")]),
       ])
@@ -91,7 +91,7 @@ fn prove_tlsf_free_merge_math() -> Unit raise {
         @tactics.mp_tac(inst(thm("tlsf_remainder_fields"), [z, b])),
         arw([]),
         rw([thm("tlsf_merge_header")]),
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )

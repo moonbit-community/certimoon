@@ -5,8 +5,8 @@
 fn prove_tlsf_page_allocate_lists() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_page_allocate_list_head",
     "∀ n : Num, ∀ p : \{w}, ∀ s : Num, tlsf_small_head(REVERSE(tlsf_small_slots(p,s,n))) == tlsf_page_allocate_head(p,s,n)",

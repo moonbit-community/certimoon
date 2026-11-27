@@ -78,13 +78,13 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
         ]),
       ),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([thm("tlsf_initialize_saved"), @arith.add_clauses()]),
       ),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
       g => {
-        let view = @simp.rewrite_rule(ths([thm("tlsf_base")]))(
+        let view = @decl.rewrite_rule(ths([thm("tlsf_base")]))(
           inst(thm("tlsf_malloc_start_zero_top"), [
             d,
             lim,
@@ -92,7 +92,7 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
             "(h : " + heap + ")",
           ]),
         )
-        free_apply(@simp.rewrite_rule(g.0.map(x => x.1))(view))(g)
+        free_apply(@decl.rewrite_rule(g.0.map(x => x.1))(view))(g)
       },
     ]),
   )
@@ -133,7 +133,7 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.repeat_tac(@tactics.strip_tac),
     @tactics.rule_assum_tac(
-      @simp.rewrite_rule(
+      @decl.rewrite_rule(
         ths([
           thm("tlsf_initialize_valid"),
           thm("tlsf_initialize_saved"),
@@ -143,7 +143,7 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
     ),
     split_conjs(),
     @tactics.repeat_tac(@tactics.strip_tac),
-    @simp.asm_rewrite_tac(
+    @decl.asm_rewrite_tac(
       ths([
         thm("tlsf_initialize_saved"),
         thm("tlsf_base"),

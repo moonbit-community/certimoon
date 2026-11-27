@@ -4,8 +4,8 @@
 fn prove_tlsf_initialize_grow_result() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let d = "(d : \{w})"
   let lim = "(lim : Num)"
@@ -49,7 +49,7 @@ fn prove_tlsf_initialize_grow_result() -> Unit raise {
           seq([
             gen,
             rw([thm("st"), thm("tlsf_initialize_saved"), @lists.append()]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
           seq([
             gen,

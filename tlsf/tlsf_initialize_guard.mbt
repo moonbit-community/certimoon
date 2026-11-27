@@ -4,8 +4,8 @@
 fn prove_tlsf_initialize_guard() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let env = "(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst)"
   let vars = "∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ d : \{w}, ∀ push : Num, ∀ lc : List[Value], ∀ R : \{rty}, ∀ Q : \{sassn}, ∀ A : \{sassn}"
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
@@ -32,7 +32,7 @@ fn prove_tlsf_initialize_guard() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(thm("sl_abort_seq_m")),
+        @decl.match_mp_tac(thm("sl_abort_seq_m")),
         @tactics.exists_tac(tm(mid("word(4294967295)"))),
         @tactics.thenl(
           @tactics.conj_tac,
@@ -43,9 +43,9 @@ fn prove_tlsf_initialize_guard() -> Unit raise {
               same_tac(),
             ),
             seq([
-              @tactics.match_mp_tac(thm("sl_abort_if_st_m")),
+              @decl.match_mp_tac(thm("sl_abort_if_st_m")),
               rw([thm("wasm_bool_zero")]),
-              @tactics.match_mp_tac(thm("sl_abort_unreachable_m")),
+              @decl.match_mp_tac(thm("sl_abort_unreachable_m")),
               arw([]),
             ]),
           ]),
@@ -64,16 +64,16 @@ fn prove_tlsf_initialize_guard() -> Unit raise {
           "(wasm_bool((ret : \{w}) == word(4294967295)) : \{w}) == word(0)",
           arw([thm("wasm_bool_zero")]),
         ),
-        @tactics.match_mp_tac(thm("sl_abort_seq_m")),
+        @decl.match_mp_tac(thm("sl_abort_seq_m")),
         @tactics.exists_tac(tm(mid("ret"))),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             initialize_abort_conseq(raw("(ret : \{w})"), same_tac(), same_tac()),
             seq([
-              @tactics.match_mp_tac(thm("sl_abort_if_st_m")),
+              @decl.match_mp_tac(thm("sl_abort_if_st_m")),
               arw([]),
-              @tactics.match_accept_tac(thm("sl_abort_nil_m")),
+              @decl.match_accept_tac(thm("sl_abort_nil_m")),
             ]),
           ]),
         ),

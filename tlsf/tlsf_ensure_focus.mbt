@@ -4,8 +4,8 @@ fn prove_tlsf_ensure_focus() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let xs = "APPEND((ys : \{lw}),[(m : \{w})])"
   let old = "tlsf_physical_ok((d : \{w}),(lim : Num),(m : \{w}),\{xs},(hd : \{ht}))"
@@ -35,7 +35,7 @@ fn prove_tlsf_ensure_focus() -> Unit raise {
         seq([
           @tactics.undisch_tac(tm(old)),
           rw([thm("tlsf_physical_ok")]),
-          @meson.meson_tac(ths([])),
+          @decl.meson_tac(ths([])),
         ]),
       ),
       @tactics.mp_tac(
@@ -78,7 +78,7 @@ fn prove_tlsf_ensure_focus() -> Unit raise {
         seq([
           @tactics.undisch_tac(tm(old)),
           rw([thm("tlsf_physical_ok")]),
-          @meson.meson_tac(ths([])),
+          @decl.meson_tac(ths([])),
         ]),
       ),
       have(

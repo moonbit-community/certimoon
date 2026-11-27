@@ -10,6 +10,8 @@ import {
 // Values
 pub fn abbreviate_types(String) -> String
 
+pub fn build() -> Unit raise
+
 pub fn code_of_wat(String) -> @kernel.Term raise
 
 pub fn compute_conv(Array[@kernel.Thm], suc? : Array[(String, Int32, Int32)]) -> ((@kernel.Term) -> @kernel.Thm raise) raise

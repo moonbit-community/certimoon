@@ -4,8 +4,8 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_coalesced_mono",
@@ -20,7 +20,7 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
           "tlsf_coalesced((t : \{lw}), (nh : \{ht}))",
           seq([
             @tactics.first_x_assum(th => {
-              @tactics.match_mp_tac(inst(th, ["(hd : \{ht})", "(nh : \{ht})"]))
+              @decl.match_mp_tac(inst(th, ["(hd : \{ht})", "(nh : \{ht})"]))
             }),
             @tactics.conj_tac,
             @tactics.first(
@@ -31,7 +31,7 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
                     gen,
                     strip,
                     @tactics.first_x_assum(th => {
-                      @tactics.match_mp_tac(@bool.spec(tm("(m : \{w})"), th))
+                      @decl.match_mp_tac(@bool.spec(tm("(m : \{w})"), th))
                     }),
                     arw([]),
                   ]),
@@ -56,7 +56,7 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
         ),
         subst_vars(),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(
+          @decl.rewrite_rule(
             ths([@lists.hd(), @lists.mem(), @lists.not_cons_nil()]),
           ),
         ),
@@ -69,7 +69,7 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
             .map(@tactics.assume_tac),
           )
         }),
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )
@@ -97,7 +97,7 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
           "tlsf_coalesced(APPEND((t : \{lw}), CONS((m : \{w}), CONS((r : \{w}), (zs : \{lw})))), (hd : \{ht}))",
           seq([
             @tactics.first_x_assum(th => {
-              @tactics.match_mp_tac(
+              @decl.match_mp_tac(
                 inst(th, [
                   "(m : \{w})",
                   "(r : \{w})",

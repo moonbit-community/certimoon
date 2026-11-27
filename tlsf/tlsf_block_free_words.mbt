@@ -3,8 +3,8 @@
 ///|
 fn prove_tlsf_block_free_words() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let _arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let _arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let n = 6
   let ps = Array::makei(n, j => {
     "pts((a : Num)+\{4*j},serialise_i32((w\{j} : \{w32})))"
@@ -12,7 +12,7 @@ fn prove_tlsf_block_free_words() -> Unit raise {
   let own = small_star(ps + ["tlsf_bytes(a+24,(len : Num)-24)"])
   let ghosts = Array::makei(n, j => "∃ w\{j} : \{w32}, ").join("")
   let steps = Array::makei(n, j => {
-    @simp.rewrite_rule(ths([@arith.add_clauses(), @arith.sub_0()]))(
+    @decl.rewrite_rule(ths([@arith.add_clauses(), @arith.sub_0()]))(
       inst(thm("tlsf_page_allocate_word_prefix"), [
         "(a : Num)+\{4*j}",
         "(len : Num)-\{4*j}",

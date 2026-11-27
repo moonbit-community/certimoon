@@ -8,8 +8,8 @@ fn prove_tlsf_block_free_entry() -> Unit raise {
   let p = "(p : " + w + ")"
   let b = "(b : " + w + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_small_live_slot",
     page_quantify(model + [("p", w), ("b", w)]) +

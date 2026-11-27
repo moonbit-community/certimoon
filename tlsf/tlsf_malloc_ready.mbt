@@ -85,7 +85,7 @@ fn prove_tlsf_malloc_ready_raw() -> Unit raise {
   let same = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.repeat_tac(@tactics.strip_tac),
-    @simp.asm_rewrite_tac(ths([thm("tlsf_malloc_ro")])),
+    @decl.asm_rewrite_tac(ths([thm("tlsf_malloc_ro")])),
     @tactics.try_tac(small_meson(ths([]))),
   ])
   for v in malloc_variant_names() {

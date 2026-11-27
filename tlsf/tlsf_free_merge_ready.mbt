@@ -4,7 +4,7 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let m = "(m : \{w})"
   let r = "(r : \{w})"
@@ -36,7 +36,7 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
       @tactics.disch_tac,
       free_have(
         "!((x : \{w}) == \{m}) && !(x == \{r})",
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ),
       split_conjs(),
       arw([
@@ -46,7 +46,7 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
       ]),
     ])
     let left = seq([
-      @tactics.match_mp_tac(
+      @decl.match_mp_tac(
         inst(thm("tlsf_free_left_transfer"), [
           "(ys : \{lw})",
           if prev {
@@ -61,7 +61,7 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
       point,
     ])
     let right = seq([
-      @tactics.match_mp_tac(
+      @decl.match_mp_tac(
         inst(thm("tlsf_free_right_transfer"), ["(zs : \{lw})", marked, nh]),
       ),
       arw([]),
@@ -94,7 +94,7 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
           arw([]),
           strip,
           @tactics.mp_tac(
-            @simp.rewrite_rule(ths([thm("tlsf_free_geom_facts")]))(
+            @decl.rewrite_rule(ths([thm("tlsf_free_geom_facts")]))(
               @kernel.assume_rule(tm(geom)),
             ),
           ),

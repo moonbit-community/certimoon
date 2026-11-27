@@ -4,8 +4,8 @@ fn prove_tlsf_free_ready() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_free_end_member",
@@ -49,7 +49,7 @@ fn prove_tlsf_free_ready() -> Unit raise {
               @tactics.disch_tac,
               free_have(
                 "(tlsf_used((hd : \{ht})(tlsf_end((word(0) : \{w}),(xs : \{lw})))) == tlsf_used((nh : \{ht})(tlsf_end(word(0),xs)))) && (tlsf_used(hd(HD(xs))) == tlsf_used(nh(HD(xs))))",
-                @meson.asm_meson_tac(ths([])),
+                @decl.asm_meson_tac(ths([])),
               ),
               split_conjs(),
               arw([thm("tlsf_free_left"), thm("tlsf_free_right")]),
@@ -87,7 +87,7 @@ fn prove_tlsf_free_ready() -> Unit raise {
               .map(@tactics.assume_tac),
             )
           }),
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ])
       },
     )
@@ -103,7 +103,7 @@ fn prove_tlsf_free_ready() -> Unit raise {
           thm("tlsf_free_left"),
           thm("tlsf_free_right"),
         ]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -138,7 +138,7 @@ fn prove_tlsf_free_ready() -> Unit raise {
           seq([
             @tactics.undisch_tac(tm("tlsf_coalesced(\{xs},\{marked})")),
             rw([thm("tlsf_coalesced_focus")]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         split_conjs(),
@@ -147,7 +147,7 @@ fn prove_tlsf_free_ready() -> Unit raise {
             free_have(
               "tlsf_coalesced(\{ls},(hd : \{ht}))",
               seq([
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(thm("tlsf_coalesced_mono"), [ls, marked, "(hd : \{ht})"]),
                 ),
                 arw([]),
@@ -155,7 +155,7 @@ fn prove_tlsf_free_ready() -> Unit raise {
                 strip,
                 free_have(
                   "!((x : \{w}) == (m : \{w}))",
-                  @meson.asm_meson_tac(ths([])),
+                  @decl.asm_meson_tac(ths([])),
                 ),
                 @tactics.first_x_assum(th => {
                   if head_name(@kernel.concl(th)) == "tlsf_used" {
@@ -170,7 +170,7 @@ fn prove_tlsf_free_ready() -> Unit raise {
           }),
         ),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(
+          @decl.rewrite_rule(
             ths([thm("tlsf_free_left"), thm("tlsf_free_right")]),
           ),
         ),
@@ -180,7 +180,7 @@ fn prove_tlsf_free_ready() -> Unit raise {
           thm("tlsf_free_left"),
           thm("tlsf_free_right"),
         ]),
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )

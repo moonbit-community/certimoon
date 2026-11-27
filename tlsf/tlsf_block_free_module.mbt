@@ -44,7 +44,7 @@ fn prove_tlsf_block_free_module() -> Unit raise {
     raw +
     ")(vs,lc,gs,ms,h))"
   let pp = show(
-    @equal.rhs(@kernel.concl(@simp.rewrite_conv(ths([thm("st")]))(tm(pp)))),
+    @equal.rhs(@kernel.concl(@decl.rewrite_conv(ths([thm("st")]))(tm(pp)))),
   )
   let client = small_star([
     block_pages(a),
@@ -60,8 +60,8 @@ fn prove_tlsf_block_free_module() -> Unit raise {
     thm("star_emp_hr"),
   ]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let pre = seq([
     gen,
     beta_goal(),
@@ -80,7 +80,7 @@ fn prove_tlsf_block_free_module() -> Unit raise {
     free_have(
       "val(" + a[0] + ") <= 4294965088",
       seq([
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(
             thm("tlsf_block_free_large_bound"),
             a + [client, "(h : " + heap + ")"],
@@ -145,7 +145,7 @@ fn prove_tlsf_block_free_module() -> Unit raise {
       seq([
         gen,
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @tactics.match_mp_tac(thm("sl_conseq_g")),
+        @decl.match_mp_tac(thm("sl_conseq_g")),
         @tactics.exists_tac(tm(pp)),
         @tactics.exists_tac(tm(q0)),
         @tactics.exists_tac(tm("(labels : List[" + sassn + "])")),
@@ -198,7 +198,7 @@ fn prove_tlsf_block_free_module() -> Unit raise {
       seq([
         gen,
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
+        @decl.match_mp_tac(thm("sl_triple_m_of_g")),
         @tactics.exists_tac(tm(empty)),
         @tactics.thenl(
           @tactics.conj_tac,

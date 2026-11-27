@@ -28,8 +28,8 @@ fn prove_tlsf_page_allocate_reserve() -> Unit raise {
       ("h", heap),
     ],
   )
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ws = [
@@ -96,7 +96,7 @@ fn prove_tlsf_page_allocate_reserve() -> Unit raise {
     free_have(
       "tlsf_page_allocate_geometry((m : \{w}),val(tlsf_size((hd2 : \{ht})(m))),val((s : \{w})))",
       seq([
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_page_allocate_large_geometry"), [
             "(d : " + w + ")",
             "(lim : Num)",

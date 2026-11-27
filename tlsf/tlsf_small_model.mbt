@@ -70,7 +70,7 @@ fn define_tlsf_small_lists() -> Unit raise {
 ///|
 fn prove_tlsf_small_counts() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let w = w32
   let lw = "List[\{w}]"

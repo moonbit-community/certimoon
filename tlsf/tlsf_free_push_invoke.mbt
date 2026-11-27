@@ -4,8 +4,8 @@ fn prove_tlsf_free_push_invoke() -> Unit raise {
   let lw = "List[\{w}]"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let z = i("word(0)")
@@ -44,7 +44,7 @@ fn prove_tlsf_free_push_invoke() -> Unit raise {
     .to_array()
     .map(@kernel.assume_rule)
   let spec = @bool.mp(spec, @bool.conj(atoms[0], atoms[1]))
-  let spec = @simp.rewrite_rule(
+  let spec = @decl.rewrite_rule(
     ths([thm("tlsf_push_pre"), thm("tlsf_push_post")]),
   )(spec)
   let vars = "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ d : \{w}, ∀ push : Num, ∀ m : \{w}, ∀ lc0 : List[Value], ∀ hd : \{w}, ∀ fl : \{w}, ∀ sb : (Num) -> \{w}, ∀ bl : \{bt}, ∀ pf0 : \{w}, ∀ nf0 : \{w}, ∀ fp : \{rty}"
@@ -85,7 +85,7 @@ fn prove_tlsf_free_push_invoke() -> Unit raise {
   ])
   let holds = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @simp.rewrite_rule(ths([@lists.length()]))(holds),
+    @decl.rewrite_rule(ths([@lists.length()]))(holds),
   )
   let _ = lemma(
     "tlsf_free_push_invoke",
@@ -94,13 +94,13 @@ fn prove_tlsf_free_push_invoke() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
+        @decl.match_mp_tac(thm("sl_triple_m_of_g")),
         @tactics.exists_tac(tm(gspec)),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
-              @tactics.match_mp_tac(holds),
+              @decl.match_mp_tac(holds),
               arw([
                 thm("tlsf_push_call_free"),
                 @wasm.thm("n_zeros"),
@@ -111,7 +111,7 @@ fn prove_tlsf_free_push_invoke() -> Unit raise {
                 @lists.map(),
               ]),
             ]),
-            seq([@tactics.match_mp_tac(raw), arw([])]),
+            seq([@decl.match_mp_tac(raw), arw([])]),
           ]),
         ),
       ])

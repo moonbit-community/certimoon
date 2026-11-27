@@ -3,8 +3,8 @@ fn prove_tlsf_block_free_publish_list() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let l = "(entries : \{lw})"
@@ -50,7 +50,7 @@ fn prove_tlsf_block_free_publish_list() -> Unit raise {
             strip,
             rw(simp),
             free_apply(
-              @simp.rewrite_rule(ths(simp))(
+              @decl.rewrite_rule(ths(simp))(
                 thm("tlsf_block_free_publish_nil_list"),
               ),
             ),
@@ -65,7 +65,7 @@ fn prove_tlsf_block_free_publish_list() -> Unit raise {
             ),
             rw(simp),
             free_apply(
-              @simp.rewrite_rule(ths(simp))(
+              @decl.rewrite_rule(ths(simp))(
                 thm("tlsf_block_free_publish_cons_list"),
               ),
             ),

@@ -5,8 +5,8 @@ fn prove_tlsf_ensure_pop_detach() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let cell = (a : String, v : String) => {
     "pts(val((\{a} : \{w})), serialise_i32((\{v} : \{w})))"
@@ -114,7 +114,7 @@ fn prove_tlsf_ensure_pop_detach() -> Unit raise {
               tm("tlsf_block_ok(val(\{m}), (lim : Num), \{m}, \{hd})"),
             ),
             rw([thm("tlsf_block_ok")]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         seq(
@@ -122,7 +122,7 @@ fn prove_tlsf_ensure_pop_detach() -> Unit raise {
             have(
               field(k),
               seq([
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(thm("tlsf_block_field_address"), [
                     "val(\{m})",
                     "(lim : Num)",
@@ -140,7 +140,7 @@ fn prove_tlsf_ensure_pop_detach() -> Unit raise {
         have(
           show(view),
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_payload_links"), [
                 "val(\{m}) + 8",
                 "val(tlsf_size(\{h}))",
@@ -152,7 +152,7 @@ fn prove_tlsf_ensure_pop_detach() -> Unit raise {
         have(
           "tlsf_bins_match(\{oldxs}, tlsf_mark(\{hd}, \{m}), \{nbl})",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_pop_bins_match"), [
                 oldxs,
                 hd,
@@ -165,7 +165,7 @@ fn prove_tlsf_ensure_pop_detach() -> Unit raise {
             arw([@lists.mem_append(), @lists.mem()]),
           ]),
         ),
-        @tactics.match_mp_tac(thm("sl_conseq_m")),
+        @decl.match_mp_tac(thm("sl_conseq_m")),
         @tactics.exists_tac(terms[3]),
         @tactics.exists_tac(terms[5]),
         @tactics.thenl(
@@ -175,7 +175,7 @@ fn prove_tlsf_ensure_pop_detach() -> Unit raise {
             @tactics.thenl(
               @tactics.conj_tac,
               @list.List([
-                seq([@tactics.match_mp_tac(raw), arw([])]),
+                seq([@decl.match_mp_tac(raw), arw([])]),
                 ent_tac(rws, [
                   "tlsf_prev((us : \{lw}))",
                   "tlsf_hd((vs : \{lw}))",

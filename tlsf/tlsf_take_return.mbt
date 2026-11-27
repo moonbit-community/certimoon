@@ -7,8 +7,8 @@ fn prove_tlsf_take_return() -> Unit raise {
   let ft = "(List[Value], List[Value], Num, \{heap}) -> Bool"
   let gt = "(Num, \{ft}, \{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let lc = "[\{i("m")}, (l1 : Value), (l2 : Value), \{i("n")}, (l4 : Value), (l5 : Value)]"
@@ -23,7 +23,7 @@ fn prove_tlsf_take_return() -> Unit raise {
     @tactics.try_tac(
       @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
     ),
-    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
     arw([]),
   ])
   let raw = sym_prove(
@@ -54,14 +54,14 @@ fn prove_tlsf_take_return() -> Unit raise {
   let core = seq(
     ["(l1 : Value)", "(l2 : Value)", "(l4 : Value)", "(l5 : Value)"].map(x => {
       seq([
-        @tactics.match_mp_tac(thm("sl_ex_g")),
+        @decl.match_mp_tac(thm("sl_ex_g")),
         beta_goal(),
         @tactics.x_gen_tac(tm(x)),
       ])
     }) +
     [
       rw([@class.eta_ax()]),
-      @tactics.match_mp_tac(@simp.rewrite_rule(ths([@class.eta_ax()]))(raw)),
+      @decl.match_mp_tac(@decl.rewrite_rule(ths([@class.eta_ax()]))(raw)),
       arw([]),
     ],
   )
@@ -72,7 +72,7 @@ fn prove_tlsf_take_return() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(thm("sl_conseq_g")),
+        @decl.match_mp_tac(thm("sl_conseq_g")),
         @tactics.exists_tac(tm(expre)),
         @tactics.exists_tac(tm(falsep)),
         @tactics.exists_tac(tm("(ls : List[\{sassn}])")),

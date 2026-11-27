@@ -3,8 +3,8 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
   let w = w32
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   for
     (name, big, small, be, se) in [
@@ -42,7 +42,7 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
         @tactics.disch_tac,
         rw([@words.val_word_add(), @words.dimindex_32()]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
       ])
     },
   )
@@ -55,7 +55,7 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
         @tactics.disch_tac,
         have(
           "val(word_add((n : \{w}), word(264))) == val(n) + 264",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         rw([@words.word_ugt_v1()]),
         arw([]),
@@ -137,11 +137,11 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
         strip,
         have(
           "MOD(val((n : \{w})), 8) == 0",
-          seq([@tactics.match_mp_tac(thm("tlsf_mod16_8")), arw([])]),
+          seq([@decl.match_mp_tac(thm("tlsf_mod16_8")), arw([])]),
         ),
         have(
           "MOD(val((n : \{w})), 4) == 0",
-          seq([@tactics.match_mp_tac(thm("tlsf_mod8_4")), arw([])]),
+          seq([@decl.match_mp_tac(thm("tlsf_mod8_4")), arw([])]),
         ),
         have(
           "tlsf_size((n : \{w})) == n",
@@ -159,7 +159,7 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
         have(
           "tlsf_size(\{rem}) == \{rem}",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_remainder_mask"), [
                 "(hd : \{ht})((m : \{w}))",
                 "(n : \{w})",
@@ -170,11 +170,11 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
         ),
         have(
           "MOD(val(\{rem}), 8) == 0",
-          seq([arw([]), @tactics.match_mp_tac(align_sub), arw([])]),
+          seq([arw([]), @decl.match_mp_tac(align_sub), arw([])]),
         ),
         have(
           "val(word_add((m : \{w}), word(8))) == val(m) + 8",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         have(
           "val((n : \{w})) + val(word_add((m : \{w}), word(8))) < 4294967296",

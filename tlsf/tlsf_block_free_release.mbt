@@ -1,7 +1,7 @@
 ///|
 fn block_under(th : @kernel.Thm, g : @tactics.Goal) -> @kernel.Thm raise {
   let (a, _) = @basics.dest_imp(@kernel.concl(th))
-  let fact = @bool.eqt_elim(@simp.rewrite_conv(g.0.map(p => p.1))(a))
+  let fact = @bool.eqt_elim(@decl.rewrite_conv(g.0.map(p => p.1))(a))
   @bool.mp(th, fact)
 }
 
@@ -14,8 +14,8 @@ fn prove_tlsf_block_free_release() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vs = "∀ d : \{w}, ∀ free_idx : Num, ∀ lim : Num, ∀ p : \{w}, ∀ cap : Num, ∀ s : Num, ∀ loc : \{lw}, ∀ cached : \{lw}, ∀ live : \{lw}, ∀ b : \{w}, ∀ i : Num, ∀ l0 : Value, ∀ l2 : Value, ∀ fp : \{rty}"
   let ok = "tlsf_small_page_ok((lim : Num),(p : \{w}),(cap : Num),(s : Num),(loc : \{lw}),(cached : \{lw}),(live : \{lw})) && (i : Num) < tlsf_small_total(s) && (b : \{w}) == tlsf_small_slot(p,s,i) && MEM(b,live)"
@@ -106,7 +106,7 @@ fn prove_tlsf_block_free_release() -> Unit raise {
             free_have(
               "val(word_add((\{v.0} : \{w}),word(\{v.1}))) == val(\{v.0})+\{v.1}",
               seq([
-                @tactics.match_mp_tac(thm("val_add_small")),
+                @decl.match_mp_tac(thm("val_add_small")),
                 @int.asm_arith_tac,
               ]),
             )

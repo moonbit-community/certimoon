@@ -39,11 +39,11 @@ fn prove_example_fact() -> Unit raise {
       have(
         "(word(SUC((k : Num))) : \{w}) == (x : \{w})",
         seq([
-          @tactics.first_x_assum(th => @simp.rewrite_tac(ths([@equal.gsym(th)]))),
-          @simp.rewrite_tac(ths([@words.word_val()])),
+          @tactics.first_x_assum(th => @decl.rewrite_tac(ths([@equal.gsym(th)]))),
+          @decl.rewrite_tac(ths([@words.word_val()])),
         ]),
       ),
-      @simp.asm_rewrite_tac(ths([fact_w])),
+      @decl.asm_rewrite_tac(ths([fact_w])),
     ]),
   )
   let fact_step = lemma(
@@ -52,13 +52,13 @@ fn prove_example_fact() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.rule_assum_tac(
-        @simp.rewrite_rule(ths([@equal.gsym(@words.val_eq_0())])),
+        @decl.rewrite_rule(ths([@equal.gsym(@words.val_eq_0())])),
       ),
       have("1 <= val((x : \{w}))", @int.asm_arith_tac),
-      @simp.asm_rewrite_tac(
+      @decl.asm_rewrite_tac(
         ths([@words.val_word_sub_cases(), @words.val_word_1()]),
       ),
-      @tactics.match_mp_tac(fact_suc),
+      @decl.match_mp_tac(fact_suc),
       @int.asm_arith_tac,
     ]),
   )
@@ -73,10 +73,10 @@ fn prove_example_fact() -> Unit raise {
     "∀ inst : Inst, ∀ x : \{w}, ∀ R : \{rty}, fact_spec(inst, sfunc_ind(inst, 0), \{pl}, \{ql})",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("fact_spec")])),
+      @decl.rewrite_tac(ths([thm("fact_spec")])),
       @tactics.exists_tac(tm("(x : \{w})")),
       @tactics.exists_tac(tm("(R : \{rty})")),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   let body = program("fact_code", "[Local_get(0), Testop(T_i32, Eqz), If(Tbv(NONE), [EConstNum(ConstInt32(word(1))), Return], NIL), Local_get(0), Local_get(0), EConstNum(ConstInt32(word(1))), Binop(T_i32, Binop_i(Sub)), Call(0), Binop(T_i32, Binop_i(Mul))]")
@@ -91,11 +91,11 @@ fn prove_example_fact() -> Unit raise {
       // the return: 1 is fact_w(val(0))
       seq([
         @tactics.exists_tac(tm("(NIL : List[Value])")),
-        @simp.rewrite_tac(ths([@lists.append()])),
+        @decl.rewrite_tac(ths([@lists.append()])),
       ]),
       // after the call: x * fact_w(val(x) - 1) is fact_w(val(x))
       seq([
-        @tactics.match_mp_tac(fact_step),
+        @decl.match_mp_tac(fact_step),
         @tactics.first_assum(th => @tactics.accept_tac(th)),
       ]),
     ],
@@ -112,9 +112,9 @@ fn prove_example_fact() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      @tactics.match_mp_tac(thm("sl_funs_g")),
+      @decl.match_mp_tac(thm("sl_funs_g")),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("fact_spec")])),
+      @decl.rewrite_tac(ths([thm("fact_spec")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @tactics.exists_tac(tm("[T_num(T_i32)]")),
@@ -148,16 +148,16 @@ fn prove_example_fact() -> Unit raise {
             ]),
           ),
           solve(
-            @simp.rewrite_tac(
+            @decl.rewrite_tac(
               ths([@wasm.thm("n_zeros"), @lists.map(), @wasm.thm("those")]),
             ),
           ),
           solve(
             seq([
               @tactics.repeat_tac(@tactics.gen_tac),
-              @simp.rewrite_tac(ths([])),
+              @decl.rewrite_tac(ths([])),
               @tactics.repeat_tac(@tactics.strip_tac),
-              @simp.asm_rewrite_tac(ths([@lists.length()])),
+              @decl.asm_rewrite_tac(ths([@lists.length()])),
             ]),
           ),
         ]),
@@ -168,30 +168,30 @@ fn prove_example_fact() -> Unit raise {
   let post = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => vs == APPEND(vs0, [\{i("fact_w(val(x))")}]) && lc == lc0 && R(gs, ms, h)"
   let simple = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([])),
+    @decl.rewrite_tac(ths([])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @simp.asm_rewrite_tac(ths([])),
-    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+    @decl.asm_rewrite_tac(ths([])),
+    @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
-  let th = @tactics.prove(
+  let th = @decl.prove(
     tm(
       "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ x : \{w}, ∀ R : \{rty}, ∀ vs0 : List[Value], ∀ lc0 : List[Value], \{native} → sl_triple_m(fs, tabs, inst, \{pre}, [Call(0)], \{post}, NIL)",
     ),
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
+      @decl.match_mp_tac(thm("sl_triple_m_of_g")),
       @tactics.exists_tac(tm("fact_spec((inst : Inst))")),
       @tactics.thenl(
         @tactics.conj_tac,
         @list.List([
           seq([
-            @tactics.match_mp_tac(specs),
+            @decl.match_mp_tac(specs),
             @tactics.first_assum(th => @tactics.accept_tac(th)),
           ]),
           seq([
-            @tactics.match_mp_tac(thm("sl_conseq_g")),
+            @decl.match_mp_tac(thm("sl_conseq_g")),
             @tactics.exists_tac(tm(call_pre("(\{pl})", "vs0", "lc0"))),
             @tactics.exists_tac(tm(call_post("(\{ql})", "vs0", "lc0"))),
             @tactics.exists_tac(tm("(NIL : List[\{sassn}])")),
@@ -200,8 +200,8 @@ fn prove_example_fact() -> Unit raise {
               @list.List([
                 solve(
                   seq([
-                    @tactics.match_mp_tac(thm("sl_call_g")),
-                    @tactics.match_accept_tac(spec_call),
+                    @decl.match_mp_tac(thm("sl_call_g")),
+                    @decl.match_accept_tac(spec_call),
                   ]),
                 ),
                 solve(simple),
@@ -259,7 +259,7 @@ fn prove_fact_closed(example : @kernel.Thm, native : String) -> Unit raise {
     ),
     thm("sl_triple_m_adequate_whole"),
   )
-  let th = @tactics.prove(
+  let th = @decl.prove(
     tm(
       "∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, ∀ x : \{w}, ∀ vs0 : List[Value], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], \{native} && s_funcs(s) == fs && f_inst(f) == inst && smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s, f) && reduce_trans((s, f, APPEND(MAP(v_to_e, APPEND(vs0, [\{i("x")}])), [Basic(Call(0))])), (s2, f2, es2)) → (es2 == MAP(v_to_e, APPEND(vs0, [\{i("fact_w(val(x))")}])) && s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst && f_locs(f2) == f_locs(f) && gvals(s2, f2) == gvals(s, f) && heap_of(EL(j, s_mems(s2))) == heap_of(EL(j, s_mems(s)))) || (∃ s3 : Wstore, ∃ f3 : Wframe, ∃ es3 : List[Einstr], reduce(s2, f2, es2, s3, f3, es3))",
     ),
@@ -268,11 +268,11 @@ fn prove_fact_closed(example : @kernel.Thm, native : String) -> Unit raise {
       @tactics.mp_tac(triple),
       @tactics.thenl(
         @tactics.ants_tac,
-        @list.List([@simp.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
+        @list.List([@decl.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
       ),
       @tactics.mp_tac(adequate),
-      @simp.asm_rewrite_tac(ths([@lists.map()])),
-      @meson.meson_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([@lists.map()])),
+      @decl.meson_tac(ths([])),
     ]),
   )
   record("fact_closed", th, kind="theorem")

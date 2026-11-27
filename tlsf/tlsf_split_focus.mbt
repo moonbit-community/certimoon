@@ -4,8 +4,8 @@ fn prove_tlsf_split_focus() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let oldxs = "APPEND((ys : \{lw}), CONS((m : \{w}), (zs : \{lw})))"
   let r = "tlsf_remainder((m : \{w}), (n : \{w}))"
@@ -35,7 +35,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
               ),
             ),
             rw([thm("tlsf_physical_ok")]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         @tactics.first_x_assum(th => {
@@ -48,7 +48,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
         have(
           "tlsf_block_ok(val((m : \{w})), (lim : Num), m, (hd : \{ht}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_layout_members"), [
                 oldxs,
                 "(word(0) : \{w})",
@@ -87,7 +87,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
         arw([]),
         strip,
         arw([]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_layout_interior"), [
             oldxs,
             "(word(0) : \{w})",
@@ -130,7 +130,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
           @tactics.disch_tac,
           have(
             "!((x : \{w}) == (m : \{w})) && !(x == \{r})",
-            @meson.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
+            @decl.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
           ),
           rw([thm("tlsf_split_headers"), thm("tlsf_put")]),
           arw([]),
@@ -143,7 +143,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
           @tactics.disch_tac,
           have(
             "!((x : \{w}) == (m : \{w})) && !(x == \{r})",
-            @meson.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
+            @decl.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
           ),
           rw([thm("tlsf_split_headers"), thm("tlsf_put")]),
           arw([]),
@@ -154,7 +154,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
         seq([
           rw([thm("tlsf_split_headers"), thm("tlsf_put")]),
           arw([]),
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ]),
       ),
       @tactics.first_x_assum(th => {
@@ -188,7 +188,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
         )
       }),
       arw([]),
-      @tactics.match_mp_tac(
+      @decl.match_mp_tac(
         inst(thm("tlsf_physical_split"), [
           "(ys : \{lw})",
           "(zs : \{lw})",
@@ -204,7 +204,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
       arw([]),
       have(
         "MOD(val((n : \{w})), 8) == 0",
-        seq([@tactics.match_mp_tac(thm("tlsf_mod16_8")), arw([])]),
+        seq([@decl.match_mp_tac(thm("tlsf_mod16_8")), arw([])]),
       ),
       @int.asm_arith_tac,
     ])

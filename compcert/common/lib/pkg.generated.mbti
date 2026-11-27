@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn build() -> Unit raise
+
 pub fn listing() -> String
 
 pub fn load() -> Unit
@@ -23,6 +25,8 @@ pub fn thm(String) -> @kernel.Thm
 pub fn tm(String) -> @kernel.Term raise
 
 pub let trace_lemmas : @ref.Ref[Bool]
+
+pub fn verify() -> Int32 raise
 
 // Errors
 

@@ -2,8 +2,8 @@
 fn prove_tlsf_free_merge_flags() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let split = lemma(
     "tlsf_free_flags_split",
@@ -59,7 +59,7 @@ fn prove_tlsf_free_merge_flags() -> Unit raise {
           strip,
           free_have(
             "word_and((hm : \{w}),word(3)) == word(0)",
-            seq([@tactics.match_mp_tac(thm("tlsf_free_low_flags")), arw([])]),
+            seq([@decl.match_mp_tac(thm("tlsf_free_low_flags")), arw([])]),
           ),
           free_have(
             "word_and((hr : \{w}),word(2)) == (\{bit} : \{w})",
@@ -69,7 +69,7 @@ fn prove_tlsf_free_merge_flags() -> Unit raise {
               ),
               @tactics.undisch_tac(tm(cond)),
               rw([thm("tlsf_last")]),
-              @meson.meson_tac(ths([])),
+              @decl.meson_tac(ths([])),
             ]),
           ),
           @tactics.mp_tac(inst(thm("tlsf_clean_low_bits"), [z])),

@@ -29,7 +29,7 @@ fn prove_tlsf_malloc_result_frame() -> Unit raise {
     ")(gs,ms,h) → !(ptr == word(0)) && !(ptr == word(4294967295))",
     () => {
       seq([
-        @simp.rewrite_tac(ths([thm("tlsf_malloc_result")])),
+        @decl.rewrite_tac(ths([thm("tlsf_malloc_result")])),
         @tactics.repeat_tac(@tactics.strip_tac),
         page_publish_atomic([]),
       ])
@@ -55,14 +55,14 @@ fn prove_tlsf_malloc_result_frame() -> Unit raise {
     () => {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(ths([thm("tlsf_malloc_result")])),
+        @decl.rewrite_tac(ths([thm("tlsf_malloc_result")])),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         seq(
           (page_model_variables()[2:].to_owned() + [("cap", "Num")]).map(x => {
             @tactics.exists_tac(tm("(" + x.0 + " : " + x.1 + ")"))
           }),
         ),
-        @simp.asm_rewrite_tac(ths(malloc_ac())),
+        @decl.asm_rewrite_tac(ths(malloc_ac())),
         @int.asm_arith_tac,
       ])
     },

@@ -5,8 +5,8 @@
 fn prove_tlsf_block_free_arrays() -> Unit raise {
   let ft = "(Num) -> \{hprop}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ac = [
     thm("star_assoc"),
@@ -34,7 +34,7 @@ fn prove_tlsf_block_free_arrays() -> Unit raise {
             @tactics.x_gen_tac(tm("(h : " + heap + ")")),
             @tactics.disch_tac,
             rw([thm("tlsf_istar")]),
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("star_mono"), [
                 "tlsf_istar((ff : " + ft + "),(n : Num))",
                 "tlsf_istar((gg : " + ft + "),(n : Num))",
@@ -48,7 +48,7 @@ fn prove_tlsf_block_free_arrays() -> Unit raise {
               @list.List([
                 solve(
                   seq([
-                    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+                    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
                     small_meson(
                       ths([
                         arith("∀ i : Num, ∀ n : Num, i < n → i < SUC(n)"),

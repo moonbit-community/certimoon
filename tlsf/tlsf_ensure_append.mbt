@@ -5,8 +5,8 @@ fn prove_tlsf_ensure_append() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
@@ -61,7 +61,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
     frame,
     "(lim2 : Num)",
   ])
-  let raw = @simp.rewrite_rule(
+  let raw = @decl.rewrite_rule(
     ths([@class.eta_ax(), @kernel.assume_rule(tm("\{rraw} == \{r}"))]),
   )(raw0)
   let rt = args_of(@basics.dest_imp(@kernel.concl(raw)).1, "sl_triple_m", 7).unwrap()
@@ -134,7 +134,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
         have("val(\{m})+8 < 4294967296", @int.asm_arith_tac),
         have(
           "val(word_add(\{m},word(8))) == val(\{m})+8",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), arw([])]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), arw([])]),
         ),
         have(
           "val(\{rraw}) == (lim : Num)",
@@ -157,7 +157,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
           "MOD((lim2 : Num),8) == 0 && MOD((lim : Num),8) == 0",
           seq([
             @tactics.conj_tac,
-            @tactics.match_mp_tac(thm("tlsf_page_aligned8")),
+            @decl.match_mp_tac(thm("tlsf_page_aligned8")),
             arw([]),
           ]),
         ),
@@ -175,7 +175,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
           seq([
             rw([thm("tlsf_append_headers"), thm("tlsf_put")]),
             arw([]),
-            @meson.asm_meson_tac(ths([])),
+            @decl.asm_meson_tac(ths([])),
           ]),
         ),
         have(
@@ -196,14 +196,14 @@ fn prove_tlsf_ensure_append() -> Unit raise {
             have(
               "val(word_add(\{r},word(\{k}))) == val(\{r})+\{k}",
               seq([
-                @tactics.match_mp_tac(thm("val_add_small")),
+                @decl.match_mp_tac(thm("val_add_small")),
                 @int.asm_arith_tac,
               ]),
             )
           }),
         ),
         have("8 <= val(\{cap})", @int.asm_arith_tac),
-        @tactics.match_mp_tac(thm("sl_conseq_m")),
+        @decl.match_mp_tac(thm("sl_conseq_m")),
         @tactics.exists_tac(tm(existsP)),
         @tactics.exists_tac(tm("st(NIL,\{lc1},\{postR})")),
         rw([]),
@@ -235,7 +235,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
                 @logic.match_mp_tac(thm("sl_ex_m")),
                 beta_goal(),
                 @tactics.x_gen_tac(tm("(nf0 : \{w})")),
-                @tactics.match_mp_tac(thm("sl_conseq_m")),
+                @decl.match_mp_tac(thm("sl_conseq_m")),
                 @tactics.exists_tac(rt[3]),
                 @tactics.exists_tac(rt[5]),
                 rw([]),
@@ -244,7 +244,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
                   @list.List([
                     solve(
                       seq([
-                        @tactics.match_mp_tac(raw),
+                        @decl.match_mp_tac(raw),
                         arw([@equal.gsym(@words.val_eq_0())]),
                         @int.asm_arith_tac,
                       ]),

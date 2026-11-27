@@ -8,8 +8,8 @@ fn prove_tlsf_split_detached() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let m = "(m : \{w})"
   let n = "(n : \{w})"
@@ -31,14 +31,14 @@ fn prove_tlsf_split_detached() -> Unit raise {
   let close = (path : @kernel.Thm, post : @tactics.Tactic) => {
     let ts = args_of(@basics.dest_imp(@kernel.concl(path)).1, "sl_triple_m", 7).unwrap()
     seq([
-      @tactics.match_mp_tac(thm("sl_conseq_m")),
+      @decl.match_mp_tac(thm("sl_conseq_m")),
       @tactics.exists_tac(ts[3]),
       @tactics.exists_tac(ts[5]),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.first(
         @list.List([
-          solve(seq([@tactics.match_mp_tac(path), arw([]), @int.asm_arith_tac])),
+          solve(seq([@decl.match_mp_tac(path), arw([]), @int.asm_arith_tac])),
           solve(seq([ent_tac([thm("tlsf_detached"), thm("tlsf_regions")], [])])),
           solve(post),
         ]),
@@ -74,7 +74,7 @@ fn prove_tlsf_split_detached() -> Unit raise {
   let nosplit = seq([
     free_have(
       "tlsf_retains(\{oldxs},\{hd},\{oldxs},\{marked})",
-      seq([@tactics.match_mp_tac(thm("tlsf_retains_mark")), arw([])]),
+      seq([@decl.match_mp_tac(thm("tlsf_retains_mark")), arw([])]),
     ),
     close(
       inst(thm("tlsf_split_whole"), args("(zs : \{lw})", "(top : \{w})")),
@@ -138,7 +138,7 @@ fn prove_tlsf_split_detached() -> Unit raise {
       @tactics.mp_tac(inst(thm("tlsf_split_focus_geometry"), models)),
       arw([]),
       strip,
-      have("!(\{m} == \{r})", @meson.asm_meson_tac(ths([]))),
+      have("!(\{m} == \{r})", @decl.asm_meson_tac(ths([]))),
       have(
         "(\{nh})(\{m}) == word_or(\{n}, word(1))",
         seq([rw([thm("tlsf_split_headers"), thm("tlsf_put")]), arw([])]),
@@ -150,7 +150,7 @@ fn prove_tlsf_split_detached() -> Unit raise {
       have(nhused, arw([])),
       free_have(
         "tlsf_retains(APPEND((ys : \{lw}),CONS(\{m},\{suffix})),\{hd},\{newxs},\{nh})",
-        seq([@tactics.match_mp_tac(thm("tlsf_retains_split")), arw([])]),
+        seq([@decl.match_mp_tac(thm("tlsf_retains_split")), arw([])]),
       ),
       close(
         path,
@@ -199,7 +199,7 @@ fn prove_tlsf_split_detached() -> Unit raise {
               tm("tlsf_block_ok(val(\{m}), (lim : Num), \{m}, \{hd})"),
             ),
             rw([thm("tlsf_block_ok")]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         have(
@@ -207,7 +207,7 @@ fn prove_tlsf_split_detached() -> Unit raise {
           seq([
             rw([thm("tlsf_mark"), thm("tlsf_put")]),
             @tactics.mp_tac(inst(thm("tlsf_used_store_fields"), [h])),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         have(
@@ -246,7 +246,7 @@ fn prove_tlsf_split_detached() -> Unit raise {
                     strip,
                     @tactics.subst1_tac(eqtop),
                     @tactics.rule_assum_tac(
-                      @simp.rewrite_rule(ths([eqtop, thm("tlsf_last")])),
+                      @decl.rewrite_rule(ths([eqtop, thm("tlsf_last")])),
                     ),
                     splitcase(true),
                   ]),
@@ -267,7 +267,7 @@ fn prove_tlsf_split_detached() -> Unit raise {
                     strip,
                     @tactics.subst1_tac(eqnext),
                     @tactics.rule_assum_tac(
-                      @simp.rewrite_rule(ths([eqnext, thm("tlsf_last")])),
+                      @decl.rewrite_rule(ths([eqnext, thm("tlsf_last")])),
                     ),
                     splitcase(false),
                   ]),

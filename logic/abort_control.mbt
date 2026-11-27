@@ -20,7 +20,7 @@ fn abort_control_step(
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @tactics.match_mp_tac(thm("safe_abort_step")),
+        @decl.match_mp_tac(thm("safe_abort_step")),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
@@ -33,9 +33,9 @@ fn abort_control_step(
             seq([
               @tactics.repeat_tac(@tactics.gen_tac),
               @tactics.disch_then(th => {
-                @tactics.mp_tac(@drule.match_mp(cases)(th))
+                @tactics.mp_tac(@decl.match_mp(cases)(th))
               }),
-              @simp.asm_rewrite_tac(
+              @decl.asm_rewrite_tac(
                 ths([
                   thm("tb_tf_tbv"),
                   thm("tbv_results"),
@@ -59,8 +59,8 @@ fn abort_control_step(
 ///|
 fn prove_abort_controls() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let at = "(Wstore,Wframe) -> Bool"
   let vars = "∀ n : Num, ∀ s : Wstore, ∀ f : Wframe, ∀ q : \{assn}, ∀ a : \{at}"
   let rs = @bool.conjuncts_rule(@wasm.thm("reduce_simple_rules")).to_array()
@@ -70,10 +70,10 @@ fn prove_abort_controls() -> Unit raise {
     "[Basic(Unreachable)]",
     "[Trap]",
     seq([
-      @tactics.match_mp_tac(thm("abort_reduce_simple")),
-      @tactics.match_accept_tac(rs[20]),
+      @decl.match_mp_tac(thm("abort_reduce_simple")),
+      @decl.match_accept_tac(rs[20]),
     ]),
-    seq([@tactics.match_mp_tac(thm("safe_abort_trap")), arw([])]),
+    seq([@decl.match_mp_tac(thm("safe_abort_trap")), arw([])]),
   )
   let _ = lemma(
     "safe_abort_unreachable",
@@ -87,7 +87,7 @@ fn prove_abort_controls() -> Unit raise {
           solve(rw([thm("safe_abort")])),
           solve(
             seq([
-              @tactics.match_mp_tac(thm("safe_abort_unreachable_step")),
+              @decl.match_mp_tac(thm("safe_abort_unreachable_step")),
               arw([]),
             ]),
           ),
@@ -97,7 +97,7 @@ fn prove_abort_controls() -> Unit raise {
   )
   let block = "[Basic(Block(Tbv(NONE),(bs : List[B_e])))]"
   let enter = "[Label(0,NIL,MAP(Basic,(bs : List[B_e])))]"
-  let blockstep = @simp.rewrite_rule(
+  let blockstep = @decl.rewrite_rule(
     ths([@lists.map(), @lists.append(), thm("tbv_results"), @lists.length()]),
   )(
     @bool.ispecl(
@@ -116,7 +116,7 @@ fn prove_abort_controls() -> Unit raise {
     block,
     enter,
     @tactics.accept_tac(blockstep),
-    seq([@tactics.match_mp_tac(thm("safe_abort_label")), arw([])]),
+    seq([@decl.match_mp_tac(thm("safe_abort_label")), arw([])]),
   )
   let i = "Basic(EConstNum(ConstInt32((c : \{w32}))))"
   let ifcode = "[\{i},Basic(If(Tbv(NONE),(bs1 : List[B_e]),(bs2 : List[B_e])))]"
@@ -129,14 +129,14 @@ fn prove_abort_controls() -> Unit raise {
     seq([
       @class.asm_cases_tac(tm("(c : \{w32}) == word(0)")),
       arw([]),
-      @tactics.match_mp_tac(thm("abort_reduce_simple")),
+      @decl.match_mp_tac(thm("abort_reduce_simple")),
       @tactics.first(
         @list.List([
-          solve(seq([@tactics.match_mp_tac(rs[25]), arw([])])),
-          solve(seq([@tactics.match_mp_tac(rs[26]), arw([])])),
+          solve(seq([@decl.match_mp_tac(rs[25]), arw([])])),
+          solve(seq([@decl.match_mp_tac(rs[26]), arw([])])),
         ]),
       ),
     ]),
-    @meson.asm_meson_tac(ths([])),
+    @decl.asm_meson_tac(ths([])),
   )
 }

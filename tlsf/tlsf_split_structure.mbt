@@ -4,8 +4,8 @@ fn prove_tlsf_split_structure() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   def(
     "tlsf_header",
@@ -91,7 +91,7 @@ fn prove_tlsf_split_structure() -> Unit raise {
           @lists.not_cons_nil(),
         ]),
         gen,
-        @simp.asm_rewrite_tac(ths([])),
+        @decl.asm_rewrite_tac(ths([])),
         rw([@theorems.left_and_exists_thm(), @theorems.right_and_exists_thm()]),
         @tactics.try_tac(
           @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
@@ -167,17 +167,17 @@ fn prove_tlsf_split_structure() -> Unit raise {
           @tactics.disch_tac,
           have(
             "(hd : \{ht})((h : \{w})) == (nh : \{ht})(h)",
-            @meson.asm_meson_tac(ths([])),
+            @decl.asm_meson_tac(ths([])),
           ),
           have(
             "∀ m : \{w}, MEM(m, (t : \{lw})) → (hd : \{ht})(m) == (nh : \{ht})(m)",
-            @meson.asm_meson_tac(ths([])),
+            @decl.asm_meson_tac(ths([])),
           ),
           have(
             eqtail,
             seq([
               @tactics.first_x_assum(th => {
-                @tactics.match_mp_tac(inst(th, ihargs))
+                @decl.match_mp_tac(inst(th, ihargs))
               }),
               @tactics.first_assum(th => @tactics.accept_tac(th)),
             ]),

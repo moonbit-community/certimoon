@@ -5,8 +5,8 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
   let b = "Word[8]"
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let mult_suc = @logic.prove(
     tm("∀ k : Num, ∀ n : Num, k*SUC(n) == k*n+k"),
@@ -51,7 +51,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         gen,
         @tactics.eq_tac,
         @tactics.repeat_tac(@tactics.strip_tac),
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )
@@ -85,7 +85,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         ]),
         @tactics.disch_then(th => @tactics.mp_tac(th)),
         rw([@class.eta_ax(), @arith.add_sym()]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -121,7 +121,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         ),
         arw([]),
         strip,
-        @tactics.match_mp_tac(thm("val_add_small")),
+        @decl.match_mp_tac(thm("val_add_small")),
         @int.asm_arith_tac,
       ])
     },
@@ -177,7 +177,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         free_have(
           "tlsf_istar((j : Num) => tlsf_slot_item((d : \{w}),word((f : Num)),j,\{empty}),16) == tlsf_istar((j : Num) => pts(val(\{base})+8+68*f+4*j,\{rep("4")}),16)",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_istar_cong")),
+            @decl.match_mp_tac(thm("tlsf_istar_cong")),
             gen,
             @tactics.disch_tac,
             rw([
@@ -198,7 +198,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
               ]),
             ),
             arw([]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         arw([]),
@@ -238,14 +238,14 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         free_have(
           "val(\{row}) == val(\{base})+4+68*f",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_initialize_row_address")),
+            @decl.match_mp_tac(thm("tlsf_initialize_row_address")),
             arw([]),
           ]),
         ),
         free_have(
           "tlsf_istar((j : Num) => tlsf_slot_item((d : \{w}),word((f : Num)),j,\{empty}),16) == pts(val(\{base})+8+68*f,\{rep("64")})",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_initialize_empty_slots")),
+            @decl.match_mp_tac(thm("tlsf_initialize_empty_slots")),
             arw([]),
           ]),
         ),
@@ -268,7 +268,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
           arith("∀ a : Num, ∀ f : Num, a+4+68*f+4 == a+8+68*f"),
           @class.eta_ax(),
         ]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -282,11 +282,11 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         free_have(
           "tlsf_istar((f : Num) => tlsf_level((d : \{w}),f,word(0),(j : Num) => \{empty}),28) == tlsf_istar((f : Num) => pts(val(\{base})+4+68*f,\{rep("68")}),28)",
           seq([
-            @tactics.match_mp_tac(thm("tlsf_istar_cong")),
+            @decl.match_mp_tac(thm("tlsf_istar_cong")),
             gen,
             @tactics.disch_tac,
             beta_goal(),
-            @tactics.match_mp_tac(thm("tlsf_initialize_empty_level")),
+            @decl.match_mp_tac(thm("tlsf_initialize_empty_level")),
             arw([]),
           ]),
         ),
@@ -303,7 +303,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         ),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         rw([@class.eta_ax()]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )

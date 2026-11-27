@@ -98,7 +98,7 @@ fn prove_tlsf_malloc_fast_prefix() -> Unit raise {
                 @tactics.exists_tac(tm("(" + x + " : Value)"))
               }),
             ),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
             free_apply(
               inst(
                 thm("tlsf_malloc_try_available"),

@@ -6,8 +6,8 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
   let lw = "List[\{w}]"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
@@ -37,7 +37,7 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
     post : @tactics.Tactic,
   ) => {
     seq([
-      @tactics.match_mp_tac(thm("sl_conseq_m")),
+      @decl.match_mp_tac(thm("sl_conseq_m")),
       @tactics.exists_tac(a[3]),
       @tactics.exists_tac(a[5]),
       rw([]),
@@ -96,7 +96,7 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
       []
     }
     let fpush = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim2 : Num) && \{star(extras,client)}(h)"
-    let push = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+    let push = @decl.rewrite_rule(ths([@class.eta_ax()]))(
       inst(thm("tlsf_ensure_push_invoke"), [
         "(fs : List[Cl])",
         "(tabs : List[(Tab_t,List[V_ref])])",
@@ -125,15 +125,15 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
       ")],[Call((push : Num)),Drop])"
     let lift = (th : @kernel.Thm) => {
       seq([
-        @tactics.match_mp_tac(thm("sl_triple_m_of")),
+        @decl.match_mp_tac(thm("sl_triple_m_of")),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             call_free_tac(),
             seq([
-              @tactics.match_mp_tac(thm("sl_triple_l_of")),
+              @decl.match_mp_tac(thm("sl_triple_l_of")),
               if @basics.is_imp(@kernel.concl(th)) {
-                seq([@tactics.match_mp_tac(th), arw([])])
+                seq([@decl.match_mp_tac(th), arw([])])
               } else {
                 @tactics.accept_tac(th)
               },
@@ -149,7 +149,7 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
         seq([
           gen,
           strip,
-          @tactics.match_mp_tac(thm("sl_seq_m")),
+          @decl.match_mp_tac(thm("sl_seq_m")),
           @tactics.exists_tac(wt[2]),
           @tactics.thenl(
             @tactics.conj_tac,
@@ -158,10 +158,10 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
               seq([
                 @tactics.subst1_tac(
                   @equal.gsym(
-                    @simp.rewrite_conv(ths([@lists.append()]))(tm(lcode)),
+                    @decl.rewrite_conv(ths([@lists.append()]))(tm(lcode)),
                   ),
                 ),
-                @tactics.match_mp_tac(thm("sl_seq_m")),
+                @decl.match_mp_tac(thm("sl_seq_m")),
                 @tactics.exists_tac(lt[2]),
                 @tactics.thenl(
                   @tactics.conj_tac,
@@ -169,7 +169,7 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
                     lift(load),
                     conseq(
                       pt,
-                      seq([@tactics.match_mp_tac(push), arw([])]),
+                      seq([@decl.match_mp_tac(push), arw([])]),
                       ent_tac([thm("tlsf_top_cell"), thm("tlsf_size")], []),
                       same,
                     ),

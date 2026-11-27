@@ -6,8 +6,8 @@ fn prove_tlsf_find_views() -> Unit raise {
   let lw = "List[\{w}]"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let base = "word_and(word_add((d : \{w}), word(15)), word(4294967280))"
   let sb_at = (fw : String) => {
@@ -32,10 +32,10 @@ fn prove_tlsf_find_views() -> Unit raise {
   let focus = (n : String, fun_ : String, k : String) => {
     @bool.undisch(inst(thm("tlsf_istar_focus"), [n, fun_, k]))
   }
-  let level_at = @simp.rewr_conv(thm("tlsf_level"))(
+  let level_at = @decl.rewr_conv(thm("tlsf_level"))(
     tm("tlsf_level((d : \{w}), \{f}, (sb : (Num) -> \{w})(\{f}), \{bfr})"),
   )
-  let item_at = @simp.rewr_conv(thm("tlsf_slot_item"))(
+  let item_at = @decl.rewr_conv(thm("tlsf_slot_item"))(
     tm("tlsf_slot_item((d : \{w}), (fw : \{w}), \{j}, \{bfr}(\{j}))"),
   )
   let rws = [thm("tlsf_bins"), thm("has_i32")]
@@ -81,7 +81,7 @@ fn prove_tlsf_find_views() -> Unit raise {
                 [
                   thm("tlsf_bins"),
                   focus("28", ff, "(f : Num)"),
-                  @simp.rewr_conv(thm("tlsf_level"))(
+                  @decl.rewr_conv(thm("tlsf_level"))(
                     tm(
                       "tlsf_level((d : \{w}), (f : Num), (sb : (Num) -> \{w})(f), (bl : \{bt})(f))",
                     ),
@@ -182,14 +182,14 @@ fn prove_tlsf_find_views() -> Unit raise {
         seq([
           gen,
           @tactics.try_tac(strip),
-          @tactics.match_mp_tac(
+          @decl.match_mp_tac(
             inst(thm("st_load_read"), [v, lc, rval, addr, value, "2", "0"]),
           ),
           rw([@arith.add_clauses()]),
           if inds.is_empty() {
             @tactics.accept_tac(inst(view, args))
           } else {
-            seq([@tactics.match_mp_tac(inst(view, args + inds)), arw([])])
+            seq([@decl.match_mp_tac(inst(view, args + inds)), arw([])])
           },
         ])
       },

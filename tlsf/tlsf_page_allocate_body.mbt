@@ -66,8 +66,8 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
     [1, 2, 3, 4, 5].map(j => ("l\{j}", "Value")),
   )
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let constant = inst(thm("st_const"), [
     "(NIL : List[Value])",
@@ -86,7 +86,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
         rw([thm("tlsf_page_allocate_call")]),
         @tactics.subst1_tac(
           @equal.gsym(
-            @simp.rewrite_conv(ths([@lists.append()]))(
+            @decl.rewrite_conv(ths([@lists.append()]))(
               tm(
                 "APPEND([EConstNum(ConstInt32((word(1080) : " +
                 w +
@@ -95,7 +95,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
             ),
           ),
         ),
-        @tactics.match_mp_tac(thm("sl_seq_m")),
+        @decl.match_mp_tac(thm("sl_seq_m")),
         @tactics.exists_tac(ct[2]),
         @tactics.thenl(
           @tactics.conj_tac,
@@ -126,7 +126,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
                 strip,
                 subst_vars(),
                 arw([]),
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(
                     thm("tlsf_page_allocate_take_post"),
                     model.map(v => "(" + v.0 + " : " + v.1 + ")") +
@@ -157,13 +157,13 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_page_allocate_call_tail")]),
-        @tactics.match_mp_tac(thm("sl_seq_g")),
+        @decl.match_mp_tac(thm("sl_seq_g")),
         @tactics.exists_tac(tm(reserved)),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
-              @tactics.match_mp_tac(thm("sl_triple_g_of_m_closed")),
+              @decl.match_mp_tac(thm("sl_triple_g_of_m_closed")),
               free_apply(
                 inst(
                   prefix,
@@ -179,7 +179,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
                 ),
               ),
             ]),
-            @tactics.match_accept_tac(
+            @decl.match_accept_tac(
               inst(
                 thm("tlsf_page_allocate_tail_reserved"),
                 ["(G : " + gt + ")"] +
@@ -224,7 +224,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.match_mp_tac(thm("sl_conseq_g")),
+        @decl.match_mp_tac(thm("sl_conseq_g")),
         @tactics.exists_tac(tm(purep)),
         @tactics.exists_tac(tm(q)),
         @tactics.exists_tac(tm("[" + q + "]")),
@@ -244,7 +244,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
             ),
             solve(
               seq([
-                @tactics.match_mp_tac(thm("sl_pure_g")),
+                @decl.match_mp_tac(thm("sl_pure_g")),
                 strip,
                 free_apply(focus),
               ]),

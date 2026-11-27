@@ -6,7 +6,7 @@ fn prove_tlsf_block_free_recover_slot() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let _rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let _rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
   let _strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let b = "tlsf_small_slot((p : \{w}),(s : Num),(i : Num))"
   let old = "star(tlsf_small_slot_heap((p : \{w}),(s : Num),(NIL : \{lw}),(i : Num)),star(tlsf_bytes(val(\{b})+8,4),(R : \{hprop})))"

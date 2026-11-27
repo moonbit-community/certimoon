@@ -2,8 +2,8 @@
 fn prove_tlsf_ensure_math() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let s = "(s : \{w})"
   let r = "tlsf_round(\{s})"
@@ -93,7 +93,7 @@ fn prove_tlsf_ensure_math() -> Unit raise {
           @words.dimindex_32(),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
         @int.asm_arith_tac,
       ])
     },
@@ -140,7 +140,7 @@ fn prove_tlsf_ensure_math() -> Unit raise {
                 @words.dimindex_32(),
               ]),
               @tactics.conv_tac(@calc_num.num_reduce_conv),
-              @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+              @decl.asm_simp_tac(ths([@arith.mod_lt()])),
               arw([]),
               @int.asm_arith_tac,
             ]),
@@ -153,7 +153,7 @@ fn prove_tlsf_ensure_math() -> Unit raise {
                 @words.dimindex_32(),
               ]),
               @tactics.conv_tac(@calc_num.num_reduce_conv),
-              @simp.asm_simp_tac(ths([])),
+              @decl.asm_simp_tac(ths([])),
               @int.asm_arith_tac,
             ]),
           ]),
@@ -171,7 +171,7 @@ fn prove_tlsf_ensure_math() -> Unit raise {
         have(
           "val(\{diff}) == (lim : Num)-val((m : \{w}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_limit_sub_value"), ["(lim : Num)", "(m : \{w})"]),
             ),
             arw([]),
@@ -179,11 +179,11 @@ fn prove_tlsf_ensure_math() -> Unit raise {
           ]),
         ),
         rw([thm("tlsf_capacity_at")]),
-        @simp.once_rewrite_tac(ths([@words.val_word_sub_cases()])),
+        @decl.once_rewrite_tac(ths([@words.val_word_sub_cases()])),
         rw([@words.val_word(), @words.dimindex_32()]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
-        @simp.asm_simp_tac(ths([])),
+        @decl.asm_simp_tac(ths([])),
         @int.asm_arith_tac,
       ])
     },
@@ -205,14 +205,14 @@ fn prove_tlsf_ensure_math() -> Unit raise {
           "MOD(val(\{cap}),8) == 0",
           seq([
             arw([]),
-            @tactics.match_mp_tac(thm("tlsf_aligned_sub")),
+            @decl.match_mp_tac(thm("tlsf_aligned_sub")),
             arw([]),
             @int.asm_arith_tac,
           ]),
         ),
         have(
           "MOD(val(\{cap}),4) == 0",
-          seq([@tactics.match_mp_tac(thm("tlsf_mod8_4")), arw([])]),
+          seq([@decl.match_mp_tac(thm("tlsf_mod8_4")), arw([])]),
         ),
         arw([thm("tlsf_size_clean")]),
         @int.asm_arith_tac,

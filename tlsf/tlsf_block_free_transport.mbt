@@ -8,8 +8,8 @@ fn prove_tlsf_block_free_transport() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let ls = "(\{w}) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vars = "∀ xs : \{lw}, ∀ hd : \{ht}, ∀ ps : \{lw}, ∀ sz : (\{w}) -> Num, ∀ loc : \{ls}, ∀ cached : \{ls}, ∀ live : \{ls}, ∀ lim : Num, ∀ m : \{w}, ∀ xs2 : \{lw}, ∀ hd2 : \{ht}"
   let backing = "tlsf_small_backing((xs : \{lw}),(hd : \{ht}),(ps : \{lw}),(sz : (\{w}) -> Num),(loc : \{ls}),(cached : \{ls}),(live : \{ls}),(lim : Num))"
@@ -96,7 +96,7 @@ fn prove_tlsf_block_free_transport() -> Unit raise {
             ),
           )(g)
         },
-        @tactics.match_mp_tac(thm("tlsf_small_transport")),
+        @decl.match_mp_tac(thm("tlsf_small_transport")),
         gen,
         @tactics.disch_tac,
         free_have(

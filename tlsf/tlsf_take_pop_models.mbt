@@ -4,8 +4,8 @@ fn prove_tlsf_take_pop_models() -> Unit raise {
   let lw = "List[\{w}]"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let h = "(hd : \{w})"
   let f = "(word_sub(word(27), word(word_clz(tlsf_size(\{h})))) : \{w})"
@@ -46,7 +46,7 @@ fn prove_tlsf_take_pop_models() -> Unit raise {
         @tactics.mp_tac(
           inst(thm("tlsf_used_store_fields"), ["(hd : \{ht})((m : \{w}))"]),
         ),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )
@@ -94,7 +94,7 @@ fn prove_tlsf_take_pop_models() -> Unit raise {
         @class.asm_cases_tac(tm("(i : Num) == tlsf_level_of((hd : \{w}))")),
         @class.asm_cases_tac(tm("(k : Num) == tlsf_slot_of((hd : \{w}))")),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(ths([thm("tlsf_level_of"), thm("tlsf_slot_of")])),
+          @decl.rewrite_rule(ths([thm("tlsf_level_of"), thm("tlsf_slot_of")])),
         ),
         arw([]),
         @tactics.mp_tac(
@@ -106,7 +106,7 @@ fn prove_tlsf_take_pop_models() -> Unit raise {
           ]),
         ),
         arw([]),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )

@@ -1,49 +1,43 @@
-///|
-let conditional_started : Ref[Bool] = Ref::{ val: false, }
+// Individual conditional checks of TLSF lemmas, through package decl: a
+// session builds WasmCert, the core logic and TLSF with every lemma
+// assumed, then runs one proof. See tools/TLSF_CHECKS.md.
 
 ///|
-let checks : Ref[@logic.ProofPlan?] = Ref::{ val: None, }
-
-///|
-let prepared_until : Ref[String?] = Ref::{ val: None, }
-
-///|
-/// Prepare individual checks in a fresh process. The HOL/Wasm/core logic base
-/// and TLSF definitions are checked normally; earlier TLSF lemmas become explicit
-/// premises. No TLSF registered proof body runs during collection. Kernel
-/// definitions persist, so use a separate process for full replay afterwards.
-pub fn prepare_checks(until~ : String? = None) -> @logic.ProofPlan raise {
-  if checks.val is Some(plan) {
-    if (until is None && prepared_until.val is Some(_)) ||
-      (until is Some(name) && !plan.names().contains(name)) {
-      raise Failure(
-        "certimoon/tlsf: extending a partial catalog requires a fresh process",
-      )
-    }
-    return plan
-  }
-  if loaded.val || conditional_started.val {
-    raise Failure("certimoon/tlsf: preparing checks requires a fresh process")
-  }
-  @logic.load()
-  conditional_started.val = true
-  let plan = @logic.collect_proofs("tlsf", build_tlsf, until~)
-  checks.val = Some(plan)
-  prepared_until.val = until
-  plan
+/// TLSF as a check session builds it: WasmCert and the core logic first
+/// (`@logic.build`), then every TLSF declaration, raising rather than
+/// aborting on a failure.
+pub fn build() -> Unit raise {
+  @logic.build()
+  @theory.begin_theory("tlsf")
+  defer @theory.end_theory()
+  build_tlsf()
 }
 
 ///|
-/// Check one TLSF lemma assuming only earlier TLSF statements. This conditional
-/// check is for development; `verify` establishes the complete theory.
-pub fn check_lemma(name : String) -> @logic.LemmaCheck raise {
+/// Start a check session in a fresh process: every lemma of WasmCert, the
+/// core logic and TLSF is assumed, and no proof runs. With `until`, stop
+/// collecting at that lemma. Kernel definitions persist, so full replay
+/// needs a separate process afterwards.
+pub fn prepare_checks(until~ : String? = None) -> @decl.Plan raise {
+  if loaded.val || @decl.started() {
+    raise Failure("certimoon/tlsf: preparing checks requires a fresh process")
+  }
+  @decl.prepare([build], until~)
+}
+
+///|
+/// Check one lemma (of TLSF, the core logic or WasmCert) assuming only the
+/// statements before it. This conditional check is for development;
+/// `verify` establishes the complete theory.
+pub fn check_lemma(name : String) -> @decl.Check raise {
   prepare_checks(until=Some(name)).check(name)
 }
 
 ///|
-/// Full replay: execute every proof, require closed theorems, and audit axioms.
-pub fn verify() -> Unit raise {
-  if conditional_started.val {
+/// Full replay: execute every proof, require closed theorems, and audit
+/// axioms. Returns the number of TLSF declarations.
+pub fn verify() -> Int raise {
+  if @decl.started() {
     raise Failure(
       "certimoon/tlsf: full replay requires a fresh process after conditional setup",
     )
@@ -55,4 +49,5 @@ pub fn verify() -> Unit raise {
     }
   }
   @testkit.check_axioms()
+  names().length()
 }

@@ -5,8 +5,8 @@ fn prove_tlsf_free_structure() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_release_fields",
@@ -36,17 +36,17 @@ fn prove_tlsf_free_structure() -> Unit raise {
         @tactics.disch_tac,
         free_have(
           "tlsf_size((hd : \{ht})((h : \{w}))) == tlsf_size((nh : \{ht})(h)) && (tlsf_last(hd(h)) == tlsf_last(nh(h)))",
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ),
         free_have(
           "∀ x : \{w}, MEM(x,(t : \{lw})) → tlsf_size((hd : \{ht})(x)) == tlsf_size((nh : \{ht})(x)) && (tlsf_last(hd(x)) == tlsf_last(nh(x)))",
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ),
         free_have(
           "tlsf_layout((h : \{w}),(a : Num)+8+val(tlsf_size((nh : \{ht})(h))),(lim : Num),(top : \{w}),(t : \{lw}),(hd : \{ht})) == tlsf_layout(h,a+8+val(tlsf_size(nh(h))),lim,top,t,nh)",
           seq([
             @tactics.first_x_assum(th => {
-              @tactics.match_mp_tac(
+              @decl.match_mp_tac(
                 inst(th, [
                   "(h : \{w})",
                   "(a : Num)+8+val(tlsf_size((nh : \{ht})((h : \{w}))))",
@@ -68,12 +68,12 @@ fn prove_tlsf_free_structure() -> Unit raise {
   let rel = "∀ x : \{w}, (MEM(x,(xs : \{lw})) && !tlsf_used((hd : \{ht})(x))) == (MEM(x,(ys : \{lw})) && !tlsf_used((nh : \{ht})(x)))"
   let agree = "∀ x : \{w}, MEM(x,(xs : \{lw})) && !tlsf_used((hd : \{ht})(x)) → hd(x) == (nh : \{ht})(x)"
   let cov = @bool.conjunct1(
-    @simp.rewrite_rule(ths([thm("tlsf_bins_match")]))(
+    @decl.rewrite_rule(ths([thm("tlsf_bins_match")]))(
       @kernel.assume_rule(tm(bm)),
     ),
   )
   let snd = @bool.conjunct2(
-    @simp.rewrite_rule(ths([thm("tlsf_bins_match")]))(
+    @decl.rewrite_rule(ths([thm("tlsf_bins_match")]))(
       @kernel.assume_rule(tm(bm)),
     ),
   )
@@ -86,7 +86,7 @@ fn prove_tlsf_free_structure() -> Unit raise {
         .map(@tactics.assume_tac),
       )
     }),
-    @meson.asm_meson_tac(ths([])),
+    @decl.asm_meson_tac(ths([])),
   ])
   let _ = lemma(
     "tlsf_free_bins_transport",

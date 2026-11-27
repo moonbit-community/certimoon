@@ -35,7 +35,7 @@ fn prove_tlsf_page_publish_raw() -> Unit raise {
         @tactics.no_tac
       }
     }),
-    @simp.asm_rewrite_tac(
+    @decl.asm_rewrite_tac(
       ths([
         thm("star_assoc"),
         thm("star_comm"),

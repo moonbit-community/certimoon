@@ -10,8 +10,8 @@ fn prove_tlsf_take_composition() -> Unit raise {
   let ft = "(List[Value], List[Value], Num, \{heap}) -> Bool"
   let gt = "(Num, \{ft}, \{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let same = seq([gen, beta_goal(), strip, arw([])])
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
@@ -51,7 +51,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
     post : @tactics.Tactic,
   ) => {
     seq([
-      @tactics.match_mp_tac(thm("sl_conseq_g")),
+      @decl.match_mp_tac(thm("sl_conseq_g")),
       @tactics.exists_tac(p),
       @tactics.exists_tac(q0),
       @tactics.exists_tac(tm(ls)),
@@ -131,7 +131,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
         have(
           "tlsf_allocated((d : \{w}),(lim : Num),(m : \{w}),(s : \{w}),(xs : \{lw}),(hd : \{ht}),(fp : \{rty})((gs : List[Value]),(ms : Num)),(h : \{heap}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_allocated_mono"), [
                 "(d : \{w})",
                 "(lim : Num)",
@@ -149,7 +149,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
         ),
         rw([thm("tlsf_take_post")]),
         beta_goal(),
-        @meson.asm_meson_tac(ths([])),
+        @decl.asm_meson_tac(ths([])),
       ])
     },
   )
@@ -162,15 +162,15 @@ fn prove_tlsf_take_composition() -> Unit raise {
     gen,
     beta_goal(),
     strip,
-    @tactics.match_mp_tac(finish_inst),
+    @decl.match_mp_tac(finish_inst),
     arw([@lists.mem_append(), @lists.mem()]),
   ])
   let success_core = seq([
-    @tactics.match_mp_tac(thm("tlsf_take_tail_success")),
+    @decl.match_mp_tac(thm("tlsf_take_tail_success")),
     arw([]),
     @tactics.x_gen_tac(tm("(ls2 : List[\{sassn}])")),
     // The successful path can drop the saved-heap equality used by search.
-    @tactics.match_mp_tac(thm("sl_conseq_g")),
+    @decl.match_mp_tac(thm("sl_conseq_g")),
     @tactics.exists_tac(st[5]),
     @tactics.exists_tac(tm(falsep)),
     @tactics.exists_tac(tm("(ls2 : List[\{sassn}])")),
@@ -178,7 +178,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.first(
       @list.List([
-        solve(seq([@tactics.match_mp_tac(success), arw([]), callback])),
+        solve(seq([@decl.match_mp_tac(success), arw([]), callback])),
         solve(ent_tac([], [])),
         solve(same),
       ]),
@@ -203,7 +203,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
     have(
       "MEM((m : \{w}), (bl : \{bt})(tlsf_level_of((hd : \{ht})(m)))(tlsf_slot_of(hd(m))))",
       seq([
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_take_bin_member"), [
             "(xs : \{lw})",
             "(hd : \{ht})",
@@ -242,7 +242,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
         ) {
         th
       } else {
-        @simp.rewrite_rule(
+        @decl.rewrite_rule(
           ths([
             @kernel.assume_rule(
               tm(
@@ -330,23 +330,23 @@ fn prove_tlsf_take_composition() -> Unit raise {
       }
     }),
     arw([]),
-    @meson.meson_tac(ths([])),
+    @decl.meson_tac(ths([])),
   ])
   let tail_core = seq(
     [] +
     exvars.map(x => {
       seq([
-        @tactics.match_mp_tac(thm("sl_ex_g")),
+        @decl.match_mp_tac(thm("sl_ex_g")),
         beta_goal(),
         @tactics.x_gen_tac(tm(x)),
       ])
     }) +
     [
-      @tactics.match_mp_tac(thm("sl_pure_g")),
+      @decl.match_mp_tac(thm("sl_pure_g")),
       @tactics.disch_tac,
       rw([@class.eta_ax()]),
-      @tactics.match_mp_tac(
-        @simp.rewrite_rule(ths([@class.eta_ax()]))(thm("tlsf_take_tail_found")),
+      @decl.match_mp_tac(
+        @decl.rewrite_rule(ths([@class.eta_ax()]))(thm("tlsf_take_tail_found")),
       ),
       arw([]),
     ],
@@ -359,20 +359,20 @@ fn prove_tlsf_take_composition() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_take_code_parts")]),
-        @tactics.match_mp_tac(thm("sl_seq_g")),
+        @decl.match_mp_tac(thm("sl_seq_g")),
         @tactics.exists_tac(findparts[2]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
-              @tactics.match_mp_tac(thm("sl_triple_g_of")),
+              @decl.match_mp_tac(thm("sl_triple_g_of")),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
                   call_free_tac(),
                   seq([
-                    @tactics.match_mp_tac(thm("sl_triple_l_of")),
-                    @tactics.match_mp_tac(find),
+                    @decl.match_mp_tac(thm("sl_triple_l_of")),
+                    @decl.match_mp_tac(find),
                     arw([]),
                   ]),
                 ]),

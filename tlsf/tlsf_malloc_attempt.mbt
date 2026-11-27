@@ -38,7 +38,7 @@ fn prove_tlsf_malloc_attempt_facts() -> Unit raise {
   let r = "tlsf_malloc_ro(" +
     (a + ["(before : " + heap + ")", "(fp : " + rty + ")"]).join(",") +
     ")"
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let facts = "tlsf_physical_ok(" +
     a[:5].to_owned().join(",") +
     ") && " +
@@ -142,7 +142,7 @@ fn prove_tlsf_malloc_attempt_facts() -> Unit raise {
                                                   @tactics.no_tac
                                                 }
                                               }),
-                                              @simp.rewrite_tac(
+                                              @decl.rewrite_tac(
                                                 ths([thm("tlsf_small_page_ok")]),
                                               ),
                                               @tactics.repeat_tac(
@@ -253,9 +253,9 @@ fn prove_tlsf_malloc_attempt() -> Unit raise {
             @list.List([
               seq([
                 gen,
-                @simp.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
+                @decl.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
                 strip,
-                @simp.asm_rewrite_tac(ths([])),
+                @decl.asm_rewrite_tac(ths([])),
                 free_apply(
                   inst(
                     thm("tlsf_malloc_allocator_facts"),

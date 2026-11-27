@@ -4,8 +4,8 @@
 fn prove_tlsf_initialize_publish() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let d = "(d : \{w})"
@@ -68,7 +68,7 @@ fn prove_tlsf_initialize_publish() -> Unit raise {
         arw([]),
         strip,
         rw([thm("tlsf_initialize_publish_parts")]),
-        @tactics.match_mp_tac(thm("sl_seq_m")),
+        @decl.match_mp_tac(thm("sl_seq_m")),
         @tactics.exists_tac(
           tm("st([\{i(m)}],\{lc},\{work(hdr,false,"word(0)")})"),
         ),
@@ -100,7 +100,7 @@ fn prove_tlsf_initialize_publish() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_initialize_tail_parts")]),
-        @tactics.match_mp_tac(thm("sl_seq_m")),
+        @decl.match_mp_tac(thm("sl_seq_m")),
         @tactics.exists_tac(
           tm("st(NIL,\{lc},\{work("word(2)",false,"word(0)")})"),
         ),
@@ -109,7 +109,7 @@ fn prove_tlsf_initialize_publish() -> Unit raise {
           @list.List([
             free_apply(thm("tlsf_initialize_mark_work")),
             seq([
-              @tactics.match_mp_tac(thm("sl_seq_m")),
+              @decl.match_mp_tac(thm("sl_seq_m")),
               @tactics.exists_tac(
                 tm("st(NIL,\{lc},\{work(hdr,false,"word(0)")})"),
               ),
@@ -118,7 +118,7 @@ fn prove_tlsf_initialize_publish() -> Unit raise {
                 @list.List([
                   free_apply(thm("tlsf_initialize_size_work")),
                   seq([
-                    @tactics.match_mp_tac(thm("sl_seq_m")),
+                    @decl.match_mp_tac(thm("sl_seq_m")),
                     @tactics.exists_tac(
                       tm("st(NIL,\{lc},\{work(hdr,true,"word(0)")})"),
                     ),

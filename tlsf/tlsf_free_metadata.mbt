@@ -4,8 +4,8 @@ fn prove_tlsf_free_metadata() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_free_release_live",
@@ -59,12 +59,12 @@ fn prove_tlsf_free_metadata() -> Unit raise {
         }),
         free_have(
           "MEM((x : \{w}),\{xs}) && (hd : \{ht})(x) == (hd0 : \{ht})(x)",
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ),
         split_conjs(),
         free_have(
           "!((x : \{w}) == (m : \{w})) && !(x == (r : \{w}))",
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ),
         split_conjs(),
         arw([
@@ -73,7 +73,7 @@ fn prove_tlsf_free_metadata() -> Unit raise {
           @lists.mem_append(),
           @lists.mem(),
         ]),
-        @meson.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
+        @decl.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
       ])
     },
   )

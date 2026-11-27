@@ -5,8 +5,8 @@ fn prove_tlsf_take_pop_match() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let marked = "tlsf_mark((hd : \{ht}), (m : \{w}))"
   let oldcov = @kernel.assume_rule(
@@ -38,7 +38,7 @@ fn prove_tlsf_take_pop_match() -> Unit raise {
         .map(@tactics.assume_tac),
       )
     }),
-    @meson.asm_meson_tac(ths([])),
+    @decl.asm_meson_tac(ths([])),
   ])
   let _ = lemma(
     "tlsf_bins_match_detach",
@@ -72,7 +72,7 @@ fn prove_tlsf_take_pop_match() -> Unit raise {
                   solve(
                     seq([
                       @tactics.rule_assum_tac(
-                        @simp.rewrite_rule(
+                        @decl.rewrite_rule(
                           ths([
                             @bool.undisch(
                               inst(thm("tlsf_mark_other"), [

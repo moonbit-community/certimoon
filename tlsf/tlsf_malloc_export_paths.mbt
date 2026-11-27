@@ -37,7 +37,7 @@ fn prove_tlsf_malloc_export_paths() -> Unit raise {
     },
   )
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let r = "tlsf_malloc_ro(" +
     (a + ["(before : " + heap + ")", fp]).join(",") +
     ")"
@@ -115,7 +115,7 @@ fn prove_tlsf_malloc_export_paths() -> Unit raise {
                 )
               }
               @tactics.strip_assume_tac(
-                @simp.rewrite_rule(g.0.map(x => x.1))(block_under(model, g)),
+                @decl.rewrite_rule(g.0.map(x => x.1))(block_under(model, g)),
               )(g)
             },
             @logic.match_mp_tac(thm("sl_conseq")),
@@ -136,7 +136,7 @@ fn prove_tlsf_malloc_export_paths() -> Unit raise {
                       arw([]),
                       g => {
                         free_apply(
-                          @simp.rewrite_rule(g.0.map(x => x.1))(
+                          @decl.rewrite_rule(g.0.map(x => x.1))(
                             inst(
                               thm("tlsf_malloc_small_result"),
                               newer +

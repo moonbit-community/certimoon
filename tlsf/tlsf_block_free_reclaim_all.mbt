@@ -14,8 +14,8 @@ fn prove_tlsf_block_free_reclaim_all() -> Unit raise {
   let ba = args(["xs", "hd", "ps", "sz", "loc", "cached", "live", "lim"])
   let sa = args(["ps", "sz", "loc", "cached", "live", "fast", "partial"])
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let _arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let _arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vars = page_quantify(model + [("p", w)])
   let subback = lemma(
@@ -208,7 +208,7 @@ fn prove_tlsf_block_free_reclaim_all() -> Unit raise {
             gen,
             strip,
             @tactics.assume_tac(
-              @simp.rewrite_rule(ths([@lists.append()]))(
+              @decl.rewrite_rule(ths([@lists.append()]))(
                 @kernel.assume_rule(tm(listsRemaining)),
               ),
             ),
@@ -239,7 +239,7 @@ fn prove_tlsf_block_free_reclaim_all() -> Unit raise {
               ]),
             ),
             rw([thm("tlsf_block_free_reclaim_parts")]),
-            @tactics.match_mp_tac(thm("sl_seq_g")),
+            @decl.match_mp_tac(thm("sl_seq_g")),
             @tactics.exists_tac(uq),
             @tactics.thenl(
               @tactics.conj_tac,
@@ -253,7 +253,7 @@ fn prove_tlsf_block_free_reclaim_all() -> Unit raise {
                   ),
                 ),
                 seq([
-                  @tactics.match_mp_tac(thm("sl_cons_g")),
+                  @decl.match_mp_tac(thm("sl_cons_g")),
                   @tactics.exists_tac(callargs[3]),
                   @tactics.thenl(
                     @tactics.conj_tac,

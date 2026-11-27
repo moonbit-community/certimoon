@@ -92,20 +92,20 @@ fn prove_tlsf_malloc_checked_post() -> Unit raise {
     () => {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths([thm("tlsf_try_malloc_post"), thm("tlsf_malloc_checked_post")]),
         ),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         subst_vars(),
         @tactics.first(
           @list.List([
-            solve(@simp.asm_rewrite_tac(ths([]))),
+            solve(@decl.asm_rewrite_tac(ths([]))),
             solve(
               seq([
                 @tactics.first_assum(th => {
                   if head_name(@kernel.concl(th)) == "tlsf_malloc_result" {
                     @tactics.strip_assume_tac(
-                      @drule.match_mp(
+                      @decl.match_mp(
                         @bool.spec_all(thm("tlsf_malloc_result_pointer")),
                       )(th),
                     )
@@ -113,10 +113,10 @@ fn prove_tlsf_malloc_checked_post() -> Unit raise {
                     @tactics.no_tac
                   }
                 }),
-                @simp.asm_rewrite_tac(ths([])),
+                @decl.asm_rewrite_tac(ths([])),
                 @tactics.repeat_tac(@tactics.disj2_tac),
                 @tactics.try_tac(@tactics.exists_tac(tm("(ptr : " + w32 + ")"))),
-                @simp.asm_rewrite_tac(ths([])),
+                @decl.asm_rewrite_tac(ths([])),
                 page_publish_atomic([]),
               ]),
             ),
@@ -173,7 +173,7 @@ fn prove_tlsf_malloc_retry_checked() -> Unit raise {
                 @tactics.exists_tac(tm("(" + x + " : Value)"))
               }),
             ),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
             free_apply(
               inst(
                 thm("tlsf_malloc_try_checked"),

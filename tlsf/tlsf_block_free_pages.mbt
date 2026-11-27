@@ -8,8 +8,8 @@ fn prove_tlsf_block_free_pages() -> Unit raise {
   let ls = "(\{w}) -> \{lw}"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let args = "(ps : \{lw}),(hd : \{ht}),(sz : (\{w}) -> Num),(loc : \{ls}),(cached : \{ls}),(live : \{ls})"
   let vs = "∀ ps : \{lw}, ∀ hd : \{ht}, ∀ sz : (\{w}) -> Num, ∀ loc : \{ls}, ∀ cached : \{ls}, ∀ live : \{ls}"
@@ -34,7 +34,7 @@ fn prove_tlsf_block_free_pages() -> Unit raise {
         gen,
         @tactics.disch_tac,
         rw([hlist]),
-        @tactics.match_mp_tac(thm("tlsf_small_hlist_focus")),
+        @decl.match_mp_tac(thm("tlsf_small_hlist_focus")),
         arw([]),
       ])
     },
@@ -46,7 +46,7 @@ fn prove_tlsf_block_free_pages() -> Unit raise {
       seq([
         gen,
         rw([hlist]),
-        @tactics.match_mp_tac(thm("tlsf_small_hlist_cong")),
+        @decl.match_mp_tac(thm("tlsf_small_hlist_cong")),
         gen,
         rw([
           thm("tlsf_small_remove_member"),

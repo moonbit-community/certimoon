@@ -23,13 +23,13 @@ fn prove_tlsf_free_pair_geometry() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.match_mp_tac(packet),
+        @decl.match_mp_tac(packet),
         @tactics.first_x_assum(th => {
           @tactics.mp_tac(
-            @simp.rewrite_rule(ths([thm("tlsf_free_geom_facts")]))(th),
+            @decl.rewrite_rule(ths([thm("tlsf_free_geom_facts")]))(th),
           )
         }),
-        @meson.meson_tac(ths([])),
+        @decl.meson_tac(ths([])),
       ])
     },
   )

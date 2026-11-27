@@ -2,8 +2,8 @@
 fn prove_tlsf_block_free_list_members() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let last = lemma(
     "tlsf_small_last_member",
     "∀ xs : \{lw}, !(xs == NIL) → MEM(tlsf_small_last((word(0) : \{w}),xs),xs)",
@@ -41,14 +41,14 @@ fn block_returned_post(
   seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     beta_goal(),
-    @simp.rewrite_tac(ths([@lists.append()] + lift_rws())),
+    @decl.rewrite_tac(ths([@lists.append()] + lift_rws())),
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
     g => {
       let all = @basics.strip_comb(g.1).1.to_array()
       guard head_name(g.1) == "tlsf_block_free_post" && all.length() == 25 else {
         raise Failure("block_returned_post: expected allocator post")
       }
-      let fold = @simp.rewrite_rule(ths(eqs + [@lists.append()]))(
+      let fold = @decl.rewrite_rule(ths(eqs + [@lists.append()]))(
         inst(
           thm("tlsf_block_free_post_returned"),
           params + all[20:].to_owned().map(show),

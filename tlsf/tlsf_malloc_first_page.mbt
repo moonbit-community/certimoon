@@ -78,7 +78,7 @@ fn prove_tlsf_malloc_first_publish_page() -> Unit raise {
           @basics.is_eq(c) && @equal.lhs(c) is Var("live", _)
         })
         .map(t => t.1)
-      let copies = g.0.to_array().map(t => @simp.rewrite_rule(ths(eqs))(t.1))
+      let copies = g.0.to_array().map(t => @decl.rewrite_rule(ths(eqs))(t.1))
       seq(copies.map(th => @tactics.assume_tac(th)))(g)
     },
     publish_geometry("(lim : Num)", p, cap, s, b, bs, live, "(i : Num)"),

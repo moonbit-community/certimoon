@@ -4,8 +4,8 @@ fn prove_tlsf_free_focus() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let geom = "tlsf_free_geom((d : \{w}),(lim : Num),(top : \{w}),(xs : \{lw}),(hd : \{ht}),(active : \{w}))"
   let _ = lemma(
@@ -17,7 +17,7 @@ fn prove_tlsf_free_focus() -> Unit raise {
         rw([thm("tlsf_free_geom_facts")]),
         strip,
         arw([]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_layout_members"), [
             "(xs : \{lw})",
             "(word(0) : \{w})",
@@ -79,7 +79,7 @@ fn prove_tlsf_free_focus() -> Unit raise {
         arw([]),
         strip,
         arw([]),
-        @tactics.match_mp_tac(thm("tlsf_free_successor")),
+        @decl.match_mp_tac(thm("tlsf_free_successor")),
         arw([]),
       ])
     },

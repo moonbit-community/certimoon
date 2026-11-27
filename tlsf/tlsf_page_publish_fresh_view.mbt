@@ -6,8 +6,8 @@ fn prove_tlsf_page_publish_fresh_view() -> Unit raise {
   let w = w32
   let lw = "List[" + w + "]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let cell = (a : String, x : String) => {
     "pts(" + a + ",serialise_i32((" + x + " : " + w + ")))"
   }
@@ -154,7 +154,7 @@ fn prove_tlsf_page_publish_fresh_view() -> Unit raise {
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         free_have("4+((s : Num)-4) == s", @int.asm_arith_tac),
         g => {
-          let eq = @simp.rewrite_rule(g.0.map(p => p.1))(split4)
+          let eq = @decl.rewrite_rule(g.0.map(p => p.1))(split4)
           seq([
             @tactics.subst1_tac(eq),
             @tactics.undisch_tac(

@@ -8,8 +8,8 @@ fn prove_tlsf_page_publish_entry() -> Unit raise {
   let p = "(p : " + w + ")"
   let vs = page_model_variables() + [("p", w), ("client", hprop), ("h", heap)]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_page_publish_large_bounds",
     page_quantify(vs) +
@@ -248,7 +248,7 @@ fn prove_tlsf_page_publish_allocated_ready() -> Unit raise {
     "(client : " + hprop + ")",
   ])
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let ac = [
     thm("star_assoc"),
     thm("star_comm"),
@@ -279,7 +279,7 @@ fn prove_tlsf_page_publish_allocated_ready() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.rewrite_tac(
+        @decl.rewrite_tac(
           ths(
             [
               thm("tlsf_allocator_frame"),

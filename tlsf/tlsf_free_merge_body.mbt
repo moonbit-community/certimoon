@@ -9,8 +9,8 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let hd = "(hd : \{ht})"
@@ -35,7 +35,7 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
       }
       let xs = "APPEND((ys : \{lw}),CONS(\{m},CONS(\{r},\{suffix})))"
       let cond = "\{native} && tlsf_free_geom((d : \{w}),(lim : Num),(top : \{w}),\{xs},\{hd},\{active}) && !tlsf_used(\{hd}(\{m})) && !tlsf_used(\{hd}(\{r})) && tlsf_bins_match(\{xs},tlsf_mark(\{hd},\{active}),(bl : \{bt})) && (bl : \{bt})(tlsf_level_of(\{h}))(tlsf_slot_of(\{h})) == APPEND((us : \{lw}),CONS(\{other},(vs : \{lw})))"
-      let arg = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+      let arg = @decl.rewrite_rule(ths([@class.eta_ax()]))(
         inst(
           thm(
             if prev {
@@ -65,7 +65,7 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
         ),
       )
       let ap = args_of(@basics.dest_imp(@kernel.concl(arg)).1, "sl_triple", 3).unwrap()
-      let popth = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+      let popth = @decl.rewrite_rule(ths([@class.eta_ax()]))(
         inst(
           thm(
             if prev {
@@ -102,7 +102,7 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
         "sl_triple_m",
         7,
       ).unwrap()
-      let write = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+      let write = @decl.rewrite_rule(ths([@class.eta_ax()]))(
         inst(
           thm(
             "tlsf_free_merge_" +
@@ -155,7 +155,7 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
               ]),
             ),
             @tactics.mp_tac(
-              @simp.rewrite_rule(ths([thm("tlsf_free_geom_facts")]))(
+              @decl.rewrite_rule(ths([thm("tlsf_free_geom_facts")]))(
                 @kernel.assume_rule(
                   tm(
                     "tlsf_free_geom((d : \{w}),(lim : Num),(top : \{w}),\{xs},\{hd},\{active})",
@@ -186,14 +186,14 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
                 "_body_parts",
               ),
             ]),
-            @tactics.match_mp_tac(thm("sl_seq_g")),
+            @decl.match_mp_tac(thm("sl_seq_g")),
             @tactics.exists_tac(ap[2]),
             @tactics.thenl(
               @tactics.conj_tac,
               @list.List([
                 free_lift(arg),
                 seq([
-                  @tactics.match_mp_tac(thm("sl_seq_g")),
+                  @decl.match_mp_tac(thm("sl_seq_g")),
                   @tactics.exists_tac(pp[5]),
                   @tactics.thenl(
                     @tactics.conj_tac,

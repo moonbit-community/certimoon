@@ -8,7 +8,7 @@ fn prove_tlsf_start_mono() -> Unit raise {
     "LENGTH(\{l2}) == LENGTH(\{l}) && (∀ i : Num, ∀ s : Wstore, ∀ f : Wframe, ∀ vs : List[Value], i < LENGTH(\{l}) && EL(i, \{l}, s, f, vs) → EL(i, \{l2}, s, f, vs))"
   }
   let mono_ih = seq([
-    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
     @tactics.exists_tac(tm("(ab : (Wstore,Wframe) -> Bool)")),
     @tactics.exists_tac(tm("(q : \{a})")),
     @tactics.exists_tac(tm("(l : List[\{a}])")),
@@ -21,9 +21,9 @@ fn prove_tlsf_start_mono() -> Unit raise {
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
-        @simp.rewrite_tac(ths([safer])),
+        @decl.rewrite_tac(ths([safer])),
         seq([
-          @simp.rewrite_tac(ths([safer])),
+          @decl.rewrite_tac(ths([safer])),
           @tactics.thenl(
             @tactics.repeat_tac(@tactics.strip_tac),
             @list.List([
@@ -41,11 +41,11 @@ fn prove_tlsf_start_mono() -> Unit raise {
                 @tactics.thenl(
                   @tactics.repeat_tac(@tactics.conj_tac),
                   @list.List([
-                    @simp.asm_rewrite_tac(ths([])),
-                    @simp.asm_rewrite_tac(ths([])),
+                    @decl.asm_rewrite_tac(ths([])),
+                    @decl.asm_rewrite_tac(ths([])),
                     seq([
-                      @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
-                      @simp.asm_rewrite_tac(ths([])),
+                      @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+                      @decl.asm_rewrite_tac(ths([])),
                     ]),
                     seq([@tactics.repeat_tac(@tactics.strip_tac), mono_ih]),
                   ]),

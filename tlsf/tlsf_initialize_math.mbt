@@ -2,8 +2,8 @@
 fn prove_tlsf_initialize_math() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let mask = @equal.conv_rule(
     @words.word_reduce_conv,
@@ -24,7 +24,7 @@ fn prove_tlsf_initialize_math() -> Unit raise {
         @tactics.disch_tac,
         free_have(
           "val(word_add((d : \{w}),word(15))) == val(d)+15",
-          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         arw([thm("tlsf_base"), mask]),
       ])
@@ -122,7 +122,7 @@ fn prove_tlsf_initialize_math() -> Unit raise {
           "val(\{m}) == \{base}+2176",
           seq([
             rw([thm("tlsf_initialize_origin")]),
-            @tactics.match_mp_tac(thm("val_add_small")),
+            @decl.match_mp_tac(thm("val_add_small")),
             @int.asm_arith_tac,
           ]),
         ),
@@ -172,7 +172,7 @@ fn prove_tlsf_initialize_math() -> Unit raise {
           seq([
             @tactics.mp_tac(inst(@arith.division(), [base, "65536"])),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         have(
@@ -189,11 +189,11 @@ fn prove_tlsf_initialize_math() -> Unit raise {
         arw([thm("tlsf_initialize_pages")]),
         strip,
         rw([thm("tlsf_initialize_required")]),
-        @simp.once_rewrite_tac(ths([@words.val_word_add()])),
+        @decl.once_rewrite_tac(ths([@words.val_word_add()])),
         arw([@words.dimindex_32(), shr16]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([thm("tlsf_initialize_pages")]),
-        @tactics.match_mp_tac(@arith.mod_lt()),
+        @decl.match_mp_tac(@arith.mod_lt()),
         @int.asm_arith_tac,
       ])
     },

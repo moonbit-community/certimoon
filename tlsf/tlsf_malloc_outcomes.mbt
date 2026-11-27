@@ -22,7 +22,7 @@ fn prove_tlsf_malloc_outcomes() -> Unit raise {
     "))"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_malloc_try_available",
     page_quantify(vars) +
@@ -39,7 +39,7 @@ fn prove_tlsf_malloc_outcomes() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.rewrite_tac(ths([thm("tlsf_try_malloc_post")])),
+        @decl.rewrite_tac(ths([thm("tlsf_try_malloc_post")])),
         strip,
         subst_vars(),
         @tactics.first(
@@ -54,7 +54,7 @@ fn prove_tlsf_malloc_outcomes() -> Unit raise {
                   @words.dimindex_32(),
                 ]),
                 @tactics.conv_tac(@calc_num.num_reduce_conv),
-                @simp.asm_rewrite_tac(ths([])),
+                @decl.asm_rewrite_tac(ths([])),
               ]),
             ),
             solve(page_publish_atomic([])),
@@ -63,7 +63,7 @@ fn prove_tlsf_malloc_outcomes() -> Unit raise {
                 @tactics.first_assum(th => {
                   if head_name(@kernel.concl(th)) == "tlsf_malloc_result" {
                     @tactics.strip_assume_tac(
-                      @drule.match_mp(
+                      @decl.match_mp(
                         @bool.spec_all(thm("tlsf_malloc_result_pointer")),
                       )(th),
                     )
@@ -108,7 +108,7 @@ fn prove_tlsf_malloc_outcomes() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.rewrite_tac(ths([thm("tlsf_try_malloc_post")])),
+        @decl.rewrite_tac(ths([thm("tlsf_try_malloc_post")])),
         strip,
         subst_vars(),
         arw([]),
@@ -151,7 +151,7 @@ fn prove_tlsf_malloc_outcomes() -> Unit raise {
       seq([
         gen,
         strip,
-        @simp.rewrite_tac(ths([thm("tlsf_malloc_state")])),
+        @decl.rewrite_tac(ths([thm("tlsf_malloc_state")])),
         arw([]),
         seq(a[2:].to_owned().map(x => @tactics.exists_tac(tm(x)))),
         arw([]),
@@ -181,7 +181,7 @@ fn prove_tlsf_malloc_outcomes() -> Unit raise {
       seq([
         gen,
         strip,
-        @simp.rewrite_tac(ths([thm("tlsf_full_malloc_post")])),
+        @decl.rewrite_tac(ths([thm("tlsf_full_malloc_post")])),
         arw([]),
         @tactics.exists_tac(tm("(ptr : " + w32 + ")")),
         arw([]),

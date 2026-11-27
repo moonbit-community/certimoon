@@ -5,8 +5,8 @@ fn prove_tlsf_ensure_append_grow() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let m = "(m : \{w})"
   let hd = "(hd : \{ht})"
@@ -64,7 +64,7 @@ fn prove_tlsf_ensure_append_grow() -> Unit raise {
           seq([
             rw([@words.val_word(), @words.dimindex_32()]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @simp.asm_simp_tac(ths([@arith.mod_lt()])),
+            @decl.asm_simp_tac(ths([@arith.mod_lt()])),
           ]),
         ),
         have("0 < (lim : Num)", @int.asm_arith_tac),

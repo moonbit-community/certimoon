@@ -29,8 +29,8 @@ fn prove_tlsf_malloc_lookup_raw() -> Unit raise {
       ("l4", "Value"),
     ]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let same = seq([gen, @tactics.repeat_tac(@tactics.strip_tac), arw([])])
   let rules = step_rules +
     [

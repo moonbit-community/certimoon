@@ -53,8 +53,8 @@ fn prove_tlsf_malloc_page_call() -> Unit raise {
     "),8) == 0 && " +
     natives
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let ordinary = lemma(
     "tlsf_malloc_page_call",
     page_quantify(vars) +
@@ -88,7 +88,7 @@ fn prove_tlsf_malloc_page_call() -> Unit raise {
             arw([]),
             g => {
               free_apply(
-                @simp.rewrite_rule(g.0.map(x => x.1))(
+                @decl.rewrite_rule(g.0.map(x => x.1))(
                   inst(
                     thm("tlsf_malloc_page_expand"),
                     a +
@@ -112,7 +112,7 @@ fn prove_tlsf_malloc_page_call() -> Unit raise {
   )
   let flat = @equal.rhs(
     @kernel.concl(
-      @simp.rewrite_conv(ths([thm("tlsf_malloc_page_ready_post")]))(tm(post)),
+      @decl.rewrite_conv(ths([thm("tlsf_malloc_page_ready_post")]))(tm(post)),
     ),
   )
   let _ = lemma(
@@ -138,7 +138,7 @@ fn prove_tlsf_malloc_page_call() -> Unit raise {
         gen,
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         free_lift(
-          @simp.rewrite_rule(ths([thm("tlsf_malloc_page_ready_post")]))(
+          @decl.rewrite_rule(ths([thm("tlsf_malloc_page_ready_post")]))(
             inst(ordinary, env + a + [n, before, fp, lc]),
           ),
         ),

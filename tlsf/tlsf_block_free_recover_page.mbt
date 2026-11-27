@@ -6,8 +6,8 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
   let w = w32
   let lw = "List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let _strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ac = [
     thm("star_assoc"),
@@ -102,7 +102,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
         free_have(
           "star(\{links},star(\{slots},\{rest}),(h : \{heap}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("star_mono"), [
                 "tlsf_small_links((loc : " + lw + "))",
                 links,
@@ -122,7 +122,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
                 g,
               )
               @tactics.accept_tac(
-                @simp.rewrite_rule(ths([order]))(
+                @decl.rewrite_rule(ths([order]))(
                   inst(thm("tlsf_small_links_bytes"), ["(loc : " + lw + ")"]),
                 ),
               )(g)
@@ -151,7 +151,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
         free_have(
           "∀ h0 : \{heap}, \{both}(h0) → \{array}(h0)",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_small_istar_mono"), [total, pair, bytes]),
             ),
             gen,
@@ -170,7 +170,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
         free_have(
           "star(\{array},\{rest},(h : \{heap}))",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("star_mono"), [
                 both,
                 array,
@@ -198,7 +198,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
               @tactics.conj_tac,
               @list.List([
                 seq([
-                  @tactics.match_mp_tac(thm("tlsf_istar_cong")),
+                  @decl.match_mp_tac(thm("tlsf_istar_cong")),
                   gen,
                   @tactics.disch_tac,
                   g => {
@@ -222,7 +222,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
         g => {
           let pack = @equal.conv_rule(
             @calc_num.num_reduce_conv,
-            @simp.rewrite_rule(
+            @decl.rewrite_rule(
               ths([
                 @arith.add_clauses(),
                 arith("∀ a : Num, ∀ n : Num, ∀ k : Num, a+n+k == a+(n+k)"),
@@ -237,7 +237,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
               ),
             ),
           )
-          let tail = @simp.rewrite_rule(
+          let tail = @decl.rewrite_rule(
             ths([
               @kernel.assume_rule(
                 tm("\{len}+((cap : Num)-24-\{len}) == cap-24"),

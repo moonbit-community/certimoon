@@ -88,7 +88,7 @@ fn startup_attempt_post_vc(v : String) -> @tactics.Tactic raise {
       beta_goal(),
       @tactics.disch_then(th => @tactics.assume_tac(th)),
       @tactics.exists_tac(tm("(prepared : \{heap})")),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
     ])
   }
 }
@@ -226,7 +226,7 @@ fn prove_tlsf_malloc_start_attempts() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @tactics.match_mp_tac(thm("tlsf_sl_abort_r_conseq")),
+        @decl.match_mp_tac(thm("tlsf_sl_abort_r_conseq")),
         @tactics.exists_tac(tm(preparedpre)),
         @tactics.exists_tac(tm(q)),
         @tactics.exists_tac(tm(ab)),
@@ -239,13 +239,13 @@ fn prove_tlsf_malloc_start_attempts() -> Unit raise {
               seq([
                 @tactics.repeat_tac(@tactics.gen_tac),
                 beta_goal(),
-                @simp.rewrite_tac(
+                @decl.rewrite_tac(
                   ths([thm("st"), thm("tlsf_malloc_start_initialized")]),
                 ),
                 @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
                 subst_vars(),
                 @tactics.exists_tac(tm("(h : \{heap})")),
-                @simp.asm_rewrite_tac(ths([thm("tlsf_malloc_ro")])),
+                @decl.asm_rewrite_tac(ths([thm("tlsf_malloc_ro")])),
               ]),
             ),
           ]),
@@ -336,25 +336,25 @@ fn prove_tlsf_malloc_start_attempts() -> Unit raise {
         free_have(
           "!(" + n + " == word(0))",
           seq([
-            @simp.rewrite_tac(ths([@equal.gsym(@words.val_eq_0())])),
+            @decl.rewrite_tac(ths([@equal.gsym(@words.val_eq_0())])),
             @int.asm_arith_tac,
           ]),
         ),
-        @simp.pure_rewrite_tac(ths([thm("tlsf_malloc_" + v + "_start_parts")])),
-        @tactics.match_mp_tac(thm("tlsf_sl_abort_r_seq")),
+        @decl.pure_rewrite_tac(ths([thm("tlsf_malloc_" + v + "_start_parts")])),
+        @decl.match_mp_tac(thm("tlsf_sl_abort_r_seq")),
         @tactics.exists_tac(tm(pre)),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             startup_lift_g(head),
             seq([
-              @tactics.match_mp_tac(thm("tlsf_sl_abort_r_seq")),
+              @decl.match_mp_tac(thm("tlsf_sl_abort_r_seq")),
               @tactics.exists_tac(tm(initialized)),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
                   seq([
-                    @simp.rewrite_tac(
+                    @decl.rewrite_tac(
                       ths([
                         thm("tlsf_malloc_first_ready_guard"),
                         thm("tlsf_malloc_try_ready_guard"),
@@ -362,7 +362,7 @@ fn prove_tlsf_malloc_start_attempts() -> Unit raise {
                       ]),
                     ),
                     startup_lift_m(
-                      @simp.rewrite_rule(
+                      @decl.rewrite_rule(
                         ths([
                           thm("tlsf_malloc_try_ready_guard"),
                           thm("tlsf_base"),

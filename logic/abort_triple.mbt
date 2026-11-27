@@ -12,8 +12,8 @@ fn define_abort_triple() -> Unit raise {
 ///|
 fn prove_abort_triples() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let at = "(Wstore,Wframe) -> Bool"
   let _ = lemma(
@@ -29,14 +29,14 @@ fn prove_abort_triples() -> Unit raise {
             seq([
               @tactics.disj1_tac,
               @tactics.exists_tac(tm("(vs : List[Value])")),
-              @meson.asm_meson_tac(ths([])),
+              @decl.asm_meson_tac(ths([])),
             ]),
           ),
           solve(
             seq([
               @tactics.disj2_tac,
               @tactics.disj1_tac,
-              @meson.asm_meson_tac(ths([])),
+              @decl.asm_meson_tac(ths([])),
             ]),
           ),
           solve(
@@ -46,13 +46,13 @@ fn prove_abort_triples() -> Unit raise {
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
-                  @meson.asm_meson_tac(ths([])),
+                  @decl.asm_meson_tac(ths([])),
                   seq([
                     @tactics.repeat_tac(@tactics.strip_tac),
-                    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+                    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
                     @tactics.exists_tac(tm("(q : \{assn})")),
                     @tactics.exists_tac(tm("(a : \{at})")),
-                    @meson.asm_meson_tac(ths([])),
+                    @decl.asm_meson_tac(ths([])),
                   ]),
                 ]),
               ),
@@ -75,10 +75,10 @@ fn prove_abort_triples() -> Unit raise {
       rw([thm("keep")]),
       strip,
       arw([]),
-      @tactics.match_mp_tac(thm("lift_mono")),
+      @decl.match_mp_tac(thm("lift_mono")),
       @tactics.exists_tac(tm("(P : \{sassn})")),
       @tactics.exists_tac(tm("(vs : List[Value])")),
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -87,9 +87,9 @@ fn prove_abort_triples() -> Unit raise {
     seq([
       rw([thm("sl_abort_m"), thm("sl_triple_m"), thm("triple_l"), @lists.map()]),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(thm("safe_abort_of_safe")),
-      @tactics.match_mp_tac(thm("safel_nil")),
-      @meson.asm_meson_tac(ths([])),
+      @decl.match_mp_tac(thm("safe_abort_of_safe")),
+      @decl.match_mp_tac(thm("safel_nil")),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -98,7 +98,7 @@ fn prove_abort_triples() -> Unit raise {
     seq([
       rw([thm("sl_abort_m"), @lists.map(), @lists.append_nil()]),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(thm("safe_abort_vals")),
+      @decl.match_mp_tac(thm("safe_abort_vals")),
       arw([]),
     ]),
   )
@@ -108,11 +108,11 @@ fn prove_abort_triples() -> Unit raise {
     seq([
       rw([thm("sl_abort_m"), @lists.map_append(), @lists.append_assoc()]),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(thm("safe_abort_seq_all")),
+      @decl.match_mp_tac(thm("safe_abort_seq_all")),
       @tactics.exists_tac(
         tm("keep(\{env},lift((Q : \{sassn}),(fr : \{hprop})))"),
       ),
-      @meson.asm_meson_tac(ths([])),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -121,7 +121,7 @@ fn prove_abort_triples() -> Unit raise {
     seq([
       rw([thm("sl_abort_m")]),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(thm("safe_abort_mono")),
+      @decl.match_mp_tac(thm("safe_abort_mono")),
       @tactics.exists_tac(
         tm("keep(\{env},lift((Q : \{sassn}),(fr : \{hprop})))"),
       ),
@@ -131,7 +131,7 @@ fn prove_abort_triples() -> Unit raise {
         ),
       ),
       beta_goal(),
-      @meson.asm_meson_tac(ths([thm("abort_keep_lift_mono")])),
+      @decl.asm_meson_tac(ths([thm("abort_keep_lift_mono")])),
     ]),
   )
   let orp = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (P : \{sassn})(vs,lc,gs,ms,h) || (R : \{sassn})(vs,lc,gs,ms,h)"
@@ -146,7 +146,7 @@ fn prove_abort_triples() -> Unit raise {
         thm("star_or"),
         @class.eta_ax(),
       ]),
-      @meson.meson_tac(ths([])),
+      @decl.meson_tac(ths([])),
     ]),
   )
 }

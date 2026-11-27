@@ -7,8 +7,8 @@ fn prove_tlsf_free_finish() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let same = seq([gen, beta_goal(), strip, arw([])])
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
@@ -22,7 +22,7 @@ fn prove_tlsf_free_finish() -> Unit raise {
   let lc = "[\{i("m")},(l1 : Value),(l2 : Value)]"
   let native = "EL(sfunc_ind((inst : Inst),(push : Num)),(fs : List[Cl])) == Func_native(inst,Tf([T_num(T_i32)],[T_num(T_i32)]),[T_num(T_i32),T_num(T_i32),T_num(T_i32)],tlsf_push_code((d : \{w})))"
   let cond = "\{native} && tlsf_free_geom((d : \{w}),(lim : Num),(top : \{w}),\{xs},(hd : \{ht}),(m : \{w})) && !tlsf_used(hd(m)) && tlsf_bins_match(\{xs},tlsf_mark(hd,m),(bl : \{bt})) && tlsf_free_covers((m0 : \{w}),(hd0 : \{ht}),m,hd) && tlsf_free_live((xs0 : \{lw}),hd0,m0,\{xs},hd) && tlsf_free_left((ys : \{lw}),hd) && tlsf_free_right((zs : \{lw}),hd)"
-  let pushth = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+  let pushth = @decl.rewrite_rule(ths([@class.eta_ax()]))(
     inst(thm("tlsf_free_publish_call"), [
       "(fs : List[Cl])",
       "(tabs : List[(Tab_t,List[V_ref])])",
@@ -65,13 +65,13 @@ fn prove_tlsf_free_finish() -> Unit raise {
         gen,
         strip,
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(
+          @decl.rewrite_rule(
             ths([thm("tlsf_free_covers"), thm("tlsf_free_live")]),
           ),
         ),
         split_conjs(),
         rw([thm("tlsf_free_publish")]),
-        @tactics.match_mp_tac(thm("sl_cons_g")),
+        @decl.match_mp_tac(thm("sl_cons_g")),
         @tactics.exists_tac(pt[3]),
         @tactics.thenl(
           @tactics.conj_tac,
@@ -116,7 +116,7 @@ fn prove_tlsf_free_finish() -> Unit raise {
         gen,
         @tactics.disch_tac,
         @tactics.conv_tac(
-          pre_conv(@simp.rewrite_conv(ths([thm("tlsf_free_work")]))),
+          pre_conv(@decl.rewrite_conv(ths([thm("tlsf_free_work")]))),
         ),
         free_intro(),
         free_at("finish work", free_apply(thm("tlsf_free_finish_focused"))),

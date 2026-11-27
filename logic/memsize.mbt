@@ -22,7 +22,7 @@ fn prove_memory_size_rules() -> Unit raise {
   let length_append = lemma(
     "mem_length_append",
     "∀ m : \{mem_ty}, ∀ n : Num, ∀ b : \{w8}, mem_length(mem_append(m, n, b)) == mem_length(m) + n",
-    @simp.rewrite_tac(
+    @decl.rewrite_tac(
       ths(mem_defs + [@lists.length_append(), @lists.length_replicate()]),
     ),
   )
@@ -30,7 +30,7 @@ fn prove_memory_size_rules() -> Unit raise {
     "heap_of_append",
     "∀ m : \{mem_ty}, ∀ n : Num, ∀ b : \{w8}, heap_of(mem_append(m, n, b)) == hunion(heap_of(m), pts_heap(mem_length(m), REPLICATE(n, b)))",
     seq([
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths(
           mem_defs +
           [
@@ -46,9 +46,9 @@ fn prove_memory_size_rules() -> Unit raise {
       ),
       @tactics.repeat_tac(@tactics.gen_tac),
       @class.asm_cases_tac(tm("(x : Num) < LENGTH(SND(\{m}))")),
-      @simp.asm_rewrite_tac(ths(opt)),
+      @decl.asm_rewrite_tac(ths(opt)),
       @tactics.repeat_tac(@class.cond_cases_tac),
-      @simp.asm_rewrite_tac(ths(opt)),
+      @decl.asm_rewrite_tac(ths(opt)),
       @tactics.try_tac(@int.asm_arith_tac),
     ]),
   )
@@ -56,7 +56,7 @@ fn prove_memory_size_rules() -> Unit raise {
     "heap_of_disj",
     "∀ m : \{mem_ty}, ∀ zs : List[\{w8}], hdisj(heap_of(m), pts_heap(mem_length(m), zs))",
     seq([
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([
           thm("hdisj"),
           thm("pts_heap_none"),
@@ -66,7 +66,7 @@ fn prove_memory_size_rules() -> Unit raise {
       ),
       @tactics.repeat_tac(@tactics.gen_tac),
       @class.cond_cases_tac,
-      @simp.asm_rewrite_tac(ths(opt)),
+      @decl.asm_rewrite_tac(ths(opt)),
       @tactics.try_tac(@int.asm_arith_tac),
     ]),
   )
@@ -74,12 +74,12 @@ fn prove_memory_size_rules() -> Unit raise {
   let star_intro = lemma(
     "star_intro",
     "∀ p : \{hprop}, ∀ q : \{hprop}, ∀ h1 : \{heap}, ∀ h2 : \{heap}, hdisj(h1, h2) && p(h1) && q(h2) → star(p, q, hunion(h1, h2))",
-    seq([@simp.rewrite_tac(ths([star])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([star])), @decl.meson_tac(ths([]))]),
   )
   let star_or = lemma(
     "star_or",
     "∀ p : \{hprop}, ∀ q : \{hprop}, ∀ r : \{hprop}, ∀ h : \{heap}, star((h1 : \{heap}) => p(h1) || q(h1), r, h) == (star(p, r, h) || star(q, r, h))",
-    seq([@simp.rewrite_tac(ths([star])), @meson.meson_tac(ths([]))]),
+    seq([@decl.rewrite_tac(ths([star])), @decl.meson_tac(ths([]))]),
   )
   let zeros = "pts(mem_length(\{m}), REPLICATE((n : Num), (b : \{w8})))"
   let star_grow = lemma(
@@ -90,20 +90,20 @@ fn prove_memory_size_rules() -> Unit raise {
       have(
         "star(star((p : \{hprop}), (r : \{hprop})), \{zeros}, heap_of(mem_append(\{m}, n, b)))",
         seq([
-          @simp.rewrite_tac(ths([heap_append])),
-          @tactics.match_mp_tac(star_intro),
-          @simp.asm_rewrite_tac(ths([heap_disj, thm("pts")])),
+          @decl.rewrite_tac(ths([heap_append])),
+          @decl.match_mp_tac(star_intro),
+          @decl.asm_rewrite_tac(ths([heap_disj, thm("pts")])),
         ]),
       ),
       @tactics.first_x_assum(th => @tactics.mp_tac(th)),
-      @simp.rewrite_tac(ths([thm("star_assoc")])),
+      @decl.rewrite_tac(ths([thm("star_assoc")])),
       @tactics.subst1_tac(
         @bool.ispecl(
           @list.List([tm(zeros), tm("(r : \{hprop})")]),
           thm("star_comm"),
         ),
       ),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   let grow_some = lemma(
@@ -111,10 +111,10 @@ fn prove_memory_size_rules() -> Unit raise {
     "∀ m : \{mem_ty}, ∀ n : Num, ∀ m2 : \{mem_ty}, mem_grow(m, n) == SOME(m2) → m2 == mem_append(m, n * Ki64, zero_byte)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([@wasm.thm("mem_grow")])),
+      @decl.rewrite_tac(ths([@wasm.thm("mem_grow")])),
       @class.cond_cases_tac,
-      @simp.rewrite_tac(ths(opt)),
-      @meson.meson_tac(ths([])),
+      @decl.rewrite_tac(ths(opt)),
+      @decl.meson_tac(ths([])),
     ]),
   )
   let grow_limit = lemma(
@@ -122,12 +122,12 @@ fn prove_memory_size_rules() -> Unit raise {
     "∀ m : \{mem_ty}, ∀ n : Num, ∀ m2 : \{mem_ty}, mem_grow(m, n) == SOME(m2) → DIV(mem_length(m), 65536) + n <= 65536",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([@wasm.thm("mem_grow"), @wasm.thm("mem_size"), @wasm.thm("Ki64")]),
       ),
       @class.cond_cases_tac,
-      @simp.rewrite_tac(ths(opt)),
-      @meson.asm_meson_tac(ths([])),
+      @decl.rewrite_tac(ths(opt)),
+      @decl.asm_meson_tac(ths([])),
     ]),
   )
   let rb = @bool.conjuncts_rule(@wasm.thm("reduce_base_rules")).to_array()
@@ -149,10 +149,10 @@ fn prove_memory_size_rules() -> Unit raise {
     "∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, smem_ind(f_inst(f)) == SOME(j) → reduce_base(s, f, [\{size}], s, f, \{size_val})",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(rb[26]),
+      @decl.match_mp_tac(rb[26]),
       unwind,
       @tactics.exists_tac(tm(jth)),
-      @simp.asm_rewrite_tac(ths([@wasm.thm("mem_size"), @wasm.thm("Ki64")])),
+      @decl.asm_rewrite_tac(ths([@wasm.thm("mem_size"), @wasm.thm("Ki64")])),
     ]),
   )
   let size_cases = lemma(
@@ -160,12 +160,12 @@ fn prove_memory_size_rules() -> Unit raise {
     "∀ s : Wstore, ∀ f : Wframe, ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], reduce(s, f, [\{size}], s2, f2, es2) → (∀ j : Num, smem_ind(f_inst(f)) == SOME(j) → s2 == s && f2 == f && es2 == \{size_val})",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(cases)(th))),
-      @simp.asm_rewrite_tac(ths(opt)),
+      @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(cases)(th))),
+      @decl.asm_rewrite_tac(ths(opt)),
       unwind,
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @simp.asm_rewrite_tac(ths([@wasm.thm("mem_size"), @wasm.thm("Ki64")])),
+      @decl.asm_rewrite_tac(ths([@wasm.thm("mem_size"), @wasm.thm("Ki64")])),
     ]),
   )
   let _ = lemma(
@@ -173,14 +173,14 @@ fn prove_memory_size_rules() -> Unit raise {
     "∀ p : \{sassn}, sl_triple(p, [Memory_size], (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], vs == APPEND(vs0, [V_num(ConstInt32(word(DIV(ms, 65536))))]) && p(vs0, ls, gs, ms, h)))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("sl_triple"), thm("triple")])),
+      @decl.rewrite_tac(ths([thm("sl_triple"), thm("triple")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first_x_assum(th => @tactics.mp_tac(th)),
-      @simp.rewrite_tac(ths(lift_facts())),
+      @decl.rewrite_tac(ths(lift_facts())),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @simp.rewrite_tac(ths([@lists.map()])),
+      @decl.rewrite_tac(ths([@lists.map()])),
       @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
-      @simp.rewrite_tac(ths([thm("safe")])),
+      @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
         @tactics.conj_tac,
@@ -205,32 +205,32 @@ fn prove_memory_size_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @simp.rewrite_tac(ths([lfill, @lists.append_nil()])),
-            @tactics.disch_then(th => @tactics.match_mp_tac(th)),
-            @tactics.match_mp_tac(size_step),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+            @tactics.disch_then(th => @decl.match_mp_tac(th)),
+            @decl.match_mp_tac(size_step),
+            @decl.asm_rewrite_tac(ths([])),
           ]),
           seq([
             @tactics.repeat_tac(@tactics.strip_tac),
             @tactics.first_x_assum(th => {
-              @tactics.strip_assume_tac(@drule.match_mp(prefix)(th))
+              @tactics.strip_assume_tac(@decl.match_mp(prefix)(th))
             }),
             subst_vars(),
             @tactics.first_x_assum(th => {
               @tactics.mp_tac(
-                @bool.spec(tm(jth), @drule.match_mp(size_cases)(th)),
+                @bool.spec(tm(jth), @decl.match_mp(size_cases)(th)),
               )
             }),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
             @tactics.repeat_tac(@tactics.strip_tac),
             subst_vars(),
-            @simp.rewrite_tac(ths([@equal.gsym(v_to_e), thm("map_snoc")])),
-            @tactics.match_mp_tac(thm("safe_vals")),
-            @simp.rewrite_tac(ths(lift_facts())),
+            @decl.rewrite_tac(ths([@equal.gsym(v_to_e), thm("map_snoc")])),
+            @decl.match_mp_tac(thm("safe_vals")),
+            @decl.rewrite_tac(ths(lift_facts())),
             @tactics.exists_tac(tm(jth)),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
             @tactics.exists_tac(tm("(vs : List[Value])")),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
           ]),
         ]),
       ),
@@ -249,11 +249,11 @@ fn prove_memory_size_rules() -> Unit raise {
     "∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, ∀ c : \{w}, smem_ind(f_inst(f)) == SOME(j) → reduce_base(s, f, \{code}, s, f, \{fail_val})",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.match_mp_tac(rb[28]),
+      @decl.match_mp_tac(rb[28]),
       unwind,
       @tactics.exists_tac(tm(jth)),
-      @simp.asm_rewrite_tac(ths([])),
-      @meson.meson_tac(ths([])),
+      @decl.asm_rewrite_tac(ths([])),
+      @decl.meson_tac(ths([])),
     ]),
   )
   let post = "(vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], ∃ ms0 : Num, (vs == APPEND(vs0, [V_num(ConstInt32(word(DIV(ms0, 65536))))]) && ms == ms0 + val((c : \{w})) * 65536 && DIV(ms0, 65536) + val(c) <= 65536 && star(p(vs0, ls, gs, ms0), pts(ms0, REPLICATE(val(c) * 65536, word(0))), h)) || (vs == APPEND(vs0, [V_num(ConstInt32(int32_minus_one))]) && ms == ms0 && p(vs0, ls, gs, ms0, h)))"
@@ -262,13 +262,13 @@ fn prove_memory_size_rules() -> Unit raise {
     "∀ p : \{sassn}, ∀ c : \{w}, sl_triple((vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], vs == APPEND(vs0, [V_num(ConstInt32(c))]) && p(vs0, ls, gs, ms, h)), [Memory_grow], \{post})",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("sl_triple"), thm("triple")])),
+      @decl.rewrite_tac(ths([thm("sl_triple"), thm("triple")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first_x_assum(th => @tactics.mp_tac(th)),
-      @simp.rewrite_tac(ths(lift_facts())),
+      @decl.rewrite_tac(ths(lift_facts())),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @simp.rewrite_tac(
+      @decl.rewrite_tac(
         ths([
           @lists.map_append(),
           @lists.map(),
@@ -278,7 +278,7 @@ fn prove_memory_size_rules() -> Unit raise {
         ]),
       ),
       @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
-      @simp.rewrite_tac(ths([thm("safe")])),
+      @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
         @tactics.conj_tac,
@@ -304,40 +304,40 @@ fn prove_memory_size_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @simp.rewrite_tac(ths([lfill, @lists.append_nil()])),
-            @tactics.disch_then(th => @tactics.match_mp_tac(th)),
-            @tactics.match_mp_tac(fail_step),
-            @meson.asm_meson_tac(ths([])),
+            @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+            @tactics.disch_then(th => @decl.match_mp_tac(th)),
+            @decl.match_mp_tac(fail_step),
+            @decl.asm_meson_tac(ths([])),
           ]),
           seq([
             @tactics.repeat_tac(@tactics.strip_tac),
             @tactics.first_x_assum(th => {
-              @tactics.strip_assume_tac(@drule.match_mp(prefix)(th))
+              @tactics.strip_assume_tac(@decl.match_mp(prefix)(th))
             }),
             subst_vars(),
             @tactics.first_x_assum(th => {
-              @tactics.mp_tac(@drule.match_mp(cases)(th))
+              @tactics.mp_tac(@decl.match_mp(cases)(th))
             }),
-            @simp.asm_rewrite_tac(ths(opt)),
+            @decl.asm_rewrite_tac(ths(opt)),
             unwind,
-            @simp.asm_rewrite_tac(ths(opt)),
+            @decl.asm_rewrite_tac(ths(opt)),
             @tactics.repeat_tac(@tactics.strip_tac),
             subst_vars(),
-            @simp.rewrite_tac(ths([@equal.gsym(v_to_e), thm("map_snoc")])),
-            @tactics.match_mp_tac(thm("safe_vals")),
+            @decl.rewrite_tac(ths([@equal.gsym(v_to_e), thm("map_snoc")])),
+            @decl.match_mp_tac(thm("safe_vals")),
             @tactics.first(
               @list.List([
                 // it grew
                 solve(
                   seq([
                     @tactics.first_assum(th => {
-                      @tactics.assume_tac(@drule.match_mp(grow_limit)(th))
+                      @tactics.assume_tac(@decl.match_mp(grow_limit)(th))
                     }),
                     @tactics.first_x_assum(th => {
-                      @tactics.mp_tac(@drule.match_mp(grow_some)(th))
+                      @tactics.mp_tac(@decl.match_mp(grow_some)(th))
                     }),
                     @tactics.disch_then(th => @tactics.subst1_tac(th)),
-                    @simp.rewrite_tac(
+                    @decl.rewrite_tac(
                       ths(
                         lift_facts() +
                         [
@@ -349,11 +349,11 @@ fn prove_memory_size_rules() -> Unit raise {
                       ),
                     ),
                     @tactics.exists_tac(tm(jth)),
-                    @simp.asm_simp_tac(ths([thm("el_list_update")])),
+                    @decl.asm_simp_tac(ths([thm("el_list_update")])),
                     @tactics.exists_tac(tm("(vs0 : List[Value])")),
                     @tactics.exists_tac(tm(ms)),
                     @tactics.disj1_tac,
-                    @simp.rewrite_tac(
+                    @decl.rewrite_tac(
                       ths([
                         length_append,
                         @wasm.thm("mem_size"),
@@ -361,21 +361,21 @@ fn prove_memory_size_rules() -> Unit raise {
                         @wasm.thm("zero_byte"),
                       ]),
                     ),
-                    @simp.asm_rewrite_tac(ths([])),
-                    @tactics.match_mp_tac(star_grow),
-                    @simp.asm_rewrite_tac(ths([])),
+                    @decl.asm_rewrite_tac(ths([])),
+                    @decl.match_mp_tac(star_grow),
+                    @decl.asm_rewrite_tac(ths([])),
                   ]),
                 ),
                 // it failed
                 solve(
                   seq([
-                    @simp.rewrite_tac(ths(lift_facts() + [star_or])),
+                    @decl.rewrite_tac(ths(lift_facts() + [star_or])),
                     @tactics.exists_tac(tm(jth)),
-                    @simp.asm_rewrite_tac(ths([])),
+                    @decl.asm_rewrite_tac(ths([])),
                     @tactics.exists_tac(tm("(vs0 : List[Value])")),
                     @tactics.exists_tac(tm(ms)),
                     @tactics.disj2_tac,
-                    @simp.asm_rewrite_tac(ths([])),
+                    @decl.asm_rewrite_tac(ths([])),
                   ]),
                 ),
               ]),

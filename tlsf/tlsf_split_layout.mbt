@@ -4,8 +4,8 @@ fn prove_tlsf_split_layout() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_layout_split_head",
@@ -13,7 +13,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
     () => {
       seq([
         gen,
-        @simp.once_rewrite_tac(ths([thm("tlsf_layout")])),
+        @decl.once_rewrite_tac(ths([thm("tlsf_layout")])),
         strip,
         have(
           "val((m : \{w})) == (a : Num) && MOD(a, 8) == 0 && !(m == word(0)) && a + 8 + val(tlsf_size((hd : \{ht})(m))) <= (lim : Num)",
@@ -24,7 +24,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
               ),
             ),
             rw([thm("tlsf_block_ok")]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         @tactics.first_x_assum(th => {
@@ -47,7 +47,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
             @tactics.mp_tac(
               inst(@arith.mod_add_mod(), ["val((m : \{w}))", "8", "8"]),
             ),
-            @simp.asm_simp_tac(ths([])),
+            @decl.asm_simp_tac(ths([])),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             @int.asm_arith_tac,
           ]),
@@ -66,7 +66,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
                 "(nh : \{ht})",
               ]),
             ),
-            @simp.asm_simp_tac(ths([])),
+            @decl.asm_simp_tac(ths([])),
           ]),
         ),
         have(
@@ -89,7 +89,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
         ),
         subst_vars(),
         @tactics.rule_assum_tac(
-          @simp.rewrite_rule(
+          @decl.rewrite_rule(
             ths([
               thm("tlsf_layout"),
               thm("tlsf_block_ok"),
@@ -108,7 +108,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
         ),
         subst_vars(),
         arw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.not_cons_nil()]),
-        @simp.asm_simp_tac(ths([])),
+        @decl.asm_simp_tac(ths([])),
         @tactics.try_tac(@int.asm_arith_tac),
       ])
     },
@@ -133,7 +133,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
             "(nh : \{ht})",
           ]),
         ),
-        @simp.asm_simp_tac(ths([])),
+        @decl.asm_simp_tac(ths([])),
       ])
     },
   )

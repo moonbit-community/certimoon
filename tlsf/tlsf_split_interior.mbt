@@ -4,8 +4,8 @@ fn prove_tlsf_split_interior() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_layout_interior",
@@ -25,7 +25,7 @@ fn prove_tlsf_split_interior() -> Unit raise {
               ),
             ),
             rw([thm("tlsf_block_ok")]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         @tactics.first_x_assum(th => {
@@ -87,7 +87,7 @@ fn prove_tlsf_split_interior() -> Unit raise {
                 ),
                 arw([]),
                 @tactics.first_x_assum(th => {
-                  @tactics.match_mp_tac(
+                  @decl.match_mp_tac(
                     inst(th, [
                       "(h : \{w})",
                       "(a : Num) + 8 + val(tlsf_size((hd : \{ht})((h : \{w}))))",

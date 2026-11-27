@@ -17,8 +17,8 @@ fn prove_tlsf_block_free_release_pages() -> Unit raise {
   ]
   let vars = page_quantify(model + extras)
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let _arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let _arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let cap = "val(tlsf_size((hd : (\{w}) -> \{w})((p : \{w}))))"
   let s = "(sz : (\{w}) -> Num)((p : \{w}))"
   let locp = "(loc : \{ls})((p : \{w}))"
@@ -100,7 +100,7 @@ fn prove_tlsf_block_free_release_pages() -> Unit raise {
           )
           let focusNew = @equal.conv_rule(
             @equal.rand_conv(
-              @simp.rewrite_conv(
+              @decl.rewrite_conv(
                 ths([
                   thm("tlsf_block_free_loc"),
                   thm("tlsf_block_free_live"),

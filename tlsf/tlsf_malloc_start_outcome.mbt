@@ -83,13 +83,13 @@ fn prove_tlsf_malloc_start_outcomes() -> Unit raise {
             return @tactics.no_tac
           }
           @tactics.strip_assume_tac(
-            @simp.rewrite_rule(ths([thm("tlsf_" + name + "_malloc_post")]))(th),
+            @decl.rewrite_rule(ths([thm("tlsf_" + name + "_malloc_post")]))(th),
           )
         }),
         subst_vars(),
-        @tactics.try_tac(solve(@simp.asm_rewrite_tac(ths([])))),
+        @tactics.try_tac(solve(@decl.asm_rewrite_tac(ths([])))),
         @tactics.try_tac(startup_result_transport()),
-        @simp.rewrite_tac(ths([thm("tlsf_" + name + "_malloc_start_post")])),
+        @decl.rewrite_tac(ths([thm("tlsf_" + name + "_malloc_start_post")])),
         @tactics.first(
           @list.List([
             solve(startup_vc()),
@@ -111,7 +111,7 @@ fn prove_tlsf_malloc_start_outcomes() -> Unit raise {
                   }
                   seq([
                     @tactics.exists_tac(r[4]),
-                    @simp.asm_rewrite_tac(ths([])),
+                    @decl.asm_rewrite_tac(ths([])),
                   ])
                 }),
               ]),
@@ -120,7 +120,7 @@ fn prove_tlsf_malloc_start_outcomes() -> Unit raise {
               seq([
                 @tactics.disj2_tac,
                 @tactics.disj2_tac,
-                @simp.asm_rewrite_tac(
+                @decl.asm_rewrite_tac(
                   ths([thm("tlsf_malloc_start_initialized"), @class.eta_ax()]),
                 ),
               ]),
@@ -143,7 +143,7 @@ fn prove_tlsf_malloc_start_outcomes() -> Unit raise {
     ",gs,ms,h) → tlsf_malloc_state(d,lim,fp,gs,ms,h)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("tlsf_malloc_state")])),
+      @decl.rewrite_tac(ths([thm("tlsf_malloc_state")])),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       @tactics.conj_tac,
       @tactics.first(
@@ -155,7 +155,7 @@ fn prove_tlsf_malloc_start_outcomes() -> Unit raise {
               .to_owned()
               .map(x => @tactics.exists_tac(tm("(" + x.0 + " : " + x.1 + ")"))),
             ),
-            @simp.asm_rewrite_tac(ths([])),
+            @decl.asm_rewrite_tac(ths([])),
             @int.asm_arith_tac,
           ]),
         ]),

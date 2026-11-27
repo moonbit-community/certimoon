@@ -65,7 +65,7 @@ fn prove_tlsf_start_logic() -> Unit raise {
     sa +
     "))"
   }
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let _ = startup_lemma(
@@ -118,7 +118,7 @@ fn prove_tlsf_start_logic() -> Unit raise {
     seq([
       rw([thm("tlsf_sl_abort_r"), thm("sl_triple_g")]),
       strip,
-      @tactics.match_mp_tac(thm("tlsf_safer_abort_of_safer")),
+      @decl.match_mp_tac(thm("tlsf_safer_abort_of_safer")),
       startup_meson(ths([])),
     ]),
   )
@@ -142,7 +142,7 @@ fn prove_tlsf_start_logic() -> Unit raise {
     seq([
       rw([thm("tlsf_sl_abort_r"), thm("sl_abort_m")]),
       strip,
-      @tactics.match_mp_tac(thm("tlsf_safer_abort_of_abort")),
+      @decl.match_mp_tac(thm("tlsf_safer_abort_of_abort")),
       startup_meson(ths([])),
     ]),
   )
@@ -165,7 +165,7 @@ fn prove_tlsf_start_logic() -> Unit raise {
     seq([
       rw([thm("tlsf_sl_abort_r"), thm("sl_abort_m"), @lists.map()]),
       strip,
-      @tactics.match_mp_tac(thm("tlsf_safer_abort_to_abort")),
+      @decl.match_mp_tac(thm("tlsf_safer_abort_to_abort")),
       @tactics.exists_tac(
         tm(
           "keep(" + env + ",lift(" + malloc_false() + ",(fr : " + hprop + ")))",
@@ -204,7 +204,7 @@ fn prove_tlsf_start_logic() -> Unit raise {
     seq([
       rw([thm("tlsf_sl_abort_r"), @lists.map_append(), @lists.append_assoc()]),
       strip,
-      @tactics.match_mp_tac(thm("tlsf_safer_abort_seq")),
+      @decl.match_mp_tac(thm("tlsf_safer_abort_seq")),
       @tactics.exists_tac(
         tm("keep(" + env + ",lift((Q : " + sa + "),(fr : " + hprop + ")))"),
       ),
@@ -227,8 +227,8 @@ fn prove_tlsf_start_logic() -> Unit raise {
     seq([
       rw([thm("tlsf_sl_abort_r"), @lists.map(), @lists.append_nil()]),
       strip,
-      @tactics.match_mp_tac(thm("tlsf_safer_abort_vals")),
-      @simp.asm_rewrite_tac(ths([])),
+      @decl.match_mp_tac(thm("tlsf_safer_abort_vals")),
+      @decl.asm_rewrite_tac(ths([])),
     ]),
   )
   let _ = startup_lemma(

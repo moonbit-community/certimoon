@@ -5,8 +5,8 @@ fn prove_tlsf_free_publish() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, v : String) => {
@@ -40,7 +40,7 @@ fn prove_tlsf_free_publish() -> Unit raise {
     framed = "star(\{ps[k]},\{framed})"
   }
   let frame = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim : Num) && \{framed}(h)"
-  let raw = @simp.rewrite_rule(ths([@class.eta_ax()]))(
+  let raw = @decl.rewrite_rule(ths([@class.eta_ax()]))(
     inst(thm("tlsf_free_push_invoke"), [
       "(fs : List[Cl])",
       "(tabs : List[(Tab_t,List[V_ref])])",
@@ -124,14 +124,14 @@ fn prove_tlsf_free_publish() -> Unit raise {
               tm("tlsf_block_ok(val(\{m}),(lim : Num),\{m},\{hd})"),
             ),
             rw([thm("tlsf_block_ok")]),
-            @meson.meson_tac(ths([])),
+            @decl.meson_tac(ths([])),
           ]),
         ),
         split_conjs(),
         free_have(
           "tlsf_bins_match(\{xs},\{hd},\{nbl})",
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_extend_bins"), [xs, hd, hd, "(bl : \{bt})", m]),
             ),
             arw([@lists.mem_append(), @lists.mem()]),
@@ -142,7 +142,7 @@ fn prove_tlsf_free_publish() -> Unit raise {
             free_have(
               field(k),
               seq([
-                @tactics.match_mp_tac(
+                @decl.match_mp_tac(
                   inst(thm("tlsf_block_field_address"), [
                     "val(\{m})",
                     "(lim : Num)",
@@ -160,7 +160,7 @@ fn prove_tlsf_free_publish() -> Unit raise {
         free_have(
           show(view),
           seq([
-            @tactics.match_mp_tac(
+            @decl.match_mp_tac(
               inst(thm("tlsf_payload_links"), [
                 "val(\{m})+8",
                 "val(tlsf_size(\{h}))",
@@ -171,7 +171,7 @@ fn prove_tlsf_free_publish() -> Unit raise {
         ),
         free_at(
           "publish consequence",
-          @tactics.match_mp_tac(thm("sl_conseq_m")),
+          @decl.match_mp_tac(thm("sl_conseq_m")),
         ),
         @tactics.exists_tac(tm(ex)),
         @tactics.exists_tac(rt[5]),
@@ -196,7 +196,7 @@ fn prove_tlsf_free_publish() -> Unit raise {
                   beta_goal(),
                   @tactics.x_gen_tac(tm("(nf0 : \{w})")),
                   rw([@class.eta_ax()]),
-                  free_at("publish native call", @tactics.match_mp_tac(raw)),
+                  free_at("publish native call", @decl.match_mp_tac(raw)),
                   arw([]),
                 ]),
                 ent_tac(after, []),

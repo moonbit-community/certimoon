@@ -2,8 +2,8 @@
 fn prove_tlsf_take_logic() -> Unit raise {
   let st = "(Num, (List[Value], List[Value], Num, \{heap}) -> Bool, (List[Value], List[Value], Num, \{heap}) -> Bool) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "sl_triple_g_of_m_closed",
@@ -20,10 +20,10 @@ fn prove_tlsf_take_logic() -> Unit raise {
         @tactics.disch_tac,
         gen,
         strip,
-        @tactics.match_mp_tac(thm("safel_safer")),
-        @tactics.match_mp_tac(thm("safe_safel")),
-        @tactics.match_mp_tac(thm("safel_nil")),
-        @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
+        @decl.match_mp_tac(thm("safel_safer")),
+        @decl.match_mp_tac(thm("safe_safel")),
+        @decl.match_mp_tac(thm("safel_nil")),
+        @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
         arw([@equal.gsym(@lists.el())]),
         // No escaping branch or return remains.
       ])

@@ -5,8 +5,8 @@ fn prove_tlsf_ensure_bin_models() -> Unit raise {
   let ht = "(\{w}) -> \{w}"
   let bt = "(Num) -> (Num) -> \{lw}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let marked = "tlsf_mark((hd : \{ht}),(m : \{w}))"
   let h = "(nh : \{ht})((m : \{w}))"
@@ -25,7 +25,7 @@ fn prove_tlsf_ensure_bin_models() -> Unit raise {
         arw([]),
         strip,
         rw([thm("tlsf_push_bl_add")]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_bins_match_publish"), [
             "(xs : \{lw})",
             "(xs : \{lw})",
@@ -49,7 +49,7 @@ fn prove_tlsf_ensure_bin_models() -> Unit raise {
         }),
         have(
           "(hd : \{ht})((x : \{w})) == (nh : \{ht})(x)",
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ),
         rw([thm("tlsf_mark"), thm("tlsf_put")]),
         arw([]),
@@ -68,13 +68,13 @@ fn prove_tlsf_ensure_bin_models() -> Unit raise {
         strip,
         have(
           "!((r : \{w}) == (m : \{w})) || !MEM((m : \{w}),(xs : \{lw}))",
-          @meson.asm_meson_tac(ths([])),
+          @decl.asm_meson_tac(ths([])),
         ),
         @tactics.mp_tac(inst(thm("tlsf_header_class_bounds"), ["(rh : \{w})"])),
         arw([]),
         strip,
         rw([thm("tlsf_push_bl_add")]),
-        @tactics.match_mp_tac(
+        @decl.match_mp_tac(
           inst(thm("tlsf_bins_match_publish"), [
             "(xs : \{lw})",
             "APPEND((xs : \{lw}),[(r : \{w})])",
@@ -99,11 +99,11 @@ fn prove_tlsf_ensure_bin_models() -> Unit raise {
                 inst(thm("tlsf_clear_last_fields"), ["(hd : \{ht})((m : \{w}))"]),
               ),
               arw([]),
-              @meson.meson_tac(ths([])),
+              @decl.meson_tac(ths([])),
             ]),
             seq([
               arw([thm("tlsf_put"), @lists.mem_append(), @lists.mem()]),
-              @meson.asm_meson_tac(ths([])),
+              @decl.asm_meson_tac(ths([])),
             ]),
           ]),
         ),

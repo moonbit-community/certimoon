@@ -1,4 +1,6 @@
 import {
+  "moonbit-community/certimoon/decl",
+  "bobzhang/hol_light/testkit",
   "bobzhang/hol_light/term_syntax",
   "bobzhang/hol_light/kernel",
   "bobzhang/hol_light/basics",
@@ -6,11 +8,8 @@ import {
   "bobzhang/hol_light/theory",
   "bobzhang/hol_light/equal",
   "bobzhang/hol_light/bool",
-  "bobzhang/hol_light/drule",
   "bobzhang/hol_light/tactics",
-  "bobzhang/hol_light/simp",
   "bobzhang/hol_light/class",
-  "bobzhang/hol_light/meson",
   "bobzhang/hol_light/nums",
   "bobzhang/hol_light/arith",
   "bobzhang/hol_light/calc_num",
@@ -26,7 +25,6 @@ import {
 }
 
 import {
-  "bobzhang/hol_light/testkit",
   "bobzhang/hol_light/compute",
   "moonbit-community/certimoon/extract",
   "moonbit-community/compcert_common/ptree",

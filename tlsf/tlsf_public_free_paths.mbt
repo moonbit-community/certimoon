@@ -192,7 +192,7 @@ fn prove_tlsf_public_free_paths() -> Unit raise {
                       ")",
                     ),
                   ),
-                  @simp.rewrite_tac(ths([thm("tlsf_block_ok")])),
+                  @decl.rewrite_tac(ths([thm("tlsf_block_ok")])),
                   strip,
                   @int.asm_arith_tac,
                 ]),

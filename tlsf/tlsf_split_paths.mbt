@@ -6,7 +6,7 @@ fn prove_tlsf_split_paths() -> Unit raise {
   let w = w32
   let bt = "(Num) -> (Num) -> List[\{w}]"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let cell = (a : String, x : String) => {
     "pts(val((\{a} : \{w})), serialise_i32((\{x} : \{w})))"
@@ -114,7 +114,7 @@ fn prove_tlsf_split_paths() -> Unit raise {
     let cond = @basics.dest_imp(@kernel.concl(spec)).0
     let atoms = @basics.conjuncts(cond).to_array().map(@kernel.assume_rule)
     let spec = @bool.mp(spec, @bool.conj(atoms[0], atoms[1]))
-    let spec = @simp.rewrite_rule(
+    let spec = @decl.rewrite_rule(
       ths([thm("tlsf_push_pre"), thm("tlsf_push_post")]),
     )(spec)
     let hyp = "word_ugt(\{size}, word_add((n : \{w}), word(264))) && \{flag}(word_and((hd : \{w}), word(2)) == word(0)) && !(\{r} == word(0)) && 16 <= val(tlsf_size(\{rh0}))"

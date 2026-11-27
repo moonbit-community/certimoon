@@ -30,10 +30,10 @@ fn prove_example_indirect() -> Unit raise {
     "∀ a : Num, ∀ x : \{w}, ∀ R : \{rty}, double_spec(a, a, \{pl}, \{ql})",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("double_spec")])),
+      @decl.rewrite_tac(ths([thm("double_spec")])),
       @tactics.exists_tac(tm("(x : \{w})")),
       @tactics.exists_tac(tm("(R : \{rty})")),
-      @simp.rewrite_tac(ths([])),
+      @decl.rewrite_tac(ths([])),
     ]),
   )
   // double_code's body, as the function a of the spec
@@ -54,9 +54,9 @@ fn prove_example_indirect() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      @tactics.match_mp_tac(thm("sl_funs_g")),
+      @decl.match_mp_tac(thm("sl_funs_g")),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("double_spec")])),
+      @decl.rewrite_tac(ths([thm("double_spec")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @tactics.exists_tac(tm("[T_num(T_i32)]")),
@@ -84,13 +84,13 @@ fn prove_example_indirect() -> Unit raise {
               ),
             ]),
           ),
-          solve(@simp.rewrite_tac(ths([@wasm.thm("n_zeros"), @lists.map(), @wasm.thm("those")]))),
+          solve(@decl.rewrite_tac(ths([@wasm.thm("n_zeros"), @lists.map(), @wasm.thm("those")]))),
           solve(
             seq([
               @tactics.repeat_tac(@tactics.gen_tac),
-              @simp.rewrite_tac(ths([])),
+              @decl.rewrite_tac(ths([])),
               @tactics.repeat_tac(@tactics.strip_tac),
-              @simp.asm_rewrite_tac(ths([@lists.length()])),
+              @decl.asm_rewrite_tac(ths([@lists.length()])),
             ]),
           ),
         ]),
@@ -112,18 +112,18 @@ fn prove_example_indirect() -> Unit raise {
     specs=[spec_call],
     kind="lemma",
   )
-  let th = @tactics.prove(
+  let th = @decl.prove(
     tm("\{vars}, \{table} && \{native} → sl_triple_m(fs, tabs, inst, \{pre}, \{code}, \{post}, NIL)"),
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
+      @decl.match_mp_tac(thm("sl_triple_m_of_g")),
       @tactics.exists_tac(tm("double_spec((a : Num))")),
       @tactics.thenl(
         @tactics.conj_tac,
         @list.List([
-          seq([@tactics.match_mp_tac(specs), @tactics.first_assum(th => @tactics.accept_tac(th))]),
-          seq([@tactics.match_mp_tac(apply_th), @simp.asm_rewrite_tac(ths([]))]),
+          seq([@decl.match_mp_tac(specs), @tactics.first_assum(th => @tactics.accept_tac(th))]),
+          seq([@decl.match_mp_tac(apply_th), @decl.asm_rewrite_tac(ths([]))]),
         ]),
       ),
     ]),
@@ -177,7 +177,7 @@ fn prove_apply_closed(
     thm("sl_triple_m_adequate_whole"),
   )
   let table = table.replace_all(old="tabs,", new="s_tabs(s),")
-  let th = @tactics.prove(
+  let th = @decl.prove(
     tm(
       "∀ fs : List[Cl], ∀ inst : Inst, ∀ a : Num, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, ∀ x : \{w}, ∀ k : \{w}, ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], \{table} && \{native} && s_funcs(s) == fs && f_inst(f) == inst && f_locs(f) == [\{i("x")}, \{i("k")}] && smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s, f) && reduce_trans((s, f, MAP(Basic, apply_code)), (s2, f2, es2)) → (es2 == MAP(v_to_e, [\{i("word_add(x, x)")}]) && s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst && f_locs(f2) == f_locs(f) && gvals(s2, f2) == gvals(s, f) && heap_of(EL(j, s_mems(s2))) == heap_of(EL(j, s_mems(s)))) || (∃ s3 : Wstore, ∃ f3 : Wframe, ∃ es3 : List[Einstr], reduce(s2, f2, es2, s3, f3, es3))",
     ),
@@ -186,16 +186,16 @@ fn prove_apply_closed(
       @tactics.mp_tac(triple),
       @tactics.thenl(
         @tactics.ants_tac,
-        @list.List([@simp.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
+        @list.List([@decl.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
       ),
       @tactics.mp_tac(adequate),
-      @simp.asm_rewrite_tac(ths([@lists.map(), @lists.append()])),
+      @decl.asm_rewrite_tac(ths([@lists.map(), @lists.append()])),
       // the run ended, with vs2 the result, or it can step again
       @tactics.strip_tac,
       @tactics.first(
         @list.List([
-          solve(seq([@tactics.disj1_tac, @simp.asm_rewrite_tac(ths([@lists.map()]))])),
-          solve(@meson.asm_meson_tac(ths([]))),
+          solve(seq([@tactics.disj1_tac, @decl.asm_rewrite_tac(ths([@lists.map()]))])),
+          solve(@decl.asm_meson_tac(ths([]))),
         ]),
       ),
     ]),

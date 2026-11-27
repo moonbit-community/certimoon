@@ -16,8 +16,8 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
   let cap = "val(tlsf_size(" + a[4] + "(" + p + ")))"
   let k = "DIV(" + s + ",8)"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
   let ac = [
     thm("star_assoc"),
     thm("star_comm"),
@@ -272,7 +272,7 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
           ),
           g,
         )
-        let model = @simp.rewrite_rule(g.0.map(t => t.1))(model)
+        let model = @decl.rewrite_rule(g.0.map(t => t.1))(model)
         @tactics.strip_assume_tac(model)(g)
       },
       arw([]),
@@ -363,7 +363,7 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
               call_free_tac(),
               seq([
                 @logic.match_mp_tac(thm("sl_triple_l_of")),
-                @tactics.match_accept_tac(ordinary),
+                @decl.match_accept_tac(ordinary),
               ]),
             ]),
           ),
