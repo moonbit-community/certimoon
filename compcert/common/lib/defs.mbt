@@ -264,3 +264,10 @@ fn nonneg(v : String) -> @tactics.Tactic raise {
     ]),
   )
 }
+
+///|
+/// Proves the goal (without its assumptions) with the decision procedure
+/// `rule`, such as @int.integer_rule or @int.int_ring.
+fn by_rule(rule : (@kernel.Term) -> @kernel.Thm raise) -> @tactics.Tactic {
+  g => @tactics.accept_tac(rule(g.1))(g)
+}

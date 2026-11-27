@@ -21,6 +21,10 @@ pub fn load() -> Unit {
     define_coqlib_positive()
     define_coqlib_z()
     define_coqlib_lists()
+    define_zbits()
+    prove_zbits()
+    define_integers()
+    prove_integers()
     define_maps_ptree()
     prove_maps_ptree()
   })() catch {

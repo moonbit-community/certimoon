@@ -1,0 +1,716 @@
+// CompCert's lib/Integers.v (v3.18): machine integers. This file has the
+// comparisons, the functor Make's definitions (Integers.v lines 61-320) and
+// its first properties: modulus and ranges, modulo arithmetic, the
+// coercions between Z and int, zero and one, equality, addition,
+// negation, subtraction and multiplication (lines 320-860).
+//
+// Differences from Coq:
+// - The functor `Make(WS)` is HOL's polymorphism over the word size: a
+//   machine integer of wordsize n is a word, `Word[N]` with
+//   dimindex(UNIV : N -> Bool) = n, from library/words. Int is
+//   `Word[32]`, Int64 `Word[64]`, Byte `Word[8]`, and Ptrofs `Word[64]`
+//   (RISC-V with Archi.ptr64 true).
+// - Int.x (for every instance of Make) is integers_x: the obvious int_x
+//   clashes with HOL's own int_add, int_sub, ... on Int. Coq's lemma
+//   Int.add_commut is integers_add_commut.
+// - wordsize, zwordsize, modulus, half_modulus, max_unsigned, max_signed
+//   and min_signed are not constants: their type does not mention N, which
+//   HOL requires of a polymorphic constant. They are written out (as
+//   dimindex(UNIV : N -> Bool), two_power_nat(...), and so on, with Coq's
+//   definitions), and so is eqm, which is eqmod(modulus, x, y).
+// - The record `int` (a Z with a range proof) is the word: `unsigned` is
+//   int_of_num(val(x)) and `repr` is iword. signed keeps Coq's definition;
+//   integers_signed_ival relates it to the words library's ival.
+// - and, or and xor are word_and, word_or and word_xor (HOL's Int has no
+//   bitwise operations), and rol and ror are word_rol and word_ror by
+//   unsigned(y), which take the amount modulo wordsize as Coq does. The
+//   other operations keep Coq's definitions, with Z.shiftl by y as
+//   multiplication by two_p(y) and Z.shiftr as zdiv by two_p(y). The
+//   lemmas integers_add_word ... integers_neg_word (not in Coq) prove the
+//   arithmetic operations equal to the word operations, so that the
+//   algebraic lemmas follow by word_rule.
+// - Coq's bool results (eq, lt, ltu, cmp, ...) are HOL's bool, and
+//   is_false and is_true are equations.
+// - Not ported yet: one_bits, is_power2, divmodu2 and divmods2 (x86 only),
+//   the lemmas about Z.testbit (eqm_same_bits, same_bits_eqm) with the
+//   bit-level section that follows, and half_modulus_power,
+//   two_wordsize_max_unsigned and max_signed_unsigned.
+// - integers_half_modulus_exp and two_power_nat_S_half (not in Coq) give
+//   half_modulus as a power of 2.
+
+///|
+/// The word type of the functor's instance, with its size N.
+let w : String = "Word[N]"
+
+///|
+let dim : String = "dimindex((UNIV : (N) -> Bool))"
+
+///|
+let zwordsize : String = "int_of_num(\{dim})"
+
+///|
+let modulus : String = "two_power_nat(\{dim})"
+
+///|
+let half_modulus : String = "zdiv(\{modulus}, int_of_num(2))"
+
+///|
+let max_unsigned : String = "(\{modulus} - int_of_num(1))"
+
+///|
+let max_signed : String = "(\{half_modulus} - int_of_num(1))"
+
+///|
+let min_signed : String = "(-\{half_modulus})"
+
+///|
+fn define_integers() -> Unit raise {
+  let _ = datatype("comparison", "enum Comparison { Ceq; Cne; Clt; Cle; Cgt; Cge }")
+  let _ = def(
+    "negate_comparison",
+    "(negate_comparison : (Comparison) -> Comparison)(Ceq) == Cne && negate_comparison(Cne) == Ceq && negate_comparison(Clt) == Cge && negate_comparison(Cle) == Cgt && negate_comparison(Cgt) == Cle && negate_comparison(Cge) == Clt",
+  )
+  let _ = def(
+    "swap_comparison",
+    "(swap_comparison : (Comparison) -> Comparison)(Ceq) == Ceq && swap_comparison(Cne) == Cne && swap_comparison(Clt) == Cgt && swap_comparison(Cle) == Cge && swap_comparison(Cgt) == Clt && swap_comparison(Cge) == Cle",
+  )
+  let u = (x : String) => "integers_unsigned(\{x})"
+  let s = (x : String) => "integers_signed(\{x})"
+  let _ = def("integers_unsigned", "∀ x : \{w}, integers_unsigned(x) == int_of_num(val(x))")
+  let _ = def(
+    "integers_signed",
+    "∀ x : \{w}, integers_signed(x) == (if \{u("x")} < \{half_modulus} { \{u("x")} } else { \{u("x")} - \{modulus} })",
+  )
+  let _ = def("integers_repr", "∀ z : Int, (integers_repr : (Int) -> \{w})(z) == iword(z)")
+  let _ = def("integers_zero", "(integers_zero : \{w}) == integers_repr(int_of_num(0))")
+  let _ = def("integers_one", "(integers_one : \{w}) == integers_repr(int_of_num(1))")
+  let _ = def("integers_mone", "(integers_mone : \{w}) == integers_repr(-int_of_num(1))")
+  let _ = def("integers_iwordsize", "(integers_iwordsize : \{w}) == integers_repr(\{zwordsize})")
+  let bin = (name : String, rhs : String) => def(
+    "integers_" + name,
+    "∀ x : \{w}, ∀ y : \{w}, (integers_\{name} : (\{w}, \{w}) -> \{w})(x, y) == \{rhs}",
+  )
+  let rel = (name : String, rhs : String) => def(
+    "integers_" + name,
+    "∀ x : \{w}, ∀ y : \{w}, integers_\{name}(x, y) == (\{rhs})",
+  )
+  let _ = rel("eq", "(\{u("x")} == \{u("y")})")
+  let _ = rel("lt", "\{s("x")} < \{s("y")}")
+  let _ = rel("ltu", "\{u("x")} < \{u("y")}")
+  let _ = def("integers_neg", "∀ x : \{w}, (integers_neg : (\{w}) -> \{w})(x) == integers_repr(-\{u("x")})")
+  let _ = bin("add", "integers_repr(\{u("x")} + \{u("y")})")
+  let _ = bin("sub", "integers_repr(\{u("x")} - \{u("y")})")
+  let _ = bin("mul", "integers_repr(\{u("x")} * \{u("y")})")
+  let _ = bin("divs", "integers_repr(zquot(\{s("x")}, \{s("y")}))")
+  let _ = bin("mods", "integers_repr(zrem(\{s("x")}, \{s("y")}))")
+  let _ = bin("divu", "integers_repr(zdiv(\{u("x")}, \{u("y")}))")
+  let _ = bin("modu", "integers_repr(zmod(\{u("x")}, \{u("y")}))")
+  let _ = bin("and", "word_and(x, y)")
+  let _ = bin("or", "word_or(x, y)")
+  let _ = bin("xor", "word_xor(x, y)")
+  let _ = def("integers_not", "∀ x : \{w}, (integers_not : (\{w}) -> \{w})(x) == integers_xor(x, integers_mone)")
+  let _ = bin("shl", "integers_repr(\{u("x")} * two_p(\{u("y")}))")
+  let _ = bin("shru", "integers_repr(zdiv(\{u("x")}, two_p(\{u("y")})))")
+  let _ = bin("shr", "integers_repr(zdiv(\{s("x")}, two_p(\{u("y")})))")
+  let _ = bin("rol", "word_rol(x, val(y))")
+  let _ = bin("ror", "word_ror(x, val(y))")
+  let _ = def(
+    "integers_rolm",
+    "∀ x : \{w}, ∀ a : \{w}, ∀ m : \{w}, (integers_rolm : (\{w}, \{w}, \{w}) -> \{w})(x, a, m) == integers_and(integers_rol(x, a), m)",
+  )
+  let _ = bin("shrx", "integers_divs(x, integers_shl(integers_one, y))")
+  let _ = bin("mulhu", "integers_repr(zdiv(\{u("x")} * \{u("y")}, \{modulus}))")
+  let _ = bin("mulhs", "integers_repr(zdiv(\{s("x")} * \{s("y")}, \{modulus}))")
+  let _ = def(
+    "integers_negative",
+    "∀ x : \{w}, (integers_negative : (\{w}) -> \{w})(x) == (if integers_lt(x, integers_zero) { integers_one } else { integers_zero })",
+  )
+  let tern = (name : String, c : String, rhs : String) => def(
+    "integers_" + name,
+    "∀ x : \{w}, ∀ y : \{w}, ∀ \{c} : \{w}, (integers_\{name} : (\{w}, \{w}, \{w}) -> \{w})(x, y, \{c}) == \{rhs}",
+  )
+  let in_signed = (e : String) => "\{min_signed} <= \{e} && \{e} <= \{max_signed}"
+  let _ = tern(
+    "add_carry",
+    "cin",
+    "(if \{u("x")} + \{u("y")} + \{u("cin")} < \{modulus} { integers_zero } else { integers_one })",
+  )
+  let _ = tern(
+    "add_overflow",
+    "cin",
+    "(if \{in_signed("(" + s("x") + " + " + s("y") + " + " + s("cin") + ")")} { integers_zero } else { integers_one })",
+  )
+  let _ = tern(
+    "sub_borrow",
+    "bin",
+    "(if \{u("x")} - \{u("y")} - \{u("bin")} < int_of_num(0) { integers_one } else { integers_zero })",
+  )
+  let _ = tern(
+    "sub_overflow",
+    "bin",
+    "(if \{in_signed("(" + s("x") + " - " + s("y") + " - " + s("bin") + ")")} { integers_zero } else { integers_one })",
+  )
+  let _ = bin(
+    "shr_carry",
+    "(if integers_lt(x, integers_zero) && !integers_eq(integers_and(x, integers_sub(integers_shl(integers_one, y), integers_one)), integers_zero) { integers_one } else { integers_zero })",
+  )
+  let _ = def(
+    "integers_zero_ext",
+    "∀ n : Int, ∀ x : \{w}, (integers_zero_ext : (Int, \{w}) -> \{w})(n, x) == integers_repr(zzero_ext(n, \{u("x")}))",
+  )
+  let _ = def(
+    "integers_sign_ext",
+    "∀ n : Int, ∀ x : \{w}, (integers_sign_ext : (Int, \{w}) -> \{w})(n, x) == integers_repr(zsign_ext(n, \{u("x")}))",
+  )
+  let cmp = (name : String, lt : String) => def(
+    "integers_" + name,
+    "(integers_\{name} : (Comparison, \{w}, \{w}) -> Bool)(Ceq, x, y) == integers_eq(x, y) && integers_\{name}(Cne, x, y) == !integers_eq(x, y) && integers_\{name}(Clt, x, y) == \{lt}(x, y) && integers_\{name}(Cle, x, y) == !\{lt}(y, x) && integers_\{name}(Cgt, x, y) == \{lt}(y, x) && integers_\{name}(Cge, x, y) == !\{lt}(x, y)",
+  )
+  let _ = cmp("cmp", "integers_lt")
+  let _ = cmp("cmpu", "integers_ltu")
+  let _ = def("integers_is_false", "∀ x : \{w}, integers_is_false(x) == (x == integers_zero)")
+  let _ = def("integers_is_true", "∀ x : \{w}, integers_is_true(x) == !(x == integers_zero)")
+  let _ = def(
+    "integers_notbool",
+    "∀ x : \{w}, (integers_notbool : (\{w}) -> \{w})(x) == (if integers_eq(x, integers_zero) { integers_one } else { integers_zero })",
+  )
+}
+
+///|
+fn prove_integers() -> Unit raise {
+  let tpn = thm("two_power_nat")
+  let unsigned = thm("integers_unsigned")
+  let signed = thm("integers_signed")
+  let repr = thm("integers_repr")
+  let iword_word = @equal.gsym(@words.word_iword())
+  let of_num_pow = @equal.gsym(@int.int_of_num_pow())
+  let dim_ge_1 = @bool.ispec(tm("(UNIV : (N) -> Bool)"), @cart.dimindex_ge_1())
+  // half_modulus is 2^(wordsize - 1)
+  let half_succ = lemma(
+    "two_power_nat_S_half",
+    "∀ m : Num, zdiv(two_power_nat(m + 1), int_of_num(2)) == int_of_num(EXP(2, m))",
+    seq([
+      @tactics.gen_tac,
+      rw([tpn, @arith.exp_add(), @arith.exp_1(), arith_rule("∀ a : Num, a * 2 == 2 * a")]),
+      have("int_of_num(0) < int_of_num(2)", int_arith()),
+      asm_simp([thm("zdiv_pos")]),
+      @tactics.match_mp_tac(@int.int_div_uniq()),
+      @tactics.exists_tac(tm("int_of_num(0)")),
+      rw([@equal.gsym(@int.int_of_num_mul())]),
+      int_arith(),
+    ]),
+  )
+  let half = lemma(
+    "integers_half_modulus_exp",
+    "\{half_modulus} == int_of_num(EXP(2, \{dim} - 1))",
+    seq([
+      @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), half_succ)),
+      @tactics.mp_tac(dim_ge_1),
+      @tactics.disch_then(th => rw([@drule.match_mp(arith_rule("∀ n : Num, 1 <= n → n - 1 + 1 == n"))(th)])),
+      rw([]),
+    ]),
+  )
+  // the moduli as powers of 2 in Int, as the words library writes them
+  let norm = rw([half, tpn, of_num_pow])
+  let pow_pos = have(
+    "int_of_num(0) < pow(int_of_num(2), \{dim})",
+    seq([@tactics.match_mp_tac(@int.int_pow_lt()), int_arith()]),
+  )
+  let asm_norm_arith = seq([
+    @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
+    norm,
+    int_arith(),
+  ])
+  // bridges to the words library
+  let signed_ival = lemma(
+    "integers_signed_ival",
+    "∀ x : \{w}, integers_signed(x) == ival(x)",
+    rw([signed, unsigned, @words.ival(), half, tpn, @int.int_of_num_pow(), @int.int_of_num_lt()]),
+  )
+  let wordify = (name : String, stmt : String, defs : Array[@kernel.Thm]) => lemma(
+    name,
+    stmt,
+    rw(
+      defs +
+      [
+        repr,
+        unsigned,
+        @words.iword_int_add(),
+        @words.iword_int_sub(),
+        @words.iword_int_mul(),
+        @words.iword_int_neg(),
+        iword_word,
+        @words.word_val(),
+      ],
+    ),
+  )
+  let add_word = wordify(
+    "integers_add_word",
+    "∀ x : \{w}, ∀ y : \{w}, integers_add(x, y) == word_add(x, y)",
+    [thm("integers_add")],
+  )
+  let sub_word = wordify(
+    "integers_sub_word",
+    "∀ x : \{w}, ∀ y : \{w}, integers_sub(x, y) == word_sub(x, y)",
+    [thm("integers_sub")],
+  )
+  let mul_word = wordify(
+    "integers_mul_word",
+    "∀ x : \{w}, ∀ y : \{w}, integers_mul(x, y) == word_mul(x, y)",
+    [thm("integers_mul")],
+  )
+  let neg_word = wordify("integers_neg_word", "∀ x : \{w}, integers_neg(x) == word_neg(x)", [
+    thm("integers_neg"),
+  ])
+  let zero_word = wordify("integers_zero_word", "(integers_zero : \{w}) == word(0)", [
+    thm("integers_zero"),
+  ])
+  let one_word = wordify("integers_one_word", "(integers_one : \{w}) == word(1)", [
+    thm("integers_one"),
+  ])
+  let mone_word = wordify("integers_mone_word", "(integers_mone : \{w}) == word_neg(word(1))", [
+    thm("integers_mone"),
+  ])
+  let to_words = [add_word, sub_word, mul_word, neg_word, zero_word, one_word, mone_word]
+  let by_words = seq([rw(to_words), by_rule(@words.word_rule)])
+  // properties of modulus, max_unsigned, etc.
+  let _ = lemma(
+    "integers_half_modulus_modulus",
+    "\{modulus} == int_of_num(2) * \{half_modulus}",
+    seq([
+      have(
+        "EXP(2, \{dim}) == 2 * EXP(2, \{dim} - 1)",
+        seq([
+          @tactics.mp_tac(dim_ge_1),
+          @tactics.spec_tac(tm(dim), tm("(n : Num)")),
+          @nums.induct_tac,
+          rw([@arith.exp(), arith_rule("∀ n : Num, SUC(n) - 1 == n"), arith_rule("!(1 <= 0)")]),
+        ]),
+      ),
+      asm_rw([half, tpn, @equal.gsym(@int.int_of_num_mul())]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_half_modulus_pos",
+    "\{half_modulus} > int_of_num(0)",
+    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.int_pow_lt()))), int_arith()]),
+  )
+  let _ = lemma(
+    "integers_min_signed_neg",
+    "\{min_signed} < int_of_num(0)",
+    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.int_pow_lt()))), int_arith()]),
+  )
+  let _ = lemma(
+    "integers_max_signed_pos",
+    "\{max_signed} >= int_of_num(0)",
+    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.int_pow_lt()))), int_arith()]),
+  )
+  let _ = lemma(
+    "integers_wordsize_max_unsigned",
+    "\{zwordsize} <= \{max_unsigned}",
+    seq([
+      rw([tpn]),
+      @tactics.mp_tac(@bool.ispec(tm(dim), @arith.lt_pow2_refl())),
+      rw([@equal.gsym(@int.int_of_num_lt())]),
+      int_arith(),
+    ]),
+  )
+  let unsigned_repr_eq = lemma(
+    "integers_unsigned_repr_eq",
+    "∀ x : Int, integers_unsigned((integers_repr : (Int) -> \{w})(x)) == zmod(x, \{modulus})",
+    seq([
+      @tactics.gen_tac,
+      norm,
+      pow_pos,
+      asm_simp([thm("zmod_pos")]),
+      rw([unsigned, repr]),
+      @simp.once_rewrite_tac(ths([@equal.gsym(@words.iword_rem_size())])),
+      rw([@words.int_val_iword_eq()]),
+      have("!(pow(int_of_num(2), \{dim}) == int_of_num(0))", asm_int_arith()),
+      asm_simp([@int.int_rem_pos(), @int.int_lt_rem()]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_signed_repr_eq",
+    "∀ x : Int, integers_signed((integers_repr : (Int) -> \{w})(x)) == (if zmod(x, \{modulus}) < \{half_modulus} { zmod(x, \{modulus}) } else { zmod(x, \{modulus}) - \{modulus} })",
+    rw([signed, unsigned_repr_eq]),
+  )
+  // modulo arithmetic: eqm is eqmod(modulus, _, _)
+  let eqm = (x : String, y : String) => "eqmod(\{modulus}, \{x}, \{y})"
+  let tpn_pos = thm("two_power_nat_pos")
+  let eqmod_lemmas = [
+    thm("eqmod_refl"),
+    thm("eqmod_refl2"),
+    thm("eqmod_sym"),
+    thm("eqmod_trans"),
+    thm("eqmod_small_eq"),
+    thm("eqmod_add"),
+    thm("eqmod_neg"),
+    thm("eqmod_sub"),
+    thm("eqmod_mult"),
+    tpn_pos,
+  ]
+  let by_eqmod = meson(eqmod_lemmas)
+  let i = (v : String) => "∀ \{v} : Int, "
+  let _ = lemma("integers_eqm_refl", i("x") + eqm("x", "x"), by_eqmod)
+  let _ = lemma("integers_eqm_refl2", i("x") + i("y") + "x == y → " + eqm("x", "y"), by_eqmod)
+  let _ = lemma("integers_eqm_sym", i("x") + i("y") + eqm("x", "y") + " → " + eqm("y", "x"), by_eqmod)
+  let _ = lemma(
+    "integers_eqm_trans",
+    i("x") + i("y") + i("z") + eqm("x", "y") + " && " + eqm("y", "z") + " → " + eqm("x", "z"),
+    by_eqmod,
+  )
+  let _ = lemma(
+    "integers_eqm_small_eq",
+    i("x") + i("y") + eqm("x", "y") + " && int_of_num(0) <= x && x < \{modulus} && int_of_num(0) <= y && y < \{modulus} → x == y",
+    by_eqmod,
+  )
+  let four = i("a") + i("b") + i("c") + i("d")
+  let _ = lemma(
+    "integers_eqm_add",
+    four + eqm("a", "b") + " && " + eqm("c", "d") + " → " + eqm("a + c", "b + d"),
+    by_eqmod,
+  )
+  let _ = lemma("integers_eqm_neg", i("x") + i("y") + eqm("x", "y") + " → " + eqm("-x", "-y"), by_eqmod)
+  let _ = lemma(
+    "integers_eqm_sub",
+    four + eqm("a", "b") + " && " + eqm("c", "d") + " → " + eqm("a - c", "b - d"),
+    by_eqmod,
+  )
+  let _ = lemma(
+    "integers_eqm_mult",
+    four + eqm("a", "c") + " && " + eqm("b", "d") + " → " + eqm("a * b", "c * d"),
+    by_eqmod,
+  )
+  // the coercions between Z and int
+  let r = (x : String) => "(integers_repr : (Int) -> \{w})(\{x})"
+  let samerepr = lemma(
+    "integers_eqm_samerepr",
+    i("x") + i("y") + eqm("x", "y") + " → " + r("x") + " == " + r("y"),
+    seq([rw([thm("eqmod"), repr, @words.iword_eq(), tpn, of_num_pow]), by_rule(@int.integer_rule)]),
+  )
+  let eqm_unsigned_repr = lemma(
+    "integers_eqm_unsigned_repr",
+    i("z") + eqm("z", "integers_unsigned(" + r("z") + ")"),
+    seq([rw([unsigned_repr_eq]), meson([thm("eqmod_sym"), thm("eqmod_mod"), tpn_pos])]),
+  )
+  let _ = lemma(
+    "integers_eqm_unsigned_repr_l",
+    i("a") + i("b") + eqm("a", "b") + " → " + eqm("integers_unsigned(" + r("a") + ")", "b"),
+    meson(eqmod_lemmas + [eqm_unsigned_repr]),
+  )
+  let _ = lemma(
+    "integers_eqm_unsigned_repr_r",
+    i("a") + i("b") + eqm("a", "b") + " → " + eqm("a", "integers_unsigned(" + r("b") + ")"),
+    meson(eqmod_lemmas + [eqm_unsigned_repr]),
+  )
+  let _ = lemma(
+    "integers_eqm_signed_unsigned",
+    "∀ x : \{w}, " + eqm("integers_signed(x)", "integers_unsigned(x)"),
+    seq([
+      rw([signed, thm("eqmod")]),
+      @tactics.gen_tac,
+      @class.cond_cases_tac,
+      @tactics.first(@list.List([
+        seq([@tactics.exists_tac(tm("int_of_num(0)")), int_arith()]),
+        seq([@tactics.exists_tac(tm("-int_of_num(1)")), int_arith()]),
+      ])),
+    ]),
+  )
+  let unsigned_range = lemma(
+    "integers_unsigned_range",
+    "∀ i : \{w}, int_of_num(0) <= integers_unsigned(i) && integers_unsigned(i) < \{modulus}",
+    seq([@tactics.gen_tac, rw([unsigned, tpn, @int.int_of_num_le(), @int.int_of_num_lt(), @words.val_bound()]), arith()]),
+  )
+  let _ = lemma(
+    "integers_unsigned_range_2",
+    "∀ i : \{w}, int_of_num(0) <= integers_unsigned(i) && integers_unsigned(i) <= \{max_unsigned}",
+    seq([@tactics.gen_tac, @tactics.mp_tac(@bool.ispec(tm("(i : \{w})"), unsigned_range)), int_arith()]),
+  )
+  let _ = lemma(
+    "integers_signed_range",
+    "∀ i : \{w}, \{min_signed} <= integers_signed(i) && integers_signed(i) <= \{max_signed}",
+    seq([
+      @tactics.gen_tac,
+      rw([signed_ival]),
+      @tactics.mp_tac(@bool.ispec(tm("(i : \{w})"), @words.ival_bound())),
+      norm,
+      int_arith(),
+    ]),
+  )
+  let repr_unsigned = lemma(
+    "integers_repr_unsigned",
+    "∀ i : \{w}, integers_repr(integers_unsigned(i)) == i",
+    rw([repr, unsigned, iword_word, @words.word_val()]),
+  )
+  let _ = lemma(
+    "integers_repr_signed",
+    "∀ i : \{w}, integers_repr(integers_signed(i)) == i",
+    rw([repr, signed_ival, @words.iword_ival()]),
+  )
+  let _ = lemma(
+    "integers_eqm_repr_eq",
+    "∀ x : Int, ∀ y : \{w}, " + eqm("x", "integers_unsigned(y)") + " → integers_repr(x) == y",
+    seq([strip(), @tactics.first_x_assum(th => rw([@drule.match_mp(samerepr)(th), repr_unsigned]))]),
+  )
+  let unsigned_repr = lemma(
+    "integers_unsigned_repr",
+    "∀ z : Int, int_of_num(0) <= z && z <= \{max_unsigned} → integers_unsigned(" + r("z") + ") == z",
+    seq([strip(), rw([unsigned, repr, @words.int_val_iword_eq()]), asm_norm_arith]),
+  )
+  let signed_repr = lemma(
+    "integers_signed_repr",
+    "∀ z : Int, \{min_signed} <= z && z <= \{max_signed} → integers_signed(" + r("z") + ") == z",
+    seq([strip(), rw([signed_ival, repr]), @tactics.match_mp_tac(@words.ival_iword()), asm_norm_arith]),
+  )
+  let _ = lemma(
+    "integers_signed_eq_unsigned",
+    "∀ x : \{w}, integers_unsigned(x) <= \{max_signed} → integers_signed(x) == integers_unsigned(x)",
+    seq([strip(), have("integers_unsigned((x : \{w})) < \{half_modulus}", asm_int_arith()), asm_rw([signed])]),
+  )
+  let _ = lemma(
+    "integers_signed_positive",
+    "∀ x : \{w}, (integers_signed(x) >= int_of_num(0)) == (integers_unsigned(x) <= \{max_signed})",
+    seq([
+      @tactics.gen_tac,
+      @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), unsigned_range)),
+      rw([signed]),
+      @class.cond_cases_tac,
+      asm_int_arith(),
+    ]),
+  )
+  // zero, one, minus one
+  let unsigned_zero = lemma(
+    "integers_unsigned_zero",
+    "integers_unsigned((integers_zero : \{w})) == int_of_num(0)",
+    rw([unsigned, zero_word, @words.val_word_0()]),
+  )
+  let unsigned_one = lemma(
+    "integers_unsigned_one",
+    "integers_unsigned((integers_one : \{w})) == int_of_num(1)",
+    rw([unsigned, one_word, @words.val_word_1()]),
+  )
+  let _ = lemma(
+    "integers_unsigned_mone",
+    "integers_unsigned((integers_mone : \{w})) == \{modulus} - int_of_num(1)",
+    seq([
+      rw([thm("integers_mone"), unsigned_repr_eq]),
+      norm,
+      pow_pos,
+      asm_simp([thm("zmod_pos")]),
+      @tactics.match_mp_tac(@int.int_rem_uniq()),
+      @tactics.exists_tac(tm("-int_of_num(1)")),
+      asm_int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "integers_signed_zero",
+    "integers_signed((integers_zero : \{w})) == int_of_num(0)",
+    rw([signed_ival, zero_word, @words.ival_word_0()]),
+  )
+  let exp_pos = have(
+    "0 < EXP(2, \{dim} - 1)",
+    seq([rw([@arith.exp_lt_0()]), @tactics.conv_tac(@calc_num.num_reduce_conv), rw([])]),
+  )
+  let _ = lemma(
+    "integers_signed_one",
+    "\{zwordsize} > int_of_num(1) → integers_signed((integers_one : \{w})) == int_of_num(1)",
+    seq([
+      strip(),
+      rw([thm("integers_one")]),
+      @tactics.match_mp_tac(signed_repr),
+      have(
+        "EXP(2, 1) <= EXP(2, \{dim} - 1)",
+        seq([
+          rw([@arith.le_exp()]),
+          @tactics.conv_tac(@calc_num.num_reduce_conv),
+          @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
+          rw([int_arith_rule("∀ x : Int, ∀ y : Int, (x > y) == (y < x)"), @int.int_of_num_lt()]),
+          arith(),
+        ]),
+      ),
+      @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
+      rw([half, @arith.exp_1(), @equal.gsym(@int.int_of_num_le())]),
+      int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "integers_signed_mone",
+    "integers_signed((integers_mone : \{w})) == -int_of_num(1)",
+    seq([
+      rw([thm("integers_mone")]),
+      @tactics.match_mp_tac(signed_repr),
+      exp_pos,
+      @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
+      rw([half, @equal.gsym(@int.int_of_num_lt())]),
+      int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "integers_one_not_zero",
+    "!((integers_one : \{w}) == integers_zero)",
+    seq([rw([one_word, zero_word, @equal.gsym(@words.val_eq()), @words.val_word_0(), @words.val_word_1()]), arith()]),
+  )
+  let _ = lemma(
+    "integers_unsigned_repr_wordsize",
+    "integers_unsigned((integers_iwordsize : \{w})) == \{zwordsize}",
+    seq([
+      rw([thm("integers_iwordsize")]),
+      @tactics.match_mp_tac(unsigned_repr),
+      rw([tpn]),
+      @tactics.mp_tac(@bool.ispec(tm(dim), @arith.lt_pow2_refl())),
+      rw([@equal.gsym(@int.int_of_num_lt())]),
+      int_arith(),
+    ]),
+  )
+  // equality
+  let eq = thm("integers_eq")
+  let eq_word = [eq, unsigned, @int.int_of_num_eq(), @words.val_eq()]
+  let _ = lemma(
+    "integers_eq_sym",
+    "∀ x : \{w}, ∀ y : \{w}, integers_eq(x, y) == integers_eq(y, x)",
+    seq([rw([eq]), int_arith()]),
+  )
+  let _ = lemma(
+    "integers_eq_spec",
+    "∀ x : \{w}, ∀ y : \{w}, (if integers_eq(x, y) { x == y } else { !(x == y) })",
+    seq([rw(eq_word), @tactics.repeat_tac(@tactics.gen_tac), @class.cond_cases_tac, asm_rw([])]),
+  )
+  let _ = lemma("integers_eq_true", "∀ x : \{w}, integers_eq(x, x)", rw([eq]))
+  let _ = lemma("integers_eq_false", "∀ x : \{w}, ∀ y : \{w}, !(x == y) → !integers_eq(x, y)", rw(eq_word))
+  let _ = lemma("integers_same_if_eq", "∀ x : \{w}, ∀ y : \{w}, integers_eq(x, y) → x == y", rw(eq_word))
+  let _ = lemma(
+    "integers_eq_signed",
+    "∀ x : \{w}, ∀ y : \{w}, integers_eq(x, y) == (integers_signed(x) == integers_signed(y))",
+    rw(eq_word + [signed_ival, @words.ival_eq()]),
+  )
+  // addition, negation, subtraction, multiplication
+  let xyz = "∀ x : \{w}, ∀ y : \{w}, ∀ z : \{w}, "
+  let xy = "∀ x : \{w}, ∀ y : \{w}, "
+  let x1 = "∀ x : \{w}, "
+  let _ = lemma(
+    "integers_add_unsigned",
+    xy + "integers_add(x, y) == integers_repr(integers_unsigned(x) + integers_unsigned(y))",
+    rw([thm("integers_add")]),
+  )
+  let via_ival = (name : String, op : String, iword_op : @kernel.Thm, bridge : @kernel.Thm) => lemma(
+    name,
+    xy + "integers_\{op}(x, y) == integers_repr(integers_signed(x) \{if op == "add" { "+" } else if op == "sub" { "-" } else { "*" }} integers_signed(y))",
+    rw([bridge, repr, signed_ival, iword_op, @words.iword_ival()]),
+  )
+  let _ = via_ival("integers_add_signed", "add", @words.iword_int_add(), add_word)
+  let _ = lemma("integers_add_commut", xy + "integers_add(x, y) == integers_add(y, x)", by_words)
+  let _ = lemma("integers_add_zero", x1 + "integers_add(x, integers_zero) == x", by_words)
+  let _ = lemma("integers_add_zero_l", x1 + "integers_add(integers_zero, x) == x", by_words)
+  let _ = lemma(
+    "integers_add_assoc",
+    xyz + "integers_add(integers_add(x, y), z) == integers_add(x, integers_add(y, z))",
+    by_words,
+  )
+  let _ = lemma(
+    "integers_add_permut",
+    xyz + "integers_add(x, integers_add(y, z)) == integers_add(y, integers_add(x, z))",
+    by_words,
+  )
+  let _ = lemma("integers_add_neg_zero", x1 + "integers_add(x, integers_neg(x)) == integers_zero", by_words)
+  let carry = seq([
+    @tactics.repeat_tac(@tactics.gen_tac),
+    @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), unsigned_range)),
+    @tactics.mp_tac(@bool.ispec(tm("(y : \{w})"), unsigned_range)),
+    have("int_of_num(0) < \{modulus}", seq([@tactics.mp_tac(@bool.ispec(tm(dim), tpn_pos)), int_arith()])),
+    asm_simp([thm("zmod_pos")]),
+    @class.cond_cases_tac,
+    rw([unsigned_zero, unsigned_one]),
+    strip(),
+    @tactics.match_mp_tac(@int.int_rem_uniq()),
+    @tactics.first(@list.List([
+      seq([@tactics.exists_tac(tm("int_of_num(0)")), asm_int_arith()]),
+      seq([@tactics.exists_tac(tm("int_of_num(1)")), asm_int_arith()]),
+      seq([@tactics.exists_tac(tm("-int_of_num(1)")), asm_int_arith()]),
+    ])),
+  ])
+  let add_carry_th = lemma(
+    "integers_unsigned_add_carry",
+    xy + "integers_unsigned(integers_add(x, y)) == integers_unsigned(x) + integers_unsigned(y) - integers_unsigned(integers_add_carry(x, y, integers_zero)) * \{modulus}",
+    seq([rw([thm("integers_add"), unsigned_repr_eq, thm("integers_add_carry"), unsigned_zero]), carry]),
+  )
+  let _ = lemma(
+    "integers_unsigned_add_either",
+    xy + "integers_unsigned(integers_add(x, y)) == integers_unsigned(x) + integers_unsigned(y) || integers_unsigned(integers_add(x, y)) == integers_unsigned(x) + integers_unsigned(y) - \{modulus}",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @tactics.mp_tac(@bool.ispec(tm("(y : \{w})"), @bool.ispec(tm("(x : \{w})"), add_carry_th))),
+      rw([thm("integers_add_carry")]),
+      @class.cond_cases_tac,
+      rw([unsigned_zero, unsigned_one]),
+      int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "integers_neg_repr",
+    "∀ z : Int, integers_neg(" + r("z") + ") == integers_repr(-z)",
+    rw([neg_word, repr, @words.iword_int_neg()]),
+  )
+  let _ = lemma("integers_neg_zero", "integers_neg((integers_zero : \{w})) == integers_zero", by_words)
+  let _ = lemma("integers_neg_involutive", x1 + "integers_neg(integers_neg(x)) == x", by_words)
+  let _ = lemma(
+    "integers_neg_add_distr",
+    xy + "integers_neg(integers_add(x, y)) == integers_add(integers_neg(x), integers_neg(y))",
+    by_words,
+  )
+  let _ = lemma("integers_sub_zero_l", x1 + "integers_sub(x, integers_zero) == x", by_words)
+  let _ = lemma("integers_sub_zero_r", x1 + "integers_sub(integers_zero, x) == integers_neg(x)", by_words)
+  let _ = lemma("integers_sub_add_opp", xy + "integers_sub(x, y) == integers_add(x, integers_neg(y))", by_words)
+  let _ = lemma("integers_sub_idem", x1 + "integers_sub(x, x) == integers_zero", by_words)
+  let _ = lemma(
+    "integers_sub_add_l",
+    xyz + "integers_sub(integers_add(x, y), z) == integers_add(integers_sub(x, z), y)",
+    by_words,
+  )
+  let _ = lemma(
+    "integers_sub_add_r",
+    xyz + "integers_sub(x, integers_add(y, z)) == integers_add(integers_sub(x, z), integers_neg(y))",
+    by_words,
+  )
+  let _ = lemma(
+    "integers_sub_shifted",
+    xyz + "integers_sub(integers_add(x, z), integers_add(y, z)) == integers_sub(x, y)",
+    by_words,
+  )
+  let _ = via_ival("integers_sub_signed", "sub", @words.iword_int_sub(), sub_word)
+  let _ = lemma(
+    "integers_unsigned_sub_borrow",
+    xy + "integers_unsigned(integers_sub(x, y)) == integers_unsigned(x) - integers_unsigned(y) + integers_unsigned(integers_sub_borrow(x, y, integers_zero)) * \{modulus}",
+    seq([rw([thm("integers_sub"), unsigned_repr_eq, thm("integers_sub_borrow"), unsigned_zero]), carry]),
+  )
+  let _ = lemma("integers_mul_commut", xy + "integers_mul(x, y) == integers_mul(y, x)", by_words)
+  let _ = lemma("integers_mul_zero", x1 + "integers_mul(x, integers_zero) == integers_zero", by_words)
+  let _ = lemma("integers_mul_one", x1 + "integers_mul(x, integers_one) == x", by_words)
+  let _ = lemma("integers_mul_mone", x1 + "integers_mul(x, integers_mone) == integers_neg(x)", by_words)
+  let _ = lemma(
+    "integers_mul_assoc",
+    xyz + "integers_mul(integers_mul(x, y), z) == integers_mul(x, integers_mul(y, z))",
+    by_words,
+  )
+  let _ = lemma(
+    "integers_mul_add_distr_l",
+    xyz + "integers_mul(integers_add(x, y), z) == integers_add(integers_mul(x, z), integers_mul(y, z))",
+    by_words,
+  )
+  let _ = lemma(
+    "integers_mul_add_distr_r",
+    xyz + "integers_mul(x, integers_add(y, z)) == integers_add(integers_mul(x, y), integers_mul(x, z))",
+    by_words,
+  )
+  let _ = lemma(
+    "integers_neg_mul_distr_l",
+    xy + "integers_neg(integers_mul(x, y)) == integers_mul(integers_neg(x), y)",
+    by_words,
+  )
+  let _ = lemma(
+    "integers_neg_mul_distr_r",
+    xy + "integers_neg(integers_mul(x, y)) == integers_mul(x, integers_neg(y))",
+    by_words,
+  )
+  let _ = via_ival("integers_mul_signed", "mul", @words.iword_int_mul(), mul_word)
+}

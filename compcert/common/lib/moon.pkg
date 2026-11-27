@@ -22,6 +22,7 @@ import {
   "bobzhang/hol_light/define",
   "bobzhang/hol_light/wf",
   "bobzhang/hol_light/library/words",
+  "bobzhang/hol_light/cart",
   "moonbitlang/core/list",
 }
 
