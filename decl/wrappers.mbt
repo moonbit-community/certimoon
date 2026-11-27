@@ -293,9 +293,10 @@ pub fn once_rewrite_rule(thl : @list.List[Thm]) -> ((Thm) -> Thm raise) raise {
 // Simplification and MESON. These can't take a conversion per theorem,
 // so the wrappers pass type instances of each assumed theorem instead:
 // those that give one of its polymorphic constants a type that constant
-// has in the goal (as HOL Light's MESON chooses instances itself). A type
-// that only appears on the way is missed, and the check then fails
-// (safely: a FAIL that full replay would pass).
+// has in the goal or in the other theorems given (as HOL Light's MESON
+// chooses instances itself). A type that only appears on the way
+// otherwise is missed, and the check then fails (safely: a FAIL that full
+// replay would pass).
 
 ///|
 fn add_consts(t : Term, out : Map[String, Array[@kernel.HolType]]) -> Unit {
@@ -389,10 +390,18 @@ fn instances_for(
 }
 
 ///|
-fn goal_terms(g : @tactics.Goal) -> Array[Term] {
+/// The terms whose constants choose the instances for a tactic on `g`
+/// with `thl`: the goal, its assumptions, and the other theorems given
+/// (definitions to unfold bring the types the unfolded goal has).
+fn goal_terms(g : @tactics.Goal, thl : @list.List[Thm]) -> Array[Term] {
   let out = [g.1]
   for p in g.0 {
     out.push(@kernel.concl(p.1))
+  }
+  for th in thl {
+    if !assumed_polymorphic(th) {
+      out.push(@kernel.concl(th))
+    }
   }
   out
 }
@@ -403,7 +412,7 @@ pub fn simp_tac(thl : @list.List[Thm]) -> Tactic raise {
   if !any_assumed(thl) {
     return @simp.simp_tac(thl)
   }
-  g => @simp.simp_tac(instances_for(thl, goal_terms(g), keep=true))(g)
+  g => @simp.simp_tac(instances_for(thl, goal_terms(g, thl), keep=true))(g)
 }
 
 ///|
@@ -412,7 +421,7 @@ pub fn asm_simp_tac(thl : @list.List[Thm]) -> Tactic raise {
   if !any_assumed(thl) {
     return @simp.asm_simp_tac(thl)
   }
-  g => @simp.asm_simp_tac(instances_for(thl, goal_terms(g), keep=true))(g)
+  g => @simp.asm_simp_tac(instances_for(thl, goal_terms(g, thl), keep=true))(g)
 }
 
 ///|
@@ -422,7 +431,11 @@ pub fn simp_rule(thl : @list.List[Thm]) -> ((Thm) -> Thm raise) raise {
     return @simp.simp_rule(thl)
   }
   th => @simp.simp_rule(
-    instances_for(thl, [@kernel.concl(th)], keep=true),
+    instances_for(
+      thl,
+      goal_terms((@list.List([]), @kernel.concl(th)), thl),
+      keep=true,
+    ),
   )(th)
 }
 
@@ -439,7 +452,7 @@ fn meson_with(
   g => {
     let given = []
     let antecedents = []
-    for th in instances_for(thl, goal_terms(g), keep=true) {
+    for th in instances_for(thl, goal_terms(g, thl), keep=true) {
       if assumed_polymorphic(th) {
         antecedents.push(@tactics.mp_tac(th))
       } else {
