@@ -714,3 +714,287 @@ fn prove_integers() -> Unit raise {
   )
   let _ = via_ival("integers_mul_signed", "mul", @words.iword_int_mul(), mul_word)
 }
+
+///|
+/// Integers.v: division and modulus (lines 860-1128), and the bitwise
+/// algebra of and, or, xor and not (lines 1250-1560), the latter by
+/// word_bitwise_rule.
+fn prove_integers_div_bits() -> Unit raise {
+  let unsigned = thm("integers_unsigned")
+  let repr = thm("integers_repr")
+  let signed_ival = thm("integers_signed_ival")
+  let iword_word = @equal.gsym(@words.word_iword())
+  let add_word = thm("integers_add_word")
+  let sub_word = thm("integers_sub_word")
+  let mul_word = thm("integers_mul_word")
+  let neg_word = thm("integers_neg_word")
+  let zero_word = thm("integers_zero_word")
+  let one_word = thm("integers_one_word")
+  let xy = "∀ x : \{w}, ∀ y : \{w}, "
+  let xyz = "∀ x : \{w}, ∀ y : \{w}, ∀ z : \{w}, "
+  let x1 = "∀ x : \{w}, "
+  // Coq's Z.quot_1_r and Z.quot_m1_r
+  let quot = thm("zquot")
+  let abs1 = [@int.int_abs_neg(), @int.int_abs_num(), @int.int_div_1()]
+  let quot_1 = lemma(
+    "zquot_1_r",
+    "∀ a : Int, zquot(a, int_of_num(1)) == a",
+    seq([@tactics.gen_tac, rw([quot] + abs1), @class.cond_cases_tac, asm_int_arith()]),
+  )
+  let quot_m1 = lemma(
+    "zquot_m1_r",
+    "∀ a : Int, zquot(a, -int_of_num(1)) == -a",
+    seq([@tactics.gen_tac, rw([quot] + abs1), @class.cond_cases_tac, asm_int_arith()]),
+  )
+  // the quotient and remainder add up: words with the quotient as an atom
+  let euclid = seq([
+    strip(),
+    rw([
+      thm("integers_divu"),
+      thm("integers_modu"),
+      thm("integers_divs"),
+      thm("integers_mods"),
+      thm("zmod"),
+      thm("zrem"),
+      add_word,
+      sub_word,
+      mul_word,
+      repr,
+      unsigned,
+      signed_ival,
+      @words.iword_int_sub(),
+      @words.iword_int_mul(),
+      iword_word,
+      @words.word_val(),
+      @words.iword_ival(),
+    ]),
+    by_rule(@words.word_rule),
+  ])
+  let _ = lemma(
+    "integers_modu_divu_Euclid",
+    xy + "!(y == integers_zero) → x == integers_add(integers_mul(integers_divu(x, y), y), integers_modu(x, y))",
+    euclid,
+  )
+  let _ = lemma(
+    "integers_modu_divu",
+    xy + "!(y == integers_zero) → integers_modu(x, y) == integers_sub(x, integers_mul(integers_divu(x, y), y))",
+    euclid,
+  )
+  let _ = lemma(
+    "integers_mods_divs_Euclid",
+    xy + "x == integers_add(integers_mul(integers_divs(x, y), y), integers_mods(x, y))",
+    euclid,
+  )
+  let _ = lemma(
+    "integers_mods_divs",
+    xy + "integers_mods(x, y) == integers_sub(x, integers_mul(integers_divs(x, y), y))",
+    euclid,
+  )
+  let unsigned_one = thm("integers_unsigned_one")
+  let one_pos = have("int_of_num(0) < int_of_num(1)", int_arith())
+  let _ = lemma(
+    "integers_divu_one",
+    x1 + "integers_divu(x, integers_one) == x",
+    seq([
+      @tactics.gen_tac,
+      one_pos,
+      asm_simp([thm("integers_divu"), unsigned_one, thm("zdiv_pos"), @int.int_div_1(), thm("integers_repr_unsigned")]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_divs_one",
+    x1 + "\{zwordsize} > int_of_num(1) → integers_divs(x, integers_one) == x",
+    seq([
+      strip(),
+      asm_simp([thm("integers_divs"), thm("integers_signed_one"), quot_1, thm("integers_repr_signed")]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_modu_one",
+    x1 + "integers_modu(x, integers_one) == integers_zero",
+    seq([
+      @tactics.gen_tac,
+      one_pos,
+      asm_simp([thm("integers_modu"), thm("zmod"), unsigned_one, thm("zdiv_pos"), @int.int_div_1()]),
+      rw([thm("integers_zero"), int_arith_rule("∀ a : Int, a - int_of_num(1) * a == int_of_num(0)")]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_divs_mone",
+    x1 + "integers_divs(x, integers_mone) == integers_neg(x)",
+    rw([
+      thm("integers_divs"),
+      thm("integers_signed_mone"),
+      quot_m1,
+      neg_word,
+      repr,
+      signed_ival,
+      @words.iword_int_neg(),
+      @words.iword_ival(),
+    ]),
+  )
+  let _ = lemma(
+    "integers_mods_mone",
+    x1 + "integers_mods(x, integers_mone) == integers_zero",
+    rw([
+      thm("integers_mods"),
+      thm("zrem"),
+      thm("integers_signed_mone"),
+      quot_m1,
+      thm("integers_zero"),
+      int_arith_rule("∀ a : Int, a - -int_of_num(1) * -a == int_of_num(0)"),
+    ]),
+  )
+  let _ = lemma(
+    "integers_unsigned_signed",
+    "∀ n : \{w}, integers_unsigned(n) == (if integers_lt(n, integers_zero) { integers_signed(n) + \{modulus} } else { integers_signed(n) })",
+    seq([
+      @tactics.gen_tac,
+      @tactics.mp_tac(@bool.ispec(tm("(n : \{w})"), thm("integers_unsigned_range"))),
+      @tactics.mp_tac(thm("integers_half_modulus_pos")),
+      @tactics.mp_tac(thm("integers_half_modulus_modulus")),
+      rw([thm("integers_lt"), thm("integers_signed_zero")]),
+      rw([thm("integers_signed")]),
+      @tactics.repeat_tac(@class.cond_cases_tac),
+      asm_int_arith(),
+    ]),
+  )
+  // bitwise and, or, xor, not: as word operations
+  let mone_not = lemma(
+    "integers_mone_not",
+    "(integers_mone : \{w}) == word_not(word(0))",
+    seq([rw([thm("integers_mone_word")]), by_rule(@words.word_rule)]),
+  )
+  let not_word = lemma(
+    "integers_not_word",
+    x1 + "integers_not(x) == word_not(x)",
+    seq([rw([thm("integers_not"), thm("integers_xor"), mone_not]), by_rule(@words.word_bitwise_rule)]),
+  )
+  let to_bits = [
+    thm("integers_and"),
+    thm("integers_or"),
+    thm("integers_xor"),
+    not_word,
+    zero_word,
+    one_word,
+    mone_not,
+  ]
+  let by_bits = seq([rw(to_bits), by_rule(@words.word_bitwise_rule)])
+  let bits = (name : String, stmt : String) => lemma("integers_" + name, stmt, by_bits)
+  let _ = bits("and_commut", xy + "integers_and(x, y) == integers_and(y, x)")
+  let _ = bits("and_assoc", xyz + "integers_and(integers_and(x, y), z) == integers_and(x, integers_and(y, z))")
+  let _ = bits("and_zero", x1 + "integers_and(x, integers_zero) == integers_zero")
+  let _ = bits("and_zero_l", x1 + "integers_and(integers_zero, x) == integers_zero")
+  let _ = bits("and_mone", x1 + "integers_and(x, integers_mone) == x")
+  let _ = bits("and_mone_l", x1 + "integers_and(integers_mone, x) == x")
+  let _ = bits("and_idem", x1 + "integers_and(x, x) == x")
+  let _ = bits("or_commut", xy + "integers_or(x, y) == integers_or(y, x)")
+  let _ = bits("or_assoc", xyz + "integers_or(integers_or(x, y), z) == integers_or(x, integers_or(y, z))")
+  let _ = bits("or_zero", x1 + "integers_or(x, integers_zero) == x")
+  let _ = bits("or_zero_l", x1 + "integers_or(integers_zero, x) == x")
+  let _ = bits("or_mone", x1 + "integers_or(x, integers_mone) == integers_mone")
+  let _ = bits("or_idem", x1 + "integers_or(x, x) == x")
+  let _ = bits(
+    "and_or_distrib",
+    xyz + "integers_and(x, integers_or(y, z)) == integers_or(integers_and(x, y), integers_and(x, z))",
+  )
+  let _ = bits(
+    "and_or_distrib_l",
+    xyz + "integers_and(integers_or(x, y), z) == integers_or(integers_and(x, z), integers_and(y, z))",
+  )
+  let _ = bits(
+    "or_and_distrib",
+    xyz + "integers_or(x, integers_and(y, z)) == integers_and(integers_or(x, y), integers_or(x, z))",
+  )
+  let _ = bits(
+    "or_and_distrib_l",
+    xyz + "integers_or(integers_and(x, y), z) == integers_and(integers_or(x, z), integers_or(y, z))",
+  )
+  let _ = bits("and_or_absorb", xy + "integers_and(x, integers_or(x, y)) == x")
+  let _ = bits("or_and_absorb", xy + "integers_or(x, integers_and(x, y)) == x")
+  let _ = bits("xor_commut", xy + "integers_xor(x, y) == integers_xor(y, x)")
+  let _ = bits("xor_assoc", xyz + "integers_xor(integers_xor(x, y), z) == integers_xor(x, integers_xor(y, z))")
+  let _ = bits("xor_zero", x1 + "integers_xor(x, integers_zero) == x")
+  let _ = bits("xor_zero_l", x1 + "integers_xor(integers_zero, x) == x")
+  let _ = bits("xor_idem", x1 + "integers_xor(x, x) == integers_zero")
+  let _ = bits("xor_zero_one", "integers_xor((integers_zero : \{w}), integers_one) == integers_one")
+  let _ = bits("xor_one_one", "integers_xor((integers_one : \{w}), integers_one) == integers_zero")
+  let xor_eq_0 = [thm("integers_xor"), zero_word, @words.word_xor_eq_0()]
+  let _ = lemma("integers_xor_zero_equal", xy + "integers_xor(x, y) == integers_zero → x == y", rw(xor_eq_0))
+  let _ = lemma(
+    "integers_xor_is_zero",
+    xy + "integers_eq(integers_xor(x, y), integers_zero) == integers_eq(x, y)",
+    rw([thm("integers_eq"), unsigned, @int.int_of_num_eq(), @words.val_eq()] + xor_eq_0),
+  )
+  let _ = bits(
+    "and_xor_distrib",
+    xyz + "integers_and(x, integers_xor(y, z)) == integers_xor(integers_and(x, y), integers_and(x, z))",
+  )
+  let _ = lemma(
+    "integers_and_le",
+    xy + "integers_unsigned(integers_and(x, y)) <= integers_unsigned(x)",
+    rw([thm("integers_and"), unsigned, @int.int_of_num_le(), @words.val_word_and_le()]),
+  )
+  let _ = lemma(
+    "integers_or_le",
+    xy + "integers_unsigned(x) <= integers_unsigned(integers_or(x, y))",
+    rw([thm("integers_or"), unsigned, @int.int_of_num_le(), @words.val_word_or_le()]),
+  )
+  let _ = bits("not_involutive", x1 + "integers_not(integers_not(x)) == x")
+  let _ = bits("not_zero", "integers_not((integers_zero : \{w})) == integers_mone")
+  let _ = bits("not_mone", "integers_not((integers_mone : \{w})) == integers_zero")
+  let _ = bits(
+    "not_or_and_not",
+    xy + "integers_not(integers_or(x, y)) == integers_and(integers_not(x), integers_not(y))",
+  )
+  let _ = bits(
+    "not_and_or_not",
+    xy + "integers_not(integers_and(x, y)) == integers_or(integers_not(x), integers_not(y))",
+  )
+  let _ = bits("and_not_self", x1 + "integers_and(x, integers_not(x)) == integers_zero")
+  let _ = bits("or_not_self", x1 + "integers_or(x, integers_not(x)) == integers_mone")
+  let _ = bits("xor_not_self", x1 + "integers_xor(x, integers_not(x)) == integers_mone")
+  let _ = lemma(
+    "integers_unsigned_not",
+    x1 + "integers_unsigned(integers_not(x)) == \{max_unsigned} - integers_unsigned(x)",
+    seq([
+      @tactics.gen_tac,
+      have(
+        "val(word_not((x : \{w}))) + val(x) + 1 == EXP(2, \{dim})",
+        seq([
+          @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), @words.val_bound())),
+          rw([@words.val_word_not()]),
+          arith(),
+        ]),
+      ),
+      @tactics.pop_assum(th => @tactics.mp_tac(th)),
+      rw([
+        not_word,
+        unsigned,
+        thm("two_power_nat"),
+        @equal.gsym(@int.int_of_num_eq()),
+        @equal.gsym(@int.int_of_num_add()),
+      ]),
+      int_arith(),
+    ]),
+  )
+  let by_arith_bits = seq([
+    rw(to_bits + [add_word, sub_word, neg_word, @words.word_not_as_sub()]),
+    by_rule(@words.word_rule),
+  ])
+  let _ = lemma(
+    "integers_not_neg",
+    x1 + "integers_not(x) == integers_add(integers_neg(x), integers_mone)",
+    by_arith_bits,
+  )
+  let _ = lemma(
+    "integers_neg_not",
+    x1 + "integers_neg(x) == integers_add(integers_not(x), integers_one)",
+    by_arith_bits,
+  )
+  let _ = lemma(
+    "integers_sub_add_not",
+    xy + "integers_sub(x, y) == integers_add(integers_add(x, integers_not(y)), integers_one)",
+    by_arith_bits,
+  )
+}

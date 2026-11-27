@@ -248,6 +248,63 @@ lemma integers_mul_add_distr_r: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N
 lemma integers_neg_mul_distr_l: ∀ x : Word[N], ∀ y : Word[N], integers_neg(integers_mul(x, y)) == integers_mul(integers_neg(x), y)
 lemma integers_neg_mul_distr_r: ∀ x : Word[N], ∀ y : Word[N], integers_neg(integers_mul(x, y)) == integers_mul(x, integers_neg(y))
 lemma integers_mul_signed: ∀ x : Word[N], ∀ y : Word[N], integers_mul(x, y) == integers_repr(integers_signed(x) * integers_signed(y))
+lemma zquot_1_r: ∀ a : Int, zquot(a, int_of_num(1)) == a
+lemma zquot_m1_r: ∀ a : Int, zquot(a, -int_of_num(1)) == -a
+lemma integers_modu_divu_Euclid: ∀ x : Word[N], ∀ y : Word[N], !(y == integers_zero) → x == integers_add(integers_mul(integers_divu(x, y), y), integers_modu(x, y))
+lemma integers_modu_divu: ∀ x : Word[N], ∀ y : Word[N], !(y == integers_zero) → integers_modu(x, y) == integers_sub(x, integers_mul(integers_divu(x, y), y))
+lemma integers_mods_divs_Euclid: ∀ x : Word[N], ∀ y : Word[N], x == integers_add(integers_mul(integers_divs(x, y), y), integers_mods(x, y))
+lemma integers_mods_divs: ∀ x : Word[N], ∀ y : Word[N], integers_mods(x, y) == integers_sub(x, integers_mul(integers_divs(x, y), y))
+lemma integers_divu_one: ∀ x : Word[N], integers_divu(x, integers_one) == x
+lemma integers_divs_one: ∀ x : Word[N], int_of_num((dimindex : ((N) -> Bool) -> Num)((UNIV : (N) -> Bool))) > int_of_num(1) → (integers_divs : (Word[N], Word[N]) -> Word[N])(x, (integers_one : Word[N])) == x
+lemma integers_modu_one: ∀ x : Word[N], integers_modu(x, integers_one) == integers_zero
+lemma integers_divs_mone: ∀ x : Word[N], integers_divs(x, integers_mone) == integers_neg(x)
+lemma integers_mods_mone: ∀ x : Word[N], integers_mods(x, integers_mone) == integers_zero
+lemma integers_unsigned_signed: ∀ n : Word[N], (integers_unsigned : (Word[N]) -> Int)(n) == (if (integers_lt : (Word[N], Word[N]) -> Bool)(n, (integers_zero : Word[N])) { (integers_signed : (Word[N]) -> Int)(n) + two_power_nat((dimindex : ((N) -> Bool) -> Num)((UNIV : (N) -> Bool))) } else { (integers_signed : (Word[N]) -> Int)(n) })
+lemma integers_mone_not: (integers_mone : Word[N]) == (word_not : (Word[N]) -> Word[N])((word : (Num) -> Word[N])(0))
+lemma integers_not_word: ∀ x : Word[N], integers_not(x) == word_not(x)
+lemma integers_and_commut: ∀ x : Word[N], ∀ y : Word[N], integers_and(x, y) == integers_and(y, x)
+lemma integers_and_assoc: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N], integers_and(integers_and(x, y), z) == integers_and(x, integers_and(y, z))
+lemma integers_and_zero: ∀ x : Word[N], integers_and(x, integers_zero) == integers_zero
+lemma integers_and_zero_l: ∀ x : Word[N], integers_and(integers_zero, x) == integers_zero
+lemma integers_and_mone: ∀ x : Word[N], integers_and(x, integers_mone) == x
+lemma integers_and_mone_l: ∀ x : Word[N], integers_and(integers_mone, x) == x
+lemma integers_and_idem: ∀ x : Word[N], integers_and(x, x) == x
+lemma integers_or_commut: ∀ x : Word[N], ∀ y : Word[N], integers_or(x, y) == integers_or(y, x)
+lemma integers_or_assoc: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N], integers_or(integers_or(x, y), z) == integers_or(x, integers_or(y, z))
+lemma integers_or_zero: ∀ x : Word[N], integers_or(x, integers_zero) == x
+lemma integers_or_zero_l: ∀ x : Word[N], integers_or(integers_zero, x) == x
+lemma integers_or_mone: ∀ x : Word[N], integers_or(x, integers_mone) == integers_mone
+lemma integers_or_idem: ∀ x : Word[N], integers_or(x, x) == x
+lemma integers_and_or_distrib: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N], integers_and(x, integers_or(y, z)) == integers_or(integers_and(x, y), integers_and(x, z))
+lemma integers_and_or_distrib_l: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N], integers_and(integers_or(x, y), z) == integers_or(integers_and(x, z), integers_and(y, z))
+lemma integers_or_and_distrib: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N], integers_or(x, integers_and(y, z)) == integers_and(integers_or(x, y), integers_or(x, z))
+lemma integers_or_and_distrib_l: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N], integers_or(integers_and(x, y), z) == integers_and(integers_or(x, z), integers_or(y, z))
+lemma integers_and_or_absorb: ∀ x : Word[N], ∀ y : Word[N], integers_and(x, integers_or(x, y)) == x
+lemma integers_or_and_absorb: ∀ x : Word[N], ∀ y : Word[N], integers_or(x, integers_and(x, y)) == x
+lemma integers_xor_commut: ∀ x : Word[N], ∀ y : Word[N], integers_xor(x, y) == integers_xor(y, x)
+lemma integers_xor_assoc: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N], integers_xor(integers_xor(x, y), z) == integers_xor(x, integers_xor(y, z))
+lemma integers_xor_zero: ∀ x : Word[N], integers_xor(x, integers_zero) == x
+lemma integers_xor_zero_l: ∀ x : Word[N], integers_xor(integers_zero, x) == x
+lemma integers_xor_idem: ∀ x : Word[N], integers_xor(x, x) == integers_zero
+lemma integers_xor_zero_one: (integers_xor : (Word[N], Word[N]) -> Word[N])((integers_zero : Word[N]), (integers_one : Word[N])) == (integers_one : Word[N])
+lemma integers_xor_one_one: (integers_xor : (Word[N], Word[N]) -> Word[N])((integers_one : Word[N]), (integers_one : Word[N])) == (integers_zero : Word[N])
+lemma integers_xor_zero_equal: ∀ x : Word[N], ∀ y : Word[N], integers_xor(x, y) == integers_zero → x == y
+lemma integers_xor_is_zero: ∀ x : Word[N], ∀ y : Word[N], integers_eq(integers_xor(x, y), integers_zero) == integers_eq(x, y)
+lemma integers_and_xor_distrib: ∀ x : Word[N], ∀ y : Word[N], ∀ z : Word[N], integers_and(x, integers_xor(y, z)) == integers_xor(integers_and(x, y), integers_and(x, z))
+lemma integers_and_le: ∀ x : Word[N], ∀ y : Word[N], integers_unsigned(integers_and(x, y)) <= integers_unsigned(x)
+lemma integers_or_le: ∀ x : Word[N], ∀ y : Word[N], integers_unsigned(x) <= integers_unsigned(integers_or(x, y))
+lemma integers_not_involutive: ∀ x : Word[N], integers_not(integers_not(x)) == x
+lemma integers_not_zero: (integers_not : (Word[N]) -> Word[N])((integers_zero : Word[N])) == (integers_mone : Word[N])
+lemma integers_not_mone: (integers_not : (Word[N]) -> Word[N])((integers_mone : Word[N])) == (integers_zero : Word[N])
+lemma integers_not_or_and_not: ∀ x : Word[N], ∀ y : Word[N], integers_not(integers_or(x, y)) == integers_and(integers_not(x), integers_not(y))
+lemma integers_not_and_or_not: ∀ x : Word[N], ∀ y : Word[N], integers_not(integers_and(x, y)) == integers_or(integers_not(x), integers_not(y))
+lemma integers_and_not_self: ∀ x : Word[N], integers_and(x, integers_not(x)) == integers_zero
+lemma integers_or_not_self: ∀ x : Word[N], integers_or(x, integers_not(x)) == integers_mone
+lemma integers_xor_not_self: ∀ x : Word[N], integers_xor(x, integers_not(x)) == integers_mone
+lemma integers_unsigned_not: ∀ x : Word[N], (integers_unsigned : (Word[N]) -> Int)((integers_not : (Word[N]) -> Word[N])(x)) == two_power_nat((dimindex : ((N) -> Bool) -> Num)((UNIV : (N) -> Bool))) - int_of_num(1) - (integers_unsigned : (Word[N]) -> Int)(x)
+lemma integers_not_neg: ∀ x : Word[N], integers_not(x) == integers_add(integers_neg(x), integers_mone)
+lemma integers_neg_not: ∀ x : Word[N], integers_neg(x) == integers_add(integers_not(x), integers_one)
+lemma integers_sub_add_not: ∀ x : Word[N], ∀ y : Word[N], integers_sub(x, y) == integers_add(integers_add(x, integers_not(y)), integers_one)
 datatype ptree_tree'_induct: ∀ P : (Ptree_tree'[A]) -> Bool, (∀ a : Ptree_tree'[A], P(a) → P(Node001(a))) && (∀ a : A, P(Node010(a))) && (∀ a0 : A, ∀ a1 : Ptree_tree'[A], P(a1) → P(Node011(a0, a1))) && (∀ a : Ptree_tree'[A], P(a) → P(Node100(a))) && (∀ a0 : Ptree_tree'[A], ∀ a1 : Ptree_tree'[A], P(a0) && P(a1) → P(Node101(a0, a1))) && (∀ a0 : Ptree_tree'[A], ∀ a1 : A, P(a0) → P(Node110(a0, a1))) && (∀ a0 : Ptree_tree'[A], ∀ a1 : A, ∀ a2 : Ptree_tree'[A], P(a0) && P(a2) → P(Node111(a0, a1, a2))) → (∀ x : Ptree_tree'[A], P(x))
 datatype ptree_tree_induct: ∀ P : (Ptree_tree[A]) -> Bool, P(Empty) && (∀ a : Ptree_tree'[A], P(Nodes(a))) → (∀ x : Ptree_tree[A], P(x))
 definition ptree_node: (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Empty : Ptree_tree[A]), (NONE : Option[A]), (Empty : Ptree_tree[A])) == (Empty : Ptree_tree[A]) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Empty : Ptree_tree[A]), (NONE : Option[A]), (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((r : Ptree_tree'[A]))) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node001 : (Ptree_tree'[A]) -> Ptree_tree'[A])(r)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Empty : Ptree_tree[A]), (SOME : (A) -> Option[A])((x : A)), (Empty : Ptree_tree[A])) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node010 : (A) -> Ptree_tree'[A])(x)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Empty : Ptree_tree[A]), (SOME : (A) -> Option[A])(x), (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(r)) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node011 : (A, Ptree_tree'[A]) -> Ptree_tree'[A])(x, r)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((l : Ptree_tree'[A])), (NONE : Option[A]), (Empty : Ptree_tree[A])) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node100 : (Ptree_tree'[A]) -> Ptree_tree'[A])(l)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(l), (NONE : Option[A]), (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(r)) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node101 : (Ptree_tree'[A], Ptree_tree'[A]) -> Ptree_tree'[A])(l, r)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(l), (SOME : (A) -> Option[A])(x), (Empty : Ptree_tree[A])) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node110 : (Ptree_tree'[A], A) -> Ptree_tree'[A])(l, x)) && (ptree_node : (Ptree_tree[A], Option[A], Ptree_tree[A]) -> Ptree_tree[A])((Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(l), (SOME : (A) -> Option[A])(x), (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])(r)) == (Nodes : (Ptree_tree'[A]) -> Ptree_tree[A])((Node111 : (Ptree_tree'[A], A, Ptree_tree'[A]) -> Ptree_tree'[A])(l, x, r))
