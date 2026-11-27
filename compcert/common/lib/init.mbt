@@ -29,6 +29,8 @@ pub fn load() -> Unit {
     prove_integers_testbit()
     prove_integers_ext()
     prove_integers_cmp()
+    define_integers_int64()
+    prove_integers_int64()
     define_maps_ptree()
     prove_maps_ptree()
   })() catch {
