@@ -185,3 +185,166 @@ fn prove_maps_ptree() -> Unit raise {
     seq([strip(), @class.cond_cases_tac, asm_simp([grs, gro])]),
   )
 }
+
+///|
+/// Maps.v, module PTree continued (lines 745-1232): prev, map, map1,
+/// elements and fold, with their get and fold_left characterizations.
+/// Not yet ported: tree_case, tree_rec, tree_rec2 and tree_ind with the
+/// extensionality lemmas, gsident, set2, BOOLEAN_EQUALITY,
+/// prev_append_inj, map_filter1, filter1, combine, and the lemmas about
+/// elements other than its definition (elements_correct ...
+/// elements_remove).
+fn define_maps_ptree_map() -> Unit raise {
+  let t = "Ptree_tree[A]"
+  let tn = "Ptree_tree'[A]"
+  let _ = def(
+    "prev_append",
+    "(prev_append : (Positive, Positive) -> Positive)(XH, j) == j && prev_append(XI(i), j) == prev_append(i, XI(j)) && prev_append(XO(i), j) == prev_append(i, XO(j))",
+  )
+  let _ = def("prev", "∀ i : Positive, prev(i) == prev_append(i, XH)")
+  let _ = def(
+    "ptree_map'",
+    "(ptree_map' : ((Positive, A) -> B, \{tn}, Positive) -> Ptree_tree'[B])(f, Node001(r), i) == Node001(ptree_map'(f, r, XI(i))) && ptree_map'(f, Node010(x), i) == Node010(f(prev(i), x)) && ptree_map'(f, Node011(x, r), i) == Node011(f(prev(i), x), ptree_map'(f, r, XI(i))) && ptree_map'(f, Node100(l), i) == Node100(ptree_map'(f, l, XO(i))) && ptree_map'(f, Node101(l, r), i) == Node101(ptree_map'(f, l, XO(i)), ptree_map'(f, r, XI(i))) && ptree_map'(f, Node110(l, x), i) == Node110(ptree_map'(f, l, XO(i)), f(prev(i), x)) && ptree_map'(f, Node111(l, x, r), i) == Node111(ptree_map'(f, l, XO(i)), f(prev(i), x), ptree_map'(f, r, XI(i)))",
+  )
+  let _ = def(
+    "ptree_map",
+    "(ptree_map : ((Positive, A) -> B, \{t}) -> Ptree_tree[B])(f, Empty) == Empty && ptree_map(f, Nodes(m)) == Nodes(ptree_map'(f, m, XH))",
+  )
+  let _ = def(
+    "ptree_map1'",
+    "(ptree_map1' : ((A) -> B, \{tn}) -> Ptree_tree'[B])(f, Node001(r)) == Node001(ptree_map1'(f, r)) && ptree_map1'(f, Node010(x)) == Node010(f(x)) && ptree_map1'(f, Node011(x, r)) == Node011(f(x), ptree_map1'(f, r)) && ptree_map1'(f, Node100(l)) == Node100(ptree_map1'(f, l)) && ptree_map1'(f, Node101(l, r)) == Node101(ptree_map1'(f, l), ptree_map1'(f, r)) && ptree_map1'(f, Node110(l, x)) == Node110(ptree_map1'(f, l), f(x)) && ptree_map1'(f, Node111(l, x, r)) == Node111(ptree_map1'(f, l), f(x), ptree_map1'(f, r))",
+  )
+  let _ = def(
+    "ptree_map1",
+    "(ptree_map1 : ((A) -> B, \{t}) -> Ptree_tree[B])(f, Empty) == Empty && ptree_map1(f, Nodes(m)) == Nodes(ptree_map1'(f, m))",
+  )
+  let kv = "List[(Positive, A)]"
+  let _ = def(
+    "ptree_xelements'",
+    "(ptree_xelements' : (\{tn}, Positive, \{kv}) -> \{kv})(Node001(r), i, k) == ptree_xelements'(r, XI(i), k) && ptree_xelements'(Node010(x), i, k) == CONS((prev(i), x), k) && ptree_xelements'(Node011(x, r), i, k) == CONS((prev(i), x), ptree_xelements'(r, XI(i), k)) && ptree_xelements'(Node100(l), i, k) == ptree_xelements'(l, XO(i), k) && ptree_xelements'(Node101(l, r), i, k) == ptree_xelements'(l, XO(i), ptree_xelements'(r, XI(i), k)) && ptree_xelements'(Node110(l, x), i, k) == ptree_xelements'(l, XO(i), CONS((prev(i), x), k)) && ptree_xelements'(Node111(l, x, r), i, k) == ptree_xelements'(l, XO(i), CONS((prev(i), x), ptree_xelements'(r, XI(i), k)))",
+  )
+  let _ = def(
+    "ptree_elements",
+    "(ptree_elements : (\{t}) -> \{kv})(Empty) == NIL && ptree_elements(Nodes(m)) == ptree_xelements'(m, XH, NIL)",
+  )
+  let _ = def(
+    "ptree_xelements",
+    "(ptree_xelements : (\{t}, Positive) -> \{kv})(Empty, i) == NIL && ptree_xelements(Nodes(m), i) == ptree_xelements'(m, i, NIL)",
+  )
+  let _ = def(
+    "ptree_fold'",
+    "(ptree_fold' : ((B, Positive, A) -> B, Positive, \{tn}, B) -> B)(f, i, Node001(r), v) == ptree_fold'(f, XI(i), r, v) && ptree_fold'(f, i, Node010(x), v) == f(v, prev(i), x) && ptree_fold'(f, i, Node011(x, r), v) == ptree_fold'(f, XI(i), r, f(v, prev(i), x)) && ptree_fold'(f, i, Node100(l), v) == ptree_fold'(f, XO(i), l, v) && ptree_fold'(f, i, Node101(l, r), v) == ptree_fold'(f, XI(i), r, ptree_fold'(f, XO(i), l, v)) && ptree_fold'(f, i, Node110(l, x), v) == f(ptree_fold'(f, XO(i), l, v), prev(i), x) && ptree_fold'(f, i, Node111(l, x, r), v) == ptree_fold'(f, XI(i), r, f(ptree_fold'(f, XO(i), l, v), prev(i), x))",
+  )
+  let _ = def(
+    "ptree_fold",
+    "(ptree_fold : ((B, Positive, A) -> B, \{t}, B) -> B)(f, Empty, v) == v && ptree_fold(f, Nodes(m), v) == ptree_fold'(f, XH, m, v)",
+  )
+  let _ = def(
+    "ptree_fold1'",
+    "(ptree_fold1' : ((B, A) -> B, \{tn}, B) -> B)(f, Node001(r), v) == ptree_fold1'(f, r, v) && ptree_fold1'(f, Node010(x), v) == f(v, x) && ptree_fold1'(f, Node011(x, r), v) == ptree_fold1'(f, r, f(v, x)) && ptree_fold1'(f, Node100(l), v) == ptree_fold1'(f, l, v) && ptree_fold1'(f, Node101(l, r), v) == ptree_fold1'(f, r, ptree_fold1'(f, l, v)) && ptree_fold1'(f, Node110(l, x), v) == f(ptree_fold1'(f, l, v), x) && ptree_fold1'(f, Node111(l, x, r), v) == ptree_fold1'(f, r, f(ptree_fold1'(f, l, v), x))",
+  )
+  let _ = def(
+    "ptree_fold1",
+    "(ptree_fold1 : ((B, A) -> B, \{t}, B) -> B)(f, Empty, v) == v && ptree_fold1(f, Nodes(m), v) == ptree_fold1'(f, m, v)",
+  )
+}
+
+///|
+fn prove_maps_ptree_map() -> Unit raise {
+  let pos_induct = thm("positive_induct")
+  let tree_ne_induct = thm("ptree_tree'_induct")
+  let pos_cases = thm("positive_cases")
+  let tree_ne_cases = @ind_types.cases("ptree_tree'")
+  let tree_cases = @ind_types.cases("ptree_tree")
+  let cases_of = (v : String, ty : String, th : @kernel.Thm) => @tactics.struct_cases_tac(
+    @bool.spec(tm("(" + v + " : " + ty + ")"), th),
+  )
+  let pos = (v : String) => cases_of(v, "Positive", pos_cases)
+  let tree_ne = (v : String) => cases_of(v, "Ptree_tree'[A]", tree_ne_cases)
+  let tree = (v : String) => cases_of(v, "Ptree_tree[A]", tree_cases)
+  let prev_append = thm("prev_append")
+  let prev = thm("prev")
+  let get_ne = thm("ptree_get'")
+  let get = thm("ptree_get")
+  let option_map = thm("option_map")
+  let prev_append_prev = lemma(
+    "prev_append_prev",
+    "∀ i : Positive, ∀ j : Positive, prev(prev_append(i, j)) == prev_append(j, i)",
+    seq([induct(pos_induct), asm_rw([prev_append]), rw([prev])]),
+  )
+  let prev_involutive = lemma(
+    "prev_involutive",
+    "∀ i : Positive, prev(prev(i)) == i",
+    seq([
+      @tactics.gen_tac,
+      @tactics.mp_tac(@bool.spec(tm("XH"), @bool.spec(tm("(i : Positive)"), prev_append_prev))),
+      rw([prev_append]),
+      rw([prev]),
+    ]),
+  )
+  let map_ne = thm("ptree_map'")
+  let gmap_ne = lemma(
+    "ptree_gmap'",
+    "∀ f : (Positive, A) -> B, ∀ i : Positive, ∀ j : Positive, ∀ m : Ptree_tree'[A], ptree_get'(i, ptree_map'(f, m, j)) == option_map(f(prev(prev_append(i, j))), ptree_get'(i, m))",
+    seq([@tactics.gen_tac, induct(pos_induct), tree_ne("m"), asm_rw([get_ne, map_ne, option_map, prev_append])]),
+  )
+  let _ = lemma(
+    "ptree_gmap",
+    "∀ f : (Positive, A) -> B, ∀ i : Positive, ∀ m : Ptree_tree[A], ptree_get(i, ptree_map(f, m)) == option_map(f(i), ptree_get(i, m))",
+    seq([
+      strip(),
+      tree("m"),
+      rw([get, thm("ptree_map"), option_map, gmap_ne, @equal.gsym(prev), prev_involutive]),
+    ]),
+  )
+  let gmap1_ne = lemma(
+    "ptree_gmap1'",
+    "∀ f : (A) -> B, ∀ m : Ptree_tree'[A], ∀ i : Positive, ptree_get'(i, ptree_map1'(f, m)) == option_map(f, ptree_get'(i, m))",
+    seq([@tactics.gen_tac, induct(tree_ne_induct), pos("i"), asm_rw([get_ne, thm("ptree_map1'"), option_map])]),
+  )
+  let _ = lemma(
+    "ptree_gmap1",
+    "∀ f : (A) -> B, ∀ i : Positive, ∀ m : Ptree_tree[A], ptree_get(i, ptree_map1(f, m)) == option_map(f, ptree_get(i, m))",
+    seq([strip(), tree("m"), rw([get, thm("ptree_map1"), option_map, gmap1_ne])]),
+  )
+  let fold_left = thm("fold_left")
+  let pairs = [@pair.fst(), @pair.snd()]
+  // the induction hypotheses, from the elements back to the folds
+  let back_ih = @tactics.rule_assum_tac(th => @equal.gsym(th))
+  let step = "(a : B) => (p : (Positive, A)) => f(a, FST(p), SND(p))"
+  let fold_ne = lemma(
+    "ptree_fold'_xelements'",
+    "∀ f : (B, Positive, A) -> B, ∀ m : Ptree_tree'[A], ∀ i : Positive, ∀ v : B, ∀ l : List[(Positive, A)], fold_left(\{step}, l, ptree_fold'(f, i, m, v)) == fold_left(\{step}, ptree_xelements'(m, i, l), v)",
+    seq([@tactics.gen_tac, induct(tree_ne_induct), asm_rw([thm("ptree_fold'"), thm("ptree_xelements'"), fold_left] + pairs), back_ih, asm_rw([fold_left] + pairs)]),
+  )
+  let _ = lemma(
+    "ptree_fold_spec",
+    "∀ f : (B, Positive, A) -> B, ∀ v : B, ∀ m : Ptree_tree[A], ptree_fold(f, m, v) == fold_left(\{step}, ptree_elements(m), v)",
+    seq([
+      strip(),
+      tree("m"),
+      rw([thm("ptree_fold"), thm("ptree_elements"), fold_left, @equal.gsym(fold_ne)]),
+    ]),
+  )
+  let step1 = "(a : B) => (p : (Positive, A)) => f(a, SND(p))"
+  let fold1_ne = lemma(
+    "ptree_fold1'_xelements'",
+    "∀ f : (B, A) -> B, ∀ m : Ptree_tree'[A], ∀ i : Positive, ∀ v : B, ∀ l : List[(Positive, A)], fold_left(\{step1}, l, ptree_fold1'(f, m, v)) == fold_left(\{step1}, ptree_xelements'(m, i, l), v)",
+    seq([
+      @tactics.gen_tac,
+      induct(tree_ne_induct),
+      asm_rw([thm("ptree_fold1'"), thm("ptree_xelements'"), fold_left] + pairs),
+      back_ih,
+      asm_rw([fold_left] + pairs),
+    ]),
+  )
+  let _ = lemma(
+    "ptree_fold1_spec",
+    "∀ f : (B, A) -> B, ∀ v : B, ∀ m : Ptree_tree[A], ptree_fold1(f, m, v) == fold_left(\{step1}, ptree_elements(m), v)",
+    seq([
+      strip(),
+      tree("m"),
+      rw([thm("ptree_fold1"), thm("ptree_elements"), fold_left, @equal.gsym(fold1_ne)]),
+    ]),
+  )
+}

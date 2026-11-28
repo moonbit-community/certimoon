@@ -5,6 +5,7 @@
 // - Coq's In, ++, List.map, length and rev are HOL's MEM, APPEND, MAP,
 //   LENGTH and REVERSE; app_ass and in_app are HOL's APPEND_ASSOC and
 //   MEM_APPEND, restated under CompCert's names. Coq's `<->` is `==`.
+//   Coq's List.fold_left, which HOL Light does not have, is fold_left.
 // - Relations parameterised in Coq by a section variable or an implicit
 //   argument (option_rel R, list_forall2 P, lex_ord ordA ordB,
 //   nlist_forall2 R) take it as their first arguments.
@@ -28,6 +29,10 @@ fn define_coqlib_lists() -> Unit raise {
   let option_map = def(
     "option_map",
     "(option_map : ((A) -> B, Option[A]) -> Option[B])(f, NONE) == NONE && option_map(f, SOME(y)) == SOME(f(y))",
+  )
+  let _ = def(
+    "fold_left",
+    "(fold_left : ((B, A) -> B, List[A], B) -> B)(f, NIL, a) == a && fold_left(f, CONS(x, l), a) == fold_left(f, l, f(a, x))",
   )
   let _ = inductive("option_rel", [("option_rel", "((A, B) -> Bool, Option[A], Option[B]) -> Bool")], [
     "option_rel(R, NONE, NONE)",
