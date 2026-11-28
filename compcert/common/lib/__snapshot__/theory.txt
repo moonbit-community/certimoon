@@ -478,3 +478,13 @@ lemma ptree_fold'_xelements': ∀ f : (B, Positive, A) -> B, ∀ m : Ptree_tree'
 lemma ptree_fold_spec: ∀ f : (B, Positive, A) -> B, ∀ v : B, ∀ m : Ptree_tree[A], ptree_fold(f, m, v) == fold_left((a : B) => (p : (Positive, A)) => f(a, FST(p), SND(p)), ptree_elements(m), v)
 lemma ptree_fold1'_xelements': ∀ f : (B, A) -> B, ∀ m : Ptree_tree'[A], ∀ i : Positive, ∀ v : B, ∀ l : List[(Positive, A)], fold_left((a : B) => (p : (Positive, A)) => f(a, SND(p)), l, ptree_fold1'(f, m, v)) == fold_left((a : B) => (p : (Positive, A)) => f(a, SND(p)), ptree_xelements'(m, i, l), v)
 lemma ptree_fold1_spec: ∀ f : (B, A) -> B, ∀ v : B, ∀ m : Ptree_tree[A], ptree_fold1(f, m, v) == fold_left((a : B) => (p : (Positive, A)) => f(a, SND(p)), ptree_elements(m), v)
+definition pmap_init: ∀ x : A, pmap_init(x) == (x, ptree_empty)
+definition pmap_get: ∀ i : Positive, ∀ m : (A, Ptree_tree[A]), pmap_get(i, m) == match ptree_get(i, SND(m)) { SOME(x) => x; NONE => FST(m) }
+definition pmap_set: ∀ i : Positive, ∀ x : A, ∀ m : (A, Ptree_tree[A]), pmap_set(i, x, m) == (FST(m), ptree_set(i, x, SND(m)))
+definition pmap_map: ∀ f : (A) -> B, ∀ m : (A, Ptree_tree[A]), pmap_map(f, m) == (f(FST(m)), ptree_map1(f, SND(m)))
+lemma pmap_gss: ∀ i : Positive, ∀ x : A, ∀ m : (A, Ptree_tree[A]), pmap_get(i, pmap_set(i, x, m)) == x
+lemma pmap_gso: ∀ i : Positive, ∀ j : Positive, ∀ x : A, ∀ m : (A, Ptree_tree[A]), !(i == j) → pmap_get(i, pmap_set(j, x, m)) == pmap_get(i, m)
+lemma pmap_gi: ∀ i : Positive, ∀ x : A, pmap_get(i, pmap_init(x)) == x
+lemma pmap_gsspec: ∀ i : Positive, ∀ j : Positive, ∀ x : A, ∀ m : (A, Ptree_tree[A]), pmap_get(i, pmap_set(j, x, m)) == (if i == j { x } else { pmap_get(i, m) })
+lemma pmap_gsident: ∀ i : Positive, ∀ j : Positive, ∀ m : (A, Ptree_tree[A]), pmap_get(j, pmap_set(i, pmap_get(i, m), m)) == pmap_get(j, m)
+lemma pmap_gmap: ∀ f : (A) -> B, ∀ i : Positive, ∀ m : (A, Ptree_tree[A]), pmap_get(i, pmap_map(f, m)) == f(pmap_get(i, m))

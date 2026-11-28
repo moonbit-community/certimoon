@@ -348,3 +348,69 @@ fn prove_maps_ptree_map() -> Unit raise {
     ]),
   )
 }
+
+///|
+/// Maps.v, module PMap (lines 1236-1309): total maps keyed by positive
+/// numbers, a default value and a PTree. PMap.x is pmap_x; set2 (which
+/// needs PTree.set2) is not ported yet.
+fn define_maps_pmap() -> Unit raise {
+  let t = "(A, Ptree_tree[A])"
+  let _ = def("pmap_init", "∀ x : A, (pmap_init : (A) -> \{t})(x) == (x, ptree_empty)")
+  let _ = def(
+    "pmap_get",
+    "∀ i : Positive, ∀ m : \{t}, pmap_get(i, m) == (match ptree_get(i, SND(m)) { SOME(x) => x; NONE => FST(m) })",
+  )
+  let _ = def(
+    "pmap_set",
+    "∀ i : Positive, ∀ x : A, ∀ m : \{t}, pmap_set(i, x, m) == (FST(m), ptree_set(i, x, SND(m)))",
+  )
+  let _ = def(
+    "pmap_map",
+    "∀ f : (A) -> B, ∀ m : \{t}, pmap_map(f, m) == (f(FST(m)), ptree_map1(f, SND(m)))",
+  )
+}
+
+///|
+fn prove_maps_pmap() -> Unit raise {
+  let t = "(A, Ptree_tree[A])"
+  let get = thm("pmap_get")
+  let set = thm("pmap_set")
+  let pairs = [@pair.fst(), @pair.snd()]
+  let gss = lemma(
+    "pmap_gss",
+    "∀ i : Positive, ∀ x : A, ∀ m : \{t}, pmap_get(i, pmap_set(i, x, m)) == x",
+    rw([get, set, thm("ptree_gss")] + pairs),
+  )
+  let gso = lemma(
+    "pmap_gso",
+    "∀ i : Positive, ∀ j : Positive, ∀ x : A, ∀ m : \{t}, !(i == j) → pmap_get(i, pmap_set(j, x, m)) == pmap_get(i, m)",
+    seq([strip(), asm_simp([get, set, thm("ptree_gso")] + pairs)]),
+  )
+  let _ = lemma(
+    "pmap_gi",
+    "∀ i : Positive, ∀ x : A, pmap_get(i, (pmap_init(x) : \{t})) == x",
+    rw([get, thm("pmap_init"), thm("ptree_gempty")] + pairs),
+  )
+  let _ = lemma(
+    "pmap_gsspec",
+    "∀ i : Positive, ∀ j : Positive, ∀ x : A, ∀ m : \{t}, pmap_get(i, pmap_set(j, x, m)) == (if i == j { x } else { pmap_get(i, m) })",
+    seq([strip(), @class.cond_cases_tac, asm_simp([gss, gso])]),
+  )
+  let _ = lemma(
+    "pmap_gsident",
+    "∀ i : Positive, ∀ j : Positive, ∀ m : \{t}, pmap_get(j, pmap_set(i, pmap_get(i, m), m)) == pmap_get(j, m)",
+    seq([strip(), @class.asm_cases_tac(tm("(i : Positive) == j")), asm_simp([gss, gso])]),
+  )
+  let _ = lemma(
+    "pmap_gmap",
+    "∀ f : (A) -> B, ∀ i : Positive, ∀ m : \{t}, pmap_get(i, pmap_map(f, m)) == f(pmap_get(i, m))",
+    seq([
+      strip(),
+      rw([get, thm("pmap_map"), thm("ptree_gmap1")] + pairs),
+      @tactics.spec_tac(tm("ptree_get(i, SND((m : \{t})))"), tm("(opt : Option[A])")),
+      @tactics.gen_tac,
+      @tactics.struct_cases_tac(@bool.spec(tm("(opt : Option[A])"), @ind_types.cases("option"))),
+      rw([thm("option_map")]),
+    ]),
+  )
+}
