@@ -25,14 +25,15 @@ using @kernel {type Thm, type Term}
 
 ///|
 /// Whether `th` has a hypothesis that is an assumed lemma's polymorphic
-/// statement: the theorems a match can't instantiate.
+/// statement, or a type instance of one that is still polymorphic: the
+/// theorems a match can't instantiate.
 fn assumed_polymorphic(th : Thm) -> Bool {
   let plan = match mode.val {
     None => return false
     Some(Collecting(plan)) | Some(Checking(plan, _)) => plan
   }
   for h in @kernel.hyp(th) {
-    if !@kernel.type_vars_in_term(h).is_empty() && plan.premises.contains(h) {
+    if !@kernel.type_vars_in_term(h).is_empty() && plan.is_assumption(h) {
       return true
     }
   }

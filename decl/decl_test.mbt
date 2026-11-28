@@ -382,3 +382,26 @@ test "a statement with free variables is assumed closed" {
   assert_eq(check.premises(), ["refl_x"])
   assert_true(@kernel.hyp(check.theorem()).is_empty())
 }
+
+///|
+test "a type instance of an assumed statement still gets its types fixed" {
+  // a curried premise in two type variables, used by two matches in a row:
+  // after the first, its hypothesis is an instance of the statement
+  let both = "∀ l : List[A], ∀ m : List[B], LENGTH(l) == 0 → LENGTH(m) == 0 → LENGTH(l) + LENGTH(m) == 0"
+  let at_num = "LENGTH((NIL : List[Num])) + LENGTH((NIL : List[Bool])) == 0"
+  let plan = @decl.prepare([
+    () => {
+      let prem = @decl.lemma("twice", "both", tm(both), () => abort("unused"))
+      ignore(
+        @decl.lemma("twice", "use", tm(at_num), () => {
+          let len = @lists.length()
+          let zero_num = @decl.rewrite_conv(ths([len]))(tm("LENGTH((NIL : List[Num]))"))
+          let zero_bool = @decl.rewrite_conv(ths([len]))(tm("LENGTH((NIL : List[Bool]))"))
+          let th = @decl.match_mp(@decl.match_mp(prem)(zero_num))(zero_bool)
+          @decl.prove(tm(at_num), @tactics.accept_tac(th))
+        }),
+      )
+    },
+  ])
+  assert_eq(plan.check("use").premises(), ["both"])
+}

@@ -29,6 +29,8 @@ struct Plan {
   indices : Map[String, Int]
   by_name : Map[String, Array[Int]]
   premises : Map[@kernel.Term, Int]
+  // hypotheses already classified by `Plan::is_assumption`
+  assumptions : Map[@kernel.Term, Bool]
   until : String?
 }
 
@@ -320,6 +322,7 @@ pub fn prepare(
     indices: Map([]),
     by_name: Map([]),
     premises: Map([]),
+    assumptions: Map([]),
     until,
   }
   sessions.val += 1
@@ -364,6 +367,30 @@ pub fn Plan::kind(self : Plan, name : String) -> String? {
 /// The source location of a declaration.
 pub fn Plan::location(self : Plan, name : String) -> String? {
   (self.resolve(name) catch { _ => None }).map(i => self.declarations[i].loc)
+}
+
+///|
+/// Whether `hyp` is an assumed statement or a type instance of one: a
+/// hypothesis whose remaining type variables a match must not instantiate.
+fn Plan::is_assumption(self : Plan, hyp : @kernel.Term) -> Bool {
+  if self.premises.contains(hyp) {
+    return true
+  }
+  if self.assumptions.get(hyp) is Some(known) {
+    return known
+  }
+  let mut found = false
+  for premise, _ in self.premises {
+    let inst = Some(@drule.term_match(@list.List([]), premise, hyp)) catch {
+      _ => None
+    }
+    if inst is Some(inst) && inst.0.is_empty() && inst.1.is_empty() {
+      found = true
+      break
+    }
+  }
+  self.assumptions[hyp] = found
+  found
 }
 
 ///|
