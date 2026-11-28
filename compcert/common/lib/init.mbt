@@ -80,5 +80,16 @@ fn build_lib() -> Unit raise {
     prove_maps_ptree_map()
     define_maps_pmap()
     prove_maps_pmap()
+    define_errors()
+    prove_errors()
+    define_iteration()
+    prove_iteration()
+    define_postorder_sort()
+    prove_postorder_sort()
+    define_postorder()
+    prove_postorder_decreases()
+    prove_postorder_correct()
+    define_intv()
+    prove_intv()
   }
 }

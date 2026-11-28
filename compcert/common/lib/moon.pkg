@@ -19,6 +19,8 @@ import {
   "bobzhang/hol_light/pair",
   "bobzhang/hol_light/int",
   "bobzhang/hol_light/define",
+  "bobzhang/hol_light/theorems",
+  "bobzhang/hol_light/recursion",
   "bobzhang/hol_light/wf",
   "bobzhang/hol_light/library/words",
   "bobzhang/hol_light/cart",

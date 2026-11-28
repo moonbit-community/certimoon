@@ -287,3 +287,40 @@ fn nonneg(v : String) -> @tactics.Tactic raise {
 fn by_rule(rule : (@kernel.Term) -> @kernel.Thm raise) -> @tactics.Tactic {
   g => @tactics.accept_tac(rule(g.1))(g)
 }
+
+///|
+/// Substitutes away the assumptions `v == t` and `t == v` with v a
+/// variable not free in t, repeatedly.
+fn subst_vars() -> @tactics.Tactic {
+  let one = @tactics.first_x_assum(th => {
+    let (l, r) = @kernel.dest_eq(@kernel.concl(th))
+    if @kernel.is_var(l) && !@basics.free_in(l, r) {
+      @tactics.subst_all_tac(th)
+    } else if @kernel.is_var(r) && !@basics.free_in(r, l) {
+      @tactics.subst_all_tac(@equal.sym(th))
+    } else {
+      raise Failure("subst_vars: not a variable equation")
+    }
+  })
+  @tactics.repeat_tac(one)
+}
+
+///|
+/// For a goal `∃ v, f(..) == SOME(v) && ...`: the witness w of an
+/// assumption `f(..) == SOME(w)` with the same left-hand side.
+fn witness_from_assum() -> @tactics.Tactic {
+  g => {
+    let (_, body) = @basics.dest_exists(g.1)
+    let first = if @basics.is_conj(body) { @basics.dest_conj(body).0 } else { body }
+    let (lhs, _) = @kernel.dest_eq(first)
+    for a in g.0 {
+      let c = @kernel.concl(a.1)
+      let (l, r) = @kernel.dest_eq(c) catch { _ => continue }
+      if @basics.aconv(l, lhs) {
+        let w = @kernel.rand(r) catch { _ => continue }
+        return @tactics.exists_tac(w)(g)
+      }
+    }
+    raise Failure("witness_from_assum: no witness")
+  }
+}
