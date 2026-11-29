@@ -231,6 +231,9 @@ lemma has_inj_type: ∀ v : Val, ∀ t : Typ, val_has_type(v, t) → val_has_ret
 lemma normalize_type: ∀ v : Val, ∀ ty : Typ, val_has_type(val_normalize(v, ty), ty)
 lemma normalize_idem: ∀ v : Val, ∀ ty : Typ, val_has_type(v, ty) → val_normalize(v, ty) == v
 lemma norm_bool_cases: ∀ v : Val, val_norm_bool(v) == Vundef || val_norm_bool(v) == vfalse || val_norm_bool(v) == vtrue
+lemma load_result_xtype: ∀ chunk : Memory_chunk, ∀ v : Val, val_has_rettype(val_load_result(chunk, v), xtype_of_chunk(chunk))
+lemma load_result_type: ∀ chunk : Memory_chunk, ∀ v : Val, val_has_type(val_load_result(chunk, v), type_of_chunk(chunk))
+lemma load_result_same: ∀ v : Val, ∀ ty : Typ, val_has_type(v, ty) → val_load_result(chunk_of_type(ty), v) == v
 lemma val_integers_one_zero: !(integers_eq : (Word[32], Word[32]) -> Bool)((integers_one : Word[32]), (integers_zero : Word[32])) && (integers_eq : (Word[32], Word[32]) -> Bool)((integers_zero : Word[32]), (integers_zero : Word[32])) && (integers_eq : (Word[32], Word[32]) -> Bool)((integers_one : Word[32]), (integers_one : Word[32])) && !(integers_eq : (Word[32], Word[32]) -> Bool)((integers_zero : Word[32]), (integers_one : Word[32]))
 lemma bool_of_val_of_bool: ∀ b1 : Bool, ∀ b2 : Bool, val_bool_of_val(val_of_bool(b1), b2) → b1 == b2
 lemma bool_of_val_of_optbool: ∀ ob : Option[Bool], ∀ b : Bool, val_bool_of_val(val_of_optbool(ob), b) → ob == SOME(b)

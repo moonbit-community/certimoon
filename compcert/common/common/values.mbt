@@ -19,9 +19,7 @@
 // - Coq's local assertions in negate_cmpu_bool and swap_cmpu_bool are the
 //   lemmas val_cmp_different_blocks_negate and _swap; val_integers_one_zero
 //   (not in Coq) collects the facts on Int.zero and Int.one they compute.
-// - Not yet ported: rolml_zero (needs Int64.rolm_zero), load_result_xtype,
-//   load_result_type and load_result_same (need Int.sign_ext_idem and
-//   zero_ext_idem), cast8unsigned_and, cast16unsigned_and, the algebraic
+// - Not yet ported: rolml_zero (needs Int64.rolm_zero), cast8unsigned_and, cast16unsigned_and, the algebraic
 //   theorems (add_commut to shrxl_shrl_2), negate_cmpf_eq to
 //   cmpu_ne_1_optbool, zero_ext_and to rolm_ge_zero, cmpu_bool_inject and
 //   cmplu_bool_inject.
@@ -481,6 +479,52 @@ fn prove_values() -> Unit raise {
       rw([thm("val_norm_bool"), thm("val_is_bool")]),
       @class.cond_cases_tac,
       meson([]),
+    ]),
+  )
+  let load_result = thm("val_load_result")
+  let small = int_arith_rule(
+    "int_of_num(0) < int_of_num(8) && int_of_num(0) < int_of_num(16) && int_of_num(0) <= int_of_num(8) && int_of_num(0) <= int_of_num(16)",
+  )
+  let xtype = lemma(
+    "load_result_xtype",
+    "∀ chunk : Memory_chunk, ∀ v : Val, val_has_rettype(val_load_result(chunk, v), xtype_of_chunk(chunk))",
+    seq([
+      @tactics.gen_tac,
+      cases_on("chunk", "Memory_chunk", "memory_chunk"),
+      @tactics.gen_tac,
+      cases_on("v", "Val", "val"),
+      rw([load_result, thm("xtype_of_chunk"), ptr64]),
+      // Mbool: norm_bool gives Vundef, Vfalse or Vtrue
+      @tactics.try_tac(
+        @tactics.strip_assume_tac(
+          @bool.ispec(tm("Vint(integers_zero_ext(int_of_num(8), (a : Word[32])))"), thm("norm_bool_cases")),
+        ),
+      ),
+      asm_simp([
+        thm("val_has_rettype"),
+        thm("vtrue"),
+        thm("vfalse"),
+        ptr64,
+        thm("integers_sign_ext_idem"),
+        thm("integers_zero_ext_idem"),
+        small,
+      ]),
+    ]),
+  )
+  let _ = lemma(
+    "load_result_type",
+    "∀ chunk : Memory_chunk, ∀ v : Val, val_has_type(val_load_result(chunk, v), type_of_chunk(chunk))",
+    meson([xtype, thm("has_proj_xtype"), thm("proj_xtype_of_chunk")]),
+  )
+  let _ = lemma(
+    "load_result_same",
+    "∀ v : Val, ∀ ty : Typ, val_has_type(v, ty) → val_load_result(chunk_of_type(ty), v) == v",
+    seq([
+      @tactics.gen_tac,
+      cases_on("v", "Val", "val"),
+      @tactics.gen_tac,
+      cases_on("ty", "Typ", "typ"),
+      rw([has_type, load_result, thm("chunk_of_type"), ptr64]),
     ]),
   )
   prove_values_cmp()

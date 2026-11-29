@@ -43,8 +43,10 @@
 //   shr_and_shru_and, shru_lt_zero, shr_lt_zero) and the rotations; the
 //   lemmas about is_power2 (divu_pow2, divs_pow2, modu_and, mul_pow2) and
 //   shifted_or_is_add; shrx_shr, shrx_shr_2 and shrx_carry; bits_zero_ext,
-//   bits_sign_ext, sign_ext_above, zero_ext_and, the widen and narrow
-//   lemmas, shru_shl, shr_shl and the shift/extension lemmas after them;
+//   bits_sign_ext, zero_ext_and, the widen and narrow lemmas (but
+//   zero_ext_idem and sign_ext_idem, which Coq derives from them, are
+//   proved directly, through integers_zzero_ext_idem and
+//   integers_zsign_ext_eqmod, not in Coq), shru_shl, shr_shl and the shift/extension lemmas after them;
 //   one_bits; lt_sub_overflow, no_overlap and no_overlap_sound; size and
 //   the bitfield operations. From Int64: the bit-level lemmas (bits_shl'
 //   ...), the shift compositions and extensions with primed shifts,
@@ -1539,6 +1541,101 @@ fn prove_integers_ext() -> Unit raise {
       ])),
     ]),
   )
+  let ws = "int_of_num(\{dim})"
+  let zzero_idem = lemma(
+    "integers_zzero_ext_idem",
+    "∀ n : Int, ∀ u : Int, int_of_num(0) <= n → zzero_ext(n, zzero_ext(n, u)) == zzero_ext(n, u)",
+    seq([
+      strip(),
+      asm_simp([thm("Zzero_ext_mod")]),
+      meson([thm("eqmod_mod_eq"), thm("eqmod_mod"), thm("eqmod_sym"), thm("two_p_gt_ZERO")]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_zero_ext_idem",
+    nx + "int_of_num(0) <= n → integers_zero_ext(n, integers_zero_ext(n, x)) == integers_zero_ext(n, x)",
+    seq([
+      strip(),
+      @tactics.thenl(
+        @class.asm_cases_tac(tm("(n : Int) < \{ws}")),
+        @list.List([
+          seq([
+            @decl.once_rewrite_tac(ths([zero_ext])),
+            asm_simp([thm("integers_unsigned_zero_ext"), zzero_idem]),
+          ]),
+          seq([have("(n : Int) >= \{ws}", asm_int_arith()), asm_simp([thm("integers_zero_ext_above")])]),
+        ]),
+      ),
+    ]),
+  )
+  // sign_ext depends on its argument modulo two_p(n) only
+  let zsign_eqmod = lemma(
+    "integers_zsign_ext_eqmod",
+    "∀ n : Int, ∀ a : Int, ∀ b : Int, int_of_num(0) < n && eqmod(two_p(n), a, b) → zsign_ext(n, a) == zsign_ext(n, b)",
+    seq([
+      strip(),
+      have(
+        "zmod((a : Int), two_p((n : Int))) == zmod((b : Int), two_p(n))",
+        seq([
+          @decl.match_mp_tac(thm("eqmod_mod_eq")),
+          asm_rw([]),
+          @decl.match_mp_tac(thm("two_p_gt_ZERO")),
+          asm_int_arith(),
+        ]),
+      ),
+      asm_rw([thm("zsign_ext")]),
+    ]),
+  )
+  let _ = lemma(
+    "integers_sign_ext_above",
+    nx + "n >= \{ws} → integers_sign_ext(n, x) == x",
+    seq([
+      strip(),
+      rw([sign_ext]),
+      @decl.match_mp_tac(thm("integers_eqm_repr_eq")),
+      @decl.match_mp_tac(thm("eqmod_divides")),
+      @tactics.exists_tac(tm("two_p((n : Int))")),
+      @tactics.thenl(
+        @tactics.conj_tac,
+        @list.List([
+          seq([@decl.match_mp_tac(thm("eqmod_Zsign_ext")), asm_int_arith()]),
+          // two_p(n) is two_p(n - wordsize) * modulus
+          seq([
+            @tactics.exists_tac(tm("two_p((n : Int) - \{ws})")),
+            rw([thm("two_power_nat_two_p")]),
+            have("int_of_num(0) <= (n : Int) - \{ws}", asm_int_arith()),
+            asm_simp([
+              @equal.gsym(thm("two_p_is_exp")),
+              int_arith_rule("∀ k : Num, int_of_num(0) <= int_of_num(k)"),
+              int_arith_rule("∀ a : Int, ∀ b : Int, a - b + b == a"),
+            ]),
+          ]),
+        ]),
+      ),
+    ]),
+  )
+  let _ = lemma(
+    "integers_sign_ext_idem",
+    nx + "int_of_num(0) < n → integers_sign_ext(n, integers_sign_ext(n, x)) == integers_sign_ext(n, x)",
+    seq([
+      strip(),
+      @tactics.thenl(
+        @class.asm_cases_tac(tm("(n : Int) < \{ws}")),
+        @list.List([
+          seq([
+            @decl.once_rewrite_tac(ths([sign_ext])),
+            @tactics.ap_term_tac,
+            @decl.match_mp_tac(zsign_eqmod),
+            asm_rw([]),
+            @decl.match_mp_tac(thm("integers_eqmod_sign_ext'")),
+            asm_rw([]),
+          ]),
+          seq([have("(n : Int) >= \{ws}", asm_int_arith()), asm_simp([thm("integers_sign_ext_above")])]),
+        ]),
+      ),
+    ]),
+  )
+
 }
 
 ///|

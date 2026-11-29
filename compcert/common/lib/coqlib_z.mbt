@@ -69,6 +69,16 @@ fn define_coqlib_z() -> Unit raise {
     ]),
   )
   let _ = lemma(
+    "two_p_is_exp",
+    "∀ x : Int, ∀ y : Int, \{z0} <= x → \{z0} <= y → two_p(x + y) == two_p(x) * two_p(y)",
+    seq([
+      strip(),
+      nonneg("x"),
+      nonneg("y"),
+      rw([@int.int_of_num_add(), tp_num, @arith.exp_add(), @int.int_of_num_mul()]),
+    ]),
+  )
+  let _ = lemma(
     "two_power_nat_two_p",
     "∀ x : Num, two_power_nat(x) == two_p(int_of_num(x))",
     rw([tpn, tp_num]),
