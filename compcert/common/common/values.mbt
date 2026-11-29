@@ -1,6 +1,7 @@
 // CompCert's common/Values.v (v3.18), first part: the type of values, the
-// operations on values (lines 20-1088), and the lemmas on types,
-// normalization, booleans and comparisons.
+// operations on values (lines 20-1088), the lemmas on types,
+// normalization, booleans and comparisons, and the "less defined than"
+// relation.
 //
 // Differences from Coq:
 // - block is Positive; Val.x is val_x; Vzero, Vtrue, Vnullptr, ... are
@@ -22,8 +23,10 @@
 //   load_result_type and load_result_same (need Int.sign_ext_idem and
 //   zero_ext_idem), cast8unsigned_and, cast16unsigned_and, the algebraic
 //   theorems (add_commut to shrxl_shrl_2), negate_cmpf_eq to
-//   cmpu_ne_1_optbool, zero_ext_and to rolm_ge_zero, and lessdef, inject
-//   and the rest of the file (from line 2060).
+//   cmpu_ne_1_optbool, zero_ext_and to rolm_ge_zero, and memory
+//   injections (from line 2300: inject, inject_list and their lemmas,
+//   inject_incr, inject_id, compose_meminj).
+// - lessdef and its lemmas (lines 2060-2300) are ported, below.
 
 ///|
 /// The match of `v` on `arms`, with `v1 => dflt` for Coq's `_`.
@@ -665,3 +668,293 @@ fn prove_values_cmp() -> Unit raise {
     by_cases([thm("val_cmplu_bool")], [thm("integers_swap_cmpu"), cdb_swap]),
   )
 }
+
+///|
+/// Values.v lines 2060-2300: the "less defined than" relation and the
+/// operations that preserve it.
+///
+/// Not in Coq: val_lessdef_iff characterizes lessdef (its two rules), and
+/// val_lessdef_list_nil and val_lessdef_list_cons are the cases of
+/// lessdef_list; the proofs below go through them rather than through
+/// inversion.
+fn define_values_lessdef() -> Unit raise {
+  let _ = inductive("val_lessdef", [("val_lessdef", "(Val, Val) -> Bool")], [
+    "val_lessdef(v, v)", "val_lessdef(Vundef, v)",
+  ])
+  let _ = inductive("val_lessdef_list", [("val_lessdef_list", "(List[Val], List[Val]) -> Bool")], [
+    "val_lessdef_list(NIL, NIL)",
+    "val_lessdef(v1, v2) && val_lessdef_list(vl1, vl2) → val_lessdef_list(CONS(v1, vl1), CONS(v2, vl2))",
+  ])
+}
+
+///|
+fn prove_values_lessdef() -> Unit raise {
+  let ptr64 = thm("archi_ptr64")
+  let cases_on = (v : String, ty : String, name : String) => @tactics.struct_cases_tac(
+    @bool.ispec(tm("(\{v} : \{ty})"), @ind_types.cases(name)),
+  )
+  let list_distinct = @ind_types.distinctness("list")
+  let list_inj = @ind_types.injectivity("list")
+  let val_distinct = @ind_types.distinctness("val")
+  let ld = lemma(
+    "val_lessdef_iff",
+    "∀ v1 : Val, ∀ v2 : Val, val_lessdef(v1, v2) == (v1 == v2 || v1 == Vundef)",
+    seq([rw([thm("val_lessdef_cases")]), meson([])]),
+  )
+  let ldl_cases = thm("val_lessdef_list_cases")
+  let ldl_nil = lemma(
+    "val_lessdef_list_nil",
+    "∀ vl : List[Val], (val_lessdef_list(NIL, vl) == (vl == NIL)) && (val_lessdef_list(vl, NIL) == (vl == NIL))",
+    seq([@tactics.gen_tac, @decl.once_rewrite_tac(ths([ldl_cases])), rw([list_distinct]), meson([])]),
+  )
+  let ldl_cons = lemma(
+    "val_lessdef_list_cons",
+    "∀ v1 : Val, ∀ vl1 : List[Val], ∀ v2 : Val, ∀ vl2 : List[Val], val_lessdef_list(CONS(v1, vl1), CONS(v2, vl2)) == (val_lessdef(v1, v2) && val_lessdef_list(vl1, vl2))",
+    seq([
+      strip(),
+      @tactics.thenl(
+        @tactics.eq_tac,
+        @list.List([
+          seq([
+            @tactics.disch_then(th => @tactics.mp_tac(@decl.once_rewrite_rule(ths([ldl_cases]))(th))),
+            rw([list_distinct, list_inj]),
+            strip(),
+            subst_vars(),
+            asm_rw([]),
+          ]),
+          seq([strip(), @decl.match_mp_tac(@bool.conjunct2(thm("val_lessdef_list_rules"))), asm_rw([])]),
+        ]),
+      ),
+    ]),
+  )
+  // lessdef v1 v2 is v1 == v2 or v1 == Vundef: every case, rewritten with
+  // `defs`; `split` is a variable to split on after the substitution
+  let by_ld = (defs : Array[@kernel.Thm], split : Array[(String, String, String)]) => seq([
+    rw([ld]),
+    strip(),
+    subst_vars(),
+    seq(split.map(s => @tactics.try_tac(cases_on(s.0, s.1, s.2)))),
+    rw(defs + [ld, ptr64, val_distinct]),
+    @tactics.try_tac(meson([])),
+  ])
+  let _ = lemma(
+    "lessdef_same",
+    "∀ v1 : Val, ∀ v2 : Val, v1 == v2 → val_lessdef(v1, v2)",
+    seq([rw([ld]), meson([])]),
+  )
+  let _ = lemma(
+    "lessdef_trans",
+    "∀ v1 : Val, ∀ v2 : Val, ∀ v3 : Val, val_lessdef(v1, v2) → val_lessdef(v2, v3) → val_lessdef(v1, v3)",
+    seq([rw([ld]), meson([])]),
+  )
+  let mem = @lists.mem()
+  let _ = lemma(
+    "lessdef_list_inv",
+    "∀ vl1 : List[Val], ∀ vl2 : List[Val], val_lessdef_list(vl1, vl2) → vl1 == vl2 || MEM(Vundef, vl1)",
+    seq([
+      @lists.list_induct_tac,
+      @tactics.gen_tac,
+      cases_on("vl2", "List[Val]", "list"),
+      rw([ldl_nil, ldl_cons, ld, list_distinct, list_inj, mem]),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "lessdef_list_trans",
+    "∀ vl1 : List[Val], ∀ vl2 : List[Val], val_lessdef_list(vl1, vl2) → (∀ vl3 : List[Val], val_lessdef_list(vl2, vl3) → val_lessdef_list(vl1, vl3))",
+    seq([
+      @lists.list_induct_tac,
+      @tactics.gen_tac,
+      cases_on("vl2", "List[Val]", "list"),
+      @tactics.disch_then(th => seq([@tactics.gen_tac, cases_on("vl3", "List[Val]", "list"), @tactics.mp_tac(th)])),
+      rw([ldl_nil, ldl_cons, ld, list_distinct]),
+      meson([]),
+    ]),
+  )
+  let chunk = [("chunk", "Memory_chunk", "memory_chunk")]
+  let _ = lemma(
+    "load_result_lessdef",
+    "∀ chunk : Memory_chunk, ∀ v1 : Val, ∀ v2 : Val, val_lessdef(v1, v2) → val_lessdef(val_load_result(chunk, v1), val_load_result(chunk, v2))",
+    by_ld([thm("val_load_result")], chunk),
+  )
+  let norm_bool = thm("val_norm_bool")
+  let _ = lemma(
+    "norm_bool_is_lessdef",
+    "∀ v : Val, val_lessdef(val_norm_bool(v), v)",
+    seq([@tactics.gen_tac, rw([norm_bool]), @class.cond_cases_tac, rw([ld])]),
+  )
+  let undef_is_bool = lemma(
+    "val_is_bool_Vundef",
+    "val_is_bool(Vundef) == F",
+    rw([thm("val_is_bool"), thm("vtrue"), thm("vfalse"), val_distinct]),
+  )
+  let _ = lemma(
+    "norm_bool_lessdef",
+    "∀ v1 : Val, ∀ v2 : Val, val_lessdef(v1, v2) → val_lessdef(val_norm_bool(v1), val_norm_bool(v2))",
+    by_ld([norm_bool, undef_is_bool], []),
+  )
+  let n = "∀ n : Int, ∀ v1 : Val, ∀ v2 : Val, val_lessdef(v1, v2) → "
+  let _ = lemma(
+    "zero_ext_lessdef",
+    n + "val_lessdef(val_zero_ext(n, v1), val_zero_ext(n, v2))",
+    by_ld([thm("val_zero_ext")], []),
+  )
+  let _ = lemma(
+    "sign_ext_lessdef",
+    n + "val_lessdef(val_sign_ext(n, v1), val_sign_ext(n, v2))",
+    by_ld([thm("val_sign_ext")], []),
+  )
+  let _ = lemma(
+    "singleoffloat_lessdef",
+    "∀ v1 : Val, ∀ v2 : Val, val_lessdef(v1, v2) → val_lessdef(val_singleoffloat(v1), val_singleoffloat(v2))",
+    by_ld([thm("val_singleoffloat")], []),
+  )
+  let two = "∀ v1 : Val, ∀ v1' : Val, ∀ v2 : Val, ∀ v2' : Val, val_lessdef(v1, v1') → val_lessdef(v2, v2') → "
+  let split2 = [("v1'", "Val", "val"), ("v2'", "Val", "val")]
+  let _ = lemma(
+    "add_lessdef",
+    two + "val_lessdef(val_add(v1, v2), val_add(v1', v2'))",
+    by_ld([thm("val_add")], split2),
+  )
+  let _ = lemma(
+    "addl_lessdef",
+    two + "val_lessdef(val_addl(v1, v2), val_addl(v1', v2'))",
+    by_ld([thm("val_addl")], split2),
+  )
+  // cmpu_bool and cmplu_bool: a comparison that is defined is the same with
+  // more valid pointers
+  let weak = thm("val_weak_valid_ptr")
+  let opt_inj = @ind_types.injectivity("option")
+  let opt_distinct = @ind_types.distinctness("option")
+  let cmp_ld = (def_ : @kernel.Thm) => seq([
+    rw([ld]),
+    strip(),
+    @tactics.pop_assum(th => @tactics.mp_tac(th)),
+    subst_vars(),
+    cases_on("v1'", "Val", "val"),
+    cases_on("v2'", "Val", "val"),
+    rw([def_, ptr64, opt_distinct]),
+    @tactics.repeat_tac(@class.cond_cases_tac),
+    asm_rw([opt_distinct, opt_inj]),
+    @tactics.try_tac(meson([weak, opt_distinct])),
+  ])
+  let vv = "∀ valid_ptr : (Positive, Int) -> Bool, ∀ valid_ptr' : (Positive, Int) -> Bool, ∀ c : Comparison, " +
+    "∀ v1 : Val, ∀ v1' : Val, ∀ v2 : Val, ∀ v2' : Val, ∀ b : Bool, (∀ b : Positive, ∀ ofs : Int, valid_ptr(b, ofs) → valid_ptr'(b, ofs)) → val_lessdef(v1, v1') → val_lessdef(v2, v2') → "
+  let _ = lemma(
+    "cmpu_bool_lessdef",
+    vv + "val_cmpu_bool(valid_ptr, c, v1, v2) == SOME(b) → val_cmpu_bool(valid_ptr', c, v1', v2') == SOME(b)",
+    cmp_ld(thm("val_cmpu_bool")),
+  )
+  let _ = lemma(
+    "cmplu_bool_lessdef",
+    vv + "val_cmplu_bool(valid_ptr, c, v1, v2) == SOME(b) → val_cmplu_bool(valid_ptr', c, v1', v2') == SOME(b)",
+    cmp_ld(thm("val_cmplu_bool")),
+  )
+  let of_optbool = thm("val_of_optbool")
+  let _ = lemma(
+    "of_optbool_lessdef",
+    "∀ ob : Option[Bool], ∀ ob' : Option[Bool], (∀ b : Bool, ob == SOME(b) → ob' == SOME(b)) → val_lessdef(val_of_optbool(ob), val_of_optbool(ob'))",
+    seq([
+      @tactics.gen_tac,
+      cases_on("ob", "Option[Bool]", "option"),
+      rw([of_optbool, ld, opt_inj, @theorems.forall_unwind_thm1(), @theorems.forall_unwind_thm2()]),
+      strip(),
+      asm_rw([of_optbool]),
+    ]),
+  )
+  let _ = lemma(
+    "longofwords_lessdef",
+    "∀ v1 : Val, ∀ v2 : Val, ∀ v1' : Val, ∀ v2' : Val, val_lessdef(v1, v1') → val_lessdef(v2, v2') → val_lessdef(val_longofwords(v1, v2), val_longofwords(v1', v2'))",
+    by_ld([thm("val_longofwords")], split2),
+  )
+  let one = "∀ v : Val, ∀ v' : Val, val_lessdef(v, v') → "
+  let _ = lemma(
+    "loword_lessdef",
+    one + "val_lessdef(val_loword(v), val_loword(v'))",
+    by_ld([thm("val_loword")], []),
+  )
+  let _ = lemma(
+    "hiword_lessdef",
+    one + "val_lessdef(val_hiword(v), val_hiword(v'))",
+    by_ld([thm("val_hiword")], []),
+  )
+  let offset_ptr = thm("val_offset_ptr")
+  let _ = lemma(
+    "offset_ptr_zero",
+    "∀ v : Val, val_lessdef(val_offset_ptr(v, integers_zero), v)",
+    seq([@tactics.gen_tac, cases_on("v", "Val", "val"), rw([offset_ptr, thm("integers_add_zero"), ld])]),
+  )
+  let _ = lemma(
+    "offset_ptr_assoc",
+    "∀ v : Val, ∀ d1 : Word[64], ∀ d2 : Word[64], val_offset_ptr(val_offset_ptr(v, d1), d2) == val_offset_ptr(v, integers_add(d1, d2))",
+    seq([@tactics.gen_tac, cases_on("v", "Val", "val"), rw([offset_ptr, thm("integers_add_assoc")])]),
+  )
+  let normalize = thm("val_normalize")
+  let ty = [("ty", "Typ", "typ")]
+  let _ = lemma(
+    "lessdef_normalize",
+    "∀ v : Val, ∀ ty : Typ, val_lessdef(val_normalize(v, ty), v)",
+    seq([
+      @tactics.gen_tac,
+      cases_on("v", "Val", "val"),
+      @tactics.gen_tac,
+      cases_on("ty", "Typ", "typ"),
+      rw([normalize, ptr64, ld]),
+    ]),
+  )
+  let normalize_lessdef = lemma(
+    "normalize_lessdef",
+    "∀ v : Val, ∀ v' : Val, ∀ ty : Typ, val_lessdef(v, v') → val_lessdef(val_normalize(v, ty), val_normalize(v', ty))",
+    by_ld([normalize], ty),
+  )
+  let _ = lemma(
+    "select_lessdef",
+    "∀ ob : Option[Bool], ∀ ob' : Option[Bool], ∀ v1 : Val, ∀ v1' : Val, ∀ v2 : Val, ∀ v2' : Val, ∀ ty : Typ, (ob == NONE || ob == ob') → val_lessdef(v1, v1') → val_lessdef(v2, v2') → val_lessdef(val_select(ob, v1, v2, ty), val_select(ob', v1', v2', ty))",
+    seq([
+      strip(),
+      subst_vars(),
+      rw([thm("val_select")]),
+      @tactics.try_tac(cases_on("ob", "Option[Bool]", "option")),
+      @tactics.try_tac(cases_on("ob'", "Option[Bool]", "option")),
+      rw([]),
+      @tactics.try_tac(cases_on("a", "Bool", "bool")),
+      rw([]),
+      @tactics.try_tac(
+        seq([@decl.match_mp_tac(normalize_lessdef), @tactics.first_assum(th => @tactics.accept_tac(th))]),
+      ),
+      @tactics.try_tac(rw([ld])),
+    ]),
+  )
+  let argtype = thm("val_has_argtype")
+  let argtype_ld = lemma(
+    "has_argtype_lessdef",
+    "∀ v : Val, ∀ r : Xtype, ∀ v' : Val, val_has_argtype(v, r) → val_lessdef(v, v') → val_has_argtype(v', r)",
+    seq([
+      rw([ld]),
+      strip(),
+      subst_vars(),
+      @tactics.try_tac(@tactics.first_assum(th => @tactics.accept_tac(th))),
+      @tactics.pop_assum(th => @tactics.mp_tac(th)),
+      cases_on("r", "Xtype", "xtype"),
+      cases_on("v'", "Val", "val"),
+      rw([argtype, ptr64]),
+    ]),
+  )
+  let f2_rules = thm("list_forall2_rules")
+  let _ = lemma(
+    "has_argtype_list_lessdef",
+    "∀ vl : List[Val], ∀ rl : List[Xtype], ∀ vl' : List[Val], val_has_argtype_list(vl, rl) → val_lessdef_list(vl, vl') → val_has_argtype_list(vl', rl)",
+    seq([
+      rw([thm("val_has_argtype_list")]),
+      @lists.list_induct_tac,
+      @tactics.gen_tac,
+      cases_on("rl", "List[Xtype]", "list"),
+      @tactics.gen_tac,
+      cases_on("vl'", "List[Val]", "list"),
+      @decl.once_rewrite_tac(ths([thm("list_forall2_cases")])),
+      rw([ldl_nil, ldl_cons, list_distinct, list_inj]),
+      meson([argtype_ld]),
+    ]),
+  )
+}
+

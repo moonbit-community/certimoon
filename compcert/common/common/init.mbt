@@ -49,4 +49,6 @@ fn build_common() -> Unit raise {
   prove_ast_external()
   define_values()
   prove_values()
+  define_values_lessdef()
+  prove_values_lessdef()
 }
