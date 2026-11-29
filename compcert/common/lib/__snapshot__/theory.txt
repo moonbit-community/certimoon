@@ -579,3 +579,79 @@ lemma intv_range_disjoint: ∀ i : (Int, Int), ∀ j : (Int, Int), intv_disjoint
 lemma intv_range_disjoint': ∀ i : (Int, Int), ∀ j : (Int, Int), intv_disjoint(i, j) && FST(i) < SND(i) && FST(j) < SND(j) → SND(i) <= FST(j) || SND(j) <= FST(i)
 lemma intv_in_shift: ∀ x : Int, ∀ i : (Int, Int), ∀ delta : Int, intv_In(x, i) → intv_In(x + delta, intv_shift(i, delta))
 lemma intv_in_shift_inv: ∀ x : Int, ∀ i : (Int, Int), ∀ delta : Int, intv_In(x, intv_shift(i, delta)) → intv_In(x - delta, i)
+datatype coq_comparison_induct: ∀ P : (Coq_comparison) -> Bool, P(Eq) && P(Lt) && P(Gt) → (∀ x : Coq_comparison, P(x))
+definition comp_opp: comp_opp(Eq) == Eq && comp_opp(Lt) == Gt && comp_opp(Gt) == Lt
+definition cmp_of_comparison: cmp_of_comparison(Ceq, (x : Option[Coq_comparison])) == (x == SOME(Eq)) && cmp_of_comparison(Cne, x) == !(x == SOME(Eq)) && cmp_of_comparison(Clt, x) == (x == SOME(Lt)) && cmp_of_comparison(Cle, x) == (x == SOME(Lt) || x == SOME(Eq)) && cmp_of_comparison(Cgt, x) == (x == SOME(Gt)) && cmp_of_comparison(Cge, x) == (x == SOME(Gt) || x == SOME(Eq))
+definition ordered_of_comparison: ∀ x : Option[Coq_comparison], ordered_of_comparison(x) == !(x == NONE)
+definition ieee_is_nan: ∀ mw : Num, ∀ ew : Num, ∀ u : Int, ieee_is_nan(mw, ew, u) == (zmod(zdiv(u, two_power_nat(mw)), two_power_nat(ew)) == two_power_nat(ew) - int_of_num(1) && !(zmod(u, two_power_nat(mw)) == int_of_num(0)))
+definition ieee_key: ∀ mw : Num, ∀ ew : Num, ∀ u : Int, ieee_key(mw, ew, u) == (if zmod(zdiv(u, two_power_nat(mw + ew)), int_of_num(2)) == int_of_num(0) { zmod(u, two_power_nat(mw + ew)) } else { -zmod(u, two_power_nat(mw + ew)) })
+definition ieee_compare: ∀ mw : Num, ∀ ew : Num, ∀ u : Int, ∀ v : Int, ieee_compare(mw, ew, u, v) == (if ieee_is_nan(mw, ew, u) || ieee_is_nan(mw, ew, v) { NONE } else { if ieee_key(mw, ew, u) < ieee_key(mw, ew, v) { SOME(Lt) } else { if ieee_key(mw, ew, u) == ieee_key(mw, ew, v) { SOME(Eq) } else { SOME(Gt) } } })
+definition float_zero: float_zero == integers_zero
+constant float_neg: float_neg : (Word[64]) -> Word[64]
+constant float_abs: float_abs : (Word[64]) -> Word[64]
+constant float_add: float_add : (Word[64], Word[64]) -> Word[64]
+constant float_sub: float_sub : (Word[64], Word[64]) -> Word[64]
+constant float_mul: float_mul : (Word[64], Word[64]) -> Word[64]
+constant float_div: float_div : (Word[64], Word[64]) -> Word[64]
+constant float_to_int: float_to_int : (Word[64]) -> Option[Word[32]]
+constant float_to_intu: float_to_intu : (Word[64]) -> Option[Word[32]]
+constant float_to_long: float_to_long : (Word[64]) -> Option[Word[64]]
+constant float_to_longu: float_to_longu : (Word[64]) -> Option[Word[64]]
+constant float_of_int: float_of_int : (Word[32]) -> Word[64]
+constant float_of_intu: float_of_intu : (Word[32]) -> Word[64]
+constant float_of_long: float_of_long : (Word[64]) -> Word[64]
+constant float_of_longu: float_of_longu : (Word[64]) -> Word[64]
+definition float_compare: ∀ f1 : Word[64], ∀ f2 : Word[64], float_compare(f1, f2) == ieee_compare(52, 11, int_of_num(val(f1)), int_of_num(val(f2)))
+definition float_cmp: ∀ c : Comparison, ∀ f1 : Word[64], ∀ f2 : Word[64], float_cmp(c, f1, f2) == cmp_of_comparison(c, float_compare(f1, f2))
+definition float_ordered: ∀ f1 : Word[64], ∀ f2 : Word[64], float_ordered(f1, f2) == ordered_of_comparison(float_compare(f1, f2))
+definition float_to_bits: ∀ x : Word[64], float_to_bits(x) == x
+definition float_of_bits: ∀ b : Word[64], float_of_bits(b) == b
+definition float32_zero: float32_zero == integers_zero
+constant float32_neg: float32_neg : (Word[32]) -> Word[32]
+constant float32_abs: float32_abs : (Word[32]) -> Word[32]
+constant float32_add: float32_add : (Word[32], Word[32]) -> Word[32]
+constant float32_sub: float32_sub : (Word[32], Word[32]) -> Word[32]
+constant float32_mul: float32_mul : (Word[32], Word[32]) -> Word[32]
+constant float32_div: float32_div : (Word[32], Word[32]) -> Word[32]
+constant float32_to_int: float32_to_int : (Word[32]) -> Option[Word[32]]
+constant float32_to_intu: float32_to_intu : (Word[32]) -> Option[Word[32]]
+constant float32_to_long: float32_to_long : (Word[32]) -> Option[Word[64]]
+constant float32_to_longu: float32_to_longu : (Word[32]) -> Option[Word[64]]
+constant float32_of_int: float32_of_int : (Word[32]) -> Word[32]
+constant float32_of_intu: float32_of_intu : (Word[32]) -> Word[32]
+constant float32_of_long: float32_of_long : (Word[64]) -> Word[32]
+constant float32_of_longu: float32_of_longu : (Word[64]) -> Word[32]
+definition float32_compare: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_compare(f1, f2) == ieee_compare(23, 8, int_of_num(val(f1)), int_of_num(val(f2)))
+definition float32_cmp: ∀ c : Comparison, ∀ f1 : Word[32], ∀ f2 : Word[32], float32_cmp(c, f1, f2) == cmp_of_comparison(c, float32_compare(f1, f2))
+definition float32_ordered: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_ordered(f1, f2) == ordered_of_comparison(float32_compare(f1, f2))
+definition float32_to_bits: ∀ x : Word[32], float32_to_bits(x) == x
+definition float32_of_bits: ∀ b : Word[32], float32_of_bits(b) == b
+constant float_of_single: float_of_single : (Word[32]) -> Word[64]
+constant float_to_single: float_to_single : (Word[64]) -> Word[32]
+definition float_from_words: ∀ hi : Word[32], ∀ lo : Word[32], float_from_words(hi, lo) == float_of_bits(int64_ofwords(hi, lo))
+lemma cmp_of_comparison_swap: ∀ c : Comparison, ∀ x : Option[Coq_comparison], cmp_of_comparison(swap_comparison(c), x) == cmp_of_comparison(c, option_map(comp_opp, x))
+lemma cmp_of_comparison_ne_eq: ∀ x : Option[Coq_comparison], cmp_of_comparison(Cne, x) == !cmp_of_comparison(Ceq, x)
+lemma cmp_of_comparison_lt_eq_false: ∀ x : Option[Coq_comparison], cmp_of_comparison(Clt, x) → cmp_of_comparison(Ceq, x) → false
+lemma cmp_of_comparison_le_lt_eq: ∀ x : Option[Coq_comparison], cmp_of_comparison(Cle, x) == (cmp_of_comparison(Clt, x) || cmp_of_comparison(Ceq, x))
+lemma cmp_of_comparison_gt_eq_false: ∀ x : Option[Coq_comparison], cmp_of_comparison(Cgt, x) → cmp_of_comparison(Ceq, x) → false
+lemma cmp_of_comparison_ge_gt_eq: ∀ x : Option[Coq_comparison], cmp_of_comparison(Cge, x) == (cmp_of_comparison(Cgt, x) || cmp_of_comparison(Ceq, x))
+lemma cmp_of_comparison_lt_gt_false: ∀ x : Option[Coq_comparison], cmp_of_comparison(Clt, x) → cmp_of_comparison(Cgt, x) → false
+lemma ieee_compare_swap: ∀ mw : Num, ∀ ew : Num, ∀ u : Int, ∀ v : Int, ieee_compare(mw, ew, v, u) == option_map(comp_opp, ieee_compare(mw, ew, u, v))
+lemma float_cmp_swap: ∀ c : Comparison, ∀ f1 : Word[64], ∀ f2 : Word[64], float_cmp(swap_comparison(c), f1, f2) == float_cmp(c, f2, f1)
+lemma float_cmp_ne_eq: ∀ f1 : Word[64], ∀ f2 : Word[64], float_cmp(Cne, f1, f2) == !float_cmp(Ceq, f1, f2)
+lemma float_cmp_lt_eq_false: ∀ f1 : Word[64], ∀ f2 : Word[64], float_cmp(Clt, f1, f2) → float_cmp(Ceq, f1, f2) → false
+lemma float_cmp_le_lt_eq: ∀ f1 : Word[64], ∀ f2 : Word[64], float_cmp(Cle, f1, f2) == (float_cmp(Clt, f1, f2) || float_cmp(Ceq, f1, f2))
+lemma float_cmp_gt_eq_false: ∀ f1 : Word[64], ∀ f2 : Word[64], float_cmp(Cgt, f1, f2) → float_cmp(Ceq, f1, f2) → false
+lemma float_cmp_ge_gt_eq: ∀ f1 : Word[64], ∀ f2 : Word[64], float_cmp(Cge, f1, f2) == (float_cmp(Cgt, f1, f2) || float_cmp(Ceq, f1, f2))
+lemma float_cmp_lt_gt_false: ∀ f1 : Word[64], ∀ f2 : Word[64], float_cmp(Clt, f1, f2) → float_cmp(Cgt, f1, f2) → false
+lemma float_of_to_bits: ∀ x : Word[64], float_of_bits(float_to_bits(x)) == x
+lemma float_to_of_bits: ∀ b : Word[64], float_to_bits(float_of_bits(b)) == b
+lemma float32_cmp_swap: ∀ c : Comparison, ∀ f1 : Word[32], ∀ f2 : Word[32], float32_cmp(swap_comparison(c), f1, f2) == float32_cmp(c, f2, f1)
+lemma float32_cmp_ne_eq: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_cmp(Cne, f1, f2) == !float32_cmp(Ceq, f1, f2)
+lemma float32_cmp_lt_eq_false: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_cmp(Clt, f1, f2) → float32_cmp(Ceq, f1, f2) → false
+lemma float32_cmp_le_lt_eq: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_cmp(Cle, f1, f2) == (float32_cmp(Clt, f1, f2) || float32_cmp(Ceq, f1, f2))
+lemma float32_cmp_gt_eq_false: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_cmp(Cgt, f1, f2) → float32_cmp(Ceq, f1, f2) → false
+lemma float32_cmp_ge_gt_eq: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_cmp(Cge, f1, f2) == (float32_cmp(Cgt, f1, f2) || float32_cmp(Ceq, f1, f2))
+lemma float32_cmp_lt_gt_false: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_cmp(Clt, f1, f2) → float32_cmp(Cgt, f1, f2) → false
+lemma float32_of_to_bits: ∀ x : Word[32], float32_of_bits(float32_to_bits(x)) == x
+lemma float32_to_of_bits: ∀ b : Word[32], float32_to_bits(float32_of_bits(b)) == b

@@ -89,3 +89,169 @@ definition map_builtin_res: map_builtin_res((f : (A) -> B), BR((x : A))) == BR(f
 datatype builtin_arg_constraint_induct: ∀ P : (Builtin_arg_constraint) -> Bool, P(OK_default) && P(OK_const) && P(OK_addrstack) && P(OK_addressing) && P(OK_all) → (∀ x : Builtin_arg_constraint, P(x))
 lemma in_regs_of_rpairs: ∀ x : A, ∀ p : Rpair[A], MEM(x, regs_of_rpair(p)) → (∀ l : List[Rpair[A]], MEM(p, l) → MEM(x, regs_of_rpairs(l)))
 lemma in_regs_of_rpairs_inv: ∀ x : A, ∀ l : List[Rpair[A]], MEM(x, regs_of_rpairs(l)) → (∃ p : Rpair[A], MEM(p, l) && MEM(x, regs_of_rpair(p)))
+datatype val_induct: ∀ P : (Val) -> Bool, P(Vundef) && (∀ a : Word[32], P(Vint(a))) && (∀ a : Word[64], P(Vlong(a))) && (∀ a : Word[64], P(Vfloat(a))) && (∀ a : Word[32], P(Vsingle(a))) && (∀ a0 : Positive, ∀ a1 : Word[64], P(Vptr(a0, a1))) → (∀ x : Val, P(x))
+definition vzero: vzero == Vint(integers_zero)
+definition vone: vone == Vint(integers_one)
+definition vmone: vmone == Vint(integers_mone)
+definition vtrue: vtrue == Vint(integers_one)
+definition vfalse: vfalse == Vint(integers_zero)
+definition vnullptr: vnullptr == (if archi_ptr64 { Vlong(integers_zero) } else { Vint(integers_zero) })
+definition vptrofs: ∀ n : Word[64], vptrofs(n) == (if archi_ptr64 { Vlong(ptrofs_to_int64(n)) } else { Vint(ptrofs_to_int(n)) })
+definition val_has_type: ∀ v : Val, ∀ t : Typ, val_has_type(v, t) == match (v, t) { (Vundef, t1) => true; (Vint(n), Tint) => true; (Vlong(n1), Tlong) => true; (Vfloat(f), Tfloat) => true; (Vsingle(f1), Tsingle) => true; (Vptr(b, ofs), Tint) => !archi_ptr64; (Vptr(b, ofs), Tlong) => archi_ptr64; (Vint(n), Tany32) => true; (Vsingle(f1), Tany32) => true; (Vptr(b, ofs), Tany32) => !archi_ptr64; (v1, Tany64) => true; (v1, t1) => false }
+definition val_has_type_list: val_has_type_list(NIL, NIL) == true && val_has_type_list(NIL, CONS((t1 : Typ), (ts : List[Typ]))) == false && val_has_type_list(CONS((v1 : Val), (vs : List[Val])), NIL) == false && val_has_type_list(CONS(v1, vs), CONS(t1, ts)) == (val_has_type(v1, t1) && val_has_type_list(vs, ts))
+definition val_has_opttype: ∀ v : Val, ∀ ot : Option[Typ], val_has_opttype(v, ot) == match ot { NONE => v == Vundef; SOME(t) => val_has_type(v, t) }
+definition val_has_argtype: ∀ v : Val, ∀ x : Xtype, val_has_argtype(v, x) == match (x, v) { (Xbool, Vint(n)) => n == integers_zero || n == integers_one; (Xint8signed, Vint(n)) => n == integers_sign_ext(int_of_num(8), n); (Xint8unsigned, Vint(n)) => n == integers_zero_ext(int_of_num(8), n); (Xint16signed, Vint(n)) => n == integers_sign_ext(int_of_num(16), n); (Xint16unsigned, Vint(n)) => n == integers_zero_ext(int_of_num(16), n); (Xint, Vint(n)) => true; (Xint, Vptr(b, ofs)) => !archi_ptr64; (Xlong, Vlong(n1)) => true; (Xlong, Vptr(b, ofs)) => archi_ptr64; (Xfloat, Vfloat(f)) => true; (Xsingle, Vsingle(f1)) => true; (Xptr, Vptr(b, ofs)) => true; (Xptr, Vint(n)) => !archi_ptr64; (Xptr, Vlong(n1)) => archi_ptr64; (Xany32, Vint(n)) => true; (Xany32, Vsingle(f1)) => true; (Xany32, Vptr(b, ofs)) => !archi_ptr64; (Xany64, Vint(n)) => true; (Xany64, Vlong(n1)) => true; (Xany64, Vptr(b, ofs)) => true; (Xany64, Vsingle(f1)) => true; (Xany64, Vfloat(f)) => true; (Xvoid, v1) => true; (x1, v1) => false }
+definition val_has_argtype_list: ∀ vl : List[Val], ∀ xl : List[Xtype], val_has_argtype_list(vl, xl) == list_forall2((v : Val) => (x : Xtype) => val_has_argtype(v, x), vl, xl)
+definition val_has_rettype: ∀ v : Val, ∀ r : Xtype, val_has_rettype(v, r) == match (r, v) { (Xbool, Vint(n)) => n == integers_zero || n == integers_one; (Xint8signed, Vint(n)) => n == integers_sign_ext(int_of_num(8), n); (Xint8unsigned, Vint(n)) => n == integers_zero_ext(int_of_num(8), n); (Xint16signed, Vint(n)) => n == integers_sign_ext(int_of_num(16), n); (Xint16unsigned, Vint(n)) => n == integers_zero_ext(int_of_num(16), n); (Xint, Vint(n)) => true; (Xint, Vptr(b, ofs)) => !archi_ptr64; (Xlong, Vlong(n1)) => true; (Xlong, Vptr(b, ofs)) => archi_ptr64; (Xfloat, Vfloat(f)) => true; (Xsingle, Vsingle(f1)) => true; (Xptr, Vptr(b, ofs)) => true; (Xptr, Vint(n)) => !archi_ptr64; (Xptr, Vlong(n1)) => archi_ptr64; (Xany32, Vint(n)) => true; (Xany32, Vsingle(f1)) => true; (Xany32, Vptr(b, ofs)) => !archi_ptr64; (Xany64, v1) => true; (x1, Vundef) => true; (x1, v1) => false }
+relation val_bool_of_val_rules: ∀ n : Word[32], val_bool_of_val(Vint(n), !integers_eq(n, integers_zero))
+definition val_neg: ∀ v : Val, val_neg(v) == match v { Vint(n) => Vint(integers_neg(n)); v0 => Vundef }
+definition val_negf: ∀ v : Val, val_negf(v) == match v { Vfloat(f) => Vfloat(float_neg(f)); v0 => Vundef }
+definition val_absf: ∀ v : Val, val_absf(v) == match v { Vfloat(f) => Vfloat(float_abs(f)); v0 => Vundef }
+definition val_negfs: ∀ v : Val, val_negfs(v) == match v { Vsingle(f) => Vsingle(float32_neg(f)); v0 => Vundef }
+definition val_absfs: ∀ v : Val, val_absfs(v) == match v { Vsingle(f) => Vsingle(float32_abs(f)); v0 => Vundef }
+definition val_intoffloat: ∀ v : Val, val_intoffloat(v) == match v { Vfloat(f) => option_map(Vint, float_to_int(f)); v0 => NONE }
+definition val_intuoffloat: ∀ v : Val, val_intuoffloat(v) == match v { Vfloat(f) => option_map(Vint, float_to_intu(f)); v0 => NONE }
+definition val_floatofint: ∀ v : Val, val_floatofint(v) == match v { Vint(n) => SOME(Vfloat(float_of_int(n))); v0 => NONE }
+definition val_floatofintu: ∀ v : Val, val_floatofintu(v) == match v { Vint(n) => SOME(Vfloat(float_of_intu(n))); v0 => NONE }
+definition val_intofsingle: ∀ v : Val, val_intofsingle(v) == match v { Vsingle(f) => option_map(Vint, float32_to_int(f)); v0 => NONE }
+definition val_intuofsingle: ∀ v : Val, val_intuofsingle(v) == match v { Vsingle(f) => option_map(Vint, float32_to_intu(f)); v0 => NONE }
+definition val_singleofint: ∀ v : Val, val_singleofint(v) == match v { Vint(n) => SOME(Vsingle(float32_of_int(n))); v0 => NONE }
+definition val_singleofintu: ∀ v : Val, val_singleofintu(v) == match v { Vint(n) => SOME(Vsingle(float32_of_intu(n))); v0 => NONE }
+definition val_negint: ∀ v : Val, val_negint(v) == match v { Vint(n) => Vint(integers_neg(n)); v0 => Vundef }
+definition val_notint: ∀ v : Val, val_notint(v) == match v { Vint(n) => Vint(integers_not(n)); v0 => Vundef }
+definition val_singleoffloat: ∀ v : Val, val_singleoffloat(v) == match v { Vfloat(f) => Vsingle(float_to_single(f)); v0 => Vundef }
+definition val_floatofsingle: ∀ v : Val, val_floatofsingle(v) == match v { Vsingle(f) => Vfloat(float_of_single(f)); v0 => Vundef }
+definition val_negative: ∀ v : Val, val_negative(v) == match v { Vint(n) => Vint(integers_negative(n)); v0 => Vundef }
+definition val_loword: ∀ v : Val, val_loword(v) == match v { Vlong(n) => Vint(int64_loword(n)); v0 => Vundef }
+definition val_hiword: ∀ v : Val, val_hiword(v) == match v { Vlong(n) => Vint(int64_hiword(n)); v0 => Vundef }
+definition val_negl: ∀ v : Val, val_negl(v) == match v { Vlong(n) => Vlong(integers_neg(n)); v0 => Vundef }
+definition val_notl: ∀ v : Val, val_notl(v) == match v { Vlong(n) => Vlong(integers_not(n)); v0 => Vundef }
+definition val_longofint: ∀ v : Val, val_longofint(v) == match v { Vint(n) => Vlong(integers_repr(integers_signed(n))); v0 => Vundef }
+definition val_longofintu: ∀ v : Val, val_longofintu(v) == match v { Vint(n) => Vlong(integers_repr(integers_unsigned(n))); v0 => Vundef }
+definition val_longoffloat: ∀ v : Val, val_longoffloat(v) == match v { Vfloat(f) => option_map(Vlong, float_to_long(f)); v0 => NONE }
+definition val_longuoffloat: ∀ v : Val, val_longuoffloat(v) == match v { Vfloat(f) => option_map(Vlong, float_to_longu(f)); v0 => NONE }
+definition val_longofsingle: ∀ v : Val, val_longofsingle(v) == match v { Vsingle(f) => option_map(Vlong, float32_to_long(f)); v0 => NONE }
+definition val_longuofsingle: ∀ v : Val, val_longuofsingle(v) == match v { Vsingle(f) => option_map(Vlong, float32_to_longu(f)); v0 => NONE }
+definition val_floatoflong: ∀ v : Val, val_floatoflong(v) == match v { Vlong(n) => SOME(Vfloat(float_of_long(n))); v0 => NONE }
+definition val_floatoflongu: ∀ v : Val, val_floatoflongu(v) == match v { Vlong(n) => SOME(Vfloat(float_of_longu(n))); v0 => NONE }
+definition val_singleoflong: ∀ v : Val, val_singleoflong(v) == match v { Vlong(n) => SOME(Vsingle(float32_of_long(n))); v0 => NONE }
+definition val_singleoflongu: ∀ v : Val, val_singleoflongu(v) == match v { Vlong(n) => SOME(Vsingle(float32_of_longu(n))); v0 => NONE }
+definition val_negativel: ∀ v : Val, val_negativel(v) == match v { Vlong(n) => Vint(integers_repr(integers_unsigned(integers_negative(n)))); v0 => Vundef }
+definition val_maketotal: ∀ ov : Option[Val], val_maketotal(ov) == match ov { SOME(v) => v; NONE => Vundef }
+definition val_of_bool: ∀ b : Bool, val_of_bool(b) == (if b { vtrue } else { vfalse })
+definition val_is_bool: ∀ v : Val, val_is_bool(v) == (v == vtrue || v == vfalse)
+definition val_norm_bool: ∀ v : Val, val_norm_bool(v) == (if val_is_bool(v) { v } else { Vundef })
+definition val_boolval: ∀ v : Val, val_boolval(v) == match v { Vint(n) => val_of_bool(!integers_eq(n, integers_zero)); Vptr(b, ofs) => vtrue; v0 => Vundef }
+definition val_notbool: ∀ v : Val, val_notbool(v) == match v { Vint(n) => val_of_bool(integers_eq(n, integers_zero)); Vptr(b, ofs) => vfalse; v0 => Vundef }
+definition val_zero_ext: ∀ nbits : Int, ∀ v : Val, val_zero_ext(nbits, v) == match v { Vint(n) => Vint(integers_zero_ext(nbits, n)); v0 => Vundef }
+definition val_sign_ext: ∀ nbits : Int, ∀ v : Val, val_sign_ext(nbits, v) == match v { Vint(n) => Vint(integers_sign_ext(nbits, n)); v0 => Vundef }
+definition val_zero_ext_l: ∀ nbits : Int, ∀ v : Val, val_zero_ext_l(nbits, v) == match v { Vlong(n) => Vlong(integers_zero_ext(nbits, n)); v0 => Vundef }
+definition val_sign_ext_l: ∀ nbits : Int, ∀ v : Val, val_sign_ext_l(nbits, v) == match v { Vlong(n) => Vlong(integers_sign_ext(nbits, n)); v0 => Vundef }
+definition val_add: ∀ v1 : Val, ∀ v2 : Val, val_add(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_add(n1, n2)); (Vptr(b1, ofs1), Vint(n2)) => if archi_ptr64 { Vundef } else { Vptr(b1, integers_add(ofs1, ptrofs_of_int(n2))) }; (Vint(n1), Vptr(b2, ofs2)) => if archi_ptr64 { Vundef } else { Vptr(b2, integers_add(ofs2, ptrofs_of_int(n1))) }; (w1, w2) => Vundef }
+definition val_sub: ∀ v1 : Val, ∀ v2 : Val, val_sub(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_sub(n1, n2)); (Vptr(b1, ofs1), Vint(n2)) => if archi_ptr64 { Vundef } else { Vptr(b1, integers_sub(ofs1, ptrofs_of_int(n2))) }; (Vptr(b1, ofs1), Vptr(b2, ofs2)) => if archi_ptr64 { Vundef } else { if b1 == b2 { Vint(ptrofs_to_int(integers_sub(ofs1, ofs2))) } else { Vundef } }; (w1, w2) => Vundef }
+definition val_mul: ∀ v1 : Val, ∀ v2 : Val, val_mul(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_mul(n1, n2)); (w1, w2) => Vundef }
+definition val_mulhs: ∀ v1 : Val, ∀ v2 : Val, val_mulhs(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_mulhs(n1, n2)); (w1, w2) => Vundef }
+definition val_mulhu: ∀ v1 : Val, ∀ v2 : Val, val_mulhu(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_mulhu(n1, n2)); (w1, w2) => Vundef }
+definition val_divs: ∀ v1 : Val, ∀ v2 : Val, val_divs(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_eq(n2, integers_zero) || integers_eq(n1, integers_repr(-zdiv(two_power_nat(32), int_of_num(2)))) && integers_eq(n2, integers_mone) { NONE } else { SOME(Vint(integers_divs(n1, n2))) }; (w1, w2) => NONE }
+definition val_mods: ∀ v1 : Val, ∀ v2 : Val, val_mods(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_eq(n2, integers_zero) || integers_eq(n1, integers_repr(-zdiv(two_power_nat(32), int_of_num(2)))) && integers_eq(n2, integers_mone) { NONE } else { SOME(Vint(integers_mods(n1, n2))) }; (w1, w2) => NONE }
+definition val_divu: ∀ v1 : Val, ∀ v2 : Val, val_divu(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_eq(n2, integers_zero) { NONE } else { SOME(Vint(integers_divu(n1, n2))) }; (w1, w2) => NONE }
+definition val_modu: ∀ v1 : Val, ∀ v2 : Val, val_modu(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_eq(n2, integers_zero) { NONE } else { SOME(Vint(integers_modu(n1, n2))) }; (w1, w2) => NONE }
+definition val_sub_overflow: ∀ v1 : Val, ∀ v2 : Val, val_sub_overflow(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_sub_overflow(n1, n2, integers_zero)); (w1, w2) => Vundef }
+definition val_and: ∀ v1 : Val, ∀ v2 : Val, val_and(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_and(n1, n2)); (w1, w2) => Vundef }
+definition val_or: ∀ v1 : Val, ∀ v2 : Val, val_or(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_or(n1, n2)); (w1, w2) => Vundef }
+definition val_xor: ∀ v1 : Val, ∀ v2 : Val, val_xor(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_xor(n1, n2)); (w1, w2) => Vundef }
+definition val_shl: ∀ v1 : Val, ∀ v2 : Val, val_shl(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_ltu(n2, integers_iwordsize) { Vint(integers_shl(n1, n2)) } else { Vundef }; (w1, w2) => Vundef }
+definition val_shr: ∀ v1 : Val, ∀ v2 : Val, val_shr(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_ltu(n2, integers_iwordsize) { Vint(integers_shr(n1, n2)) } else { Vundef }; (w1, w2) => Vundef }
+definition val_shr_carry: ∀ v1 : Val, ∀ v2 : Val, val_shr_carry(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_ltu(n2, integers_iwordsize) { Vint(integers_shr_carry(n1, n2)) } else { Vundef }; (w1, w2) => Vundef }
+definition val_shrx: ∀ v1 : Val, ∀ v2 : Val, val_shrx(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_ltu(n2, integers_repr(int_of_num(31))) { SOME(Vint(integers_shrx(n1, n2))) } else { NONE }; (w1, w2) => NONE }
+definition val_shru: ∀ v1 : Val, ∀ v2 : Val, val_shru(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => if integers_ltu(n2, integers_iwordsize) { Vint(integers_shru(n1, n2)) } else { Vundef }; (w1, w2) => Vundef }
+definition val_rol: ∀ v1 : Val, ∀ v2 : Val, val_rol(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_rol(n1, n2)); (w1, w2) => Vundef }
+definition val_ror: ∀ v1 : Val, ∀ v2 : Val, val_ror(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vint(integers_ror(n1, n2)); (w1, w2) => Vundef }
+definition val_addf: ∀ v1 : Val, ∀ v2 : Val, val_addf(v1, v2) == match (v1, v2) { (Vfloat(f1), Vfloat(f2)) => Vfloat(float_add(f1, f2)); (w1, w2) => Vundef }
+definition val_subf: ∀ v1 : Val, ∀ v2 : Val, val_subf(v1, v2) == match (v1, v2) { (Vfloat(f1), Vfloat(f2)) => Vfloat(float_sub(f1, f2)); (w1, w2) => Vundef }
+definition val_mulf: ∀ v1 : Val, ∀ v2 : Val, val_mulf(v1, v2) == match (v1, v2) { (Vfloat(f1), Vfloat(f2)) => Vfloat(float_mul(f1, f2)); (w1, w2) => Vundef }
+definition val_divf: ∀ v1 : Val, ∀ v2 : Val, val_divf(v1, v2) == match (v1, v2) { (Vfloat(f1), Vfloat(f2)) => Vfloat(float_div(f1, f2)); (w1, w2) => Vundef }
+definition val_floatofwords: ∀ v1 : Val, ∀ v2 : Val, val_floatofwords(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vfloat(float_from_words(n1, n2)); (w1, w2) => Vundef }
+definition val_addfs: ∀ v1 : Val, ∀ v2 : Val, val_addfs(v1, v2) == match (v1, v2) { (Vsingle(f1), Vsingle(f2)) => Vsingle(float32_add(f1, f2)); (w1, w2) => Vundef }
+definition val_subfs: ∀ v1 : Val, ∀ v2 : Val, val_subfs(v1, v2) == match (v1, v2) { (Vsingle(f1), Vsingle(f2)) => Vsingle(float32_sub(f1, f2)); (w1, w2) => Vundef }
+definition val_mulfs: ∀ v1 : Val, ∀ v2 : Val, val_mulfs(v1, v2) == match (v1, v2) { (Vsingle(f1), Vsingle(f2)) => Vsingle(float32_mul(f1, f2)); (w1, w2) => Vundef }
+definition val_divfs: ∀ v1 : Val, ∀ v2 : Val, val_divfs(v1, v2) == match (v1, v2) { (Vsingle(f1), Vsingle(f2)) => Vsingle(float32_div(f1, f2)); (w1, w2) => Vundef }
+definition val_longofwords: ∀ v1 : Val, ∀ v2 : Val, val_longofwords(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vlong(int64_ofwords(n1, n2)); (w1, w2) => Vundef }
+definition val_addl: ∀ v1 : Val, ∀ v2 : Val, val_addl(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vlong(integers_add(n1, n2)); (Vptr(b1, ofs1), Vlong(n2)) => if archi_ptr64 { Vptr(b1, integers_add(ofs1, ptrofs_of_int64(n2))) } else { Vundef }; (Vlong(n1), Vptr(b2, ofs2)) => if archi_ptr64 { Vptr(b2, integers_add(ofs2, ptrofs_of_int64(n1))) } else { Vundef }; (w1, w2) => Vundef }
+definition val_subl: ∀ v1 : Val, ∀ v2 : Val, val_subl(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vlong(integers_sub(n1, n2)); (Vptr(b1, ofs1), Vlong(n2)) => if archi_ptr64 { Vptr(b1, integers_sub(ofs1, ptrofs_of_int64(n2))) } else { Vundef }; (Vptr(b1, ofs1), Vptr(b2, ofs2)) => if !archi_ptr64 { Vundef } else { if b1 == b2 { Vlong(ptrofs_to_int64(integers_sub(ofs1, ofs2))) } else { Vundef } }; (w1, w2) => Vundef }
+definition val_mull: ∀ v1 : Val, ∀ v2 : Val, val_mull(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vlong(integers_mul(n1, n2)); (w1, w2) => Vundef }
+definition val_mull': ∀ v1 : Val, ∀ v2 : Val, val_mull'(v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => Vlong(int64_mul'(n1, n2)); (w1, w2) => Vundef }
+definition val_mullhs: ∀ v1 : Val, ∀ v2 : Val, val_mullhs(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vlong(integers_mulhs(n1, n2)); (w1, w2) => Vundef }
+definition val_mullhu: ∀ v1 : Val, ∀ v2 : Val, val_mullhu(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vlong(integers_mulhu(n1, n2)); (w1, w2) => Vundef }
+definition val_divls: ∀ v1 : Val, ∀ v2 : Val, val_divls(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => if integers_eq(n2, integers_zero) || integers_eq(n1, integers_repr(-zdiv(two_power_nat(64), int_of_num(2)))) && integers_eq(n2, integers_mone) { NONE } else { SOME(Vlong(integers_divs(n1, n2))) }; (w1, w2) => NONE }
+definition val_modls: ∀ v1 : Val, ∀ v2 : Val, val_modls(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => if integers_eq(n2, integers_zero) || integers_eq(n1, integers_repr(-zdiv(two_power_nat(64), int_of_num(2)))) && integers_eq(n2, integers_mone) { NONE } else { SOME(Vlong(integers_mods(n1, n2))) }; (w1, w2) => NONE }
+definition val_divlu: ∀ v1 : Val, ∀ v2 : Val, val_divlu(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => if integers_eq(n2, integers_zero) { NONE } else { SOME(Vlong(integers_divu(n1, n2))) }; (w1, w2) => NONE }
+definition val_modlu: ∀ v1 : Val, ∀ v2 : Val, val_modlu(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => if integers_eq(n2, integers_zero) { NONE } else { SOME(Vlong(integers_modu(n1, n2))) }; (w1, w2) => NONE }
+definition val_subl_overflow: ∀ v1 : Val, ∀ v2 : Val, val_subl_overflow(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vint(integers_repr(integers_unsigned(integers_sub_overflow(n1, n2, integers_zero)))); (w1, w2) => Vundef }
+definition val_andl: ∀ v1 : Val, ∀ v2 : Val, val_andl(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vlong(integers_and(n1, n2)); (w1, w2) => Vundef }
+definition val_orl: ∀ v1 : Val, ∀ v2 : Val, val_orl(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vlong(integers_or(n1, n2)); (w1, w2) => Vundef }
+definition val_xorl: ∀ v1 : Val, ∀ v2 : Val, val_xorl(v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => Vlong(integers_xor(n1, n2)); (w1, w2) => Vundef }
+definition val_shll: ∀ v1 : Val, ∀ v2 : Val, val_shll(v1, v2) == match (v1, v2) { (Vlong(n1), Vint(n2)) => if integers_ltu(n2, int64_iwordsize') { Vlong(int64_shl'(n1, n2)) } else { Vundef }; (w1, w2) => Vundef }
+definition val_shrl: ∀ v1 : Val, ∀ v2 : Val, val_shrl(v1, v2) == match (v1, v2) { (Vlong(n1), Vint(n2)) => if integers_ltu(n2, int64_iwordsize') { Vlong(int64_shr'(n1, n2)) } else { Vundef }; (w1, w2) => Vundef }
+definition val_shrlu: ∀ v1 : Val, ∀ v2 : Val, val_shrlu(v1, v2) == match (v1, v2) { (Vlong(n1), Vint(n2)) => if integers_ltu(n2, int64_iwordsize') { Vlong(int64_shru'(n1, n2)) } else { Vundef }; (w1, w2) => Vundef }
+definition val_shrxl: ∀ v1 : Val, ∀ v2 : Val, val_shrxl(v1, v2) == match (v1, v2) { (Vlong(n1), Vint(n2)) => if integers_ltu(n2, integers_repr(int_of_num(63))) { SOME(Vlong(int64_shrx'(n1, n2))) } else { NONE }; (w1, w2) => NONE }
+definition val_shrl_carry: ∀ v1 : Val, ∀ v2 : Val, val_shrl_carry(v1, v2) == match (v1, v2) { (Vlong(n1), Vint(n2)) => if integers_ltu(n2, int64_iwordsize') { Vlong(int64_shr_carry'(n1, n2)) } else { Vundef }; (w1, w2) => Vundef }
+definition val_roll: ∀ v1 : Val, ∀ v2 : Val, val_roll(v1, v2) == match (v1, v2) { (Vlong(n1), Vint(n2)) => Vlong(integers_rol(n1, integers_repr(integers_unsigned(n2)))); (w1, w2) => Vundef }
+definition val_rorl: ∀ v1 : Val, ∀ v2 : Val, val_rorl(v1, v2) == match (v1, v2) { (Vlong(n1), Vint(n2)) => Vlong(integers_ror(n1, integers_repr(integers_unsigned(n2)))); (w1, w2) => Vundef }
+definition val_add_carry: ∀ v1 : Val, ∀ v2 : Val, ∀ cin : Val, val_add_carry(v1, v2, cin) == match (v1, v2, cin) { (Vint(n1), Vint(n2), Vint(c)) => Vint(integers_add_carry(n1, n2, c)); (w1, w2, w3) => Vundef }
+definition val_addl_carry: ∀ v1 : Val, ∀ v2 : Val, ∀ cin : Val, val_addl_carry(v1, v2, cin) == match (v1, v2, cin) { (Vlong(n1), Vlong(n2), Vlong(c)) => Vlong(integers_add_carry(n1, n2, c)); (w1, w2, w3) => Vundef }
+definition val_rolm: ∀ v : Val, ∀ amount : Word[32], ∀ mask : Word[32], val_rolm(v, amount, mask) == match v { Vint(n) => Vint(integers_rolm(n, amount, mask)); v0 => Vundef }
+definition val_rolml: ∀ v : Val, ∀ amount : Word[32], ∀ mask : Word[64], val_rolml(v, amount, mask) == match v { Vlong(n) => Vlong(integers_rolm(n, integers_repr(integers_unsigned(amount)), mask)); v0 => Vundef }
+definition val_weak_valid_ptr: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ b : Positive, ∀ ofs : Int, val_weak_valid_ptr(valid_ptr, b, ofs) == (valid_ptr(b, ofs) || valid_ptr(b, ofs - int_of_num(1)))
+definition val_cmp_bool: ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmp_bool(c, v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => SOME(integers_cmp(c, n1, n2)); (w1, w2) => NONE }
+definition val_cmp_different_blocks: ∀ c : Comparison, val_cmp_different_blocks(c) == match c { Ceq => SOME(false); Cne => SOME(true); c1 => NONE }
+definition val_cmpu_bool: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmpu_bool(valid_ptr, c, v1, v2) == match (v1, v2) { (Vint(n1), Vint(n2)) => SOME(integers_cmpu(c, n1, n2)); (Vint(n1), Vptr(b2, ofs2)) => if !!archi_ptr64 { NONE } else { if integers_eq(n1, integers_zero) && val_weak_valid_ptr(valid_ptr, b2, integers_unsigned(ofs2)) { val_cmp_different_blocks(c) } else { NONE } }; (Vptr(b1, ofs1), Vptr(b2, ofs2)) => if !!archi_ptr64 { NONE } else { if b1 == b2 { if val_weak_valid_ptr(valid_ptr, b1, integers_unsigned(ofs1)) && val_weak_valid_ptr(valid_ptr, b2, integers_unsigned(ofs2)) { SOME(integers_cmpu(c, ofs1, ofs2)) } else { NONE } } else { if valid_ptr(b1, integers_unsigned(ofs1)) && valid_ptr(b2, integers_unsigned(ofs2)) { val_cmp_different_blocks(c) } else { NONE } } }; (Vptr(b1, ofs1), Vint(n2)) => if !!archi_ptr64 { NONE } else { if integers_eq(n2, integers_zero) && val_weak_valid_ptr(valid_ptr, b1, integers_unsigned(ofs1)) { val_cmp_different_blocks(c) } else { NONE } }; (w1, w2) => NONE }
+definition val_cmpf_bool: ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmpf_bool(c, v1, v2) == match (v1, v2) { (Vfloat(f1), Vfloat(f2)) => SOME(float_cmp(c, f1, f2)); (w1, w2) => NONE }
+definition val_cmpfs_bool: ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmpfs_bool(c, v1, v2) == match (v1, v2) { (Vsingle(f1), Vsingle(f2)) => SOME(float32_cmp(c, f1, f2)); (w1, w2) => NONE }
+definition val_cmpl_bool: ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmpl_bool(c, v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => SOME(integers_cmp(c, n1, n2)); (w1, w2) => NONE }
+definition val_cmplu_bool: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmplu_bool(valid_ptr, c, v1, v2) == match (v1, v2) { (Vlong(n1), Vlong(n2)) => SOME(integers_cmpu(c, n1, n2)); (Vlong(n1), Vptr(b2, ofs2)) => if !archi_ptr64 { NONE } else { if integers_eq(n1, integers_zero) && val_weak_valid_ptr(valid_ptr, b2, integers_unsigned(ofs2)) { val_cmp_different_blocks(c) } else { NONE } }; (Vptr(b1, ofs1), Vptr(b2, ofs2)) => if !archi_ptr64 { NONE } else { if b1 == b2 { if val_weak_valid_ptr(valid_ptr, b1, integers_unsigned(ofs1)) && val_weak_valid_ptr(valid_ptr, b2, integers_unsigned(ofs2)) { SOME(integers_cmpu(c, ofs1, ofs2)) } else { NONE } } else { if valid_ptr(b1, integers_unsigned(ofs1)) && valid_ptr(b2, integers_unsigned(ofs2)) { val_cmp_different_blocks(c) } else { NONE } } }; (Vptr(b1, ofs1), Vlong(n2)) => if !archi_ptr64 { NONE } else { if integers_eq(n2, integers_zero) && val_weak_valid_ptr(valid_ptr, b1, integers_unsigned(ofs1)) { val_cmp_different_blocks(c) } else { NONE } }; (w1, w2) => NONE }
+definition val_of_optbool: ∀ ob : Option[Bool], val_of_optbool(ob) == match ob { SOME(b) => if b { vtrue } else { vfalse }; NONE => Vundef }
+definition val_cmp: ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmp(c, v1, v2) == val_of_optbool(val_cmp_bool(c, v1, v2))
+definition val_cmpu: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmpu(valid_ptr, c, v1, v2) == val_of_optbool(val_cmpu_bool(valid_ptr, c, v1, v2))
+definition val_cmpf: ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmpf(c, v1, v2) == val_of_optbool(val_cmpf_bool(c, v1, v2))
+definition val_cmpfs: ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmpfs(c, v1, v2) == val_of_optbool(val_cmpfs_bool(c, v1, v2))
+definition val_cmpl: ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmpl(c, v1, v2) == option_map(val_of_bool, val_cmpl_bool(c, v1, v2))
+definition val_cmplu: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, val_cmplu(valid_ptr, c, v1, v2) == option_map(val_of_bool, val_cmplu_bool(valid_ptr, c, v1, v2))
+definition val_maskzero_bool: ∀ v : Val, ∀ mask : Word[32], val_maskzero_bool(v, mask) == match v { Vint(n) => SOME(integers_eq(integers_and(n, mask), integers_zero)); v0 => NONE }
+definition val_offset_ptr: ∀ v : Val, ∀ delta : Word[64], val_offset_ptr(v, delta) == match v { Vptr(b, ofs) => Vptr(b, integers_add(ofs, delta)); v0 => Vundef }
+definition val_normalize: ∀ v : Val, ∀ ty : Typ, val_normalize(v, ty) == match (v, ty) { (Vundef, t1) => Vundef; (Vint(n), Tint) => v; (Vlong(n1), Tlong) => v; (Vfloat(f), Tfloat) => v; (Vsingle(f1), Tsingle) => v; (Vptr(b, ofs), Tint) => if archi_ptr64 { Vundef } else { v }; (Vptr(b, ofs), Tany32) => if archi_ptr64 { Vundef } else { v }; (Vptr(b, ofs), Tlong) => if archi_ptr64 { v } else { Vundef }; (Vint(n), Tany32) => v; (Vsingle(f1), Tany32) => v; (v1, Tany64) => v; (v1, t1) => Vundef }
+definition val_select: ∀ cmp : Option[Bool], ∀ v1 : Val, ∀ v2 : Val, ∀ ty : Typ, val_select(cmp, v1, v2, ty) == match cmp { SOME(b) => val_normalize(if b { v1 } else { v2 }, ty); NONE => Vundef }
+definition val_load_result: ∀ chunk : Memory_chunk, ∀ v : Val, val_load_result(chunk, v) == match (chunk, v) { (Mbool, Vint(n)) => val_norm_bool(Vint(integers_zero_ext(int_of_num(8), n))); (Mint8signed, Vint(n)) => Vint(integers_sign_ext(int_of_num(8), n)); (Mint8unsigned, Vint(n)) => Vint(integers_zero_ext(int_of_num(8), n)); (Mint16signed, Vint(n)) => Vint(integers_sign_ext(int_of_num(16), n)); (Mint16unsigned, Vint(n)) => Vint(integers_zero_ext(int_of_num(16), n)); (Mint32, Vint(n)) => Vint(n); (Mint32, Vptr(b, ofs)) => if archi_ptr64 { Vundef } else { Vptr(b, ofs) }; (Mint64, Vlong(n1)) => Vlong(n1); (Mint64, Vptr(b, ofs)) => if archi_ptr64 { Vptr(b, ofs) } else { Vundef }; (Mfloat32, Vsingle(f1)) => Vsingle(f1); (Mfloat64, Vfloat(f)) => Vfloat(f); (Many32, Vint(n)) => v; (Many32, Vsingle(f1)) => v; (Many32, Vptr(b, ofs)) => if archi_ptr64 { Vundef } else { v }; (Many64, v1) => v; (c1, v1) => Vundef }
+lemma Vptr_has_type: ∀ b : Positive, ∀ ofs : Word[64], val_has_type(Vptr(b, ofs), tptr)
+lemma Vnullptr_has_type: val_has_type(vnullptr, tptr)
+lemma has_subtype: ∀ ty1 : Typ, ∀ ty2 : Typ, ∀ v : Val, subtype(ty1, ty2) → val_has_type(v, ty1) → val_has_type(v, ty2)
+lemma has_subtype_list: ∀ tyl1 : List[Typ], ∀ tyl2 : List[Typ], ∀ vl : List[Val], subtype_list(tyl1, tyl2) → val_has_type_list(vl, tyl1) → val_has_type_list(vl, tyl2)
+lemma has_proj_xtype: ∀ v : Val, ∀ t : Xtype, val_has_rettype(v, t) → val_has_type(v, proj_xtype(t))
+lemma has_inj_type: ∀ v : Val, ∀ t : Typ, val_has_type(v, t) → val_has_rettype(v, inj_type(t))
+lemma normalize_type: ∀ v : Val, ∀ ty : Typ, val_has_type(val_normalize(v, ty), ty)
+lemma normalize_idem: ∀ v : Val, ∀ ty : Typ, val_has_type(v, ty) → val_normalize(v, ty) == v
+lemma norm_bool_cases: ∀ v : Val, val_norm_bool(v) == Vundef || val_norm_bool(v) == vfalse || val_norm_bool(v) == vtrue
+lemma val_integers_one_zero: !(integers_eq : (Word[32], Word[32]) -> Bool)((integers_one : Word[32]), (integers_zero : Word[32])) && (integers_eq : (Word[32], Word[32]) -> Bool)((integers_zero : Word[32]), (integers_zero : Word[32])) && (integers_eq : (Word[32], Word[32]) -> Bool)((integers_one : Word[32]), (integers_one : Word[32])) && !(integers_eq : (Word[32], Word[32]) -> Bool)((integers_zero : Word[32]), (integers_one : Word[32]))
+lemma bool_of_val_of_bool: ∀ b1 : Bool, ∀ b2 : Bool, val_bool_of_val(val_of_bool(b1), b2) → b1 == b2
+lemma bool_of_val_of_optbool: ∀ ob : Option[Bool], ∀ b : Bool, val_bool_of_val(val_of_optbool(ob), b) → ob == SOME(b)
+lemma of_bool_is_bool: ∀ b : Bool, val_is_bool(val_of_bool(b))
+lemma norm_bool_idem: ∀ v : Val, val_norm_bool(val_norm_bool(v)) == val_norm_bool(v)
+lemma notbool_negb_1: ∀ b : Bool, val_of_bool(!b) == val_notbool(val_of_bool(b))
+lemma notbool_negb_2: ∀ b : Bool, val_of_bool(b) == val_notbool(val_of_bool(!b))
+lemma notbool_negb_3: ∀ ob : Option[Bool], val_of_optbool(option_map((b : Bool) => !b, ob)) == val_notbool(val_of_optbool(ob))
+lemma notbool_idem2: ∀ b : Bool, val_notbool(val_notbool(val_of_bool(b))) == val_of_bool(b)
+lemma notbool_idem3: ∀ x : Val, val_notbool(val_notbool(val_notbool(x))) == val_notbool(x)
+lemma notbool_idem4: ∀ ob : Option[Bool], val_notbool(val_notbool(val_of_optbool(ob))) == val_of_optbool(ob)
+lemma val_cmp_different_blocks_negate: ∀ c : Comparison, val_cmp_different_blocks(negate_comparison(c)) == option_map((b : Bool) => !b, val_cmp_different_blocks(c))
+lemma val_cmp_different_blocks_swap: ∀ c : Comparison, val_cmp_different_blocks(swap_comparison(c)) == val_cmp_different_blocks(c)
+lemma negate_cmp_bool: ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmp_bool(negate_comparison(c), x, y) == option_map((b : Bool) => !b, val_cmp_bool(c, x, y))
+lemma negate_cmpu_bool: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmpu_bool(valid_ptr, negate_comparison(c), x, y) == option_map((b : Bool) => !b, val_cmpu_bool(valid_ptr, c, x, y))
+lemma negate_cmpl_bool: ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmpl_bool(negate_comparison(c), x, y) == option_map((b : Bool) => !b, val_cmpl_bool(c, x, y))
+lemma negate_cmplu_bool: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmplu_bool(valid_ptr, negate_comparison(c), x, y) == option_map((b : Bool) => !b, val_cmplu_bool(valid_ptr, c, x, y))
+lemma not_of_optbool: ∀ ob : Option[Bool], val_of_optbool(option_map((b : Bool) => !b, ob)) == val_notbool(val_of_optbool(ob))
+lemma negate_cmp: ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmp(negate_comparison(c), x, y) == val_notbool(val_cmp(c, x, y))
+lemma negate_cmpu: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmpu(valid_ptr, negate_comparison(c), x, y) == val_notbool(val_cmpu(valid_ptr, c, x, y))
+lemma swap_cmp_bool: ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmp_bool(swap_comparison(c), x, y) == val_cmp_bool(c, y, x)
+lemma swap_cmpu_bool: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmpu_bool(valid_ptr, swap_comparison(c), x, y) == val_cmpu_bool(valid_ptr, c, y, x)
+lemma swap_cmpl_bool: ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmpl_bool(swap_comparison(c), x, y) == val_cmpl_bool(c, y, x)
+lemma swap_cmplu_bool: ∀ valid_ptr : (Positive, Int) -> Bool, ∀ c : Comparison, ∀ x : Val, ∀ y : Val, val_cmplu_bool(valid_ptr, swap_comparison(c), x, y) == val_cmplu_bool(valid_ptr, c, y, x)

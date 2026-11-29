@@ -47,4 +47,6 @@ fn build_common() -> Unit raise {
   prove_ast_programs()
   define_ast_external()
   prove_ast_external()
+  define_values()
+  prove_values()
 }

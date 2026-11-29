@@ -93,5 +93,7 @@ fn build_lib() -> Unit raise {
     prove_postorder_correct()
     define_intv()
     prove_intv()
+    define_floats()
+    prove_floats()
   }
 }

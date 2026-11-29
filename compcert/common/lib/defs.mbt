@@ -93,6 +93,18 @@ fn def(name : String, s : String) -> @kernel.Thm raise {
 }
 
 ///|
+/// An uninterpreted constant `name` of type `t` (in the term syntax),
+/// declared with new_constant: it adds no axiom.
+fn constant(name : String, t : String) -> Unit raise {
+  @kernel.new_constant(name, @term_syntax.parse_type(t)) catch {
+    e => raise Failure("compcert/lib: declaring " + name + ": " + e.to_string())
+  }
+  if in_load.val {
+    entries.push({ kind: "constant", name, text: name + " : " + t })
+  }
+}
+
+///|
 /// Debugging: when set, `lemma` prints each lemma's name before proving it.
 pub let trace_lemmas : Ref[Bool] = Ref::{ val: false }
 
