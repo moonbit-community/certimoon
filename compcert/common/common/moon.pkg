@@ -1,0 +1,23 @@
+import {
+  "moonbit-community/compcert_common/lib",
+  "moonbit-community/certimoon/decl",
+  "bobzhang/hol_light/term_syntax",
+  "bobzhang/hol_light/kernel",
+  "bobzhang/hol_light/basics",
+  "bobzhang/hol_light/printer",
+  "bobzhang/hol_light/theory",
+  "bobzhang/hol_light/equal",
+  "bobzhang/hol_light/bool",
+  "bobzhang/hol_light/tactics",
+  "bobzhang/hol_light/ind_types",
+  "bobzhang/hol_light/ind_defs",
+  "bobzhang/hol_light/lists",
+  "bobzhang/hol_light/int",
+  "bobzhang/hol_light/define",
+  "moonbitlang/core/list",
+}
+
+import {
+  "bobzhang/hol_light/testkit",
+  "moonbitlang/core/test",
+} for "test"

@@ -1,0 +1,42 @@
+definition archi_ptr64: archi_ptr64 == true
+definition archi_big_endian: archi_big_endian == false
+definition archi_align_int64: archi_align_int64 == int_of_num(8)
+definition archi_splitlong: archi_splitlong == !archi_ptr64
+lemma archi_splitlong_ptr32: archi_splitlong → !archi_ptr64
+datatype typ_induct: ∀ P : (Typ) -> Bool, P(Tint) && P(Tfloat) && P(Tlong) && P(Tsingle) && P(Tany32) && P(Tany64) → (∀ x : Typ, P(x))
+definition tptr: tptr == (if archi_ptr64 { Tlong } else { Tint })
+definition typesize: typesize(Tint) == int_of_num(4) && typesize(Tfloat) == int_of_num(8) && typesize(Tlong) == int_of_num(8) && typesize(Tsingle) == int_of_num(4) && typesize(Tany32) == int_of_num(4) && typesize(Tany64) == int_of_num(8)
+definition subtype: ∀ ty1 : Typ, ∀ ty2 : Typ, subtype(ty1, ty2) == match (ty1, ty2) { (Tint, Tint) => true; (Tlong, Tlong) => true; (Tfloat, Tfloat) => true; (Tsingle, Tsingle) => true; (Tint, Tany32) => true; (Tsingle, Tany32) => true; (Tany32, Tany32) => true; (t1, Tany64) => true; (t1, t2) => false }
+definition subtype_list: subtype_list(NIL, NIL) == true && subtype_list(NIL, CONS((ty2 : Typ), (tys2 : List[Typ]))) == false && subtype_list(CONS((ty1 : Typ), (tys1 : List[Typ])), NIL) == false && subtype_list(CONS(ty1, tys1), CONS(ty2, tys2)) == (subtype(ty1, ty2) && subtype_list(tys1, tys2))
+datatype xtype_induct: ∀ P : (Xtype) -> Bool, P(Xbool) && P(Xint8signed) && P(Xint8unsigned) && P(Xint16signed) && P(Xint16unsigned) && P(Xint) && P(Xfloat) && P(Xlong) && P(Xsingle) && P(Xptr) && P(Xany32) && P(Xany64) && P(Xvoid) → (∀ x : Xtype, P(x))
+definition xsize_t: xsize_t == (if archi_ptr64 { Xlong } else { Xint })
+definition inj_type: inj_type(Tint) == Xint && inj_type(Tfloat) == Xfloat && inj_type(Tlong) == Xlong && inj_type(Tsingle) == Xsingle && inj_type(Tany32) == Xany32 && inj_type(Tany64) == Xany64
+definition proj_xtype: proj_xtype(Xbool) == Tint && proj_xtype(Xint8signed) == Tint && proj_xtype(Xint8unsigned) == Tint && proj_xtype(Xint16signed) == Tint && proj_xtype(Xint16unsigned) == Tint && proj_xtype(Xint) == Tint && proj_xtype(Xfloat) == Tfloat && proj_xtype(Xlong) == Tlong && proj_xtype(Xsingle) == Tsingle && proj_xtype(Xptr) == tptr && proj_xtype(Xany32) == Tany32 && proj_xtype(Xany64) == Tany64 && proj_xtype(Xvoid) == Tint
+datatype calling_convention_induct: ∀ P : (Calling_convention) -> Bool, (∀ a0 : Option[Int], ∀ a1 : Bool, ∀ a2 : Bool, P(Mkcallconv(a0, a1, a2))) → (∀ x : Calling_convention, P(x))
+definition cc_vararg: cc_vararg(Mkcallconv((vararg : Option[Int]), (unproto : Bool), (structret : Bool))) == vararg
+definition cc_unproto: cc_unproto(Mkcallconv((vararg : Option[Int]), (unproto : Bool), (structret : Bool))) == unproto
+definition cc_structret: cc_structret(Mkcallconv((vararg : Option[Int]), (unproto : Bool), (structret : Bool))) == structret
+definition cc_default: cc_default == Mkcallconv(NONE, false, false)
+datatype signature_induct: ∀ P : (Signature) -> Bool, (∀ a0 : List[Xtype], ∀ a1 : Xtype, ∀ a2 : Calling_convention, P(Mksignature(a0, a1, a2))) → (∀ x : Signature, P(x))
+definition sig_args: sig_args(Mksignature((args : List[Xtype]), (res : Xtype), (cc : Calling_convention))) == args
+definition sig_res: sig_res(Mksignature((args : List[Xtype]), (res : Xtype), (cc : Calling_convention))) == res
+definition sig_cc: sig_cc(Mksignature((args : List[Xtype]), (res : Xtype), (cc : Calling_convention))) == cc
+definition proj_sig_args: ∀ s : Signature, proj_sig_args(s) == MAP(proj_xtype, sig_args(s))
+definition proj_sig_res: ∀ s : Signature, proj_sig_res(s) == proj_xtype(sig_res(s))
+definition signature_main: signature_main == Mksignature(NIL, Xint, cc_default)
+datatype memory_chunk_induct: ∀ P : (Memory_chunk) -> Bool, P(Mbool) && P(Mint8signed) && P(Mint8unsigned) && P(Mint16signed) && P(Mint16unsigned) && P(Mint32) && P(Mint64) && P(Mfloat32) && P(Mfloat64) && P(Many32) && P(Many64) → (∀ x : Memory_chunk, P(x))
+definition mptr: mptr == (if archi_ptr64 { Mint64 } else { Mint32 })
+definition type_of_chunk: type_of_chunk(Mbool) == Tint && type_of_chunk(Mint8signed) == Tint && type_of_chunk(Mint8unsigned) == Tint && type_of_chunk(Mint16signed) == Tint && type_of_chunk(Mint16unsigned) == Tint && type_of_chunk(Mint32) == Tint && type_of_chunk(Mint64) == Tlong && type_of_chunk(Mfloat32) == Tsingle && type_of_chunk(Mfloat64) == Tfloat && type_of_chunk(Many32) == Tany32 && type_of_chunk(Many64) == Tany64
+definition xtype_of_chunk: xtype_of_chunk(Mbool) == Xbool && xtype_of_chunk(Mint8signed) == Xint8signed && xtype_of_chunk(Mint8unsigned) == Xint8unsigned && xtype_of_chunk(Mint16signed) == Xint16signed && xtype_of_chunk(Mint16unsigned) == Xint16unsigned && xtype_of_chunk(Mint32) == Xint && xtype_of_chunk(Mint64) == Xlong && xtype_of_chunk(Mfloat32) == Xsingle && xtype_of_chunk(Mfloat64) == Xfloat && xtype_of_chunk(Many32) == Xany32 && xtype_of_chunk(Many64) == Xany64
+definition chunk_of_type: chunk_of_type(Tint) == Mint32 && chunk_of_type(Tfloat) == Mfloat64 && chunk_of_type(Tlong) == Mint64 && chunk_of_type(Tsingle) == Mfloat32 && chunk_of_type(Tany32) == Many32 && chunk_of_type(Tany64) == Many64
+datatype init_data_induct: ∀ P : (Init_data) -> Bool, (∀ a : Word[32], P(Init_int8(a))) && (∀ a : Word[32], P(Init_int16(a))) && (∀ a : Word[32], P(Init_int32(a))) && (∀ a : Word[64], P(Init_int64(a))) && (∀ a : Word[32], P(Init_float32(a))) && (∀ a : Word[64], P(Init_float64(a))) && (∀ a : Int, P(Init_space(a))) && (∀ a0 : Positive, ∀ a1 : Word[64], P(Init_addrof(a0, a1))) → (∀ x : Init_data, P(x))
+definition init_data_size: init_data_size(Init_int8((a : Word[32]))) == int_of_num(1) && init_data_size(Init_int16(a)) == int_of_num(2) && init_data_size(Init_int32(a)) == int_of_num(4) && init_data_size(Init_int64((b : Word[64]))) == int_of_num(8) && init_data_size(Init_float32(a)) == int_of_num(4) && init_data_size(Init_float64(b)) == int_of_num(8) && init_data_size(Init_addrof((i : Positive), b)) == (if archi_ptr64 { int_of_num(8) } else { int_of_num(4) }) && init_data_size(Init_space((n : Int))) == max(n, int_of_num(0))
+definition init_data_list_size: init_data_list_size(NIL) == int_of_num(0) && init_data_list_size(CONS((i : Init_data), (il : List[Init_data]))) == init_data_size(i) + init_data_list_size(il)
+lemma typesize_pos: ∀ ty : Typ, typesize(ty) > int_of_num(0)
+lemma typesize_Tptr: typesize(tptr) == (if archi_ptr64 { int_of_num(8) } else { int_of_num(4) })
+lemma proj_inj_type: ∀ t : Typ, proj_xtype(inj_type(t)) == t
+lemma type_of_Mptr: type_of_chunk(mptr) == tptr
+lemma proj_xtype_of_chunk: ∀ chunk : Memory_chunk, proj_xtype(xtype_of_chunk(chunk)) == type_of_chunk(chunk)
+lemma chunk_of_Tptr: chunk_of_type(tptr) == mptr
+lemma init_data_size_pos: ∀ i : Init_data, init_data_size(i) >= int_of_num(0)
+lemma init_data_list_size_pos: ∀ il : List[Init_data], init_data_list_size(il) >= int_of_num(0)

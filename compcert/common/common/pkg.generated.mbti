@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/compcert_common/common"
+
+import {
+  "bobzhang/hol_light/kernel",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn build() -> Unit raise
+
+pub fn listing() -> String
+
+pub fn load() -> Unit
+
+pub fn names() -> Array[String]
+
+pub fn show(@kernel.Term) -> String
+
+pub fn show_goal(String) -> ((@list.List[(String, @kernel.Thm)], @kernel.Term)) -> ((@list.List[@kernel.Term], (@list.List[(Int64, @kernel.Term)], @list.List[(@kernel.Term, @kernel.Term)], @list.List[(@kernel.HolType, @kernel.HolType)])), @list.List[(@list.List[(String, @kernel.Thm)], @kernel.Term)], ((@list.List[(Int64, @kernel.Term)], @list.List[(@kernel.Term, @kernel.Term)], @list.List[(@kernel.HolType, @kernel.HolType)]), @list.List[@kernel.Thm]) -> @kernel.Thm raise) raise
+
+pub fn thm(String) -> @kernel.Thm
+
+pub fn tm(String) -> @kernel.Term raise
+
+pub let trace_lemmas : @ref.Ref[Bool]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
