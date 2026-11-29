@@ -1,0 +1,623 @@
+// CompCert's common/Memdata.v (v3.18): memory chunks, memory values, and the
+// encoding and decoding of values as lists of memory values.
+//
+// Differences from Coq:
+// - byte is Word[8] (lib/integers.mbt), and Byte.x is integers_x at that
+//   type. Z.divide a b is HOL's int_divides(a, b) (b == a * x for some x).
+// - quantity_eq, Val.eq and Nat.eqb are HOL's equality. Coq's
+//   List.repeat x n is REPLICATE(n, x).
+// - proj_bytes and check_value are primitive recursive (on the list and on
+//   n), with Coq's nested patterns as a match on the head.
+// - Nat2Z_id (Coq's Nat2Z.id, from the standard library) and Z_mod_small
+//   and Z_mod_lt (Coq's Z.mod_small and Z_mod_lt) are proved here, as are
+//   helpers that Coq gets by computation: two_p_bytes_S (two_p(8 (n + 1))
+//   is 256 two_p(8 n)), two_p_bytes_pos, byte_unsigned_repr_eq
+//   (integers_unsigned_repr_eq at Word[8], with the modulus 256),
+//   inj_value_rec_length, and the tactic divides_num (int_divides on
+//   numerals).
+// - Not yet ported: decode_encode_val and the lemmas after it
+//   (decode_encode_val_general ... decode_val_cast), the shapes
+//   (quantity_chunk, shape_encoding, encode_val_shape, shape_decoding,
+//   decode_val_shape), and the compatibility with memory injections
+//   (memval_inject ... memval_inject_compose).
+// - Not ported: the lemmas that break a 64-bit access into two 32-bit ones
+//   (int_of_bytes_append ... encode_val_int64). They assume
+//   Archi.ptr64 = false, and the port fixes ptr64 to true (archi.mbt).
+
+///|
+fn define_memdata() -> Unit raise {
+  let _ = def(
+    "size_chunk",
+    "(size_chunk : (Memory_chunk) -> Int)(Mbool) == int_of_num(1) && size_chunk(Mint8signed) == int_of_num(1) && size_chunk(Mint8unsigned) == int_of_num(1) && size_chunk(Mint16signed) == int_of_num(2) && size_chunk(Mint16unsigned) == int_of_num(2) && size_chunk(Mint32) == int_of_num(4) && size_chunk(Mint64) == int_of_num(8) && size_chunk(Mfloat32) == int_of_num(4) && size_chunk(Mfloat64) == int_of_num(8) && size_chunk(Many32) == int_of_num(4) && size_chunk(Many64) == int_of_num(8)",
+  )
+  let _ = def(
+    "size_chunk_nat",
+    "∀ chunk : Memory_chunk, size_chunk_nat(chunk) == z_to_nat(size_chunk(chunk))",
+  )
+  let _ = def(
+    "align_chunk",
+    "(align_chunk : (Memory_chunk) -> Int)(Mbool) == int_of_num(1) && align_chunk(Mint8signed) == int_of_num(1) && align_chunk(Mint8unsigned) == int_of_num(1) && align_chunk(Mint16signed) == int_of_num(2) && align_chunk(Mint16unsigned) == int_of_num(2) && align_chunk(Mint32) == int_of_num(4) && align_chunk(Mint64) == archi_align_int64 && align_chunk(Mfloat32) == int_of_num(4) && align_chunk(Mfloat64) == archi_align_float64 && align_chunk(Many32) == int_of_num(4) && align_chunk(Many64) == max(archi_align_int64, archi_align_float64)",
+  )
+  let _ = def(
+    "min_safe_alignment",
+    "∀ sz : Int, min_safe_alignment(sz) == (if sz < int_of_num(2) { int_of_num(1) } else { if sz < int_of_num(4) { int_of_num(2) } else { if sz < int_of_num(8) { int_of_num(4) } else { int_of_num(8) } } })",
+  )
+  let _ = datatype("quantity", "enum Quantity { Q32; Q64 }")
+  let _ = def(
+    "size_quantity_nat",
+    "(size_quantity_nat : (Quantity) -> Num)(Q32) == 4 && size_quantity_nat(Q64) == 8",
+  )
+  let _ = datatype(
+    "memval",
+    "enum Memval { Undef; Byte(Word[8]); Fragment(Val, Quantity, Num) }",
+  )
+  // encoding and decoding integers
+  let _ = def(
+    "bytes_of_int",
+    "(bytes_of_int : (Num, Int) -> List[Word[8]])(0, x) == NIL && bytes_of_int(SUC(m), x) == CONS(integers_repr(x), bytes_of_int(m, zdiv(x, int_of_num(256))))",
+  )
+  let _ = def(
+    "int_of_bytes",
+    "(int_of_bytes : (List[Word[8]]) -> Int)(NIL) == int_of_num(0) && int_of_bytes(CONS(b, l)) == integers_unsigned(b) + int_of_bytes(l) * int_of_num(256)",
+  )
+  let _ = def(
+    "rev_if_be",
+    "∀ l : List[Word[8]], rev_if_be(l) == (if archi_big_endian { REVERSE(l) } else { l })",
+  )
+  let _ = def(
+    "encode_int",
+    "∀ sz : Num, ∀ x : Int, encode_int(sz, x) == rev_if_be(bytes_of_int(sz, x))",
+  )
+  let _ = def("decode_int", "∀ b : List[Word[8]], decode_int(b) == int_of_bytes(rev_if_be(b))")
+  // encoding and decoding values
+  let _ = def("inj_bytes", "∀ bl : List[Word[8]], inj_bytes(bl) == MAP(Byte, bl)")
+  let _ = def(
+    "proj_bytes",
+    "(proj_bytes : (List[Memval]) -> Option[List[Word[8]]])(NIL) == SOME(NIL) && proj_bytes(CONS(mv, vl)) == (match mv { Byte(b) => (match proj_bytes(vl) { NONE => NONE; SOME(bl) => SOME(CONS(b, bl)) }); w => NONE })",
+  )
+  let _ = def(
+    "inj_value_rec",
+    "(inj_value_rec : (Num, Val, Quantity) -> List[Memval])(0, v, q) == NIL && inj_value_rec(SUC(m), v, q) == CONS(Fragment(v, q, m), inj_value_rec(m, v, q))",
+  )
+  let _ = def(
+    "inj_value",
+    "∀ q : Quantity, ∀ v : Val, inj_value(q, v) == inj_value_rec(size_quantity_nat(q), v, q)",
+  )
+  let _ = def(
+    "check_value",
+    "(check_value : (Num, Val, Quantity, List[Memval]) -> Bool)(0, v, q, vl) == (match vl { NIL => T; w => F }) && check_value(SUC(m), v, q, vl) == (match vl { CONS(Fragment(v1, q1, m1), vl1) => v == v1 && q == q1 && m == m1 && check_value(m, v, q, vl1); w => F })",
+  )
+  let _ = def(
+    "proj_value",
+    "∀ q : Quantity, ∀ vl : List[Memval], proj_value(q, vl) == (match vl { CONS(Fragment(v, q1, n), vl1) => (if check_value(size_quantity_nat(q), v, q, vl) { v } else { Vundef }); w => Vundef })",
+  )
+  let int_bytes = (n : String, x : String) => "inj_bytes(encode_int(\{n}, integers_unsigned(\{x})))"
+  let _ = def(
+    "encode_val",
+    "∀ chunk : Memory_chunk, ∀ v : Val, encode_val(chunk, v) == (match (v, chunk) { (Vint(n), Mbool) => \{int_bytes("1", "n")}; (Vint(n), Mint8signed) => \{int_bytes("1", "n")}; (Vint(n), Mint8unsigned) => \{int_bytes("1", "n")}; (Vint(n), Mint16signed) => \{int_bytes("2", "n")}; (Vint(n), Mint16unsigned) => \{int_bytes("2", "n")}; (Vint(n), Mint32) => \{int_bytes("4", "n")}; (Vptr(b, ofs), Mint32) => (if archi_ptr64 { REPLICATE(4, Undef) } else { inj_value(Q32, v) }); (Vlong(n1), Mint64) => \{int_bytes("8", "n1")}; (Vptr(b, ofs), Mint64) => (if archi_ptr64 { inj_value(Q64, v) } else { REPLICATE(8, Undef) }); (Vsingle(f1), Mfloat32) => \{int_bytes("4", "float32_to_bits(f1)")}; (Vfloat(f), Mfloat64) => \{int_bytes("8", "float_to_bits(f)")}; (v1, Many32) => inj_value(Q32, v); (v1, Many64) => inj_value(Q64, v); (v1, c1) => REPLICATE(size_chunk_nat(chunk), Undef) })",
+  )
+  let r = "integers_repr(decode_int(bl))"
+  let _ = def(
+    "decode_val",
+    "∀ chunk : Memory_chunk, ∀ vl : List[Memval], decode_val(chunk, vl) == (match proj_bytes(vl) { SOME(bl) => (match chunk { Mbool => val_norm_bool(Vint(integers_zero_ext(int_of_num(8), \{r}))); Mint8signed => Vint(integers_sign_ext(int_of_num(8), \{r})); Mint8unsigned => Vint(integers_zero_ext(int_of_num(8), \{r})); Mint16signed => Vint(integers_sign_ext(int_of_num(16), \{r})); Mint16unsigned => Vint(integers_zero_ext(int_of_num(16), \{r})); Mint32 => Vint(\{r}); Mint64 => Vlong(\{r}); Mfloat32 => Vsingle(float32_of_bits(\{r})); Mfloat64 => Vfloat(float_of_bits(\{r})); Many32 => Vundef; Many64 => Vundef }); NONE => (match chunk { Mint32 => (if archi_ptr64 { Vundef } else { val_load_result(chunk, proj_value(Q32, vl)) }); Many32 => val_load_result(chunk, proj_value(Q32, vl)); Mint64 => (if archi_ptr64 { val_load_result(chunk, proj_value(Q64, vl)) } else { Vundef }); Many64 => val_load_result(chunk, proj_value(Q64, vl)); c1 => Vundef }) })",
+  )
+}
+
+///|
+/// For a goal `int_divides(int_of_num(a), int_of_num(b))` with a dividing
+/// b: the witness b div a, and the arithmetic.
+fn divides_num() -> @tactics.Tactic {
+  g => {
+    let divides = @int.int_divides()
+    let (_, args) = @basics.strip_comb(g.1)
+    let (a, b) = match args {
+      More(a, tail=More(b, tail=Empty)) => (a, b)
+      _ => raise Failure("divides_num: not int_divides(a, b)")
+    }
+    seq([
+      rw([divides]),
+      @tactics.exists_tac(tm("div(\{show(b)}, \{show(a)})")),
+      @tactics.conv_tac(@int.int_reduce_conv),
+    ])(g)
+  }
+}
+
+///|
+fn prove_memdata() -> Unit raise {
+  let ptr64 = thm("archi_ptr64")
+  let cases_on = (v : String, ty : String, name : String) => @tactics.struct_cases_tac(
+    @bool.ispec(tm("(\{v} : \{ty})"), @ind_types.cases(name)),
+  )
+  let chunk_cases = seq([@tactics.gen_tac, cases_on("chunk", "Memory_chunk", "memory_chunk")])
+  let reduce = @tactics.conv_tac(@int.int_reduce_conv)
+  let size_chunk = thm("size_chunk")
+  let size_chunk_nat = thm("size_chunk_nat")
+  let nat2z = lemma(
+    "Nat2Z_id",
+    "∀ n : Num, z_to_nat(int_of_num(n)) == n",
+    rw([
+      thm("z_to_nat"),
+      int_arith_rule("∀ n : Num, max(int_of_num(n), int_of_num(0)) == int_of_num(n)"),
+      @int.num_of_int_of_num(),
+    ]),
+  )
+  let _ = lemma(
+    "size_chunk_pos",
+    "∀ chunk : Memory_chunk, size_chunk(chunk) > int_of_num(0)",
+    seq([chunk_cases, rw([size_chunk]), reduce]),
+  )
+  let _ = lemma(
+    "size_chunk_conv",
+    "∀ chunk : Memory_chunk, size_chunk(chunk) == int_of_num(size_chunk_nat(chunk))",
+    seq([chunk_cases, rw([size_chunk_nat, size_chunk, nat2z])]),
+  )
+  let _ = lemma(
+    "size_chunk_nat_pos",
+    "∀ chunk : Memory_chunk, ∃ n : Num, size_chunk_nat(chunk) == SUC(n)",
+    seq([
+      @tactics.gen_tac,
+      @tactics.exists_tac(tm("size_chunk_nat((chunk : Memory_chunk)) - 1")),
+      cases_on("chunk", "Memory_chunk", "memory_chunk"),
+      rw([size_chunk_nat, size_chunk, nat2z]),
+      arith(),
+    ]),
+  )
+  let _ = lemma(
+    "size_chunk_Mptr",
+    "size_chunk(mptr) == (if archi_ptr64 { int_of_num(8) } else { int_of_num(4) })",
+    rw([thm("mptr"), ptr64, size_chunk]),
+  )
+  let align_chunk = thm("align_chunk")
+  let aligns = [
+    align_chunk,
+    thm("archi_align_int64"),
+    thm("archi_align_float64"),
+    int_arith_rule("max(int_of_num(8), int_of_num(8)) == int_of_num(8)"),
+  ]
+  let _ = lemma(
+    "align_chunk_pos",
+    "∀ chunk : Memory_chunk, align_chunk(chunk) > int_of_num(0)",
+    seq([chunk_cases, rw(aligns), reduce]),
+  )
+  let _ = lemma(
+    "align_chunk_Mptr",
+    "align_chunk(mptr) == (if archi_ptr64 { int_of_num(8) } else { int_of_num(4) })",
+    rw([thm("mptr"), ptr64] + aligns),
+  )
+  let _ = lemma(
+    "align_size_chunk_divides",
+    "∀ chunk : Memory_chunk, int_divides(align_chunk(chunk), size_chunk(chunk))",
+    seq([chunk_cases, rw([size_chunk] + aligns), divides_num()]),
+  )
+  let _ = lemma(
+    "align_le_divides",
+    "∀ chunk1 : Memory_chunk, ∀ chunk2 : Memory_chunk, align_chunk(chunk1) <= align_chunk(chunk2) → int_divides(align_chunk(chunk1), align_chunk(chunk2))",
+    seq([
+      @tactics.gen_tac,
+      cases_on("chunk1", "Memory_chunk", "memory_chunk"),
+      @tactics.gen_tac,
+      cases_on("chunk2", "Memory_chunk", "memory_chunk"),
+      rw(aligns),
+      reduce,
+      rw([]),
+      divides_num(),
+    ]),
+  )
+  let _ = lemma(
+    "align_chunk_max",
+    "∀ chunk : Memory_chunk, int_divides(align_chunk(chunk), int_of_num(8))",
+    seq([chunk_cases, rw(aligns), divides_num()]),
+  )
+  let min_safe = thm("min_safe_alignment")
+  // the branches of min_safe_alignment whose conditions contradict
+  let contr = @tactics.try_tac(seq([have("F", asm_int_arith()), meson([])]))
+  let min_cases = seq([rw([min_safe]), @tactics.repeat_tac(@class.cond_cases_tac), contr])
+  let _ = lemma(
+    "min_safe_alignment_pos",
+    "∀ sz : Int, min_safe_alignment(sz) > int_of_num(0)",
+    seq([@tactics.gen_tac, min_cases, reduce]),
+  )
+  let _ = lemma(
+    "min_safe_alignment_sound",
+    "∀ sz : Int, ∀ chunk : Memory_chunk, size_chunk(chunk) <= sz → int_divides(align_chunk(chunk), min_safe_alignment(sz))",
+    seq([
+      @tactics.gen_tac,
+      chunk_cases,
+      rw([size_chunk] + aligns),
+      strip(),
+      min_cases,
+      divides_num(),
+    ]),
+  )
+  let _ = lemma(
+    "min_safe_alignment_8",
+    "∀ sz : Int, int_divides(min_safe_alignment(sz), int_of_num(8))",
+    seq([@tactics.gen_tac, min_cases, divides_num()]),
+  )
+  let _ = lemma(
+    "min_safe_alignment_mono",
+    "∀ sz1 : Int, ∀ sz2 : Int, sz1 <= sz2 → int_divides(min_safe_alignment(sz1), min_safe_alignment(sz2))",
+    seq([strip(), min_cases, divides_num()]),
+  )
+  let size_quantity_nat = thm("size_quantity_nat")
+  let size_quantity_pos = lemma(
+    "size_quantity_nat_pos",
+    "∀ q : Quantity, ∃ n : Num, size_quantity_nat(q) == SUC(n)",
+    seq([
+      @tactics.gen_tac,
+      @tactics.exists_tac(tm("size_quantity_nat((q : Quantity)) - 1")),
+      cases_on("q", "Quantity", "quantity"),
+      rw([size_quantity_nat]),
+      arith(),
+    ]),
+  )
+  prove_memdata_ints()
+  prove_memdata_values(size_quantity_pos)
+}
+
+///|
+/// Memdata.v lines 213-362: encoding and decoding integers.
+fn prove_memdata_ints() -> Unit raise {
+  let bytes_of_int = thm("bytes_of_int")
+  let int_of_bytes = thm("int_of_bytes")
+  let rev_if_be = thm("rev_if_be")
+  let big_endian = thm("archi_big_endian")
+  let list_inj = @ind_types.injectivity("list")
+  let length_bytes = lemma(
+    "length_bytes_of_int",
+    "∀ n : Num, ∀ x : Int, LENGTH(bytes_of_int(n, x)) == n",
+    seq([@nums.induct_tac, asm_rw([bytes_of_int, @lists.length()])]),
+  )
+  let rev_length = lemma(
+    "rev_if_be_length",
+    "∀ l : List[Word[8]], LENGTH(rev_if_be(l)) == LENGTH(l)",
+    rw([rev_if_be, big_endian]),
+  )
+  let _ = lemma(
+    "encode_int_length",
+    "∀ sz : Num, ∀ x : Int, LENGTH(encode_int(sz, x)) == sz",
+    rw([thm("encode_int"), rev_length, length_bytes]),
+  )
+  let z_mod_small = lemma(
+    "Z_mod_small",
+    "∀ a : Int, ∀ b : Int, int_of_num(0) <= a && a < b → zmod(a, b) == a",
+    seq([
+      strip(),
+      @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.imp_imp()]))(thm("Zmod_unique"))),
+      @tactics.exists_tac(tm("int_of_num(0)")),
+      asm_int_arith(),
+    ]),
+  )
+  let z_mod_lt = lemma(
+    "Z_mod_lt",
+    "∀ a : Int, ∀ b : Int, b > int_of_num(0) → int_of_num(0) <= zmod(a, b) && zmod(a, b) < b",
+    seq([
+      strip(),
+      have("int_of_num(0) < (b : Int)", asm_int_arith()),
+      asm_simp([thm("zmod_pos")]),
+      @tactics.mp_tac(@bool.ispec(tm("(b : Int)"), @bool.ispec(tm("(a : Int)"), @int.int_division()))),
+      asm_int_arith(),
+    ]),
+  )
+  let tp8 = int_arith_rule("int_of_num(256) > int_of_num(0)")
+  let two_p_S = lemma(
+    "two_p_bytes_S",
+    "∀ n : Num, two_p(int_of_num(SUC(n)) * int_of_num(8)) == two_p(int_of_num(n) * int_of_num(8)) * int_of_num(256)",
+    seq([
+      rw([@int.int_of_num_mul(), thm("two_p_num"), @int.int_of_num_eq()]),
+      rw([arith_rule("∀ n : Num, SUC(n) * 8 == n * 8 + 8"), @arith.exp_add()]),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      rw([]),
+    ]),
+  )
+  let two_p_pos = lemma(
+    "two_p_bytes_pos",
+    "∀ n : Num, two_p(int_of_num(n) * int_of_num(8)) > int_of_num(0)",
+    seq([
+      @tactics.gen_tac,
+      @decl.match_mp_tac(thm("two_p_gt_ZERO")),
+      rw([@int.int_of_num_mul(), @int.int_of_num_le()]),
+      arith(),
+    ]),
+  )
+  // unsigned(repr(x)) at Word[8] is x mod 256
+  let byte_repr = lemma(
+    "byte_unsigned_repr_eq",
+    "∀ x : Int, integers_unsigned((integers_repr(x) : Word[8])) == zmod(x, int_of_num(256))",
+    seq([
+      rw([thm("integers_unsigned_repr_eq"), thm("two_power_nat_two_p"), @words.dimindex_8(), thm("two_p_num")]),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      rw([]),
+    ]),
+  )
+  let div_mod = thm("Z_div_mod_eq")
+  let imp_imp = (th : @kernel.Thm) => @decl.rewrite_rule(ths([@theorems.imp_imp()]))(th)
+  let zmod_unique = imp_imp(thm("Zmod_unique"))
+  let zdiv_unique = imp_imp(thm("Zdiv_unique"))
+  let p = "two_p(int_of_num((n : Num)) * int_of_num(8))"
+  let i256 = "int_of_num(256)"
+  let facts = (ths_ : Array[@kernel.Thm]) => seq(ths_.map(th => @tactics.mp_tac(th)))
+  let spec2 = (a : String, b : String, th : @kernel.Thm) => @bool.ispec(tm(b), @bool.ispec(tm(a), th))
+  let of_bytes = lemma(
+    "int_of_bytes_of_int",
+    "∀ n : Num, ∀ x : Int, int_of_bytes(bytes_of_int(n, x)) == zmod(x, two_p(int_of_num(n) * int_of_num(8)))",
+    @tactics.thenl(
+      @nums.induct_tac,
+      @list.List([
+        // zmod(x, 1) is 0
+        seq([
+          @tactics.gen_tac,
+          rw([bytes_of_int, int_of_bytes, @int.int_mul_lzero(), thm("two_p_num")]),
+          @tactics.conv_tac(@calc_num.num_reduce_conv),
+          @decl.once_rewrite_tac(ths([@theorems.eq_sym_eq()])),
+          @decl.match_mp_tac(zmod_unique),
+          @tactics.exists_tac(tm("(x : Int)")),
+          int_arith(),
+        ]),
+        // x mod (256 P) is (x mod 256) + ((x / 256) mod P) 256
+        seq([
+          strip(),
+          asm_rw([bytes_of_int, int_of_bytes, byte_repr, two_p_S]),
+          @decl.once_rewrite_tac(ths([@theorems.eq_sym_eq()])),
+          @decl.match_mp_tac(zmod_unique),
+          @tactics.exists_tac(tm("zdiv(zdiv((x : Int), \{i256}), \{p})")),
+          facts([
+            spec2("(x : Int)", i256, div_mod),
+            spec2("zdiv((x : Int), \{i256})", p, div_mod),
+            spec2("(x : Int)", i256, z_mod_lt),
+            spec2("zdiv((x : Int), \{i256})", p, z_mod_lt),
+            @bool.ispec(tm("(n : Num)"), two_p_pos),
+            tp8,
+          ]),
+          int_arith(),
+        ]),
+      ]),
+    ),
+  )
+  let involutive = lemma(
+    "rev_if_be_involutive",
+    "∀ l : List[Word[8]], rev_if_be(rev_if_be(l)) == l",
+    rw([rev_if_be, big_endian]),
+  )
+  let dec_enc = lemma(
+    "decode_encode_int",
+    "∀ n : Num, ∀ x : Int, decode_int(encode_int(n, x)) == zmod(x, two_p(int_of_num(n) * int_of_num(8)))",
+    rw([thm("decode_int"), thm("encode_int"), involutive, of_bytes]),
+  )
+  let reduce = @tactics.conv_tac(@int.int_reduce_conv)
+  // decode_encode_int_1 and _2: zero_ext 8 and 16
+  for c in [("1", "8"), ("2", "16")] {
+    let (sz, bits) = c
+    let _ = lemma(
+      "decode_encode_int_\{sz}",
+      "∀ x : Word[32], (integers_repr(decode_int(encode_int(\{sz}, integers_unsigned(x)))) : Word[32]) == integers_zero_ext(int_of_num(\{bits}), x)",
+      seq([
+        @tactics.gen_tac,
+        rw([dec_enc]),
+        reduce,
+        have(
+          "integers_unsigned(integers_zero_ext(int_of_num(\{bits}), (x : Word[32]))) == zmod(integers_unsigned(x), two_p(int_of_num(\{bits})))",
+          seq([@decl.match_mp_tac(thm("integers_zero_ext_mod")), rw([@words.dimindex_32()]), reduce]),
+        ),
+        @tactics.first_x_assum(th => rw([@equal.gsym(th), thm("integers_repr_unsigned")])),
+      ]),
+    )
+  }
+  // decode_encode_int_4 and _8: the identity
+  for c in [("4", "32", @words.dimindex_32()), ("8", "64", @words.dimindex_64())] {
+    let (sz, bits, dim) = c
+    let w = "Word[\{bits}]"
+    let _ = lemma(
+      "decode_encode_int_\{sz}",
+      "∀ x : \{w}, (integers_repr(decode_int(encode_int(\{sz}, integers_unsigned(x)))) : \{w}) == x",
+      seq([
+        @tactics.gen_tac,
+        rw([dec_enc]),
+        reduce,
+        have(
+          "zmod(integers_unsigned((x : \{w})), two_p(int_of_num(\{bits}))) == integers_unsigned(x)",
+          seq([
+            @decl.match_mp_tac(z_mod_small),
+            @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), thm("integers_unsigned_range"))),
+            rw([thm("two_power_nat_two_p"), dim]),
+          ]),
+        ),
+        asm_rw([thm("integers_repr_unsigned")]),
+      ]),
+    )
+  }
+  let eqmod = thm("eqmod")
+  let bytes_mod = lemma(
+    "bytes_of_int_mod",
+    "∀ n : Num, ∀ x : Int, ∀ y : Int, eqmod(two_p(int_of_num(n) * int_of_num(8)), x, y) → bytes_of_int(n, x) == bytes_of_int(n, y)",
+    seq([
+      @nums.induct_tac,
+      rw([bytes_of_int, list_inj]),
+      // the hypotheses, but not the conjunction
+      seq([@tactics.strip_tac, @tactics.strip_tac, @tactics.strip_tac]),
+      @tactics.pop_assum(th => @tactics.assume_tac(@decl.rewrite_rule(ths([two_p_S]))(th))),
+      @tactics.thenl(
+        @tactics.conj_tac,
+        @list.List([
+          // the first byte: x and y agree modulo 256
+          seq([
+            @decl.match_mp_tac(thm("integers_eqm_samerepr")),
+            rw([thm("two_power_nat_two_p"), @words.dimindex_8(), thm("two_p_num")]),
+            @tactics.conv_tac(@calc_num.num_reduce_conv),
+            @decl.match_mp_tac(thm("eqmod_divides")),
+            @tactics.exists_tac(tm("\{p} * \{i256}")),
+            @tactics.thenl(
+              @tactics.conj_tac,
+              @list.List([
+                @tactics.first_assum(th => @tactics.accept_tac(th)),
+                seq([@tactics.exists_tac(tm(p)), int_arith()]),
+              ]),
+            ),
+          ]),
+          // the rest: x / 256 and y / 256 agree modulo P
+          seq([
+            @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+            @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([eqmod]))(th))),
+            rw([eqmod]),
+            @tactics.exists_tac(tm("(k : Int)")),
+            @decl.match_mp_tac(zdiv_unique),
+            @tactics.exists_tac(tm("zmod((y : Int), \{i256})")),
+            facts([spec2("(y : Int)", i256, div_mod), spec2("(y : Int)", i256, z_mod_lt), tp8]),
+            asm_int_arith(),
+          ]),
+        ]),
+      ),
+    ]),
+  )
+  for c in [("8", "1"), ("16", "2")] {
+    let (bits, sz) = c
+    let _ = lemma(
+      "encode_int_\{bits}_mod",
+      "∀ x : Int, ∀ y : Int, eqmod(two_p(int_of_num(\{bits})), x, y) → encode_int(\{sz}, x) == encode_int(\{sz}, y)",
+      seq([
+        strip(),
+        rw([thm("encode_int")]),
+        @tactics.ap_term_tac,
+        @decl.match_mp_tac(bytes_mod),
+        reduce,
+        @tactics.first_assum(th => @tactics.accept_tac(th)),
+      ]),
+    )
+  }
+}
+
+///|
+/// Memdata.v lines 363-517: encoding and decoding values.
+fn prove_memdata_values(size_quantity_pos : @kernel.Thm) -> Unit raise {
+  let ptr64 = thm("archi_ptr64")
+  let cases_on = (v : String, ty : String, name : String) => @tactics.struct_cases_tac(
+    @bool.ispec(tm("(\{v} : \{ty})"), @ind_types.cases(name)),
+  )
+  let inj_bytes = thm("inj_bytes")
+  let proj_bytes = thm("proj_bytes")
+  let inj_value = thm("inj_value")
+  let inj_value_rec = thm("inj_value_rec")
+  let check_value = thm("check_value")
+  let proj_value = thm("proj_value")
+  let list_inj = @ind_types.injectivity("list")
+  let option_inj = @ind_types.injectivity("option")
+  let option_distinct = @ind_types.distinctness("option")
+  let size_pos = (q : String) => @tactics.strip_assume_tac(@bool.ispec(tm("(\{q} : Quantity)"), size_quantity_pos))
+  let length_inj = lemma(
+    "length_inj_bytes",
+    "∀ bl : List[Word[8]], LENGTH(inj_bytes(bl)) == LENGTH(bl)",
+    rw([inj_bytes, @lists.length_map()]),
+  )
+  let _ = lemma(
+    "proj_inj_bytes",
+    "∀ bl : List[Word[8]], proj_bytes(inj_bytes(bl)) == SOME(bl)",
+    seq([rw([inj_bytes]), @lists.list_induct_tac, asm_rw([@lists.map(), proj_bytes])]),
+  )
+  let _ = lemma(
+    "inj_proj_bytes",
+    "∀ cl : List[Memval], ∀ bl : List[Word[8]], proj_bytes(cl) == SOME(bl) → cl == inj_bytes(bl)",
+    seq([
+      rw([inj_bytes]),
+      @tactics.thenl(
+        @lists.list_induct_tac,
+        @list.List([
+          seq([rw([proj_bytes, option_inj]), strip(), subst_vars(), rw([@lists.map()])]),
+          seq([
+            @tactics.pop_assum(th => @tactics.mp_tac(th)),
+            cases_on("h", "Memval", "memval"),
+            rw([proj_bytes, option_distinct]),
+            cases_on("proj_bytes((t : List[Memval]))", "Option[List[Word[8]]]", "option"),
+            rw([option_inj, option_distinct]),
+            strip(),
+            subst_vars(),
+            rw([@lists.map(), list_inj]),
+            @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+            rw([]),
+          ]),
+        ]),
+      ),
+    ]),
+  )
+  let rec_length = lemma(
+    "inj_value_rec_length",
+    "∀ n : Num, ∀ v : Val, ∀ q : Quantity, LENGTH(inj_value_rec(n, v, q)) == n",
+    seq([@nums.induct_tac, asm_rw([inj_value_rec, @lists.length()])]),
+  )
+  let _ = lemma(
+    "encode_val_length",
+    "∀ chunk : Memory_chunk, ∀ v : Val, LENGTH(encode_val(chunk, v)) == size_chunk_nat(chunk)",
+    seq([
+      @tactics.gen_tac,
+      cases_on("chunk", "Memory_chunk", "memory_chunk"),
+      @tactics.gen_tac,
+      cases_on("v", "Val", "val"),
+      rw([
+        thm("encode_val"),
+        length_inj,
+        thm("encode_int_length"),
+        ptr64,
+        inj_value,
+        rec_length,
+        thm("size_quantity_nat"),
+        @lists.length_replicate(),
+        thm("size_chunk_nat"),
+        thm("size_chunk"),
+        thm("Nat2Z_id"),
+      ]),
+    ]),
+  )
+  let check_inj = lemma(
+    "check_inj_value",
+    "∀ v : Val, ∀ q : Quantity, ∀ n : Num, check_value(n, v, q, inj_value_rec(n, v, q))",
+    seq([@tactics.gen_tac, @tactics.gen_tac, @nums.induct_tac, asm_rw([check_value, inj_value_rec])]),
+  )
+  let _ = lemma(
+    "proj_inj_value",
+    "∀ q : Quantity, ∀ v : Val, proj_value(q, inj_value(q, v)) == v",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      size_pos("q"),
+      asm_rw([proj_value, inj_value, inj_value_rec, check_value, check_inj]),
+    ]),
+  )
+  let _ = lemma(
+    "in_inj_value",
+    "∀ mv : Memval, ∀ v : Val, ∀ q : Quantity, MEM(mv, inj_value(q, v)) → (∃ n : Num, mv == Fragment(v, q, n))",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      rw([inj_value]),
+      @tactics.spec_tac(tm("size_quantity_nat((q : Quantity))"), tm("(k : Num)")),
+      @nums.induct_tac,
+      rw([inj_value_rec, @lists.mem()]),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "proj_inj_value_mismatch",
+    "∀ q1 : Quantity, ∀ q2 : Quantity, ∀ v : Val, !(q1 == q2) → proj_value(q1, inj_value(q2, v)) == Vundef",
+    seq([
+      strip(),
+      size_pos("q1"),
+      size_pos("q2"),
+      asm_rw([proj_value, inj_value, inj_value_rec, check_value]),
+    ]),
+  )
+  let _ = lemma(
+    "decode_val_undef",
+    "∀ bl : List[Memval], ∀ chunk : Memory_chunk, decode_val(chunk, CONS(Undef, bl)) == Vundef",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      cases_on("chunk", "Memory_chunk", "memory_chunk"),
+      rw([thm("decode_val"), proj_bytes, ptr64, proj_value, thm("val_load_result")]),
+    ]),
+  )
+  let _ = lemma(
+    "proj_bytes_inj_value",
+    "∀ q : Quantity, ∀ v : Val, proj_bytes(inj_value(q, v)) == NONE",
+    seq([@tactics.gen_tac, @tactics.gen_tac, size_pos("q"), asm_rw([inj_value, inj_value_rec, proj_bytes])]),
+  )
+}

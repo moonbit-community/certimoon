@@ -1,6 +1,7 @@
 definition archi_ptr64: archi_ptr64 == true
 definition archi_big_endian: archi_big_endian == false
 definition archi_align_int64: archi_align_int64 == int_of_num(8)
+definition archi_align_float64: archi_align_float64 == int_of_num(8)
 definition archi_splitlong: archi_splitlong == !archi_ptr64
 lemma archi_splitlong_ptr32: archi_splitlong → !archi_ptr64
 datatype typ_induct: ∀ P : (Typ) -> Bool, P(Tint) && P(Tfloat) && P(Tlong) && P(Tsingle) && P(Tany32) && P(Tany64) → (∀ x : Typ, P(x))
@@ -328,3 +329,67 @@ lemma val_inject_list_lessdef: ∀ vl1 : List[Val], ∀ vl2 : List[Val], val_les
 lemma val_inject_id: ∀ v1 : Val, ∀ v2 : Val, val_inject(inject_id, v1, v2) == val_lessdef(v1, v2)
 lemma val_integers_add_repr_add: ∀ x : Word[64], ∀ a : Int, ∀ b : Int, integers_add(integers_add(x, integers_repr(a)), integers_repr(b)) == integers_add(x, integers_repr(a + b))
 lemma val_inject_compose: ∀ f : (Positive) -> Option[(Positive, Int)], ∀ f' : (Positive) -> Option[(Positive, Int)], ∀ v1 : Val, ∀ v2 : Val, ∀ v3 : Val, val_inject(f, v1, v2) → val_inject(f', v2, v3) → val_inject((b : Positive) => compose_meminj(f, f', b), v1, v3)
+definition size_chunk: size_chunk(Mbool) == int_of_num(1) && size_chunk(Mint8signed) == int_of_num(1) && size_chunk(Mint8unsigned) == int_of_num(1) && size_chunk(Mint16signed) == int_of_num(2) && size_chunk(Mint16unsigned) == int_of_num(2) && size_chunk(Mint32) == int_of_num(4) && size_chunk(Mint64) == int_of_num(8) && size_chunk(Mfloat32) == int_of_num(4) && size_chunk(Mfloat64) == int_of_num(8) && size_chunk(Many32) == int_of_num(4) && size_chunk(Many64) == int_of_num(8)
+definition size_chunk_nat: ∀ chunk : Memory_chunk, size_chunk_nat(chunk) == z_to_nat(size_chunk(chunk))
+definition align_chunk: align_chunk(Mbool) == int_of_num(1) && align_chunk(Mint8signed) == int_of_num(1) && align_chunk(Mint8unsigned) == int_of_num(1) && align_chunk(Mint16signed) == int_of_num(2) && align_chunk(Mint16unsigned) == int_of_num(2) && align_chunk(Mint32) == int_of_num(4) && align_chunk(Mint64) == archi_align_int64 && align_chunk(Mfloat32) == int_of_num(4) && align_chunk(Mfloat64) == archi_align_float64 && align_chunk(Many32) == int_of_num(4) && align_chunk(Many64) == max(archi_align_int64, archi_align_float64)
+definition min_safe_alignment: ∀ sz : Int, min_safe_alignment(sz) == (if sz < int_of_num(2) { int_of_num(1) } else { if sz < int_of_num(4) { int_of_num(2) } else { if sz < int_of_num(8) { int_of_num(4) } else { int_of_num(8) } } })
+datatype quantity_induct: ∀ P : (Quantity) -> Bool, P(Q32) && P(Q64) → (∀ x : Quantity, P(x))
+definition size_quantity_nat: size_quantity_nat(Q32) == 4 && size_quantity_nat(Q64) == 8
+datatype memval_induct: ∀ P : (Memval) -> Bool, P(Undef) && (∀ a : Word[8], P(Byte(a))) && (∀ a0 : Val, ∀ a1 : Quantity, ∀ a2 : Num, P(Fragment(a0, a1, a2))) → (∀ x : Memval, P(x))
+definition bytes_of_int: bytes_of_int(0, (x : Int)) == NIL && bytes_of_int(SUC((m : Num)), x) == CONS(integers_repr(x), bytes_of_int(m, zdiv(x, int_of_num(256))))
+definition int_of_bytes: int_of_bytes(NIL) == int_of_num(0) && int_of_bytes(CONS((b : Word[8]), (l : List[Word[8]]))) == integers_unsigned(b) + int_of_bytes(l) * int_of_num(256)
+definition rev_if_be: ∀ l : List[Word[8]], rev_if_be(l) == (if archi_big_endian { REVERSE(l) } else { l })
+definition encode_int: ∀ sz : Num, ∀ x : Int, encode_int(sz, x) == rev_if_be(bytes_of_int(sz, x))
+definition decode_int: ∀ b : List[Word[8]], decode_int(b) == int_of_bytes(rev_if_be(b))
+definition inj_bytes: ∀ bl : List[Word[8]], inj_bytes(bl) == MAP(Byte, bl)
+definition proj_bytes: proj_bytes(NIL) == SOME(NIL) && proj_bytes(CONS((mv : Memval), (vl : List[Memval]))) == match mv { Byte(b) => match proj_bytes(vl) { NONE => NONE; SOME(bl) => SOME(CONS(b, bl)) }; w => NONE }
+definition inj_value_rec: inj_value_rec(0, (v : Val), (q : Quantity)) == NIL && inj_value_rec(SUC((m : Num)), v, q) == CONS(Fragment(v, q, m), inj_value_rec(m, v, q))
+definition inj_value: ∀ q : Quantity, ∀ v : Val, inj_value(q, v) == inj_value_rec(size_quantity_nat(q), v, q)
+definition check_value: check_value(0, (v : Val), (q : Quantity), (vl : List[Memval])) == match vl { NIL => true; w => false } && check_value(SUC((m : Num)), v, q, vl) == match vl { CONS(Fragment(v1, q1, m1), vl1) => v == v1 && q == q1 && m == m1 && check_value(m, v, q, vl1); w => false }
+definition proj_value: ∀ q : Quantity, ∀ vl : List[Memval], proj_value(q, vl) == match vl { CONS(Fragment(v, q1, n), vl1) => if check_value(size_quantity_nat(q), v, q, vl) { v } else { Vundef }; w => Vundef }
+definition encode_val: ∀ chunk : Memory_chunk, ∀ v : Val, encode_val(chunk, v) == match (v, chunk) { (Vint(n), Mbool) => inj_bytes(encode_int(1, integers_unsigned(n))); (Vint(n), Mint8signed) => inj_bytes(encode_int(1, integers_unsigned(n))); (Vint(n), Mint8unsigned) => inj_bytes(encode_int(1, integers_unsigned(n))); (Vint(n), Mint16signed) => inj_bytes(encode_int(2, integers_unsigned(n))); (Vint(n), Mint16unsigned) => inj_bytes(encode_int(2, integers_unsigned(n))); (Vint(n), Mint32) => inj_bytes(encode_int(4, integers_unsigned(n))); (Vptr(b, ofs), Mint32) => if archi_ptr64 { REPLICATE(4, Undef) } else { inj_value(Q32, v) }; (Vlong(n1), Mint64) => inj_bytes(encode_int(8, integers_unsigned(n1))); (Vptr(b, ofs), Mint64) => if archi_ptr64 { inj_value(Q64, v) } else { REPLICATE(8, Undef) }; (Vsingle(f1), Mfloat32) => inj_bytes(encode_int(4, integers_unsigned(float32_to_bits(f1)))); (Vfloat(f), Mfloat64) => inj_bytes(encode_int(8, integers_unsigned(float_to_bits(f)))); (v1, Many32) => inj_value(Q32, v); (v1, Many64) => inj_value(Q64, v); (v1, c1) => REPLICATE(size_chunk_nat(chunk), Undef) }
+definition decode_val: ∀ chunk : Memory_chunk, ∀ vl : List[Memval], decode_val(chunk, vl) == match proj_bytes(vl) { SOME(bl) => match chunk { Mbool => val_norm_bool(Vint(integers_zero_ext(int_of_num(8), integers_repr(decode_int(bl))))); Mint8signed => Vint(integers_sign_ext(int_of_num(8), integers_repr(decode_int(bl)))); Mint8unsigned => Vint(integers_zero_ext(int_of_num(8), integers_repr(decode_int(bl)))); Mint16signed => Vint(integers_sign_ext(int_of_num(16), integers_repr(decode_int(bl)))); Mint16unsigned => Vint(integers_zero_ext(int_of_num(16), integers_repr(decode_int(bl)))); Mint32 => Vint(integers_repr(decode_int(bl))); Mint64 => Vlong(integers_repr(decode_int(bl))); Mfloat32 => Vsingle(float32_of_bits(integers_repr(decode_int(bl)))); Mfloat64 => Vfloat(float_of_bits(integers_repr(decode_int(bl)))); Many32 => Vundef; Many64 => Vundef }; NONE => match chunk { Mint32 => if archi_ptr64 { Vundef } else { val_load_result(chunk, proj_value(Q32, vl)) }; Many32 => val_load_result(chunk, proj_value(Q32, vl)); Mint64 => if archi_ptr64 { val_load_result(chunk, proj_value(Q64, vl)) } else { Vundef }; Many64 => val_load_result(chunk, proj_value(Q64, vl)); c1 => Vundef } }
+lemma Nat2Z_id: ∀ n : Num, z_to_nat(int_of_num(n)) == n
+lemma size_chunk_pos: ∀ chunk : Memory_chunk, size_chunk(chunk) > int_of_num(0)
+lemma size_chunk_conv: ∀ chunk : Memory_chunk, size_chunk(chunk) == int_of_num(size_chunk_nat(chunk))
+lemma size_chunk_nat_pos: ∀ chunk : Memory_chunk, ∃ n : Num, size_chunk_nat(chunk) == SUC(n)
+lemma size_chunk_Mptr: size_chunk(mptr) == (if archi_ptr64 { int_of_num(8) } else { int_of_num(4) })
+lemma align_chunk_pos: ∀ chunk : Memory_chunk, align_chunk(chunk) > int_of_num(0)
+lemma align_chunk_Mptr: align_chunk(mptr) == (if archi_ptr64 { int_of_num(8) } else { int_of_num(4) })
+lemma align_size_chunk_divides: ∀ chunk : Memory_chunk, divides(align_chunk(chunk), size_chunk(chunk))
+lemma align_le_divides: ∀ chunk1 : Memory_chunk, ∀ chunk2 : Memory_chunk, align_chunk(chunk1) <= align_chunk(chunk2) → divides(align_chunk(chunk1), align_chunk(chunk2))
+lemma align_chunk_max: ∀ chunk : Memory_chunk, divides(align_chunk(chunk), int_of_num(8))
+lemma min_safe_alignment_pos: ∀ sz : Int, min_safe_alignment(sz) > int_of_num(0)
+lemma min_safe_alignment_sound: ∀ sz : Int, ∀ chunk : Memory_chunk, size_chunk(chunk) <= sz → divides(align_chunk(chunk), min_safe_alignment(sz))
+lemma min_safe_alignment_8: ∀ sz : Int, divides(min_safe_alignment(sz), int_of_num(8))
+lemma min_safe_alignment_mono: ∀ sz1 : Int, ∀ sz2 : Int, sz1 <= sz2 → divides(min_safe_alignment(sz1), min_safe_alignment(sz2))
+lemma size_quantity_nat_pos: ∀ q : Quantity, ∃ n : Num, size_quantity_nat(q) == SUC(n)
+lemma length_bytes_of_int: ∀ n : Num, ∀ x : Int, LENGTH(bytes_of_int(n, x)) == n
+lemma rev_if_be_length: ∀ l : List[Word[8]], LENGTH(rev_if_be(l)) == LENGTH(l)
+lemma encode_int_length: ∀ sz : Num, ∀ x : Int, LENGTH(encode_int(sz, x)) == sz
+lemma Z_mod_small: ∀ a : Int, ∀ b : Int, int_of_num(0) <= a && a < b → zmod(a, b) == a
+lemma Z_mod_lt: ∀ a : Int, ∀ b : Int, b > int_of_num(0) → int_of_num(0) <= zmod(a, b) && zmod(a, b) < b
+lemma two_p_bytes_S: ∀ n : Num, two_p(int_of_num(SUC(n)) * int_of_num(8)) == two_p(int_of_num(n) * int_of_num(8)) * int_of_num(256)
+lemma two_p_bytes_pos: ∀ n : Num, two_p(int_of_num(n) * int_of_num(8)) > int_of_num(0)
+lemma byte_unsigned_repr_eq: ∀ x : Int, (integers_unsigned : (Word[8]) -> Int)((integers_repr : (Int) -> Word[8])(x)) == zmod(x, int_of_num(256))
+lemma int_of_bytes_of_int: ∀ n : Num, ∀ x : Int, int_of_bytes(bytes_of_int(n, x)) == zmod(x, two_p(int_of_num(n) * int_of_num(8)))
+lemma rev_if_be_involutive: ∀ l : List[Word[8]], rev_if_be(rev_if_be(l)) == l
+lemma decode_encode_int: ∀ n : Num, ∀ x : Int, decode_int(encode_int(n, x)) == zmod(x, two_p(int_of_num(n) * int_of_num(8)))
+lemma decode_encode_int_1: ∀ x : Word[32], integers_repr(decode_int(encode_int(1, integers_unsigned(x)))) == integers_zero_ext(int_of_num(8), x)
+lemma decode_encode_int_2: ∀ x : Word[32], integers_repr(decode_int(encode_int(2, integers_unsigned(x)))) == integers_zero_ext(int_of_num(16), x)
+lemma decode_encode_int_4: ∀ x : Word[32], integers_repr(decode_int(encode_int(4, integers_unsigned(x)))) == x
+lemma decode_encode_int_8: ∀ x : Word[64], integers_repr(decode_int(encode_int(8, integers_unsigned(x)))) == x
+lemma bytes_of_int_mod: ∀ n : Num, ∀ x : Int, ∀ y : Int, eqmod(two_p(int_of_num(n) * int_of_num(8)), x, y) → bytes_of_int(n, x) == bytes_of_int(n, y)
+lemma encode_int_8_mod: ∀ x : Int, ∀ y : Int, eqmod(two_p(int_of_num(8)), x, y) → encode_int(1, x) == encode_int(1, y)
+lemma encode_int_16_mod: ∀ x : Int, ∀ y : Int, eqmod(two_p(int_of_num(16)), x, y) → encode_int(2, x) == encode_int(2, y)
+lemma length_inj_bytes: ∀ bl : List[Word[8]], LENGTH(inj_bytes(bl)) == LENGTH(bl)
+lemma proj_inj_bytes: ∀ bl : List[Word[8]], proj_bytes(inj_bytes(bl)) == SOME(bl)
+lemma inj_proj_bytes: ∀ cl : List[Memval], ∀ bl : List[Word[8]], proj_bytes(cl) == SOME(bl) → cl == inj_bytes(bl)
+lemma inj_value_rec_length: ∀ n : Num, ∀ v : Val, ∀ q : Quantity, LENGTH(inj_value_rec(n, v, q)) == n
+lemma encode_val_length: ∀ chunk : Memory_chunk, ∀ v : Val, LENGTH(encode_val(chunk, v)) == size_chunk_nat(chunk)
+lemma check_inj_value: ∀ v : Val, ∀ q : Quantity, ∀ n : Num, check_value(n, v, q, inj_value_rec(n, v, q))
+lemma proj_inj_value: ∀ q : Quantity, ∀ v : Val, proj_value(q, inj_value(q, v)) == v
+lemma in_inj_value: ∀ mv : Memval, ∀ v : Val, ∀ q : Quantity, MEM(mv, inj_value(q, v)) → (∃ n : Num, mv == Fragment(v, q, n))
+lemma proj_inj_value_mismatch: ∀ q1 : Quantity, ∀ q2 : Quantity, ∀ v : Val, !(q1 == q2) → proj_value(q1, inj_value(q2, v)) == Vundef
+lemma decode_val_undef: ∀ bl : List[Memval], ∀ chunk : Memory_chunk, decode_val(chunk, CONS(Undef, bl)) == Vundef
+lemma proj_bytes_inj_value: ∀ q : Quantity, ∀ v : Val, proj_bytes(inj_value(q, v)) == NONE
