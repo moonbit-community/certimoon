@@ -62,6 +62,7 @@ lemma Zdiv_interval_1: ∀ lo : Int, ∀ hi : Int, ∀ a : Int, ∀ b : Int, lo 
 lemma Z_to_nat_neg: ∀ n : Int, n <= int_of_num(0) → z_to_nat(n) == 0
 definition option_map: option_map((f : (A) -> B), NONE) == NONE && option_map(f, SOME((y : A))) == SOME(f(y))
 definition fold_left: fold_left((f : (B, A) -> B), NIL, (a : B)) == a && fold_left(f, CONS((x : A), (l : List[A])), a) == fold_left(f, l, f(a, x))
+lemma fold_left_app: ∀ f : (B, A) -> B, ∀ l1 : List[A], ∀ l2 : List[A], ∀ a : B, fold_left(f, APPEND(l1, l2), a) == fold_left(f, l2, fold_left(f, l1, a))
 relation option_rel_rules: (∀ R : (A, B) -> Bool, option_rel(R, NONE, NONE)) && (∀ R : (A, B) -> Bool, ∀ x : A, ∀ y : B, R(x, y) → option_rel(R, SOME(x), SOME(y)))
 definition list_length_z_aux: (list_length_z_aux : (List[A], Int) -> Int)((NIL : List[A]), (acc : Int)) == acc && (list_length_z_aux : (List[A], Int) -> Int)((CONS : (A, List[A]) -> List[A])((h : A), (t : List[A])), acc) == (list_length_z_aux : (List[A], Int) -> Int)(t, acc + int_of_num(1))
 definition list_length_z: ∀ l : List[A], list_length_z(l) == list_length_z_aux(l, int_of_num(0))
@@ -488,6 +489,15 @@ lemma pmap_gi: ∀ i : Positive, ∀ x : A, pmap_get(i, pmap_init(x)) == x
 lemma pmap_gsspec: ∀ i : Positive, ∀ j : Positive, ∀ x : A, ∀ m : (A, Ptree_tree[A]), pmap_get(i, pmap_set(j, x, m)) == (if i == j { x } else { pmap_get(i, m) })
 lemma pmap_gsident: ∀ i : Positive, ∀ j : Positive, ∀ m : (A, Ptree_tree[A]), pmap_get(j, pmap_set(i, pmap_get(i, m), m)) == pmap_get(j, m)
 lemma pmap_gmap: ∀ f : (A) -> B, ∀ i : Positive, ∀ m : (A, Ptree_tree[A]), pmap_get(i, pmap_map(f, m)) == f(pmap_get(i, m))
+definition ptree_of_list: ∀ l : List[(Positive, A)], ptree_of_list(l) == fold_left((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m), l, ptree_empty)
+lemma ptree_in_of_list_rec: ∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, ∀ v : A, ptree_get(k, fold_left((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m), l, m)) == SOME(v) → MEM((k, v), l) || ptree_get(k, m) == SOME(v)
+lemma ptree_in_of_list: ∀ l : List[(Positive, A)], ∀ k : Positive, ∀ v : A, ptree_get(k, ptree_of_list(l)) == SOME(v) → MEM((k, v), l)
+lemma ptree_of_list_dom_rec: ∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, MEM(k, MAP(FST, l)) || (∃ v : A, ptree_get(k, m) == SOME(v)) → (∃ v : A, ptree_get(k, fold_left((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m), l, m)) == SOME(v))
+lemma ptree_of_list_dom: ∀ l : List[(Positive, A)], ∀ k : Positive, MEM(k, MAP(FST, l)) → (∃ v : A, ptree_get(k, ptree_of_list(l)) == SOME(v))
+lemma ptree_of_list_unchanged: ∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, !MEM(k, MAP(FST, l)) → ptree_get(k, fold_left((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m), l, m)) == ptree_get(k, m)
+lemma ptree_of_list_unique: ∀ k : Positive, ∀ v : A, ∀ l1 : List[(Positive, A)], ∀ l2 : List[(Positive, A)], !MEM(k, MAP(FST, l2)) → ptree_get(k, ptree_of_list(APPEND(l1, CONS((k, v), l2)))) == SOME(v)
+lemma ptree_of_list_norepet_rec: ∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, ∀ v : A, list_norepet(MAP(FST, l)) → MEM((k, v), l) → ptree_get(k, fold_left((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m), l, m)) == SOME(v)
+lemma ptree_of_list_norepet: ∀ l : List[(Positive, A)], ∀ k : Positive, ∀ v : A, list_norepet(MAP(FST, l)) → MEM((k, v), l) → ptree_get(k, ptree_of_list(l)) == SOME(v)
 datatype errcode_induct: ∀ P : (Errcode) -> Bool, (∀ a : List[Char], P(MSG(a))) && (∀ a : Positive, P(CTX(a))) && (∀ a : Positive, P(POS(a))) → (∀ x : Errcode, P(x))
 definition msg: ∀ s : List[Char], msg(s) == [MSG(s)]
 datatype res_induct: ∀ P : (Res[A]) -> Bool, (∀ a : A, P(OK(a))) && (∀ a : List[Errcode], P(Error(a))) → (∀ x : Res[A], P(x))

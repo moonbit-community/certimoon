@@ -8,6 +8,8 @@ import {
   "bobzhang/hol_light/theory",
   "bobzhang/hol_light/equal",
   "bobzhang/hol_light/bool",
+  "bobzhang/hol_light/pair",
+  "bobzhang/hol_light/recursion",
   "bobzhang/hol_light/tactics",
   "bobzhang/hol_light/ind_types",
   "bobzhang/hol_light/ind_defs",

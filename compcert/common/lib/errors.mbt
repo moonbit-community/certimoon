@@ -16,7 +16,7 @@
 ///|
 /// The HOL term for the string `s` (ASCII only), as Coq writes a string
 /// literal.
-fn coq_string(s : String) -> String {
+pub fn coq_string(s : String) -> String {
   let buf = StringBuilder()
   let mut close = 0
   for c in s {

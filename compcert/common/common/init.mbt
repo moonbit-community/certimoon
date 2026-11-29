@@ -43,4 +43,8 @@ fn build_common() -> Unit raise {
   prove_archi()
   define_ast()
   prove_ast()
+  define_ast_programs()
+  prove_ast_programs()
+  define_ast_external()
+  prove_ast_external()
 }

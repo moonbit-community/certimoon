@@ -10,6 +10,8 @@ import {
 // Values
 pub fn build() -> Unit raise
 
+pub fn coq_string(String) -> String
+
 pub fn listing() -> String
 
 pub fn load() -> Unit

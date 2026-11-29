@@ -414,3 +414,115 @@ fn prove_maps_pmap() -> Unit raise {
     ]),
   )
 }
+
+///|
+/// Maps.v, module Tree_Properties (lines 1915-1975): of_list builds a tree
+/// from a list of bindings. PTree_Properties.x is ptree_x; Coq's local
+/// assertions REC are the lemmas ptree_in_of_list_rec,
+/// ptree_of_list_dom_rec and ptree_of_list_norepet_rec. Not yet ported:
+/// of_list_elements and the rest of the module.
+fn define_maps_ptree_of_list() -> Unit raise {
+  let _ = def(
+    "ptree_of_list",
+    "∀ l : List[(Positive, A)], ptree_of_list(l) == fold_left((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m), l, ptree_empty)",
+  )
+}
+
+///|
+fn prove_maps_ptree_of_list() -> Unit raise {
+  let f = "((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m))"
+  let fold_left = thm("fold_left")
+  let of_list = thm("ptree_of_list")
+  let mem = @lists.mem()
+  let map = @lists.map()
+  let pairs = [@pair.fst(), @pair.snd(), @pair.pair_eq()]
+  let gsspec = thm("ptree_gsspec")
+  let gempty = thm("ptree_gempty")
+  let option_inj = @ind_types.injectivity("option")
+  let option_distinct = @ind_types.distinctness("option")
+  // the head of the list is a pair (k1, v1)
+  let head_pair = seq([
+    @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, A))"), @pair.pair_surjective())),
+    rw([fold_left, mem, map] + pairs),
+  ])
+  let in_rec = lemma(
+    "ptree_in_of_list_rec",
+    "∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, ∀ v : A, ptree_get(k, fold_left(\{f}, l, m)) == SOME(v) → MEM((k, v), l) || ptree_get(k, m) == SOME(v)",
+    seq([
+      @lists.list_induct_tac,
+      rw([fold_left, mem]),
+      seq([
+          head_pair,
+          strip(),
+          @tactics.first_x_assum(ih => @tactics.first_x_assum(h => @tactics.mp_tac(@decl.match_mp(ih)(h)))),
+          rw([gsspec]),
+          @class.cond_cases_tac,
+          asm_rw([option_inj]),
+          meson([]),
+        ]),
+    ]),
+  )
+  let _ = lemma(
+    "ptree_in_of_list",
+    "∀ l : List[(Positive, A)], ∀ k : Positive, ∀ v : A, ptree_get(k, ptree_of_list(l)) == SOME(v) → MEM((k, v), l)",
+    seq([rw([of_list]), meson([in_rec, gempty, option_distinct])]),
+  )
+  let dom_rec = lemma(
+    "ptree_of_list_dom_rec",
+    "∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, MEM(k, MAP(FST, l)) || (∃ v : A, ptree_get(k, m) == SOME(v)) → (∃ v : A, ptree_get(k, fold_left(\{f}, l, m)) == SOME(v))",
+    seq([
+      @lists.list_induct_tac,
+      rw([fold_left, mem, map]),
+      seq([
+          head_pair,
+          strip(),
+          @tactics.first_x_assum(@decl.match_mp_tac),
+          rw([gsspec]),
+          @class.cond_cases_tac,
+          asm_rw([option_inj]),
+          meson([]),
+        ]),
+    ]),
+  )
+  let _ = lemma(
+    "ptree_of_list_dom",
+    "∀ l : List[(Positive, A)], ∀ k : Positive, MEM(k, MAP(FST, l)) → (∃ v : A, ptree_get(k, ptree_of_list(l)) == SOME(v))",
+    seq([rw([of_list]), meson([dom_rec])]),
+  )
+  let unchanged = lemma(
+    "ptree_of_list_unchanged",
+    "∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, !MEM(k, MAP(FST, l)) → ptree_get(k, fold_left(\{f}, l, m)) == ptree_get(k, m)",
+    seq([
+      @lists.list_induct_tac,
+      rw([fold_left, mem, map]),
+      seq([head_pair, rw([@class.de_morgan_thm()]), strip(), asm_simp([thm("ptree_gso")])]),
+    ]),
+  )
+  let _ = lemma(
+    "ptree_of_list_unique",
+    "∀ k : Positive, ∀ v : A, ∀ l1 : List[(Positive, A)], ∀ l2 : List[(Positive, A)], !MEM(k, MAP(FST, l2)) → ptree_get(k, ptree_of_list(APPEND(l1, CONS((k, v), l2)))) == SOME(v)",
+    seq([strip(), rw([of_list, thm("fold_left_app"), fold_left] + pairs), asm_simp([unchanged, thm("ptree_gss")])]),
+  )
+  let norepet_cons = thm("list_norepet_cons_iff")
+  let norepet_rec = lemma(
+    "ptree_of_list_norepet_rec",
+    "∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, ∀ v : A, list_norepet(MAP(FST, l)) → MEM((k, v), l) → ptree_get(k, fold_left(\{f}, l, m)) == SOME(v)",
+    seq([
+      @lists.list_induct_tac,
+      rw([fold_left, mem]),
+      seq([
+          head_pair,
+          rw([norepet_cons]),
+          strip(),
+          // strip splits the cases (k, v) == (k1, v1) and MEM((k, v), t)
+          subst_vars(),
+          asm_simp([unchanged, thm("ptree_gss")]),
+        ]),
+    ]),
+  )
+  let _ = lemma(
+    "ptree_of_list_norepet",
+    "∀ l : List[(Positive, A)], ∀ k : Positive, ∀ v : A, list_norepet(MAP(FST, l)) → MEM((k, v), l) → ptree_get(k, ptree_of_list(l)) == SOME(v)",
+    seq([rw([of_list]), meson([norepet_rec])]),
+  )
+}

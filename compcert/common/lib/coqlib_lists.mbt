@@ -5,7 +5,8 @@
 // - Coq's In, ++, List.map, length and rev are HOL's MEM, APPEND, MAP,
 //   LENGTH and REVERSE; app_ass and in_app are HOL's APPEND_ASSOC and
 //   MEM_APPEND, restated under CompCert's names. Coq's `<->` is `==`.
-//   Coq's List.fold_left, which HOL Light does not have, is fold_left.
+//   Coq's List.fold_left, which HOL Light does not have, is fold_left,
+//   with List.fold_left_app.
 // - Relations parameterised in Coq by a section variable or an implicit
 //   argument (option_rel R, list_forall2 P, lex_ord ordA ordB,
 //   nlist_forall2 R) take it as their first arguments.
@@ -33,6 +34,11 @@ fn define_coqlib_lists() -> Unit raise {
   let _ = def(
     "fold_left",
     "(fold_left : ((B, A) -> B, List[A], B) -> B)(f, NIL, a) == a && fold_left(f, CONS(x, l), a) == fold_left(f, l, f(a, x))",
+  )
+  let _ = lemma(
+    "fold_left_app",
+    "∀ f : (B, A) -> B, ∀ l1 : List[A], ∀ l2 : List[A], ∀ a : B, fold_left(f, APPEND(l1, l2), a) == fold_left(f, l2, fold_left(f, l1, a))",
+    seq([@tactics.gen_tac, @lists.list_induct_tac, asm_rw([thm("fold_left"), @lists.append()])]),
   )
   let _ = inductive("option_rel", [("option_rel", "((A, B) -> Bool, Option[A], Option[B]) -> Bool")], [
     "option_rel(R, NONE, NONE)",
