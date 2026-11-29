@@ -51,4 +51,6 @@ fn build_common() -> Unit raise {
   prove_values()
   define_values_lessdef()
   prove_values_lessdef()
+  define_values_inject()
+  prove_values_inject()
 }

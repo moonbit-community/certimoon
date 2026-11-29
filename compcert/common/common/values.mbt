@@ -1,7 +1,7 @@
 // CompCert's common/Values.v (v3.18), first part: the type of values, the
 // operations on values (lines 20-1088), the lemmas on types,
-// normalization, booleans and comparisons, and the "less defined than"
-// relation.
+// normalization, booleans and comparisons, the "less defined than"
+// relation, and memory injections.
 //
 // Differences from Coq:
 // - block is Positive; Val.x is val_x; Vzero, Vtrue, Vnullptr, ... are
@@ -23,10 +23,10 @@
 //   load_result_type and load_result_same (need Int.sign_ext_idem and
 //   zero_ext_idem), cast8unsigned_and, cast16unsigned_and, the algebraic
 //   theorems (add_commut to shrxl_shrl_2), negate_cmpf_eq to
-//   cmpu_ne_1_optbool, zero_ext_and to rolm_ge_zero, and memory
-//   injections (from line 2300: inject, inject_list and their lemmas,
-//   inject_incr, inject_id, compose_meminj).
-// - lessdef and its lemmas (lines 2060-2300) are ported, below.
+//   cmpu_ne_1_optbool, zero_ext_and to rolm_ge_zero, cmpu_bool_inject and
+//   cmplu_bool_inject.
+// - lessdef (lines 2060-2300) and memory injections (lines 2300-2729) are
+//   ported below, with their own notes.
 
 ///|
 /// The match of `v` on `arms`, with `v1 => dflt` for Coq's `_`.
@@ -958,3 +958,406 @@ fn prove_values_lessdef() -> Unit raise {
   )
 }
 
+
+///|
+/// For a goal `∃ b2, ∃ delta, f(b) == SOME((b2, delta)) && ...`: the
+/// witnesses x and d of an assumption `f(b) == SOME((x, d))`, or of the
+/// left-hand side itself if it is SOME((x, d)).
+fn injection_witness() -> @tactics.Tactic {
+  g => {
+    let (_, body1) = @basics.dest_exists(g.1)
+    let (_, body) = @basics.dest_exists(body1)
+    let first = if @basics.is_conj(body) { @basics.dest_conj(body).0 } else { body }
+    let (lhs, _) = @kernel.dest_eq(first)
+    let witness = (r : @kernel.Term) => {
+      let (x, d) = @pair.dest_pair(@kernel.rand(r))
+      seq([@tactics.exists_tac(x), @tactics.exists_tac(d)])(g)
+    }
+    for a in g.0 {
+      let (l, r) = @kernel.dest_eq(@kernel.concl(a.1)) catch { _ => continue }
+      if @basics.aconv(l, lhs) {
+        return witness(r) catch { _ => continue }
+      }
+    }
+    // the goal's own `SOME((x, d)) == SOME((b2, delta))`
+    witness(lhs) catch {
+      _ => raise Failure("injection_witness: no witness")
+    }
+  }
+}
+
+///|
+/// Two assumptions `f(b) == SOME(p)` and `f(b) == SOME(q)` (the same block,
+/// injected twice): p == q, taken apart and substituted.
+fn same_injection() -> @tactics.Tactic raise {
+  let inj = ths([@ind_types.injectivity("option"), @pair.pair_eq()])
+  let one = @tactics.first_x_assum(th1 => @tactics.first_assum(th2 => {
+    let (l1, r1) = @kernel.dest_eq(@kernel.concl(th1))
+    let (l2, r2) = @kernel.dest_eq(@kernel.concl(th2))
+    if @basics.aconv(l1, l2) && !@basics.aconv(r1, r2) {
+      @tactics.strip_assume_tac(@decl.rewrite_rule(inj)(@kernel.trans(@equal.sym(th1), th2)))
+    } else {
+      @tactics.no_tac
+    }
+  }))
+  seq([subst_vars(), @tactics.repeat_tac(one), subst_vars()])
+}
+
+///|
+/// Values.v lines 2300-2729: memory injections and the operations that
+/// preserve them.
+///
+/// Differences from Coq:
+/// - meminj is written out: (Positive) -> Option[(Positive, Int)].
+/// - The section variable f of VAL_INJ_OPS is each lemma's first
+///   quantified variable.
+/// - Not in Coq: val_inject_iff characterizes inject by cases, and
+///   val_inject_undef_l, val_inject_int_l, ... say what a value of each
+///   kind injects to; the proofs go through them rather than inversion.
+/// - Not yet ported: cmpu_bool_inject and cmplu_bool_inject (and the
+///   section's hypotheses on valid_ptr they need).
+fn define_values_inject() -> Unit raise {
+  let _ = inductive("val_inject", [("val_inject", "((Positive) -> Option[(Positive, Int)], Val, Val) -> Bool")], [
+    "val_inject(mi, Vint(i), Vint(i))", "val_inject(mi, Vlong(i1), Vlong(i1))", "val_inject(mi, Vfloat(f), Vfloat(f))",
+    "val_inject(mi, Vsingle(f1), Vsingle(f1))", "mi(b1) == SOME((b2, delta)) && ofs2 == integers_add(ofs1, integers_repr(delta)) → val_inject(mi, Vptr(b1, ofs1), Vptr(b2, ofs2))",
+    "val_inject(mi, Vundef, v)",
+  ])
+  let _ = inductive(
+    "val_inject_list",
+    [("val_inject_list", "((Positive) -> Option[(Positive, Int)], List[Val], List[Val]) -> Bool")],
+    [
+      "val_inject_list(mi, NIL, NIL)",
+      "val_inject(mi, v, v') && val_inject_list(mi, vl, vl') → val_inject_list(mi, CONS(v, vl), CONS(v', vl'))",
+    ],
+  )
+  let m = "(Positive) -> Option[(Positive, Int)]"
+  let _ = def(
+    "inject_incr",
+    "∀ f1 : \{m}, ∀ f2 : \{m}, inject_incr(f1, f2) == (∀ b : Positive, ∀ b' : Positive, ∀ delta : Int, f1(b) == SOME((b', delta)) → f2(b) == SOME((b', delta)))",
+  )
+  let _ = def("inject_id", "∀ b : Positive, inject_id(b) == SOME((b, int_of_num(0)))")
+  let _ = def(
+    "compose_meminj",
+    "∀ f : \{m}, ∀ f' : \{m}, ∀ b : Positive, compose_meminj(f, f', b) == (match f(b) { NONE => NONE; SOME(p) => (match f'(FST(p)) { NONE => NONE; SOME(q) => SOME((FST(q), SND(p) + SND(q))) }) })",
+  )
+}
+
+///|
+fn prove_values_inject() -> Unit raise {
+  let m = "(Positive) -> Option[(Positive, Int)]"
+  let ptr64 = thm("archi_ptr64")
+  let cases_on = (v : String, ty : String, name : String) => @tactics.struct_cases_tac(
+    @bool.ispec(tm("(\{v} : \{ty})"), @ind_types.cases(name)),
+  )
+  let val_distinct = @ind_types.distinctness("val")
+  let val_inj = @ind_types.injectivity("val")
+  let opt_distinct = @ind_types.distinctness("option")
+  let iff = lemma(
+    "val_inject_iff",
+    "∀ mi : \{m}, ∀ v1 : Val, ∀ v2 : Val, val_inject(mi, v1, v2) == (match (v1, v2) { (Vundef, w) => T; (Vint(i), Vint(j)) => j == i; (Vlong(i1), Vlong(j1)) => j1 == i1; (Vfloat(x), Vfloat(y)) => y == x; (Vsingle(x1), Vsingle(y1)) => y1 == x1; (Vptr(b1, ofs1), Vptr(b2, ofs2)) => (∃ delta : Int, mi(b1) == SOME((b2, delta)) && ofs2 == integers_add(ofs1, integers_repr(delta))); (w1, w2) => F })",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      cases_on("v1", "Val", "val"),
+      @tactics.gen_tac,
+      cases_on("v2", "Val", "val"),
+      rw([thm("val_inject_cases"), val_distinct, val_inj]),
+      meson([]),
+    ]),
+  )
+  let mv = "∀ mi : \{m}, ∀ v : Val, "
+  let by_v = seq([strip(), cases_on("v", "Val", "val"), rw([iff, val_distinct, val_inj]), @tactics.try_tac(meson([]))])
+  let inj_l = [
+    lemma("val_inject_undef_l", mv + "val_inject(mi, Vundef, v)", by_v),
+    lemma(
+      "val_inject_int_l",
+      mv + "∀ i : Word[32], val_inject(mi, Vint(i), v) == (v == Vint(i))",
+      by_v,
+    ),
+    lemma(
+      "val_inject_long_l",
+      mv + "∀ i : Word[64], val_inject(mi, Vlong(i), v) == (v == Vlong(i))",
+      by_v,
+    ),
+    lemma(
+      "val_inject_float_l",
+      mv + "∀ x : Word[64], val_inject(mi, Vfloat(x), v) == (v == Vfloat(x))",
+      by_v,
+    ),
+    lemma(
+      "val_inject_single_l",
+      mv + "∀ x : Word[32], val_inject(mi, Vsingle(x), v) == (v == Vsingle(x))",
+      by_v,
+    ),
+    lemma(
+      "val_inject_ptr_l",
+      mv +
+      "∀ b : Positive, ∀ ofs : Word[64], val_inject(mi, Vptr(b, ofs), v) == (∃ b2 : Positive, ∃ delta : Int, mi(b) == SOME((b2, delta)) && v == Vptr(b2, integers_add(ofs, integers_repr(delta))))",
+      by_v,
+    ),
+  ]
+  let words = [thm("integers_add_word"), thm("integers_sub_word"), thm("integers_sub_shifted")]
+  // the left values split, the hypotheses on the right ones substituted,
+  // `defs` rewritten, every condition split, and pointers re-injected
+  let by_inj = (defs : Array[@kernel.Thm], vars : Array[(String, String, String)]) => seq([
+    @tactics.repeat_tac(@tactics.gen_tac),
+    seq(vars.map(v => cases_on(v.0, v.1, v.2))),
+    rw(inj_l),
+    strip(),
+    subst_vars(),
+    rw(defs + [ptr64, val_distinct, val_inj] + inj_l),
+    @tactics.repeat_tac(@class.cond_cases_tac),
+    same_injection(),
+    asm_rw(inj_l + [val_inj, val_distinct, thm("integers_sub_shifted")]),
+    @tactics.try_tac(
+      seq([injection_witness(), asm_rw([val_inj]), rw(words), by_rule(@words.word_rule)]),
+    ),
+    @tactics.try_tac(meson([])),
+  ])
+  let f = "∀ f : \{m}, "
+  let vv = "∀ v1 : Val, ∀ v2 : Val, val_inject(f, v1, v2) → "
+  let _ = lemma(
+    "inject_ptrofs",
+    "∀ mi : \{m}, ∀ i : Word[64], val_inject(mi, vptrofs(i), vptrofs(i))",
+    rw([thm("vptrofs"), ptr64] + inj_l),
+  )
+  let _ = lemma(
+    "load_result_inject",
+    f + "∀ chunk : Memory_chunk, " + vv + "val_inject(f, val_load_result(chunk, v1), val_load_result(chunk, v2))",
+    by_inj([thm("val_load_result"), thm("val_norm_bool")], [
+      ("chunk", "Memory_chunk", "memory_chunk"),
+      ("v1", "Val", "val"),
+    ]),
+  )
+  let two = "∀ v1 : Val, ∀ v1' : Val, ∀ v2 : Val, ∀ v2' : Val, val_inject(f, v1, v1') → val_inject(f, v2, v2') → "
+  let lr = [("v1", "Val", "val"), ("v2", "Val", "val")]
+  let binop = (name : String) => lemma(
+    name + "_inject",
+    f + two + "val_inject(f, val_\{name}(v1, v2), val_\{name}(v1', v2'))",
+    by_inj([thm("val_" + name)], lr),
+  )
+  let _ = binop("add")
+  let _ = binop("sub")
+  let _ = binop("addl")
+  let _ = binop("subl")
+  let _ = lemma(
+    "offset_ptr_inject",
+    f + "∀ v : Val, ∀ v' : Val, ∀ ofs : Word[64], val_inject(f, v, v') → val_inject(f, val_offset_ptr(v, ofs), val_offset_ptr(v', ofs))",
+    by_inj([thm("val_offset_ptr")], [("v", "Val", "val")]),
+  )
+  let _ = lemma(
+    "cmp_bool_inject",
+    f + "∀ c : Comparison, ∀ v1 : Val, ∀ v2 : Val, ∀ v1' : Val, ∀ v2' : Val, ∀ b : Bool, val_inject(f, v1, v1') → val_inject(f, v2, v2') → val_cmp_bool(c, v1, v2) == SOME(b) → val_cmp_bool(c, v1', v2') == SOME(b)",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      cases_on("v1", "Val", "val"),
+      cases_on("v2", "Val", "val"),
+      rw(inj_l),
+      strip(),
+      subst_vars(),
+      // the comparison, the last hypothesis, back in the goal
+      @tactics.pop_assum(th => @tactics.mp_tac(th)),
+      rw([thm("val_cmp_bool"), opt_distinct]),
+    ]),
+  )
+  let _ = lemma(
+    "longofwords_inject",
+    f + two + "val_inject(f, val_longofwords(v1, v2), val_longofwords(v1', v2'))",
+    by_inj([thm("val_longofwords")], lr),
+  )
+  let one = "∀ v : Val, ∀ v' : Val, val_inject(f, v, v') → "
+  let _ = lemma(
+    "loword_inject",
+    f + one + "val_inject(f, val_loword(v), val_loword(v'))",
+    by_inj([thm("val_loword")], [("v", "Val", "val")]),
+  )
+  let _ = lemma(
+    "hiword_inject",
+    f + one + "val_inject(f, val_hiword(v), val_hiword(v'))",
+    by_inj([thm("val_hiword")], [("v", "Val", "val")]),
+  )
+  let normalize_inject = lemma(
+    "normalize_inject",
+    f + "∀ v : Val, ∀ v' : Val, ∀ ty : Typ, val_inject(f, v, v') → val_inject(f, val_normalize(v, ty), val_normalize(v', ty))",
+    by_inj([thm("val_normalize")], [("v", "Val", "val"), ("ty", "Typ", "typ")]),
+  )
+  let _ = lemma(
+    "select_inject",
+    f + "∀ ob : Option[Bool], ∀ ob' : Option[Bool], ∀ v1 : Val, ∀ v1' : Val, ∀ v2 : Val, ∀ v2' : Val, ∀ ty : Typ, (ob == NONE || ob == ob') → val_inject(f, v1, v1') → val_inject(f, v2, v2') → val_inject(f, val_select(ob, v1, v2, ty), val_select(ob', v1', v2', ty))",
+    seq([
+      strip(),
+      subst_vars(),
+      rw([thm("val_select")]),
+      @tactics.try_tac(cases_on("ob", "Option[Bool]", "option")),
+      @tactics.try_tac(cases_on("ob'", "Option[Bool]", "option")),
+      rw(inj_l),
+      @tactics.try_tac(cases_on("a", "Bool", "bool")),
+      rw([]),
+      @tactics.try_tac(
+        seq([@decl.match_mp_tac(normalize_inject), @tactics.first_assum(th => @tactics.accept_tac(th))]),
+      ),
+    ]),
+  )
+  let argtype = thm("val_has_argtype")
+  let argtype_inj = lemma(
+    "has_argtype_inject",
+    f + "∀ v : Val, ∀ r : Xtype, ∀ v' : Val, val_has_argtype(v, r) → val_inject(f, v, v') → val_has_argtype(v', r)",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      cases_on("v", "Val", "val"),
+      rw(inj_l),
+      strip(),
+      subst_vars(),
+      @tactics.repeat_tac(@tactics.pop_assum(th => @tactics.mp_tac(th))),
+      cases_on("r", "Xtype", "xtype"),
+      cases_on("v'", "Val", "val"),
+      rw([argtype, ptr64]),
+    ]),
+  )
+  let list_distinct = @ind_types.distinctness("list")
+  let list_inj = @ind_types.injectivity("list")
+  let il_cases = thm("val_inject_list_cases")
+  let il_nil = lemma(
+    "val_inject_list_nil",
+    "∀ mi : \{m}, ∀ vl : List[Val], (val_inject_list(mi, NIL, vl) == (vl == NIL)) && (val_inject_list(mi, vl, NIL) == (vl == NIL))",
+    seq([strip(), @decl.once_rewrite_tac(ths([il_cases])), rw([list_distinct]), meson([])]),
+  )
+  let il_cons = lemma(
+    "val_inject_list_cons",
+    "∀ mi : \{m}, ∀ v : Val, ∀ vl : List[Val], ∀ v' : Val, ∀ vl' : List[Val], val_inject_list(mi, CONS(v, vl), CONS(v', vl')) == (val_inject(mi, v, v') && val_inject_list(mi, vl, vl'))",
+    seq([
+      strip(),
+      @tactics.thenl(
+        @tactics.eq_tac,
+        @list.List([
+          seq([
+            @tactics.disch_then(th => @tactics.mp_tac(@decl.once_rewrite_rule(ths([il_cases]))(th))),
+            rw([list_distinct, list_inj]),
+            strip(),
+            subst_vars(),
+            asm_rw([]),
+          ]),
+          seq([strip(), @decl.match_mp_tac(@bool.conjunct2(thm("val_inject_list_rules"))), asm_rw([])]),
+        ]),
+      ),
+    ]),
+  )
+  let list_split = (v : String) => seq([
+    @lists.list_induct_tac,
+    @tactics.repeat_tac(@tactics.gen_tac),
+    cases_on(v, "List[Val]", "list"),
+  ])
+  let _ = lemma(
+    "has_argtype_list_inject",
+    f + "∀ vl : List[Val], ∀ rl : List[Xtype], ∀ vl' : List[Val], val_has_argtype_list(vl, rl) → val_inject_list(f, vl, vl') → val_has_argtype_list(vl', rl)",
+    seq([
+      @tactics.gen_tac,
+      rw([thm("val_has_argtype_list")]),
+      @lists.list_induct_tac,
+      @tactics.gen_tac,
+      cases_on("rl", "List[Xtype]", "list"),
+      @tactics.gen_tac,
+      cases_on("vl'", "List[Val]", "list"),
+      @decl.once_rewrite_tac(ths([thm("list_forall2_cases")])),
+      rw([il_nil, il_cons, list_distinct, list_inj]),
+      meson([argtype_inj]),
+    ]),
+  )
+  let incr = thm("inject_incr")
+  let _ = lemma("inject_incr_refl", "∀ f : \{m}, inject_incr(f, f)", rw([incr]))
+  let _ = lemma(
+    "inject_incr_trans",
+    "∀ f1 : \{m}, ∀ f2 : \{m}, ∀ f3 : \{m}, inject_incr(f1, f2) → inject_incr(f2, f3) → inject_incr(f1, f3)",
+    seq([rw([incr]), meson([])]),
+  )
+  let incr_val = lemma(
+    "val_inject_incr",
+    "∀ f1 : \{m}, ∀ f2 : \{m}, ∀ v : Val, ∀ v' : Val, inject_incr(f1, f2) → val_inject(f1, v, v') → val_inject(f2, v, v')",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      cases_on("v", "Val", "val"),
+      rw([incr] + inj_l),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "val_inject_list_incr",
+    "∀ f1 : \{m}, ∀ f2 : \{m}, ∀ vl : List[Val], ∀ vl' : List[Val], inject_incr(f1, f2) → val_inject_list(f1, vl, vl') → val_inject_list(f2, vl, vl')",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      list_split("vl'"),
+      rw([il_nil, il_cons, list_distinct]),
+      meson([incr_val]),
+    ]),
+  )
+  let id = "(b : Positive) => SOME((b, int_of_num(0)))"
+  let zero_add = lemma(
+    "val_integers_add_repr_zero",
+    "∀ x : Word[64], integers_add(x, integers_repr(int_of_num(0))) == x",
+    seq([rw([thm("integers_add_word"), thm("integers_repr")]), by_rule(@words.word_rule)]),
+  )
+  let ld = thm("val_lessdef_iff")
+  let inject_lessdef = lemma(
+    "val_inject_lessdef",
+    "∀ v1 : Val, ∀ v2 : Val, val_lessdef(v1, v2) == val_inject(\{id}, v1, v2)",
+    seq([
+      @tactics.gen_tac,
+      cases_on("v1", "Val", "val"),
+      @tactics.gen_tac,
+      cases_on("v2", "Val", "val"),
+      rw([ld, val_distinct, val_inj, zero_add, @ind_types.injectivity("option"), @pair.pair_eq()] + inj_l),
+      @tactics.try_tac(seq([@tactics.eq_tac, strip(), subst_vars(), meson([zero_add])])),
+    ]),
+  )
+  let ldl_nil = thm("val_lessdef_list_nil")
+  let ldl_cons = thm("val_lessdef_list_cons")
+  let _ = lemma(
+    "val_inject_list_lessdef",
+    "∀ vl1 : List[Val], ∀ vl2 : List[Val], val_lessdef_list(vl1, vl2) == val_inject_list(\{id}, vl1, vl2)",
+    seq([list_split("vl2"), rw([ldl_nil, ldl_cons, il_nil, il_cons, list_distinct, inject_lessdef]), asm_rw([])]),
+  )
+  let _ = lemma(
+    "val_inject_id",
+    "∀ v1 : Val, ∀ v2 : Val, val_inject(inject_id, v1, v2) == val_lessdef(v1, v2)",
+    seq([
+      @tactics.gen_tac,
+      cases_on("v1", "Val", "val"),
+      @tactics.gen_tac,
+      cases_on("v2", "Val", "val"),
+      rw([ld, val_distinct, val_inj, zero_add, thm("inject_id"), @ind_types.injectivity("option"), @pair.pair_eq()] + inj_l),
+      @tactics.try_tac(seq([@tactics.eq_tac, strip(), subst_vars(), meson([zero_add])])),
+    ]),
+  )
+  let add_repr = lemma(
+    "val_integers_add_repr_add",
+    "∀ x : Word[64], ∀ a : Int, ∀ b : Int, integers_add(integers_add(x, integers_repr(a)), integers_repr(b)) == integers_add(x, integers_repr(a + b))",
+    seq([
+      rw([thm("integers_add_word"), thm("integers_repr"), @words.iword_int_add()]),
+      by_rule(@words.word_rule),
+    ]),
+  )
+  let _ = lemma(
+    "val_inject_compose",
+    "∀ f : \{m}, ∀ f' : \{m}, ∀ v1 : Val, ∀ v2 : Val, ∀ v3 : Val, val_inject(f, v1, v2) → val_inject(f', v2, v3) → val_inject((b : Positive) => compose_meminj(f, f', b), v1, v3)",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      cases_on("v1", "Val", "val"),
+      rw(inj_l),
+      // the first injection gives v2, which the second one then takes
+      @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
+      subst_vars(),
+      rw(inj_l),
+      strip(),
+      subst_vars(),
+      rw(inj_l),
+      @tactics.try_tac(
+        seq([
+          asm_rw([thm("compose_meminj"), @pair.fst(), @pair.snd()]),
+          injection_witness(),
+          rw([@ind_types.injectivity("option"), @pair.pair_eq(), val_inj, add_repr]),
+        ]),
+      ),
+    ]),
+  )
+}
