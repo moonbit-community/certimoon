@@ -10,6 +10,10 @@
 // - Relations parameterised in Coq by a section variable or an implicit
 //   argument (option_rel R, list_forall2 P, lex_ord ordA ordB,
 //   nlist_forall2 R) take it as their first arguments.
+// - The helpers list_forall2_nil_l and list_forall2_cons_l stand for
+//   Coq's inversion of list_forall2 on its left list, and
+//   list_forall2_induct_at for Coq's `induction 1` on it: the induction
+//   at a given P (list_forall2_induct quantifies over P).
 // - Only what the slice uses is ported (see compcert/PLAN.md). Not yet
 //   ported: option_eq, sum_left_map, nth_error_in, nth_error_nil,
 //   list_length_z's lemmas, list_nth_z_range, the incl lemmas,
@@ -173,6 +177,37 @@ fn define_coqlib_lists() -> Unit raise {
     "list_forall2_imply",
     "∀ P1 : (A, B) -> Bool, ∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P1, l1, l2) → (∀ P2 : (A, B) -> Bool, (∀ v1 : A, ∀ v2 : B, MEM(v1, l1) → MEM(v2, l2) → P1(v1, v2) → P2(v1, v2)) → list_forall2(P2, l1, l2))",
     seq([@decl.match_mp_tac(f2_induct), rw([mem]), meson([f2_rules])]),
+  )
+  // Coq inverts list_forall2 on its left list
+  let f2_cases = thm("list_forall2_cases")
+  let nil_l = lemma(
+    "list_forall2_nil_l",
+    "∀ P : (A, B) -> Bool, ∀ l2 : List[B], list_forall2(P, NIL, l2) == (l2 == NIL)",
+    seq([strip(), @decl.once_rewrite_tac(ths([f2_cases])), rw([list_distinct]), meson([])]),
+  )
+  let cons_l = lemma(
+    "list_forall2_cons_l",
+    "∀ P : (A, B) -> Bool, ∀ a : A, ∀ al : List[A], ∀ l2 : List[B], list_forall2(P, CONS(a, al), l2) == (∃ b : B, ∃ bl : List[B], l2 == CONS(b, bl) && P(a, b) && list_forall2(P, al, bl))",
+    seq([
+      strip(),
+      @tactics.conv_tac(@equal.land_conv(@decl.once_rewrite_conv(ths([f2_cases])))),
+      rw([list_distinct, list_inj]),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "list_forall2_induct_at",
+    "∀ P : (A, B) -> Bool, ∀ R : (List[A], List[B]) -> Bool, R(NIL, NIL) && (∀ x : A, ∀ y : B, ∀ xs : List[A], ∀ ys : List[B], P(x, y) && list_forall2(P, xs, ys) && R(xs, ys) → R(CONS(x, xs), CONS(y, ys))) → (∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P, l1, l2) → R(l1, l2))",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
+      @lists.list_induct_tac,
+      rw([nil_l, cons_l]),
+      strip(),
+      subst_vars(),
+      meson([]),
+    ]),
   )
   let (lex_rules, _, lex_cases) = inductive("lex_ord", [("lex_ord", "((A, A) -> Bool, (B, B) -> Bool, (A, B), (A, B)) -> Bool")], [
     "ordA(a1, a2) → lex_ord(ordA, ordB, (a1, b1), (a2, b2))",

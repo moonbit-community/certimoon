@@ -86,6 +86,9 @@ lemma list_forall2_app_aux: ∀ P : (A, B) -> Bool, ∀ a1 : List[A], ∀ b1 : L
 lemma list_forall2_app: ∀ P : (A, B) -> Bool, ∀ a2 : List[A], ∀ b2 : List[B], ∀ a1 : List[A], ∀ b1 : List[B], list_forall2(P, a1, b1) → list_forall2(P, a2, b2) → list_forall2(P, APPEND(a1, a2), APPEND(b1, b2))
 lemma list_forall2_length: ∀ P : (A, B) -> Bool, ∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P, l1, l2) → LENGTH(l1) == LENGTH(l2)
 lemma list_forall2_imply: ∀ P1 : (A, B) -> Bool, ∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P1, l1, l2) → (∀ P2 : (A, B) -> Bool, (∀ v1 : A, ∀ v2 : B, MEM(v1, l1) → MEM(v2, l2) → P1(v1, v2) → P2(v1, v2)) → list_forall2(P2, l1, l2))
+lemma list_forall2_nil_l: ∀ P : (A, B) -> Bool, ∀ l2 : List[B], list_forall2(P, NIL, l2) == (l2 == NIL)
+lemma list_forall2_cons_l: ∀ P : (A, B) -> Bool, ∀ a : A, ∀ al : List[A], ∀ l2 : List[B], list_forall2(P, CONS(a, al), l2) == (∃ b : B, ∃ bl : List[B], l2 == CONS(b, bl) && P(a, b) && list_forall2(P, al, bl))
+lemma list_forall2_induct_at: ∀ P : (A, B) -> Bool, ∀ R : (List[A], List[B]) -> Bool, R(NIL, NIL) && (∀ x : A, ∀ y : B, ∀ xs : List[A], ∀ ys : List[B], P(x, y) && list_forall2(P, xs, ys) && R(xs, ys) → R(CONS(x, xs), CONS(y, ys))) → (∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P, l1, l2) → R(l1, l2))
 relation lex_ord_rules: (∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, ∀ a1 : A, ∀ b1 : B, ∀ a2 : A, ∀ b2 : B, ordA(a1, a2) → lex_ord(ordA, ordB, (a1, b1), (a2, b2))) && (∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, ∀ b1 : B, ∀ a : A, ∀ b2 : B, ordB(b1, b2) → lex_ord(ordA, ordB, (a, b1), (a, b2)))
 lemma lex_ord_lex: ∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, lex_ord(ordA, ordB) == fn { (r1, s1) => fn { (r2, s2) => ordA(r1, r2) || r1 == r2 && ordB(s1, s2) } }
 lemma wf_lex_ord: ∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, WF(ordA) → WF(ordB) → WF(lex_ord(ordA, ordB))

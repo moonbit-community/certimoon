@@ -21,10 +21,15 @@
 //   `let v := decode_val chunk l` is written out. The helpers
 //   proj_bytes_replicate_undef and proj_value_replicate_undef (a list of
 //   Undef holds no bytes and no value) stand for Coq's computation.
+// - memval_lessdef takes its arguments (Coq's is memval_inject inject_id).
+//   The helpers memval_inject_undef_l, memval_inject_byte_l and
+//   memval_inject_frag_l stand for Coq's inversion of memval_inject on its
+//   left value, val_inject_determ (an injection maps a defined value to
+//   one value) for its inversion of two val_injects, and encode_val_undef
+//   (encode_val at Vundef, by chunk) for its computation.
+//   check_value_undef's `= false` is a negation.
 // - Not yet ported: the shapes (quantity_chunk, shape_encoding,
-//   encode_val_shape, shape_decoding, decode_val_shape), and the
-//   compatibility with memory injections (memval_inject ...
-//   memval_inject_compose).
+//   encode_val_shape, shape_decoding, decode_val_shape).
 // - Not ported: the lemmas that break a 64-bit access into two 32-bit ones
 //   (int_of_bytes_append ... encode_val_int64). They assume
 //   Archi.ptr64 = false, and the port fixes ptr64 to true (archi.mbt).
@@ -895,6 +900,398 @@ fn prove_memdata_decode_encode() -> Unit raise {
       ]),
       // Mbool with no bytes: norm_bool(Vundef) is Vundef
       rw([thm("val_norm_bool"), thm("val_is_bool"), thm("vtrue"), thm("vfalse"), @ind_types.distinctness("val")]),
+    ]),
+  )
+}
+
+///|
+/// Memdata.v lines 809-1001: memory values related by a memory injection.
+fn define_memdata_inject() -> Unit raise {
+  let m = "(Positive) -> Option[(Positive, Int)]"
+  let _ = inductive("memval_inject", [("memval_inject", "(\{m}, Memval, Memval) -> Bool")], [
+    "memval_inject(f, Byte(n), Byte(n))",
+    "val_inject(f, v1, v2) → memval_inject(f, Fragment(v1, q, n), Fragment(v2, q, n))",
+    "memval_inject(f, Undef, mv)",
+  ])
+  let _ = def(
+    "memval_lessdef",
+    "∀ mv1 : Memval, ∀ mv2 : Memval, memval_lessdef(mv1, mv2) == memval_inject(inject_id, mv1, mv2)",
+  )
+}
+
+///|
+fn prove_memdata_inject() -> Unit raise {
+  let m = "(Positive) -> Option[(Positive, Int)]"
+  let ptr64 = thm("archi_ptr64")
+  let cases_on = (v : String, ty : String, name : String) => @tactics.struct_cases_tac(
+    @bool.ispec(tm("(\{v} : \{ty})"), @ind_types.cases(name)),
+  )
+  // cases on t, keeping t == NONE or t == SOME(a) as an assumption
+  let eq_cases = (t : String, ty : String, name : String) => seq([
+    @tactics.mp_tac(@bool.ispec(tm("(\{t} : \{ty})"), @ind_types.cases(name))),
+    @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
+  ])
+  // an assumption ∀ x, t == SOME(x) → p, applied to an assumption t == SOME(w)
+  let apply_ih = @tactics.first_x_assum(ih => @tactics.first_assum(eqn => @tactics.assume_tac(@decl.match_mp(ih)(eqn))))
+  let mv_cases = (v : String) => seq([@tactics.gen_tac, cases_on(v, "Memval", "memval")])
+  let memval_distinct = @ind_types.distinctness("memval")
+  let memval_inj = @ind_types.injectivity("memval")
+  let val_distinct = @ind_types.distinctness("val")
+  let option_distinct = @ind_types.distinctness("option")
+  let option_inj = @ind_types.injectivity("option")
+  let list_inj = @ind_types.injectivity("list")
+  let mi_cases = thm("memval_inject_cases")
+  let by_cases = seq([strip(), @decl.once_rewrite_tac(ths([mi_cases])), rw([memval_distinct, memval_inj]), meson([])])
+  // Coq inverts memval_inject on its left value
+  let mv = "∀ f : \{m}, ∀ mv : Memval, "
+  let inj_l = [
+    lemma("memval_inject_undef_l", mv + "memval_inject(f, Undef, mv)", by_cases),
+    lemma("memval_inject_byte_l", mv + "∀ b : Word[8], memval_inject(f, Byte(b), mv) == (mv == Byte(b))", by_cases),
+    lemma(
+      "memval_inject_frag_l",
+      mv + "∀ v : Val, ∀ q : Quantity, ∀ n : Num, memval_inject(f, Fragment(v, q, n), mv) == (∃ v2 : Val, mv == Fragment(v2, q, n) && val_inject(f, v, v2))",
+      by_cases,
+    ),
+  ]
+  let val_l = [
+    thm("val_inject_undef_l"),
+    thm("val_inject_int_l"),
+    thm("val_inject_long_l"),
+    thm("val_inject_float_l"),
+    thm("val_inject_single_l"),
+    thm("val_inject_ptr_l"),
+  ]
+  let nil_l = thm("list_forall2_nil_l")
+  let cons_l = thm("list_forall2_cons_l")
+  let f2_induct = thm("list_forall2_induct_at")
+  let proj_bytes = thm("proj_bytes")
+  let check_value = thm("check_value")
+  let proj_value = thm("proj_value")
+  let mi = (f : String) => "(a : Memval) => (b : Memval) => memval_inject(\{f}, a, b)"
+  let f = "∀ f : \{m}, "
+  let _ = lemma(
+    "memval_inject_incr",
+    f + "∀ f' : \{m}, ∀ v1 : Memval, ∀ v2 : Memval, memval_inject(f, v1, v2) → inject_incr(f, f') → memval_inject(f', v1, v2)",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      mv_cases("v1"),
+      rw(inj_l),
+      meson([thm("val_inject_incr")]),
+    ]),
+  )
+  // Coq gets this by inversion: an injection maps a defined value to one value
+  let determ = lemma(
+    "val_inject_determ",
+    "∀ mi : \{m}, ∀ v : Val, ∀ v1 : Val, ∀ v2 : Val, val_inject(mi, v, v1) → val_inject(mi, v, v2) → !(v == Vundef) → v1 == v2",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      cases_on("v", "Val", "val"),
+      rw(val_l + [val_distinct]),
+      strip(),
+      same_injection(),
+      rw([]),
+    ]),
+  )
+  let bytes_inject = lemma(
+    "proj_bytes_inject",
+    f + "∀ vl : List[Memval], ∀ vl' : List[Memval], list_forall2(\{mi("f")}, vl, vl') → (∀ bl : List[Word[8]], proj_bytes(vl) == SOME(bl) → proj_bytes(vl') == SOME(bl))",
+    seq([
+      @tactics.gen_tac,
+      @decl.match_mp_tac(f2_induct),
+      // the NIL case goes in the rewriting
+      rw([]),
+      mv_cases("x"),
+      rw(inj_l + [proj_bytes, option_distinct]),
+      strip(),
+      subst_vars(),
+      rw([proj_bytes]),
+      @tactics.pop_assum(th => @tactics.mp_tac(th)),
+      eq_cases("proj_bytes((xs : List[Memval]))", "Option[List[Word[8]]]", "option"),
+      asm_rw([option_distinct, option_inj]),
+      apply_ih,
+      asm_rw([option_inj]),
+    ]),
+  )
+  let check_inject = lemma(
+    "check_value_inject",
+    f + "∀ vl : List[Memval], ∀ vl' : List[Memval], list_forall2(\{mi("f")}, vl, vl') → (∀ v : Val, ∀ v' : Val, ∀ q : Quantity, ∀ n : Num, check_value(n, v, q, vl) → val_inject(f, v, v') → !(v == Vundef) → check_value(n, v', q, vl'))",
+    seq([
+      @tactics.gen_tac,
+      @decl.match_mp_tac(f2_induct),
+      rw([]),
+      @tactics.thenl(@tactics.conj_tac, @list.List([
+        seq([@tactics.repeat_tac(@tactics.gen_tac), cases_on("n", "Num", "num"), rw([check_value])]),
+        seq([
+          mv_cases("x"),
+          rw(inj_l),
+          strip(),
+          subst_vars(),
+          @tactics.pop_assum(th => @tactics.mp_tac(th)),
+          @tactics.pop_assum(th => @tactics.mp_tac(th)),
+          @tactics.pop_assum(th => @tactics.mp_tac(th)),
+          cases_on("n", "Num", "num"),
+          rw([check_value]),
+          strip(),
+          subst_vars(),
+          meson([determ]),
+        ]),
+      ])),
+    ]),
+  )
+  let value_inject = lemma(
+    "proj_value_inject",
+    f + "∀ q : Quantity, ∀ vl1 : List[Memval], ∀ vl2 : List[Memval], list_forall2(\{mi("f")}, vl1, vl2) → val_inject(f, proj_value(q, vl1), proj_value(q, vl2))",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      @decl.match_mp_tac(f2_induct),
+      rw([]),
+      @tactics.thenl(@tactics.conj_tac, @list.List([
+        rw([proj_value, thm("val_inject_undef_l")]),
+        seq([
+          mv_cases("x"),
+          rw(inj_l),
+          strip(),
+          subst_vars(),
+          rw([proj_value, thm("val_inject_undef_l")]),
+          // a fragment on the left: the lists as check_value_inject takes them
+          have(
+            "list_forall2(\{mi("f")}, CONS(Fragment((a0 : Val), (a1 : Quantity), (a2 : Num)), (xs : List[Memval])), CONS(Fragment((v2 : Val), a1, a2), (ys : List[Memval])))",
+            seq([rw([cons_l, list_inj] + inj_l), meson([])]),
+          ),
+          @class.asm_cases_tac(tm("(a0 : Val) == Vundef")),
+          subst_vars(),
+          @tactics.repeat_tac(@class.cond_cases_tac),
+          rw([thm("val_inject_undef_l")]),
+          @tactics.try_tac(@tactics.first_assum(th => @tactics.accept_tac(th))),
+          meson([check_inject]),
+        ]),
+      ])),
+    ]),
+  )
+  let mem = @lists.mem()
+  let back = @tactics.repeat_tac(@tactics.pop_assum(th => @tactics.mp_tac(th)))
+  let not_inject = lemma(
+    "proj_bytes_not_inject",
+    f + "∀ vl : List[Memval], ∀ vl' : List[Memval], list_forall2(\{mi("f")}, vl, vl') → proj_bytes(vl) == NONE → !(proj_bytes(vl') == NONE) → MEM(Undef, vl)",
+    seq([
+      @tactics.gen_tac,
+      @decl.match_mp_tac(f2_induct),
+      // the NIL case goes in the rewriting
+      rw([proj_bytes, option_distinct]),
+      mv_cases("x"),
+      rw(inj_l),
+      strip(),
+      subst_vars(),
+      back,
+      rw([proj_bytes, option_distinct, mem, memval_distinct]),
+      eq_cases("proj_bytes((xs : List[Memval]))", "Option[List[Word[8]]]", "option"),
+      eq_cases("proj_bytes((ys : List[Memval]))", "Option[List[Word[8]]]", "option"),
+      asm_rw([option_distinct]),
+      strip(),
+      meson([]),
+    ]),
+  )
+  let check_undef = lemma(
+    "check_value_undef",
+    "∀ n : Num, ∀ q : Quantity, ∀ v : Val, ∀ vl : List[Memval], MEM(Undef, vl) → !check_value(n, v, q, vl)",
+    seq([
+      @nums.induct_tac,
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      @lists.list_induct_tac,
+      rw([check_value, mem]),
+      cases_on("h", "Memval", "memval"),
+      rw([memval_distinct]),
+      meson([]),
+    ]),
+  )
+  let value_undef = lemma(
+    "proj_value_undef",
+    "∀ q : Quantity, ∀ vl : List[Memval], MEM(Undef, vl) → proj_value(q, vl) == Vundef",
+    seq([
+      @tactics.gen_tac,
+      @lists.list_induct_tac,
+      rw([proj_value]),
+      cases_on("h", "Memval", "memval"),
+      rw([]),
+      strip(),
+      asm_simp([check_undef]),
+    ]),
+  )
+  let val_norm = [thm("val_norm_bool"), thm("val_is_bool"), thm("vtrue"), thm("vfalse"), val_distinct]
+  let chunk_split = cases_on("chunk", "Memory_chunk", "memory_chunk")
+  let _ = lemma(
+    "decode_val_inject",
+    f + "∀ vl1 : List[Memval], ∀ vl2 : List[Memval], ∀ chunk : Memory_chunk, list_forall2(\{mi("f")}, vl1, vl2) → val_inject(f, decode_val(chunk, vl1), decode_val(chunk, vl2))",
+    seq([
+      strip(),
+      rw([thm("decode_val")]),
+      @tactics.thenl(
+        eq_cases("proj_bytes((vl1 : List[Memval]))", "Option[List[Word[8]]]", "option"),
+        @list.List([
+          @tactics.thenl(
+            eq_cases("proj_bytes((vl2 : List[Memval]))", "Option[List[Word[8]]]", "option"),
+            @list.List([
+              // no bytes on either side: the fragments decode to related values
+              seq([
+                asm_rw([]),
+                chunk_split,
+                rw([ptr64]),
+                asm_simp([thm("load_result_inject"), value_inject] + val_l),
+              ]),
+              // bytes on the right only: the left holds an Undef
+              seq([
+                @tactics.first_assum(h => @tactics.mp_tac(@decl.match_mp(not_inject)(h))),
+                asm_rw([option_distinct]),
+                strip(),
+                asm_rw([]),
+                chunk_split,
+                rw([ptr64]),
+                asm_simp([value_undef, thm("val_load_result")] + val_l),
+              ]),
+            ]),
+          ),
+          // bytes on the left: the same bytes on the right
+          seq([
+            @tactics.first_assum(h => @tactics.first_assum(e => @tactics.assume_tac(
+              @decl.match_mp(@decl.match_mp(bytes_inject)(h))(e),
+            ))),
+            asm_rw([]),
+            chunk_split,
+            rw(val_norm),
+            @tactics.repeat_tac(@class.cond_cases_tac),
+            rw(val_l),
+          ]),
+        ]),
+      ),
+    ]),
+  )
+  // encoding values related by an injection
+  let replicate = @lists.replicate()
+  let inj_bytes_inject = lemma(
+    "inj_bytes_inject",
+    f + "∀ bl : List[Word[8]], list_forall2(\{mi("f")}, inj_bytes(bl), inj_bytes(bl))",
+    seq([
+      @tactics.gen_tac,
+      rw([thm("inj_bytes")]),
+      @lists.list_induct_tac,
+      rw([@lists.map(), nil_l, cons_l, list_inj] + inj_l),
+      meson([]),
+    ]),
+  )
+  let undef_any = lemma(
+    "repeat_Undef_inject_any",
+    f + "∀ vl : List[Memval], list_forall2(\{mi("f")}, REPLICATE(LENGTH(vl), Undef), vl)",
+    seq([
+      @tactics.gen_tac,
+      @lists.list_induct_tac,
+      rw([@lists.length(), replicate, nil_l, cons_l, list_inj] + inj_l),
+      meson([]),
+    ]),
+  )
+  let undef_encode = lemma(
+    "repeat_Undef_inject_encode_val",
+    f + "∀ chunk : Memory_chunk, ∀ v : Val, list_forall2(\{mi("f")}, REPLICATE(size_chunk_nat(chunk), Undef), encode_val(chunk, v))",
+    meson([thm("encode_val_length"), undef_any]),
+  )
+  let undef_self = lemma(
+    "repeat_Undef_inject_self",
+    f + "∀ n : Num, list_forall2(\{mi("f")}, REPLICATE(n, Undef), REPLICATE(n, Undef))",
+    seq([
+      @tactics.gen_tac,
+      @nums.induct_tac,
+      rw([replicate, nil_l, cons_l, list_inj] + inj_l),
+      meson([]),
+    ]),
+  )
+  let value_inj = lemma(
+    "inj_value_inject",
+    f + "∀ v1 : Val, ∀ v2 : Val, ∀ q : Quantity, val_inject(f, v1, v2) → list_forall2(\{mi("f")}, inj_value(q, v1), inj_value(q, v2))",
+    seq([
+      strip(),
+      rw([thm("inj_value")]),
+      @tactics.spec_tac(tm("size_quantity_nat((q : Quantity))"), tm("(k : Num)")),
+      @nums.induct_tac,
+      rw([thm("inj_value_rec"), nil_l, cons_l, list_inj] + inj_l),
+      meson([]),
+    ]),
+  )
+  let encode_val = thm("encode_val")
+  // what encode_val gives for Vundef, by chunk
+  let encode_undef = lemma(
+    "encode_val_undef",
+    "∀ chunk : Memory_chunk, encode_val(chunk, Vundef) == (match chunk { Many32 => inj_value(Q32, Vundef); Many64 => inj_value(Q64, Vundef); c1 => REPLICATE(size_chunk_nat(chunk), Undef) })",
+    seq([@tactics.gen_tac, chunk_split, rw([encode_val])]),
+  )
+  let _ = lemma(
+    "encode_val_inject",
+    f + "∀ v1 : Val, ∀ v2 : Val, ∀ chunk : Memory_chunk, val_inject(f, v1, v2) → list_forall2(\{mi("f")}, encode_val(chunk, v1), encode_val(chunk, v2))",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      @tactics.thenl(
+        cases_on("v1", "Val", "val"),
+        @list.List([
+          // Vundef: Undefs, or the fragments of Vundef in Many32 and Many64
+          seq([
+            @tactics.gen_tac,
+            @tactics.gen_tac,
+            chunk_split,
+            rw([encode_undef]),
+            strip(),
+            @tactics.try_tac(@decl.match_accept_tac(undef_encode)),
+            cases_on("v2", "Val", "val"),
+            rw([encode_val]),
+            asm_simp([value_inj] + val_l),
+          ]),
+        ]) +
+        @list.List(
+          Array::make(
+            5,
+            seq([
+              @tactics.gen_tac,
+              @tactics.gen_tac,
+              @tactics.disch_tac,
+              @tactics.first_assum(th => @tactics.strip_assume_tac(@decl.rewrite_rule(ths(val_l))(th))),
+              subst_vars(),
+              chunk_split,
+              rw([encode_val, ptr64]),
+              asm_simp([inj_bytes_inject, undef_self, value_inj]),
+            ]),
+          ),
+        ),
+      ),
+    ]),
+  )
+  let _ = lemma(
+    "memval_lessdef_refl",
+    "∀ mv : Memval, memval_lessdef(mv, mv)",
+    seq([
+      mv_cases("mv"),
+      rw([thm("memval_lessdef"), memval_inj, thm("val_inject_id"), thm("val_lessdef_iff")] + inj_l),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "memval_inject_compose",
+    f + "∀ f' : \{m}, ∀ v1 : Memval, ∀ v2 : Memval, ∀ v3 : Memval, memval_inject(f, v1, v2) → memval_inject(f', v2, v3) → memval_inject((b : Positive) => compose_meminj(f, f', b), v1, v3)",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      mv_cases("v1"),
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      rw(inj_l),
+      @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
+      subst_vars(),
+      rw(inj_l),
+      strip(),
+      subst_vars(),
+      rw(inj_l + [memval_inj]),
+      meson([thm("val_inject_compose")]),
     ]),
   )
 }
