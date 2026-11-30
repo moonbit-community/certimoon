@@ -367,6 +367,7 @@ lemma integers_zero_ext_idem: ∀ n : Int, ∀ x : Word[N], int_of_num(0) <= n �
 lemma integers_zsign_ext_eqmod: ∀ n : Int, ∀ a : Int, ∀ b : Int, int_of_num(0) < n && eqmod(two_p(n), a, b) → zsign_ext(n, a) == zsign_ext(n, b)
 lemma integers_sign_ext_above: ∀ n : Int, ∀ x : Word[N], n >= int_of_num((dimindex : ((N) -> Bool) -> Num)((UNIV : (N) -> Bool))) → (integers_sign_ext : (Int, Word[N]) -> Word[N])(n, x) == x
 lemma integers_sign_ext_idem: ∀ n : Int, ∀ x : Word[N], int_of_num(0) < n → integers_sign_ext(n, integers_sign_ext(n, x)) == integers_sign_ext(n, x)
+lemma integers_sign_ext_zero_ext: ∀ n : Int, ∀ x : Word[N], int_of_num(0) < n → integers_sign_ext(n, integers_zero_ext(n, x)) == integers_sign_ext(n, x)
 lemma integers_negate_cmp: ∀ c : Comparison, ∀ x : Word[N], ∀ y : Word[N], integers_cmp(negate_comparison(c), x, y) == !integers_cmp(c, x, y)
 lemma integers_negate_cmpu: ∀ c : Comparison, ∀ x : Word[N], ∀ y : Word[N], integers_cmpu(negate_comparison(c), x, y) == !integers_cmpu(c, x, y)
 lemma integers_swap_cmp: ∀ c : Comparison, ∀ x : Word[N], ∀ y : Word[N], integers_cmp(swap_comparison(c), x, y) == integers_cmp(c, y, x)

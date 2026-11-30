@@ -44,8 +44,8 @@
 //   lemmas about is_power2 (divu_pow2, divs_pow2, modu_and, mul_pow2) and
 //   shifted_or_is_add; shrx_shr, shrx_shr_2 and shrx_carry; bits_zero_ext,
 //   bits_sign_ext, zero_ext_and, the widen and narrow lemmas (but
-//   zero_ext_idem and sign_ext_idem, which Coq derives from them, are
-//   proved directly, through integers_zzero_ext_idem and
+//   zero_ext_idem, sign_ext_idem and sign_ext_zero_ext, which Coq derives
+//   from them, are proved directly, through integers_zzero_ext_idem and
 //   integers_zsign_ext_eqmod, not in Coq), shru_shl, shr_shl and the shift/extension lemmas after them;
 //   one_bits; lt_sub_overflow, no_overlap and no_overlap_sound; size and
 //   the bitfield operations. From Int64: the bit-level lemmas (bits_shl'
@@ -1631,6 +1631,27 @@ fn prove_integers_ext() -> Unit raise {
             asm_rw([]),
           ]),
           seq([have("(n : Int) >= \{ws}", asm_int_arith()), asm_simp([thm("integers_sign_ext_above")])]),
+        ]),
+      ),
+    ]),
+  )
+  let _ = lemma(
+    "integers_sign_ext_zero_ext",
+    nx + "int_of_num(0) < n → integers_sign_ext(n, integers_zero_ext(n, x)) == integers_sign_ext(n, x)",
+    seq([
+      strip(),
+      @tactics.thenl(
+        @class.asm_cases_tac(tm("(n : Int) < \{ws}")),
+        @list.List([
+          seq([
+            @decl.once_rewrite_tac(ths([sign_ext])),
+            @tactics.ap_term_tac,
+            @decl.match_mp_tac(zsign_eqmod),
+            asm_rw([]),
+            @decl.match_mp_tac(thm("integers_eqmod_zero_ext")),
+            asm_int_arith(),
+          ]),
+          seq([have("(n : Int) >= \{ws}", asm_int_arith()), asm_simp([thm("integers_zero_ext_above")])]),
         ]),
       ),
     ]),

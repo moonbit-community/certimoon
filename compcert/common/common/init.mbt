@@ -54,5 +54,6 @@ fn build_common() -> Unit raise {
   define_values_inject()
   prove_values_inject()
   define_memdata()
+  define_memdata_decode_encode()
   prove_memdata()
 }

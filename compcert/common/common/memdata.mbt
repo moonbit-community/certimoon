@@ -15,11 +15,16 @@
 //   (integers_unsigned_repr_eq at Word[8], with the modulus 256),
 //   inj_value_rec_length, and the tactic divides_num (int_divides on
 //   numerals).
-// - Not yet ported: decode_encode_val and the lemmas after it
-//   (decode_encode_val_general ... decode_val_cast), the shapes
-//   (quantity_chunk, shape_encoding, encode_val_shape, shape_decoding,
-//   decode_val_shape), and the compatibility with memory injections
-//   (memval_inject ... memval_inject_compose).
+// - decode_encode_val (a Prop by a match on v1, chunk1 and chunk2) is
+//   defined by one equation per constructor of v1, each a match on
+//   (chunk1, chunk2) with the or-patterns written out. decode_val_cast's
+//   `let v := decode_val chunk l` is written out. The helpers
+//   proj_bytes_replicate_undef and proj_value_replicate_undef (a list of
+//   Undef holds no bytes and no value) stand for Coq's computation.
+// - Not yet ported: the shapes (quantity_chunk, shape_encoding,
+//   encode_val_shape, shape_decoding, decode_val_shape), and the
+//   compatibility with memory injections (memval_inject ...
+//   memval_inject_compose).
 // - Not ported: the lemmas that break a 64-bit access into two 32-bit ones
 //   (int_of_bytes_append ... encode_val_int64). They assume
 //   Archi.ptr64 = false, and the port fixes ptr64 to true (archi.mbt).
@@ -100,6 +105,95 @@ fn define_memdata() -> Unit raise {
   let _ = def(
     "decode_val",
     "∀ chunk : Memory_chunk, ∀ vl : List[Memval], decode_val(chunk, vl) == (match proj_bytes(vl) { SOME(bl) => (match chunk { Mbool => val_norm_bool(Vint(integers_zero_ext(int_of_num(8), \{r}))); Mint8signed => Vint(integers_sign_ext(int_of_num(8), \{r})); Mint8unsigned => Vint(integers_zero_ext(int_of_num(8), \{r})); Mint16signed => Vint(integers_sign_ext(int_of_num(16), \{r})); Mint16unsigned => Vint(integers_zero_ext(int_of_num(16), \{r})); Mint32 => Vint(\{r}); Mint64 => Vlong(\{r}); Mfloat32 => Vsingle(float32_of_bits(\{r})); Mfloat64 => Vfloat(float_of_bits(\{r})); Many32 => Vundef; Many64 => Vundef }); NONE => (match chunk { Mint32 => (if archi_ptr64 { Vundef } else { val_load_result(chunk, proj_value(Q32, vl)) }); Many32 => val_load_result(chunk, proj_value(Q32, vl)); Mint64 => (if archi_ptr64 { val_load_result(chunk, proj_value(Q64, vl)) } else { Vundef }); Many64 => val_load_result(chunk, proj_value(Q64, vl)); c1 => Vundef }) })",
+  )
+}
+
+///|
+/// Memdata.v lines 511-548: what decode_val gives back after encode_val, as
+/// a relation between the value stored, the two chunks and the value read.
+fn define_memdata_decode_encode() -> Unit raise {
+  let all = [
+    "Mbool", "Mint8signed", "Mint8unsigned", "Mint16signed", "Mint16unsigned", "Mint32",
+    "Mint64", "Mfloat32", "Mfloat64", "Many32", "Many64",
+  ]
+  let except = (xs : Array[String]) => all.filter(c => !xs.contains(c))
+  // arms of `match (c1, c2)`: (c1s, c2s or [] for any, the relation)
+  let arms = (rows : Array[(Array[String], Array[String], String)], dflt : String) => {
+    let out = []
+    for row in rows {
+      let (c1s, c2s, rel) = row
+      for c1 in c1s {
+        if c2s.is_empty() {
+          out.push("(\{c1}, e2) => \{rel}")
+        } else {
+          for c2 in c2s {
+            out.push("(\{c1}, \{c2}) => \{rel}")
+          }
+        }
+      }
+    }
+    out.push("(e1, e2) => \{dflt}")
+    "(match (c1, c2) { " + out.join("; ") + " })"
+  }
+  let small = ["Mbool", "Mint8signed", "Mint8unsigned"]
+  let vint = arms(
+    [
+      (small, ["Mint8signed"], "v2 == Vint(integers_sign_ext(int_of_num(8), n))"),
+      (small, ["Mint8unsigned"], "v2 == Vint(integers_zero_ext(int_of_num(8), n))"),
+      (small, ["Mbool"], "v2 == val_norm_bool(Vint(integers_zero_ext(int_of_num(8), n)))"),
+      (["Mint16signed", "Mint16unsigned"], ["Mint16signed"], "v2 == Vint(integers_sign_ext(int_of_num(16), n))"),
+      (["Mint16signed", "Mint16unsigned"], ["Mint16unsigned"], "v2 == Vint(integers_zero_ext(int_of_num(16), n))"),
+      (["Mint32"], ["Mint32"], "v2 == Vint(n)"),
+      (["Many32"], ["Many32"], "v2 == Vint(n)"),
+      (["Mint32"], ["Mfloat32"], "v2 == Vsingle(float32_of_bits(n))"),
+      (["Many64"], ["Many64"], "v2 == Vint(n)"),
+      (["Mint64", "Mfloat32", "Mfloat64", "Many64"], [], "v2 == Vundef"),
+    ],
+    "T",
+  )
+  let p32 = "v2 == (if archi_ptr64 { Vundef } else { Vptr(b, ofs) })"
+  let p64 = "v2 == (if archi_ptr64 { Vptr(b, ofs) } else { Vundef })"
+  let vptr = arms(
+    [
+      (["Mint32", "Many32"], ["Mint32", "Many32"], p32),
+      (["Mint64"], ["Mint64", "Many64"], p64),
+      (["Many64"], ["Many64"], "v2 == Vptr(b, ofs)"),
+      (["Many64"], ["Mint64"], p64),
+    ],
+    "v2 == Vundef",
+  )
+  let vlong = arms(
+    [
+      (["Mint64"], ["Mint64"], "v2 == Vlong(n)"),
+      (["Mint64"], ["Mfloat64"], "v2 == Vfloat(float_of_bits(n))"),
+      (["Many64"], ["Many64"], "v2 == Vlong(n)"),
+      (except(["Mint64", "Many64"]), [], "v2 == Vundef"),
+    ],
+    "T",
+  )
+  let vfloat = arms(
+    [
+      (["Mfloat64"], ["Mfloat64"], "v2 == Vfloat(f)"),
+      (["Mfloat64"], ["Mint64"], "v2 == Vlong(float_to_bits(f))"),
+      (["Many64"], ["Many64"], "v2 == Vfloat(f)"),
+      (except(["Mfloat64", "Many64"]), [], "v2 == Vundef"),
+    ],
+    "T",
+  )
+  let vsingle = arms(
+    [
+      (["Mfloat32"], ["Mfloat32"], "v2 == Vsingle(f)"),
+      (["Mfloat32"], ["Mint32"], "v2 == Vint(float32_to_bits(f))"),
+      (["Many32"], ["Many32"], "v2 == Vsingle(f)"),
+      (["Many64"], ["Many64"], "v2 == Vsingle(f)"),
+      (except(["Mfloat32", "Many32"]), [], "v2 == Vundef"),
+    ],
+    "T",
+  )
+  let d = "decode_encode_val"
+  let _ = def(
+    d,
+    "(\{d} : (Val, Memory_chunk, Memory_chunk, Val) -> Bool)(Vundef, c1, c2, v2) == (v2 == Vundef) && \{d}(Vint(n), c1, c2, v2) == \{vint} && \{d}(Vlong(n1), c1, c2, v2) == \{vlong.replace_all(old="(n)", new="(n1)")} && \{d}(Vfloat(f), c1, c2, v2) == \{vfloat} && \{d}(Vsingle(f1), c1, c2, v2) == \{vsingle.replace_all(old="(f)", new="(f1)")} && \{d}(Vptr(b, ofs), c1, c2, v2) == \{vptr}",
   )
 }
 
@@ -253,6 +347,7 @@ fn prove_memdata() -> Unit raise {
   )
   prove_memdata_ints()
   prove_memdata_values(size_quantity_pos)
+  prove_memdata_decode_encode()
 }
 
 ///|
@@ -619,5 +714,187 @@ fn prove_memdata_values(size_quantity_pos : @kernel.Thm) -> Unit raise {
     "proj_bytes_inj_value",
     "∀ q : Quantity, ∀ v : Val, proj_bytes(inj_value(q, v)) == NONE",
     seq([@tactics.gen_tac, @tactics.gen_tac, size_pos("q"), asm_rw([inj_value, inj_value_rec, proj_bytes])]),
+  )
+}
+
+///|
+/// Memdata.v lines 549-679: decoding after encoding, and the types and
+/// casts of decoded values.
+fn prove_memdata_decode_encode() -> Unit raise {
+  let ptr64 = thm("archi_ptr64")
+  let cases_on = (v : String, ty : String, name : String) => @tactics.struct_cases_tac(
+    @bool.ispec(tm("(\{v} : \{ty})"), @ind_types.cases(name)),
+  )
+  let chunk_cases = (c : String) => seq([@tactics.gen_tac, cases_on(c, "Memory_chunk", "memory_chunk")])
+  let val_cases = (v : String) => seq([@tactics.gen_tac, cases_on(v, "Val", "val")])
+  let num_pos = (s : String) => seq([
+    strip(),
+    have("(n : Num) == SUC(n - 1)", seq([@tactics.pop_assum(th => @tactics.mp_tac(th)), arith()])),
+    @tactics.first_x_assum(th => @decl.once_rewrite_tac(ths([th]))),
+    rw([@lists.replicate(), thm(s)]),
+  ])
+  // Coq computes these: a list of Undef holds no bytes and no fragments
+  let bytes_undef = lemma(
+    "proj_bytes_replicate_undef",
+    "∀ n : Num, 0 < n → proj_bytes(REPLICATE(n, Undef)) == NONE",
+    num_pos("proj_bytes"),
+  )
+  let value_undef = lemma(
+    "proj_value_replicate_undef",
+    "∀ q : Quantity, ∀ n : Num, 0 < n → proj_value(q, REPLICATE(n, Undef)) == Vundef",
+    num_pos("proj_value"),
+  )
+  let quantity_distinct = @ind_types.distinctness("quantity")
+  let small_num = arith_rule("0 < 1 && 0 < 2 && 0 < 4 && 0 < 8")
+  let small = int_arith_rule(
+    "int_of_num(0) < int_of_num(8) && int_of_num(0) < int_of_num(16) && int_of_num(0) <= int_of_num(8) && int_of_num(0) <= int_of_num(16)",
+  )
+  let load_result = thm("val_load_result")
+  let decode_val = thm("decode_val")
+  let encode_val = thm("encode_val")
+  let dev = thm("decode_encode_val")
+  let _ = lemma(
+    "decode_encode_val_general",
+    "∀ v : Val, ∀ chunk1 : Memory_chunk, ∀ chunk2 : Memory_chunk, decode_encode_val(v, chunk1, chunk2, decode_val(chunk2, encode_val(chunk1, v)))",
+    seq([
+      val_cases("v"),
+      chunk_cases("chunk1"),
+      chunk_cases("chunk2"),
+      rw([
+        dev,
+        encode_val,
+        decode_val,
+        ptr64,
+        thm("size_chunk_nat"),
+        thm("size_chunk"),
+        thm("Nat2Z_id"),
+        thm("proj_inj_bytes"),
+        thm("proj_bytes_inj_value"),
+        thm("proj_inj_value"),
+      ]),
+      asm_simp([
+        bytes_undef,
+        value_undef,
+        thm("proj_inj_value_mismatch"),
+        quantity_distinct,
+        @equal.gsym(quantity_distinct),
+        small_num,
+        small,
+        load_result,
+        ptr64,
+        thm("decode_encode_int_1"),
+        thm("decode_encode_int_2"),
+        thm("decode_encode_int_4"),
+        thm("decode_encode_int_8"),
+        thm("integers_sign_ext_zero_ext"),
+        thm("integers_zero_ext_idem"),
+        thm("integers_sign_ext_idem"),
+        thm("float_of_to_bits"),
+        thm("float32_of_to_bits"),
+      ]),
+    ]),
+  )
+  let typ_distinct = @ind_types.distinctness("typ")
+  let _ = lemma(
+    "decode_encode_val_similar",
+    "∀ v1 : Val, ∀ chunk1 : Memory_chunk, ∀ chunk2 : Memory_chunk, ∀ v2 : Val, type_of_chunk(chunk1) == type_of_chunk(chunk2) → size_chunk(chunk1) == size_chunk(chunk2) → decode_encode_val(v1, chunk1, chunk2, v2) → v2 == val_load_result(chunk2, v1)",
+    seq([
+      @tactics.gen_tac,
+      chunk_cases("chunk1"),
+      chunk_cases("chunk2"),
+      @tactics.gen_tac,
+      rw([thm("type_of_chunk"), thm("size_chunk"), typ_distinct, @equal.gsym(typ_distinct)]),
+      @tactics.conv_tac(@int.int_reduce_conv),
+      rw([]),
+      cases_on("v1", "Val", "val"),
+      rw([dev, load_result, ptr64]),
+      strip(),
+      asm_rw([]),
+    ]),
+  )
+  let xtype = lemma(
+    "decode_val_xtype",
+    "∀ chunk : Memory_chunk, ∀ cl : List[Memval], val_has_rettype(decode_val(chunk, cl), xtype_of_chunk(chunk))",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      rw([decode_val]),
+      cases_on("proj_bytes((cl : List[Memval]))", "Option[List[Word[8]]]", "option"),
+      rw([]),
+      cases_on("chunk", "Memory_chunk", "memory_chunk"),
+      rw([ptr64, thm("load_result_xtype")]),
+      // Mbool: norm_bool gives Vundef, Vfalse or Vtrue
+      @tactics.try_tac(
+        @tactics.strip_assume_tac(
+          @bool.ispec(
+            tm("Vint(integers_zero_ext(int_of_num(8), integers_repr(decode_int((a : List[Word[8]])))))"),
+            thm("norm_bool_cases"),
+          ),
+        ),
+      ),
+      asm_simp([
+        thm("val_has_rettype"),
+        thm("xtype_of_chunk"),
+        thm("vtrue"),
+        thm("vfalse"),
+        ptr64,
+        thm("integers_sign_ext_idem"),
+        thm("integers_zero_ext_idem"),
+        small,
+      ]),
+    ]),
+  )
+  let _ = lemma(
+    "decode_val_type",
+    "∀ chunk : Memory_chunk, ∀ cl : List[Memval], val_has_type(decode_val(chunk, cl), type_of_chunk(chunk))",
+    meson([xtype, thm("has_proj_xtype"), thm("proj_xtype_of_chunk")]),
+  )
+  for bits in ["8", "16"] {
+    let _ = lemma(
+      "encode_val_int\{bits}_signed_unsigned",
+      "∀ v : Val, encode_val(Mint\{bits}signed, v) == encode_val(Mint\{bits}unsigned, v)",
+      seq([val_cases("v"), rw([encode_val, thm("size_chunk_nat"), thm("size_chunk")])]),
+    )
+    let ext = [
+      ("zero", "unsigned", "integers_eqmod_zero_ext"),
+      ("sign", "signed", "integers_eqmod_sign_ext'"),
+    ]
+    for e in ext {
+      let (kind, chunk, eqmod_ext) = e
+      let _ = lemma(
+        "encode_val_int\{bits}_\{kind}_ext",
+        "∀ n : Word[32], encode_val(Mint\{bits}\{chunk}, Vint(integers_\{kind}_ext(int_of_num(\{bits}), n))) == encode_val(Mint\{bits}\{chunk}, Vint(n))",
+        seq([
+          @tactics.gen_tac,
+          rw([encode_val]),
+          @tactics.ap_term_tac,
+          @decl.match_mp_tac(thm("encode_int_\{bits}_mod")),
+          @decl.match_mp_tac(thm(eqmod_ext)),
+          rw([@words.dimindex_32()]),
+          @tactics.conv_tac(@int.int_reduce_conv),
+        ]),
+      )
+    }
+  }
+  let ext = (k : String, n : String) => "decode_val(chunk, l) == val_\{k}_ext(int_of_num(\{n}), decode_val(chunk, l))"
+  let _ = lemma(
+    "decode_val_cast",
+    "∀ chunk : Memory_chunk, ∀ l : List[Memval], (match chunk { Mbool => decode_val(chunk, l) == val_norm_bool(decode_val(chunk, l)); Mint8signed => \{ext("sign", "8")}; Mint8unsigned => \{ext("zero", "8")}; Mint16signed => \{ext("sign", "16")}; Mint16unsigned => \{ext("zero", "16")}; c1 => T })",
+    seq([
+      chunk_cases("chunk"),
+      @tactics.gen_tac,
+      rw([decode_val]),
+      cases_on("proj_bytes((l : List[Memval]))", "Option[List[Word[8]]]", "option"),
+      asm_simp([
+        thm("val_sign_ext"),
+        thm("val_zero_ext"),
+        thm("norm_bool_idem"),
+        thm("integers_sign_ext_idem"),
+        thm("integers_zero_ext_idem"),
+        small,
+      ]),
+      // Mbool with no bytes: norm_bool(Vundef) is Vundef
+      rw([thm("val_norm_bool"), thm("val_is_bool"), thm("vtrue"), thm("vfalse"), @ind_types.distinctness("val")]),
+    ]),
   )
 }
