@@ -28,8 +28,7 @@
 //   one value) for its inversion of two val_injects, and encode_val_undef
 //   (encode_val at Vundef, by chunk) for its computation.
 //   check_value_undef's `= false` is a negation.
-// - Not yet ported: the shapes (quantity_chunk, shape_encoding,
-//   encode_val_shape, shape_decoding, decode_val_shape).
+// - The shapes of encodings and decodings are in memdata_shape.mbt.
 // - Not ported: the lemmas that break a 64-bit access into two 32-bit ones
 //   (int_of_bytes_append ... encode_val_int64). They assume
 //   Archi.ptr64 = false, and the port fixes ptr64 to true (archi.mbt).
