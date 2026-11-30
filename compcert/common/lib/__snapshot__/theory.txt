@@ -499,6 +499,30 @@ lemma pmap_gi: ∀ i : Positive, ∀ x : A, pmap_get(i, pmap_init(x)) == x
 lemma pmap_gsspec: ∀ i : Positive, ∀ j : Positive, ∀ x : A, ∀ m : (A, Ptree_tree[A]), pmap_get(i, pmap_set(j, x, m)) == (if i == j { x } else { pmap_get(i, m) })
 lemma pmap_gsident: ∀ i : Positive, ∀ j : Positive, ∀ m : (A, Ptree_tree[A]), pmap_get(j, pmap_set(i, pmap_get(i, m), m)) == pmap_get(j, m)
 lemma pmap_gmap: ∀ f : (A) -> B, ∀ i : Positive, ∀ m : (A, Ptree_tree[A]), pmap_get(i, pmap_map(f, m)) == f(pmap_get(i, m))
+definition imap_init: ∀ x : A, imap_init(x) == pmap_init(x)
+definition imap_get: ∀ index : (K) -> Positive, ∀ i : K, ∀ m : (A, Ptree_tree[A]), imap_get(index, i, m) == pmap_get(index(i), m)
+definition imap_set: ∀ index : (K) -> Positive, ∀ i : K, ∀ v : A, ∀ m : (A, Ptree_tree[A]), imap_set(index, i, v, m) == pmap_set(index(i), v, m)
+definition imap_map: ∀ f : (A) -> B, ∀ m : (A, Ptree_tree[A]), imap_map(f, m) == pmap_map(f, m)
+lemma imap_gi: ∀ index : (K) -> Positive, ∀ x : A, ∀ i : K, imap_get(index, i, imap_init(x)) == x
+lemma imap_gss: ∀ index : (K) -> Positive, ∀ i : K, ∀ x : A, ∀ m : (A, Ptree_tree[A]), imap_get(index, i, imap_set(index, i, x, m)) == x
+lemma imap_gso: ∀ index : (K) -> Positive, (∀ x : K, ∀ y : K, index(x) == index(y) → x == y) → (∀ i : K, ∀ j : K, ∀ x : A, ∀ m : (A, Ptree_tree[A]), !(i == j) → imap_get(index, i, imap_set(index, j, x, m)) == imap_get(index, i, m))
+lemma imap_gsspec: ∀ index : (K) -> Positive, (∀ x : K, ∀ y : K, index(x) == index(y) → x == y) → (∀ i : K, ∀ j : K, ∀ x : A, ∀ m : (A, Ptree_tree[A]), imap_get(index, i, imap_set(index, j, x, m)) == (if i == j { x } else { imap_get(index, i, m) }))
+lemma imap_gmap: ∀ index : (K) -> Positive, ∀ f : (A) -> B, ∀ i : K, ∀ m : (A, Ptree_tree[A]), imap_get(index, i, imap_map(f, m)) == f(imap_get(index, i, m))
+definition zindexed_index: ∀ z : Int, zindexed_index(z) == (if z == int_of_num(0) { XH } else { if int_of_num(0) < z { XO(pos_of_succ_nat(num_of_int(z) - 1)) } else { XI(pos_of_succ_nat(num_of_int(-z) - 1)) } })
+definition zmap_init: ∀ x : A, zmap_init(x) == imap_init(x)
+definition zmap_get: ∀ i : Int, ∀ m : (A, Ptree_tree[A]), zmap_get(i, m) == imap_get(zindexed_index, i, m)
+definition zmap_set: ∀ i : Int, ∀ v : A, ∀ m : (A, Ptree_tree[A]), zmap_set(i, v, m) == imap_set(zindexed_index, i, v, m)
+definition zmap_map: ∀ f : (A) -> B, ∀ m : (A, Ptree_tree[A]), zmap_map(f, m) == imap_map(f, m)
+lemma z_pos_neg_cases: ∀ z : Int, z == int_of_num(0) || (∃ p : Positive, z == zpos(p)) || (∃ p : Positive, z == zneg(p))
+lemma zindexed_index_z0: zindexed_index(int_of_num(0)) == XH
+lemma zindexed_index_zpos: ∀ p : Positive, zindexed_index(zpos(p)) == XO(p)
+lemma zindexed_index_zneg: ∀ p : Positive, zindexed_index(zneg(p)) == XI(p)
+lemma zindexed_index_inj: ∀ x : Int, ∀ y : Int, zindexed_index(x) == zindexed_index(y) → x == y
+lemma zmap_gi: ∀ x : A, ∀ i : Int, zmap_get(i, zmap_init(x)) == x
+lemma zmap_gss: ∀ i : Int, ∀ x : A, ∀ m : (A, Ptree_tree[A]), zmap_get(i, zmap_set(i, x, m)) == x
+lemma zmap_gso: ∀ i : Int, ∀ j : Int, ∀ x : A, ∀ m : (A, Ptree_tree[A]), !(i == j) → zmap_get(i, zmap_set(j, x, m)) == zmap_get(i, m)
+lemma zmap_gsspec: ∀ i : Int, ∀ j : Int, ∀ x : A, ∀ m : (A, Ptree_tree[A]), zmap_get(i, zmap_set(j, x, m)) == (if i == j { x } else { zmap_get(i, m) })
+lemma zmap_gmap: ∀ f : (A) -> B, ∀ i : Int, ∀ m : (A, Ptree_tree[A]), zmap_get(i, zmap_map(f, m)) == f(zmap_get(i, m))
 definition ptree_of_list: ∀ l : List[(Positive, A)], ptree_of_list(l) == fold_left((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m), l, ptree_empty)
 lemma ptree_in_of_list_rec: ∀ l : List[(Positive, A)], ∀ m : Ptree_tree[A], ∀ k : Positive, ∀ v : A, ptree_get(k, fold_left((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m), l, m)) == SOME(v) → MEM((k, v), l) || ptree_get(k, m) == SOME(v)
 lemma ptree_in_of_list: ∀ l : List[(Positive, A)], ∀ k : Positive, ∀ v : A, ptree_get(k, ptree_of_list(l)) == SOME(v) → MEM((k, v), l)

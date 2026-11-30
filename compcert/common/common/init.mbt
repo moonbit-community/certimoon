@@ -84,4 +84,6 @@ fn build_common() -> Unit raise {
   prove_memdata_inject()
   define_memtype()
   prove_memtype()
+  define_memory()
+  prove_memory()
 }

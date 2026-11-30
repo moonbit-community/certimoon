@@ -416,6 +416,190 @@ fn prove_maps_pmap() -> Unit raise {
 }
 
 ///|
+/// Maps.v, functor IMap (lines 1313-1376): total maps keyed by a type with
+/// an injection into positive. IMap(X).x is imap_x, which takes X.index
+/// as its first argument (init and map do not use it); X.index_inj is a
+/// hypothesis of gso and gsspec. set2 waits for PMap.set2.
+fn define_maps_imap() -> Unit raise {
+  let t = "(A, Ptree_tree[A])"
+  let _ = def("imap_init", "∀ x : A, (imap_init : (A) -> \{t})(x) == pmap_init(x)")
+  let _ = def(
+    "imap_get",
+    "∀ index : (K) -> Positive, ∀ i : K, ∀ m : \{t}, imap_get(index, i, m) == pmap_get(index(i), m)",
+  )
+  let _ = def(
+    "imap_set",
+    "∀ index : (K) -> Positive, ∀ i : K, ∀ v : A, ∀ m : \{t}, imap_set(index, i, v, m) == pmap_set(index(i), v, m)",
+  )
+  let _ = def(
+    "imap_map",
+    "∀ f : (A) -> B, ∀ m : \{t}, (imap_map(f, m) : (B, Ptree_tree[B])) == pmap_map(f, m)",
+  )
+}
+
+///|
+fn prove_maps_imap() -> Unit raise {
+  let t = "(A, Ptree_tree[A])"
+  let ix = "∀ index : (K) -> Positive, "
+  let inj = "(∀ x : K, ∀ y : K, index(x) == index(y) → x == y) → "
+  let defs = [thm("imap_init"), thm("imap_get"), thm("imap_set"), thm("imap_map")]
+  let _ = lemma(
+    "imap_gi",
+    ix + "∀ x : A, ∀ i : K, imap_get(index, i, (imap_init(x) : \{t})) == x",
+    rw(defs + [thm("pmap_gi")]),
+  )
+  let _ = lemma(
+    "imap_gss",
+    ix + "∀ i : K, ∀ x : A, ∀ m : \{t}, imap_get(index, i, imap_set(index, i, x, m)) == x",
+    rw(defs + [thm("pmap_gss")]),
+  )
+  let _ = lemma(
+    "imap_gso",
+    ix + inj + "(∀ i : K, ∀ j : K, ∀ x : A, ∀ m : \{t}, !(i == j) → imap_get(index, i, imap_set(index, j, x, m)) == imap_get(index, i, m))",
+    seq([rw(defs), meson([thm("pmap_gso")])]),
+  )
+  let _ = lemma(
+    "imap_gsspec",
+    ix + inj + "(∀ i : K, ∀ j : K, ∀ x : A, ∀ m : \{t}, imap_get(index, i, imap_set(index, j, x, m)) == (if i == j { x } else { imap_get(index, i, m) }))",
+    seq([
+      rw(defs + [thm("pmap_gsspec")]),
+      strip(),
+      @class.cond_cases_tac,
+      @class.cond_cases_tac,
+      @decl.asm_meson_tac(ths([])),
+    ]),
+  )
+  let _ = lemma(
+    "imap_gmap",
+    ix + "∀ f : (A) -> B, ∀ i : K, ∀ m : \{t}, imap_get(index, i, imap_map(f, m)) == f(imap_get(index, i, m))",
+    rw(defs + [thm("pmap_gmap")]),
+  )
+}
+
+///|
+/// Maps.v, module ZIndexed and ZMap := IMap(ZIndexed) (lines 1378-1396).
+/// ZIndexed.index is zindexed_index, by cases on the sign since Z is HOL's
+/// Int; ZMap.x is zmap_x, imap_x at zindexed_index, with imap's lemmas at
+/// zindexed_index_inj. The helpers z_pos_neg_cases (Coq's destruct on a
+/// Z) and zindexed_index_z0, zindexed_index_zpos and zindexed_index_zneg
+/// (Coq's computation of index) stand for Z's constructors.
+fn define_maps_zmap() -> Unit raise {
+  let _ = def(
+    "zindexed_index",
+    "∀ z : Int, zindexed_index(z) == (if z == int_of_num(0) { XH } else { if int_of_num(0) < z { XO(pos_of_succ_nat(num_of_int(z) - 1)) } else { XI(pos_of_succ_nat(num_of_int(-z) - 1)) } })",
+  )
+  let t = "(A, Ptree_tree[A])"
+  let _ = def("zmap_init", "∀ x : A, (zmap_init : (A) -> \{t})(x) == imap_init(x)")
+  let _ = def(
+    "zmap_get",
+    "∀ i : Int, ∀ m : \{t}, zmap_get(i, m) == imap_get(zindexed_index, i, m)",
+  )
+  let _ = def(
+    "zmap_set",
+    "∀ i : Int, ∀ v : A, ∀ m : \{t}, zmap_set(i, v, m) == imap_set(zindexed_index, i, v, m)",
+  )
+  let _ = def(
+    "zmap_map",
+    "∀ f : (A) -> B, ∀ m : \{t}, (zmap_map(f, m) : (B, Ptree_tree[B])) == imap_map(f, m)",
+  )
+}
+
+///|
+fn prove_maps_zmap() -> Unit raise {
+  let index = thm("zindexed_index")
+  let zpos = thm("zpos")
+  let zneg = thm("zneg")
+  let pos = thm("pos_to_num_pos")
+  let back = thm("pos_of_succ_nat_to_num")
+  let p = tm("(p : Positive)")
+  let nonzero = @decl.match_mp(arith_rule("∀ n : Num, 0 < n → (n == 0) == false"))(@bool.spec(p, pos))
+  let succ = @decl.rewrite_rule(ths([arith_rule("∀ k : Num, k + 1 == SUC(k)")]))(thm("pos_to_num_of_succ_nat"))
+  let cases = lemma(
+    "z_pos_neg_cases",
+    "∀ z : Int, z == int_of_num(0) || (∃ p : Positive, z == zpos(p)) || (∃ p : Positive, z == zneg(p))",
+    seq([
+      @tactics.gen_tac,
+      @tactics.mp_tac(@bool.ispec(tm("(z : Int)"), @int.int_image())),
+      strip(),
+      subst_vars(),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(n : Num)"), @nums.num_cases())),
+      rw([zpos, zneg, @int.int_of_num_eq(), @int.int_neg_eq_0(), @int.int_eq_neg2(), @nums.not_suc()]),
+      meson([succ]),
+    ]),
+  )
+  let z0 = lemma("zindexed_index_z0", "zindexed_index(int_of_num(0)) == XH", rw([index]))
+  let ip = lemma(
+    "zindexed_index_zpos",
+    "∀ p : Positive, zindexed_index(zpos(p)) == XO(p)",
+    seq([
+      @tactics.gen_tac,
+      rw([index, zpos, @int.int_of_num_eq(), @int.int_of_num_lt(), @int.num_of_int_of_num(), nonzero, back, pos]),
+    ]),
+  )
+  let ineg = lemma(
+    "zindexed_index_zneg",
+    "∀ p : Positive, zindexed_index(zneg(p)) == XI(p)",
+    seq([
+      @tactics.gen_tac,
+      rw([
+        index,
+        zneg,
+        @int.int_neg_eq_0(),
+        @int.int_of_num_eq(),
+        int_arith_rule("∀ n : Num, (int_of_num(0) < -int_of_num(n)) == false"),
+        @int.int_neg_neg(),
+        @int.num_of_int_of_num(),
+        nonzero,
+        back,
+      ]),
+    ]),
+  )
+  let pinj = @ind_types.injectivity("positive")
+  let pdist = @ind_types.distinctness("positive")
+  let inj = lemma(
+    "zindexed_index_inj",
+    "∀ x : Int, ∀ y : Int, zindexed_index(x) == zindexed_index(y) → x == y",
+    seq([
+      @tactics.gen_tac,
+      @tactics.strip_assume_tac(@bool.ispec(tm("(x : Int)"), cases)),
+      @tactics.gen_tac,
+      @tactics.strip_assume_tac(@bool.ispec(tm("(y : Int)"), cases)),
+      subst_vars(),
+      rw([z0, ip, ineg, pinj, pdist]),
+      meson([]),
+    ]),
+  )
+  let t = "(A, Ptree_tree[A])"
+  let zdefs = [thm("zmap_init"), thm("zmap_get"), thm("zmap_set"), thm("zmap_map")]
+  let at_inj = (name : String) => @bool.mp(@bool.ispec(tm("zindexed_index"), thm(name)), inj)
+  let _ = lemma(
+    "zmap_gi",
+    "∀ x : A, ∀ i : Int, zmap_get(i, (zmap_init(x) : \{t})) == x",
+    rw(zdefs + [thm("imap_gi")]),
+  )
+  let _ = lemma(
+    "zmap_gss",
+    "∀ i : Int, ∀ x : A, ∀ m : \{t}, zmap_get(i, zmap_set(i, x, m)) == x",
+    rw(zdefs + [thm("imap_gss")]),
+  )
+  let _ = lemma(
+    "zmap_gso",
+    "∀ i : Int, ∀ j : Int, ∀ x : A, ∀ m : \{t}, !(i == j) → zmap_get(i, zmap_set(j, x, m)) == zmap_get(i, m)",
+    seq([rw(zdefs), meson([at_inj("imap_gso")])]),
+  )
+  let _ = lemma(
+    "zmap_gsspec",
+    "∀ i : Int, ∀ j : Int, ∀ x : A, ∀ m : \{t}, zmap_get(i, zmap_set(j, x, m)) == (if i == j { x } else { zmap_get(i, m) })",
+    rw(zdefs + [at_inj("imap_gsspec")]),
+  )
+  let _ = lemma(
+    "zmap_gmap",
+    "∀ f : (A) -> B, ∀ i : Int, ∀ m : \{t}, zmap_get(i, zmap_map(f, m)) == f(zmap_get(i, m))",
+    rw(zdefs + [thm("imap_gmap")]),
+  )
+}
+
+///|
 /// Maps.v, module Tree_Properties (lines 1915-1975): of_list builds a tree
 /// from a list of bindings. PTree_Properties.x is ptree_x; Coq's local
 /// assertions REC are the lemmas ptree_in_of_list_rec,
