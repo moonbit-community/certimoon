@@ -86,7 +86,7 @@ fn prove_external_calls() -> Unit raise {
       ])),
     ]),
   )
-  let volatile = (name : String, args : String, params : String) => {
+  let preserve_volatile = (name : String, args : String, params : String) => {
     let eq = lemma(
       name + "_equiv", se + "(\{args}\{name}(ge2, \{params}) == \{name}(ge1, \{params}))",
       seq([gens, @tactics.disch_then(h => rw([thm(name + "_cases"), @decl.rewrite_rule(ths([inv]))(h), @decl.match_mp(one)(h)]))]),
@@ -95,8 +95,8 @@ fn prove_external_calls() -> Unit raise {
     eq
   }
   let va = "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Word[64], "
-  let vl = volatile("volatile_load", va + "∀ t : List[Event], ∀ v : Val, ", "chunk, m, b, ofs, t, v")
-  let vs = volatile("volatile_store", va + "∀ v : Val, ∀ t : List[Event], ∀ m' : Mem, ", "chunk, m, b, ofs, v, t, m'")
+  let vl = preserve_volatile("volatile_load", va + "∀ t : List[Event], ∀ v : Val, ", "chunk, m, b, ofs, t, v")
+  let vs = preserve_volatile("volatile_store", va + "∀ v : Val, ∀ t : List[Event], ∀ m' : Mem, ", "chunk, m, b, ofs, v, t, m'")
   let abstract_family = (name : String) => @bool.gen_all(@decl.match_mp(thm("ec_symbols_preserved"))(@bool.spec_all(thm(name + "_properties"))))
   let _ = lemma(
     "external_call_symbols_preserved",
