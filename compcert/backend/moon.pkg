@@ -22,4 +22,5 @@ import {
 
 import {
   "moonbitlang/core/test",
+  "moonbit-community/certimoon/extract",
 } for "test"

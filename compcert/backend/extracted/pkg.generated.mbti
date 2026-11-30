@@ -1,0 +1,440 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/compcert_backend/extracted"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn[A, B] c__MAP((A) -> B, @list.List[A]) -> @list.List[B]
+
+pub fn[B, A] c__ptree_ufold_q((B) -> (Positive) -> (A) -> B, Positive, Tree1[A], B) -> B
+
+pub fn[A] c__ptree_uget_q(Positive, Tree1[A]) -> A?
+
+pub fn[A, B] c__ptree_umap1_q((A) -> B, Tree1[A]) -> Tree1[B]
+
+pub fn[A] c__ptree_urem_q(Positive, Tree1[A]) -> Tree[A]
+
+pub fn[A] c__ptree_uset_q(Positive, A, Tree1[A]) -> Tree1[A]
+
+pub fn plt(Positive, Positive) -> Bool
+
+pub fn pos_succ(Positive) -> Positive
+
+pub fn pos_to_num(Positive) -> @bigint.BigInt
+
+pub fn positiveord_leb(Positive, Positive) -> Bool
+
+pub fn postorder_init_at(Tree[@list.List[Positive]], Positive, @list.List[Positive]?) -> Postorder_state
+
+pub fn postorder_init_state(Tree[@list.List[Positive]], Positive) -> Postorder_state
+
+pub fn postorder_loop(Sum[Tree[Positive], Postorder_state]) -> Tree[Positive]
+
+pub fn postorder_postorder(Tree[@list.List[Positive]], Positive) -> Tree[Positive]
+
+pub fn postorder_transition(Postorder_state) -> Sum[Tree[Positive], Postorder_state]
+
+pub fn postorder_visit_at(Tree[@list.List[Positive]], Positive, Positive, @list.List[Positive], @list.List[(Positive, @list.List[Positive])], Tree[Positive], Positive, @list.List[Positive]?) -> Sum[Tree[Positive], Postorder_state]
+
+pub fn prev(Positive) -> Positive
+
+pub fn prev_append(Positive, Positive) -> Positive
+
+pub fn[F, V] prog_defs(Program[F, V]) -> @list.List[(Positive, Globdef[F, V])]
+
+pub fn[F, V] prog_main(Program[F, V]) -> Positive
+
+pub fn[F, V] prog_public(Program[F, V]) -> @list.List[Positive]
+
+pub fn[A] ptree_empty() -> Tree[A]
+
+pub fn[B, A] ptree_fold((B) -> (Positive) -> (A) -> B, Tree[A], B) -> B
+
+pub fn[A] ptree_get(Positive, Tree[A]) -> A?
+
+pub fn[A, B] ptree_map1((A) -> B, Tree[A]) -> Tree[B]
+
+pub fn[A] ptree_node(Tree[A], A?, Tree[A]) -> Tree[A]
+
+pub fn[A] ptree_remove(Positive, Tree[A]) -> Tree[A]
+
+pub fn[A] ptree_set(Positive, A, Tree[A]) -> Tree[A]
+
+pub fn[A] ptree_set0(Positive, A) -> Tree1[A]
+
+pub fn renumber_node_option(Tree[Positive], Tree[Rtl_instruction], Rtl_instruction, Positive?) -> Tree[Rtl_instruction]
+
+pub fn renumber_pc_option(Positive?) -> Positive
+
+pub fn renumber_renum_cfg(Tree[Positive], Tree[Rtl_instruction]) -> Tree[Rtl_instruction]
+
+pub fn renumber_renum_instr(Tree[Positive], Rtl_instruction) -> Rtl_instruction
+
+pub fn renumber_renum_node(Tree[Positive], Tree[Rtl_instruction], Positive, Rtl_instruction) -> Tree[Rtl_instruction]
+
+pub fn renumber_renum_pc(Tree[Positive], Positive) -> Positive
+
+pub fn renumber_transf_function(Rtl_function) -> Rtl_function
+
+pub fn renumber_transf_fundef(Fundef[Rtl_function]) -> Fundef[Rtl_function]
+
+pub fn renumber_transf_program(Program[Fundef[Rtl_function], CoqUnit]) -> Program[Fundef[Rtl_function], CoqUnit]
+
+pub fn rtl_fn_code(Rtl_function) -> Tree[Rtl_instruction]
+
+pub fn rtl_fn_entrypoint(Rtl_function) -> Positive
+
+pub fn rtl_fn_params(Rtl_function) -> @list.List[Positive]
+
+pub fn rtl_fn_sig(Rtl_function) -> Signature
+
+pub fn rtl_fn_stacksize(Rtl_function) -> @bigint.BigInt
+
+pub fn rtl_successors_instr(Rtl_instruction) -> @list.List[Positive]
+
+pub fn rtl_successors_map(Rtl_function) -> Tree[@list.List[Positive]]
+
+pub fn sort_iter_merge(@list.List[@list.List[Positive]?], @list.List[Positive]) -> @list.List[Positive]
+
+pub fn sort_merge(@list.List[Positive], @list.List[Positive]) -> @list.List[Positive]
+
+pub fn sort_merge_list_to_stack(@list.List[@list.List[Positive]?], @list.List[Positive]) -> @list.List[@list.List[Positive]?]
+
+pub fn sort_merge_stack(@list.List[@list.List[Positive]?]) -> @list.List[Positive]
+
+pub fn sort_sort(@list.List[Positive]) -> @list.List[Positive]
+
+pub fn[A, B] transf_fundef((A) -> B, Fundef[A]) -> Fundef[B]
+
+pub fn[A, B, V] transform_program((A) -> B, Program[A, V]) -> Program[B, V]
+
+pub fn[A, B, V] transform_program_globdef((A) -> B, (Positive, Globdef[A, V])) -> (Positive, Globdef[B, V])
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Addressing {
+  Aindexed(UInt64)
+  Aglobal(Positive, UInt64)
+  Ainstack(UInt64)
+}
+
+#derive(Eq)
+pub(all) enum AsciiChar {
+  ASCII(Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool)
+}
+
+#derive(Eq)
+pub(all) enum Builtin_arg[A] {
+  BA(A)
+  BA_int(UInt32)
+  BA_long(UInt64)
+  BA_float(UInt64)
+  BA_single(UInt32)
+  BA_loadstack(Memory_chunk, UInt64)
+  BA_addrstack(UInt64)
+  BA_loadglobal(Memory_chunk, Positive, UInt64)
+  BA_addrglobal(Positive, UInt64)
+  BA_splitlong(Builtin_arg[A], Builtin_arg[A])
+  BA_addptr(Builtin_arg[A], Builtin_arg[A])
+}
+
+#derive(Eq)
+pub(all) enum Builtin_res[A] {
+  BR(A)
+  BR_none
+  BR_splitlong(Builtin_res[A], Builtin_res[A])
+}
+
+#derive(Eq)
+pub(all) enum Calling_convention {
+  Mkcallconv(@bigint.BigInt?, Bool, Bool)
+}
+
+#derive(Eq)
+pub(all) enum Comparison {
+  Ceq
+  Cne
+  Clt
+  Cle
+  Cgt
+  Cge
+}
+
+#derive(Eq)
+pub(all) enum Condition {
+  Ccomp(Comparison)
+  Ccompu(Comparison)
+  Ccompimm(Comparison, UInt32)
+  Ccompuimm(Comparison, UInt32)
+  Ccompl(Comparison)
+  Ccomplu(Comparison)
+  Ccomplimm(Comparison, UInt64)
+  Ccompluimm(Comparison, UInt64)
+  Ccompf(Comparison)
+  Cnotcompf(Comparison)
+  Ccompfs(Comparison)
+  Cnotcompfs(Comparison)
+}
+
+#derive(Eq)
+pub(all) enum CoqUnit {
+  K__one
+}
+
+#derive(Eq)
+pub(all) enum External_function {
+  EF_external(@list.List[AsciiChar], Signature)
+  EF_builtin(@list.List[AsciiChar], Signature)
+  EF_runtime(@list.List[AsciiChar], Signature)
+  EF_vload(Memory_chunk)
+  EF_vstore(Memory_chunk)
+  EF_malloc
+  EF_free
+  EF_memcpy(@bigint.BigInt, @bigint.BigInt)
+  EF_annot(Positive, @list.List[AsciiChar], @list.List[Typ])
+  EF_annot_val(Positive, @list.List[AsciiChar], Typ)
+  EF_inline_asm(@list.List[AsciiChar], Signature, @list.List[@list.List[AsciiChar]])
+  EF_debug(Positive, Positive, @list.List[Typ])
+}
+
+#derive(Eq)
+pub(all) enum Fundef[F] {
+  Internal(F)
+  External(External_function)
+}
+
+#derive(Eq)
+pub(all) enum Globdef[F, V] {
+  Gfun(F)
+  Gvar(Globvar[V])
+}
+
+#derive(Eq)
+pub(all) enum Globvar[V] {
+  Mkglobvar(V, @list.List[Init_data], Bool, Bool)
+}
+
+#derive(Eq)
+pub(all) enum Init_data {
+  Init_int8(UInt32)
+  Init_int16(UInt32)
+  Init_int32(UInt32)
+  Init_int64(UInt64)
+  Init_float32(UInt32)
+  Init_float64(UInt64)
+  Init_space(@bigint.BigInt)
+  Init_addrof(Positive, UInt64)
+}
+
+#derive(Eq)
+pub(all) enum Memory_chunk {
+  Mbool
+  Mint8signed
+  Mint8unsigned
+  Mint16signed
+  Mint16unsigned
+  Mint32
+  Mint64
+  Mfloat32
+  Mfloat64
+  Many32
+  Many64
+}
+
+#derive(Eq)
+pub(all) enum Operation {
+  Omove
+  Ointconst(UInt32)
+  Olongconst(UInt64)
+  Ofloatconst(UInt64)
+  Osingleconst(UInt32)
+  Oaddrsymbol(Positive, UInt64)
+  Oaddrstack(UInt64)
+  Ocast8signed
+  Ocast16signed
+  Oadd
+  Oaddimm(UInt32)
+  Oneg
+  Osub
+  Omul
+  Omulhs
+  Omulhu
+  Odiv
+  Odivu
+  Omod
+  Omodu
+  Oand
+  Oandimm(UInt32)
+  Oor
+  Oorimm(UInt32)
+  Oxor
+  Oxorimm(UInt32)
+  Oshl
+  Oshlimm(UInt32)
+  Oshr
+  Oshrimm(UInt32)
+  Oshru
+  Oshruimm(UInt32)
+  Oshrximm(UInt32)
+  Omakelong
+  Olowlong
+  Ohighlong
+  Ocast32signed
+  Ocast32unsigned
+  Oaddl
+  Oaddlimm(UInt64)
+  Onegl
+  Osubl
+  Omull
+  Omullhs
+  Omullhu
+  Odivl
+  Odivlu
+  Omodl
+  Omodlu
+  Oandl
+  Oandlimm(UInt64)
+  Oorl
+  Oorlimm(UInt64)
+  Oxorl
+  Oxorlimm(UInt64)
+  Oshll
+  Oshllimm(UInt32)
+  Oshrl
+  Oshrlimm(UInt32)
+  Oshrlu
+  Oshrluimm(UInt32)
+  Oshrxlimm(UInt32)
+  Onegf
+  Oabsf
+  Oaddf
+  Osubf
+  Omulf
+  Odivf
+  Onegfs
+  Oabsfs
+  Oaddfs
+  Osubfs
+  Omulfs
+  Odivfs
+  Osingleoffloat
+  Ofloatofsingle
+  Ointoffloat
+  Ointuoffloat
+  Ofloatofint
+  Ofloatofintu
+  Ointofsingle
+  Ointuofsingle
+  Osingleofint
+  Osingleofintu
+  Olongoffloat
+  Olonguoffloat
+  Ofloatoflong
+  Ofloatoflongu
+  Olongofsingle
+  Olonguofsingle
+  Osingleoflong
+  Osingleoflongu
+  Ocmp(Condition)
+  Osel(Condition, Typ)
+}
+
+#derive(Eq)
+pub(all) enum Positive {
+  XH
+  XO(Positive)
+  XI(Positive)
+}
+
+#derive(Eq)
+pub(all) enum Postorder_state {
+  Postorder_mkstate(Tree[@list.List[Positive]], @list.List[(Positive, @list.List[Positive])], Tree[Positive], Positive)
+}
+
+#derive(Eq)
+pub(all) enum Program[F, V] {
+  Mkprogram(@list.List[(Positive, Globdef[F, V])], @list.List[Positive], Positive)
+}
+
+#derive(Eq)
+pub(all) enum Rtl_function {
+  Mkfunction(Signature, @list.List[Positive], @bigint.BigInt, Tree[Rtl_instruction], Positive)
+}
+
+#derive(Eq)
+pub(all) enum Rtl_instruction {
+  Inop(Positive)
+  Iop(Operation, @list.List[Positive], Positive, Positive)
+  Iload(Memory_chunk, Addressing, @list.List[Positive], Positive, Positive)
+  Istore(Memory_chunk, Addressing, @list.List[Positive], Positive, Positive)
+  Icall(Signature, Sum[Positive, Positive], @list.List[Positive], Positive, Positive)
+  Itailcall(Signature, Sum[Positive, Positive], @list.List[Positive])
+  Ibuiltin(External_function, @list.List[Builtin_arg[Positive]], Builtin_res[Positive], Positive)
+  Icond(Condition, @list.List[Positive], Positive, Positive)
+  Ijumptable(Positive, @list.List[Positive])
+  Ireturn(Positive?)
+}
+
+#derive(Eq)
+pub(all) enum Signature {
+  Mksignature(@list.List[Xtype], Xtype, Calling_convention)
+}
+
+#derive(Eq)
+pub(all) enum Sum[A, B] {
+  INL(A)
+  INR(B)
+}
+
+#derive(Eq)
+pub(all) enum Tree[A] {
+  Empty
+  Nodes(Tree1[A])
+}
+
+#derive(Eq)
+pub(all) enum Tree1[A] {
+  Node001(Tree1[A])
+  Node010(A)
+  Node011(A, Tree1[A])
+  Node100(Tree1[A])
+  Node101(Tree1[A], Tree1[A])
+  Node110(Tree1[A], A)
+  Node111(Tree1[A], A, Tree1[A])
+}
+
+#derive(Eq)
+pub(all) enum Typ {
+  Tint
+  Tfloat
+  Tlong
+  Tsingle
+  Tany32
+  Tany64
+}
+
+#derive(Eq)
+pub(all) enum Xtype {
+  Xbool
+  Xint8signed
+  Xint8unsigned
+  Xint16signed
+  Xint16unsigned
+  Xint
+  Xfloat
+  Xlong
+  Xsingle
+  Xptr
+  Xany32
+  Xany64
+  Xvoid
+}
+
+// Type aliases
+
+// Traits
