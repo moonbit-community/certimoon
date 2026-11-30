@@ -34,6 +34,10 @@ pub fn build() -> Unit raise {
   define_renumber_states()
   prove_renumber_states()
   prove_renumber_globalenvs()
+  define_renumber_state_map()
+  prove_renumber_state_map()
+  prove_renumber_step()
+  prove_renumber_program_correct()
 }
 
 ///|
