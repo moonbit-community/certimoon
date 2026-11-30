@@ -4,6 +4,10 @@ How the port of [CompCert](https://github.com/AbsInt/CompCert) to HOL Light
 (hol-light.mbt) starts: the smallest piece that runs from start to finish,
 built so that each hard part of the port is met once.
 
+This file is the plan and the guide for contributors. [Status](#status)
+says what is done, [Open work](#open-work) lists the tasks you can take,
+and [Contributing](#contributing) says how a block of Coq becomes HOL.
+
 ## Building
 
 A port, from CompCert release **v3.18**, of:
@@ -45,6 +49,55 @@ proofs. It does not depend on the wasm work in this repository.
   `Unityping`, `Switch`.
 - Proof caching, which is a separate project in hol-light.mbt.
 
+## Status
+
+As of 2026-11-30 (commit `79b057c` on branch `compcert-port`).
+
+| # | Package | State |
+|---|---|---|
+| 1 | `compcert/common` → `lib` | **Done** for what the slice uses. PTree is also extracted to MoonBit and run (`lib/ptree_extract_test.mbt`). |
+| 2 | `compcert/common` → `common` | **In progress.** Archi, AST, Values, Memdata and Memtype are ported; Memory is about a third done. |
+| 3 | `compcert/common` → `common` | Not started. |
+| 4 | `compcert/backend` (INRIA) | Not started; the module does not exist yet. |
+| 5 | `extract` and `compcert/backend/extracted` | The extractor MVP exists (`extract/`, BSD-2) and extracts PTree. Renumber waits for phase 4. |
+
+Measured on the current port (wasm-gc, one machine):
+
+- 756 lemmas, all passing `check --all` (about 2 minutes).
+- `verify` (the full replay of lib and common) replays 1280 declarations
+  in about 105 seconds, with the 3 approved axioms.
+- A check session spends about 23 seconds preparing the declarations
+  before the first lemma; each lemma after that takes milliseconds.
+
+### Files
+
+Every MoonBit file starts with a header that lists where it differs from
+Coq and what it does not port, with the reason. The table summarizes
+them; the headers are authoritative.
+
+| Coq file (v3.18) | Lines | MoonBit file | State |
+|---|---|---|---|
+| Coq's standard library (`positive`, `Z.pos`, ...) | | `lib/coqstd.mbt` | what CompCert uses |
+| `lib/Coqlib.v` | 1426 | `lib/coqlib.mbt`, `coqlib_lists.mbt`, `coqlib_z.mbt` | what the slice uses; the lists header names what is not yet ported |
+| `lib/Zbits.v` | 1187 | `lib/zbits.mbt` | the part Integers needs |
+| `lib/Integers.v` | 5012 | `lib/integers.mbt` | most of it; the header lists the bit-level lemmas not yet ported |
+| `lib/Maps.v` | 2023 | `lib/maps.mbt` | PTree (most), PMap, IMap, ZIndexed, ZMap, `of_list` |
+| `lib/Iteration.v` | 466 | `lib/iteration.mbt` | WfIter and PrimIter; GenIter and CountedLoop are not ported |
+| `lib/Postorder.v` | 352 | `lib/postorder.mbt` | done |
+| `lib/Intv.v` | 274 | `lib/intv.mbt` | done, without `elements` and the section FORALL |
+| `lib/BoolEqual.v` | 183 | `lib/boolequal.mbt` | not ported, on purpose (the header says why) |
+| `lib/Floats.v` | 1464 | `lib/floats.mbt` | bit encoding and comparisons; arithmetic is opaque (decision 4) |
+| `common/Errors.v` | 201 | `lib/errors.mbt` | done |
+| `riscV/Archi.v` | 73 | `common/archi.mbt` | what common/ uses; `ptr64` is true |
+| `common/AST.v` | 799 | `common/ast.mbt` | types, signatures, chunks, init data, programs, transformations, external functions |
+| `common/Values.v` | 2729 | `common/values.mbt` | operations, lessdef, injections; the algebraic theorems are not yet ported |
+| `common/Memdata.v` | 1139 | `common/memdata.mbt` | all but the shapes (task 2.1) and the 32-bit split lemmas |
+| `common/Memtype.v` | 1245 | `common/memtype.mbt` | permissions; the module type `MEM` is restated by Memory |
+| `common/Memory.v` | 4665 | `common/memory.mbt` | lines 1–943 and 1656–2066 (the record, permissions, `empty`, `alloc`, `free`, `load`, `loadbytes`) |
+
+The rest of the slice uses 111 names from Memory.v directly
+(Globalenvs, Events, RTL and Op); 35 of them are ported.
+
 ## Phases
 
 Each phase can be merged on its own and leaves something usable behind.
@@ -70,6 +123,246 @@ hol-light kernel ─┬─ compcert/common (LGPL-2.1+)   lib → common
 
 There are no cycles: the extractor reads definitions and never proofs.
 
+## Open work
+
+Each task names its Coq source and what it needs first. Tasks with no
+unfinished prerequisite can start now; they are marked **ready**. Port
+only what the slice uses: when a lemma is unused by everything after it
+in the slice, leave it out and say so in the file's header.
+
+Before you start a task, open an issue (or a draft pull request) titled
+with its number, such as "2.3: Memory storebytes", so that two people do
+not port the same lines.
+
+### Phase 1: leftovers
+
+| # | Task | Needs | Notes |
+|---|---|---|---|
+| 1.1 | Say in the root `moon.mod`'s description that CertiMoon also ports CompCert | — | **ready**; it still describes the WebAssembly work only |
+
+Phase 1's files list lemmas they do not port yet. Port one when a later
+task needs it, in the task that needs it.
+
+### Phase 2: the memory model
+
+| # | Task | Coq source | Needs | Notes |
+|---|---|---|---|---|
+| 2.1 | Memdata's shapes: `quantity_chunk`, `shape_encoding`, `encode_val_shape`, `shape_decoding`, `decode_val_shape` | Memdata.v from line 681 | — | **ready**; the STORE section uses them |
+| 2.2 | `store`, `storev`, and section STORE with the `storev` lemmas | Memory.v 534–566, 944–1378 | 2.1 | the obligations follow `mem_alloc_wf`; the `setN` remarks are ported |
+| 2.3 | `storebytes` and section STOREBYTES | Memory.v 568–588, 1379–1655 | — | **ready** |
+| 2.4 | `drop_perm` and section DROP | Memory.v 590–613, 2070–2216 | — | **ready** |
+| 2.5 | Generic injections: `mem_inj`, `meminj_no_overlap` and their lemmas | Memory.v 2218–2825 | 2.2, 2.3, 2.4 | the first records of relations; see decision 3 |
+| 2.6 | Memory extensions: `extends` and its lemmas | Memory.v 2826–3127 | 2.5 | |
+| 2.7 | Memory injections: `inject`, `flat_inj`, `inject_neutral` and their lemmas | Memory.v 3128–4370 | 2.5 | the largest task; Globalenvs and Events use about 30 of its lemmas |
+| 2.8 | Section UNCHANGED_ON | Memory.v 4371–4584 | 2.2, 2.3, 2.4 | |
+| 2.9 | The rest of Values: the algebraic theorems, `cmpu_bool_inject`, ... | Values.v (see the header) | — | **ready**, but port only what Op (4.2) needs |
+
+The names the slice uses from Memory.v, and which of them are missing, can
+be listed with the command in [Finding what the slice uses](#finding-what-the-slice-uses).
+
+### Phase 3: the semantics framework
+
+| # | Task | Coq source | Needs | Notes |
+|---|---|---|---|---|
+| 3.1 | Linking | common/Linking.v (936) | — | **ready**; needs only AST, Maps and Errors |
+| 3.2 | Builtins | common/Builtins0.v (584), Builtins.v (88), riscV/Builtins1.v | — | **ready**; needs AST, Values and Memdata |
+| 3.3 | Global environments | common/Globalenvs.v (1929) | 3.1, 2.2–2.4, 2.7, 2.8 | uses 57 Memory names |
+| 3.4 | Events: finite traces and external calls | common/Events.v (1816) without `traceinf` | 3.2, 3.3, 2.5–2.8 | uses 64 Memory names; `traceinf` is deferred |
+| 3.5 | Smallstep: `star`, `plus`, the simulation diagrams | common/Smallstep.v (2185) without the `forever*` predicates | 3.4 | test each diagram on a toy pair of systems (see Verification) |
+
+### Phase 4: the first pass (a new module)
+
+| # | Task | Coq source | Needs | Notes |
+|---|---|---|---|---|
+| 4.1 | Create `compcert/backend`: `moon.mod`, the INRIA `LICENSE`, `CONTRIBUTORS`, a `moon.work` entry, and a `cmd/check` like common's | — | — | **ready**; see decision 1 |
+| 4.2 | RISC-V `Op.v` | riscV/Op.v (1386) | 3.3, 3.4, 2.6, 2.7, 2.9 | Op uses 11 Memory names (valid pointers under extends and inject) |
+| 4.3 | Registers: `Reg` and `Regmap` | backend/Registers.v (99) | 4.1 | `Regset` is `FSetAVL`, which RTL and Renumber do not use; leave it out |
+| 4.4 | RTL | backend/RTL.v (610) | 4.2, 4.3, 3.5 | |
+| 4.5 | Renumber and its proof | backend/Renumber.v (80), Renumberproof.v (269) | 4.4 | ends in `transf_program_correct` |
+
+### Phase 5: the executable pass
+
+| # | Task | Needs | Notes |
+|---|---|---|---|
+| 5.1 | Extract Renumber with `extract/`, into `compcert/backend/extracted` | 4.5 | PTree's extraction (`lib/ptree_extract_test.mbt`) is the model |
+| 5.2 | The differential test (see Verification) | 5.1 | |
+
+## Contributing
+
+### Setup
+
+1. Clone certimoon and hol-light.mbt side by side, as the top-level
+   README says (the `perf` branch of hol-light.mbt).
+2. Get CompCert's sources at the release the port follows, to read next to
+   the MoonBit:
+
+   ```bash
+   git clone -b v3.18 https://github.com/AbsInt/CompCert
+   ```
+
+3. Work from `compcert/common`. Its commands:
+
+   ```bash
+   cd compcert/common
+   moon check --target wasm-gc
+   ```
+
+   ```bash
+   ulimit -s 65520 && moon run cmd/check --target wasm-gc -- check mem_load_rep mem_getN_concat
+   ```
+
+   ```bash
+   ulimit -s 65520 && moon run cmd/check --target wasm-gc -- check --keep-going --all
+   ```
+
+   ```bash
+   ulimit -s 65520 && moon run cmd/check --target wasm-gc -- verify
+   ```
+
+   ```bash
+   ulimit -s 65520 && moon test --target wasm-gc -p moonbit-community/compcert_common/common -p moonbit-community/compcert_common/lib
+   ```
+
+   `check NAME...` assumes every lemma before each NAME and runs only that
+   lemma's proof: it prints `CONDITIONAL PASS` with the premises it used.
+   Pass all the lemmas you are working on in one command, since preparing
+   the declarations takes about 23 seconds and is shared. `list` prints
+   the names and their source locations. `verify` replays everything and
+   is the real check. Do not run `moon fmt` (it formats hol-light.mbt too).
+
+### The layout of a file
+
+One MoonBit file per Coq file (a large Coq file may span a few, such as
+`coqlib*.mbt`). A file has a header comment, then pairs of functions per
+section of the Coq file:
+
+- `define_x()` makes the definitions, datatypes and inductive relations,
+  with `def`, `datatype` and `inductive`.
+- `prove_x()` proves the lemmas, with `lemma(name, statement, tactic)`.
+
+`init.mbt` calls them in the order of CompCert's dependencies; add yours
+there. Everything `def` and `lemma` record is in the theory listing,
+whose snapshot (`__snapshot__/theory.txt`) the tests compare.
+
+### Conventions
+
+- **Names.** Keep Coq's names, with a lowercase module prefix: `Mem.load`
+  is `mem_load`, `Int.add` is `integers_add`, `Val.add` is `val_add`.
+  Coq names with a capital become lowercase (`Vtrue` is `vtrue`), since a
+  capital starts a constructor in the term syntax. A lemma keeps its
+  name, primes included (`mem_load_alloc_same'`).
+- **Statements.** Keep Coq's statements and the order of their
+  quantifiers. A section's variables and hypotheses lead each of its
+  statements, as `∀ m1 lo hi m2 b, mem_alloc(m1, lo, hi) == (m2, b) → ...`.
+- **Types** follow decision 3. `Prop` and `bool` are both `Bool`, so the
+  decision procedures (`eq_dec`, `perm_dec`, ...) are not ported: HOL's
+  `if` takes the proposition. Coq's `_` in a match is a variable pattern,
+  and an or-pattern is written as one arm per case.
+- **Records with proofs** are subtypes, like `Mem`: the data fields are
+  the representation and the proof fields a predicate (`mem_wf`). A
+  `Program Definition`'s obligations become lemmas (`mem_alloc_wf`).
+- **Helpers not in Coq** are allowed when a proof needs a fact that Coq
+  gets by computation or inversion (`mem_alloc_access`,
+  `mem_free_perm`). Name them in the header.
+- **The header** lists every difference from Coq and every lemma left
+  out, with the reason. Someone moving the port to a newer CompCert reads
+  the headers and the Coq diff side by side.
+
+### Translating a proof
+
+Statements carry over almost one to one; proof scripts do not. Coq's
+proofs lean on automation (`auto with mem`, `eauto`, `lia`, `congruence`,
+`inv`), so read what a proof establishes and rewrite it. The helpers are
+in `common/defs.mbt` (and `lib/defs.mbt`):
+
+| Coq | Here |
+|---|---|
+| `intros` | `strip()`, or `@tactics.repeat_tac(@tactics.gen_tac)` to stop at the first `→` |
+| `unfold f`, `simpl` | `rw([thm("f")])` with the defining equations |
+| `rewrite H` | `rw([...])`, `asm_rw([...])`; `asm_simp([...])` for conditional rewrites |
+| `destruct x` (a datatype) | `@tactics.struct_cases_tac(@bool.ispec(tm("(x : T)"), @ind_types.cases("t")))` |
+| `destruct (dec ...)`, `destruct (zle ...)` | `@class.cond_cases_tac` on an `if`, or `@class.asm_cases_tac(tm("..."))` |
+| `induction l` | `@lists.list_induct_tac`; `@nums.induct_tac` on `Num`; `induct(th)` with an induction theorem |
+| `lia`, `omega` | `int_arith()`; `asm_int_arith()` uses the assumptions too; `int_arith_rule("...")` states a fact to give to other tactics |
+| `auto`, `eauto`, `tauto` | `meson([...])` (MESON with the assumptions) |
+| `congruence`, `inv H` on constructors | `rw` with `@ind_types.injectivity("t")` and `distinctness("t")`, then `subst_vars()` |
+| `assert (P) by tac` | `have("P", tac)` |
+| `exploit L; eauto; intros H` | `@tactics.assume_tac(@decl.match_mp(L)(h))` inside `@tactics.disch_then(h => ...)` |
+| `apply L` | `@decl.match_mp_tac(L)` |
+| `exists x` | `@tactics.exists_tac(tm("x"))` |
+| `f_equal`, `decEq` | `@tactics.ap_term_tac` |
+
+Call package `decl`'s versions of the matching and rewriting rules
+(`@decl.rewrite_tac`, `@decl.match_mp_tac`, `@decl.asm_meson_tac`,
+`@decl.prove`, ...), not hol_light's: inside a check they also take the
+assumed polymorphic lemmas. `python3 tools/check_decl_calls.py` (from the
+repository root) lists direct calls; `--fix` renames them.
+
+### Pitfalls
+
+These cost the most reruns so far.
+
+- **MESON and equations.** MESON gets lost ("Too deep") when an equation
+  is in scope, such as `b' == b` or a section's hypothesis
+  `mem_free(m1, bf, lo, hi) == SOME(m2)`: it adds the equality axioms. Use
+  the hypothesis through `disch_then` and `match_mp` rather than as an
+  assumption, substitute variables away with `subst_vars()`, generalize
+  an equation to a Boolean with `@tactics.spec_tac`, or give each case
+  only the facts it needs.
+- **MESON and arithmetic.** MESON knows no arithmetic. State the
+  arithmetic step as an `int_arith_rule` and pass it to `meson`. When a
+  witness is needed (a byte of an access inside an interval), prove an
+  existence fact first and give MESON that.
+- **`asm_int_arith` takes every assumption**, quantified ones included.
+  When the assumptions hold other formulas, move only the arithmetic ones
+  into the goal (`@tactics.first_x_assum(th => @tactics.mp_tac(th))`, once
+  per assumption) and call `int_arith()`.
+- **Unannotated terms default to `Num`.** `have("lo <= ofs && ofs < hi",
+  ...)` is about `Num` variables, which do not match the goal's `Int`
+  ones, and the failure only shows as MESON giving up. Annotate one
+  variable: `"(lo : Int) <= ofs && ofs < hi"`.
+- **Check a library lemma's direction** before rewriting with it:
+  `@int.int_of_num_suc()` is `&n + &1 = &(SUC n)`, so rewriting
+  `&(SUC n)` needs `@equal.gsym` of it.
+- **`strip()` splits conjunctions in the goal** and disjunctions in the
+  assumptions into separate goals; every later tactic in a `seq` runs on
+  each of them. Use one `@tactics.strip_tac` to strip only the
+  antecedent.
+- **Rewrite before you unfold, or after.** A rewrite about `mem_perm`
+  does nothing until `mem_valid_access` and `mem_range_perm` are
+  unfolded.
+- **`match_mp_tac` leaves existentials** for the variables of a lemma's
+  antecedent that are not in its conclusion; close them with `meson([])`.
+- **Debugging.** `show_goal("label")` prints the goal and its
+  assumptions where it stands in a `seq`; remove it before committing.
+
+### Finding what the slice uses
+
+From a CompCert checkout, the names that later files take from Memory.v:
+
+```bash
+grep -oh 'Mem\.[a-zA-Z_0-9'"'"']*' common/Globalenvs.v common/Events.v backend/RTL.v riscV/Op.v | sort -u
+```
+
+A name `Mem.x` is ported if `compcert/common/common/memory.mbt` defines
+`"mem_x"`. The same works for `Val.`, `Int.` and the other modules.
+
+### Before you commit
+
+1. `moon check --target wasm-gc` with no new warnings in your files.
+2. `check` passes for every new lemma, then `check --keep-going --all`
+   passes everything.
+3. `verify` prints `VERIFIED` with 3 axioms.
+4. The tests pass. When you add lemmas, run them once with `-u` and read
+   the snapshot's diff: it should only add your names.
+5. `moon info`, then commit only the `pkg.generated.mbti` files of the
+   packages you changed.
+6. `python3 tools/check_decl_calls.py` reports nothing.
+7. The header of each file you touched is up to date.
+
+One block per commit, with a message in the style of the history: "Port
+Memory's getN, setN, load and loadbytes, and their properties".
+
 ## Key decisions
 
 1. **Two new workspace modules, split by license.** `compcert/common` is
@@ -80,9 +373,11 @@ There are no cycles: the extractor reads definitions and never proofs.
    CertiMoon is open source and makes no profit, which the INRIA license
    allows for research use. Its derived files must keep the INRIA terms
    (§4), and publications using them cite the CompCert project (§6).
+   Extracted CompCert code is a derivative of CompCert, so it stays in the
+   module of its source, not in `extract/`.
 2. **A port you can trace back to the source.** One MoonBit file per `.v`
    file. CompCert's names are kept, with a lowercase module prefix:
-   `Int.add` becomes `int_add`, `Mem.load_store_same` becomes
+   `Int.add` becomes `integers_add`, `Mem.load_store_same` becomes
    `mem_load_store_same`. Each file's header comment says where it differs
    from the Coq, as `wasm/reduction.mbt` does for Isabelle, so moving to a
    newer CompCert is a diff.
@@ -130,20 +425,23 @@ There are no cycles: the extractor reads definitions and never proofs.
    functions, `num` and `int` as `BigInt`, words as `UInt` and `UInt64`,
    and `list`, `option` and pairs. The mapping table is the trusted part;
    it stays small and is documented in the package.
-7. **The existing machinery is reused:** `logic/defs.mbt`'s `thm`,
-   `lemma`, `def` and `record`; the theory listing and its snapshot;
-   `check_axioms`; the non-vacuity checks; the `render` review site. The
-   review site matters because what has to be trusted is that the
-   definitions of RTL and Behaviors are faithful to CompCert; the proofs do
-   not need that trust.
+7. **The existing machinery is reused.** Each package's `defs.mbt`
+   follows `logic/defs.mbt` (`thm`, `lemma`, `def`, `record`, the theory
+   listing and its snapshot); `check_axioms`; the non-vacuity checks; the
+   `render` review site; and package `decl`'s conditional checks and full
+   replay, through `cmd/check`. The review site matters because what has
+   to be trusted is that the definitions of RTL and Behaviors are faithful
+   to CompCert; the proofs do not need that trust.
 
 ## Fragile assumptions
 
 - **Replaying the whole slice (about 30k Coq lines of proofs) on wasm-gc is
-  fast enough to iterate on.** If it is not, phases 1–3 still ship as
-  libraries, but phase 4 waits for proof caching. One package per phase
-  limits how much each phase's tests replay, but without a cache a package
-  always replays its dependencies.
+  fast enough to iterate on.** So far it is: lib and common replay in
+  about 105 seconds, and the conditional checks keep the edit–check loop
+  at about 25 seconds for any number of lemmas. If the full slice gets too
+  slow, phases 1–3 still ship as libraries, but phase 4 waits for proof
+  caching. One package per phase limits how much each phase's tests
+  replay, but without a cache a package always replays its dependencies.
 - **The slice needs only the bit encoding of floats and float
   comparisons.** If a ported lemma needs an arithmetic fact, stop and define
   that one operation on the `ieee` library rather than adding an axiom.
@@ -152,13 +450,9 @@ There are no cycles: the extractor reads definitions and never proofs.
 
 Every phase must pass these:
 
-- `moon check` on the new packages only. Do not run `moon fmt` (see the
-  README).
-- `ulimit -s 65520 && moon test -p moonbit-community/compcert_common/lib`,
-  and the same for each new package.
-- The theory listing's snapshot test, and `check_axioms`.
-- Every ported lemma keeps its Coq name. Each package keeps a list of the
-  Coq lemmas it does not port, with the reason.
+- The checks in [Before you commit](#before-you-commit).
+- Every ported lemma keeps its Coq name. Each file's header lists the Coq
+  lemmas it does not port, with the reason.
 - Integers edge cases, run with `compute` and checked against CompCert's
   values: `divs min_signed (-1)`, shifts by 32 or more, `Ptrofs` with
   `ptr64` true.
@@ -181,7 +475,7 @@ Every phase must pass these:
 - No credentials or services are needed beyond read access to
   `AbsInt/CompCert` on GitHub.
 - `moon.mod`'s description and the top-level PLAN.md say CertiMoon is about
-  WebAssembly. Phase 1 updates the description to the wider scope; the
+  WebAssembly. The description should say the wider scope (task 1.1); the
   top-level PLAN.md stays the plan for the wasm logic.
 
 ## Deferred
