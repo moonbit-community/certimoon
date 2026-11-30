@@ -27,9 +27,15 @@
 //   (the fields alloc changes) and mem_free_perm (the permissions after
 //   free), which the proofs of the section use.
 // - free_list is not ported: the slice does not use it.
-// - Not yet ported: getN (line 405) on, and the properties of empty, alloc
-//   and free that involve load or loadbytes (load_alloc_unchanged, ...,
-//   loadbytes_free_2), which come with load.
+// - getN and setN are mem_getN and mem_setN; ZMap.get and ZMap.set are
+//   lib's zmap_get and zmap_set. Ptrofs.unsigned is integers_unsigned at
+//   Word[64], and Ptrofs.modulus is two_power_nat(64), as in values.mbt.
+// - Z2Nat_id and Z2Nat_inj_add are Coq's Z2Nat.id and Z2Nat.inj_add, from
+//   the standard library.
+// - load_int64_split and loadv_int64_split are not ported: they assume
+//   Archi.ptr64 = false, and the port fixes ptr64 to true (as memdata.mbt
+//   leaves out the 64-bit lemmas it would use).
+// - Not yet ported: store (line 534) on.
 
 ///|
 let mem_c : String = "((Memval, Ptree_tree[Memval]), Ptree_tree[(Memval, Ptree_tree[Memval])])"
@@ -129,6 +135,29 @@ fn define_memory() -> Unit raise {
   let _ = def(
     "mem_free",
     "∀ m : Mem, ∀ b : Positive, ∀ lo : Int, ∀ hi : Int, mem_free(m, b, lo, hi) == (if mem_range_perm(m, b, lo, hi, Cur, Freeable) { SOME(mem_unchecked_free(m, b, lo, hi)) } else { NONE })",
+  )
+  // memory reads
+  let zm = "(Memval, Ptree_tree[Memval])"
+  let _ = def(
+    "mem_getN",
+    "(mem_getN : (Num, Int, \{zm}) -> List[Memval])(0, p, c) == NIL && mem_getN(SUC(n), p, c) == CONS(zmap_get(p, c), mem_getN(n, p + int_of_num(1), c))",
+  )
+  let _ = def(
+    "mem_load",
+    "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, mem_load(chunk, m, b, ofs) == (if mem_valid_access(m, chunk, b, ofs, Readable) { SOME(decode_val(chunk, mem_getN(size_chunk_nat(chunk), ofs, pmap_get(b, mem_contents(m))))) } else { NONE })",
+  )
+  let _ = def(
+    "mem_loadv",
+    "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ addr : Val, mem_loadv(chunk, m, addr) == (match addr { Vptr(b, ofs) => (if integers_unsigned(ofs) + size_chunk(chunk) <= two_power_nat(64) { mem_load(chunk, m, b, integers_unsigned(ofs)) } else { NONE }); v1 => NONE })",
+  )
+  let _ = def(
+    "mem_loadbytes",
+    "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ n : Int, mem_loadbytes(m, b, ofs, n) == (if mem_range_perm(m, b, ofs, ofs + n, Cur, Readable) { SOME(mem_getN(z_to_nat(n), ofs, pmap_get(b, mem_contents(m)))) } else { NONE })",
+  )
+  // memory writes
+  let _ = def(
+    "mem_setN",
+    "(mem_setN : (List[Memval], Int, \{zm}) -> \{zm})(NIL, p, c) == c && mem_setN(CONS(v, vl), p, c) == mem_setN(vl, p + int_of_num(1), zmap_set(p, v, c))",
   )
 }
 
@@ -361,6 +390,7 @@ fn prove_memory() -> Unit raise {
   prove_memory_ops(
     mkmem_fields, access_max, noaccess, contents_default, none, first, [po1, po_rules],
   )
+  prove_memory_loads()
 }
 
 ///|
@@ -722,6 +752,613 @@ fn prove_memory_ops(
       int_arith_rule(
         "∀ lo : Int, ∀ hi : Int, ∀ ofs : Int, ∀ s : Int, lo >= hi || ofs + s <= lo || hi <= ofs || (lo < hi && ofs + s > lo && ofs < hi)",
       ),
+    ]),
+  )
+}
+
+///|
+/// Memory.v's getN and setN with their remarks, load, loadv and
+/// loadbytes with their properties, and the properties of alloc and free
+/// that involve them.
+fn prove_memory_loads() -> Unit raise {
+  let zm = "(Memval, Ptree_tree[Memval])"
+  let getN = thm("mem_getN")
+  let setN = thm("mem_setN")
+  let load = thm("mem_load")
+  let loadbytes = thm("mem_loadbytes")
+  let range_perm = thm("mem_range_perm")
+  let length = @lists.length()
+  // &(SUC n) is &n + &1
+  let suc = @equal.gsym(@int.int_of_num_suc())
+  let option_inj = @ind_types.injectivity("option")
+  let option_distinct = @ind_types.distinctness("option")
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let int_ge = int_arith_rule("∀ x : Int, ∀ y : Int, (x >= y) == (y <= x)")
+  // Z2Nat.id and Z2Nat.inj_add, from Coq's standard library
+  let z2nat_id = lemma(
+    "Z2Nat_id",
+    "∀ n : Int, int_of_num(0) <= n → int_of_num(z_to_nat(n)) == n",
+    seq([
+      strip(),
+      have("max(n, int_of_num(0)) == n", asm_int_arith()),
+      asm_rw([@lib.thm("z_to_nat")]),
+      @decl.match_mp_tac(@int.int_of_num_of_int()),
+      asm_int_arith(),
+    ]),
+  )
+  let z2nat_add = lemma(
+    "Z2Nat_inj_add",
+    "∀ a : Int, ∀ b : Int, int_of_num(0) <= a → int_of_num(0) <= b → z_to_nat(a + b) == z_to_nat(a) + z_to_nat(b)",
+    seq([
+      strip(),
+      have("int_of_num(0) <= (a : Int) + b", asm_int_arith()),
+      @decl.once_rewrite_tac(ths([@equal.gsym(@int.int_of_num_eq())])),
+      rw([@equal.gsym(@int.int_of_num_add())]),
+      asm_simp([z2nat_id]),
+    ]),
+  )
+  // getN and setN
+  let setN_other = lemma(
+    "mem_setN_other",
+    "∀ vl : List[Memval], ∀ c : \{zm}, ∀ p : Int, ∀ q : Int, (∀ r : Int, p <= r && r < p + int_of_num(LENGTH(vl)) → !(r == q)) → zmap_get(q, mem_setN(vl, p, c)) == zmap_get(q, c)",
+    seq([
+      @lists.list_induct_tac,
+      rw([setN, length, suc]),
+      strip(),
+      have(
+        "!((q : Int) == p)",
+        seq([@tactics.first_assum(th => @tactics.mp_tac(@bool.ispec(tm("(p : Int)"), th))), int_arith()]),
+      ),
+      have(
+        "∀ r : Int, (p : Int) + int_of_num(1) <= r && r < p + int_of_num(1) + int_of_num(LENGTH((t : List[Memval]))) → !(r == q)",
+        seq([
+          @tactics.gen_tac,
+          @tactics.first_assum(th => @tactics.mp_tac(@bool.ispec(tm("(r : Int)"), th))),
+          int_arith(),
+        ]),
+      ),
+      asm_simp([@lib.thm("zmap_gso")]),
+    ]),
+  )
+  let setN_outside = lemma(
+    "mem_setN_outside",
+    "∀ vl : List[Memval], ∀ c : \{zm}, ∀ p : Int, ∀ q : Int, q < p || q >= p + int_of_num(LENGTH(vl)) → zmap_get(q, mem_setN(vl, p, c)) == zmap_get(q, c)",
+    seq([strip(), @decl.match_mp_tac(setN_other), strip(), asm_int_arith()]),
+  )
+  let _ = lemma(
+    "mem_getN_setN_same",
+    "∀ vl : List[Memval], ∀ p : Int, ∀ c : \{zm}, mem_getN(LENGTH(vl), p, mem_setN(vl, p, c)) == vl",
+    seq([
+      @lists.list_induct_tac,
+      asm_simp([getN, setN, length, setN_outside, @lib.thm("zmap_gss"), int_arith_rule("∀ p : Int, p < p + int_of_num(1)")]),
+    ]),
+  )
+  // the n most recent assumptions, by linear arithmetic
+  let last_arith = (n : Int) => {
+    let tacs = []
+    for _ in 0..<n {
+      tacs.push(@tactics.first_x_assum(th => @tactics.mp_tac(th)))
+    }
+    tacs.push(rw([suc]))
+    tacs.push(int_arith())
+    seq(tacs)
+  }
+  let getN_exten = lemma(
+    "mem_getN_exten",
+    "∀ c1 : \{zm}, ∀ c2 : \{zm}, ∀ n : Num, ∀ p : Int, (∀ i : Int, p <= i && i < p + int_of_num(n) → zmap_get(i, c1) == zmap_get(i, c2)) → mem_getN(n, p, c1) == mem_getN(n, p, c2)",
+    seq([
+      @tactics.gen_tac,
+      @tactics.gen_tac,
+      @nums.induct_tac,
+      rw([getN, @ind_types.injectivity("list")]),
+      strip(),
+      @tactics.first_assum(th => @decl.match_mp_tac(th)),
+      @tactics.try_tac(last_arith(0)),
+      strip(),
+      @tactics.first_assum(th => @decl.match_mp_tac(th)),
+      last_arith(2),
+    ]),
+  )
+  let intv = [@lib.thm("intv_disjoint"), @lib.thm("intv_In"), @pair.fst(), @pair.snd()]
+  let getN_setN_disjoint = lemma(
+    "mem_getN_setN_disjoint",
+    "∀ vl : List[Memval], ∀ q : Int, ∀ c : \{zm}, ∀ n : Num, ∀ p : Int, intv_disjoint((p, p + int_of_num(n)), (q, q + int_of_num(LENGTH(vl)))) → mem_getN(n, p, mem_setN(vl, q, c)) == mem_getN(n, p, c)",
+    seq([
+      rw(intv),
+      strip(),
+      @decl.match_mp_tac(getN_exten),
+      strip(),
+      @decl.match_mp_tac(setN_other),
+      strip(),
+      subst_vars(),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_getN_setN_outside",
+    "∀ vl : List[Memval], ∀ q : Int, ∀ c : \{zm}, ∀ n : Num, ∀ p : Int, p + int_of_num(n) <= q || q + int_of_num(LENGTH(vl)) <= p → mem_getN(n, p, mem_setN(vl, q, c)) == mem_getN(n, p, c)",
+    seq([
+      strip(),
+      @decl.match_mp_tac(getN_setN_disjoint),
+      @decl.match_mp_tac(@lib.thm("intv_disjoint_range")),
+      asm_rw([@pair.fst(), @pair.snd()]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_setN_default",
+    "∀ vl : List[Memval], ∀ q : Int, ∀ c : \{zm}, FST(mem_setN(vl, q, c)) == FST(c)",
+    seq([
+      @lists.list_induct_tac,
+      asm_rw([setN, @lib.thm("zmap_set"), @lib.thm("imap_set"), @lib.thm("pmap_set"), @pair.fst()]),
+    ]),
+  )
+  // load
+  let ld = "∀ m : Mem, ∀ chunk : Memory_chunk, ∀ b : Positive, ∀ ofs : Int, "
+  let valid_access_load = lemma(
+    "mem_valid_access_load",
+    ld + "mem_valid_access(m, chunk, b, ofs, Readable) → (∃ v : Val, mem_load(chunk, m, b, ofs) == SOME(v))",
+    seq([strip(), asm_rw([load]), meson([])]),
+  )
+  let load_valid_access = lemma(
+    "mem_load_valid_access",
+    ld + "∀ v : Val, mem_load(chunk, m, b, ofs) == SOME(v) → mem_valid_access(m, chunk, b, ofs, Readable)",
+    seq([gens, rw([load]), @class.cond_cases_tac, asm_rw([option_distinct])]),
+  )
+  let load_result = lemma(
+    "mem_load_result",
+    "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ v : Val, mem_load(chunk, m, b, ofs) == SOME(v) → v == decode_val(chunk, mem_getN(size_chunk_nat(chunk), ofs, pmap_get(b, mem_contents(m))))",
+    seq([gens, rw([load]), @class.cond_cases_tac, asm_rw([option_distinct, option_inj]), meson([])]),
+  )
+  let from_load = (facts : Array[@kernel.Thm]) => seq([
+    gens,
+    @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(load_result)(h))),
+    rw(facts),
+  ])
+  let _ = lemma(
+    "mem_load_type",
+    ld + "∀ v : Val, mem_load(chunk, m, b, ofs) == SOME(v) → val_has_type(v, type_of_chunk(chunk))",
+    from_load([thm("decode_val_type")]),
+  )
+  let _ = lemma(
+    "mem_load_xtype",
+    ld + "∀ v : Val, mem_load(chunk, m, b, ofs) == SOME(v) → val_has_rettype(v, xtype_of_chunk(chunk))",
+    from_load([thm("decode_val_xtype")]),
+  )
+  let ext = (k : String, n : String) => "v == val_\{k}_ext(int_of_num(\{n}), v)"
+  let _ = lemma(
+    "mem_load_cast",
+    ld + "∀ v : Val, mem_load(chunk, m, b, ofs) == SOME(v) → (match chunk { Mbool => v == val_norm_bool(v); Mint8signed => \{ext("sign", "8")}; Mint8unsigned => \{ext("zero", "8")}; Mint16signed => \{ext("sign", "16")}; Mint16unsigned => \{ext("zero", "16")}; c1 => T })",
+    from_load([thm("decode_val_cast")]),
+  )
+  // the cases of proj_bytes in decode_val
+  let decode_cases = (rules : Array[@kernel.Thm]) => seq([
+    @tactics.gen_tac,
+    rw([thm("decode_val")]),
+    @tactics.struct_cases_tac(@bool.ispec(tm("proj_bytes((cl : List[Memval]))"), @ind_types.cases("option"))),
+    asm_simp(rules),
+    @tactics.try_tac(seq([@class.cond_cases_tac, rw([])])),
+  ])
+  let same_access = rw([load, thm("mem_valid_access"), thm("size_chunk"), thm("align_chunk"), thm("size_chunk_nat")])
+  let _ = lemma(
+    "mem_load_bool_int8_unsigned",
+    "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, mem_load(Mbool, m, b, ofs) == option_map(val_norm_bool, mem_load(Mint8unsigned, m, b, ofs))",
+    seq([
+      have(
+        "∀ cl : List[Memval], decode_val(Mbool, cl) == val_norm_bool(decode_val(Mint8unsigned, cl))",
+        decode_cases([thm("val_norm_bool")]),
+      ),
+      same_access,
+      gens,
+      @class.cond_cases_tac,
+      asm_rw([@lib.thm("option_map")]),
+    ]),
+  )
+  for bits in ["8", "16"] {
+    let _ = lemma(
+      "mem_load_int\{bits}_signed_unsigned",
+      "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, mem_load(Mint\{bits}signed, m, b, ofs) == option_map(val_sign_ext(int_of_num(\{bits})), mem_load(Mint\{bits}unsigned, m, b, ofs))",
+      seq([
+        have(
+          "∀ cl : List[Memval], decode_val(Mint\{bits}signed, cl) == val_sign_ext(int_of_num(\{bits}), decode_val(Mint\{bits}unsigned, cl))",
+          decode_cases([
+            thm("val_sign_ext"),
+            @lib.thm("integers_sign_ext_zero_ext"),
+            int_arith_rule("int_of_num(0) < int_of_num(\{bits})"),
+          ]),
+        ),
+        same_access,
+        gens,
+        @class.cond_cases_tac,
+        asm_rw([@lib.thm("option_map")]),
+      ]),
+    )
+  }
+  let _ = lemma(
+    "mem_loadv_load",
+    "∀ chunk : Memory_chunk, ∀ b : Positive, ∀ ofs : Word[64], ∀ v : Val, ∀ m : Mem, mem_loadv(chunk, m, Vptr(b, ofs)) == SOME(v) → mem_load(chunk, m, b, integers_unsigned(ofs)) == SOME(v)",
+    seq([gens, rw([thm("mem_loadv")]), @class.cond_cases_tac, rw([option_distinct])]),
+  )
+  // loadbytes
+  let lb = "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, "
+  let _ = lemma(
+    "mem_range_perm_loadbytes",
+    lb + "∀ len : Int, mem_range_perm(m, b, ofs, ofs + len, Cur, Readable) → (∃ bytes : List[Memval], mem_loadbytes(m, b, ofs, len) == SOME(bytes))",
+    seq([strip(), asm_rw([loadbytes]), meson([])]),
+  )
+  let lb_range_perm = lemma(
+    "mem_loadbytes_range_perm",
+    lb + "∀ len : Int, ∀ bytes : List[Memval], mem_loadbytes(m, b, ofs, len) == SOME(bytes) → mem_range_perm(m, b, ofs, ofs + len, Cur, Readable)",
+    seq([gens, rw([loadbytes]), @class.cond_cases_tac, asm_rw([option_distinct])]),
+  )
+  // the bytes loadbytes reads (not in Coq, which unfolds loadbytes)
+  let lb_result = @decl.prove(
+    tm(
+      lb + "∀ n : Int, ∀ bytes : List[Memval], mem_loadbytes(m, b, ofs, n) == SOME(bytes) → bytes == mem_getN(z_to_nat(n), ofs, pmap_get(b, mem_contents(m)))",
+    ),
+    seq([gens, rw([loadbytes]), @class.cond_cases_tac, asm_rw([option_distinct, option_inj]), meson([])]),
+  )
+  let _ = lemma(
+    "mem_loadbytes_load",
+    "∀ chunk : Memory_chunk, " + lb + "∀ bytes : List[Memval], mem_loadbytes(m, b, ofs, size_chunk(chunk)) == SOME(bytes) → divides(align_chunk(chunk), ofs) → mem_load(chunk, m, b, ofs) == SOME(decode_val(chunk, bytes))",
+    seq([
+      gens,
+      rw([loadbytes, load, thm("mem_valid_access"), thm("size_chunk_nat")]),
+      @class.cond_cases_tac,
+      asm_rw([option_distinct, option_inj]),
+      strip(),
+      asm_rw([]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_load_loadbytes",
+    "∀ chunk : Memory_chunk, " + lb + "∀ v : Val, mem_load(chunk, m, b, ofs) == SOME(v) → (∃ bytes : List[Memval], mem_loadbytes(m, b, ofs, size_chunk(chunk)) == SOME(bytes) && v == decode_val(chunk, bytes))",
+    seq([
+      gens,
+      rw([load, loadbytes, thm("mem_valid_access"), thm("size_chunk_nat")]),
+      @class.cond_cases_tac,
+      asm_rw([option_distinct, option_inj]),
+      meson([]),
+    ]),
+  )
+  let getN_length = lemma(
+    "mem_getN_length",
+    "∀ c : \{zm}, ∀ n : Num, ∀ p : Int, LENGTH(mem_getN(n, p, c)) == n",
+    seq([@tactics.gen_tac, @nums.induct_tac, asm_rw([getN, length])]),
+  )
+  let _ = lemma(
+    "mem_loadbytes_length",
+    lb + "∀ n : Int, ∀ bytes : List[Memval], mem_loadbytes(m, b, ofs, n) == SOME(bytes) → LENGTH(bytes) == z_to_nat(n)",
+    seq([gens, @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(lb_result)(h))), rw([getN_length])]),
+  )
+  let _ = lemma(
+    "mem_loadbytes_empty",
+    lb + "∀ n : Int, n <= int_of_num(0) → mem_loadbytes(m, b, ofs, n) == SOME(NIL)",
+    seq([
+      strip(),
+      have(
+        "mem_range_perm(m, b, ofs, ofs + n, Cur, Readable)",
+        seq([
+          rw([range_perm]),
+          meson([int_arith_rule("∀ n : Int, ∀ ofs : Int, ∀ x : Int, n <= int_of_num(0) → !(ofs <= x && x < ofs + n)")]),
+        ]),
+      ),
+      asm_simp([loadbytes, @lib.thm("Z_to_nat_neg"), getN]),
+    ]),
+  )
+  let getN_concat = lemma(
+    "mem_getN_concat",
+    "∀ c : \{zm}, ∀ n1 : Num, ∀ n2 : Num, ∀ p : Int, mem_getN(n1 + n2, p, c) == APPEND(mem_getN(n1, p, c), mem_getN(n2, p + int_of_num(n1), c))",
+    seq([
+      @tactics.gen_tac,
+      @nums.induct_tac,
+      asm_rw([
+        getN,
+        @arith.add_clauses(),
+        @lists.append(),
+        suc,
+        @int.int_add_rid(),
+        int_arith_rule("∀ p : Int, ∀ x : Int, p + int_of_num(1) + x == p + (x + int_of_num(1))"),
+      ]),
+    ]),
+  )
+  let concat_rules = [loadbytes, z2nat_add, getN_concat, z2nat_id]
+  let _ = lemma(
+    "mem_loadbytes_concat",
+    lb + "∀ n1 : Int, ∀ n2 : Int, ∀ bytes1 : List[Memval], ∀ bytes2 : List[Memval], mem_loadbytes(m, b, ofs, n1) == SOME(bytes1) → mem_loadbytes(m, b, ofs + n1, n2) == SOME(bytes2) → n1 >= int_of_num(0) → n2 >= int_of_num(0) → mem_loadbytes(m, b, ofs, n1 + n2) == SOME(APPEND(bytes1, bytes2))",
+    seq([
+      gens,
+      @tactics.disch_then(h1 => @tactics.disch_then(h2 => seq([
+        @tactics.assume_tac(@decl.match_mp(lb_range_perm)(h1)),
+        @tactics.assume_tac(@decl.match_mp(lb_range_perm)(h2)),
+        @tactics.subst_all_tac(@decl.match_mp(lb_result)(h1)),
+        @tactics.subst_all_tac(@decl.match_mp(lb_result)(h2)),
+      ]))),
+      rw([int_ge]),
+      strip(),
+      have(
+        "mem_range_perm(m, b, ofs, ofs + (n1 + n2), Cur, Readable)",
+        meson([
+          range_perm,
+          int_arith_rule(
+            "∀ ofs : Int, ∀ n1 : Int, ∀ n2 : Int, ∀ x : Int, ofs <= x && x < ofs + (n1 + n2) → (ofs <= x && x < ofs + n1) || (ofs + n1 <= x && x < ofs + n1 + n2)",
+          ),
+        ]),
+      ),
+      asm_simp(concat_rules),
+    ]),
+  )
+  let _ = lemma(
+    "mem_loadbytes_split",
+    lb + "∀ n1 : Int, ∀ n2 : Int, ∀ bytes : List[Memval], mem_loadbytes(m, b, ofs, n1 + n2) == SOME(bytes) → n1 >= int_of_num(0) → n2 >= int_of_num(0) → (∃ bytes1 : List[Memval], ∃ bytes2 : List[Memval], mem_loadbytes(m, b, ofs, n1) == SOME(bytes1) && mem_loadbytes(m, b, ofs + n1, n2) == SOME(bytes2) && bytes == APPEND(bytes1, bytes2))",
+    seq([
+      gens,
+      @tactics.disch_then(h => seq([
+        @tactics.assume_tac(@decl.match_mp(lb_range_perm)(h)),
+        @tactics.subst_all_tac(@decl.match_mp(lb_result)(h)),
+      ])),
+      rw([int_ge]),
+      strip(),
+      have(
+        "mem_range_perm(m, b, ofs, ofs + n1, Cur, Readable)",
+        meson([
+          range_perm,
+          int_arith_rule(
+            "∀ ofs : Int, ∀ n1 : Int, ∀ n2 : Int, ∀ x : Int, int_of_num(0) <= n2 → ofs <= x && x < ofs + n1 → ofs <= x && x < ofs + (n1 + n2)",
+          ),
+        ]),
+      ),
+      have(
+        "mem_range_perm(m, b, ofs + n1, ofs + n1 + n2, Cur, Readable)",
+        meson([
+          range_perm,
+          int_arith_rule(
+            "∀ ofs : Int, ∀ n1 : Int, ∀ n2 : Int, ∀ x : Int, int_of_num(0) <= n1 → ofs + n1 <= x && x < ofs + n1 + n2 → ofs <= x && x < ofs + (n1 + n2)",
+          ),
+        ]),
+      ),
+      asm_simp(concat_rules),
+      @tactics.try_tac(meson([])),
+    ]),
+  )
+  let _ = lemma(
+    "mem_load_rep",
+    "∀ ch : Memory_chunk, ∀ m1 : Mem, ∀ m2 : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ v1 : Val, ∀ v2 : Val, (∀ z : Int, int_of_num(0) <= z && z < size_chunk(ch) → zmap_get(ofs + z, pmap_get(b, mem_contents(m1))) == zmap_get(ofs + z, pmap_get(b, mem_contents(m2)))) → mem_load(ch, m1, b, ofs) == SOME(v1) → mem_load(ch, m2, b, ofs) == SOME(v2) → v1 == v2",
+    seq([
+      gens,
+      @tactics.disch_then(hz => @tactics.disch_then(h1 => @tactics.disch_then(h2 => seq([
+        @tactics.assume_tac(hz),
+        @tactics.subst_all_tac(@decl.match_mp(load_result)(h1)),
+        @tactics.subst_all_tac(@decl.match_mp(load_result)(h2)),
+      ])))),
+      @tactics.ap_term_tac,
+      @decl.match_mp_tac(getN_exten),
+      strip(),
+      have(
+        "int_of_num(0) <= (i : Int) - ofs && i - ofs < int_of_num(size_chunk_nat(ch))",
+        last_arith(2),
+      ),
+      @tactics.first_x_assum(th => @tactics.mp_tac(
+        @decl.rewrite_rule(ths([thm("size_chunk_conv")]))(@bool.ispec(tm("(i : Int) - ofs"), th)),
+      )),
+      rw([int_arith_rule("∀ a : Int, ∀ b : Int, a + (b - a) == b")]),
+      asm_rw([]),
+    ]),
+  )
+  prove_memory_alloc_free_loads(load_valid_access, valid_access_load, load_result, lb_result, lb_range_perm)
+}
+
+///|
+/// The properties of alloc and free (sections ALLOC and FREE) that
+/// involve load and loadbytes.
+fn prove_memory_alloc_free_loads(
+  load_valid_access : @kernel.Thm,
+  valid_access_load : @kernel.Thm,
+  load_result : @kernel.Thm,
+  lb_result : @kernel.Thm,
+  lb_range_perm : @kernel.Thm,
+) -> Unit raise {
+  let load = thm("mem_load")
+  let loadbytes = thm("mem_loadbytes")
+  let range_perm = thm("mem_range_perm")
+  let pmap_gso = @lib.thm("pmap_gso")
+  let pmap_gss = @lib.thm("pmap_gss")
+  let option_inj = @ind_types.injectivity("option")
+  let option_distinct = @ind_types.distinctness("option")
+  let po_rules = thm("perm_order_rules")
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  // the facts `facts` of the hypothesis h of the goal `h → ..`, as
+  // assumptions
+  let from_hyp = (facts : Array[(@kernel.Thm) -> @kernel.Thm raise]) => seq([
+    gens,
+    @tactics.disch_then(h => {
+      let tacs = []
+      for f in facts {
+        tacs.push(@tactics.assume_tac(f(h)))
+      }
+      seq(tacs)
+    }),
+  ])
+  let mp = (th : @kernel.Thm) => (h : @kernel.Thm) => @decl.match_mp(th)(h)
+  // b' is not the block alloc returns, when it is valid before
+  let not_new = have(
+    "!((b' : Positive) == b)",
+    seq([strip(), subst_vars(), meson([])]),
+  )
+  // alloc
+  let al = "∀ m1 : Mem, ∀ lo : Int, ∀ hi : Int, ∀ m2 : Mem, ∀ b : Positive, mem_alloc(m1, lo, hi) == (m2, b) → "
+  let load_alloc_unchanged = lemma(
+    "mem_load_alloc_unchanged",
+    al + "(∀ chunk : Memory_chunk, ∀ b' : Positive, ∀ ofs : Int, mem_valid_block(m1, b') → mem_load(chunk, m2, b', ofs) == mem_load(chunk, m1, b', ofs))",
+    seq([
+      from_hyp([
+        mp(thm("mem_valid_access_alloc_other")),
+        mp(thm("mem_valid_access_alloc_inv")),
+        mp(thm("mem_alloc_contents")),
+        mp(thm("mem_fresh_block_alloc")),
+      ]),
+      strip(),
+      not_new,
+      have(
+        "mem_valid_access(m2, chunk, b', ofs, Readable) == mem_valid_access(m1, chunk, b', ofs, Readable)",
+        meson([]),
+      ),
+      asm_simp([load, pmap_gso]),
+    ]),
+  )
+  let load_alloc_same = lemma(
+    "mem_load_alloc_same",
+    al + "(∀ chunk : Memory_chunk, ∀ ofs : Int, ∀ v : Val, mem_load(chunk, m2, b, ofs) == SOME(v) → v == Vundef)",
+    seq([
+      from_hyp([mp(thm("mem_alloc_contents"))]),
+      gens,
+      @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(load_result)(h))),
+      @tactics.strip_assume_tac(@bool.ispec(tm("(chunk : Memory_chunk)"), thm("size_chunk_nat_pos"))),
+      asm_rw([pmap_gss, thm("mem_getN"), @lib.thm("zmap_gi"), thm("decode_val_undef")]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_load_alloc_other",
+    al + "(∀ chunk : Memory_chunk, ∀ b' : Positive, ∀ ofs : Int, ∀ v : Val, mem_load(chunk, m1, b', ofs) == SOME(v) → mem_load(chunk, m2, b', ofs) == SOME(v))",
+    seq([
+      from_hyp([mp(load_alloc_unchanged)]),
+      strip(),
+      have(
+        "mem_valid_block(m1, b')",
+        meson([load_valid_access, thm("mem_valid_access_valid_block"), thm("mem_valid_access_implies"), po_rules]),
+      ),
+      asm_simp([]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_load_alloc_same'",
+    al + "(∀ chunk : Memory_chunk, ∀ ofs : Int, lo <= ofs → ofs + size_chunk(chunk) <= hi → divides(align_chunk(chunk), ofs) → mem_load(chunk, m2, b, ofs) == SOME(Vundef))",
+    seq([
+      from_hyp([mp(thm("mem_valid_access_alloc_same")), mp(load_alloc_same)]),
+      strip(),
+      have(
+        "mem_valid_access(m2, chunk, b, ofs, Readable)",
+        meson([thm("mem_valid_access_implies"), po_rules]),
+      ),
+      @tactics.thenl(
+        @tactics.subgoal_then(
+          tm("∃ v : Val, mem_load(chunk, m2, b, ofs) == SOME(v)"),
+          th => @tactics.strip_assume_tac(th),
+        ),
+        @list.List([meson([valid_access_load]), @tactics.all_tac]),
+      ),
+      asm_rw([option_inj]),
+      // chunk and ofs are not in the conclusion v == Vundef
+      @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_loadbytes_alloc_unchanged",
+    al + "(∀ b' : Positive, ∀ ofs : Int, ∀ n : Int, mem_valid_block(m1, b') → mem_loadbytes(m2, b', ofs, n) == mem_loadbytes(m1, b', ofs, n))",
+    seq([
+      from_hyp([
+        mp(thm("mem_perm_alloc_1")),
+        mp(thm("mem_perm_alloc_4")),
+        mp(thm("mem_alloc_contents")),
+        mp(thm("mem_fresh_block_alloc")),
+      ]),
+      strip(),
+      not_new,
+      have(
+        "mem_range_perm(m2, b', ofs, ofs + n, Cur, Readable) == mem_range_perm(m1, b', ofs, ofs + n, Cur, Readable)",
+        seq([rw([range_perm]), meson([])]),
+      ),
+      asm_simp([loadbytes, pmap_gso]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_loadbytes_alloc_same",
+    al + "(∀ n : Int, ∀ ofs : Int, ∀ bytes : List[Memval], ∀ byte : Memval, mem_loadbytes(m2, b, ofs, n) == SOME(bytes) → MEM(byte, bytes) → byte == Undef)",
+    seq([
+      from_hyp([mp(thm("mem_alloc_contents"))]),
+      gens,
+      @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(lb_result)(h))),
+      asm_rw([pmap_gss]),
+      @tactics.spec_tac(tm("(ofs : Int)"), tm("(p : Int)")),
+      @tactics.spec_tac(tm("z_to_nat(n)"), tm("(k : Num)")),
+      @nums.induct_tac,
+      asm_rw([thm("mem_getN"), @lists.mem(), @lib.thm("zmap_gi")]),
+      meson([]),
+    ]),
+  )
+  // free
+  let fr = "∀ m1 : Mem, ∀ bf : Positive, ∀ lo : Int, ∀ hi : Int, ∀ m2 : Mem, mem_free(m1, bf, lo, hi) == SOME(m2) → "
+  // free leaves the contents
+  let free_fields = @decl.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_unchecked_free_wf")))
+  let contents_free = (h : @kernel.Thm) => @decl.rewrite_rule(ths([thm("mem_unchecked_free"), free_fields]))(
+    @equal.ap_term(tm("mem_contents"), @decl.match_mp(thm("mem_free_result"))(h)),
+  )
+  let _ = lemma(
+    "mem_load_free",
+    fr + "(∀ chunk : Memory_chunk, ∀ b : Positive, ∀ ofs : Int, !(b == bf) || lo >= hi || ofs + size_chunk(chunk) <= lo || hi <= ofs → mem_load(chunk, m2, b, ofs) == mem_load(chunk, m1, b, ofs))",
+    seq([
+      from_hyp([mp(thm("mem_valid_access_free_1")), mp(thm("mem_valid_access_free_inv_1")), contents_free]),
+      gens,
+      @tactics.disch_tac,
+      have(
+        "mem_valid_access(m2, chunk, b, ofs, Readable) == mem_valid_access(m1, chunk, b, ofs, Readable)",
+        meson([]),
+      ),
+      asm_simp([load]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_load_free_2",
+    fr + "(∀ chunk : Memory_chunk, ∀ b : Positive, ∀ ofs : Int, ∀ v : Val, mem_load(chunk, m2, b, ofs) == SOME(v) → mem_load(chunk, m1, b, ofs) == SOME(v))",
+    seq([
+      from_hyp([mp(thm("mem_valid_access_free_inv_1")), contents_free]),
+      gens,
+      @tactics.disch_then(h => seq([
+        @tactics.assume_tac(@decl.match_mp(load_valid_access)(h)),
+        @tactics.subst_all_tac(@decl.match_mp(load_result)(h)),
+      ])),
+      have("mem_valid_access(m1, chunk, b, ofs, Readable)", meson([])),
+      asm_simp([load]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_loadbytes_free",
+    fr + "(∀ b : Positive, ∀ ofs : Int, ∀ n : Int, !(b == bf) || lo >= hi || ofs + n <= lo || hi <= ofs → mem_loadbytes(m2, b, ofs, n) == mem_loadbytes(m1, b, ofs, n))",
+    seq([
+      gens,
+      rw([loadbytes, range_perm]),
+      @tactics.disch_then(h => seq([
+        rw([@decl.match_mp(thm("mem_free_perm"))(h)]),
+        @tactics.assume_tac(contents_free(h)),
+      ])),
+      gens,
+      // MESON does better without the equation
+      @tactics.spec_tac(tm("(b : Positive) == bf"), tm("(e : Bool)")),
+      @tactics.gen_tac,
+      @tactics.disch_tac,
+      have(
+        "(∀ x : Int, ofs <= x && x < ofs + n → !(e && lo <= x && x < hi) && mem_perm(m1, b, x, Cur, Readable)) == (∀ x : Int, ofs <= x && x < ofs + n → mem_perm(m1, b, x, Cur, Readable))",
+        meson([
+          int_arith_rule(
+            "∀ lo : Int, ∀ hi : Int, ∀ ofs : Int, ∀ s : Int, ∀ x : Int, lo >= hi || ofs + s <= lo || hi <= ofs → ofs <= x && x < ofs + s → !(lo <= x && x < hi)",
+          ),
+        ]),
+      ),
+      asm_simp([]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_loadbytes_free_2",
+    fr + "(∀ b : Positive, ∀ ofs : Int, ∀ n : Int, ∀ bytes : List[Memval], mem_loadbytes(m2, b, ofs, n) == SOME(bytes) → mem_loadbytes(m1, b, ofs, n) == SOME(bytes))",
+    seq([
+      from_hyp([mp(thm("mem_perm_free_3")), contents_free]),
+      gens,
+      @tactics.disch_then(h => seq([
+        @tactics.assume_tac(@decl.match_mp(lb_range_perm)(h)),
+        @tactics.subst_all_tac(@decl.match_mp(lb_result)(h)),
+      ])),
+      have("mem_range_perm(m1, b, ofs, ofs + n, Cur, Readable)", meson([range_perm])),
+      asm_simp([loadbytes]),
     ]),
   )
 }
