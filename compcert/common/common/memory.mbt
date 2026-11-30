@@ -19,7 +19,17 @@
 //   perm_order'_dec, perm_dec, range_perm_dec, valid_access_dec) are not
 //   ported: HOL's `if` takes the Prop itself. valid_pointer is perm at
 //   Cur and Nonempty, and the `= true` of its lemmas is dropped.
-// - Not yet ported: everything from empty (line 357) on.
+// - The obligations of empty, alloc and unchecked_free (their proof fields)
+//   are the lemmas mem_empty_wf, mem_alloc_wf and mem_unchecked_free_wf.
+// - The variables and hypothesis of the sections ALLOC and FREE lead each
+//   of their statements. eq_block b' b is b' == b, and range_perm_free's
+//   {m2 | ..} is ∃ m2. Not in Coq: mem_alloc_contents and mem_alloc_access
+//   (the fields alloc changes) and mem_free_perm (the permissions after
+//   free), which the proofs of the section use.
+// - free_list is not ported: the slice does not use it.
+// - Not yet ported: getN (line 405) on, and the properties of empty, alloc
+//   and free that involve load or loadbytes (load_alloc_unchanged, ...,
+//   loadbytes_free_2), which come with load.
 
 ///|
 let mem_c : String = "((Memval, Ptree_tree[Memval]), Ptree_tree[(Memval, Ptree_tree[Memval])])"
@@ -103,6 +113,36 @@ fn define_memory() -> Unit raise {
     "mem_weak_valid_pointer",
     "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, mem_weak_valid_pointer(m, b, ofs) == (mem_valid_pointer(m, b, ofs) || mem_valid_pointer(m, b, ofs - int_of_num(1)))",
   )
+  // operations over memory states
+  let _ = def(
+    "mem_empty",
+    "mem_empty == mkmem(pmap_init(zmap_init(Undef)), pmap_init((ofs : Int) => (k : Perm_kind) => (NONE : Option[Permission])), XH)",
+  )
+  let _ = def(
+    "mem_alloc",
+    "∀ m : Mem, ∀ lo : Int, ∀ hi : Int, mem_alloc(m, lo, hi) == (mkmem(pmap_set(mem_nextblock(m), zmap_init(Undef), mem_contents(m)), pmap_set(mem_nextblock(m), \{alloc_perm("lo", "hi")}, mem_access(m)), pos_succ(mem_nextblock(m))), mem_nextblock(m))",
+  )
+  let _ = def(
+    "mem_unchecked_free",
+    "∀ m : Mem, ∀ b : Positive, ∀ lo : Int, ∀ hi : Int, mem_unchecked_free(m, b, lo, hi) == mkmem(mem_contents(m), pmap_set(b, \{free_perm("m", "b", "lo", "hi")}, mem_access(m)), mem_nextblock(m))",
+  )
+  let _ = def(
+    "mem_free",
+    "∀ m : Mem, ∀ b : Positive, ∀ lo : Int, ∀ hi : Int, mem_free(m, b, lo, hi) == (if mem_range_perm(m, b, lo, hi, Cur, Freeable) { SOME(mem_unchecked_free(m, b, lo, hi)) } else { NONE })",
+  )
+}
+
+///|
+/// The permissions of a block alloc allocates between lo and hi.
+fn alloc_perm(lo : String, hi : String) -> String {
+  "((ofs : Int) => (k : Perm_kind) => (if \{lo} <= ofs && ofs < \{hi} { SOME(Freeable) } else { (NONE : Option[Permission]) }))"
+}
+
+///|
+/// The permissions of block b of m once unchecked_free frees it between lo
+/// and hi.
+fn free_perm(m : String, b : String, lo : String, hi : String) -> String {
+  "((ofs : Int) => (k : Perm_kind) => (if \{lo} <= ofs && ofs < \{hi} { (NONE : Option[Permission]) } else { pmap_get(\{b}, mem_access(\{m}))(ofs, k) }))"
 }
 
 ///|
@@ -144,12 +184,12 @@ fn prove_memory() -> Unit raise {
     "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, !plt(b, mem_nextblock(m)) → pmap_get(b, mem_access(m))(ofs, k) == NONE",
     meson([wf_th]),
   )
-  let _ = lemma(
+  let contents_default = lemma(
     "mem_contents_default",
     "∀ m : Mem, ∀ b : Positive, FST(pmap_get(b, mem_contents(m))) == Undef",
     meson([wf_th]),
   )
-  let _ = lemma(
+  let mkmem_fields = lemma(
     "mem_mkmem_fields",
     "∀ c : \{mem_c}, ∀ a : \{mem_a}, ∀ nb : Positive, mem_wf(c, a, nb) → mem_contents(mkmem(c, a, nb)) == c && mem_access(mkmem(c, a, nb)) == a && mem_nextblock(mkmem(c, a, nb)) == nb",
     seq([
@@ -317,5 +357,371 @@ fn prove_memory() -> Unit raise {
     "mem_valid_pointer_implies",
     "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, mem_valid_pointer(m, b, ofs) → mem_weak_valid_pointer(m, b, ofs)",
     seq([rw([wvp_spec]), meson([])]),
+  )
+  prove_memory_ops(
+    mkmem_fields, access_max, noaccess, contents_default, none, first, [po1, po_rules],
+  )
+}
+
+///|
+/// Memory.v's empty, alloc, unchecked_free and free, and their properties
+/// that do not involve load.
+fn prove_memory_ops(
+  mkmem_fields : @kernel.Thm,
+  access_max : @kernel.Thm,
+  noaccess : @kernel.Thm,
+  contents_default : @kernel.Thm,
+  none : @kernel.Thm,
+  first : @kernel.Thm,
+  po_simp : Array[@kernel.Thm],
+) -> Unit raise {
+  let wf = thm("mem_wf")
+  let po2 = thm("mem_perm_order''")
+  let perm = thm("mem_perm")
+  let valid_block = thm("mem_valid_block")
+  let range_perm = thm("mem_range_perm")
+  let valid_access = thm("mem_valid_access")
+  let empty = thm("mem_empty")
+  let alloc = thm("mem_alloc")
+  let unchecked_free = thm("mem_unchecked_free")
+  let free = thm("mem_free")
+  let gss = @lib.thm("pmap_gss")
+  let gso = @lib.thm("pmap_gso")
+  let zinit = [@lib.thm("zmap_init"), @lib.thm("imap_init"), @lib.thm("pmap_init"), @pair.fst()]
+  let plt_succ = @lib.thm("Plt_succ")
+  let plt_strict = @lib.thm("Plt_strict")
+  let size_pos = @bool.spec_all(thm("size_chunk_pos"))
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let option_inj = @ind_types.injectivity("option")
+  let option_distinct = @ind_types.distinctness("option")
+  // the hypothesis h of the goal `h → ..`, through the lemmas `facts`
+  // whose antecedent it is, as assumptions
+  let from_hyp = (facts : Array[@kernel.Thm]) => seq([
+    gens,
+    @tactics.disch_then(h => {
+      let tacs = []
+      for f in facts {
+        tacs.push(@tactics.assume_tac(@decl.match_mp(f)(h)))
+      }
+      seq(tacs)
+    }),
+  ])
+  // the proof fields of empty, alloc and unchecked_free (Coq's obligations)
+  let empty_wf = lemma(
+    "mem_empty_wf",
+    "mem_wf(pmap_init(zmap_init(Undef)), pmap_init((ofs : Int) => (k : Perm_kind) => (NONE : Option[Permission])), XH)",
+    rw([wf, @lib.thm("pmap_gi"), po2] + zinit),
+  )
+  let alloc_wf = lemma(
+    "mem_alloc_wf",
+    "∀ m : Mem, ∀ lo : Int, ∀ hi : Int, mem_wf(pmap_set(mem_nextblock(m), zmap_init(Undef), mem_contents(m)), pmap_set(mem_nextblock(m), \{alloc_perm("lo", "hi")}, mem_access(m)), pos_succ(mem_nextblock(m)))",
+    seq([
+      gens,
+      rw([wf]),
+      @tactics.repeat_tac(@tactics.conj_tac),
+      gens,
+      @class.asm_cases_tac(tm("(b : Positive) == mem_nextblock(m)")),
+      asm_simp([gss, gso, plt_succ, access_max, contents_default] + zinit),
+      @tactics.repeat_tac(@class.cond_cases_tac),
+      asm_simp([po2] + po_simp),
+      meson([noaccess, @lib.thm("Plt_trans_succ")]),
+    ]),
+  )
+  let free_wf = lemma(
+    "mem_unchecked_free_wf",
+    "∀ m : Mem, ∀ bf : Positive, ∀ lo : Int, ∀ hi : Int, mem_wf(mem_contents(m), pmap_set(bf, \{free_perm("m", "bf", "lo", "hi")}, mem_access(m)), mem_nextblock(m))",
+    seq([
+      gens,
+      rw([wf]),
+      @tactics.repeat_tac(@tactics.conj_tac),
+      gens,
+      @class.asm_cases_tac(tm("(b : Positive) == bf")),
+      asm_simp([gss, gso, access_max, contents_default]),
+      @tactics.repeat_tac(@class.cond_cases_tac),
+      asm_simp([po2, access_max]),
+      meson([noaccess]),
+    ]),
+  )
+  let empty_fields = @decl.match_mp(mkmem_fields)(empty_wf)
+  let alloc_fields = @decl.match_mp(mkmem_fields)(@bool.spec_all(alloc_wf))
+  let free_fields = @decl.match_mp(mkmem_fields)(@bool.spec_all(free_wf))
+  // the empty memory state
+  let _ = lemma("mem_nextblock_empty", "mem_nextblock(mem_empty) == XH", rw([empty, empty_fields]))
+  let perm_empty = lemma(
+    "mem_perm_empty",
+    "∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, !mem_perm(mem_empty, b, ofs, k, p)",
+    rw([perm, empty, empty_fields, @lib.thm("pmap_gi"), none]),
+  )
+  let _ = lemma(
+    "mem_valid_access_empty",
+    "∀ chunk : Memory_chunk, ∀ b : Positive, ∀ ofs : Int, ∀ p : Permission, !mem_valid_access(mem_empty, chunk, b, ofs, p)",
+    seq([rw([valid_access, range_perm]), meson([perm_empty, first])]),
+  )
+  // alloc, with Coq's section ALLOC: m1, lo, hi, m2, b and its hypothesis
+  // ALLOC lead each statement
+  let al = "∀ m1 : Mem, ∀ lo : Int, ∀ hi : Int, ∀ m2 : Mem, ∀ b : Positive, mem_alloc(m1, lo, hi) == (m2, b) → "
+  let alloc_tac = seq([gens, rw([alloc, @pair.pair_eq()]), strip(), subst_vars(), rw([alloc_fields])])
+  let _ = lemma(
+    "mem_alloc_contents",
+    al + "mem_contents(m2) == pmap_set(b, zmap_init(Undef), mem_contents(m1))",
+    alloc_tac,
+  )
+  let alloc_access = lemma(
+    "mem_alloc_access",
+    al + "mem_access(m2) == pmap_set(b, \{alloc_perm("lo", "hi")}, mem_access(m1))",
+    alloc_tac,
+  )
+  let nextblock_alloc = lemma(
+    "mem_nextblock_alloc",
+    al + "mem_nextblock(m2) == pos_succ(mem_nextblock(m1))",
+    alloc_tac,
+  )
+  let alloc_result = lemma("mem_alloc_result", al + "b == mem_nextblock(m1)", alloc_tac)
+  let _ = lemma(
+    "mem_valid_block_alloc",
+    al + "(∀ b' : Positive, mem_valid_block(m1, b') → mem_valid_block(m2, b'))",
+    seq([from_hyp([nextblock_alloc]), asm_rw([valid_block]), meson([@lib.thm("Plt_trans_succ")])]),
+  )
+  let _ = lemma(
+    "mem_fresh_block_alloc",
+    al + "!mem_valid_block(m1, b)",
+    seq([from_hyp([alloc_result]), asm_rw([valid_block, plt_strict])]),
+  )
+  let _ = lemma(
+    "mem_valid_new_block",
+    al + "mem_valid_block(m2, b)",
+    seq([from_hyp([alloc_result, nextblock_alloc]), asm_rw([valid_block, plt_succ])]),
+  )
+  let _ = lemma(
+    "mem_valid_block_alloc_inv",
+    al + "(∀ b' : Positive, mem_valid_block(m2, b') → b' == b || mem_valid_block(m1, b'))",
+    seq([from_hyp([alloc_result, nextblock_alloc]), asm_rw([valid_block]), meson([@lib.thm("Plt_succ_inv")])]),
+  )
+  let by_block = (v : String, b : String, rules : Array[@kernel.Thm]) => seq([
+    gens,
+    @class.asm_cases_tac(tm("(\{v} : Positive) == \{b}")),
+    asm_simp([gss, gso] + rules),
+  ])
+  let perm_alloc_1 = lemma(
+    "mem_perm_alloc_1",
+    al + "(∀ b' : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m1, b', ofs, k, p) → mem_perm(m2, b', ofs, k, p))",
+    seq([
+      from_hyp([alloc_result, alloc_access]),
+      asm_rw([perm]),
+      by_block("b'", "mem_nextblock(m1)", [noaccess, plt_strict, none]),
+    ]),
+  )
+  let perm_alloc_2 = lemma(
+    "mem_perm_alloc_2",
+    al + "(∀ ofs : Int, ∀ k : Perm_kind, lo <= ofs && ofs < hi → mem_perm(m2, b, ofs, k, Freeable))",
+    seq([from_hyp([alloc_result, alloc_access]), asm_rw([perm, gss]), strip(), asm_simp(po_simp)]),
+  )
+  let perm_alloc_inv = lemma(
+    "mem_perm_alloc_inv",
+    al + "(∀ b' : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m2, b', ofs, k, p) → (if b' == b { lo <= ofs && ofs < hi } else { mem_perm(m1, b', ofs, k, p) }))",
+    seq([
+      from_hyp([alloc_result, alloc_access]),
+      asm_rw([perm]),
+      by_block("b'", "mem_nextblock(m1)", []),
+      @class.cond_cases_tac,
+      asm_simp([none] + po_simp),
+    ]),
+  )
+  let perm_alloc_3 = lemma(
+    "mem_perm_alloc_3",
+    al + "(∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m2, b, ofs, k, p) → lo <= ofs && ofs < hi)",
+    meson([perm_alloc_inv]),
+  )
+  let perm_alloc_4 = lemma(
+    "mem_perm_alloc_4",
+    al + "(∀ b' : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m2, b', ofs, k, p) → !(b' == b) → mem_perm(m1, b', ofs, k, p))",
+    meson([perm_alloc_inv]),
+  )
+  let _ = lemma(
+    "mem_valid_access_alloc_other",
+    al + "(∀ chunk : Memory_chunk, ∀ b' : Positive, ∀ ofs : Int, ∀ p : Permission, mem_valid_access(m1, chunk, b', ofs, p) → mem_valid_access(m2, chunk, b', ofs, p))",
+    seq([rw([valid_access, range_perm]), meson([perm_alloc_1])]),
+  )
+  let _ = lemma(
+    "mem_valid_access_alloc_same",
+    al + "(∀ chunk : Memory_chunk, ∀ ofs : Int, lo <= ofs → ofs + size_chunk(chunk) <= hi → divides(align_chunk(chunk), ofs) → mem_valid_access(m2, chunk, b, ofs, Freeable))",
+    seq([
+      rw([valid_access, range_perm]),
+      meson([
+        perm_alloc_2,
+        int_arith_rule(
+          "∀ lo : Int, ∀ hi : Int, ∀ ofs : Int, ∀ s : Int, ∀ x : Int, lo <= ofs → ofs + s <= hi → ofs <= x && x < ofs + s → lo <= x && x < hi",
+        ),
+      ]),
+    ]),
+  )
+  let last = @decl.match_mp(
+    int_arith_rule("∀ s : Int, ∀ x : Int, s > int_of_num(0) → x <= x + s - int_of_num(1) && x + s - int_of_num(1) < x + s"),
+  )(size_pos)
+  let _ = lemma(
+    "mem_valid_access_alloc_inv",
+    al + "(∀ chunk : Memory_chunk, ∀ b' : Positive, ∀ ofs : Int, ∀ p : Permission, mem_valid_access(m2, chunk, b', ofs, p) → (if b' == b { lo <= ofs && ofs + size_chunk(chunk) <= hi && divides(align_chunk(chunk), ofs) } else { mem_valid_access(m1, chunk, b', ofs, p) }))",
+    seq([
+      gens,
+      @tactics.disch_then(h => {
+        let same = @decl.match_mp(perm_alloc_3)(h)
+        let other = @decl.match_mp(perm_alloc_4)(h)
+        seq([
+          rw([valid_access, range_perm]),
+          gens,
+          @tactics.thenl(@class.asm_cases_tac(tm("(b' : Positive) == b")), @list.List([
+            seq([
+              subst_vars(),
+              rw([]),
+              @tactics.strip_tac,
+              @tactics.assume_tac(same),
+              have("(lo : Int) <= ofs && ofs < hi", meson([first])),
+              have(
+                "lo <= ofs + size_chunk(chunk) - int_of_num(1) && ofs + size_chunk(chunk) - int_of_num(1) < hi",
+                meson([last]),
+              ),
+              meson([
+                int_arith_rule(
+                  "∀ lo : Int, ∀ hi : Int, ∀ x : Int, ∀ s : Int, lo <= x && x < hi → lo <= x + s - int_of_num(1) && x + s - int_of_num(1) < hi → lo <= x && x + s <= hi",
+                ),
+              ]),
+            ]),
+            seq([asm_rw([]), @tactics.assume_tac(other), meson([])]),
+          ])),
+        ])
+      }),
+    ]),
+  )
+  // free, with Coq's section FREE: m1, bf, lo, hi, m2 and its hypothesis
+  // FREE lead each statement
+  let _ = lemma(
+    "mem_range_perm_free",
+    "∀ m1 : Mem, ∀ b : Positive, ∀ lo : Int, ∀ hi : Int, mem_range_perm(m1, b, lo, hi, Cur, Freeable) → (∃ m2 : Mem, mem_free(m1, b, lo, hi) == SOME(m2))",
+    seq([strip(), asm_rw([free]), meson([])]),
+  )
+  let fr = "∀ m1 : Mem, ∀ bf : Positive, ∀ lo : Int, ∀ hi : Int, ∀ m2 : Mem, mem_free(m1, bf, lo, hi) == SOME(m2) → "
+  let _ = lemma(
+    "mem_free_range_perm",
+    fr + "mem_range_perm(m1, bf, lo, hi, Cur, Freeable)",
+    seq([gens, rw([free]), @class.cond_cases_tac, asm_rw([option_distinct])]),
+  )
+  let free_result = lemma(
+    "mem_free_result",
+    fr + "m2 == mem_unchecked_free(m1, bf, lo, hi)",
+    seq([gens, rw([free]), @class.cond_cases_tac, asm_rw([option_distinct, option_inj]), meson([])]),
+  )
+  let free_tac = seq([
+    gens,
+    @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(free_result)(h))),
+    rw([unchecked_free, free_fields]),
+  ])
+  let _ = lemma("mem_nextblock_free", fr + "mem_nextblock(m2) == mem_nextblock(m1)", free_tac)
+  let _ = lemma(
+    "mem_valid_block_free_1",
+    fr + "(∀ b : Positive, mem_valid_block(m1, b) → mem_valid_block(m2, b))",
+    seq([free_tac, rw([valid_block, unchecked_free, free_fields])]),
+  )
+  let _ = lemma(
+    "mem_valid_block_free_2",
+    fr + "(∀ b : Positive, mem_valid_block(m2, b) → mem_valid_block(m1, b))",
+    seq([free_tac, rw([valid_block, unchecked_free, free_fields])]),
+  )
+  // the permissions after free, which the lemmas below unfold
+  let free_perm_th = lemma(
+    "mem_free_perm",
+    fr + "(∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m2, b, ofs, k, p) == (!(b == bf && lo <= ofs && ofs < hi) && mem_perm(m1, b, ofs, k, p)))",
+    seq([
+      free_tac,
+      rw([perm, unchecked_free, free_fields]),
+      by_block("b", "bf", []),
+      @tactics.try_tac(@class.cond_cases_tac),
+      asm_simp([none]),
+    ]),
+  )
+  let by_free_perm = (rules : Array[@kernel.Thm]) => seq([
+    gens,
+    @tactics.disch_then(h => rw([@decl.match_mp(free_perm_th)(h)])),
+    meson(rules),
+  ])
+  let lt_le = int_arith_rule("∀ x : Int, ∀ y : Int, (x < y) == !(y <= x)")
+  let _ = lemma(
+    "mem_perm_free_1",
+    fr + "(∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, !(b == bf) || ofs < lo || hi <= ofs → mem_perm(m1, b, ofs, k, p) → mem_perm(m2, b, ofs, k, p))",
+    seq([
+      gens,
+      @tactics.disch_then(h => rw([@decl.match_mp(free_perm_th)(h), lt_le])),
+      meson([]),
+    ]),
+  )
+  let perm_free_2 = lemma(
+    "mem_perm_free_2",
+    fr + "(∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, lo <= ofs && ofs < hi → !mem_perm(m2, bf, ofs, k, p))",
+    by_free_perm([]),
+  )
+  let perm_free_3 = lemma(
+    "mem_perm_free_3",
+    fr + "(∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m2, b, ofs, k, p) → mem_perm(m1, b, ofs, k, p))",
+    by_free_perm([]),
+  )
+  let _ = lemma(
+    "mem_perm_free_inv",
+    fr + "(∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m1, b, ofs, k, p) → (b == bf && lo <= ofs && ofs < hi) || mem_perm(m2, b, ofs, k, p))",
+    by_free_perm([]),
+  )
+  let _ = lemma(
+    "mem_valid_access_free_1",
+    fr + "(∀ chunk : Memory_chunk, ∀ b : Positive, ∀ ofs : Int, ∀ p : Permission, mem_valid_access(m1, chunk, b, ofs, p) → !(b == bf) || lo >= hi || ofs + size_chunk(chunk) <= lo || hi <= ofs → mem_valid_access(m2, chunk, b, ofs, p))",
+    seq([
+      gens,
+      rw([valid_access, range_perm]),
+      @tactics.disch_then(h => rw([@decl.match_mp(free_perm_th)(h)])),
+      gens,
+      // MESON does better without the equation
+      @tactics.spec_tac(tm("(b : Positive) == bf"), tm("(e : Bool)")),
+      strip(),
+      meson([
+        int_arith_rule(
+          "∀ lo : Int, ∀ hi : Int, ∀ ofs : Int, ∀ s : Int, ∀ x : Int, lo >= hi || ofs + s <= lo || hi <= ofs → ofs <= x && x < ofs + s → !(lo <= x && x < hi)",
+        ),
+      ]),
+    ]),
+  )
+  // an access that overlaps [lo, hi) has a byte in it
+  let byte_in = @decl.prove(
+    tm(
+      "∀ lo : Int, ∀ hi : Int, ∀ ofs : Int, ∀ s : Int, s > int_of_num(0) → lo < hi → ofs + s > lo → ofs < hi → (∃ x : Int, ofs <= x && x < ofs + s && lo <= x && x < hi)",
+    ),
+    seq([
+      strip(),
+      @tactics.exists_tac(tm("if (ofs : Int) < lo { (lo : Int) } else { ofs }")),
+      @class.cond_cases_tac,
+      asm_int_arith(),
+    ]),
+  )
+  let va_free_2 = lemma(
+    "mem_valid_access_free_2",
+    fr + "(∀ chunk : Memory_chunk, ∀ ofs : Int, ∀ p : Permission, lo < hi → ofs + size_chunk(chunk) > lo → ofs < hi → !mem_valid_access(m2, chunk, bf, ofs, p))",
+    seq([
+      gens,
+      @tactics.disch_then(h => @tactics.assume_tac(@decl.match_mp(perm_free_2)(h))),
+      rw([valid_access, range_perm]),
+      strip(),
+      meson([@decl.match_mp(byte_in)(size_pos)]),
+    ]),
+  )
+  let _ = lemma(
+    "mem_valid_access_free_inv_1",
+    fr + "(∀ chunk : Memory_chunk, ∀ b : Positive, ∀ ofs : Int, ∀ p : Permission, mem_valid_access(m2, chunk, b, ofs, p) → mem_valid_access(m1, chunk, b, ofs, p))",
+    seq([rw([valid_access, range_perm]), meson([perm_free_3])]),
+  )
+  let _ = lemma(
+    "mem_valid_access_free_inv_2",
+    fr + "(∀ chunk : Memory_chunk, ∀ ofs : Int, ∀ p : Permission, mem_valid_access(m2, chunk, bf, ofs, p) → lo >= hi || ofs + size_chunk(chunk) <= lo || hi <= ofs)",
+    meson([
+      va_free_2,
+      int_arith_rule(
+        "∀ lo : Int, ∀ hi : Int, ∀ ofs : Int, ∀ s : Int, lo >= hi || ofs + s <= lo || hi <= ofs || (lo < hi && ofs + s > lo && ofs < hi)",
+      ),
+    ]),
   )
 }
