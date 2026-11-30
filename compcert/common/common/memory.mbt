@@ -37,7 +37,10 @@
 //   leaves out the 64-bit lemmas it would use).
 // - store and storev and their properties are in memory_store.mbt.
 //   The byte writes, typed/byte equivalence and disjoint reads are in
-//   memory_storebytes.mbt.
+//   memory_storebytes.mbt. memory_drop.mbt and memory_unchanged.mbt cover
+//   permission drops and unchanged_on. memory_inj*.mbt covers generic
+//   and full injections, including updated memories and pointer arithmetic.
+//   memory_extends*.mbt specializes the identity injection to extensions.
 
 ///|
 let mem_c : String = "((Memval, Ptree_tree[Memval]), Ptree_tree[(Memval, Ptree_tree[Memval])])"

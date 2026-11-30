@@ -51,23 +51,40 @@ proofs. It does not depend on the wasm work in this repository.
 
 ## Status
 
-As of 2026-11-30 (commit `79b057c` on branch `compcert-port`).
+As of 2026-12-01, the port targets CompCert v3.18. [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 | # | Package | State |
 |---|---|---|
 | 1 | `compcert/common` → `lib` | **Done** for what the slice uses. PTree is also extracted to MoonBit and run (`lib/ptree_extract_test.mbt`). |
-| 2 | `compcert/common` → `common` | **In progress.** Archi, AST, Values, Memdata and Memtype are ported; Memory is about a third done. |
-| 3 | `compcert/common` → `common` | Not started. |
-| 4 | `compcert/backend` (INRIA) | Not started; the module does not exist yet. |
-| 5 | `extract` and `compcert/backend/extracted` | The extractor MVP exists (`extract/`, BSD-2) and extracts PTree. Renumber waits for phase 4. |
+| 2 | `compcert/common` → `common` | The RV64 memory model includes typed and byte reads and writes, allocation, permissions, extensions, injections and `unchanged_on`. |
+| 3 | `compcert/common` → `common` | Builtins, linking, global environments, external-call dispatch and finite forward simulations are ported. The four diagram tests exercise observable events and silent steps. |
+| 4 | `compcert/backend` (INRIA) | RTL has all 13 transition rules. The kernel proves `renumber_transf_program_correct`. A closed program with two functions exercises a call, a loop back edge and the top-level theorem. |
+| 5 | `extract` and `compcert/backend/extracted` | The extracted whole-program `renumber_transf_program` builds in the INRIA-licensed backend. The regeneration test checks the emitted source. Ten complete RTL functions agree with HOL computation. |
 
-Measured on the current port (wasm-gc, one machine):
+The wasm-gc verifier replayed 2,149 declarations with the three approved
+HOL axioms. All 1,347 individual lemma checks and all 16 package tests
+passed. All 111 names
+referenced directly as `Mem.*` by Globalenvs, Events, RTL and RISC-V Op
+occur in the theory listing. Nine closed computations cover signed division
+overflow, shift counts at the word boundary and RV64 pointer wraparound.
+The phase 3 fixtures exercise lockstep, multiple target steps and a
+decreasing source measure for silent steps.
 
-- 756 lemmas, all passing `check --all` (about 2 minutes).
-- `verify` (the full replay of lib and common) replays 1280 declarations
-  in about 105 seconds, with the 3 approved axioms.
-- A check session spends about 23 seconds preparing the declarations
-  before the first lemma; each lemma after that takes milliseconds.
+| Phase | HOL port lines | Upstream Coq lines | Ratio | Incremental load |
+|---|---:|---:|---:|---:|
+| 1 | 4,676 | 12,588 | 0.37 | 96.2 s |
+| 2 | 7,109 | 10,650 | 0.67 | 21.7 s |
+| 3 | 3,272 | 7,577 | 0.43 | 13.9 s |
+| 4 | 2,134 | 2,444 | 0.87 | 21.5 s |
+
+This measurement counts physical lines in the corresponding v3.18 source
+files, including comments and the portions outside the slice. The HOL
+column counts the port and its proof helpers. Test fixtures, package
+initialization, registration helpers and the Coq standard-library bridge
+are excluded. The phase 1 time includes HOL library initialization.
+Phase 5 adds a 220-line extraction recipe. Once the theory had loaded,
+deriving its executable equations and generating 814 lines of MoonBit
+took 0.26 s. This phase adds no corresponding Coq source.
 
 ### Files
 
@@ -81,7 +98,7 @@ them; the headers are authoritative.
 | `lib/Coqlib.v` | 1426 | `lib/coqlib.mbt`, `coqlib_lists.mbt`, `coqlib_z.mbt` | what the slice uses; the lists header names what is not yet ported |
 | `lib/Zbits.v` | 1187 | `lib/zbits.mbt` | the part Integers needs |
 | `lib/Integers.v` | 5012 | `lib/integers.mbt` | most of it; the header lists the bit-level lemmas not yet ported |
-| `lib/Maps.v` | 2023 | `lib/maps.mbt` | PTree (most), PMap, IMap, ZIndexed, ZMap, `of_list` |
+| `lib/Maps.v` | 2023 | `lib/maps.mbt` | PTree, its elements/lookup correspondence, PMap, IMap, ZIndexed, ZMap and `of_list_related` |
 | `lib/Iteration.v` | 466 | `lib/iteration.mbt` | WfIter and PrimIter; GenIter and CountedLoop are not ported |
 | `lib/Postorder.v` | 352 | `lib/postorder.mbt` | done |
 | `lib/Intv.v` | 274 | `lib/intv.mbt` | done, without `elements` and the section FORALL |
@@ -90,13 +107,19 @@ them; the headers are authoritative.
 | `common/Errors.v` | 201 | `lib/errors.mbt` | done |
 | `riscV/Archi.v` | 73 | `common/archi.mbt` | what common/ uses; `ptr64` is true |
 | `common/AST.v` | 799 | `common/ast.mbt` | types, signatures, chunks, init data, programs, transformations, external functions |
-| `common/Values.v` | 2729 | `common/values.mbt` | operations, lessdef, injections; the algebraic theorems are not yet ported |
-| `common/Memdata.v` | 1139 | `common/memdata.mbt` | all but the shapes (task 2.1) and the 32-bit split lemmas |
+| `common/Values.v` | 2729 | `common/values.mbt` | operations, lessdef, injections and the scalar and pointer comparison laws needed by Op |
+| `common/Memdata.v` | 1139 | `common/memdata.mbt` | encoding, decoding, injection and shape lemmas for RV64 |
 | `common/Memtype.v` | 1245 | `common/memtype.mbt` | permissions; the module type `MEM` is restated by Memory |
-| `common/Memory.v` | 4665 | `common/memory.mbt` | lines 1–943 and 1656–2066 (the record, permissions, `empty`, `alloc`, `free`, `load`, `loadbytes`) |
-
-The rest of the slice uses 111 names from Memory.v directly
-(Globalenvs, Events, RTL and Op); 35 of them are ported.
+| `common/Memory.v` | 4665 | `common/memory.mbt` | memory operations, permissions, generic and full injections, extensions, translated pointers and `unchanged_on`. Companion files are named `memory_*.mbt` |
+| `common/Builtins0.v`, `common/Builtins.v`, `riscV/Builtins1.v` | 711 | `common/builtins*.mbt` | All 27 standard constructors and 32 name/signature entries, with result typing and injection laws |
+| `common/Linking.v` | 936 | `common/linking*.mbt` | Linkers, program matching, total and partial transformations |
+| `common/Globalenvs.v` | 1929 | `common/globalenvs*.mbt` | Environments and their invariants, symbol and definition lookup, initial memory and transformation lemmas |
+| `common/Events.v` | 1816 | `common/events*.mbt` | Finite traces, observable event values, builtin arguments and external calls. The contract covers result typing, symbols, memory, trace length, receptiveness and determinism |
+| `common/Smallstep.v` | 2185 | `common/smallstep*.mbt` | Finite star/plus closures and forward simulations with well-founded stuttering and arbitrary index types |
+| `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
+| `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions and three addressing modes. The evaluators preserve symbols and respect memory extensions and injections |
+| `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, operational semantics and receptiveness |
+| `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Transformation of functions and programs and the forward simulation of their RTL semantics |
 
 ## Phases
 
@@ -147,15 +170,15 @@ task needs it, in the task that needs it.
 
 | # | Task | Coq source | Needs | Notes |
 |---|---|---|---|---|
-| 2.1 | Memdata's shapes: `quantity_chunk`, `shape_encoding`, `encode_val_shape`, `shape_decoding`, `decode_val_shape` | Memdata.v from line 681 | — | **ready**; the STORE section uses them |
-| 2.2 | `store`, `storev`, and section STORE with the `storev` lemmas | Memory.v 534–566, 944–1378 | 2.1 | the obligations follow `mem_alloc_wf`; the `setN` remarks are ported |
-| 2.3 | `storebytes` and section STOREBYTES | Memory.v 568–588, 1379–1655 | — | **ready** |
-| 2.4 | `drop_perm` and section DROP | Memory.v 590–613, 2070–2216 | — | **ready** |
-| 2.5 | Generic injections: `mem_inj`, `meminj_no_overlap` and their lemmas | Memory.v 2218–2825 | 2.2, 2.3, 2.4 | the first records of relations; see decision 3 |
-| 2.6 | Memory extensions: `extends` and its lemmas | Memory.v 2826–3127 | 2.5 | |
-| 2.7 | Memory injections: `inject`, `flat_inj`, `inject_neutral` and their lemmas | Memory.v 3128–4370 | 2.5 | the largest task; Globalenvs and Events use about 30 of its lemmas |
-| 2.8 | Section UNCHANGED_ON | Memory.v 4371–4584 | 2.2, 2.3, 2.4 | |
-| 2.9 | The rest of Values: the algebraic theorems, `cmpu_bool_inject`, ... | Values.v (see the header) | — | **ready**, but port only what Op (4.2) needs |
+| 2.1 | Memdata's shapes: `quantity_chunk`, `shape_encoding`, `encode_val_shape`, `shape_decoding`, `decode_val_shape` | Memdata.v from line 681 | — | Done for RV64. |
+| 2.2 | `store`, `storev`, and section STORE with the `storev` lemmas | Memory.v 534–566, 944–1378 | 2.1 | Done for this slice. Includes same-location and disjoint readback. |
+| 2.3 | `storebytes` and section STOREBYTES | Memory.v 568–588, 1379–1655 | — | Done for this slice. Includes typed/byte readback. |
+| 2.4 | `drop_perm` and section DROP | Memory.v 590–613, 2070–2216 | — | Done. Permissions, block validity and reads are covered. |
+| 2.5 | Generic injections: `mem_inj`, `meminj_no_overlap` and their lemmas | Memory.v 2218–2825 | 2.2, 2.3, 2.4 | Done. Covers reads, writes, allocation, free and permission drops. |
+| 2.6 | Memory extensions: `extends` and its lemmas | Memory.v 2826–3127 | 2.5 | Done for this slice. Includes parallel allocation and free. |
+| 2.7 | Memory injections: `inject`, `flat_inj`, `inject_neutral` and their lemmas | Memory.v 3128–4370 | 2.5 | Done for the slice, including pointer bounds, areas, memory updates and neutral injections. |
+| 2.8 | Section UNCHANGED_ON | Memory.v 4371–4584 | 2.2, 2.3, 2.4 | Done for this slice. |
+| 2.9 | The rest of Values: the algebraic theorems, `cmpu_bool_inject`, ... | Values.v (see the header) | — | Pointer comparisons and the value-injection facts used by RISC-V Op are ported. |
 
 The names the slice uses from Memory.v, and which of them are missing, can
 be listed with the command in [Finding what the slice uses](#finding-what-the-slice-uses).
@@ -164,28 +187,28 @@ be listed with the command in [Finding what the slice uses](#finding-what-the-sl
 
 | # | Task | Coq source | Needs | Notes |
 |---|---|---|---|---|
-| 3.1 | Linking | common/Linking.v (936) | — | **ready**; needs only AST, Maps and Errors |
-| 3.2 | Builtins | common/Builtins0.v (584), Builtins.v (88), riscV/Builtins1.v | — | **ready**; needs AST, Values and Memdata |
-| 3.3 | Global environments | common/Globalenvs.v (1929) | 3.1, 2.2–2.4, 2.7, 2.8 | uses 57 Memory names |
-| 3.4 | Events: finite traces and external calls | common/Events.v (1816) without `traceinf` | 3.2, 3.3, 2.5–2.8 | uses 64 Memory names; `traceinf` is deferred |
-| 3.5 | Smallstep: `star`, `plus`, the simulation diagrams | common/Smallstep.v (2185) without the `forever*` predicates | 3.4 | test each diagram on a toy pair of systems (see Verification) |
+| 3.1 | Linking | common/Linking.v (936) | — | Done for Renumber, including total and partial program matching. |
+| 3.2 | Builtins | common/Builtins0.v (584), Builtins.v (88), riscV/Builtins1.v | — | Done for RISC-V, including the result and injection obligations. |
+| 3.3 | Global environments | common/Globalenvs.v (1929) | 3.1, 2.2–2.4, 2.7, 2.8 | Done for Renumber, including all five environment-transformation lemmas. |
+| 3.4 | Events: finite traces and external calls | common/Events.v (1816) without `traceinf` | 3.2, 3.3, 2.5–2.8 | Done for the slice. `external_call_spec` proves all ten fields for the concrete dispatcher, including memory extensions and injections. |
+| 3.5 | Smallstep: `star`, `plus`, the simulation diagrams | common/Smallstep.v (2185) without the `forever*` predicates | 3.4 | Done for the four diagrams, with observable and silent transitions in the fixtures. |
 
 ### Phase 4: the first pass (a new module)
 
 | # | Task | Coq source | Needs | Notes |
 |---|---|---|---|---|
-| 4.1 | Create `compcert/backend`: `moon.mod`, the INRIA `LICENSE`, `CONTRIBUTORS`, a `moon.work` entry, and a `cmd/check` like common's | — | — | **ready**; see decision 1 |
-| 4.2 | RISC-V `Op.v` | riscV/Op.v (1386) | 3.3, 3.4, 2.6, 2.7, 2.9 | Op uses 11 Memory names (valid pointers under extends and inject) |
-| 4.3 | Registers: `Reg` and `Regmap` | backend/Registers.v (99) | 4.1 | `Regset` is `FSetAVL`, which RTL and Renumber do not use; leave it out |
-| 4.4 | RTL | backend/RTL.v (610) | 4.2, 4.3, 3.5 | |
-| 4.5 | Renumber and its proof | backend/Renumber.v (80), Renumberproof.v (269) | 4.4 | ends in `transf_program_correct` |
+| 4.1 | Create `compcert/backend`: `moon.mod`, the INRIA `LICENSE`, `CONTRIBUTORS`, a `moon.work` entry, and a `cmd/check` like common's | — | — | Done. The module has its own license and verifier. |
+| 4.2 | RISC-V `Op.v` | riscV/Op.v (1386) | 3.3, 3.4, 2.6, 2.7, 2.9 | Done for the slice. Covers evaluation, result typing, stack shifts, symbol preservation, memory extensions and injections. |
+| 4.3 | Registers: `Reg` and `Regmap` | backend/Registers.v (99) | 4.1 | Done for RTL and Renumber. |
+| 4.4 | RTL | backend/RTL.v (610) | 4.2, 4.3, 3.5 | Done for the operational semantics used by Renumber. |
+| 4.5 | Renumber and its proof | backend/Renumber.v (80), Renumberproof.v (269) | 4.4 | Done. The kernel proves `renumber_transf_program_correct` and its closed program instance. |
 
 ### Phase 5: the executable pass
 
 | # | Task | Needs | Notes |
 |---|---|---|---|
-| 5.1 | Extract Renumber with `extract/`, into `compcert/backend/extracted` | 4.5 | PTree's extraction (`lib/ptree_extract_test.mbt`) is the model |
-| 5.2 | The differential test (see Verification) | 5.1 | |
+| 5.1 | Extract Renumber with `extract/`, into `compcert/backend/extracted` | 4.5 | Done. The regeneration test is `backend/renumber_extraction_test.mbt`. |
+| 5.2 | The differential test (see Verification) | 5.1 | Done. Ten fixtures cover all ten RTL instruction forms. The comparison includes every operand, the full code tree, signature, parameters, stack size and entry point. |
 
 ## Contributing
 
@@ -229,6 +252,15 @@ be listed with the command in [Finding what the slice uses](#finding-what-the-sl
    the declarations takes about 23 seconds and is shared. `list` prints
    the names and their source locations. `verify` replays everything and
    is the real check. Do not run `moon fmt` (it formats hol-light.mbt too).
+
+4. From the repository root, replay the backend and its dependencies, build
+   the generated pass, and run the differential test.
+
+   ```bash
+   moon -C compcert/backend run cmd/check --target wasm-gc -- verify
+   moon build compcert/backend/extracted --target wasm-gc
+   moon test compcert/backend --target wasm-gc --filter 'extracted Renumber agrees with HOL compute on ten complete RTL functions'
+   ```
 
 ### The layout of a file
 
@@ -344,8 +376,10 @@ From a CompCert checkout, the names that later files take from Memory.v:
 grep -oh 'Mem\.[a-zA-Z_0-9'"'"']*' common/Globalenvs.v common/Events.v backend/RTL.v riscV/Op.v | sort -u
 ```
 
-A name `Mem.x` is ported if `compcert/common/common/memory.mbt` defines
-`"mem_x"`. The same works for `Val.`, `Int.` and the other modules.
+Look up the corresponding `mem_x` declaration in
+`compcert/common/common/__snapshot__/theory.txt`. This includes definitions
+and lemmas registered from all the `memory*.mbt` files. For example,
+`Mem.load_store_same` is listed as `mem_load_store_same`.
 
 ### Before you commit
 
@@ -436,9 +470,9 @@ Memory's getN, setN, load and loadbytes, and their properties".
 ## Fragile assumptions
 
 - **Replaying the whole slice (about 30k Coq lines of proofs) on wasm-gc is
-  fast enough to iterate on.** So far it is: lib and common replay in
-  about 105 seconds, and the conditional checks keep the edit–check loop
-  at about 25 seconds for any number of lemmas. If the full slice gets too
+  fast enough to iterate on.** The phase timings are in [Status](#status).
+  The verifier uses a shared declaration
+  setup for each batch of conditional checks. If the full slice gets too
   slow, phases 1–3 still ship as libraries, but phase 4 waits for proof
   caching. One package per phase limits how much each phase's tests
   replay, but without a cache a package always replays its dependencies.

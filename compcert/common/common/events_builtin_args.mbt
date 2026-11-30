@@ -1,6 +1,8 @@
 // CompCert's common/Events.v (v3.18), EVAL_BUILTIN_ARG and
 // EVAL_BUILTIN_ARG_PRESERVED. eval_builtin_arg_symbols generalizes the
 // preservation induction to an arbitrary target symbol environment.
+// Renumber preserves this evaluation by preserving symbols. The separate
+// determinism, memory-dependence and lessdef lemmas have no caller in this pass.
 
 ///|
 fn define_events_builtin_args() -> Unit raise {

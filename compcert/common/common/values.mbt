@@ -19,10 +19,10 @@
 // - Coq's local assertions in negate_cmpu_bool and swap_cmpu_bool are the
 //   lemmas val_cmp_different_blocks_negate and _swap; val_integers_one_zero
 //   (not in Coq) collects the facts on Int.zero and Int.one they compute.
-// - Not yet ported: rolml_zero (needs Int64.rolm_zero), cast8unsigned_and, cast16unsigned_and, the algebraic
-//   theorems (add_commut to shrxl_shrl_2), negate_cmpf_eq to
-//   cmpu_ne_1_optbool, zero_ext_and to rolm_ge_zero, cmpu_bool_inject and
-//   cmplu_bool_inject.
+// - Remaining algebraic results outside the slice include rolml_zero
+//   (needs Int64.rolm_zero), cast8unsigned_and, cast16unsigned_and,
+//   add_commut through shrxl_shrl_2, negate_cmpf_eq through
+//   cmpu_ne_1_optbool, and zero_ext_and through rolm_ge_zero.
 // - lessdef (lines 2060-2300) and memory injections (lines 2300-2729) are
 //   ported below, with their own notes.
 
@@ -1058,8 +1058,8 @@ fn same_injection() -> @tactics.Tactic raise {
 /// - Not in Coq: val_inject_iff characterizes inject by cases, and
 ///   val_inject_undef_l, val_inject_int_l, ... say what a value of each
 ///   kind injects to; the proofs go through them rather than inversion.
-/// - Not yet ported: cmpu_bool_inject and cmplu_bool_inject (and the
-///   section's hypotheses on valid_ptr they need).
+/// - values_inject.mbt proves cmpu_bool_inject and cmplu_bool_inject.
+///   val_inject_pointers collects the hypotheses on pointer validity.
 fn define_values_inject() -> Unit raise {
   let _ = inductive("val_inject", [("val_inject", "((Positive) -> Option[(Positive, Int)], Val, Val) -> Bool")], [
     "val_inject(mi, Vint(i), Vint(i))", "val_inject(mi, Vlong(i1), Vlong(i1))", "val_inject(mi, Vfloat(f), Vfloat(f))",
