@@ -120,4 +120,9 @@ fn build_common() -> Unit raise {
   prove_events_builtin_args()
   define_extcall_contract()
   prove_extcall_contract()
+  define_external_calls()
+  prove_external_calls()
+  prove_external_call_properties()
+  prove_events_receptive()
+  prove_external_call_types()
 }
