@@ -130,6 +130,7 @@ fn build_common() -> Unit raise {
   prove_events_determinism()
   prove_event_extends_operations()
   prove_external_call_extends()
+  prove_event_symbol_injections()
   define_smallstep_closures()
   prove_smallstep_closures()
   define_smallstep_semantics()

@@ -31,6 +31,10 @@ fn extcall_fields() -> Array[(String, String)] {
 ///|
 fn define_extcall_contract() -> Unit raise {
   let mi = "(Positive) -> Option[(Positive, Int)]"
+  let _ = def(
+    "meminj_preserves_globals",
+    "∀ ge : Genv[F, V], ∀ f : \{mi}, meminj_preserves_globals(ge, f) == ((∀ id : Positive, ∀ b : Positive, genv_find_symbol(ge, id) == SOME(b) → f(b) == SOME((b, int_of_num(0)))) && (∀ b : Positive, ∀ gv : Globvar[V], genv_find_var_info(ge, b) == SOME(gv) → f(b) == SOME((b, int_of_num(0)))) && (∀ b1 : Positive, ∀ b2 : Positive, ∀ delta : Int, ∀ gv : Globvar[V], genv_find_var_info(ge, b2) == SOME(gv) → f(b1) == SOME((b2, delta)) → b2 == b1))",
+  )
   let _ = def("symbols_inject",
     "∀ f : \{mi}, ∀ ge1 : Senv, ∀ ge2 : Senv, symbols_inject(f, ge1, ge2) == ((∀ id : Positive, senv_public_symbol(ge2, id) == senv_public_symbol(ge1, id)) && (∀ id : Positive, ∀ b1 : Positive, ∀ b2 : Positive, ∀ delta : Int, f(b1) == SOME((b2, delta)) → senv_find_symbol(ge1, id) == SOME(b1) → delta == int_of_num(0) && senv_find_symbol(ge2, id) == SOME(b2)) && (∀ id : Positive, ∀ b1 : Positive, senv_public_symbol(ge1, id) → senv_find_symbol(ge1, id) == SOME(b1) → (∃ b2 : Positive, f(b1) == SOME((b2, int_of_num(0))) && senv_find_symbol(ge2, id) == SOME(b2))) && (∀ b1 : Positive, ∀ b2 : Positive, ∀ delta : Int, f(b1) == SOME((b2, delta)) → senv_block_is_volatile(ge2, b2) == senv_block_is_volatile(ge1, b1)))",
   )
