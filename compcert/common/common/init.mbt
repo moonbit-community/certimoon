@@ -88,4 +88,11 @@ fn build_common() -> Unit raise {
   prove_memtype()
   define_memory()
   prove_memory()
+  define_linking()
+  prove_linking()
+  define_linking_instances()
+  prove_linking_instances()
+  define_linking_match()
+  prove_linking_match()
+  prove_linking_partial()
 }
