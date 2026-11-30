@@ -405,3 +405,28 @@ test "a type instance of an assumed statement still gets its types fixed" {
   ])
   assert_eq(plan.check("use").premises(), ["both"])
 }
+
+///|
+test "a polymorphic goal gets instances over its own type variables" {
+  // len_nil (over List[A]) is needed at A := List[F], which keeps F
+  let stmt = "∀ m : List[List[F]], LENGTH(m) == 0 → m == NIL"
+  let plan = @decl.prepare([
+    () => toy_lists([]),
+    () => {
+      ignore(
+        @decl.lemma("poly_goal", "by_meson", tm(stmt), () => {
+          let prem = @decl.lookup("toy", "len_nil").unwrap()
+          @decl.prove(tm(stmt), @decl.meson_tac(ths([prem])))
+        }),
+      )
+      ignore(
+        @decl.lemma("poly_goal", "by_simp", tm(stmt), () => {
+          let prem = @decl.lookup("toy", "len_nil").unwrap()
+          @decl.prove(tm(stmt), @decl.asm_simp_tac(ths([prem])))
+        }),
+      )
+    },
+  ])
+  assert_eq(plan.check("poly_goal:by_meson").premises(), ["len_nil"])
+  assert_eq(plan.check("poly_goal:by_simp").premises(), ["len_nil"])
+}

@@ -320,9 +320,14 @@ fn add_consts(t : Term, out : Map[String, Array[@kernel.HolType]]) -> Unit {
 }
 
 ///|
-/// The type instances of `th` with no type variables left that the
-/// constants of `terms` call for (at most 32).
-fn const_instances(th : Thm, terms : Array[Term]) -> Array[Thm] {
+/// The type instances of `th` that the constants of `terms` call for, with
+/// no type variables left but those in `fixed` (the goal's own, which a
+/// polymorphic goal keeps throughout its proof); at most 32.
+fn const_instances(
+  th : Thm,
+  terms : Array[Term],
+  fixed : Array[@kernel.HolType],
+) -> Array[Thm] {
   let wanted : Map[String, Array[@kernel.HolType]] = Map([])
   for t in terms {
     add_consts(t, wanted)
@@ -355,7 +360,9 @@ fn const_instances(th : Thm, terms : Array[Term]) -> Array[Thm] {
             continue
           }
           seen[@kernel.concl(y)] = true
-          if @kernel.type_vars_in_term(@kernel.concl(y)).is_empty() {
+          if @kernel.type_vars_in_term(@kernel.concl(y)).iter().all(v => {
+              fixed.contains(v)
+            }) {
             out.push(y)
           } else {
             work.push(y)
@@ -373,6 +380,7 @@ fn const_instances(th : Thm, terms : Array[Term]) -> Array[Thm] {
 fn instances_for(
   thl : @list.List[Thm],
   terms : Array[Term],
+  fixed~ : Array[@kernel.HolType],
   keep~ : Bool,
 ) -> @list.List[Thm] {
   let out = []
@@ -381,13 +389,33 @@ fn instances_for(
       out.push(th)
       continue
     }
-    let insts = const_instances(th, terms)
+    let insts = const_instances(th, terms, fixed)
     if keep || insts.is_empty() {
       out.push(th)
     }
     out.append(insts)
   }
   @list.List(out)
+}
+
+///|
+/// The type variables of `terms`.
+fn type_vars_of(terms : Array[Term]) -> Array[@kernel.HolType] {
+  let out = []
+  for t in terms {
+    for v in @kernel.type_vars_in_term(t) {
+      if !out.contains(v) {
+        out.push(v)
+      }
+    }
+  }
+  out
+}
+
+///|
+/// The type variables of the goal `g` and its assumptions.
+fn goal_type_vars(g : @tactics.Goal) -> Array[@kernel.HolType] {
+  type_vars_of(goal_terms(g, @list.List([])))
 }
 
 ///|
@@ -413,7 +441,12 @@ pub fn simp_tac(thl : @list.List[Thm]) -> Tactic raise {
   if !any_assumed(thl) {
     return @simp.simp_tac(thl)
   }
-  g => @simp.simp_tac(instances_for(thl, goal_terms(g, thl), keep=true))(g)
+  g => @simp.simp_tac(instances_for(
+    thl,
+    goal_terms(g, thl),
+    fixed=goal_type_vars(g),
+    keep=true,
+  ))(g)
 }
 
 ///|
@@ -422,7 +455,12 @@ pub fn asm_simp_tac(thl : @list.List[Thm]) -> Tactic raise {
   if !any_assumed(thl) {
     return @simp.asm_simp_tac(thl)
   }
-  g => @simp.asm_simp_tac(instances_for(thl, goal_terms(g, thl), keep=true))(g)
+  g => @simp.asm_simp_tac(instances_for(
+    thl,
+    goal_terms(g, thl),
+    fixed=goal_type_vars(g),
+    keep=true,
+  ))(g)
 }
 
 ///|
@@ -435,6 +473,7 @@ pub fn simp_rule(thl : @list.List[Thm]) -> ((Thm) -> Thm raise) raise {
     instances_for(
       thl,
       goal_terms((@list.List([]), @kernel.concl(th)), thl),
+      fixed=type_vars_of([@kernel.concl(th), ..@kernel.hyp(th)]),
       keep=true,
     ),
   )(th)
@@ -453,7 +492,12 @@ fn meson_with(
   g => {
     let given = []
     let antecedents = []
-    for th in instances_for(thl, goal_terms(g, thl), keep=true) {
+    for th in instances_for(
+    thl,
+    goal_terms(g, thl),
+    fixed=goal_type_vars(g),
+    keep=true,
+  ) {
       if assumed_polymorphic(th) {
         antecedents.push(@tactics.mp_tac(th))
       } else {
