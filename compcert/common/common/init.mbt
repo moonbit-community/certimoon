@@ -108,4 +108,8 @@ fn build_common() -> Unit raise {
   prove_genv_init()
   prove_genv_init_match()
   prove_genv_init_properties()
+  define_events()
+  prove_events()
+  define_event_observation()
+  prove_event_observation()
 }
