@@ -118,4 +118,6 @@ fn build_common() -> Unit raise {
   prove_event_observation()
   define_events_builtin_args()
   prove_events_builtin_args()
+  define_extcall_contract()
+  prove_extcall_contract()
 }
