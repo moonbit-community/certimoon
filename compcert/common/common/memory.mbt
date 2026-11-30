@@ -403,6 +403,7 @@ fn prove_memory() -> Unit raise {
   prove_memory_drop()
   prove_memory_unchanged()
   prove_memory_inj()
+  prove_memory_inj_store()
 }
 
 ///|
