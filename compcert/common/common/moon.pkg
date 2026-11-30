@@ -28,5 +28,6 @@ import {
 }
 
 import {
+  "bobzhang/hol_light/compute",
   "moonbitlang/core/test",
 } for "test"
