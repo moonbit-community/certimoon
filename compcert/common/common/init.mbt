@@ -116,4 +116,6 @@ fn build_common() -> Unit raise {
   prove_events()
   define_event_observation()
   prove_event_observation()
+  define_events_builtin_args()
+  prove_events_builtin_args()
 }
