@@ -78,6 +78,7 @@ fn build_lib() -> Unit raise {
     prove_maps_ptree()
     define_maps_ptree_map()
     prove_maps_ptree_map()
+    prove_maps_elements()
     define_maps_pmap()
     prove_maps_pmap()
     define_maps_imap()

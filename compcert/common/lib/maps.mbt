@@ -191,9 +191,9 @@ fn prove_maps_ptree() -> Unit raise {
 /// elements and fold, with their get and fold_left characterizations.
 /// Not yet ported: tree_case, tree_rec, tree_rec2 and tree_ind with the
 /// extensionality lemmas, gsident, set2, BOOLEAN_EQUALITY,
-/// prev_append_inj, map_filter1, filter1, combine, and the lemmas about
-/// elements other than its definition (elements_correct ...
-/// elements_remove).
+/// prev_append_inj, map_filter1, filter1, combine, and the remaining
+/// elements lemmas (elements_keys_norepet through elements_remove).
+/// maps_elements.mbt proves elements_correct and elements_complete.
 fn define_maps_ptree_map() -> Unit raise {
   let t = "Ptree_tree[A]"
   let tn = "Ptree_tree'[A]"
