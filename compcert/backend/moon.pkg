@@ -4,6 +4,8 @@ import {
   "bobzhang/hol_light/kernel",
   "bobzhang/hol_light/calc_num",
   "bobzhang/hol_light/equal",
+  "bobzhang/hol_light/int",
+  "bobzhang/hol_light/library/words",
   "bobzhang/hol_light/theory",
   "bobzhang/hol_light/define",
   "bobzhang/hol_light/tactics",
