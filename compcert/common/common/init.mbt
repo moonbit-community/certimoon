@@ -125,4 +125,5 @@ fn build_common() -> Unit raise {
   prove_external_call_properties()
   prove_events_receptive()
   prove_external_call_types()
+  prove_external_call_memory()
 }
