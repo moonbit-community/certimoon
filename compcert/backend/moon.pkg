@@ -10,6 +10,10 @@ import {
   "bobzhang/hol_light/ind_types",
   "bobzhang/hol_light/lists",
   "bobzhang/hol_light/testkit",
+  "bobzhang/hol_light/term_syntax",
+  "bobzhang/hol_light/basics",
+  "bobzhang/hol_light/simp",
+  "bobzhang/hol_light/drule",
   "moonbitlang/core/list",
 }
 

@@ -14,6 +14,14 @@ pub fn build() -> Unit raise {
   @theory.begin_theory("CompCertBackend")
   define_registers()
   prove_registers()
+  define_op_syntax()
+  define_op_evaluation()
+  define_op_types()
+  define_op_globalenvs()
+  prove_op_globalenvs()
+  define_op_properties()
+  prove_op()
+  prove_op_memory_and_stack()
 }
 
 ///|
