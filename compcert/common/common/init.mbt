@@ -77,6 +77,7 @@ fn build_common() -> Unit raise {
   prove_values_lessdef()
   define_values_inject()
   prove_values_inject()
+  prove_values_pointer_comparisons()
   define_memdata()
   define_memdata_decode_encode()
   define_memdata_shapes()
