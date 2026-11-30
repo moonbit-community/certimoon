@@ -107,4 +107,5 @@ fn build_common() -> Unit raise {
   define_genv_init()
   prove_genv_init()
   prove_genv_init_match()
+  prove_genv_init_properties()
 }
