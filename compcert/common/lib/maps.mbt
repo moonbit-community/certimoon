@@ -604,7 +604,8 @@ fn prove_maps_zmap() -> Unit raise {
 /// from a list of bindings. PTree_Properties.x is ptree_x; Coq's local
 /// assertions REC are the lemmas ptree_in_of_list_rec,
 /// ptree_of_list_dom_rec and ptree_of_list_norepet_rec. Not yet ported:
-/// of_list_elements and the rest of the module.
+/// of_list_elements. The relation between two maps built from lists is
+/// in maps_related.mbt.
 fn define_maps_ptree_of_list() -> Unit raise {
   let _ = def(
     "ptree_of_list",
