@@ -8,8 +8,8 @@
 // HOL equality. eval_condition uses the 64-bit RISC-V memory model.
 // eval_operation_with_symbols and eval_addressing_with_symbols factor out
 // the one Genv operation shared by the two preservation proofs. The
-// public evaluators apply them to Genv.symbol_address. Typing of the full
-// evaluator, memory injection and extension remain open.
+// public evaluators apply them to Genv.symbol_address. op_typing proves
+// type soundness for all operations other than the polymorphic move.
 // Optimizer-specific builtin constraints, triviality, and offsetting
 // are outside the Renumber slice.
 

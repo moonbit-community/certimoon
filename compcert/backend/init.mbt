@@ -21,6 +21,7 @@ pub fn build() -> Unit raise {
   prove_op_globalenvs()
   define_op_properties()
   prove_op()
+  prove_op_typing()
   prove_op_memory_and_stack()
   define_rtl()
   define_rtl_final()
