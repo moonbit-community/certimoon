@@ -5,8 +5,8 @@
 // PMap respectively. Fundef and program instantiate AST at Rtl_function
 // and Unit. The register-or-symbol operand is HOL's sum. Function
 // fields are projections of the single-constructor Rtl_function.
-// The transition system and initial states await external calls, traces
-// and initialization. The register-use and maximum-index utilities after
+// Initial states use Genv.init_mem and the global main signature.
+// The register-use and maximum-index utilities after
 // successors_map have no callers in Renumber or its correctness proof.
 
 ///|
@@ -89,4 +89,15 @@ fn define_rtl_final() -> Unit raise {
   relation("rtl_final_state", "(Rtl_state, Word[32]) -> Bool", [
     "rtl_final_state(Returnstate(NIL, Vint(r), m), r)",
   ])
+}
+
+///|
+fn define_rtl_initial() -> Unit raise {
+  relation(
+    "rtl_initial_state",
+    "(Program[Fundef[Rtl_function], Unit], Rtl_state) -> Bool",
+    [
+      "genv_init_mem(p) == SOME(m0) && genv_find_symbol(genv_globalenv(p), prog_main(p)) == SOME(b) && genv_find_funct_ptr(genv_globalenv(p), b) == SOME(f) && rtl_funsig(f) == signature_main → rtl_initial_state(p, Callstate(NIL, f, NIL, m0))",
+    ],
+  )
 }

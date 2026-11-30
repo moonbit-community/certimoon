@@ -251,3 +251,129 @@ fn prove_renumber_states() -> Unit raise {
     ]),
   )
 }
+
+///|
+fn prove_renumber_globalenvs() -> Unit raise {
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let asm_rw = (facts : Array[@kernel.Thm]) => {
+    @decl.asm_rewrite_tac(@list.List(facts))
+  }
+  let prog = "Program[Fundef[Rtl_function], Unit]"
+  let fd = "Fundef[Rtl_function]"
+  let rs = "(Val, Ptree_tree[Val])"
+  let ctx = "∀ p : \{prog}, ∀ tp : \{prog}, renumber_match_prog(p, tp) → "
+  let translate = (name : String) => {
+    seq([
+      rw([thm("renumber_match_prog")]),
+      gens,
+      @tactics.disch_then(h => @tactics.accept_tac(@decl.match_mp(thm(name))(h))),
+    ])
+  }
+  lemma(
+    "renumber_functions_translated",
+    ctx +
+    "(∀ v : Val, ∀ f : \{fd}, genv_find_funct(genv_globalenv(p), v) == SOME(f) → genv_find_funct(genv_globalenv(tp), v) == SOME(renumber_transf_fundef(f)))",
+    translate("genv_find_funct_transf"),
+  )
+  lemma(
+    "renumber_function_ptr_translated",
+    ctx +
+    "(∀ b : Positive, ∀ f : \{fd}, genv_find_funct_ptr(genv_globalenv(p), b) == SOME(f) → genv_find_funct_ptr(genv_globalenv(tp), b) == SOME(renumber_transf_fundef(f)))",
+    translate("genv_find_funct_ptr_transf"),
+  )
+  lemma(
+    "renumber_symbols_preserved",
+    ctx +
+    "(∀ id : Positive, genv_find_symbol(genv_globalenv(tp), id) == genv_find_symbol(genv_globalenv(p), id))",
+    translate("genv_find_symbol_transf"),
+  )
+  lemma(
+    "renumber_senv_preserved",
+    ctx +
+    "senv_equiv(genv_to_senv(genv_globalenv(p)), genv_to_senv(genv_globalenv(tp)))",
+    translate("genv_senv_transf"),
+  )
+  lemma(
+    "renumber_find_function_translated",
+    ctx +
+    "(∀ ros : Sum[Positive, Positive], ∀ rs : \{rs}, ∀ f : \{fd}, rtl_find_function(genv_globalenv(p), ros, rs) == SOME(f) → rtl_find_function(genv_globalenv(tp), ros, rs) == SOME(renumber_transf_fundef(f)))",
+    seq([
+      gens,
+      @tactics.disch_then(h => {
+        seq([
+          gens,
+          cases_on("ros", "Sum[Positive, Positive]", "sum"),
+          rw([
+            thm("rtl_find_function"),
+            @decl.match_mp(thm("renumber_symbols_preserved"))(h),
+          ]),
+          @tactics.first(
+            @list.List([
+              seq([
+                @tactics.disch_then(hf => {
+                  @tactics.accept_tac(
+                    @decl.match_mp(
+                      @decl.match_mp(thm("renumber_functions_translated"))(h),
+                    )(hf),
+                  )
+                }),
+              ]),
+              seq([
+                @tactics.struct_cases_tac(
+                  @bool.ispec(
+                    @common.tm(
+                      "genv_find_symbol(genv_globalenv((p : \{prog})), (a : Positive))",
+                    ),
+                    @ind_types.cases("option"),
+                  ),
+                ),
+                rw([@ind_types.distinctness("option")]),
+                @tactics.disch_then(hf => {
+                  @tactics.accept_tac(
+                    @decl.match_mp(
+                      @decl.match_mp(thm("renumber_function_ptr_translated"))(h),
+                    )(hf),
+                  )
+                }),
+              ]),
+            ]),
+          ),
+        ])
+      }),
+    ]),
+  )
+  lemma(
+    "renumber_transf_initial_states",
+    ctx +
+    "(∀ s1 : Rtl_state, rtl_initial_state(p, s1) → (∃ s2 : Rtl_state, rtl_initial_state(tp, s2) && renumber_match_states(s1, s2)))",
+    seq([
+      gens,
+      @tactics.disch_then(h => {
+        let matched = @decl.rewrite_rule(
+          @list.List([thm("renumber_match_prog")]),
+        )(h)
+        let main = @decl.match_mp(thm("match_program_main"))(matched)
+        let inits = @decl.match_mp(thm("genv_init_mem_transf"))(matched)
+        let symbols = @decl.match_mp(thm("renumber_symbols_preserved"))(h)
+        let ptrs = @decl.match_mp(thm("renumber_function_ptr_translated"))(h)
+        return seq([
+          gens,
+          rw([thm("rtl_initial_state_cases")]),
+          @tactics.disch_then(@tactics.strip_assume_tac),
+          asm_rw([main, symbols]),
+          @decl.asm_meson_tac(
+            @list.List([
+              inits,
+              ptrs,
+              thm("renumber_sig_preserved"),
+              @bool.conjunct1(
+                @bool.conjunct2(thm("renumber_match_states_rules")),
+              ),
+              @bool.conjunct1(thm("list_forall2_rules")),
+            ]),
+          ),
+        ])
+      }),
+    ]),
+  )
+}
