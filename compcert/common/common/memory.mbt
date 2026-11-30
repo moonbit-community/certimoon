@@ -36,7 +36,8 @@
 //   Archi.ptr64 = false, and the port fixes ptr64 to true (as memdata.mbt
 //   leaves out the 64-bit lemmas it would use).
 // - store and storev and their properties are in memory_store.mbt.
-//   The later sections beginning with storebytes are still in progress.
+//   The byte writes, typed/byte equivalence and disjoint reads are in
+//   memory_storebytes.mbt.
 
 ///|
 let mem_c : String = "((Memval, Ptree_tree[Memval]), Ptree_tree[(Memval, Ptree_tree[Memval])])"
@@ -161,6 +162,7 @@ fn define_memory() -> Unit raise {
     "(mem_setN : (List[Memval], Int, \{zm}) -> \{zm})(NIL, p, c) == c && mem_setN(CONS(v, vl), p, c) == mem_setN(vl, p + int_of_num(1), zmap_set(p, v, c))",
   )
   define_memory_store()
+  define_memory_storebytes()
 }
 
 ///|
@@ -394,6 +396,7 @@ fn prove_memory() -> Unit raise {
   )
   prove_memory_loads()
   prove_memory_store()
+  prove_memory_storebytes()
 }
 
 ///|
