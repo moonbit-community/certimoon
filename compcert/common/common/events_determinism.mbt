@@ -72,7 +72,7 @@ fn prove_events_determinism() -> Unit raise {
   let vinj = @ind_types.injectivity("val")
   let tr = thm("match_traces_rules")
   let lit = ge + "∀ chunk : Memory_chunk, ∀ b : Positive, ∀ ofs : Word[64], ∀ id1 : Positive, ∀ id2 : Positive, ∀ ev1 : Eventval, ∀ ev2 : Eventval, "
-  let specialize_result = "senv_find_symbol(ge, id1) == SOME(b) → senv_find_symbol(ge, id2) == SOME(b) → "
+  let symbols = "senv_find_symbol(ge, id1) == SOME(b) → senv_find_symbol(ge, id2) == SOME(b) → "
   let ev1 = "eventval_match(ge, ev1, type_of_chunk(chunk), v1)"
   let ev2 = "eventval_match(ge, ev2, type_of_chunk(chunk), v2)"
   let single = (op : String, i : String) => "CONS(Event_\{op}(chunk, id\{i}, ofs, ev\{i}), NIL)"
@@ -80,7 +80,7 @@ fn prove_events_determinism() -> Unit raise {
   let t2 = single("vload", "2")
   let read = lemma(
     "volatile_load_observations",
-    lit + "∀ v1 : Val, ∀ v2 : Val, \{use}\{ev1} → \{ev2} → match_traces(ge, \{t1}, \{t2}) && (\{t1} == \{t2} → val_load_result(chunk, v1) == val_load_result(chunk, v2))",
+    lit + "∀ v1 : Val, ∀ v2 : Val, \{symbols}\{ev1} → \{ev2} → match_traces(ge, \{t1}, \{t2}) && (\{t1} == \{t2} → val_load_result(chunk, v1) == val_load_result(chunk, v2))",
     seq([
       gens, @tactics.repeat_tac(@tactics.disch_tac),
       have("(id1 : Positive) == id2", meson([thm("senv_find_symbol_injective")])), subst_vars(),
