@@ -22,6 +22,8 @@ pub fn build() -> Unit raise {
   define_op_properties()
   prove_op()
   prove_op_memory_and_stack()
+  define_rtl()
+  define_rtl_final()
 }
 
 ///|

@@ -12,6 +12,8 @@ import {
   "bobzhang/hol_light/testkit",
   "bobzhang/hol_light/term_syntax",
   "bobzhang/hol_light/basics",
+  "bobzhang/hol_light/pair",
+  "bobzhang/hol_light/ind_defs",
   "bobzhang/hol_light/simp",
   "bobzhang/hol_light/drule",
   "moonbitlang/core/list",
