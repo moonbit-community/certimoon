@@ -665,6 +665,7 @@ definition float32_cmp: ∀ c : Comparison, ∀ f1 : Word[32], ∀ f2 : Word[32]
 definition float32_ordered: ∀ f1 : Word[32], ∀ f2 : Word[32], float32_ordered(f1, f2) == ordered_of_comparison(float32_compare(f1, f2))
 definition float32_to_bits: ∀ x : Word[32], float32_to_bits(x) == x
 definition float32_of_bits: ∀ b : Word[32], float32_of_bits(b) == b
+constant float_sqrt: float_sqrt : (Word[64]) -> Word[64]
 constant float_of_single: float_of_single : (Word[32]) -> Word[64]
 constant float_to_single: float_to_single : (Word[64]) -> Word[32]
 definition float_from_words: ∀ hi : Word[32], ∀ lo : Word[32], float_from_words(hi, lo) == float_of_bits(int64_ofwords(hi, lo))

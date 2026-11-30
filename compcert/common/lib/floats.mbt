@@ -13,13 +13,13 @@
 //   when the sign bit is set. ieee_is_nan, ieee_key and ieee_compare take
 //   the widths of the mantissa and of the exponent (52 and 11 for float,
 //   23 and 8 for float32).
-// - The arithmetic (neg, abs, add, sub, mul, div), the conversions (to_int,
+// - The arithmetic (neg, abs, add, sub, mul, div, float_sqrt), the conversions (to_int,
 //   of_int, of_single, ...) are declared with new_constant, which adds no
 //   axiom: the lemmas hold for every IEEE 754 implementation of them.
 // - Coq's Datatypes.comparison is Coq_comparison (Eq, Lt, Gt), and CompOpp
 //   is comp_opp. cmp_of_comparison's or-patterns are disjunctions.
 // - Not ported: the NaN payloads (quiet_nan_64, expand_nan, binop_nan,
-//   ...), sqrt, fma, from_parsed, exact_inverse, and the lemmas on the
+//   ...), fma, from_parsed, exact_inverse, and the lemmas on the
 //   arithmetic (add_commut, mul_commut, mul2_add, div_mul_inverse,
 //   of_intu_of_int_1, ...). They need IEEE 754 arithmetic; the slice does
 //   not use them.
@@ -88,6 +88,7 @@ fn define_floats() -> Unit raise {
     let _ = def("\{f}_to_bits", "∀ x : \{t}, \{f}_to_bits(x) == (x : \{bits})")
     let _ = def("\{f}_of_bits", "∀ b : \{bits}, \{f}_of_bits(b) == (b : \{t})")
   }
+  constant("float_sqrt", "(Word[64]) -> Word[64]")
   constant("float_of_single", "(Word[32]) -> Word[64]")
   constant("float_to_single", "(Word[64]) -> Word[32]")
   let _ = def(
