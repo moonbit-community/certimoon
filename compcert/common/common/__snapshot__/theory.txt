@@ -430,3 +430,7 @@ lemma encode_val_undef: ∀ chunk : Memory_chunk, encode_val(chunk, Vundef) == m
 lemma encode_val_inject: ∀ f : (Positive) -> Option[(Positive, Int)], ∀ v1 : Val, ∀ v2 : Val, ∀ chunk : Memory_chunk, val_inject(f, v1, v2) → list_forall2((a : Memval) => (b : Memval) => memval_inject(f, a, b), encode_val(chunk, v1), encode_val(chunk, v2))
 lemma memval_lessdef_refl: ∀ mv : Memval, memval_lessdef(mv, mv)
 lemma memval_inject_compose: ∀ f : (Positive) -> Option[(Positive, Int)], ∀ f' : (Positive) -> Option[(Positive, Int)], ∀ v1 : Memval, ∀ v2 : Memval, ∀ v3 : Memval, memval_inject(f, v1, v2) → memval_inject(f', v2, v3) → memval_inject((b : Positive) => compose_meminj(f, f', b), v1, v3)
+datatype permission_induct: ∀ P : (Permission) -> Bool, P(Freeable) && P(Writable) && P(Readable) && P(Nonempty) → (∀ x : Permission, P(x))
+relation perm_order_rules: (∀ p : Permission, perm_order(p, p)) && (∀ p : Permission, perm_order(Freeable, p)) && perm_order(Writable, Readable) && (∀ p : Permission, perm_order(p, Nonempty))
+datatype perm_kind_induct: ∀ P : (Perm_kind) -> Bool, P(Max) && P(Cur) → (∀ x : Perm_kind, P(x))
+lemma perm_order_trans: ∀ p1 : Permission, ∀ p2 : Permission, ∀ p3 : Permission, perm_order(p1, p2) && perm_order(p2, p3) → perm_order(p1, p3)
