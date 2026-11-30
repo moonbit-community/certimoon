@@ -16,4 +16,4 @@ keywords = [ "theorem-prover", "hol", "verification", "moonbit", "webassembly", 
 
 preferred_target = "wasm-gc"
 
-description = "Proving MoonBit programs correct through the WebAssembly they compile to, in bobzhang/hol_light"
+description = "Verifying compiled MoonBit programs through WebAssembly and porting CompCert's compiler proofs to HOL Light in MoonBit"

@@ -138,7 +138,7 @@ not port the same lines.
 
 | # | Task | Needs | Notes |
 |---|---|---|---|
-| 1.1 | Say in the root `moon.mod`'s description that CertiMoon also ports CompCert | — | **ready**; it still describes the WebAssembly work only |
+| 1.1 | Say in the root `moon.mod`'s description that CertiMoon also ports CompCert | — | Done |
 
 Phase 1's files list lemmas they do not port yet. Port one when a later
 task needs it, in the task that needs it.
@@ -474,9 +474,8 @@ Every phase must pass these:
   deleting the new directories and their `moon.work` entries.
 - No credentials or services are needed beyond read access to
   `AbsInt/CompCert` on GitHub.
-- `moon.mod`'s description and the top-level PLAN.md say CertiMoon is about
-  WebAssembly. The description should say the wider scope (task 1.1); the
-  top-level PLAN.md stays the plan for the wasm logic.
+- The root module description covers both ports. The top-level PLAN.md
+  describes the WebAssembly logic.
 
 ## Deferred
 
