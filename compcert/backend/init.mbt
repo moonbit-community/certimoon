@@ -24,6 +24,12 @@ pub fn build() -> Unit raise {
   prove_op_memory_and_stack()
   define_rtl()
   define_rtl_final()
+  define_renumber()
+  define_renumberproof()
+  prove_renumberproof()
+  prove_renumber_nodes()
+  define_renumber_states()
+  prove_renumber_states()
 }
 
 ///|
