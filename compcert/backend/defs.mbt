@@ -80,3 +80,19 @@ fn seq(tactics : Array[@tactics.Tactic]) -> @tactics.Tactic {
 fn rw(rules : Array[@kernel.Thm]) -> @tactics.Tactic raise {
   @decl.rewrite_tac(@list.List(rules))
 }
+
+///|
+fn subst_vars() -> @tactics.Tactic {
+  @tactics.repeat_tac(
+    @tactics.first_x_assum(h => {
+      let (l, r) = @kernel.dest_eq(@kernel.concl(h))
+      if @kernel.is_var(l) && !@basics.free_in(l, r) {
+        @tactics.subst_all_tac(h)
+      } else if @kernel.is_var(r) && !@basics.free_in(r, l) {
+        @tactics.subst_all_tac(@equal.sym(h))
+      } else {
+        raise Failure("not a variable equation")
+      }
+    }),
+  )
+}

@@ -28,6 +28,7 @@ pub fn build() -> Unit raise {
   define_rtl_initial()
   define_rtl_step()
   define_rtl_semantics()
+  prove_rtl_receptive()
   define_renumber()
   define_renumberproof()
   prove_renumberproof()

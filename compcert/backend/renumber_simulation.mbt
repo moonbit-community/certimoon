@@ -87,22 +87,6 @@ fn prove_renumber_state_map() -> Unit raise {
 }
 
 ///|
-fn renumber_subst_vars() -> @tactics.Tactic {
-  @tactics.repeat_tac(
-    @tactics.first_x_assum(h => {
-      let (l, r) = @kernel.dest_eq(@kernel.concl(h))
-      if @kernel.is_var(l) && !@basics.free_in(l, r) {
-        @tactics.subst_all_tac(h)
-      } else if @kernel.is_var(r) && !@basics.free_in(r, l) {
-        @tactics.subst_all_tac(@equal.sym(h))
-      } else {
-        raise Failure("not a variable equation")
-      }
-    }),
-  )
-}
-
-///|
 fn prove_renumber_step() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let asm_rw = (facts : Array[@kernel.Thm]) => {
@@ -249,7 +233,7 @@ fn prove_renumber_step() -> Unit raise {
             meson([thm("list_nth_z_in")]),
           ])
           let one = seq([
-            renumber_subst_vars(),
+            subst_vars(),
             @tactics.disch_then(hv => {
               @tactics.strip_assume_tac(
                 @decl.rewrite_rule(@list.List(valid))(hv),

@@ -2,6 +2,7 @@ import {
   "moonbit-community/compcert_common/common",
   "moonbit-community/certimoon/decl",
   "bobzhang/hol_light/kernel",
+  "bobzhang/hol_light/calc_num",
   "bobzhang/hol_light/equal",
   "bobzhang/hol_light/theory",
   "bobzhang/hol_light/define",
