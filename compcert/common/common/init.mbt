@@ -128,4 +128,8 @@ fn build_common() -> Unit raise {
   prove_external_call_memory()
   define_smallstep_closures()
   prove_smallstep_closures()
+  define_smallstep_semantics()
+  prove_smallstep_simulations()
+  define_smallstep_history()
+  prove_smallstep_history()
 }
