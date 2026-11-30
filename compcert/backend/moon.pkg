@@ -26,4 +26,6 @@ import {
 import {
   "moonbitlang/core/test",
   "moonbit-community/certimoon/extract",
+  "moonbit-community/compcert_backend/extracted",
+  "bobzhang/hol_light/compute",
 } for "test"
