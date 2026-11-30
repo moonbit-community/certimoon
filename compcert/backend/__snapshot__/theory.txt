@@ -1,0 +1,7 @@
+definition regmap_optget: regmap_optget(NONE, (dfl : A), (rs : (A, Ptree_tree[A]))) == dfl && regmap_optget(SOME((r : Positive)), dfl, rs) == pmap_get(r, rs)
+definition regmap_optset: regmap_optset(NONE, (v : A), (rs : (A, Ptree_tree[A]))) == rs && regmap_optset(SOME((r : Positive)), v, rs) == pmap_set(r, v, rs)
+definition regmap_setres: regmap_setres(BR((r : Positive)), (v : A), (rs : (A, Ptree_tree[A]))) == pmap_set(r, v, rs) && regmap_setres(BR_none, v, rs) == rs && regmap_setres(BR_splitlong((hi : Builtin_res[Positive]), (lo : Builtin_res[Positive])), v, rs) == rs
+definition regs_lessdef: ∀ rs1 : (Val, Ptree_tree[Val]), ∀ rs2 : (Val, Ptree_tree[Val]), regs_lessdef(rs1, rs2) == (∀ r : Positive, val_lessdef(pmap_get(r, rs1), pmap_get(r, rs2)))
+lemma regs_lessdef_regs: ∀ rs1 : (Val, Ptree_tree[Val]), ∀ rs2 : (Val, Ptree_tree[Val]), regs_lessdef(rs1, rs2) → (∀ rl : List[Positive], val_lessdef_list(MAP((r : Positive) => pmap_get(r, rs1), rl), MAP((r : Positive) => pmap_get(r, rs2), rl)))
+lemma set_reg_lessdef: ∀ r : Positive, ∀ v1 : Val, ∀ v2 : Val, ∀ rs1 : (Val, Ptree_tree[Val]), ∀ rs2 : (Val, Ptree_tree[Val]), val_lessdef(v1, v2) → regs_lessdef(rs1, rs2) → regs_lessdef(pmap_set(r, v1, rs1), pmap_set(r, v2, rs2))
+lemma set_res_lessdef: ∀ res : Builtin_res[Positive], ∀ v1 : Val, ∀ v2 : Val, ∀ rs1 : (Val, Ptree_tree[Val]), ∀ rs2 : (Val, Ptree_tree[Val]), val_lessdef(v1, v2) → regs_lessdef(rs1, rs2) → regs_lessdef(regmap_setres(res, v1, rs1), regmap_setres(res, v2, rs2))

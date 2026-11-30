@@ -1,0 +1,7 @@
+import {
+  "moonbit-community/compcert_backend" @backend,
+  "moonbit-community/certimoon/decl",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

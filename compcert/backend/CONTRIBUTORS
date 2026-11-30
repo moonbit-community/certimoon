@@ -1,0 +1,8 @@
+This module ports CompCert v3.18 backend and RISC-V code to HOL Light.
+CompCert is copyright Institut National de Recherche en Informatique et
+en Automatique (INRIA) and AbsInt Angewandte Informatik GmbH.
+
+The original authors are credited in the source headers. The port is by
+the CertiMoon contributors. This module is distributed under the INRIA
+Non-Commercial License Agreement for the CompCert verified compiler.
+See LICENSE and the original project at https://compcert.org/.

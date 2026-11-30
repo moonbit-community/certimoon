@@ -1,0 +1,82 @@
+// The backend theory uses the same declaration/check-session protocol as
+// common. The listing is limited to declarations made in this module.
+
+///|
+let thms : Map[String, @kernel.Thm] = Map([])
+
+///|
+let entries : Array[(String, String, @kernel.Thm)] = []
+
+///|
+#callsite(autofill(loc))
+fn record(name : String, th : @kernel.Thm, kind : String, listed? : Bool = true, loc~ : SourceLoc) -> Unit {
+  if @decl.record("compcert/backend", name, th, kind~, loc~) &&
+    (@decl.checking() || kind == "lemma") {
+    return
+  }
+  if thms.contains(name) {
+    abort("compcert/backend: duplicate declaration " + name)
+  }
+  thms[name] = th
+  if listed {
+    entries.push((kind, name, th))
+  }
+}
+
+///|
+pub fn thm(name : String) -> @kernel.Thm {
+  load()
+  let session = @decl.lookup("compcert/backend", name) catch {
+    e => abort(e.to_string())
+  }
+  if session is Some(th) {
+    return th
+  }
+  match thms.get(name) {
+    Some(th) => th
+    None => @common.thm(name)
+  }
+}
+
+///|
+#callsite(autofill(loc))
+fn def(name : String, statement : String, loc~ : SourceLoc) -> Unit raise {
+  let th = @define.define_(@common.tm(statement)) catch {
+    e => raise Failure("compcert/backend: defining " + name + ": " + e.to_string())
+  }
+  record(name, th, "definition", loc~)
+}
+
+///|
+#callsite(autofill(loc))
+fn lemma(name : String, statement : String, tac : @tactics.Tactic, loc~ : SourceLoc) -> Unit raise {
+  let goal = @common.tm(statement)
+  let _ = @decl.lemma("compcert/backend", name, goal, () => {
+    let th = @decl.prove(goal, tac) catch {
+      e => raise Failure("compcert/backend: proving " + name + ": " + e.to_string())
+    }
+    record(name, th, "lemma", loc~)
+    th
+  }, loc~)
+}
+
+///|
+pub fn listing() -> String {
+  load()
+  let buf = StringBuilder()
+  for entry in entries {
+    let (kind, name, th) = entry
+    buf.write_string(kind + " " + name + ": " + @common.show(@kernel.concl(th)) + "\n")
+  }
+  buf.to_string()
+}
+
+///|
+fn seq(tactics : Array[@tactics.Tactic]) -> @tactics.Tactic {
+  @tactics.every(@list.List(tactics))
+}
+
+///|
+fn rw(rules : Array[@kernel.Thm]) -> @tactics.Tactic raise {
+  @decl.rewrite_tac(@list.List(rules))
+}
