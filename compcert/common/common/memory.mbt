@@ -167,6 +167,7 @@ fn define_memory() -> Unit raise {
   define_memory_unchanged()
   define_memory_inj()
   define_memory_inj_alloc()
+  define_memory_extends()
 }
 
 ///|
@@ -407,6 +408,8 @@ fn prove_memory() -> Unit raise {
   prove_memory_inj_store()
   prove_memory_inj_alloc()
   prove_memory_inj_free_drop()
+  prove_memory_extends()
+  prove_memory_extends_updates()
 }
 
 ///|
