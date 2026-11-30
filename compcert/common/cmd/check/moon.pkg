@@ -1,5 +1,6 @@
 import {
   "moonbit-community/compcert_common/lib",
+  "moonbit-community/compcert_common/common",
   "moonbit-community/certimoon/decl",
   "moonbitlang/core/env",
 }

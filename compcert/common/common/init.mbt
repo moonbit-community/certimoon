@@ -32,6 +32,30 @@ pub fn build() -> Unit raise {
 }
 
 ///|
+/// Full replay: load lib/ and the port, require closed theorems, and audit
+/// axioms. Returns the number of lemmas and definitions of both.
+pub fn verify() -> Int raise {
+  if @decl.started() {
+    raise Failure(
+      "compcert/common: full replay requires a fresh process after a check session",
+    )
+  }
+  load()
+  for name in @lib.names() {
+    if !@kernel.hyp(@lib.thm(name)).is_empty() {
+      raise Failure("compcert/common: full replay left hypotheses: " + name)
+    }
+  }
+  for name in names() {
+    if !@kernel.hyp(thm(name)).is_empty() {
+      raise Failure("compcert/common: full replay left hypotheses: " + name)
+    }
+  }
+  @testkit.check_axioms()
+  @lib.names().length() + names().length()
+}
+
+///|
 fn build_common() -> Unit raise {
   @lib.build()
   @theory.begin_theory("CompCertCommon")

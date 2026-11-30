@@ -26,6 +26,8 @@ pub fn tm(String) -> @kernel.Term raise
 
 pub let trace_lemmas : @ref.Ref[Bool]
 
+pub fn verify() -> Int32 raise
+
 // Errors
 
 // Types and methods

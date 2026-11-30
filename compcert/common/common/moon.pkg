@@ -22,10 +22,10 @@ import {
   "bobzhang/hol_light/arith",
   "bobzhang/hol_light/calc_num",
   "bobzhang/hol_light/define",
+  "bobzhang/hol_light/testkit",
   "moonbitlang/core/list",
 }
 
 import {
-  "bobzhang/hol_light/testkit",
   "moonbitlang/core/test",
 } for "test"
