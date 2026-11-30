@@ -414,6 +414,8 @@ fn prove_memory() -> Unit raise {
   prove_memory_inject()
   prove_memory_inject_pointers()
   prove_memory_inject_areas()
+  prove_memory_inject_writes()
+  prove_memory_inject_neutral_updates()
 }
 
 ///|
