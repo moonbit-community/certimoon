@@ -95,4 +95,13 @@ fn build_common() -> Unit raise {
   define_linking_match()
   prove_linking_match()
   prove_linking_partial()
+  define_globalenvs()
+  prove_globalenvs()
+  define_genv_lookup()
+  prove_genv_lookup()
+  prove_genv_defmap()
+  define_senv()
+  prove_senv()
+  define_genv_match()
+  prove_genv_match()
 }
