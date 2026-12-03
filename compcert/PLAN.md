@@ -36,17 +36,24 @@ proofs. It does not depend on the wasm work in this repository.
 **Size:** about 34k lines of Coq. About 31k are dual-licensed LGPL; about
 3k (Op, Registers, RTL, Renumber and its proof) are INRIA-only.
 
+**After the slice: every IR, then the passes.** Phases 6–8 port the
+syntax and semantics of each of CompCert's languages between C and RISC-V
+assembly: LTL, Linear, Mach and Asm; Cminor, CminorSel and Csharpminor;
+CompCert C and Clight. With all of them in place, each remaining pass is
+a task of its own between two known languages, so contributors can take
+passes in parallel. They come to about 12.5k Coq lines, without the
+coinductive parts (decision 8).
+
 ## Not building
 
 - Float arithmetic. Flocq, `IEEE754_extra` and `Floats.v` add up to about
   30k lines, as much as the rest of the slice (see decision 4).
-- Any other pass, the C front end, Clight, the parser, the register
-  allocator, Asm.
+- Any other pass before phases 6–8 are done; the parser; the
+  architectures other than RISC-V.
 - Infinite traces and behaviors: `traceinf` and its predicates in
-  Events.v, the `forever*` predicates in Smallstep.v, Behaviors.v, and so
-  the coinductive-definition tool.
-- Other architectures; `Determinism`, `Separation`, `Subtyping`,
-  `Unityping`, `Switch`.
+  Events.v, the `forever*` predicates in Smallstep.v, Behaviors.v, and the
+  coinductive parts of the IRs (see [Deferred](#deferred)).
+- `Determinism`, `Separation`, `Subtyping`, `Unityping`.
 - Proof caching, which is a separate project in hol-light.mbt.
 
 ## Status
@@ -133,12 +140,15 @@ Line counts are Coq lines.
 | 3 | `compcert/common` → `common` | Globalenvs, Events (finite traces, external calls), Smallstep (transition systems, `star`/`plus`, simulation diagrams), Linking, Builtins0, Builtins | ~7k | the semantics framework: small steps and simulations |
 | 4 | `compcert/backend` (INRIA) | RISC-V Archi and Op, Registers, RTL, Renumber, Renumberproof | ~3.0k | the first verified pass |
 | 5 | `extract` (BSD-2) and `compcert/backend/extracted` | the HOL → MoonBit extractor MVP, and Renumber extracted with it | none | an executable pass |
+| 6 | `compcert/backend` (INRIA) | Machregs, Locations, Conventions, LTL, Linear, Mach, RISC-V Asm | ~3.8k | the languages after RTL |
+| 7 | `compcert/common` → `cminor` (LGPL); `compcert/backend` (INRIA) | Switch, Cminor; CminorSel, Csharpminor | ~2.2k | the languages before RTL |
+| 8 | `compcert/common` → `cfrontend` (LGPL) | Ctypes, Cop, Csyntax, Csem, Clight, Cstrategy's semantics | ~6.4k | CompCert C and Clight |
 
 ```
-hol-light kernel ─┬─ compcert/common (LGPL-2.1+)   lib → common
+hol-light kernel ─┬─ compcert/common (LGPL-2.1+)   lib → common → cminor, cfrontend
                   │        │
                   │        ▼
-                  ├─ compcert/backend (INRIA NC)   Op, RTL, Renumber(proof)
+                  ├─ compcert/backend (INRIA NC)   Op, RTL, Renumber(proof), the other IRs
                   │        │ HOL definitions
                   │        ▼
                   └─ extract (BSD-2) ──generates──► compcert/backend/extracted (INRIA NC)
@@ -151,7 +161,8 @@ There are no cycles: the extractor reads definitions and never proofs.
 Each task names its Coq source and what it needs first. Tasks with no
 unfinished prerequisite can start now; they are marked **ready**. Port
 only what the slice uses: when a lemma is unused by everything after it
-in the slice, leave it out and say so in the file's header.
+in the slice, leave it out and say so in the file's header. For the IRs
+of phases 6–8, see [Porting an IR](#porting-an-ir).
 
 Before you start a task, open an issue (or a draft pull request) titled
 with its number, such as "2.3: Memory storebytes", so that two people do
@@ -209,6 +220,76 @@ be listed with the command in [Finding what the slice uses](#finding-what-the-sl
 |---|---|---|---|
 | 5.1 | Extract Renumber with `extract/`, into `compcert/backend/extracted` | 4.5 | Done. The regeneration test is `backend/renumber_extraction_test.mbt`. |
 | 5.2 | The differential test (see Verification) | 5.1 | Done. Ten fixtures cover all ten RTL instruction forms. The comparison includes every operand, the full code tree, signature, parameters, stack size and entry point. |
+
+### Porting an IR
+
+Phases 6–8 port languages before the passes that use them, so "what the
+slice uses" cannot decide which lemmas to port. For each IR file:
+
+- **Port** its syntax, its semantics (`step`, `initial_state`,
+  `final_state`, `semantics`) and the facts Coq proves about the
+  semantics as a whole: receptiveness, determinacy, single events.
+- **Leave for the pass that needs them** its other lemmas (evaluation,
+  injection, linking helpers). The header lists each with the pass it
+  waits for, such as "waits for Tailcall".
+- **Defer** its coinductive definitions and the proofs about them (see
+  [Deferred](#deferred)).
+- **Test** it with a closed program: the kernel proves a run from
+  `initial_state` through `star` to `final_state`, with its trace, as
+  RTL's two-function program does. Use a call and a memory access where
+  the language has them.
+
+Section variables, such as Mach's `return_address_offset` and Clight's
+`function_entry`, become ordinary arguments. A Coq `Parameter` with an
+`Axiom` about it, such as Asm's `low_half`, `high_half` and
+`low_high_half`, becomes a constant of a subtype introduced with
+`new_constant`, as `events_external_contract.mbt` does for external
+calls, so `verify` still reports 3 axioms. Every `Float` and `Float32`
+operation that Asm.v, Cop.v and Cminor.v name is already in
+`lib/floats.mbt`; if another is needed, add it with `new_constant`
+(decision 4).
+
+### Phase 6: the languages after RTL
+
+In `compcert/backend` (INRIA). Each needs only Op, which is done.
+
+| # | Task | Coq source | Needs | Notes |
+|---|---|---|---|---|
+| 6.1 | Machine registers | riscV/Machregs.v (274) | — | **Ready.** `Regmap` is Maps.v's `EMap`, which is not ported yet: port it here, in `lib/maps.mbt`. |
+| 6.2 | Locations and location maps | backend/Locations.v (586) | 6.1 | `Loc` and `Locmap`. `OrderedLoc` and the indexed and ordered types after `Locmap` wait for the passes that use them. |
+| 6.3 | Calling conventions | riscV/Conventions1.v (443), backend/Conventions.v (223) | 6.2 | `loc_arguments`, `loc_result`, `tailcall_possible`, ... Their lemmas wait for Tailcall and the later backend passes. Also `fe_ofs_arg` (0), the only definition Mach and Asm take from riscV/Stacklayout.v; the rest of that file needs Bounds and Separation and waits for Stacking. |
+| 6.4 | LTL | backend/LTL.v (322) | 6.3 | |
+| 6.5 | Linear | backend/Linear.v (267) | 6.4 | |
+| 6.6 | Mach | backend/Mach.v (504) | 6.5 | Section `WF_STATES` waits for the passes that use it. |
+| 6.7 | RISC-V Asm | riscV/Asm.v (1197) | 6.3 | Includes `semantics_determinate`. `low_half` and `high_half` as above. |
+
+### Phase 7: the languages before RTL
+
+| # | Task | Coq source | Needs | Notes |
+|---|---|---|---|---|
+| 7.1 | Create the LGPL package `compcert/common/cminor` | — | — | **Ready.** Cminor.v is in CompCert's `backend/` but dual-licensed, so it goes in the LGPL module. |
+| 7.2 | Switch | common/Switch.v (350) | — | **Ready.** Into `common`. Cminor uses `switch_target`; the comparison trees, `validate_switch_correct` and its lemmas wait for the passes that compile `switch`. |
+| 7.3 | Cminor | backend/Cminor.v up to line 709 (of 1250) | 7.1, 7.2 | Includes `semantics_receptive` and `semantics_determinate`. The big-step semantics (from section NATURALSEM) is deferred with the coinductive parts. |
+| 7.4 | CminorSel | backend/CminorSel.v (669) | 7.3 | In `compcert/backend`. `eval_lift` and the other lemmas wait for the passes that use them. |
+| 7.5 | Csharpminor | cfrontend/Csharpminor.v (495) | 7.3 | In `compcert/backend`: unlike the rest of cfrontend/, this file is INRIA-only. |
+
+### Phase 8: CompCert C and Clight
+
+In a new LGPL package, `compcert/common/cfrontend`.
+
+| # | Task | Coq source | Needs | Notes |
+|---|---|---|---|---|
+| 8.1 | Create the package | — | — | **Ready.** |
+| 8.2 | C types, layout and composite environments | cfrontend/Ctypes.v up to line 1576 (of 2016) | 8.1 | **The hard one.** `composite` and `program` carry proofs, so they are subtypes, like `Linker`; `composite_of_def` and `make_program` are `Program Definition`s whose obligations become lemmas. Port the layout lemmas those obligations need. STABILITY's lemmas and the linking sections wait for the front-end passes. |
+| 8.3 | C operators | cfrontend/Cop.v up to line 1143 (of 1857) | 8.2 | Casts, operators, `switch` arguments and bit fields. GENERIC_INJECTION and the later properties wait for the front-end passes. |
+| 8.4 | CompCert C syntax | cfrontend/Csyntax.v (226) | 8.3 | |
+| 8.5 | CompCert C semantics | cfrontend/Csem.v (865) | 8.4 | Includes `semantics_single_events`. |
+| 8.6 | Clight | cfrontend/Clight.v (757) | 8.3 | Both semantics (`semantics1`, `semantics2`), with `semantics_receptive`. |
+| 8.7 | Cstrategy's semantics | cfrontend/Cstrategy.v up to line 687, and `semantics` (line 1427) | 8.5 | The strategy, simple expressions, `estep` and its inversion lemmas. Its correctness, `strategy_simulation`, is a backward simulation and waits for Smallstep's backward simulations; its big-step part is deferred. |
+
+After phase 8 the passes are the open work, each between two languages
+that are done. The first is Tailcall (backend/Tailcall.v and
+Tailcallproof.v, 714 lines), on RTL, using Conventions (6.3).
 
 ## Contributing
 
@@ -468,6 +549,15 @@ Memory's getN, setN, load and loadbytes, and their properties".
    replay, through `cmd/check`. The review site matters because what has
    to be trusted is that the definitions of RTL and Behaviors are faithful
    to CompCert; the proofs do not need that trust.
+8. **Every IR before the remaining passes.** Once each language has its
+   semantics, every pass is an independent task with a fixed source and
+   target, which suits several contributors. The rejected alternative
+   was to port each IR together with the first pass that uses it: that
+   tests each definition at once, but makes the passes wait on one
+   another. The closed-program test of each IR stands in for that early
+   use. Coinductive definitions and the proofs about them (Cminor's and
+   Cstrategy's big-step semantics, Behaviors.v) wait until the passes
+   need them.
 
 ## Fragile assumptions
 
@@ -478,6 +568,11 @@ Memory's getN, setN, load and loadbytes, and their properties".
   slow, phases 1–3 still ship as libraries, but phase 4 waits for proof
   caching. One package per phase limits how much each phase's tests
   replay, but without a cache a package always replays its dependencies.
+- **An IR's definitions are right before any pass uses them.** A rule
+  with a mistake can make a semantics vacuous without any proof failing.
+  The closed-program test of each IR, the review site, and reading the
+  definitions next to the Coq are what catch it; the first pass on an IR
+  is the real test, and may send fixes back.
 - **The slice needs only the bit encoding of floats and float
   comparisons.** If a ported lemma needs an arithmetic fact, stop and define
   that one operation on the `ieee` library rather than adding an axiom.
@@ -500,6 +595,8 @@ Every phase must pass these:
 - Phase 5: a differential test on about 10 RTL functions, covering an empty
   function, straight-line code, a loop and unreachable nodes. The extracted
   `transf_function`'s output must equal the result of HOL `compute`.
+- Phases 6–8: each IR runs a closed program from its initial state to
+  its final state in the kernel (see [Porting an IR](#porting-an-ir)).
 - Each phase reports its load time and its ratio of HOL lines to Coq lines.
   Together they give a measured estimate for the full port.
 
@@ -508,6 +605,10 @@ Every phase must pass these:
 - About 30 or more new files across two modules, plus the extractor
   package. Nothing in `wasm`, `logic` or `tlsf` changes. Rolling back means
   deleting the new directories and their `moon.work` entries.
+- Phases 6–8 add about a dozen files to `compcert/backend`, and Switch
+  plus two packages, `cminor` and `cfrontend`, to `compcert/common`.
+  Each phase can be reverted by deleting its files and its calls in
+  `init.mbt`.
 - No credentials or services are needed beyond read access to
   `AbsInt/CompCert` on GitHub.
 - The root module description covers both ports. The top-level PLAN.md
@@ -518,6 +619,13 @@ Every phase must pass these:
 - **Infinite traces and behaviors:** after the slice, on the coinduction
   tool: `traceinf`, the `forever*` predicates, Behaviors.v and its
   `forward_simulation_behavior_improves`.
+- **The coinductive parts of the IRs:** Cminor's big-step semantics
+  (Cminor.v from section NATURALSEM, with `evalinf_funcall` and
+  `bigstep_semantics_sound`) and Cstrategy's (from section BIGSTEP, with
+  `evalinf_expr`). They need the `coind` package; within those files
+  they serve only the big-step soundness theorems.
+- **Backward simulations:** Smallstep.v's, and with them Cstrategy's
+  `strategy_simulation`; they wait for the first pass that needs them.
 - **Float arithmetic:** decided after the slice: port Flocq, or bridge
   `Floats.v` to the `ieee` library.
 - **Proof caching:** a separate project in hol-light.mbt.
