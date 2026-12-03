@@ -6,6 +6,41 @@
 // inversion and trace concatenation. The three/four-step convenience
 // lemmas, specialized induction principles and step-counted starN have no
 // callers here. Infinite executions belong to the later coinductive phase.
+//
+// Not ported (this list covers all of Smallstep.v, whose port spans the
+// smallstep*.mbt files):
+// - Unused by the slice: star_three, star_four, star_E0_ind, plus_three,
+//   plus_four, plus_left', plus_right', plus_inv, plus_ind2, plus_E0_ind,
+//   starN_star, star_starN.
+// - Infinite executions, deferred to the coinductive phase
+//   (compcert/PLAN.md): star_forever, forever_N_inv, forever_N_forever,
+//   forever_plus_inv, forever_plus_forever, forever_silent_N_inv,
+//   forever_silent_N_forever, star_forever_reactive,
+//   simulation_forever_silent, simulation_forever_reactive. The finite
+//   lemmas of their section SIMULATION_SEQUENCES, simulation_star and
+//   simulation_plus, are not ported either: nothing in the slice uses
+//   them.
+// - Forward simulations beyond the four diagrams, unused by Renumber:
+//   eventually_one, eventually_trans, eventually_implies,
+//   eventually_and_invariant, fsim_simulation',
+//   forward_simulation_eventually, forward_simulation_eventually_plus,
+//   forward_simulation_eventually_star_wf,
+//   forward_simulation_eventually_star, compose_forward_simulations.
+// - Determinacy: sd_determ_1, sd_determ_2, sd_determ_3, star_determinacy,
+//   star_match_eventually, forward_simulation_determ,
+//   forward_simulation_determ_star, forward_simulation_determ_plus,
+//   forward_simulation_determ_one.
+// - Backward simulations and the conversions to them, which the slice
+//   does not need (its result is a forward simulation): star_safe,
+//   bsim_simulation', backward_simulation_plus, bsim_E0_star, bsim_safe,
+//   bsim_E0_plus, star_non_E0_split, bb_match_at, bb_simulation_base,
+//   bb_simulation, compose_backward_simulation, f2b_progress,
+//   fsim_simulation_not_E0, silent_or_not_silent, not_silent_length,
+//   f2b_determinacy_inv, f2b_determinacy_star, wf_f2b_order,
+//   f2b_match_after', f2b_simulation_step, forward_to_backward_simulation,
+//   star_non_E0_split', ffs_simulation, factor_forward_simulation,
+//   fbs_simulation, fbs_progress, factor_backward_simulation,
+//   atomic_receptive.
 
 ///|
 let ss_trace : String = "List[Event]"

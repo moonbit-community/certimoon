@@ -10,6 +10,14 @@
 // their success/commutation theorems, are outside the Renumber slice.
 // The separate-compilation sections LINK_MATCH_PROGRAM, LINK_LIST,
 // LINK_LIST_MATCH and composition of multiple passes are likewise unused.
+//
+// Not ported, for these reasons (this list covers all of Linking.v, whose
+// port spans the linking*.mbt files): link_prog_inv, link_prog_succeeds,
+// prog_defmap_elements, match_program_implies, link_match_globvar,
+// link_match_globdef, match_globdef_linkorder, link_match_program,
+// link_transf_partial_fundef, link_list_linkorder, link_list_match,
+// nlist_forall2_identity, nlist_forall2_compose_inv and
+// link_list_compose_passes.
 
 ///|
 fn define_linking() -> Unit raise {

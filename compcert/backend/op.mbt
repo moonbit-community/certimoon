@@ -13,6 +13,16 @@
 // op_inject covers all three evaluators under memory extensions and injections.
 // Optimizer-specific builtin constraints, triviality, and offsetting
 // are outside the Renumber slice.
+//
+// Not ported (this list covers all of Op.v, whose port spans the op*.mbt
+// files):
+// - is_move_operation_correct and eval_offset_addressing: unused by the
+//   slice.
+// - valid_pointer_extends, weak_valid_pointer_extends,
+//   weak_valid_pointer_no_overflow_extends and
+//   valid_different_pointers_extends, Op.v's restatements of Memory's
+//   lemmas for extensions: op_inject.mbt uses mem_valid_pointer_extends
+//   and mem_weak_valid_pointer_extends directly.
 
 ///|
 #callsite(autofill(loc))

@@ -3,6 +3,13 @@
 // lookup table is empty. Every reachable builtin_function is BI_standard.
 // The result and injection obligations of Coq's builtin_sem record are
 // theorems about its semantics on List[Val].
+//
+// Not ported: Builtins0.v's inj_num_wt, inj_num_inject, inj_num_opt_wt,
+// inj_num_opt_inject, proj_num_wt, proj_num_inject, proj_num_opt_wt and
+// proj_num_opt_inject. They are about the combinators inj_num and
+// proj_num, which the port does not define: it states each standard
+// builtin's semantics directly and proves its obligations
+// (builtins_sem.mbt).
 
 ///|
 fn builtin_list(items : Array[String]) -> String {

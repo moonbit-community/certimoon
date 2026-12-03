@@ -30,8 +30,11 @@
 //   check_value_undef's `= false` is a negation.
 // - The shapes of encodings and decodings are in memdata_shape.mbt.
 // - Not ported: the lemmas that break a 64-bit access into two 32-bit ones
-//   (int_of_bytes_append ... encode_val_int64). They assume
-//   Archi.ptr64 = false, and the port fixes ptr64 to true (archi.mbt).
+//   (int_of_bytes_append, length_proj_bytes, proj_bytes_append,
+//   decode_val_int64, bytes_of_int_append, bytes_of_int64 and
+//   encode_val_int64). decode_val_int64 and encode_val_int64 assume
+//   Archi.ptr64 = false, and the port fixes ptr64 to true (archi.mbt); the
+//   other five serve only their proofs.
 
 ///|
 fn define_memdata() -> Unit raise {

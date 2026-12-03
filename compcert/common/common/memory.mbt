@@ -26,15 +26,34 @@
 //   {m2 | ..} is ∃ m2. Not in Coq: mem_alloc_contents and mem_alloc_access
 //   (the fields alloc changes) and mem_free_perm (the permissions after
 //   free), which the proofs of the section use.
-// - free_list is not ported: the slice does not use it.
+// - free_list is not ported, nor the lemmas about it (perm_free_list,
+//   free_list_left_inject): the slice does not use it.
 // - getN and setN are mem_getN and mem_setN; ZMap.get and ZMap.set are
 //   lib's zmap_get and zmap_set. Ptrofs.unsigned is integers_unsigned at
 //   Word[64], and Ptrofs.modulus is two_power_nat(64), as in values.mbt.
 // - Z2Nat_id and Z2Nat_inj_add are Coq's Z2Nat.id and Z2Nat.inj_add, from
 //   the standard library.
-// - load_int64_split and loadv_int64_split are not ported: they assume
-//   Archi.ptr64 = false, and the port fixes ptr64 to true (as memdata.mbt
-//   leaves out the 64-bit lemmas it would use).
+// - load_int64_split, loadv_int64_split, store_int64_split and
+//   storev_int64_split are not ported: they assume Archi.ptr64 = false,
+//   and the port fixes ptr64 to true (as memdata.mbt leaves out the 64-bit
+//   lemmas they would use).
+// - Not ported because the slice's proofs do not use them:
+//   - stores: setN_in, getN_in, load_store_overlap,
+//     compat_pointer_chunks_true, load_pointer_store,
+//     load_store_pointer_overlap, load_store_pointer_mismatch,
+//     store_similar_chunks, store_bool_unsigned_8,
+//     store_signed_unsigned_8, store_signed_unsigned_16,
+//     store_int8_zero_ext, store_int8_sign_ext, store_int16_zero_ext,
+//     store_int16_sign_ext;
+//   - byte stores: setN_concat, storebytes_concat, storebytes_split;
+//   - extensions: store_outside_extends, storebytes_outside_extends,
+//     free_left_extends, free_right_extends;
+//   - injections: free_inject;
+//   - compositions of injections and extensions: mem_inj_compose,
+//     inject_compose, val_lessdef_inject_compose,
+//     val_inject_lessdef_compose, extends_inject_compose,
+//     inject_extends_compose, extends_extends_compose.
+//   Memory.v's other lemmas are ported across the memory*.mbt files.
 // - store and storev and their properties are in memory_store.mbt.
 //   The byte writes, typed/byte equivalence and disjoint reads are in
 //   memory_storebytes.mbt. memory_drop.mbt and memory_unchanged.mbt cover

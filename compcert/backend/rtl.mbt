@@ -8,6 +8,12 @@
 // Initial states use Genv.init_mem and the global main signature.
 // The register-use and maximum-index utilities after
 // successors_map have no callers in Renumber or its correctness proof.
+//
+// Not ported (this list covers all of RTL.v, whose port spans the rtl*.mbt
+// files), since Renumber and its proof do not use them: max_pc_function_sound,
+// max_reg_instr_ge, max_reg_instr_def, max_reg_instr_uses,
+// max_reg_function_def, max_reg_function_use, max_reg_function_params and
+// is_known_runtime_function_sound.
 
 ///|
 fn define_rtl() -> Unit raise {

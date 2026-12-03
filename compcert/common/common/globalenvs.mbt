@@ -4,6 +4,41 @@
 // only the data. genv_mkgenv_fields exposes them for well-formed inputs.
 // The coercion from Genv.t to Senv.t is explicit. Genv's fields retain
 // their Coq names and module operations carry the genv_ prefix.
+//
+// Not ported (this list covers all of Globalenvs.v, whose port spans the
+// globalenvs*.mbt files):
+// - shift_symbol_address_32: it assumes Archi.ptr64 = false, and the port
+//   fixes ptr64 to true.
+// - The *_transf_partial lemmas (find_funct_ptr_transf_partial,
+//   find_funct_transf_partial, find_symbol_transf_partial,
+//   senv_transf_partial, init_mem_transf_partial): Renumber is a total
+//   transformation, and the total versions are ported.
+// - Unused by Renumber's proof:
+//   - add_globals: add_globals_preserves, add_globals_ensures,
+//     add_globals_unique_preserves, add_globals_unique_ensures,
+//     in_norepet_unique, add_globals_norepet_ensures;
+//   - lookups: find_symbol_inversion, find_def_inversion,
+//     find_funct_ptr_inversion, find_funct_inversion, find_funct_ptr_prop,
+//     find_funct_prop, find_symbol_not_fresh, find_def_not_fresh,
+//     find_funct_ptr_not_fresh, find_var_info_not_fresh;
+//   - the contents of the initial memory: alloc_global_perm,
+//     alloc_globals_perm, store_zeros_unchanged, store_init_data_unchanged,
+//     store_init_data_list_unchanged, store_zeros_loadbytes,
+//     init_data_size_addrof, store_init_data_loadbytes,
+//     store_init_data_list_loadbytes, read_as_zero_unchanged,
+//     store_zeros_read_as_zero, store_init_data_list_charact,
+//     alloc_global_unchanged, alloc_globals_unchanged,
+//     load_store_init_data_invariant, alloc_global_initialized,
+//     alloc_globals_initialized, init_mem_characterization_gen,
+//     init_mem_characterization, init_mem_characterization_2,
+//     store_init_data_aligned, store_init_data_list_aligned,
+//     store_init_data_list_free_idents, init_mem_inversion;
+//   - its neutrality under injections: store_zeros_neutral,
+//     store_init_data_neutral, store_init_data_list_neutral,
+//     alloc_global_neutral, advance_next_le, alloc_globals_neutral,
+//     initmem_inject;
+//   - its existence: store_zeros_exists, store_init_data_exists,
+//     store_init_data_list_exists, alloc_global_exists, init_mem_exists.
 
 ///|
 let genv_st : String = "Ptree_tree[Positive]"

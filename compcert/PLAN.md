@@ -265,8 +265,10 @@ be listed with the command in [Finding what the slice uses](#finding-what-the-sl
 ### The layout of a file
 
 One MoonBit file per Coq file (a large Coq file may span a few, such as
-`coqlib*.mbt`). A file has a header comment, then pairs of functions per
-section of the Coq file:
+`coqlib*.mbt` or `memory*.mbt`; then the first of them, named after the
+Coq file, lists in its header what the whole Coq file does not port). A
+file has a header comment, then pairs of functions per section of the
+Coq file:
 
 - `define_x()` makes the definitions, datatypes and inductive relations,
   with `def`, `datatype` and `inductive`.

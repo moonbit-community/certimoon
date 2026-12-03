@@ -2,6 +2,18 @@
 // A trace is List[Event]. Inductive event observations reference public
 // names through Senv. Infinite traces belong to the later coinductive
 // phase of the port.
+//
+// Not ported (this list covers all of Events.v, whose port spans the
+// events*.mbt files):
+// - Infinite traces, deferred to the coinductive phase (compcert/PLAN.md):
+//   E0_left_inf, Eappinf_assoc, traceinf_sim_refl, traceinf_sim_sym,
+//   traceinf_sim_trans, traceinf_sim'_sim, unroll_traceinf',
+//   unroll_traceinf, traceinf_traceinf'_app, traceinf_prefix_app.
+// - Unused by the slice's proofs: volatile_store_receptive,
+//   eval_builtin_arg_determ, eval_builtin_args_determ,
+//   builtin_arg_depends_on_memory_correct,
+//   builtin_args_depends_on_memory_correct, eval_builtin_arg_lessdef,
+//   eval_builtin_args_lessdef.
 
 ///|
 fn define_events() -> Unit raise {
