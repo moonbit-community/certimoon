@@ -23,7 +23,7 @@ pub fn incs(@list.List[@bigint.BigInt]) -> @list.List[@bigint.BigInt]
 
 pub fn int_cmps(@bigint.BigInt, @bigint.BigInt) -> @list.List[Bool]
 
-pub fn int_ops(@bigint.BigInt, @bigint.BigInt) -> @list.List[@bigint.BigInt]
+pub fn int_op(@bigint.BigInt, @bigint.BigInt, @bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
 
 pub fn leaves(Tree) -> @list.List[@bigint.BigInt]
 
@@ -39,9 +39,11 @@ pub fn mirror(Tree) -> Tree
 
 pub fn mix32(UInt32, UInt32) -> UInt32
 
+pub fn narrow(UInt64) -> (UInt32, (UInt32, @bigint.BigInt))
+
 pub fn num_cmps(@bigint.BigInt, @bigint.BigInt) -> @list.List[Bool]
 
-pub fn num_ops(@bigint.BigInt, @bigint.BigInt) -> @list.List[@bigint.BigInt]
+pub fn num_op(@bigint.BigInt, @bigint.BigInt, @bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
 
 pub fn prefixes(@list.List[@bigint.BigInt]) -> @list.List[@list.List[@bigint.BigInt]]
 
@@ -57,13 +59,13 @@ pub fn tsum(Tree) -> @bigint.BigInt
 
 pub fn w32_cmps(UInt32, UInt32) -> @list.List[Bool]
 
-pub fn w32_ops(UInt32, UInt32, @bigint.BigInt) -> @list.List[UInt32]
+pub fn w32_op(@bigint.BigInt, UInt32, UInt32, @bigint.BigInt) -> UInt32
 
 pub fn w64_cmps(UInt64, UInt64) -> @list.List[Bool]
 
-pub fn w64_ops(UInt64, UInt64, @bigint.BigInt) -> @list.List[UInt64]
+pub fn w64_op(@bigint.BigInt, UInt64, UInt64, @bigint.BigInt) -> UInt64
 
-pub fn w_conv(UInt32, UInt64) -> (@list.List[UInt64], (@list.List[UInt32], @list.List[@bigint.BigInt]))
+pub fn widen(UInt32) -> (UInt64, (UInt64, @bigint.BigInt))
 
 // Errors
 
