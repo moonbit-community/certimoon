@@ -842,6 +842,37 @@ return or abort, including growth. These remain safety and reachability
 contracts; termination and a final assertion-free public API theorem remain
 separate work.
 
+## CRC-32 by slicing-by-4
+
+The `moonbit-community/certimoon/crc32` package verifies a table-driven
+CRC-32 in Wasm against the bitwise definition of the checksum (reflected,
+polynomial 0xEDB88320, as in zlib and gzip).
+
+- [crc32/spec.mbt](crc32/spec.mbt) defines the checksum one bit at a time
+  (`crc_bit`, `crc_bits`, `crc_byte`, `crc_upd`,
+  `crc32(bs) = ~crc_upd(~0, bs)`). It defines the four 256-entry tables
+  `crc_tables` from that, and proves that one 32-bit step is the xor of four
+  table entries (`crc_bits32_tables`) and that one byte is one entry
+  (`crc_byte_table`).
+- [crc32/code.mbt](crc32/code.mbt) is the compiled loop. It reads four bytes
+  per iteration with one `i32.load` and four table loads, then reads the bytes
+  left one at a time with `i32.load8_u`.
+- `crc32_code_spec` states the result. Take n bytes `bs` at p, `crc_tables` at
+  t, and the register c, with neither region wrapping around the 32-bit
+  address space. The code then leaves `~crc_upd(~c, bs)` on the stack and
+  keeps both regions and the frame. `crc32_code_correct` is the case c = 0,
+  which gives `crc32(bs)`.
+
+```bash
+moon run cmd/crc32 --target wasm-gc -- check crc32_code_spec
+moon run cmd/crc32 --target wasm-gc -- verify
+ulimit -s 65520 && moon test -p moonbit-community/certimoon/crc32
+```
+
+The tests also check that the definition gives the standard check value,
+`crc32("123456789") = 0xCBF43926`, and zlib's table entry 0x77073096, both
+computed in the logic.
+
 ## Reference: the program logic
 
 The rules' statements are in

@@ -1,0 +1,8 @@
+import {
+  "moonbit-community/certimoon/crc32" @checksum,
+  "moonbit-community/certimoon/logic",
+  "moonbit-community/certimoon/decl",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

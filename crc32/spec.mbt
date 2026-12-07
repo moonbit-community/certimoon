@@ -1,0 +1,300 @@
+// The CRC-32 checksum (IEEE 802.3, as zlib, PNG and gzip compute it),
+// defined bit by bit: the reflected polynomial 0xEDB88320, the register
+// starting at all ones and complemented at the end.
+//
+// - crc_bit(c): one step of the shift register, the low bit out.
+// - crc_bits(n, c): n steps.
+// - crc_byte(c, b): a byte in, eight steps; crc_upd(c, bs): the bytes bs
+//   in order; crc32(bs) the checksum.
+//
+// The facts the tables need: a step is linear over xor (crc_bits_xor),
+// steps add up (crc_bits_add), steps on a word whose low bits are zero
+// only shift it (crc_bits_shl), and so up to four bytes in are as many
+// steps on the register xored with the bytes' little-endian word
+// (crc_upd_word).
+
+///|
+fn prove_crc_spec() -> Unit raise {
+  let w = w32
+  def(
+    "crc_bit",
+    "crc_bit((c : \{w})) == (if bit(0, c) { word_xor(word_ushr(c, 1), (word(3988292384) : \{w})) } else { word_ushr(c, 1) })",
+  )
+  def("crc_bits", "crc_bits(0, (c : \{w})) == c && crc_bits(SUC(n), c) == crc_bits(n, crc_bit(c))")
+  def("crc_byte", "crc_byte((c : \{w}), (b : \{w8})) == crc_bits(8, word_xor(c, word_zx(b)))")
+  def(
+    "crc_upd",
+    "crc_upd((c : \{w}), (NIL : List[\{w8}])) == c && crc_upd(c, CONS(b, bs)) == crc_upd(crc_byte(c, b), bs)",
+  )
+  def("crc32", "crc32((bs : List[\{w8}])) == word_not(crc_upd(word_not(word(0)), bs))")
+  let _ = lemma(
+    "crc_bit_xor",
+    "∀ a : \{w}, ∀ b : \{w}, crc_bit(word_xor(a, b)) == word_xor(crc_bit(a), crc_bit(b))",
+    () => seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @decl.rewrite_tac(ths([@logic.thm("crc_bit"), @words.thm("BIT_WORD_XOR"), @words.thm("DIMINDEX_32")])),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      @class.asm_cases_tac(tm("bit(0, (a : \{w}))")),
+      @class.asm_cases_tac(tm("bit(0, (b : \{w}))")),
+      @decl.asm_rewrite_tac(ths([@words.thm("WORD_USHR_XOR")])),
+      @words.word_bitwise_tac,
+    ]),
+  )
+  let crc_bits = @logic.thm("crc_bits")
+  let _ = lemma(
+    "crc_bits_xor",
+    "∀ n : Num, ∀ a : \{w}, ∀ b : \{w}, crc_bits(n, word_xor(a, b)) == word_xor(crc_bits(n, a), crc_bits(n, b))",
+    () => seq([
+      @nums.induct_tac,
+      @decl.asm_rewrite_tac(ths([crc_bits, @logic.thm("crc_bit_xor")])),
+    ]),
+  )
+  let _ = lemma(
+    "crc_bits_add",
+    "∀ m : Num, ∀ n : Num, ∀ c : \{w}, crc_bits(m + n, c) == crc_bits(n, crc_bits(m, c))",
+    () => seq([
+      @nums.induct_tac,
+      @decl.asm_rewrite_tac(ths([crc_bits, @arith.thm("ADD_CLAUSES")])),
+    ]),
+  )
+  let _ = lemma(
+    "crc_bits_low",
+    "∀ k : Num, ∀ c : \{w}, (∀ i : Num, i < k → !bit(i, c)) → crc_bits(k, c) == word_ushr(c, k)",
+    () => seq([
+      @nums.induct_tac,
+      @decl.rewrite_tac(ths([crc_bits, @words.thm("WORD_USHR_ZERO")])),
+      @tactics.repeat_tac(@tactics.strip_tac),
+      have(
+        "!bit(0, (c : \{w}))",
+        seq([
+          @tactics.first_assum(th => @tactics.mp_tac(@bool.spec(tm("0"), th))),
+          @decl.rewrite_tac(ths([@arith.thm("LT_0")])),
+        ]),
+      ),
+      @decl.asm_rewrite_tac(ths([@logic.thm("crc_bit")])),
+      have(
+        "crc_bits((k : Num), word_ushr((c : \{w}), 1)) == word_ushr(word_ushr(c, 1), k)",
+        seq([
+          @tactics.first_x_assum(@tactics.match_mp_tac),
+          @decl.rewrite_tac(ths([@words.thm("BIT_WORD_USHR")])),
+          @tactics.strip_tac,
+          @tactics.strip_tac,
+          @tactics.first_x_assum(@tactics.match_mp_tac),
+          @int.asm_arith_tac,
+        ]),
+      ),
+      @decl.asm_rewrite_tac(ths([@words.thm("WORD_USHR_COMPOSE"), @arith.thm("ADD1")])),
+      @decl.rewrite_tac(ths([@arith.thm("ADD_SYM")])),
+    ]),
+  )
+  let _ = lemma(
+    "crc_bits_shl",
+    "∀ k : Num, ∀ y : \{w}, crc_bits(k, word_shl(y, k)) == word_ushr(word_shl(y, k), k)",
+    () => seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @decl.match_mp_tac(@logic.thm("crc_bits_low")),
+      @decl.rewrite_tac(ths([@words.thm("BIT_WORD_SHL")])),
+      @int.arith_tac,
+    ]),
+  )
+}
+
+///|
+/// A tactic proving a word identity by bit-blasting (`word_blast`).
+fn blast_tac() -> @tactics.Tactic {
+  g => @tactics.accept_tac(@words.word_blast(g.1))(g)
+}
+
+
+///|
+fn prove_crc_tables() -> Unit raise {
+  let w = w32
+  // crc_tables: four tables of 256 words side by side; entry j of table k
+  // is the register j after 8 (k + 1) steps
+  def(
+    "crc_tables",
+    "crc_tables == list_of_seq((i : Num) => crc_bits(8 * (DIV(i, 256) + 1), (word(MOD(i, 256)) : \{w})), 1024)",
+  )
+  let _ = lemma(
+    "crc_tables_length",
+    "LENGTH(crc_tables) == 1024",
+    () => @decl.rewrite_tac(ths([@logic.thm("crc_tables"), @lists.thm("LENGTH_LIST_OF_SEQ")])),
+  )
+  let _ = lemma(
+    "crc_tables_el",
+    "∀ k : Num, ∀ j : \{w}, k < 4 && val(j) < 256 → EL(val(j) + 256 * k, crc_tables) == crc_bits(8 * (k + 1), j)",
+    () => seq([
+      @tactics.repeat_tac(@tactics.strip_tac),
+      have("val((j : \{w})) + 256 * (k : Num) < 1024", @int.asm_arith_tac),
+      @decl.asm_simp_tac(ths([@logic.thm("crc_tables"), @lists.thm("EL_LIST_OF_SEQ")])),
+      have(
+        "DIV(val((j : \{w})) + 256 * (k : Num), 256) == k && MOD(val(j) + 256 * k, 256) == val(j)",
+        @decl.asm_simp_tac(
+          ths([
+            @arith.thm("DIV_MULT_ADD"), @arith.thm("MOD_MULT_ADD"), @arith.thm("DIV_LT"), @arith.thm("MOD_LT"),
+            @arith.thm("ADD_CLAUSES"), @int.arith_rule(tm("!(256 == 0)")),
+          ]),
+        ),
+      ),
+      @decl.asm_rewrite_tac(ths([@words.thm("WORD_VAL")])),
+    ]),
+  )
+  // the register's word x, split into its bytes
+  let _ = lemma(
+    "word_bytes_split",
+    "∀ x : \{w}, x == word_xor(word_xor(word_xor(word_and(x, word(255)), word_shl(word_and(word_ushr(x, 8), word(255)), 8)), word_shl(word_and(word_ushr(x, 16), word(255)), 16)), word_shl(word_ushr(x, 24), 24))",
+    () => seq([@tactics.gen_tac, blast_tac()]),
+  )
+  let _ = lemma(
+    "word_byte_split",
+    "∀ x : \{w}, x == word_xor(word_and(x, word(255)), word_shl(word_ushr(x, 8), 8))",
+    () => seq([@tactics.gen_tac, blast_tac()]),
+  )
+  // n steps of shl(y, k) for n >= k: n - k steps of y, as y's high bits are 0
+  let after = (name : String, n : Int, k : Int, y : String) => lemma(
+    name,
+    "∀ x : \{w}, crc_bits(\{n}, word_shl(\{y}, \{k})) == crc_bits(\{n - k}, \{y})",
+    () => seq([
+      @tactics.gen_tac,
+      @tactics.subst1_tac(@int.arith_rule(tm("\{n} == \{k} + \{n - k}"))),
+      @decl.rewrite_tac(ths([@logic.thm("crc_bits_add"), @logic.thm("crc_bits_shl")])),
+      @tactics.ap_term_tac,
+      blast_tac(),
+    ]),
+  )
+  let _ = after("crc_bits_shl8", 32, 8, "word_and(word_ushr(x, 8), word(255))")
+  let _ = after("crc_bits_shl16", 32, 16, "word_and(word_ushr(x, 16), word(255))")
+  let _ = after("crc_bits_shl24", 32, 24, "word_ushr(x, 24)")
+  let _ = lemma(
+    "crc_bits_shl8_8",
+    "∀ x : \{w}, crc_bits(8, word_shl(word_ushr(x, 8), 8)) == word_ushr(x, 8)",
+    () => seq([@tactics.gen_tac, @decl.rewrite_tac(ths([@logic.thm("crc_bits_shl")])), blast_tac()]),
+  )
+  let jushr = @words.thm("word_jushr")
+  let val_word = [@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]
+  // four bytes in, by the four tables
+  let _ = lemma(
+    "crc_bits32_tables",
+    "∀ x : \{w}, crc_bits(32, x) == word_xor(word_xor(word_xor(crc_bits(32, word_and(x, word(255))), crc_bits(24, word_and(word_jushr(x, word(8)), word(255)))), crc_bits(16, word_and(word_jushr(x, word(16)), word(255)))), crc_bits(8, word_jushr(x, word(24))))",
+    () => seq([
+      @tactics.gen_tac,
+      @decl.rewrite_tac(ths([jushr] + val_word)),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      @tactics.conv_tac(@equal.land_conv(@equal.rand_conv(@simp.rewr_conv(@bool.spec(tm("(x : \{w})"), @logic.thm("word_bytes_split")))))),
+      @decl.rewrite_tac(ths([@logic.thm("crc_bits_xor"), @logic.thm("crc_bits_shl8"), @logic.thm("crc_bits_shl16"), @logic.thm("crc_bits_shl24")])),
+    ]),
+  )
+  // one byte in, by the first table
+  let _ = lemma(
+    "crc_byte_table",
+    "∀ c : \{w}, ∀ b : \{w8}, crc_byte(c, b) == word_xor(crc_bits(8, word_and(word_xor(c, word_zx(b)), word(255))), word_jushr(c, word(8)))",
+    () => seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @decl.rewrite_tac(ths([@logic.thm("crc_byte"), jushr] + val_word)),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      @tactics.conv_tac(@equal.land_conv(@equal.rand_conv(@simp.rewr_conv(@bool.spec(tm("word_xor((c : \{w}), word_zx((b : \{w8})))"), @logic.thm("word_byte_split")))))),
+      @decl.rewrite_tac(ths([@logic.thm("crc_bits_xor"), @logic.thm("crc_bits_shl8_8")])),
+      @tactics.ap_term_tac,
+      blast_tac(),
+    ]),
+  )
+}
+
+///|
+/// Up to four bytes in are as many steps on the register xored with the
+/// bytes' little-endian word: what an i32.load of them reads.
+fn prove_crc_words() -> Unit raise {
+  let w = w32
+  let crc_upd = @logic.thm("crc_upd")
+  let nob = @wasm.thm("num_of_bytes")
+  let _ = lemma(
+    "xor_ones",
+    "∀ c : \{w}, word_xor(c, word(4294967295)) == word_not(c)",
+    () => seq([@tactics.gen_tac, blast_tac()]),
+  )
+  let _ = lemma(
+    "crc_upd_append",
+    "∀ xs : List[\{w8}], ∀ ys : List[\{w8}], ∀ c : \{w}, crc_upd(c, APPEND(xs, ys)) == crc_upd(crc_upd(c, xs), ys)",
+    () => seq([@lists.list_induct_tac, @decl.asm_rewrite_tac(ths([crc_upd, @lists.thm("APPEND")]))]),
+  )
+  let _ = lemma(
+    "num_of_bytes_bound",
+    "∀ bs : List[\{w8}], num_of_bytes(bs) < EXP(256, LENGTH(bs))",
+    () => seq([
+      @lists.list_induct_tac,
+      @decl.rewrite_tac(ths([nob, @lists.thm("LENGTH"), @arith.thm("EXP")])),
+      @tactics.try_tac(@int.arith_tac),
+      @tactics.mp_tac(@bool.ispec(tm("(h : \{w8})"), @words.thm("VAL_BOUND"))),
+      @decl.rewrite_tac(ths([@words.thm("DIMINDEX_8")])),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      @tactics.pop_assum(th => @tactics.mp_tac(th)),
+      @int.arith_tac,
+    ]),
+  )
+  let _ = lemma(
+    "word_zx_shl_disjoint",
+    "∀ h : \{w8}, ∀ x : \{w}, word_and(word_zx(h), word_shl(x, 8)) == word(0)",
+    () => seq([@tactics.repeat_tac(@tactics.gen_tac), blast_tac()]),
+  )
+  let val_word = [@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]
+  let mod_lt = (t : String) => have(t, seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), @int.asm_arith_tac]))
+  let _ = lemma(
+    "word_byte_cons",
+    "∀ h : \{w8}, ∀ N : Num, N < 16777216 → (word(val(h) + 256 * N) : \{w}) == word_xor(word_zx(h), word_shl(word(N), 8))",
+    () => seq([
+      @tactics.repeat_tac(@tactics.strip_tac),
+      @tactics.mp_tac(@bool.ispec(tm("(h : \{w8})"), @words.thm("VAL_BOUND"))),
+      @decl.rewrite_tac(ths([@words.thm("DIMINDEX_8")])),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      @tactics.disch_tac,
+      @tactics.mp_tac(@bool.ispecl(@list.List([tm("(word_zx((h : \{w8})) : \{w})"), tm("word_shl((word((N : Num)) : \{w}), 8)")]), @words.thm("WORD_OR_XOR"))),
+      @decl.rewrite_tac(ths([@logic.thm("word_zx_shl_disjoint")])),
+      @tactics.disch_then(th => @decl.rewrite_tac(ths([@equal.gsym(th)]))),
+      @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ"))])),
+      @decl.simp_tac(ths([@words.thm("VAL_WORD_OR_DISJOINT"), @logic.thm("word_zx_shl_disjoint")])),
+      @decl.rewrite_tac(ths([@words.thm("VAL_WORD_ZX_GEN"), @words.thm("VAL_WORD_SHL"), @words.thm("DIMINDEX_8")] + val_word)),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      mod_lt("MOD(val((h : \{w8})), 4294967296) == val(h)"),
+      mod_lt("MOD((N : Num), 4294967296) == N"),
+      mod_lt("MOD(256 * (N : Num), 4294967296) == 256 * N"),
+      mod_lt("MOD(val((h : \{w8})) + 256 * (N : Num), 4294967296) == val(h) + 256 * N"),
+      @decl.asm_rewrite_tac(ths([])),
+    ]),
+  )
+  let _ = lemma(
+    "word_shl_ushr8",
+    "∀ N : Num, N < 16777216 → word_ushr(word_shl((word(N) : \{w}), 8), 8) == word(N)",
+    () => seq([
+      @tactics.repeat_tac(@tactics.strip_tac),
+      @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ")), @words.thm("VAL_WORD_USHR"), @words.thm("VAL_WORD_SHL")] + val_word)),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      mod_lt("MOD((N : Num), 4294967296) == N"),
+      mod_lt("MOD(256 * (N : Num), 4294967296) == 256 * N"),
+      @decl.asm_rewrite_tac(ths([])),
+      @decl.match_mp_tac(@arith.thm("DIV_MULT")),
+      @int.arith_tac,
+    ]),
+  )
+  let _ = lemma(
+    "crc_upd_word",
+    "∀ bs : List[\{w8}], ∀ c : \{w}, LENGTH(bs) <= 4 → crc_upd(c, bs) == crc_bits(8 * LENGTH(bs), word_xor(c, word(num_of_bytes(bs))))",
+    () => seq([
+      @lists.list_induct_tac,
+      @decl.rewrite_tac(ths([crc_upd, nob, @lists.thm("LENGTH"), @arith.thm("MULT_CLAUSES"), @logic.thm("crc_bits"), @words.thm("WORD_XOR_0")])),
+      @tactics.repeat_tac(@tactics.strip_tac),
+      have("LENGTH((t : List[\{w8}])) <= 3", @int.asm_arith_tac),
+      have("num_of_bytes((t : List[\{w8}])) < 16777216", seq([
+        @tactics.mp_tac(@bool.ispec(tm("(t : List[\{w8}])"), @logic.thm("num_of_bytes_bound"))),
+        @tactics.mp_tac(@bool.ispecl(@list.List([tm("256"), tm("LENGTH((t : List[\{w8}]))"), tm("3")]), @arith.thm("LE_EXP"))),
+        @tactics.conv_tac(@calc_num.num_reduce_conv),
+        @decl.asm_rewrite_tac(ths([])),
+        @int.arith_tac,
+      ])),
+      @decl.asm_simp_tac(ths([@int.arith_rule(tm("4 <= 4")), @int.arith_rule(tm("∀ L : Num, L <= 3 → L <= 4"))])),
+      @tactics.subst1_tac(@int.arith_rule(tm("8 * (LENGTH((t : List[\{w8}])) + 1) == 8 + 8 * LENGTH(t)"))),
+      @decl.asm_simp_tac(ths([@logic.thm("crc_bits_add"), @logic.thm("word_byte_cons")])),
+      @tactics.ap_term_tac,
+      @decl.asm_simp_tac(ths([@words.thm("WORD_XOR_ASSOC"), @logic.thm("crc_bits_xor"), @logic.thm("crc_bits_shl"), @logic.thm("word_shl_ushr8"), @logic.thm("crc_byte")])),
+    ]),
+  )
+}
