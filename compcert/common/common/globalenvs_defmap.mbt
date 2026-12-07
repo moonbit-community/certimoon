@@ -11,7 +11,7 @@ fn prove_genv_defmap() -> Unit raise {
     "((ptree_get(id, \{m}) == SOME(g)) == (∃ b : Positive, genv_find_symbol(\{ge}, id) == SOME(b) && genv_find_def(\{ge}, b) == SOME(g)))"
   let put = "((m : \{mty}) => (ig : (Positive, Globdef[F, V])) => ptree_set(FST(ig), SND(ig), m))"
   let project = [thm("genv_find_symbol"), thm("genv_find_def")]
-  let option = [@ind_types.distinctness("option"), @ind_types.injectivity("option"), @theorems.unwind_thm1()]
+  let option = [@ind_types.distinctness("option"), @ind_types.injectivity("option"), @theorems.thm("UNWIND_THM1")]
   let step = lemma(
     "genv_find_def_symbol_step",
     bindings + "∀ ig : (Positive, Globdef[F, V]), \{agrees("m", "ge")} → \{agrees("ptree_set(FST(ig), SND(ig), m)", "genv_add_global(ge, ig)")}",
@@ -47,8 +47,8 @@ fn prove_genv_defmap() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_tac,
       have("MEM(id, prog_defs_names((p : Program[F, V])))", seq([
-        rw([thm("prog_defs_names"), @lists.mem_map()]), @tactics.exists_tac(tm("((id : Positive), (g : Globdef[F, V]))")),
-        asm_rw([@pair.fst()]),
+        rw([thm("prog_defs_names"), @lists.thm("MEM_MAP")]), @tactics.exists_tac(tm("((id : Positive), (g : Globdef[F, V]))")),
+        asm_rw([@pair.thm("FST")]),
       ])),
       meson([thm("prog_defmap_dom"), symbol]),
     ]),

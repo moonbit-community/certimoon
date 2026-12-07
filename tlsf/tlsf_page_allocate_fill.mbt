@@ -136,7 +136,7 @@ fn prove_tlsf_page_allocate_fill() -> Unit raise {
         ),
         page_conseq(
           inst(joined, args),
-          ent_tac([thm("tlsf_page_allocate_head_one"), @arith.le_refl()], [
+          ent_tac([thm("tlsf_page_allocate_head_one"), @arith.thm("LE_REFL")], [
             "1", "(l4 : Value)",
           ]),
           same_tac(),
@@ -176,7 +176,7 @@ fn prove_tlsf_page_allocate_fill() -> Unit raise {
               ths([
                 thm("tlsf_page_allocate_begin"),
                 thm("tlsf_page_allocate_loop"),
-                @lists.append(),
+                @lists.thm("APPEND"),
               ]),
             )(
               tm(

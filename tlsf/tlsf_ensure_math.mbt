@@ -37,7 +37,7 @@ fn prove_tlsf_ensure_math() -> Unit raise {
           "(16 + \{j}) * \{k} <= 31 * \{k}",
           seq([
             @tactics.mp_tac(
-              inst(@arith.le_mult_rcancel(), ["16 + \{j}", "31", k]),
+              inst(@arith.thm("LE_MULT_RCANCEL"), ["16 + \{j}", "31", k]),
             ),
             @int.asm_arith_tac,
           ]),
@@ -53,7 +53,7 @@ fn prove_tlsf_ensure_math() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.mp_tac(inst(@arith.division(), ["(lim : Num)", "65536"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["(lim : Num)", "65536"])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
         strip,
@@ -63,7 +63,7 @@ fn prove_tlsf_ensure_math() -> Unit raise {
         ),
         have(
           "MOD((lim : Num)+val((pages : \{w}))*65536,65536) == 0",
-          seq([rw([@arith.mod_mult_add()]), arw([])]),
+          seq([rw([@arith.thm("MOD_MULT_ADD")]), arw([])]),
         ),
         arw([]),
         @int.asm_arith_tac,
@@ -81,19 +81,19 @@ fn prove_tlsf_ensure_math() -> Unit raise {
           "DIV((lim : Num),65536) <= 65536",
           seq([
             @tactics.mp_tac(
-              inst(@arith.div_mono(), ["(lim : Num)", "4294967296", "65536"]),
+              inst(@arith.thm("DIV_MONO"), ["(lim : Num)", "4294967296", "65536"]),
             ),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             arw([]),
           ]),
         ),
         rw([
-          @equal.gsym(@words.val_eq()),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @equal.gsym(@words.thm("VAL_EQ")),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
         @int.asm_arith_tac,
       ])
     },
@@ -106,19 +106,19 @@ fn prove_tlsf_ensure_math() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @tactics.mp_tac(inst(@arith.division(), ["(lim : Num)", "65536"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["(lim : Num)", "65536"])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
         strip,
         have("DIV((lim : Num),65536) * 65536 == lim", @int.asm_arith_tac),
         rw([
-          @words.word_jshl(),
-          @words.word_shl_word(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("word_jshl"),
+          @words.thm("WORD_SHL_WORD"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        arw([@arith.mult_sym()]),
+        arw([@arith.thm("MULT_SYM")]),
       ])
     },
   )
@@ -135,12 +135,12 @@ fn prove_tlsf_ensure_math() -> Unit raise {
           @list.List([
             seq([
               rw([
-                @words.val_word_sub_cases(),
-                @words.val_word(),
-                @words.dimindex_32(),
+                @words.thm("VAL_WORD_SUB_CASES"),
+                @words.thm("VAL_WORD"),
+                @words.thm("DIMINDEX_32"),
               ]),
               @tactics.conv_tac(@calc_num.num_reduce_conv),
-              @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+              @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
               arw([]),
               @int.asm_arith_tac,
             ]),
@@ -148,9 +148,9 @@ fn prove_tlsf_ensure_math() -> Unit raise {
               have("(lim : Num) == 4294967296", @int.asm_arith_tac),
               arw([]),
               rw([
-                @words.val_word_sub_cases(),
-                @words.val_word(),
-                @words.dimindex_32(),
+                @words.thm("VAL_WORD_SUB_CASES"),
+                @words.thm("VAL_WORD"),
+                @words.thm("DIMINDEX_32"),
               ]),
               @tactics.conv_tac(@calc_num.num_reduce_conv),
               @decl.asm_simp_tac(ths([])),
@@ -179,8 +179,8 @@ fn prove_tlsf_ensure_math() -> Unit raise {
           ]),
         ),
         rw([thm("tlsf_capacity_at")]),
-        @decl.once_rewrite_tac(ths([@words.val_word_sub_cases()])),
-        rw([@words.val_word(), @words.dimindex_32()]),
+        @decl.once_rewrite_tac(ths([@words.thm("VAL_WORD_SUB_CASES")])),
+        rw([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
         @decl.asm_simp_tac(ths([])),
@@ -227,7 +227,7 @@ fn prove_tlsf_ensure_math() -> Unit raise {
         gen,
         @tactics.disch_tac,
         @tactics.mp_tac(
-          inst(@arith.mod_mod_exp_min(), ["(lim : Num)", "2", "16", "3"]),
+          inst(@arith.thm("MOD_MOD_EXP_MIN"), ["(lim : Num)", "2", "16", "3"]),
         ),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),

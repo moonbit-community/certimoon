@@ -84,13 +84,13 @@ fn prove_example_indirect() -> Unit raise {
               ),
             ]),
           ),
-          solve(@decl.rewrite_tac(ths([@wasm.thm("n_zeros"), @lists.map(), @wasm.thm("those")]))),
+          solve(@decl.rewrite_tac(ths([@wasm.thm("n_zeros"), @lists.thm("MAP"), @wasm.thm("those")]))),
           solve(
             seq([
               @tactics.repeat_tac(@tactics.gen_tac),
               @decl.rewrite_tac(ths([])),
               @tactics.repeat_tac(@tactics.strip_tac),
-              @decl.asm_rewrite_tac(ths([@lists.length()])),
+              @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
             ]),
           ),
         ]),
@@ -189,12 +189,12 @@ fn prove_apply_closed(
         @list.List([@decl.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
       ),
       @tactics.mp_tac(adequate),
-      @decl.asm_rewrite_tac(ths([@lists.map(), @lists.append()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("MAP"), @lists.thm("APPEND")])),
       // the run ended, with vs2 the result, or it can step again
       @tactics.strip_tac,
       @tactics.first(
         @list.List([
-          solve(seq([@tactics.disj1_tac, @decl.asm_rewrite_tac(ths([@lists.map()]))])),
+          solve(seq([@tactics.disj1_tac, @decl.asm_rewrite_tac(ths([@lists.thm("MAP")]))])),
           solve(@decl.asm_meson_tac(ths([]))),
         ]),
       ),

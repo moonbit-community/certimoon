@@ -155,7 +155,7 @@ fn prove_tlsf_malloc_export_paths() -> Unit raise {
                       },
                       arw([
                         thm("tlsf_small_put"),
-                        @lists.mem(),
+                        @lists.thm("MEM"),
                         thm("tlsf_small_put_class"),
                       ]),
                       @tactics.first_assum(th => {
@@ -170,7 +170,7 @@ fn prove_tlsf_malloc_export_paths() -> Unit raise {
                         [
                           thm("tlsf_small_put"),
                           thm("tlsf_small_put_class"),
-                          @arith.le_refl(),
+                          @arith.thm("LE_REFL"),
                         ],
                       ),
                     ]),

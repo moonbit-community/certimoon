@@ -23,20 +23,20 @@ fn prove_tlsf_page_allocate_math() -> Unit raise {
           @tactics.conj_tac,
           @list.List([
             seq([
-              rw([@equal.gsym(@words.val_eq()), @words.val_word_0()]),
+              rw([@equal.gsym(@words.thm("VAL_EQ")), @words.thm("VAL_WORD_0")]),
               arw([]),
               @int.asm_arith_tac,
             ]),
             seq([
               rw([
-                @words.word_udiv(),
-                @words.modular(),
-                @words.val_word(),
-                @words.dimindex_32(),
+                @words.thm("word_udiv"),
+                @words.thm("modular"),
+                @words.thm("VAL_WORD"),
+                @words.thm("DIMINDEX_32"),
                 thm("tlsf_small_total"),
               ]),
               @tactics.conv_tac(@calc_num.num_reduce_conv),
-              arw([@arith.add_sym()]),
+              arw([@arith.thm("ADD_SYM")]),
             ]),
           ]),
         ),
@@ -57,15 +57,15 @@ fn prove_tlsf_page_allocate_math() -> Unit raise {
         strip,
         free_have(
           "(8+(s : Num))*((k : Num)+1) <= (8+s)*tlsf_small_total(s)",
-          seq([@decl.match_mp_tac(@arith.le_mult2()), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(@arith.thm("LE_MULT2")), @int.asm_arith_tac]),
         ),
         free_have(
           "val((p : \{w}))+32+(8+(s : Num))*(k : Num) < 4294967296",
           @int.asm_arith_tac,
         ),
-        rw([thm("tlsf_small_slot"), @words.val_word(), @words.dimindex_32()]),
+        rw([thm("tlsf_small_slot"), @words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
         @int.asm_arith_tac,
       ])
     },
@@ -79,9 +79,9 @@ fn prove_tlsf_page_allocate_math() -> Unit raise {
         strip,
         rw([
           thm("tlsf_small_slot"),
-          @words.word_add_v1(),
-          @words.word_mul_v1(),
-          @words.word_val(),
+          @words.thm("WORD_ADD"),
+          @words.thm("WORD_MUL"),
+          @words.thm("WORD_VAL"),
         ]),
         g => @tactics.accept_tac(@words.word_rule(g.1))(g),
       ])
@@ -91,7 +91,7 @@ fn prove_tlsf_page_allocate_math() -> Unit raise {
     "tlsf_page_allocate_head_suc",
     "∀ p : \{w}, ∀ s : Num, ∀ k : Num, tlsf_page_allocate_head(p,s,SUC(k)) == tlsf_small_slot(p,s,k)",
     () => {
-      rw([thm("tlsf_page_allocate_head"), @nums.not_suc(), @arith.suc_sub1()])
+      rw([thm("tlsf_page_allocate_head"), @nums.thm("NOT_SUC"), @arith.thm("SUC_SUB1")])
     },
   )
 }
@@ -110,13 +110,13 @@ fn prove_tlsf_page_allocate_compare() -> Unit raise {
           "(k : Num) < 4294967296 && (n : Num) < 4294967296", @int.asm_arith_tac,
         ),
         rw([
-          @words.word_ult(),
-          @words.relational2(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("word_ult"),
+          @words.thm("relational2"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
       ])
     },
   )

@@ -51,7 +51,7 @@ fn prove_readonly_load() -> Unit raise {
       ),
       arw([
         thm("serialise_i32_length"),
-        @equal.gsym(@lists.length_eq_nil()),
+        @equal.gsym(@lists.thm("LENGTH_EQ_NIL")),
         arith("!(4 == 0)"),
       ]),
     ]),

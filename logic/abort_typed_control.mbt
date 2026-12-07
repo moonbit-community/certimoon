@@ -9,7 +9,7 @@ fn prove_abort_typed_controls() -> Unit raise {
   let block = "[Basic(Block(Tbv((v : Option[Valtype])),(bs : List[B_e])))]"
   let enter = "[Label(LENGTH(tbv_results((v : Option[Valtype]))),NIL,MAP(Basic,(bs : List[B_e])))]"
   let blockstep = @decl.rewrite_rule(
-    ths([@lists.map(), @lists.append(), thm("tbv_results"), @lists.length()]),
+    ths([@lists.thm("MAP"), @lists.thm("APPEND"), thm("tbv_results"), @lists.thm("LENGTH")]),
   )(
     @bool.ispecl(
       @list.List(

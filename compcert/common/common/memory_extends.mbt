@@ -22,7 +22,7 @@ fn identity_injection(th : @kernel.Thm) -> @kernel.Thm raise {
     (tm("inject_id"), tm("(f : \{injection_type})")),
     (tm("int_of_num(0)"), tm("(delta : Int)")),
   ]), @bool.spec_all(th))
-  @bool.gen_all(@decl.rewrite_rule(ths([thm("inject_id"), @int.int_add_rid(), thm("val_inject_id")]))(specialized))
+  @bool.gen_all(@decl.rewrite_rule(ths([thm("inject_id"), @int.thm("INT_ADD_RID"), thm("val_inject_id")]))(specialized))
 }
 
 ///|
@@ -42,9 +42,9 @@ fn prove_memory_extends() -> Unit raise {
     "mem_extends_refl",
     "∀ m : Mem, mem_extends(m, m)",
     seq([
-      rw([ext, thm("mem_mem_inj"), thm("inject_id"), @ind_types.injectivity("option"), @pair.pair_eq()]),
+      rw([ext, thm("mem_mem_inj"), thm("inject_id"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),
       strip(), subst_vars(),
-      asm_rw([@int.int_add_rid(), @int.integer_rule(tm("∀ n : Int, divides(n, int_of_num(0))")), @equal.gsym(thm("memval_lessdef")), thm("memval_lessdef_refl")]),
+      asm_rw([@int.thm("INT_ADD_RID"), @int.integer_rule(tm("∀ n : Int, divides(n, int_of_num(0))")), @equal.gsym(thm("memval_lessdef")), thm("memval_lessdef_refl")]),
     ]),
   )
   let load = lemma(
@@ -67,7 +67,7 @@ fn prove_memory_extends() -> Unit raise {
   )
   let bytes_id = @decl.prove(
     tm("((x : Memval) => (y : Memval) => memval_inject(inject_id, x, y)) == memval_lessdef"),
-    rw([@class.fun_eq_thm(), thm("memval_lessdef")]),
+    rw([@class.thm("FUN_EQ_THM"), thm("memval_lessdef")]),
   )
   let _ = lemma(
     "mem_loadbytes_extends",

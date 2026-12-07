@@ -4,7 +4,7 @@ fn prove_tlsf_ensure_amounts() -> Unit raise {
   let failvc = seq([
     @tactics.exists_tac(tm("(NIL : List[Value])")),
     @tactics.exists_tac(tm("[V_num(ConstInt32((word(0) : \{w})))]")),
-    @decl.asm_rewrite_tac(ths([@lists.append()])),
+    @decl.asm_rewrite_tac(ths([@lists.thm("APPEND")])),
     @tactics.first_x_assum(th => {
       @decl.match_mp_tac(
         inst(th, ["(gs : List[Value])", "(ms : Num)", "(h : \{heap})"]),

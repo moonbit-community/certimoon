@@ -28,7 +28,7 @@ fn prove_array_rules() -> Unit raise {
     "∀ xs : List[\{w}], ∀ ys : List[\{w}], words_bytes(APPEND(xs, ys)) == APPEND(words_bytes(xs), words_bytes(ys))",
     seq([
       @lists.list_induct_tac,
-      @decl.asm_rewrite_tac(ths([words_bytes, @lists.append(), @lists.append_assoc()])),
+      @decl.asm_rewrite_tac(ths([words_bytes, @lists.thm("APPEND"), @lists.thm("APPEND_ASSOC")])),
     ]),
   )
   let wb_length = lemma(
@@ -36,7 +36,7 @@ fn prove_array_rules() -> Unit raise {
     "∀ xs : List[\{w}], LENGTH(words_bytes(xs)) == 4 * LENGTH(xs)",
     seq([
       @lists.list_induct_tac,
-      @decl.asm_rewrite_tac(ths([words_bytes, @lists.length(), @lists.length_append(), ser_len])),
+      @decl.asm_rewrite_tac(ths([words_bytes, @lists.thm("LENGTH"), @lists.thm("LENGTH_APPEND"), ser_len])),
       @tactics.try_tac(@int.arith_tac),
     ]),
   )
@@ -83,12 +83,12 @@ fn prove_array_rules() -> Unit raise {
   let at = @kernel.assume_rule(tm("val((k : \{w})) + (off : Num) == (a : Num) + 4 * LENGTH((ys : List[\{w}]))"))
   let ent = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @decl.rewrite_tac(ths([thm("st"), star_pure_r, @class.eta_ax()])),
+    @decl.rewrite_tac(ths([thm("st"), star_pure_r, @class.thm("ETA_AX")])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
     @tactics.try_tac(@tactics.exists_tac(tm("(v : List[Value])"))),
     @tactics.rule_assum_tac(@decl.rewrite_rule(ths([arr_focus, star_assoc, at]))),
-    @decl.rewrite_tac(ths([arr_focus, star_assoc, star_pure_r, @class.eta_ax(), roundtrip, at])),
+    @decl.rewrite_tac(ths([arr_focus, star_assoc, star_pure_r, @class.thm("ETA_AX"), roundtrip, at])),
     @decl.asm_rewrite_tac(ths([])),
   ])
   let array_rule = (name : String, stmt : String, base : String, args : Array[String]) => {
@@ -148,13 +148,13 @@ fn prove_cell_rules() -> Unit raise {
     @tactics.mp_tac(@bool.ispecl(@list.List(args(x).map(tm)), thm(base))),
     @decl.rewrite_tac(
       ths([
-        @lists.append(),
-        @lists.length(),
+        @lists.thm("APPEND"),
+        @lists.thm("LENGTH"),
         thm("arr"),
         thm("words_bytes"),
-        @lists.append_nil(),
-        @arith.mult_clauses(),
-        @arith.add_clauses(),
+        @lists.thm("APPEND_NIL"),
+        @arith.thm("MULT_CLAUSES"),
+        @arith.thm("ADD_CLAUSES"),
       ]),
     ),
   ])
@@ -177,7 +177,7 @@ fn prove_cell_rules() -> Unit raise {
 /// array split at the element (split_at).
 fn prove_array_at_rules() -> Unit raise {
   let w = w32
-  let val_lemmas = [@words.val_word_add(), @words.val_word_mul(), @words.val_word(), @words.dimindex_32()]
+  let val_lemmas = [@words.thm("VAL_WORD_ADD"), @words.thm("VAL_WORD_MUL"), @words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]
   let addr_at = lemma(
     "addr_at",
     "∀ P : \{w}, ∀ J : \{w}, ∀ N : Num, val(P) + 4 * N < 4294967296 && val(J) < N → val(word_add(P, word_mul(J, word(4)))) + 0 == val(P) + 4 * val(J)",
@@ -188,7 +188,7 @@ fn prove_array_at_rules() -> Unit raise {
       have("val((P : \{w})) + val((J : \{w})) * 4 < 4294967296", @int.asm_arith_tac),
       @decl.rewrite_tac(ths(val_lemmas)),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+      @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
       @int.asm_arith_tac,
     ]),
   )

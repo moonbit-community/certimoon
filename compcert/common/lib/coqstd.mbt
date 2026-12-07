@@ -66,7 +66,7 @@ fn prove_positive() -> Unit raise {
     seq([
       strip(),
       @tactics.first_x_assum(th => @tactics.mp_tac(@equal.ap_term(tm("EVEN"), th))),
-      rw([@arith.even_add(), @arith.even_double()]),
+      rw([@arith.thm("EVEN_ADD"), @arith.thm("EVEN_DOUBLE")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
     ]),
   )

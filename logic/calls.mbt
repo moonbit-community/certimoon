@@ -106,7 +106,7 @@ fn prove_call_free() -> Unit raise {
   ])
   def("call_free", "call_free(es) == ALL((e : Einstr) => !has_call(e), es)")
   def("call_free_b", "call_free_b(bs) == ALL((b : B_e) => !has_call_b(b), bs)")
-  let ex_mem = @equal.gsym(@lists.ex_mem())
+  let ex_mem = @equal.gsym(@lists.thm("EX_MEM"))
   let _ = lemma(
     "has_call_b_eq",
     "∀ b : B_e, has_call_b(b) == ((∃ j : Num, b == Call(j)) || (∃ t : Num, ∃ j : Num, b == Call_indirect(t, j)) || (∃ t : Num, b == Table_set(t)) || (∃ t : Num, b == Table_grow(t)) || (∃ t : Num, ∃ e : Num, b == Table_init(t, e)) || (∃ t : Num, ∃ u : Num, b == Table_copy(t, u)) || (∃ t : Num, b == Table_fill(t)) || (∃ tb : Tb, ∃ bs : List[B_e], b == Block(tb, bs) && EX(has_call_b, bs)) || (∃ tb : Tb, ∃ bs : List[B_e], b == Loop(tb, bs) && EX(has_call_b, bs)) || (∃ tb : Tb, ∃ bs1 : List[B_e], ∃ bs2 : List[B_e], b == If(tb, bs1, bs2) && (EX(has_call_b, bs1) || EX(has_call_b, bs2))))",
@@ -136,9 +136,9 @@ fn prove_call_free() -> Unit raise {
 /// Steps of call-free code keep the functions, the tables and the instance.
 fn prove_call_free_step() -> Unit raise {
   let cf = thm("call_free")
-  let not_ex = @lists.not_ex()
+  let not_ex = @lists.thm("NOT_EX")
   let hc = @tactics.conv_tac(@equal.top_depth_conv(has_call_conv()))
-  let lists = [cf, @lists.all(), @lists.all_append(), @lists.map(), @lists.append(), @lists.append_nil(), not_ex]
+  let lists = [cf, @lists.thm("ALL"), @lists.thm("ALL_APPEND"), @lists.thm("MAP"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL"), not_ex]
   let _ = lemma(
     "call_free_vals",
     "∀ vs : List[Value], call_free(MAP(v_to_e, vs))",
@@ -172,11 +172,11 @@ fn prove_call_free_step() -> Unit raise {
       @decl.match_mp_tac(@wasm.thm("lholed_induct")),
       @decl.rewrite_tac(ths([lfill] + lists)),
       hc,
-      @decl.rewrite_tac(ths(lists + [vals, @class.de_morgan_thm()])),
+      @decl.rewrite_tac(ths(lists + [vals, @class.thm("DE_MORGAN_THM")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       // the hypothesis's right side matches its left: rewrite with it once
       @tactics.try_tac(@tactics.first_x_assum(th => @decl.once_rewrite_tac(ths([th])))),
-      @decl.rewrite_tac(ths([@lists.all()])),
+      @decl.rewrite_tac(ths([@lists.thm("ALL")])),
       @tactics.try_tac(@decl.meson_tac(ths([]))),
     ]),
   )
@@ -236,13 +236,13 @@ fn call_free_rws() -> Array[@kernel.Thm] raise {
   let unfold = @decl.rewrite_rule(ths([cf, thm("call_free_b")]))
   [
     cf,
-    @lists.all(),
-    @lists.all_append(),
-    @lists.map(),
-    @lists.append(),
-    @lists.append_nil(),
-    @lists.not_ex(),
-    @class.de_morgan_thm(),
+    @lists.thm("ALL"),
+    @lists.thm("ALL_APPEND"),
+    @lists.thm("MAP"),
+    @lists.thm("APPEND"),
+    @lists.thm("APPEND_NIL"),
+    @lists.thm("NOT_EX"),
+    @class.thm("DE_MORGAN_THM"),
     unfold(thm("call_free_vals")),
     unfold(thm("call_free_basic")),
     unfold(thm("call_free_lfill")),
@@ -343,7 +343,7 @@ fn prove_module_triples() -> Unit raise {
               @tactics.exists_tac(tm("(i : Num)")),
               @tactics.exists_tac(tm("(vs : List[Value])")),
               @tactics.exists_tac(tm("(lh : Lholed)")),
-              @decl.asm_simp_tac(ths([@lists.length_map(), @lists.el_map(), keep])),
+              @decl.asm_simp_tac(ths([@lists.thm("LENGTH_MAP"), @lists.thm("EL_MAP"), keep])),
               steps,
             ])),
             // a step
@@ -378,7 +378,7 @@ fn prove_module_triples() -> Unit raise {
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.match_mp_tac(thm("safel_keep")),
       @decl.asm_rewrite_tac(
-        ths([thm("call_free"), @lists.all_append(), unfold(thm("call_free_vals")), unfold(thm("call_free_basic"))]),
+        ths([thm("call_free"), @lists.thm("ALL_APPEND"), unfold(thm("call_free_vals")), unfold(thm("call_free_basic"))]),
       ),
       @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("call_free_b")]))),
       @decl.asm_rewrite_tac(ths([])),

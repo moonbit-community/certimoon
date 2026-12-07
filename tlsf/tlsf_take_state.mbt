@@ -65,7 +65,7 @@ fn define_tlsf_take_state() -> Unit raise {
             thm("tlsf_take_tail"),
             thm("tlsf_take_success"),
             thm("tlsf_split_code"),
-            @lists.append(),
+            @lists.thm("APPEND"),
           ]),
         ),
       ])

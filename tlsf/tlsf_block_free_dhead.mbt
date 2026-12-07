@@ -36,8 +36,8 @@ fn prove_tlsf_block_free_dhead() -> Unit raise {
         rw([
           thm("tlsf_small_dlist_cons"),
           thm("tlsf_small_dhead"),
-          @lists.not_cons_nil(),
-          @lists.hd(),
+          @lists.thm("NOT_CONS_NIL"),
+          @lists.thm("HD"),
         ]),
       ])
     },
@@ -62,8 +62,8 @@ fn prove_tlsf_block_free_dhead() -> Unit raise {
           thm("tlsf_small_dlist_append"),
           thm("tlsf_small_dlist_cons"),
           thm("tlsf_small_first"),
-          @lists.not_cons_nil(),
-          @lists.hd(),
+          @lists.thm("NOT_CONS_NIL"),
+          @lists.thm("HD"),
         ]),
         @tactics.conv_tac(
           @equal.subs_conv(

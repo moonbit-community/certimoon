@@ -2,7 +2,7 @@
 
 Proving MoonBit programs correct, down to the WebAssembly they compile
 to. CertiMoon has WebAssembly's semantics and a separation logic for it,
-in [hol_light.mbt](https://github.com/bobzhang/hol-light.mbt) (the
+in [hol_light.mbt](https://github.com/moonbitlang/hol-light.mbt) (the
 MoonBit port of HOL Light). The goal is to prove things about the wasm
 binaries the MoonBit compiler emits, so that a proof does not trust the
 compiler: only the HOL Light kernel and WebAssembly's definition.
@@ -31,16 +31,24 @@ to work on the code.
 ## Build and test
 
 This module (`moonbit-community/certimoon`) needs hol_light's current
-sources: it uses the term syntax, which the published `bobzhang/hol_light`
-does not have yet. Its workspace (`moon.work`) resolves
-`bobzhang/hol_light` to a hol-light.mbt checkout next to this one, so
-clone the two side by side. The checkout is the `perf` branch of
+sources: it uses the term syntax, which the published hol_light does not
+have yet. hol-light.mbt is a workspace of five modules
+(`moonbitlang/hol_light_kernel`, `moonbitlang/hol_light` for the core
+theories and tactics, `moonbitlang/hol_light_library` for `words` and
+`bdd`, and `moonbitlang/hol_light_solvers` and
+`moonbitlang/hol_light_theories`, which `extract`'s tautology test
+needs). This module's workspace (`moon.work`) resolves them to a
+hol-light.mbt checkout next to this one, so clone the two side by side.
+A theorem of a hol_light package is `@pkg.thm("NAME")`, by its HOL Light
+name (`@bool.thm("TRUTH")`, `@nums.thm("num_INDUCTION")`). The checkout
+is the `perf` branch of
 [Yu-zh/hol-light.mbt](https://github.com/Yu-zh/hol-light.mbt/tree/perf):
-upstream's `main` with the fixes this module needs that are not merged
-yet, kept rebased on `main`. Without them the wasm and wasm-gc tests
-overflow the stack while loading
+[upstream's `main`](https://github.com/moonbitlang/hol-light.mbt) with
+the fixes this module needs that are not merged yet, kept rebased on
+`main`. Without them the wasm and wasm-gc tests overflow the stack while
+loading
 ([bobzhang/hol-light.mbt#1158](https://github.com/bobzhang/hol-light.mbt/pull/1158)).
-This module was last tested with its commit `da8dc488`.
+This module was last tested with its commit `7f48ada4`.
 
 ```bash
 git clone -b perf https://github.com/Yu-zh/hol-light.mbt
@@ -257,7 +265,7 @@ traps or gets stuck.
 `sym_prove` proves a triple by running the code symbolically, from an
 exact state, and leaves you the conditions it cannot close. In another
 package, import `moonbit-community/certimoon/logic` (and the hol_light
-packages for tactics, such as `bobzhang/hol_light/tactics`):
+packages for tactics, such as `moonbitlang/hol_light/tactics`):
 
 ```moonbit
 let w = @logic.w32

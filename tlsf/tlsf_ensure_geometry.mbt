@@ -143,7 +143,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
             "(nh : \{ht})",
           ]),
         ),
-        arw([thm("tlsf_layout"), thm("tlsf_block_ok"), @arith.le_refl()]),
+        arw([thm("tlsf_layout"), thm("tlsf_block_ok"), @arith.thm("LE_REFL")]),
       ])
     },
   )
@@ -160,7 +160,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
         have("MOD((oldlim : Num),8) == 0", @decl.asm_meson_tac(ths([]))),
         have(
           "!((r : \{w}) == word(0))",
-          seq([rw([@equal.gsym(@words.val_eq_0())]), @int.asm_arith_tac]),
+          seq([rw([@equal.gsym(@words.thm("VAL_EQ_0"))]), @int.asm_arith_tac]),
         ),
         @decl.match_mp_tac(
           inst(thm("tlsf_layout_glue"), [
@@ -179,8 +179,8 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
         arw([
           thm("tlsf_layout"),
           thm("tlsf_block_ok"),
-          @arith.le_refl(),
-          @lists.not_cons_nil(),
+          @arith.thm("LE_REFL"),
+          @lists.thm("NOT_CONS_NIL"),
         ]),
         @int.asm_arith_tac,
       ])
@@ -196,7 +196,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
     ),
     arw([]),
     @tactics.x_gen_tac(tm("(x : \{w})")),
-    rw([@lists.mem_append(), @lists.mem()]),
+    rw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
     strip,
     @tactics.first_x_assum(th => {
       if @basics.is_forall(@kernel.concl(th)) {
@@ -233,7 +233,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
             arw([]),
           ]),
         ),
-        arw([@lists.append_eq_nil(), @lists.not_cons_nil()]),
+        arw([@lists.thm("APPEND_EQ_NIL"), @lists.thm("NOT_CONS_NIL")]),
         mono,
       ])
     },
@@ -266,7 +266,7 @@ fn prove_tlsf_ensure_geometry() -> Unit raise {
           ]),
         ),
         have("tlsf_coalesced(\{xs},(nh : \{ht}))", mono),
-        arw([@lists.append_eq_nil(), @lists.not_cons_nil()]),
+        arw([@lists.thm("APPEND_EQ_NIL"), @lists.thm("NOT_CONS_NIL")]),
         @decl.match_mp_tac(
           inst(thm("tlsf_coalesced_splice"), [
             "(ys : \{lw})",

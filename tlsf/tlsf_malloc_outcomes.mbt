@@ -49,9 +49,9 @@ fn prove_tlsf_malloc_outcomes() -> Unit raise {
                 @tactics.exists_tac(tm("(word(0) : " + w32 + ")")),
                 arw([
                   thm("tlsf_full_malloc_post"),
-                  @equal.gsym(@words.val_eq()),
-                  @words.val_word(),
-                  @words.dimindex_32(),
+                  @equal.gsym(@words.thm("VAL_EQ")),
+                  @words.thm("VAL_WORD"),
+                  @words.thm("DIMINDEX_32"),
                 ]),
                 @tactics.conv_tac(@calc_num.num_reduce_conv),
                 @decl.asm_rewrite_tac(ths([])),

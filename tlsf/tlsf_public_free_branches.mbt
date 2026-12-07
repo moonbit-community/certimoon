@@ -77,13 +77,13 @@ fn prove_tlsf_public_free_branches() -> Unit raise {
         initialize_m_conseq(
           source,
           ent_tac(
-            [thm("tlsf_free_pre"), thm("tlsf_allocator_frame"), @lists.append()],
+            [thm("tlsf_free_pre"), thm("tlsf_allocator_frame"), @lists.thm("APPEND")],
             [],
           ),
           seq([
             gen,
             beta_goal(),
-            rw([@lists.append(), thm("tlsf_small_return_post"), thm("st")]),
+            rw([@lists.thm("APPEND"), thm("tlsf_small_return_post"), thm("st")]),
             strip,
             subst_vars(),
             arw([]),

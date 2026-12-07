@@ -121,7 +121,7 @@ fn prove_tlsf_page_publish_entry() -> Unit raise {
             "(b : " + w + ")",
           ]),
         ),
-        arw([@lists.mem(), thm("tlsf_small_slots_member")]),
+        arw([@lists.thm("MEM"), thm("tlsf_small_slots_member")]),
         small_meson(ths([])),
       ])
     },
@@ -154,7 +154,7 @@ fn prove_tlsf_page_publish_entry() -> Unit raise {
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         page_publish_old_page_facts(p),
         @tactics.mp_tac(
-          @bool.ispec(tm(a[11] + "(" + p + ")"), @lists.list_cases()),
+          @bool.ispec(tm(a[11] + "(" + p + ")"), @lists.thm("list_CASES")),
         ),
         @tactics.thenl(
           @tactics.disch_then(th => @tactics.disj_cases_tac(th)),
@@ -184,7 +184,7 @@ fn prove_tlsf_page_publish_entry() -> Unit raise {
                 "),8))) == 1",
                 seq([
                   @tactics.first_assum(th => @logic.match_mp_tac(th)),
-                  arw([@lists.mem()]),
+                  arw([@lists.thm("MEM")]),
                 ]),
               ),
               @tactics.undisch_tac(

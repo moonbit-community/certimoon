@@ -133,33 +133,33 @@ fn setup() -> Unit raise {
   list_rewrite.val = Some(
     @equal.thenc(
       @decl.pure_rewrite_conv(
-        @list.List([@lists.append(), @lists.map(), thm("v_to_e")]),
+        @list.List([@lists.thm("APPEND"), @lists.thm("MAP"), thm("v_to_e")]),
       ),
       @calc_num.num_reduce_conv,
     ),
   )
   let ths = def_thms.copy()
   for th in [
-    @lists.append(),
-    @lists.map(),
-    @lists.length(),
-    @lists.reverse(),
-    @lists.el_cons(),
-    @lists.hd(),
-    @lists.tl(),
-    @lists.not_cons_nil(),
-    @lists.cons_11(),
-    @ind_types.option_distinct(),
-    @ind_types.option_inj(),
-    @lists.replicate(),
-    @lists.length_replicate(),
-    @lists.last(),
-    @pair.pair_eq(),
-    @words.dimindex_8(),
-    @words.dimindex_16(),
-    @words.dimindex_32(),
-    @words.dimindex_64(),
-    @words.dimindex_128(),
+    @lists.thm("APPEND"),
+    @lists.thm("MAP"),
+    @lists.thm("LENGTH"),
+    @lists.thm("REVERSE"),
+    @lists.thm("EL_CONS"),
+    @lists.thm("HD"),
+    @lists.thm("TL"),
+    @lists.thm("NOT_CONS_NIL"),
+    @lists.thm("CONS_11"),
+    @ind_types.thm("option_DISTINCT"),
+    @ind_types.thm("option_INJ"),
+    @lists.thm("REPLICATE"),
+    @lists.thm("LENGTH_REPLICATE"),
+    @lists.thm("LAST"),
+    @pair.thm("PAIR_EQ"),
+    @words.thm("DIMINDEX_8"),
+    @words.thm("DIMINDEX_16"),
+    @words.thm("DIMINDEX_32"),
+    @words.thm("DIMINDEX_64"),
+    @words.thm("DIMINDEX_128"),
   ] {
     ths.push(th)
   }
@@ -1241,7 +1241,7 @@ pub fn outcome(cfg : @kernel.Term, max_steps? : Int = 10000) -> @kernel.Thm rais
     let vs = values_of(items[:])
     vs.rev_in_place()
     let goal = call("computes", [cfg, s2, value_list(vs[:])])
-    let defs = @list.List([thm("v_stack_to_es"), @lists.reverse(), @lists.append()])
+    let defs = @list.List([thm("v_stack_to_es"), @lists.thm("REVERSE"), @lists.thm("APPEND")])
     @decl.prove(
       goal,
       @tactics.then_tac(

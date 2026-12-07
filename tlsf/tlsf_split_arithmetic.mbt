@@ -19,7 +19,7 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
           gen,
           @tactics.disch_tac,
           @tactics.mp_tac(
-            inst(@arith.mod_mod_exp_min(), [
+            inst(@arith.thm("MOD_MOD_EXP_MIN"), [
               "(x : Num)",
               "2",
               be.to_string(),
@@ -40,9 +40,9 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        rw([@words.val_word_add(), @words.dimindex_32()]),
+        rw([@words.thm("VAL_WORD_ADD"), @words.thm("DIMINDEX_32")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
       ])
     },
   )
@@ -57,7 +57,7 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
           "val(word_add((n : \{w}), word(264))) == val(n) + 264",
           seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
-        rw([@words.word_ugt_v1()]),
+        rw([@words.thm("WORD_UGT")]),
         arw([]),
         @int.arith_tac,
       ])
@@ -70,15 +70,15 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.mp_tac(inst(@arith.division(), ["(z : Num)", "8"])),
-        @tactics.mp_tac(inst(@arith.division(), ["(n : Num)", "8"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["(z : Num)", "8"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["(n : Num)", "8"])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
         strip,
         have("DIV((n : Num), 8) + 1 <= DIV((z : Num), 8)", @int.asm_arith_tac),
         have(
           "(z : Num) - (n : Num) - 8 == 8 * (DIV(z, 8) - DIV(n, 8) - 1)",
-          seq([rw([@arith.left_sub_distrib()]), @int.asm_arith_tac]),
+          seq([rw([@arith.thm("LEFT_SUB_DISTRIB")]), @int.asm_arith_tac]),
         ),
         @tactics.first_x_assum(th => {
           if @basics.aconv(
@@ -90,7 +90,7 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
             @tactics.no_tac
           }
         }),
-        rw([@arith.mod_mult()]),
+        rw([@arith.thm("MOD_MULT")]),
       ])
     },
   )
@@ -107,7 +107,7 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
         ),
         have(
           "val(word_sub(tlsf_size((h : \{w})), (n : \{w}))) == val(tlsf_size(h)) - val(n)",
-          seq([rw([@words.val_word_sub_cases()]), arw([])]),
+          seq([rw([@words.thm("VAL_WORD_SUB_CASES")]), arw([])]),
         ),
         have(
           "8 <= val(tlsf_size((h : \{w}))) - val((n : \{w}))",
@@ -115,9 +115,9 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
         ),
         rw([
           thm("tlsf_remainder_size"),
-          @words.val_word_sub_cases(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("VAL_WORD_SUB_CASES"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
@@ -191,24 +191,24 @@ fn prove_tlsf_split_arithmetic() -> Unit raise {
         ),
         have(
           "!(\{r} == word(0))",
-          seq([rw([@equal.gsym(@words.val_eq_0())]), @int.asm_arith_tac]),
+          seq([rw([@equal.gsym(@words.thm("VAL_EQ_0"))]), @int.asm_arith_tac]),
         ),
         have(
           "!(\{r} == (m : \{w}))",
-          seq([rw([@equal.gsym(@words.val_eq())]), @int.asm_arith_tac]),
+          seq([rw([@equal.gsym(@words.thm("VAL_EQ"))]), @int.asm_arith_tac]),
         ),
         have(
           "MOD(val(\{r}), 8) == 0",
           seq([
             @tactics.mp_tac(
-              inst(@arith.mod_add_mod(), [
+              inst(@arith.thm("MOD_ADD_MOD"), [
                 "val((m : \{w})) + 8",
                 "val((n : \{w}))",
                 "8",
               ]),
             ),
             @tactics.mp_tac(
-              inst(@arith.mod_add_mod(), ["val((m : \{w}))", "8", "8"]),
+              inst(@arith.thm("MOD_ADD_MOD"), ["val((m : \{w}))", "8", "8"]),
             ),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             arw([]),

@@ -269,7 +269,7 @@ fn prove_tlsf_page_publish_models() -> Unit raise {
               g,
             )
             @tactics.strip_assume_tac(
-              @decl.rewrite_rule(ths([thm("tlsf_small_used"), @lists.length()]))(
+              @decl.rewrite_rule(ths([thm("tlsf_small_used"), @lists.thm("LENGTH")]))(
                 t,
               ),
             )(g)
@@ -334,7 +334,7 @@ fn prove_tlsf_page_publish_models() -> Unit raise {
                     thm("tlsf_small_page_ok"),
                     thm("tlsf_small_partition"),
                     thm("tlsf_small_used"),
-                    @lists.length(),
+                    @lists.thm("LENGTH"),
                   ]),
                   strip,
                   @int.asm_arith_tac,
@@ -413,7 +413,7 @@ fn prove_tlsf_page_publish_models() -> Unit raise {
                 },
                 arw([
                   thm("tlsf_small_put_class"),
-                  @lists.tl(),
+                  @lists.thm("TL"),
                   thm("tlsf_small_remove_cons"),
                   thm("tlsf_small_remove_absent"),
                 ]),
@@ -430,7 +430,7 @@ fn prove_tlsf_page_publish_models() -> Unit raise {
                 rw([
                   thm("tlsf_small_backing"),
                   thm("tlsf_small_put"),
-                  @lists.mem(),
+                  @lists.thm("MEM"),
                 ]),
                 @tactics.x_gen_tac(tm("(q : " + w + ")")),
                 strip,
@@ -449,10 +449,10 @@ fn prove_tlsf_page_publish_models() -> Unit raise {
                 rw([
                   thm("tlsf_small_put"),
                   thm("tlsf_small_put_class"),
-                  @lists.mem(),
+                  @lists.thm("MEM"),
                   thm("tlsf_small_count_cons"),
                   thm("tlsf_small_used"),
-                  @lists.length(),
+                  @lists.thm("LENGTH"),
                 ]),
                 arw([]),
                 @tactics.repeat_tac(@tactics.conj_tac),
@@ -469,7 +469,7 @@ fn prove_tlsf_page_publish_models() -> Unit raise {
                             page_publish_atomic([]),
                           ),
                           @class.asm_cases_tac(tm("(q : " + w + ") == " + p)),
-                          arw([@arith.add_clauses()]),
+                          arw([@arith.thm("ADD_CLAUSES")]),
                           small_meson(ths([])),
                         ]),
                       ),

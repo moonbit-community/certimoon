@@ -26,7 +26,7 @@ fn abort_intro_tac() -> @tactics.Tactic {
         @tactics.conv_tac(
           abort_pre_conv(
             @decl.pure_rewrite_conv(
-              ths([@theorems.left_or_distrib(), @theorems.right_or_distrib()]),
+              ths([@theorems.thm("LEFT_OR_DISTRIB"), @theorems.thm("RIGHT_OR_DISTRIB")]),
             ),
           ),
         ),
@@ -47,7 +47,7 @@ fn abort_intro_tac() -> @tactics.Tactic {
     }
     if has_exists(body) {
       let rw = @decl.pure_rewrite_conv(
-        ths([@theorems.left_and_exists_thm(), @theorems.right_and_exists_thm()]),
+        ths([@theorems.thm("LEFT_AND_EXISTS_THM"), @theorems.thm("RIGHT_AND_EXISTS_THM")]),
       )
       return @tactics.conv_tac(abort_pre_conv(rw))(g)
     }

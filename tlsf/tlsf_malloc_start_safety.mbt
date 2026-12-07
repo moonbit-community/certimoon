@@ -141,7 +141,7 @@ fn prove_tlsf_start_safety() -> Unit raise {
       rw([@wasm.thm("trap_top")]),
       @tactics.exists_tac(tm("(NIL : List[Value])")),
       @tactics.exists_tac(tm("(NIL : List[Einstr])")),
-      rw([@lists.map(), @lists.append()]),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
     ]),
   )
   let _ = startup_lemma(
@@ -188,9 +188,9 @@ fn prove_tlsf_start_safety() -> Unit raise {
           }),
           rw([
             thm("snoc_eq"),
-            @lists.append_eq_nil(),
-            @lists.not_cons_nil(),
-            @lists.last(),
+            @lists.thm("APPEND_EQ_NIL"),
+            @lists.thm("NOT_CONS_NIL"),
+            @lists.thm("LAST"),
             ctor,
             @equal.gsym(ctor),
           ]),

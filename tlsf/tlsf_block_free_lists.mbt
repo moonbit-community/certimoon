@@ -118,7 +118,7 @@ fn prove_tlsf_block_free_lists() -> Unit raise {
                 @tactics.disch_tac,
                 @class.asm_cases_tac(tm("(q : " + w + ") == (p : " + w + ")")),
                 subst_vars(),
-                arw([thm("tlsf_small_count_cons"), @arith.add_clauses()]),
+                arw([thm("tlsf_small_count_cons"), @arith.thm("ADD_CLAUSES")]),
                 @tactics.first(
                   @list.List([
                     solve(small_meson(ths([]))),
@@ -129,7 +129,7 @@ fn prove_tlsf_block_free_lists() -> Unit raise {
                           small_meson(ths([])),
                         ),
                         @class.cond_cases_tac,
-                        arw([thm("tlsf_small_count_cons"), @arith.add_clauses()]),
+                        arw([thm("tlsf_small_count_cons"), @arith.thm("ADD_CLAUSES")]),
                         small_meson(ths([])),
                       ]),
                     ),
@@ -143,7 +143,7 @@ fn prove_tlsf_block_free_lists() -> Unit raise {
                 @tactics.x_gen_tac(tm("(j : Num)")),
                 @tactics.x_gen_tac(tm("(q : " + w + ")")),
                 @class.cond_cases_tac,
-                arw([@lists.mem()]),
+                arw([@lists.thm("MEM")]),
                 strip,
                 @class.asm_cases_tac(tm("(q : " + w + ") == (p : " + w + ")")),
                 subst_vars(),

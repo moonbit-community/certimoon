@@ -121,7 +121,7 @@ fn prove_tlsf_malloc_start_outcomes() -> Unit raise {
                 @tactics.disj2_tac,
                 @tactics.disj2_tac,
                 @decl.asm_rewrite_tac(
-                  ths([thm("tlsf_malloc_start_initialized"), @class.eta_ax()]),
+                  ths([thm("tlsf_malloc_start_initialized"), @class.thm("ETA_AX")]),
                 ),
               ]),
             ),

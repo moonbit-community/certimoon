@@ -49,13 +49,13 @@ fn prove_tlsf_malloc_cached_frames() -> Unit raise {
         @tactics.disch_tac,
         free_have("(k : Num) < 4294967296", @int.asm_arith_tac),
         rw([
-          @words.word_jshl(),
-          @words.word_shl(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("word_jshl"),
+          @words.thm("word_shl"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.mod_lt(), @arith.mult_sym()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT"), @arith.thm("MULT_SYM")])),
       ])
     },
   )

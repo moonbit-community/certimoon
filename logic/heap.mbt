@@ -63,8 +63,8 @@ fn cases_none(heaps : Array[String]) -> @tactics.Tactic raise {
 
 ///|
 fn prove_heap() -> Unit raise {
-  let fun_eq = @class.fun_eq_thm()
-  let opt = [@ind_types.option_distinct(), @equal.gsym(@ind_types.option_distinct()), @ind_types.option_inj()]
+  let fun_eq = @class.thm("FUN_EQ_THM")
+  let opt = [@ind_types.thm("option_DISTINCT"), @equal.gsym(@ind_types.thm("option_DISTINCT")), @ind_types.thm("option_INJ")]
   let hdisj = thm("hdisj")
   let hunion = thm("hunion")
   let star = thm("star")

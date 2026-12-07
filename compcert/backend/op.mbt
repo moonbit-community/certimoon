@@ -332,7 +332,7 @@ fn prove_op_globalenvs() -> Unit raise {
     seq([
       gens,
       @tactics.disch_tac,
-      rw([@class.fun_eq_thm()]),
+      rw([@class.thm("FUN_EQ_THM")]),
       @decl.asm_rewrite_tac(@list.List([thm("genv_symbol_address")])),
     ]),
   )

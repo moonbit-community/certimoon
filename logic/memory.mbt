@@ -12,23 +12,23 @@ fn prove_memory() -> Unit raise {
   let take = @wasm.thm("take")
   let drop = @wasm.thm("drop")
   let opt = [
-    @ind_types.option_distinct(),
-    @equal.gsym(@ind_types.option_distinct()),
-    @ind_types.option_inj(),
+    @ind_types.thm("option_DISTINCT"),
+    @equal.gsym(@ind_types.thm("option_DISTINCT")),
+    @ind_types.thm("option_INJ"),
   ]
   let defs = [
     take,
     drop,
-    @lists.length(),
-    @lists.el(),
-    @lists.hd(),
-    @lists.tl(),
-    @arith.le_suc(),
-    @arith.lt_suc(),
-    @nums.suc_inj(),
-    @arith.add_clauses(),
-    @arith.lt(),
-    @nums.not_suc(),
+    @lists.thm("LENGTH"),
+    @lists.thm("EL"),
+    @lists.thm("HD"),
+    @lists.thm("TL"),
+    @arith.thm("LE_SUC"),
+    @arith.thm("LT_SUC"),
+    @nums.thm("SUC_INJ"),
+    @arith.thm("ADD_CLAUSES"),
+    @arith.thm("LT"),
+    @nums.thm("NOT_SUC"),
   ]
   // arithmetic first: MESON failing on an arithmetic goal is slow
   let finish = @tactics.try_tac(
@@ -41,7 +41,7 @@ fn prove_memory() -> Unit raise {
     if on_i {
       seq([
         @tactics.gen_tac,
-        @tactics.struct_cases_tac(@bool.spec(tm("(i : Num)"), @nums.num_cases())),
+        @tactics.struct_cases_tac(@bool.spec(tm("(i : Num)"), @nums.thm("num_CASES"))),
       ])
     } else {
       @tactics.all_tac
@@ -143,11 +143,11 @@ fn prove_memory() -> Unit raise {
         seq([
           @tactics.first_x_assum(th => @tactics.mp_tac(@bool.spec(tm("(a : Num) + LENGTH((bs : List[\{w8}])) - 1"), th))),
           @tactics.undisch_tac(tm("!((bs : List[\{w8}]) == NIL)")),
-          @decl.rewrite_tac(ths([@equal.gsym(@lists.length_eq_nil())])),
+          @decl.rewrite_tac(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])),
           @decl.meson_tac(ths([arith("∀ a : Num, ∀ n : Num, ∀ k : Num, !(n == 0) && (a <= a + n - 1 && a + n - 1 < a + n → a + n - 1 < k) → a + n <= k")])),
         ]),
       ),
-      @decl.asm_rewrite_tac(ths([@lists.list_eq()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("LIST_EQ")])),
       @decl.asm_simp_tac(ths([read_length])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.mp_tac(
@@ -171,7 +171,7 @@ fn prove_load_store() -> Unit raise {
   let takefill_length = lemma(
     "takefill_length",
     "∀ l : List[A], ∀ a : A, takefill(a, LENGTH(l), l) == l",
-    seq([@lists.list_induct_tac, @decl.asm_rewrite_tac(ths([takefill, @lists.length()]))]),
+    seq([@lists.list_induct_tac, @decl.asm_rewrite_tac(ths([takefill, @lists.thm("LENGTH")]))]),
   )
   let defs = ths([@wasm.thm("load"), @wasm.thm("store"), @wasm.thm("mem_length"), @wasm.thm("bytes_takefill"), takefill_length])
   let read = (a : String) => @tactics.mp_tac(
@@ -238,11 +238,11 @@ fn prove_write(
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       take_a,
-      @decl.asm_rewrite_tac(ths([@lists.length_append(), length_drop])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH_APPEND"), length_drop])),
       @int.asm_arith_tac,
     ]),
   )
-  let el_append = @lists.el_append()
+  let el_append = @lists.thm("EL_APPEND")
   let el_write = lemma(
     "el_write",
     "∀ l : List[A], ∀ a : Num, ∀ bs : List[A], ∀ x : Num, a + LENGTH(bs) <= LENGTH(l) && x < LENGTH(l) → EL(x, \{new}) == (if a <= x && x < a + LENGTH(bs) { EL(x - a, bs) } else { EL(x, l) })",
@@ -291,13 +291,13 @@ fn prove_write(
   let w8l = "(bs : List[\{w8}])"
   let m = "(m : \{mem_ty})"
   let heap_of = thm("heap_of")
-  let fun_eq = @class.fun_eq_thm()
+  let fun_eq = @class.thm("FUN_EQ_THM")
   let heap_of_write = lemma(
     "heap_of_write",
     "∀ m : \{mem_ty}, ∀ a : Num, ∀ bs : List[\{w8}], a + LENGTH(bs) <= LENGTH(SND(m)) → heap_of(write_bytes(m, a, bs)) == ((x : Num) => if a <= x && x < a + LENGTH(bs) { SOME(EL(x - a, bs)) } else { heap_of(m)(x) })",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@wasm.thm("write_bytes"), heap_of, fun_eq, @pair.snd()])),
+      @decl.rewrite_tac(ths([@wasm.thm("write_bytes"), heap_of, fun_eq, @pair.thm("SND")])),
       @tactics.gen_tac,
       @decl.asm_simp_tac(ths([length_write])),
       @tactics.thenl(
@@ -368,9 +368,9 @@ fn prove_write(
 fn prove_pts_split() -> Unit raise {
   let pts_heap = thm("pts_heap")
   let opt = [
-    @ind_types.option_distinct(),
-    @equal.gsym(@ind_types.option_distinct()),
-    @ind_types.option_inj(),
+    @ind_types.thm("option_DISTINCT"),
+    @equal.gsym(@ind_types.thm("option_DISTINCT")),
+    @ind_types.thm("option_INJ"),
   ]
   let disj = lemma(
     "pts_heap_disj",
@@ -384,7 +384,7 @@ fn prove_pts_split() -> Unit raise {
     "pts_heap_append",
     "∀ a : Num, ∀ xs : List[\{w8}], ∀ ys : List[\{w8}], pts_heap(a, APPEND(xs, ys)) == hunion(pts_heap(a, xs), pts_heap(a + LENGTH(xs), ys))",
     seq([
-      @decl.rewrite_tac(ths([@class.fun_eq_thm(), thm("hunion"), pts_heap, @lists.length_append(), @lists.el_append()])),
+      @decl.rewrite_tac(ths([@class.thm("FUN_EQ_THM"), thm("hunion"), pts_heap, @lists.thm("LENGTH_APPEND"), @lists.thm("EL_APPEND")])),
       @tactics.repeat_tac(@tactics.gen_tac),
       // which of the two ranges x is in
       @class.asm_cases_tac(tm("(a : Num) <= (x : Num) && x < a + LENGTH((xs : List[\{w8}]))")),

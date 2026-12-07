@@ -80,24 +80,24 @@ fn startup_rw_inst(name : String) -> @tactics.Tactic {
 
 ///|
 fn startup_lift_facts() -> Array[@kernel.Thm] {
-  [thm("lift"), thm("star_ex"), thm("star_pure"), @class.eta_ax()]
+  [thm("lift"), thm("star_ex"), thm("star_pure"), @class.thm("ETA_AX")]
 }
 
 ///|
 fn startup_vc(extra~ : Array[@kernel.Thm] = []) -> @tactics.Tactic raise {
   let rws = extra +
     [
-      @class.eta_ax(),
-      @lists.append(),
-      @lists.map(),
+      @class.thm("ETA_AX"),
+      @lists.thm("APPEND"),
+      @lists.thm("MAP"),
       thm("st"),
       thm("wasm_bool_zero"),
       thm("tlsf_initialize_valid"),
-      @words.word_ugt_v1(),
-      @words.word_uge_v1(),
-      @words.val_word(),
-      @words.dimindex_32(),
-      @equal.gsym(@words.val_eq_0()),
+      @words.thm("WORD_UGT"),
+      @words.thm("WORD_UGE"),
+      @words.thm("VAL_WORD"),
+      @words.thm("DIMINDEX_32"),
+      @equal.gsym(@words.thm("VAL_EQ_0")),
       @wasm.thm("wasm_bool"),
     ]
   solve(

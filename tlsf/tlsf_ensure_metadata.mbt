@@ -21,7 +21,7 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
           seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         @tactics.mp_tac(
-          inst(@bool.conjuncts_rule(@words.val_word_and_le()).to_array()[0], [
+          inst(@bool.conjuncts_rule(@words.thm("VAL_WORD_AND_LE")).to_array()[0], [
             "word_add((d : \{w}),word(15))",
             "(word(4294967280) : \{w})",
           ]),
@@ -80,7 +80,7 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
             "(m : \{w})",
           ]),
         ),
-        arw([@lists.mem_append(), @lists.mem()]),
+        arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
         @tactics.disch_tac,
         @tactics.mp_tac(
           inst(thm("tlsf_ensure_metadata_address"), ["(d : \{w})"]),
@@ -97,8 +97,8 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
             @int.asm_arith_tac,
           ]),
         ),
-        @tactics.mp_tac(inst(@arith.division(), ["val(\{slot})", "65536"])),
-        @tactics.mp_tac(inst(@arith.division(), ["(lim : Num)", "65536"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["val(\{slot})", "65536"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["(lim : Num)", "65536"])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
         strip,
@@ -110,7 +110,7 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
           "DIV((lim : Num),65536) <= 65536",
           seq([
             @tactics.mp_tac(
-              inst(@arith.div_mono(), ["(lim : Num)", "4294967296", "65536"]),
+              inst(@arith.thm("DIV_MONO"), ["(lim : Num)", "4294967296", "65536"]),
             ),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             arw([]),
@@ -118,14 +118,14 @@ fn prove_tlsf_ensure_metadata() -> Unit raise {
         ),
         have("DIV((lim : Num),65536) < 4294967296", @int.asm_arith_tac),
         rw([
-          @words.word_ugt_v1(),
-          @words.word_uge_v1(),
+          @words.thm("WORD_UGT"),
+          @words.thm("WORD_UGE"),
           thm("tlsf_shr16_value"),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
         @int.asm_arith_tac,
       ])
     },

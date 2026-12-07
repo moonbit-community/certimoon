@@ -41,7 +41,7 @@ fn prove_values_pointer_comparisons() -> Unit raise {
         @tactics.pop_assum(h => @tactics.mp_tac(h)), rw([thm(op), none, thm("archi_ptr64")])]))
   }
   let valid_weak = lemma("val_valid_weak", "∀ p : (Positive, Int) -> Bool, ∀ b : Positive, ∀ ofs : Int, p(b, ofs) → val_weak_valid_ptr(p, b, ofs)", seq([rw([thm("val_weak_valid_ptr")]), meson([])]))
-  let translated = @bool.gen_all(@decl.rewrite_rule(ths([@words.dimindex_64()]))(@bool.ispecl(
+  let translated = @bool.gen_all(@decl.rewrite_rule(ths([@words.thm("DIMINDEX_64")]))(@bool.ispecl(
     @list.List(["(c : Comparison)", "(x : Word[64])", "(y : Word[64])", "(integers_repr(d) : Word[64])"].map(tm)),
     thm("integers_translate_cmpu"))))
   let cp = "val_cmplu_bool"

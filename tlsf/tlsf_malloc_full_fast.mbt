@@ -279,7 +279,7 @@ fn prove_tlsf_full_malloc_fast_body() -> Unit raise {
                   thm("tlsf_full_malloc_fast_pre"),
                   thm("tlsf_try_malloc_pre"),
                   thm("tlsf_malloc_ro"),
-                  @lists.append(),
+                  @lists.thm("APPEND"),
                 ],
                 [],
               ),

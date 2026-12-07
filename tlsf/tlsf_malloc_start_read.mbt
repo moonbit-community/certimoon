@@ -58,11 +58,11 @@ fn prove_tlsf_malloc_start_read() -> Unit raise {
       arw([]),
       strip,
       @tactics.undisch_tac(tm("!" + malloc_start_outside())),
-      rw([@words.word_uge_v1(), thm("tlsf_shr16_value")]),
+      rw([@words.thm("WORD_UGE"), thm("tlsf_shr16_value")]),
       arw([]),
       @tactics.disch_tac,
-      @tactics.mp_tac(inst(@arith.division(), [address, "65536"])),
-      @tactics.mp_tac(inst(@arith.division(), [lim, "65536"])),
+      @tactics.mp_tac(inst(@arith.thm("DIVISION"), [address, "65536"])),
+      @tactics.mp_tac(inst(@arith.thm("DIVISION"), [lim, "65536"])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       arw([]),
       strip,
@@ -81,13 +81,13 @@ fn prove_tlsf_malloc_start_read() -> Unit raise {
               @kernel.concl(th),
               tm(address + " == 4*(4*DIV(val(" + d + ")+15,16)+477)"),
             ) {
-            @decl.rewrite_tac(ths([th, @arith.mod_mult()]))
+            @decl.rewrite_tac(ths([th, @arith.thm("MOD_MULT")]))
           } else {
             @tactics.no_tac
           }
         }),
       ),
-      @tactics.mp_tac(inst(@arith.division(), [address, "4"])),
+      @tactics.mp_tac(inst(@arith.thm("DIVISION"), [address, "4"])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       rw([]),
       strip,
@@ -101,7 +101,7 @@ fn prove_tlsf_malloc_start_read() -> Unit raise {
           @tactics.undisch_tac(
             tm("4*DIV(" + address + ",4) < 4*(16384*DIV(" + lim + ",65536))"),
           ),
-          rw([@arith.lt_mult_lcancel()]),
+          rw([@arith.thm("LT_MULT_LCANCEL")]),
           @tactics.conv_tac(@calc_num.num_reduce_conv),
         ]),
       ),

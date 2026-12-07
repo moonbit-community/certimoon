@@ -77,7 +77,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
   let _ = lemma(
     "st_heap",
     "∀ v : List[Value], ∀ l : List[Value], ∀ R : \{rty}, ∀ vs : List[Value], ∀ lc : List[Value], ∀ gs : List[Value], ∀ ms : Num, st(v,l,R,vs,lc,gs,ms) == ((h : \{heap}) => vs == v && lc == l && R(gs,ms,h))",
-    () => seq([gen, rw([@class.fun_eq_thm()]), gen, rw([thm("st")])]),
+    () => seq([gen, rw([@class.thm("FUN_EQ_THM")]), gen, rw([thm("st")])]),
   )
   let c = "(c : \{w})"
   let grow_pre = "st(APPEND((v : List[Value]),[V_num(ConstInt32(\{c}))]),(lc0 : List[Value]),\{r})"
@@ -124,7 +124,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
                   ),
                   @tactics.repeat_tac(@tactics.strip_tac),
                   subst_vars(),
-                  arw([@arith.le_refl()]),
+                  arw([@arith.thm("LE_REFL")]),
                 ]),
               ]),
             ),
@@ -143,7 +143,7 @@ fn prove_tlsf_ensure_logic() -> Unit raise {
     "∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ fr : \{hprop}, ∀ store : Wstore, ∀ frame : Wframe, ∀ vs : List[Value], ∀ P : \{sassn}, ∀ R : \{sassn}, \{klift(ors)} == (\{klift("P")} || \{klift("R")})",
     () => {
       seq([
-        rw([thm("keep"), thm("lift"), thm("star_or"), @class.eta_ax()]),
+        rw([thm("keep"), thm("lift"), thm("star_or"), @class.thm("ETA_AX")]),
         @decl.meson_tac(ths([])),
       ])
     },

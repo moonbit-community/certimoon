@@ -2,7 +2,7 @@
 package "moonbit-community/compcert_backend"
 
 import {
-  "bobzhang/hol_light/kernel",
+  "moonbitlang/hol_light_kernel",
 }
 
 // Values
@@ -12,7 +12,7 @@ pub fn listing() -> String
 
 pub fn load() -> Unit
 
-pub fn thm(String) -> @kernel.Thm
+pub fn thm(String) -> @hol_light_kernel.Thm
 
 pub fn verify() -> Int32 raise
 

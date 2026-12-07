@@ -142,7 +142,7 @@ fn prove_tlsf_malloc_head() -> Unit raise {
             ],
           )
           ent_tac(
-            [thm("has_i32"), view, @arith.add_clauses()] +
+            [thm("has_i32"), view, @arith.thm("ADD_CLAUSES")] +
             g.0.to_array().map(x => x.1),
             [frame],
           )(g)
@@ -150,7 +150,7 @@ fn prove_tlsf_malloc_head() -> Unit raise {
       ])
     },
   )
-  let chunk = @decl.rewrite_rule(ths([@lists.append()]))(
+  let chunk = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
     @bool.spec(
       tm("(NIL : List[Value])"),
       inst(read, modelvars.map(x => "(" + x.0 + " : " + x.1 + ")")),

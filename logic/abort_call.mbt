@@ -16,7 +16,7 @@ fn prove_abort_unit_call() -> Unit raise {
     seq([
       gen,
       strip,
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @tactics.first(
         @list.List([
           solve(rw([thm("safe_abort")])),
@@ -69,10 +69,10 @@ fn prove_abort_unit_call() -> Unit raise {
   let frame = "[Frame(0,\{callee},\{content})]"
   let native = "EL(\{addr},s_funcs((s : Wstore))) == Func_native((i : Inst),Tf(NIL,NIL),(ts : List[Valtype]),(code : List[B_e])) && n_zeros(ts) == SOME((zs : List[Value]))"
   let normal = [
-    @lists.map(),
-    @lists.append(),
-    @lists.length(),
-    @lists.append_nil(),
+    @lists.thm("MAP"),
+    @lists.thm("APPEND"),
+    @lists.thm("LENGTH"),
+    @lists.thm("APPEND_NIL"),
   ]
   let callcan = @decl.rewrite_rule(ths(normal))(
     inst(thm("call_can_step"), sf + ["(NIL : List[Value])", "(j : Num)"]),

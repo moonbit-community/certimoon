@@ -39,7 +39,7 @@ fn prove_tlsf_public_free_body() -> Unit raise {
         gen,
         beta_goal(),
         @class.asm_cases_tac(tm("(vs : List[Value]) == NIL")),
-        arw([@lists.length()]),
+        arw([@lists.thm("LENGTH")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ])
     },
@@ -184,7 +184,7 @@ fn prove_tlsf_public_free_body() -> Unit raise {
               ),
             ),
             beta_goal(),
-            arw([@lists.append()]),
+            arw([@lists.thm("APPEND")]),
           ]),
           seq([
             gen,

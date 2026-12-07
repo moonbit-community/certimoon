@@ -88,7 +88,7 @@ fn define_specs() -> Unit raise {
 ///|
 /// Proves call_free_b of written-out code.
 pub fn call_free_tac() -> @tactics.Tactic raise {
-  let rws = ths([thm("call_free_b"), @lists.all(), @lists.ex()])
+  let rws = ths([thm("call_free_b"), @lists.thm("ALL"), @lists.thm("EX")])
   seq([
     // a program's name is its code
     @decl.pure_rewrite_tac(ths(programs)),
@@ -114,7 +114,7 @@ fn prove_specs_basics() -> Unit raise {
     "∀ n : Num, ∀ m : Num, ∀ G : \{specs_ty}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, m <= n && specs_ok(n, G, fs, tabs, inst) → specs_ok(m, G, fs, tabs, inst)",
     seq([
       @decl.rewrite_tac(ths([thm("specs_ok"), thm("inv_ok")])),
-      @decl.meson_tac(ths([@arith.le_trans()])),
+      @decl.meson_tac(ths([@arith.thm("LE_TRANS")])),
     ]),
   )
   let _ = lemma(
@@ -165,7 +165,7 @@ fn prove_specs_basics() -> Unit raise {
     "\{env}∀ p : \{sa}, ∀ bs1 : List[B_e], ∀ q : \{sa}, ∀ bs2 : List[B_e], ∀ r : \{sa}, ∀ ls : List[\{sa}], \{triple_g("p", "bs1", "q", "ls")} && \{triple_g("q", "bs2", "r", "ls")} → \{triple_g("p", "APPEND(bs1, bs2)", "r", "ls")}",
     seq([
       @decl.rewrite_tac(
-        ths([sl_triple_g, @lists.map_append(), @lists.append_assoc()]),
+        ths([sl_triple_g, @lists.thm("MAP_APPEND"), @lists.thm("APPEND_ASSOC")]),
       ),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.match_mp_tac(thm("safer_seq")),
@@ -224,7 +224,7 @@ fn prove_specs_basics() -> Unit raise {
       @tactics.exists_tac(tm("keep(fs, tabs, inst, lift((q : \{sa}), \{fr}))")),
       @tactics.exists_tac(tm(lift_l)),
       @tactics.exists_tac(tm("keep(fs, tabs, inst, lift((rp : \{sa}), \{fr}))")),
-      @decl.asm_rewrite_tac(ths([@lists.length_map()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH_MAP")])),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.first(
         @list.List([
@@ -248,13 +248,13 @@ fn prove_specs_basics() -> Unit raise {
                 })(th)
               }),
               @tactics.rule_assum_tac(
-                @decl.rewrite_rule(ths([@lists.length_map()])),
+                @decl.rewrite_rule(ths([@lists.thm("LENGTH_MAP")])),
               ),
               have(
                 "(i : Num) < LENGTH((ls2 : List[\{sa}]))",
                 @decl.asm_rewrite_tac(ths([])),
               ),
-              @decl.asm_simp_tac(ths([@lists.el_map(), @lists.length_map()])),
+              @decl.asm_simp_tac(ths([@lists.thm("EL_MAP"), @lists.thm("LENGTH_MAP")])),
               @tactics.disch_tac,
               @tactics.rule_assum_tac(@decl.rewrite_rule(ths([keep]))),
               split_conjs(),
@@ -368,13 +368,13 @@ fn prove_specs_basics() -> Unit raise {
     "\{env}∀ ls : List[\{sa}], \{triple_g(ret_pre, "[Return]", sa_false, "ls")}",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([sl_triple_g, @lists.map()])),
+      @decl.rewrite_tac(ths([sl_triple_g, @lists.thm("MAP")])),
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.mp_tac(th)),
       @decl.rewrite_tac(ths([keep] + lift_facts())),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safer")])),
       @tactics.disj2_tac,
       @tactics.disj2_tac,
@@ -386,9 +386,9 @@ fn prove_specs_basics() -> Unit raise {
           @wasm.thm("lfill"),
           keep,
           thm("lift"),
-          @lists.map_append(),
-          @equal.gsym(@lists.append_assoc()),
-          @lists.append_nil(),
+          @lists.thm("MAP_APPEND"),
+          @equal.gsym(@lists.thm("APPEND_ASSOC")),
+          @lists.thm("APPEND_NIL"),
         ]),
       ),
       @tactics.exists_tac(tm("(j : Num)")),
@@ -408,7 +408,7 @@ fn define_in_mod() -> Unit raise {
   let _ = lemma(
     "keep_in_mod",
     "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ q : \{assn}, ∀ s : Wstore, ∀ f : Wframe, ∀ vs : List[Value], keep(fs, tabs, inst, q, s, f, vs) == (in_mod(fs, tabs, inst, s, f) && q(s, f, vs))",
-    @decl.rewrite_tac(ths([thm("keep"), thm("in_mod"), @theorems.conj_assoc()])),
+    @decl.rewrite_tac(ths([thm("keep"), thm("in_mod"), @theorems.thm("CONJ_ASSOC")])),
   )
 }
 
@@ -434,7 +434,7 @@ fn cases_n_specs() -> @tactics.Tactic raise {
         @tactics.no_tac
       }
     }),
-    @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+    @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
     @tactics.disch_tac,
   ])
 }
@@ -503,7 +503,7 @@ fn prove_conditional_g(
           @wasm.thm("decomp_reduce"),
         ),
       ),
-      @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+      @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
       @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @decl.match_mp_tac(rb_lift),
       @decl.match_mp_tac(rule),
@@ -522,7 +522,7 @@ fn prove_conditional_g(
       @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @decl.rewrite_tac(ths([@lists.append_nil()])),
+      @decl.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
       finish,
     ])
   }
@@ -531,7 +531,7 @@ fn prove_conditional_g(
     stmt,
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("sl_triple_g"), @lists.map()])),
+      @decl.rewrite_tac(ths([thm("sl_triple_g"), @lists.thm("MAP")])),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       @tactics.repeat_tac(@tactics.gen_tac),
       g_pre_facts(),
@@ -548,11 +548,11 @@ fn prove_conditional_g(
       ),
       @decl.rewrite_tac(
         ths([
-          @lists.map_append(),
-          @lists.map(),
+          @lists.thm("MAP_APPEND"),
+          @lists.thm("MAP"),
           @wasm.thm("v_to_e"),
-          @equal.gsym(@lists.append_assoc()),
-          @lists.append(),
+          @equal.gsym(@lists.thm("APPEND_ASSOC")),
+          @lists.thm("APPEND"),
         ]),
       ),
       cases_n_specs(),
@@ -626,7 +626,7 @@ fn prove_block_g() -> Unit raise {
   let s_ = tm("(s : Wstore)")
   let f_ = tm("(f : Wframe)")
   let cases = step_cases_of(s_, f_, "[\{block}]")
-  let lists = [@lists.map(), @lists.append(), @lists.append_nil()]
+  let lists = [@lists.thm("MAP"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL")]
   let tb_tf_tbv = thm("tb_tf_tbv")
   let pre = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => vs == vs0 && pb(NIL, lc, gs, ms, h)"
   let post = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ r : List[Value], vs == APPEND(vs0, r) && (qb(r, lc, gs, ms, h) || lb(r, lc, gs, ms, h)))"
@@ -726,8 +726,8 @@ fn prove_block_g() -> Unit raise {
                           seq([
                             @decl.rewrite_tac(
                               ths([
-                                @lists.append_nil(),
-                                @equal.gsym(@lists.map_append()),
+                                @lists.thm("APPEND_NIL"),
+                                @equal.gsym(@lists.thm("MAP_APPEND")),
                               ]),
                             ),
                             @decl.match_mp_tac(thm("safer_vals")),
@@ -758,10 +758,10 @@ fn prove_loop_g() -> Unit raise {
   let f_ = tm("(f : Wframe)")
   let cases = step_cases_of(s_, f_, "[\{loop_e}]")
   let lists = [
-    @lists.map(),
-    @lists.append(),
-    @lists.append_nil(),
-    @lists.length(),
+    @lists.thm("MAP"),
+    @lists.thm("APPEND"),
+    @lists.thm("APPEND_NIL"),
+    @lists.thm("LENGTH"),
   ]
   let tb_tf_tbv = thm("tb_tf_tbv")
   let lb = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => vs == NIL && linv(lc, gs, ms, h)"
@@ -894,7 +894,7 @@ fn prove_loop_g() -> Unit raise {
 fn prove_call_g() -> Unit raise {
   let sa = sassn
   let env = env_vars()
-  let lists = [@lists.map(), @lists.append(), @lists.append_nil()]
+  let lists = [@lists.thm("MAP"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL")]
   let specs_assum = (ttac : (@kernel.Thm) -> @tactics.Tactic) => {
     @tactics.first_x_assum(th => {
       if @basics.strip_comb(@kernel.concl(th)).0 is Const("specs_ok", _) {
@@ -910,7 +910,7 @@ fn prove_call_g() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      @decl.rewrite_tac(ths([thm("sl_triple_g"), @lists.map()])),
+      @decl.rewrite_tac(ths([thm("sl_triple_g"), @lists.thm("MAP")])),
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       cases_n_specs(),
@@ -1018,7 +1018,7 @@ fn prove_call_g() -> Unit raise {
         @list.List([
           seq([
             @decl.rewrite_tac(
-              ths([thm("specs_ok"), thm("inv_ok"), @arith.le()]),
+              ths([thm("specs_ok"), thm("inv_ok"), @arith.thm("LE")]),
             ),
             @tactics.repeat_tac(@tactics.strip_tac),
             subst_vars(),
@@ -1067,9 +1067,9 @@ fn prove_call_g() -> Unit raise {
             // cases on m, with m <= SUC(n)
             @tactics.undisch_tac(tm("(m : Num) <= SUC((n : Num))")),
             @tactics.struct_cases_tac(
-              @bool.spec(tm("(m : Num)"), @nums.num_cases()),
+              @bool.spec(tm("(m : Num)"), @nums.thm("num_CASES")),
             ),
-            @decl.rewrite_tac(ths([thm("safer"), @arith.le_suc()])),
+            @decl.rewrite_tac(ths([thm("safer"), @arith.thm("LE_SUC")])),
             @tactics.disch_tac,
             have(
               "specs_ok((n' : Num), (G : \{specs_ty}), (fs : List[Cl]), (tabs : List[(Tab_t, List[V_ref])]), (inst : Inst))",
@@ -1185,7 +1185,7 @@ fn prove_call_g() -> Unit raise {
   )
   // a step of call-free code, then more code
   let cons_append = @equal.gsym(
-    @decl.rewrite_conv(ths([@lists.append()]))(
+    @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(
       tm("APPEND([(i : B_e)], (rest : List[B_e]))"),
     ),
   )
@@ -1224,7 +1224,7 @@ fn prove_sym_g() -> Unit raise {
   ])
   let cons_append = (i : String) => {
     @equal.gsym(
-      @decl.rewrite_conv(ths([@lists.append()]))(
+      @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(
         tm("APPEND([\{i}], (rest : List[B_e]))"),
       ),
     )

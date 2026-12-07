@@ -45,7 +45,7 @@ fn prove_conditional(
         @wasm.thm("decomp_reduce"),
       ),
     ),
-    @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+    @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
     @tactics.disch_then(th => @decl.match_mp_tac(th)),
     @decl.match_mp_tac(rb_lift),
     @decl.match_mp_tac(rule),
@@ -61,7 +61,7 @@ fn prove_conditional(
     @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @decl.rewrite_tac(ths([@lists.append_nil()])),
+    @decl.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
     finish,
   ])
   lemma(
@@ -69,7 +69,7 @@ fn prove_conditional(
     stmt,
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("sl_triple_l"), thm("triple_l"), @lists.map()])),
+      @decl.rewrite_tac(ths([thm("sl_triple_l"), thm("triple_l"), @lists.thm("MAP")])),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       @tactics.x_gen_tac(tm("(r : \{hprop})")),
       @tactics.repeat_tac(@tactics.gen_tac),
@@ -87,9 +87,9 @@ fn prove_conditional(
         ]),
       ),
       @decl.rewrite_tac(
-        ths([@lists.map_append(), @lists.map(), @wasm.thm("v_to_e"), @equal.gsym(@lists.append_assoc()), @lists.append()]),
+        ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), @wasm.thm("v_to_e"), @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
       ),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safel")])),
       @tactics.disj2_tac,
       @tactics.disj2_tac,

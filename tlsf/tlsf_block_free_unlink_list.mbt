@@ -15,10 +15,10 @@ fn prove_tlsf_block_free_unlink_list() -> Unit raise {
       seq([
         @lists.list_induct_tac,
         rw([
-          @lists.append(),
-          @lists.not_cons_nil(),
+          @lists.thm("APPEND"),
+          @lists.thm("NOT_CONS_NIL"),
           thm("tlsf_small_head"),
-          @lists.hd(),
+          @lists.thm("HD"),
         ]),
       ])
     },
@@ -171,16 +171,16 @@ fn prove_tlsf_block_free_unlink_list() -> Unit raise {
                   classTh,
                   thm("tlsf_base"),
                   thm("tlsf_small_partial_dlist"),
-                  @lists.append(),
+                  @lists.thm("APPEND"),
                   thm("tlsf_small_dtail"),
                   thm("tlsf_small_dhead"),
                   thm("tlsf_small_first"),
                   thm("tlsf_small_last_nil"),
                   thm("tlsf_small_dlist_nil"),
                   thm("tlsf_small_head"),
-                  @lists.not_cons_nil(),
-                  @lists.hd(),
-                  @arith.add_clauses(),
+                  @lists.thm("NOT_CONS_NIL"),
+                  @lists.thm("HD"),
+                  @arith.thm("ADD_CLAUSES"),
                 ]
               let headrw = if has_prev {
                 [
@@ -194,14 +194,14 @@ fn prove_tlsf_block_free_unlink_list() -> Unit raise {
                 []
               }
               let listnorm = ths([
-                @lists.append(),
+                @lists.thm("APPEND"),
                 thm("tlsf_small_first"),
                 thm("tlsf_small_last_nil"),
                 thm("tlsf_small_dtail"),
                 thm("tlsf_small_dhead"),
                 thm("tlsf_small_dlist_nil"),
-                @lists.not_cons_nil(),
-                @lists.hd(),
+                @lists.thm("NOT_CONS_NIL"),
+                @lists.thm("HD"),
                 thm("star_emp_hl"),
                 thm("star_emp_hr"),
               ])

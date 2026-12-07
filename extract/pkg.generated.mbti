@@ -2,7 +2,7 @@
 package "moonbit-community/certimoon/extract"
 
 import {
-  "bobzhang/hol_light/kernel",
+  "moonbitlang/hol_light_kernel",
 }
 
 // Values
@@ -14,7 +14,7 @@ pub struct Extraction {
   // private fields
 }
 pub fn Extraction::add_datatype(Self, String) -> Unit raise
-pub fn Extraction::add_definition(Self, @kernel.Thm) -> Unit raise
+pub fn Extraction::add_definition(Self, @hol_light_kernel.Thm) -> Unit raise
 pub fn Extraction::new() -> Self
 pub fn Extraction::rename(Self, String, String) -> Unit raise
 pub fn Extraction::rename_type(Self, String, String) -> Unit raise

@@ -11,7 +11,7 @@ fn prove_tlsf_ensure_bytes() -> Unit raise {
     () => {
       seq([
         @nums.induct_tac,
-        rw([@lists.replicate(), @lists.append(), @arith.add_clauses()]),
+        rw([@lists.thm("REPLICATE"), @lists.thm("APPEND"), @arith.thm("ADD_CLAUSES")]),
         gen,
         arw([]),
       ])
@@ -26,7 +26,7 @@ fn prove_tlsf_ensure_bytes() -> Unit raise {
         @tactics.disch_tac,
         rw([thm("tlsf_bytes")]),
         @tactics.exists_tac(tm("REPLICATE((n : Num),(word(0) : \{b}))")),
-        arw([@lists.length_replicate()]),
+        arw([@lists.thm("LENGTH_REPLICATE")]),
       ])
     },
   )
@@ -36,7 +36,7 @@ fn prove_tlsf_ensure_bytes() -> Unit raise {
     () => {
       seq([
         @nums.induct_tac,
-        rw([@wasm.thm("le_bytes"), @lists.replicate()]),
+        rw([@wasm.thm("le_bytes"), @lists.thm("REPLICATE")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
       ])
@@ -57,11 +57,11 @@ fn prove_tlsf_ensure_bytes() -> Unit raise {
             "REPLICATE((n : Num)-4,(word(0) : \{b}))",
           ]),
         ),
-        rw([@equal.gsym(rep), @lists.length_replicate()]),
+        rw([@equal.gsym(rep), @lists.thm("LENGTH_REPLICATE")]),
         arw([]),
         rw([
           @wasm.thm("serialise_i32"),
-          @words.val_word_0(),
+          @words.thm("VAL_WORD_0"),
           thm("tlsf_le_zero_bytes"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
@@ -78,7 +78,7 @@ fn prove_tlsf_ensure_bytes() -> Unit raise {
         strip,
         @tactics.exists_tac(tm("(bs : List[\{b}])")),
         @tactics.exists_tac(tm("REPLICATE((k : Num),(word(0) : \{b}))")),
-        arw([@lists.length_replicate()] + lift_rws()),
+        arw([@lists.thm("LENGTH_REPLICATE")] + lift_rws()),
       ])
     },
   )

@@ -141,11 +141,11 @@ fn hol() -> Hol raise {
   @words.load()
   let _ = @ind_types.define_type("enum Tree { Leaf(Num); Node(Tree, Tree) }")
   let defs = [
-    @lists.append(),
-    @lists.reverse(),
-    @lists.length(),
-    @lists.map(),
-    @lists.hd(),
+    @lists.thm("APPEND"),
+    @lists.thm("REVERSE"),
+    @lists.thm("LENGTH"),
+    @lists.thm("MAP"),
+    @lists.thm("HD"),
   ]
   let selectors = [
     selector("w32_op", "Word[32]", word_ops),
@@ -175,21 +175,21 @@ fn hol() -> Hol raise {
   let ths = defs.copy()
   for th in [
     @ind_types.injectivity("tree"),
-    @lists.cons_11(),
-    @ind_types.option_inj(),
-    @pair.pair_eq(),
+    @lists.thm("CONS_11"),
+    @ind_types.thm("option_INJ"),
+    @pair.thm("PAIR_EQ"),
     // what int_reduce_conv leaves: division by zero, and num_of_int
-    @int.int_div_0(),
-    @int.int_rem_0(),
-    @int.num_of_int_of_num(),
-    @pair.let_end_def(),
+    @int.thm("INT_DIV_0"),
+    @int.thm("INT_REM_0"),
+    @int.thm("NUM_OF_INT_OF_NUM"),
+    @pair.thm("LET_END_DEF"),
   ] {
     ths.push(th)
   }
   for th in [
     @ind_types.distinctness("tree"),
-    @lists.not_cons_nil(),
-    @ind_types.option_distinct(),
+    @lists.thm("NOT_CONS_NIL"),
+    @ind_types.thm("option_DISTINCT"),
   ] {
     for c in @bool.conjuncts_rule(th) {
       let ne = @bool.spec_all(c)
@@ -449,7 +449,7 @@ fn extract_alone(th : @kernel.Thm) -> Unit raise {
 ///|
 test "the extractor rejects what it cannot vouch for" {
   let _ = hol()
-  let length = @lists.length()
+  let length = @lists.thm("LENGTH")
   // an equation under hypotheses
   rejects("hypotheses", "hypotheses", () => {
     extract_alone(@kernel.assume_rule(tm("LENGTH(([] : List[Num])) == 0")))

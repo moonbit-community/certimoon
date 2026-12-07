@@ -62,7 +62,7 @@ fn prove_tlsf_start_sequence() -> Unit raise {
             ),
           ),
           @tactics.struct_cases_tac(
-            @bool.spec(tm("(n : Num)"), @nums.num_cases()),
+            @bool.spec(tm("(n : Num)"), @nums.thm("num_CASES")),
           ),
           @tactics.first(
             @list.List([
@@ -112,7 +112,7 @@ fn prove_tlsf_start_sequence() -> Unit raise {
             @tactics.repeat_tac(@tactics.strip_tac),
             @list.List([
               // es1 has ended: es2 runs on its values
-              seq([subst_vars(), startup_meson(ths([@arith.le_refl()]))]),
+              seq([subst_vars(), startup_meson(ths([@arith.thm("LE_REFL")]))]),
               // es1 stopped at a br: so does APPEND(es1, es2)
               seq([
                 @decl.rewrite_tac(ths([safer])),
@@ -128,7 +128,7 @@ fn prove_tlsf_start_sequence() -> Unit raise {
                   @list.List([
                     solve(
                       @decl.asm_rewrite_tac(
-                        ths([lfill_wrap, @lists.map(), @lists.append()]),
+                        ths([lfill_wrap, @lists.thm("MAP"), @lists.thm("APPEND")]),
                       ),
                     ),
                     preservation(
@@ -148,7 +148,7 @@ fn prove_tlsf_start_sequence() -> Unit raise {
                   tm("lh_wrap(NIL, (es2 : List[Einstr]), (lh : Lholed))"),
                 ),
                 @decl.asm_rewrite_tac(
-                  ths([lfill_wrap, @lists.map(), @lists.append()]),
+                  ths([lfill_wrap, @lists.thm("MAP"), @lists.thm("APPEND")]),
                 ),
               ]),
               // es1 is the specified trap: later instructions cannot run.

@@ -37,7 +37,7 @@ fn prove_memory_inject_areas() -> Unit raise {
           @tactics.thenl(@class.asm_cases_tac(tm("(b1 : Positive) == b2")), @list.List([
             seq([
               @tactics.mp_tac(first), @tactics.mp_tac(second), asm_rw([]),
-              @tactics.disch_then(s => rw([s, @ind_types.injectivity("option"), @pair.pair_eq()])),
+              @tactics.disch_then(s => rw([s, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")])),
               strip(), subst_vars(), asm_int_arith(),
             ]),
             seq([
@@ -73,7 +73,7 @@ fn prove_memory_inject_areas() -> Unit raise {
   let positive = int_arith_rule("∀ al : Int, (\{allowed}) → int_of_num(0) < al")
   let div_le = @decl.prove(
     tm("∀ a : Int, ∀ b : Int, int_of_num(0) < a → b > int_of_num(0) → divides(a, b) → a <= b"),
-    seq([gens, @tactics.disch_tac, @tactics.disch_tac, @tactics.disch_then(d => @tactics.mp_tac(@decl.match_mp(@int.int_divides_le())(d))), asm_int_arith()]),
+    seq([gens, @tactics.disch_tac, @tactics.disch_tac, @tactics.disch_then(d => @tactics.mp_tac(@decl.match_mp(@int.thm("INT_DIVIDES_LE"))(d))), asm_int_arith()]),
   )
   let _ = lemma(
     "mem_aligned_area_inject",

@@ -51,7 +51,7 @@ fn prove_tlsf_block_free_model() -> Unit raise {
     "∀ p : \{w}, ∀ xs : \{lw}, ∀ q : \{w}, MEM(q,tlsf_small_remove(p,xs)) == (MEM(q,xs) && !(q == p))",
     () => {
       seq([
-        rw([thm("tlsf_small_remove"), @lists.mem_filter()]),
+        rw([thm("tlsf_small_remove"), @lists.thm("MEM_FILTER")]),
         small_meson(ths([])),
       ])
     },
@@ -59,7 +59,7 @@ fn prove_tlsf_block_free_model() -> Unit raise {
   let _ = lemma(
     "tlsf_small_remove_nil",
     "∀ p : \{w}, tlsf_small_remove(p,(NIL : \{lw})) == NIL",
-    () => rw([thm("tlsf_small_remove"), @lists.filter()]),
+    () => rw([thm("tlsf_small_remove"), @lists.thm("FILTER")]),
   )
   let _ = lemma(
     "tlsf_small_remove_cons",
@@ -67,7 +67,7 @@ fn prove_tlsf_block_free_model() -> Unit raise {
     () => {
       seq([
         gen,
-        rw([thm("tlsf_small_remove"), @lists.filter()]),
+        rw([thm("tlsf_small_remove"), @lists.thm("FILTER")]),
         @class.cond_cases_tac,
         arw([]),
       ])
@@ -82,7 +82,7 @@ fn prove_tlsf_block_free_model() -> Unit raise {
         rw([
           thm("tlsf_small_remove_nil"),
           thm("tlsf_small_remove_cons"),
-          @lists.mem(),
+          @lists.thm("MEM"),
         ]),
         gen,
         strip,
@@ -116,7 +116,7 @@ fn prove_tlsf_block_free_model() -> Unit raise {
       seq([
         gen,
         strip,
-        rw([thm("tlsf_small_remove"), @lists.filter_append(), @lists.filter()]),
+        rw([thm("tlsf_small_remove"), @lists.thm("FILTER_APPEND"), @lists.thm("FILTER")]),
         @tactics.mp_tac(
           inst(thm("tlsf_small_remove_absent"), [
             "(a : " + lw + ")",
@@ -160,8 +160,8 @@ fn prove_tlsf_block_free_model() -> Unit raise {
           thm("tlsf_small_used"),
           thm("tlsf_small_count_append"),
           thm("tlsf_small_count_cons"),
-          @lists.length_append(),
-          @lists.length(),
+          @lists.thm("LENGTH_APPEND"),
+          @lists.thm("LENGTH"),
         ]),
         strip,
         @tactics.conj_tac,
@@ -187,7 +187,7 @@ fn prove_tlsf_block_free_model() -> Unit raise {
     "∀ cached : \{lw}, ∀ a : \{lw}, ∀ z : \{lw}, ∀ b : \{w}, tlsf_small_used(cached,APPEND(a,CONS(b,z))) == SUC(tlsf_small_used(cached,APPEND(a,z)))",
     () => {
       seq([
-        rw([thm("tlsf_small_used"), @lists.length_append(), @lists.length()]),
+        rw([thm("tlsf_small_used"), @lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH")]),
         @int.arith_tac,
       ])
     },
@@ -199,9 +199,9 @@ fn prove_tlsf_block_free_model() -> Unit raise {
       seq([
         rw([
           thm("tlsf_small_used"),
-          @lists.length_append(),
-          @lists.length(),
-          @equal.gsym(@lists.length_eq_nil()),
+          @lists.thm("LENGTH_APPEND"),
+          @lists.thm("LENGTH"),
+          @equal.gsym(@lists.thm("LENGTH_EQ_NIL")),
         ]),
         @int.arith_tac,
       ])
@@ -226,9 +226,9 @@ fn prove_tlsf_block_free_counts() -> Unit raise {
           rw([
             thm("tlsf_small_remove_nil"),
             thm("tlsf_count"),
-            @lists.filter(),
-            @lists.length(),
-            @class.cond_id(),
+            @lists.thm("FILTER"),
+            @lists.thm("LENGTH"),
+            @class.thm("COND_ID"),
           ]),
           seq([
             gen,
@@ -237,8 +237,8 @@ fn prove_tlsf_block_free_counts() -> Unit raise {
             subst_vars(),
             arw([
               thm("tlsf_small_count_cons"),
-              @arith.add_clauses(),
-              @theorems.eq_sym_eq(),
+              @arith.thm("ADD_CLAUSES"),
+              @theorems.thm("EQ_SYM_EQ"),
             ]),
           ]),
         ]),
@@ -252,7 +252,7 @@ fn prove_tlsf_block_free_counts() -> Unit raise {
       seq([
         @tactics.gen_tac,
         @lists.list_induct_tac,
-        rw([@lists.mem()]),
+        rw([@lists.thm("MEM")]),
         gen,
         @tactics.disch_then(th => @tactics.disj_cases_tac(th)),
         @tactics.first(
@@ -261,7 +261,7 @@ fn prove_tlsf_block_free_counts() -> Unit raise {
               seq([
                 @tactics.exists_tac(tm("(NIL : " + lw + ")")),
                 @tactics.exists_tac(tm("(t : " + lw + ")")),
-                arw([@lists.append()]),
+                arw([@lists.thm("APPEND")]),
               ]),
             ),
             solve(
@@ -279,7 +279,7 @@ fn prove_tlsf_block_free_counts() -> Unit raise {
                   tm("CONS((h : " + w + "),(a : " + lw + "))"),
                 ),
                 @tactics.exists_tac(tm("(z : " + lw + ")")),
-                arw([@lists.append()]),
+                arw([@lists.thm("APPEND")]),
               ]),
             ),
           ]),

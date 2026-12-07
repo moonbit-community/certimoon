@@ -72,13 +72,13 @@ fn prove_tlsf_public_free_loads() -> Unit raise {
             ),
           ),
           gen,
-          rw([@arith.add_clauses()]),
+          rw([@arith.thm("ADD_CLAUSES")]),
           beta_goal(),
           strip,
           free_at(
             "public free: header view",
             free_apply(
-              @decl.rewrite_rule(ths([@theorems.imp_imp()]))(
+              @decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(
                 inst(
                   thm(
                     "tlsf_public_free_read_" +

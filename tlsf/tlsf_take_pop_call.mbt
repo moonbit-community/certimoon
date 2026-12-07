@@ -37,7 +37,7 @@ fn prove_tlsf_take_pop_call() -> Unit raise {
     thm("tlsf_size"),
     thm("tlsf_level_of"),
     thm("tlsf_slot_of"),
-    @lists.append(),
+    @lists.thm("APPEND"),
   ]
   let path = inst(thm("tlsf_pop_all"), [
     "(d : \{w})",
@@ -69,7 +69,7 @@ fn prove_tlsf_take_pop_call() -> Unit raise {
                 rw(rws),
                 @tactics.repeat_tac(@tactics.strip_tac),
                 subst_vars(),
-                rw([@lists.length()]),
+                rw([@lists.thm("LENGTH")]),
                 @tactics.conv_tac(@calc_num.num_reduce_conv),
               ]),
             ),

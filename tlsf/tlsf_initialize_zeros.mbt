@@ -10,7 +10,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let mult_suc = @logic.prove(
     tm("∀ k : Num, ∀ n : Num, k*SUC(n) == k*n+k"),
-    seq([rw([@arith.mult_suc()]), @int.arith_tac]),
+    seq([rw([@arith.thm("MULT_SUC")]), @int.arith_tac]),
   )
   let z = "(word(0) : \{b})"
   let rep = (n : String) => "REPLICATE(\{n},\{z})"
@@ -29,7 +29,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
             rep("(n : Num)-k"),
           ]),
         ),
-        rw([@equal.gsym(thm("tlsf_replicate_add")), @lists.length_replicate()]),
+        rw([@equal.gsym(thm("tlsf_replicate_add")), @lists.thm("LENGTH_REPLICATE")]),
         arw([]),
       ])
     },
@@ -40,12 +40,12 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
     () => {
       seq([
         rw([
-          @class.fun_eq_thm(),
+          @class.thm("FUN_EQ_THM"),
           thm("pts"),
           thm("pts_heap"),
           thm("emp"),
-          @lists.length(),
-          @arith.add_clauses(),
+          @lists.thm("LENGTH"),
+          @arith.thm("ADD_CLAUSES"),
           arith("∀ a : Num, ∀ x : Num, !(a <= x && x < a)"),
         ]),
         gen,
@@ -63,9 +63,9 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         @nums.induct_tac,
         rw([
           thm("tlsf_istar"),
-          @arith.mult_clauses(),
-          @arith.add_clauses(),
-          @lists.replicate(),
+          @arith.thm("MULT_CLAUSES"),
+          @arith.thm("ADD_CLAUSES"),
+          @lists.thm("REPLICATE"),
           thm("tlsf_initialize_pts_nil"),
         ]),
         gen,
@@ -80,11 +80,11 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         ),
         rw([
           @equal.gsym(thm("tlsf_replicate_add")),
-          @lists.length_replicate(),
+          @lists.thm("LENGTH_REPLICATE"),
           mult_suc,
         ]),
         @tactics.disch_then(th => @tactics.mp_tac(th)),
-        rw([@class.eta_ax(), @arith.add_sym()]),
+        rw([@class.thm("ETA_AX"), @arith.thm("ADD_SYM")]),
         @decl.meson_tac(ths([])),
       ])
     },
@@ -96,7 +96,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
       seq([
         rw([
           @wasm.thm("serialise_i32"),
-          @words.val_word_0(),
+          @words.thm("VAL_WORD_0"),
           thm("tlsf_le_zero_bytes"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
@@ -106,7 +106,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
   let _ = lemma(
     "tlsf_initialize_empty_sync",
     "∀ n : Num, tlsf_sync((word(0) : \{w}),n,(i : Num) => F)",
-    () => seq([rw([thm("tlsf_sync"), @words.bit_word_0()])]),
+    () => seq([rw([thm("tlsf_sync"), @words.thm("BIT_WORD_0")])]),
   )
   let base = "tlsf_base((d : \{w}))"
   let _ = lemma(
@@ -137,10 +137,10 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
       seq([
         gen,
         rw([
-          @words.word_jshl(),
-          @words.word_shl_word(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("word_jshl"),
+          @words.thm("WORD_SHL_WORD"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         word,
@@ -185,7 +185,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
               thm("tlsf_bin"),
               thm("tlsf_hd"),
               thm("tlsf_dll"),
-              @class.eta_ax(),
+              @class.thm("ETA_AX"),
               thm("star_emp_hr"),
               thm("tlsf_initialize_serial_zero"),
               @equal.gsym(thm("tlsf_base")),
@@ -203,7 +203,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         ),
         arw([]),
         rw([
-          @equal.gsym(@arith.add_assoc()),
+          @equal.gsym(@arith.thm("ADD_ASSOC")),
           thm("tlsf_initialize_zero_segments"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
@@ -266,7 +266,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         rw([
           arith("∀ a : Num, ∀ f : Num, a+4+68*f+4 == a+8+68*f"),
-          @class.eta_ax(),
+          @class.thm("ETA_AX"),
         ]),
         @decl.meson_tac(ths([])),
       ])
@@ -302,7 +302,7 @@ fn prove_tlsf_initialize_zeros() -> Unit raise {
           inst(thm("tlsf_initialize_zeros_split"), ["val(\{base})", "1908", "4"]),
         ),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        rw([@class.eta_ax()]),
+        rw([@class.thm("ETA_AX")]),
         @decl.meson_tac(ths([])),
       ])
     },

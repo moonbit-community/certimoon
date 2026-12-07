@@ -28,7 +28,7 @@ fn prove_tlsf_ensure_parts() -> Unit raise {
     let _ = lemma(
       name,
       "∀ d : \{w}, ∀ pop : Num, ∀ push : Num, \{left}(\{args}) == APPEND(\{a}(\{args}),CONS(Memory_size,\{b}(\{args})))",
-      () => seq([gen, rw(defs + [@lists.append()])]),
+      () => seq([gen, rw(defs + [@lists.thm("APPEND")])]),
     )
   }
   def(
@@ -51,7 +51,7 @@ fn prove_tlsf_ensure_parts() -> Unit raise {
           [
             thm("tlsf_ensure_used_body"),
             thm("tlsf_ensure_free_body"),
-            @lists.append(),
+            @lists.thm("APPEND"),
           ],
         ),
       ])

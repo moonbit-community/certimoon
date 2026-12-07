@@ -96,7 +96,7 @@ fn prove_tlsf_page_publish_partition() -> Unit raise {
             ")))",
           ),
         ),
-        rw([thm("tlsf_small_partition"), @lists.length(), @arith.add_clauses()]),
+        rw([thm("tlsf_small_partition"), @lists.thm("LENGTH"), @arith.thm("ADD_CLAUSES")]),
         small_meson(ths([])),
       ])
     },

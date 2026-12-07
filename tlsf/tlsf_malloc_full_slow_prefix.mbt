@@ -56,7 +56,7 @@ fn prove_tlsf_malloc_slow_prefix() -> Unit raise {
         @logic.match_mp_tac(thm("sl_conseq_m")),
         @tactics.exists_tac(t[3]),
         @tactics.exists_tac(t[5]),
-        @decl.rewrite_tac(ths([@class.eta_ax(), @lists.append()])),
+        @decl.rewrite_tac(ths([@class.thm("ETA_AX"), @lists.thm("APPEND")])),
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(
           @list.List([

@@ -66,7 +66,7 @@ fn prove_tlsf_free_merge_close() -> Unit raise {
     thm("star_assoc"),
     thm("star_comm"),
     thm("star_left_comm"),
-    @arith.add_assoc(),
+    @arith.thm("ADD_ASSOC"),
   ]
   let _ = lemma(
     "tlsf_free_merge_close",
@@ -86,7 +86,7 @@ fn prove_tlsf_free_merge_close() -> Unit raise {
                 ),
                 @tactics.x_gen_tac(tm("(x : \{w})")),
                 @tactics.disch_tac,
-                @decl.asm_meson_tac(ths([@lists.mem_append()])),
+                @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND")])),
               ]),
             )
           }),

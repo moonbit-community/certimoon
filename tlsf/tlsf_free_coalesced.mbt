@@ -15,10 +15,10 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
       seq([
         @lists.list_induct_tac,
         rw([
-          @lists.append(),
+          @lists.thm("APPEND"),
           thm("tlsf_coalesced"),
           thm("tlsf_end"),
-          @lists.not_cons_nil(),
+          @lists.thm("NOT_CONS_NIL"),
         ]),
         gen,
         @tactics.first(
@@ -27,15 +27,15 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
             solve(
               seq([
                 @tactics.strip_assume_tac(
-                  inst(@lists.list_cases(), ["(t : \{lw})"]),
+                  inst(@lists.thm("list_CASES"), ["(t : \{lw})"]),
                 ),
                 subst_vars(),
                 arw([
-                  @lists.append(),
+                  @lists.thm("APPEND"),
                   thm("tlsf_coalesced"),
                   thm("tlsf_end"),
-                  @lists.hd(),
-                  @lists.not_cons_nil(),
+                  @lists.thm("HD"),
+                  @lists.thm("NOT_CONS_NIL"),
                 ]),
                 @decl.meson_tac(ths([])),
               ]),
@@ -64,7 +64,7 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
           .map(@tactics.assume_tac),
         )
       }),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.mem_append()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("MEM_APPEND")]))),
       @decl.asm_meson_tac(ths([])),
     ])
   }
@@ -86,7 +86,7 @@ fn prove_tlsf_free_coalesced() -> Unit raise {
             rw([
               thm("tlsf_coalesced_focus"),
               thm("tlsf_coalesced"),
-              @lists.not_cons_nil(),
+              @lists.thm("NOT_CONS_NIL"),
             ]),
             @decl.meson_tac(ths([])),
           ]),

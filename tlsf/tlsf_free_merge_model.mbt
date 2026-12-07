@@ -76,7 +76,7 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
           @tactics.disch_tac,
           free_have(
             "!((x : \{w}) == \{m}) && !(x == \{r})",
-            @decl.asm_meson_tac(ths([@lists.mem_append()])),
+            @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND")])),
           ),
           split_conjs(),
           arw([thm("tlsf_merge_headers"), thm("tlsf_put")]),
@@ -129,7 +129,7 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
           @tactics.disch_tac,
           free_have(
             "!((x : \{w}) == \{m}) && !(x == \{r}) && !(x == \{a})",
-            @decl.asm_meson_tac(ths([@lists.mem_append()])),
+            @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND")])),
           ),
           split_conjs(),
           free_have(
@@ -142,8 +142,8 @@ fn prove_tlsf_free_merge_model() -> Unit raise {
       arw([
         thm("tlsf_merge_headers"),
         thm("tlsf_put"),
-        @lists.append_eq_nil(),
-        @lists.not_cons_nil(),
+        @lists.thm("APPEND_EQ_NIL"),
+        @lists.thm("NOT_CONS_NIL"),
       ]),
       @int.asm_arith_tac,
     ])

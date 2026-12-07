@@ -9,10 +9,10 @@ fn prove_tlsf_free_phases() -> Unit raise {
   let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
   let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let norm = [
-    @equal.gsym(@lists.append_assoc()),
-    @lists.append(),
-    @lists.not_cons_nil(),
-    @class.eta_ax(),
+    @equal.gsym(@lists.thm("APPEND_ASSOC")),
+    @lists.thm("APPEND"),
+    @lists.thm("NOT_CONS_NIL"),
+    @class.thm("ETA_AX"),
   ]
   let vars = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ rp : \{sassn}, ∀ labels : List[\{sassn}], ∀ m0 : \{w}, ∀ xs0 : \{lw}, ∀ hd0 : \{ht}, ∀ d : \{w}, ∀ pop : Num, ∀ push : Num, ∀ lim : Num, ∀ fp : \{rty}"
   let native = "EL(sfunc_ind((inst : Inst),(pop : Num)),(fs : List[Cl])) == Func_native(inst,Tf([T_num(T_i32)],NIL),[T_num(T_i32),T_num(T_i32),T_num(T_i32),T_num(T_i32)],tlsf_pop_code((d : \{w})))"
@@ -33,7 +33,7 @@ fn prove_tlsf_free_phases() -> Unit raise {
     }
     let remaining = if prev { "(zs : \{lw})" } else { "(t : \{lw})" }
     let free_case = seq([
-      @tactics.strip_assume_tac(inst(@lists.list_cases(), [remaining])),
+      @tactics.strip_assume_tac(inst(@lists.thm("list_CASES"), [remaining])),
       subst_vars(),
       @tactics.first(
         @list.List([solve(apply("last")), solve(apply("interior"))]),
@@ -64,7 +64,7 @@ fn prove_tlsf_free_phases() -> Unit raise {
             if prev {
               inst(thm("snoc_cases"), ["(ys : \{lw})"])
             } else {
-              inst(@lists.list_cases(), ["(zs : \{lw})"])
+              inst(@lists.thm("list_CASES"), ["(zs : \{lw})"])
             },
           ),
           subst_vars(),

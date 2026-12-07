@@ -149,7 +149,7 @@ fn prove_tlsf_page_publish_geometry() -> Unit raise {
             off.to_string() +
             "+(s : Num)))",
             seq([
-              rw([thm("tlsf_base"), @words.word_add_v1()]),
+              rw([thm("tlsf_base"), @words.thm("WORD_ADD")]),
               g => @tactics.accept_tac(@words.word_rule(g.1))(g),
             ]),
           ),

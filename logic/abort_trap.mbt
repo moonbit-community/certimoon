@@ -12,8 +12,8 @@ fn prove_abort_traps() -> Unit raise {
     @wasm.thm("is_val_clauses"),
     @wasm.thm("is_val_basic"),
     @wasm.thm("all_vals_map"),
-    @lists.all(),
-    @lists.all_append(),
+    @lists.thm("ALL"),
+    @lists.thm("ALL_APPEND"),
   ]
   let _ = lemma(
     "abort_trap_nonvalues",
@@ -55,10 +55,10 @@ fn prove_abort_traps() -> Unit raise {
       ),
     ]),
   )
-  let nottrap = @decl.rewrite_rule(ths([@lists.map(), @lists.cons_11()]))(
+  let nottrap = @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("CONS_11")]))(
     @bool.spec(tm("[(v : Value)]"), thm("vals_not_trap")),
   )
-  let head = @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+  let head = @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
     @bool.spec(tm("(NIL : List[Value])"), thm("abort_trap_first_nonvalue")),
   )
   let ctor = @ind_types.distinctness("einstr")
@@ -67,7 +67,7 @@ fn prove_abort_traps() -> Unit raise {
     "∀ vs : List[Value], ∀ es : List[Einstr], trap_top(APPEND(MAP(v_to_e,vs),es)) == trap_top(es)",
     seq([
       @lists.list_induct_tac,
-      rw([@lists.map(), @lists.append()]),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
       gen,
       rw([
         top,
@@ -77,10 +77,10 @@ fn prove_abort_traps() -> Unit raise {
         nottrap,
         @bool.gen_all(nottrap),
         @equal.gsym(@bool.gen_all(nottrap)),
-        @lists.map_eq_nil(),
-        @lists.cons_11(),
+        @lists.thm("MAP_EQ_NIL"),
+        @lists.thm("CONS_11"),
       ]),
-      rw([@theorems.left_exists_and_thm(), @theorems.right_exists_and_thm()]),
+      rw([@theorems.thm("LEFT_EXISTS_AND_THM"), @theorems.thm("RIGHT_EXISTS_AND_THM")]),
       @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
       arw([@equal.gsym(top)]),
       @decl.asm_meson_tac(ths([top])),
@@ -105,7 +105,7 @@ fn prove_abort_traps() -> Unit raise {
               @tactics.exists_tac(
                 tm("APPEND((r : List[Einstr]),(rest : List[Einstr]))"),
               ),
-              rw([@equal.gsym(@lists.append_assoc()), @lists.append()]),
+              rw([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
             ]),
           ),
         ]),
@@ -141,22 +141,22 @@ fn prove_abort_traps() -> Unit raise {
       ),
     ]),
   )
-  let skip = @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+  let skip = @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
     @bool.spec(tm("[(v : Value)]"), thm("abort_trap_drop_values")),
   )
   let skip_num = @bool.gen_all(
     @decl.rewrite_rule(
-      ths([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
+      ths([@lists.thm("MAP"), @lists.thm("APPEND"), @wasm.thm("v_to_e")]),
     )(@bool.spec(tm("[V_num((v : V_num))]"), thm("abort_trap_drop_values"))),
   )
   let skip_vec = @bool.gen_all(
     @decl.rewrite_rule(
-      ths([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
+      ths([@lists.thm("MAP"), @lists.thm("APPEND"), @wasm.thm("v_to_e")]),
     )(@bool.spec(tm("[V_vec((v : V_vec))]"), thm("abort_trap_drop_values"))),
   )
   let skip_ref = @bool.gen_all(
     @decl.rewrite_rule(
-      ths([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
+      ths([@lists.thm("MAP"), @lists.thm("APPEND"), @wasm.thm("v_to_e")]),
     )(@bool.spec(tm("[V_ref((v : V_ref))]"), thm("abort_trap_drop_values"))),
   )
   let literal = @decl.prove(
@@ -165,7 +165,7 @@ fn prove_abort_traps() -> Unit raise {
       rw([top]),
       @tactics.exists_tac(tm("(NIL : List[Value])")),
       @tactics.exists_tac(tm("(NIL : List[Einstr])")),
-      rw([@lists.map(), @lists.append()]),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
     ]),
   )
   let facts = [
@@ -195,8 +195,8 @@ fn prove_abort_traps() -> Unit raise {
               head,
               ctor,
               thm("abort_trap_drop_values"),
-              @lists.append(),
-              @lists.map(),
+              @lists.thm("APPEND"),
+              @lists.thm("MAP"),
             ] +
             facts,
           ),
@@ -227,8 +227,8 @@ fn prove_abort_traps() -> Unit raise {
               head,
               ctor,
               thm("abort_trap_drop_values"),
-              @lists.append(),
-              @lists.map(),
+              @lists.thm("APPEND"),
+              @lists.thm("MAP"),
             ] +
             facts,
           ),

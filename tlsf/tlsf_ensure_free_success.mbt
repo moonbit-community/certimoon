@@ -110,7 +110,7 @@ fn prove_tlsf_ensure_free_success() -> Unit raise {
                 "(bs : \{lw})",
               ]),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           ]),
         ),
         @decl.match_mp_tac(thm("sl_seq_m")),

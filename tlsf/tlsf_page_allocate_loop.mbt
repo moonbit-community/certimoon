@@ -93,7 +93,7 @@ fn prove_tlsf_page_allocate_loop() -> Unit raise {
       compare("(k' : Num)"),
       @tactics.exists_tac(tm("(NIL : List[Value])")),
       @tactics.exists_tac(tm("[" + i("word(SUC((k' : Num)))") + "]")),
-      rw([@lists.append(), @lists.length()]),
+      rw([@lists.thm("APPEND"), @lists.thm("LENGTH")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       @tactics.exists_tac(tm("(k' : Num)")),
       arw([]),

@@ -11,13 +11,13 @@ fn prove_tlsf_block_free_list_members() -> Unit raise {
       seq([
         @lists.list_induct_tac,
         rw([
-          @lists.not_cons_nil(),
+          @lists.thm("NOT_CONS_NIL"),
           thm("tlsf_small_last"),
-          @lists.last(),
-          @lists.mem(),
+          @lists.thm("LAST"),
+          @lists.thm("MEM"),
         ]),
         @class.cond_cases_tac,
-        arw([@lists.mem()]),
+        arw([@lists.thm("MEM")]),
         @tactics.first_x_assum(th => {
           if @basics.is_imp(@kernel.concl(th)) {
             @tactics.mp_tac(th)
@@ -41,14 +41,14 @@ fn block_returned_post(
   seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     beta_goal(),
-    @decl.rewrite_tac(ths([@lists.append()] + lift_rws())),
+    @decl.rewrite_tac(ths([@lists.thm("APPEND")] + lift_rws())),
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
     g => {
       let all = @basics.strip_comb(g.1).1.to_array()
       guard head_name(g.1) == "tlsf_block_free_post" && all.length() == 25 else {
         raise Failure("block_returned_post: expected allocator post")
       }
-      let fold = @decl.rewrite_rule(ths(eqs + [@lists.append()]))(
+      let fold = @decl.rewrite_rule(ths(eqs + [@lists.thm("APPEND")]))(
         inst(
           thm("tlsf_block_free_post_returned"),
           params + all[20:].to_owned().map(show),

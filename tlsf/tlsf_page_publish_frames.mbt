@@ -97,7 +97,7 @@ fn prove_tlsf_page_publish_frames() -> Unit raise {
     () => {
       seq([
         gen,
-        rw([@class.fun_eq_thm(), thm("tlsf_small_put_class")]),
+        rw([@class.thm("FUN_EQ_THM"), thm("tlsf_small_put_class")]),
         gen,
         @class.cond_cases_tac,
         arw([]),

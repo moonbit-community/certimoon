@@ -152,7 +152,7 @@ fn prove_tlsf_malloc_start_state() -> Unit raise {
         @decl.rewrite_tac(ths([thm("tlsf_" + name + "_malloc_start_post")])),
         @tactics.repeat_tac(@tactics.strip_tac),
         subst_vars(),
-        @decl.rewrite_tac(ths([@lists.length()])),
+        @decl.rewrite_tac(ths([@lists.thm("LENGTH")])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ]),
     )

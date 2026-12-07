@@ -33,7 +33,7 @@ fn prove_tlsf_small_initialize() -> Unit raise {
           ]),
         ),
         rw([
-          @lists.length_replicate(),
+          @lists.thm("LENGTH_REPLICATE"),
           @equal.gsym(thm("tlsf_replicate_add")),
           arith("∀ a : Num, ∀ j : Num, a+1912+8*j+4 == a+1916+8*j"),
         ]),
@@ -52,7 +52,7 @@ fn prove_tlsf_small_initialize() -> Unit raise {
         free_have(
           "tlsf_small_table_item((d : \{w}),\{empty},\{empty}) == ((j : Num) => pts(val(tlsf_base(d))+1912+8*j,REPLICATE(8,\{z})))",
           seq([
-            rw([@class.fun_eq_thm()]),
+            rw([@class.thm("FUN_EQ_THM")]),
             gen,
             rw([thm("tlsf_small_empty_table_item")]),
           ]),
@@ -78,9 +78,9 @@ fn prove_tlsf_small_initialize() -> Unit raise {
           thm("tlsf_small_lists_ok"),
           thm("tlsf_small_pages_heap"),
           thm("tlsf_small_empty_table"),
-          @lists.mem(),
+          @lists.thm("MEM"),
           thm("star_emp_hl"),
-          @class.eta_ax(),
+          @class.thm("ETA_AX"),
         ]),
       ])
     },

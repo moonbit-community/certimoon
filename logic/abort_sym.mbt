@@ -83,7 +83,7 @@ fn abort_closed_step(
     }
   }
   let app = @basics.list_mk_icomb("APPEND", @list.List([code, rest]))
-  let eq = @decl.rewrite_conv(ths([@lists.append()]))(app)
+  let eq = @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(app)
   seq([
     @tactics.subst1_tac(@equal.gsym(eq)),
     @decl.match_mp_tac(thm("sl_abort_seq_m")),
@@ -121,7 +121,7 @@ fn abort_chunk(
       Some(d) => [d]
       None => []
     }
-    let fresh = @decl.pure_rewrite_rule(ths(defs + [@class.eta_ax()]))(fresh)
+    let fresh = @decl.pure_rewrite_rule(ths(defs + [@class.thm("ETA_AX")]))(fresh)
     let c = @kernel.concl(fresh)
     let tr = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
     let a = @basics.strip_comb(tr).1.to_array()
@@ -180,7 +180,7 @@ pub fn abort_sym_tac(
   vc : @tactics.Tactic,
 ) -> @tactics.Tactic {
   g => {
-    let eta = @decl.pure_rewrite_conv(ths([@class.eta_ax()]))
+    let eta = @decl.pure_rewrite_conv(ths([@class.thm("ETA_AX")]))
     let normalized = @equal.rhs(@kernel.concl(eta(g.1)))
     if normalized != g.1 {
       return seq([@tactics.conv_tac(eta), abort_sym_tac(chunks, vc)])(g)

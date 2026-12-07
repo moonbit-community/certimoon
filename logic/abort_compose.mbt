@@ -17,7 +17,7 @@ fn prove_abort_composition() -> Unit raise {
       rw([@wasm.thm("trap_top")]),
       @tactics.exists_tac(tm("(NIL : List[Value])")),
       @tactics.exists_tac(tm("(NIL : List[Einstr])")),
-      rw([@lists.map(), @lists.append()]),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
     ]),
   )
   let _ = lemma(

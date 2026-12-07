@@ -110,7 +110,7 @@ fn prove_tlsf_ensure_fit() -> Unit raise {
                 thm("tlsf_grow_chain"),
                 thm("tlsf_grow_headers"),
               ]),
-              arw([@equal.gsym(@lists.append_assoc()), @lists.append()]),
+              arw([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
               @int.asm_arith_tac,
             ]),
             seq([

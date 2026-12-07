@@ -14,7 +14,7 @@ fn prove_abort_control_triples() -> Unit raise {
   let _ = lemma(
     "abort_st_heap",
     "∀ v : List[Value], ∀ l : List[Value], ∀ R : \{rty}, ∀ vs : List[Value], ∀ lc : List[Value], ∀ gs : List[Value], ∀ ms : Num, st(v,l,R,vs,lc,gs,ms) == ((h : \{heap}) => vs == v && lc == l && R(gs,ms,h))",
-    seq([gen, rw([@class.fun_eq_thm()]), gen, rw([thm("st")])]),
+    seq([gen, rw([@class.thm("FUN_EQ_THM")]), gen, rw([thm("st")])]),
   )
   let _ = lemma(
     "abort_keep_st_values",
@@ -46,7 +46,7 @@ fn prove_abort_control_triples() -> Unit raise {
         @decl.asm_meson_tac(ths([thm("abort_keep_st_values")])),
       ),
       subst_vars(),
-      rw([@lists.map(), @lists.append()]),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
       @decl.match_mp_tac(thm("safe_abort_unreachable")),
       beta_goal(),
       @decl.asm_meson_tac(ths([thm("abort_keep_lift_mono")])),
@@ -63,8 +63,8 @@ fn prove_abort_control_triples() -> Unit raise {
         @decl.asm_meson_tac(ths([thm("abort_keep_st_values")])),
       ),
       subst_vars(),
-      rw([@lists.map(), @lists.append()]),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @tactics.first(
         @list.List([
           solve(rw([thm("safe_abort")])),
@@ -73,7 +73,7 @@ fn prove_abort_control_triples() -> Unit raise {
               @decl.match_mp_tac(thm("safe_abort_unit_block")),
               @tactics.first_x_assum(th => {
                 @decl.match_mp_tac(
-                  @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                  @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
                     @bool.ispecl(
                       @list.List(
                         [
@@ -116,8 +116,8 @@ fn prove_abort_control_triples() -> Unit raise {
         @decl.asm_meson_tac(ths([thm("abort_keep_st_transport")])),
       ),
       subst_vars(),
-      rw([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND"), @wasm.thm("v_to_e")]),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @tactics.first(
         @list.List([
           solve(rw([thm("safe_abort")])),
@@ -142,7 +142,7 @@ fn prove_abort_control_triples() -> Unit raise {
                     body,
                   )
                   @decl.match_mp_tac(
-                    @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                    @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
                       point,
                     ),
                   )

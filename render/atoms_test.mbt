@@ -33,7 +33,7 @@ test "atomic rules replace complete terms and compose with infix rules" {
 
 ///|
 test "atomic rules keep type instances and bound variables distinct" {
-  ignore(@bool.truth())
+  ignore(@bool.thm("TRUTH"))
   @kernel.new_constant("render_atom_poly", @kernel.aty)
   let boolean = @kernel.mk_const(
     "render_atom_poly",
@@ -52,7 +52,7 @@ test "atomic rules keep type instances and bound variables distinct" {
     "render_atom_poly",
     List([(arrow, @kernel.aty)]),
   )
-  let other = @kernel.mk_comb(function, @kernel.concl(@bool.truth()))
+  let other = @kernel.mk_comb(function, @kernel.concl(@bool.thm("TRUTH")))
   assert_eq(
     @render.layout_statement(other, atoms=[atom]),
     @render.layout_statement(other),

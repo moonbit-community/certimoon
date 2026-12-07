@@ -111,14 +111,14 @@ fn prove_renumber_nodes() -> Unit raise {
     "∀ l : List[(Positive, Rtl_instruction)], ∀ c : \{code}, ∀ f : \{numbering}, ∀ y : Positive, ∀ i : Rtl_instruction, \{invariant} && \{seen} → ptree_get(y, fold_left(\{node}, l, c)) == SOME(renumber_renum_instr(f, i))",
     seq([
       @lists.list_induct_tac,
-      rw([thm("fold_left"), @lists.mem()]),
+      rw([thm("fold_left"), @lists.thm("MEM")]),
       @tactics.struct_cases_tac(
         @bool.ispec(
           @common.tm("(h : (Positive, Rtl_instruction))"),
-          @pair.pair_surjective(),
+          @pair.thm("PAIR_SURJECTIVE"),
         ),
       ),
-      rw([@pair.fst(), @pair.snd(), @pair.pair_eq()]),
+      rw([@pair.thm("FST"), @pair.thm("SND"), @pair.thm("PAIR_EQ")]),
       gens,
       @tactics.disch_tac,
       @tactics.first_assum(@decl.match_mp_tac),

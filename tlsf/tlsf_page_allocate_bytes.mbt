@@ -28,7 +28,7 @@ fn prove_tlsf_page_allocate_bytes() -> Unit raise {
     let own = small_star(ps + ["tlsf_bytes(a+\{4*n},(len : Num)-\{4*n})"])
     let ghosts = Array::makei(n, j => "∃ w\{j} : \{w32}, ").join("")
     let steps = Array::makei(n, j => {
-      @decl.rewrite_rule(ths([@arith.add_clauses(), @arith.sub_0()]))(
+      @decl.rewrite_rule(ths([@arith.thm("ADD_CLAUSES"), @arith.thm("SUB_0")]))(
         inst(thm("tlsf_page_allocate_word_prefix"), [
           "(a : Num)+\{4*j}",
           "(len : Num)-\{4*j}",
@@ -64,7 +64,7 @@ fn prove_tlsf_page_allocate_bytes() -> Unit raise {
                   ),
                 ]),
                 rw([
-                  @arith.add_clauses(),
+                  @arith.thm("ADD_CLAUSES"),
                   arith(
                     "∀ a : Num, ∀ n : Num, ∀ m : Num, a+n+m == a+(n+m)",
                   ),
@@ -78,7 +78,7 @@ fn prove_tlsf_page_allocate_bytes() -> Unit raise {
           ),
           rw(
             [
-              @arith.add_clauses(),
+              @arith.thm("ADD_CLAUSES"),
               arith("∀ a : Num, ∀ n : Num, ∀ m : Num, a+n+m == a+(n+m)"),
               arith("∀ a : Num, ∀ n : Num, ∀ m : Num, a-n-m == a-(n+m)"),
             ] +
@@ -110,11 +110,11 @@ fn prove_tlsf_page_allocate_one() -> Unit raise {
       seq([
         rw([
           thm("tlsf_small_slot"),
-          @arith.mult_clauses(),
-          @arith.add_clauses(),
-          @words.word_add_v1(),
-          @words.word_val(),
-          @words.word_add_0(),
+          @arith.thm("MULT_CLAUSES"),
+          @arith.thm("ADD_CLAUSES"),
+          @words.thm("WORD_ADD"),
+          @words.thm("WORD_VAL"),
+          @words.thm("WORD_ADD_0"),
         ]),
       ])
     },

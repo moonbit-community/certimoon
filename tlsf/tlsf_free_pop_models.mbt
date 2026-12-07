@@ -42,7 +42,7 @@ fn prove_tlsf_free_pop_models() -> Unit raise {
           ]),
         ),
         arw([]),
-        rw([@lists.mem_append_decompose()]),
+        rw([@lists.thm("MEM_APPEND_DECOMPOSE")]),
         @decl.meson_tac(ths([])),
       ])
     },

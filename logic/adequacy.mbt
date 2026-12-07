@@ -51,7 +51,7 @@ fn prove_adequacy() -> Unit raise {
         @list.List([
           @decl.meson_tac(ths([])),
           seq([
-            @decl.rewrite_tac(ths([@pair.fst(), @pair.snd()])),
+            @decl.rewrite_tac(ths([@pair.thm("FST"), @pair.thm("SND")])),
             @tactics.repeat_tac(@tactics.strip_tac),
             @decl.asm_meson_tac(ths([safe_step])),
           ]),
@@ -81,7 +81,7 @@ fn prove_adequacy() -> Unit raise {
               safe_run,
             ),
           ),
-          @decl.rewrite_tac(ths([@pair.fst(), @pair.snd()])),
+          @decl.rewrite_tac(ths([@pair.thm("FST"), @pair.thm("SND")])),
           @decl.asm_meson_tac(ths([])),
         ]),
       ),
@@ -112,7 +112,7 @@ fn prove_adequacy() -> Unit raise {
     "sl_triple_m_adequate",
     "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ p : \{sassn}, ∀ bs : List[B_e], ∀ q : \{sassn}, ∀ r : \{hprop}, ∀ s : Wstore, ∀ f : Wframe, ∀ vs : List[Value], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], sl_triple_m(fs, tabs, inst, p, bs, q, NIL) && s_funcs(s) == fs && s_tabs(s) == tabs && f_inst(f) == inst && lift(p, r, s, f, vs) && reduce_trans((s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))), (s2, f2, es2)) → (∃ vs2 : List[Value], es2 == MAP(v_to_e, vs2) && s_funcs(s2) == fs && s_tabs(s2) == tabs && f_inst(f2) == inst && lift(q, r, s2, f2, vs2)) || (∃ s3 : Wstore, ∃ f3 : Wframe, ∃ es3 : List[Einstr], reduce(s2, f2, es2, s3, f3, es3))",
     seq([
-      @decl.rewrite_tac(ths([thm("sl_triple_m"), thm("triple_l"), @lists.map()])),
+      @decl.rewrite_tac(ths([thm("sl_triple_m"), thm("triple_l"), @lists.thm("MAP")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       have(
         "∀ n : Num, safe(n, (s : Wstore), (f : Wframe), \{code}, keep((fs : List[Cl]), (tabs : List[(Tab_t, List[V_ref])]), (inst : Inst), lift((q : \{sassn}), (r : \{hprop}))))",
@@ -147,12 +147,12 @@ fn prove_adequacy() -> Unit raise {
       @decl.asm_rewrite_tac(ths([])),
     ]),
   )
-  let opt = [@ind_types.option_distinct(), @equal.gsym(@ind_types.option_distinct()), @ind_types.option_inj()]
+  let opt = [@ind_types.thm("option_DISTINCT"), @equal.gsym(@ind_types.thm("option_DISTINCT")), @ind_types.thm("option_INJ")]
   let hunion_emp = lemma(
     "hunion_emp",
     "∀ h1 : \{heap}, ∀ h2 : \{heap}, (∀ x : Num, h2(x) == NONE) → hunion(h1, h2) == h1",
     seq([
-      @decl.rewrite_tac(ths([thm("hunion"), @class.fun_eq_thm()])),
+      @decl.rewrite_tac(ths([thm("hunion"), @class.thm("FUN_EQ_THM")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.asm_rewrite_tac(ths(opt)),
       @tactics.try_tac(@tactics.then_tac(@class.cond_cases_tac, @decl.asm_rewrite_tac(ths(opt)))),
@@ -258,10 +258,10 @@ fn prove_adequacy() -> Unit raise {
     "∀ m : \{mem_ty}, heap_of(m) == pts_heap(0, SND(m))",
     seq([
       @tactics.gen_tac,
-      @decl.rewrite_tac(ths([thm("heap_of"), thm("pts_heap"), @arith.le_0(), @arith.add_clauses(), @arith.sub_0()])),
+      @decl.rewrite_tac(ths([thm("heap_of"), thm("pts_heap"), @arith.thm("LE_0"), @arith.thm("ADD_CLAUSES"), @arith.thm("SUB_0")])),
     ]),
   )
-  let pts_heap_unfold = ths([thm("pts_heap"), @arith.le_0(), @arith.add_clauses(), @arith.sub_0(), @arith.lt_refl()])
+  let pts_heap_unfold = ths([thm("pts_heap"), @arith.thm("LE_0"), @arith.thm("ADD_CLAUSES"), @arith.thm("SUB_0"), @arith.thm("LT_REFL")])
   let pts_heap_eq = lemma(
     "pts_heap_eq",
     "∀ bs : List[\{w8}], ∀ cs : List[\{w8}], (pts_heap(0, bs) == pts_heap(0, cs)) == (bs == cs)",
@@ -271,7 +271,7 @@ fn prove_adequacy() -> Unit raise {
         @tactics.eq_tac,
         @list.List([
           seq([
-            @decl.rewrite_tac(ths([@class.fun_eq_thm()])),
+            @decl.rewrite_tac(ths([@class.thm("FUN_EQ_THM")])),
             @tactics.disch_tac,
             // the lengths agree: at the shorter list's length, one side is NONE
             have(
@@ -284,7 +284,7 @@ fn prove_adequacy() -> Unit raise {
                 @tactics.try_tac(@int.asm_arith_tac),
               ]),
             ),
-            @decl.pure_once_rewrite_tac(ths([@lists.list_eq()])),
+            @decl.pure_once_rewrite_tac(ths([@lists.thm("LIST_EQ")])),
             @decl.asm_rewrite_tac(ths([])),
             @tactics.x_gen_tac(tm("(i : Num)")),
             @tactics.disch_tac,
@@ -306,7 +306,7 @@ fn prove_adequacy() -> Unit raise {
       have(
         "star(arr((a : Num), (ys : List[\{w32}])), star(pts(0, (before : List[\{w8}])), pts(a + 4 * (k : Num), (after : List[\{w8}])))) == pts(0, APPEND(before, APPEND(words_bytes(ys), after)))",
         seq([
-          @decl.rewrite_tac(ths([thm("arr"), thm("pts_split"), @arith.add_clauses(), thm("length_words_bytes")])),
+          @decl.rewrite_tac(ths([thm("arr"), thm("pts_split"), @arith.thm("ADD_CLAUSES"), thm("length_words_bytes")])),
           @decl.asm_rewrite_tac(ths([])),
           @decl.match_accept_tac(thm("star_left_comm")),
         ]),

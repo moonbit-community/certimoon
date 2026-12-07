@@ -81,11 +81,11 @@ fn prove_tlsf_split_detached() -> Unit raise {
       ent_tac(
         [
           thm("tlsf_allocated"),
-          @arith.le_refl(),
+          @arith.thm("LE_REFL"),
           @kernel.assume_rule(tm(marksize)),
           @kernel.assume_rule(tm(markused)),
-          @lists.mem_append(),
-          @lists.mem(),
+          @lists.thm("MEM_APPEND"),
+          @lists.thm("MEM"),
         ],
         [
           "(top : \{w})",
@@ -158,11 +158,11 @@ fn prove_tlsf_split_detached() -> Unit raise {
           ent_tac(
             [
               thm("tlsf_allocated"),
-              @arith.le_refl(),
+              @arith.thm("LE_REFL"),
               @kernel.assume_rule(tm(nhsize)),
               @kernel.assume_rule(tm(nhused)),
-              @lists.mem_append(),
-              @lists.mem(),
+              @lists.thm("MEM_APPEND"),
+              @lists.thm("MEM"),
             ],
             ws,
           ),
@@ -226,7 +226,7 @@ fn prove_tlsf_split_detached() -> Unit raise {
               @tactics.thenl(
                 seq([
                   @tactics.strip_assume_tac(
-                    inst(@lists.list_cases(), ["(zs : \{lw})"]),
+                    inst(@lists.thm("list_CASES"), ["(zs : \{lw})"]),
                   ),
                   subst_vars(),
                 ]),

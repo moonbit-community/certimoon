@@ -62,7 +62,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
     "(lim2 : Num)",
   ])
   let raw = @decl.rewrite_rule(
-    ths([@class.eta_ax(), @kernel.assume_rule(tm("\{rraw} == \{r}"))]),
+    ths([@class.thm("ETA_AX"), @kernel.assume_rule(tm("\{rraw} == \{r}"))]),
   )(raw0)
   let rt = args_of(@basics.dest_imp(@kernel.concl(raw)).1, "sl_triple_m", 7).unwrap()
   let existsP = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => ∃ pf0 : \{w}, ∃ nf0 : \{w}, (\{show(rt[3])})(vs,lc,gs,ms,h)"
@@ -151,7 +151,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
         ),
         have(
           "\{rraw} == \{r}",
-          seq([rw([@equal.gsym(@words.val_eq())]), arw([])]),
+          seq([rw([@equal.gsym(@words.thm("VAL_EQ"))]), arw([])]),
         ),
         have(
           "MOD((lim2 : Num),8) == 0 && MOD((lim : Num),8) == 0",
@@ -186,8 +186,8 @@ fn prove_tlsf_ensure_append() -> Unit raise {
             ),
             arw([
               thm("tlsf_append_headers"),
-              @equal.gsym(@lists.append_assoc()),
-              @lists.append(),
+              @equal.gsym(@lists.thm("APPEND_ASSOC")),
+              @lists.thm("APPEND"),
             ]),
           ]),
         ),
@@ -245,7 +245,7 @@ fn prove_tlsf_ensure_append() -> Unit raise {
                     solve(
                       seq([
                         @decl.match_mp_tac(raw),
-                        arw([@equal.gsym(@words.val_eq_0())]),
+                        arw([@equal.gsym(@words.thm("VAL_EQ_0"))]),
                         @int.asm_arith_tac,
                       ]),
                     ),

@@ -86,10 +86,10 @@ fn prove_tlsf_physical() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([layout, @lists.mem()]),
+        rw([layout, @lists.thm("MEM")]),
         gen,
         strip,
-        arw([@lists.mem()]),
+        arw([@lists.thm("MEM")]),
         @tactics.first(
           @list.List([
             solve(
@@ -140,10 +140,10 @@ fn prove_tlsf_physical() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([layout, @lists.mem()]),
+        rw([layout, @lists.thm("MEM")]),
         gen,
         strip,
-        arw([@lists.mem()]),
+        arw([@lists.thm("MEM")]),
         @tactics.first(
           @list.List([
             solve(
@@ -188,7 +188,7 @@ fn prove_tlsf_physical() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([layout, @lists.pairwise()]),
+        rw([layout, @lists.thm("PAIRWISE")]),
         gen,
         strip,
         have(
@@ -206,12 +206,12 @@ fn prove_tlsf_physical() -> Unit raise {
             arw([]),
           ]),
         ),
-        arw([@lists.all(), @lists.pairwise()]),
+        arw([@lists.thm("ALL"), @lists.thm("PAIRWISE")]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
-              rw([@equal.gsym(@lists.all_mem())]),
+              rw([@equal.gsym(@lists.thm("ALL_MEM"))]),
               gen,
               @tactics.disch_tac,
               @decl.match_mp_tac(
@@ -253,7 +253,7 @@ fn prove_tlsf_physical() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @decl.match_mp_tac(@lists.pairwise_implies()),
+        @decl.match_mp_tac(@lists.thm("PAIRWISE_IMPLIES")),
         @tactics.exists_tac(
           tm(
             "(m : \{w}) => (n : \{w}) => val(m) + 8 + val(tlsf_size((hd : \{ht})(m))) <= val(n)",

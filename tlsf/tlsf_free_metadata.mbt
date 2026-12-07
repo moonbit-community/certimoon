@@ -70,10 +70,10 @@ fn prove_tlsf_free_metadata() -> Unit raise {
         arw([
           thm("tlsf_merge_headers"),
           thm("tlsf_put"),
-          @lists.mem_append(),
-          @lists.mem(),
+          @lists.thm("MEM_APPEND"),
+          @lists.thm("MEM"),
         ]),
-        @decl.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
+        @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND"), @lists.thm("MEM")])),
       ])
     },
   )

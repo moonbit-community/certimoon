@@ -54,7 +54,7 @@ fn define_errors() -> Unit raise {
   )
   // `define` rejects the recursive call under bind's lambda; the
   // definition is primitive recursion over the list
-  let mmap_th = @recursion.new_recursive_definition(@ind_types.list_recursion())(
+  let mmap_th = @recursion.new_recursive_definition(@ind_types.thm("list_RECURSION"))(
     tm(
       "(mmap : ((A) -> Res[B], List[A]) -> Res[List[B]])(f, NIL) == OK(NIL) && mmap(f, CONS(h, t)) == bind(f(h), (h1 : B) => bind(mmap(f, t), (t1 : List[B]) => OK(CONS(h1, t1))))",
     ),
@@ -88,8 +88,8 @@ fn prove_errors() -> Unit raise {
       @tactics.struct_cases_tac(@bool.ispec(tm("(f : Res[(A, B)])"), res_cases)),
       rw([thm("bind2"), distinct, inj]),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @tactics.try_tac(@tactics.struct_cases_tac(@bool.ispec(tm("(a : (A, B))"), @pair.pair_surjective()))),
-      rw([@pair.fst(), @pair.snd()]),
+      @tactics.try_tac(@tactics.struct_cases_tac(@bool.ispec(tm("(a : (A, B))"), @pair.thm("PAIR_SURJECTIVE")))),
+      rw([@pair.thm("FST"), @pair.thm("SND")]),
       meson([]),
     ]),
   )

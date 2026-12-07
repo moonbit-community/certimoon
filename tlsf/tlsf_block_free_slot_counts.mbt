@@ -11,7 +11,7 @@ fn prove_tlsf_block_free_slot_counts() -> Unit raise {
   let nil = lemma(
     "tlsf_small_count_nil",
     "∀ b : \{w}, tlsf_count(b,(NIL : \{lw})) == 0",
-    () => rw([thm("tlsf_count"), @lists.filter(), @lists.length()]),
+    () => rw([thm("tlsf_count"), @lists.thm("FILTER"), @lists.thm("LENGTH")]),
   )
   let inj = (n : String) => {
     "∀ i : Num, ∀ j : Num, i < \{n} && j < \{n} && tlsf_small_slot((p : \{w}),(s : Num),i) == tlsf_small_slot(p,s,j) → i == j"
@@ -29,9 +29,9 @@ fn prove_tlsf_block_free_slot_counts() -> Unit raise {
           rw([
             thm("tlsf_small_slots"),
             thm("tlsf_count"),
-            @lists.filter(),
-            @lists.length(),
-            @lists.mem(),
+            @lists.thm("FILTER"),
+            @lists.thm("LENGTH"),
+            @lists.thm("MEM"),
           ]),
           seq([
             @tactics.x_gen_tac(tm("(p : " + w + ")")),
@@ -68,8 +68,8 @@ fn prove_tlsf_block_free_slot_counts() -> Unit raise {
               thm("tlsf_small_count_append"),
               thm("tlsf_small_count_cons"),
               nil,
-              @lists.mem_append(),
-              @lists.mem(),
+              @lists.thm("MEM_APPEND"),
+              @lists.thm("MEM"),
             ]),
             arw([]),
             @class.asm_cases_tac(
@@ -82,7 +82,7 @@ fn prove_tlsf_block_free_slot_counts() -> Unit raise {
               ),
             ),
             subst_vars(),
-            arw([@theorems.eq_sym_eq()]),
+            arw([@theorems.thm("EQ_SYM_EQ")]),
             @tactics.repeat_tac(@class.cond_cases_tac),
             arw([]),
             @int.asm_arith_tac,

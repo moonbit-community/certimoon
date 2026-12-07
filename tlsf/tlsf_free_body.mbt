@@ -56,7 +56,7 @@ fn prove_tlsf_free_body_focused() -> Unit raise {
         gen,
         strip,
         @tactics.undisch_tac(tm("MEM((m : \{w}),(xs : \{lw}))")),
-        rw([@lists.mem_append_decompose()]),
+        rw([@lists.thm("MEM_APPEND_DECOMPOSE")]),
         @tactics.disch_then(
           @tactics.x_choose_then(tm("(ys : \{lw})"))(
             @tactics.x_choose_then(tm("(zs : \{lw})"))(th => {

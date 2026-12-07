@@ -15,7 +15,7 @@ fn prove_tlsf_take_logic() -> Unit raise {
           thm("sl_triple_m"),
           thm("sl_triple_g"),
           thm("triple_l"),
-          @lists.map(),
+          @lists.thm("MAP"),
         ]),
         @tactics.disch_tac,
         gen,
@@ -24,7 +24,7 @@ fn prove_tlsf_take_logic() -> Unit raise {
         @decl.match_mp_tac(thm("safe_safel")),
         @decl.match_mp_tac(thm("safel_nil")),
         @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
-        arw([@equal.gsym(@lists.el())]),
+        arw([@equal.gsym(@lists.thm("EL"))]),
         // No escaping branch or return remains.
       ])
     },
@@ -39,12 +39,12 @@ fn prove_tlsf_take_logic() -> Unit raise {
         gen,
         @tactics.disch_tac,
         @tactics.mp_tac(
-          inst(@lists.length_eq_list_of_seq(), ["(lc : List[Value])", "6"]),
+          inst(@lists.thm("LENGTH_EQ_LIST_OF_SEQ"), ["(lc : List[Value])", "6"]),
         ),
         arw([]),
         @tactics.conv_tac(@equal.top_depth_conv(@lists.list_of_seq_conv)),
         beta_goal(),
-        rw([@lists.el(), @lists.hd(), @lists.tl()]),
+        rw([@lists.thm("EL"), @lists.thm("HD"), @lists.thm("TL")]),
       ])
     },
   )

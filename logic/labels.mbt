@@ -89,13 +89,13 @@ fn prove_labels() -> Unit raise {
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(@wasm.thm("lfill_trap"))(@equal.gsym(th)))),
       @decl.rewrite_tac(
-        ths([thm("snoc_eq"), @lists.append_eq_nil(), @lists.not_cons_nil(), @lists.last(), einstr, @equal.gsym(einstr)]),
+        ths([thm("snoc_eq"), @lists.thm("APPEND_EQ_NIL"), @lists.thm("NOT_CONS_NIL"), @lists.thm("LAST"), einstr, @equal.gsym(einstr)]),
       ),
     ]),
   )
   let lfill_wrap = @wasm.thm("lfill_wrap")
   let br_code = "lfill((lh : Lholed), APPEND(MAP(v_to_e, (vs : List[Value])), [Basic(Br((k : Num)))]))"
-  let not_cons = [@lists.not_cons_nil(), @equal.gsym(@lists.not_cons_nil())]
+  let not_cons = [@lists.thm("NOT_CONS_NIL"), @equal.gsym(@lists.thm("NOT_CONS_NIL"))]
   let br_not_vals = lemma(
     "br_not_vals",
     "∀ lh : Lholed, ∀ vs : List[Value], ∀ k : Num, !ALL(is_val, \{br_code})",
@@ -103,7 +103,7 @@ fn prove_labels() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.strip_tac,
       @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(@wasm.thm("lfill_vals"))(th))),
-      @decl.rewrite_tac(ths([@lists.all_append(), @lists.all(), @wasm.thm("is_val_clauses"), @wasm.thm("is_val_basic"), @ind_types.distinctness("b_e")])),
+      @decl.rewrite_tac(ths([@lists.thm("ALL_APPEND"), @lists.thm("ALL"), @wasm.thm("is_val_clauses"), @wasm.thm("is_val_basic"), @ind_types.distinctness("b_e")])),
     ]),
   )
   let br_not_trap = lemma(
@@ -113,7 +113,7 @@ fn prove_labels() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.strip_tac,
       @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(@wasm.thm("lfill_trap"))(th))),
-      @decl.rewrite_tac(ths([thm("snoc_eq"), @lists.append_eq_nil(), @lists.last(), einstr, @equal.gsym(einstr)] + not_cons)),
+      @decl.rewrite_tac(ths([thm("snoc_eq"), @lists.thm("APPEND_EQ_NIL"), @lists.thm("LAST"), einstr, @equal.gsym(einstr)] + not_cons)),
     ]),
   )
   // the steps of APPEND(es1, es2) are safe when es1's are, and es1 is not
@@ -153,7 +153,7 @@ fn prove_labels() -> Unit raise {
           @decl.asm_meson_tac(ths([thm("trap_step")])),
         ),
         @tactics.undisch_tac(tm("safel((n : Num), (s : Wstore), (f : Wframe), [Trap], (q : \{assn}), (l : List[\{assn}]))")),
-        @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+        @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
         @decl.rewrite_tac(ths([safel, safel_trap])),
       ]),
     ),
@@ -188,7 +188,7 @@ fn prove_labels() -> Unit raise {
               @tactics.exists_tac(tm("lh_wrap(NIL, (es2 : List[Einstr]), (lh : Lholed))")),
               @tactics.repeat_tac(@tactics.conj_tac),
               @tactics.first(@list.List([
-                solve(@decl.asm_rewrite_tac(ths([lfill_wrap, @lists.map(), @lists.append()]))),
+                solve(@decl.asm_rewrite_tac(ths([lfill_wrap, @lists.thm("MAP"), @lists.thm("APPEND")]))),
                 preservation(es1_facts([br_not_vals, br_not_trap])),
               ])),
             ])),
@@ -214,7 +214,7 @@ fn prove_labels() -> Unit raise {
     "triple_l_seq",
     "∀ p : \{assn}, ∀ bs1 : List[B_e], ∀ q : \{assn}, ∀ bs2 : List[B_e], ∀ r : \{assn}, ∀ l : List[\{assn}], triple_l(p, bs1, q, l) && triple_l(q, bs2, r, l) → triple_l(p, APPEND(bs1, bs2), r, l)",
     seq([
-      @decl.rewrite_tac(ths([triple_l, @lists.map_append(), @lists.append_assoc()])),
+      @decl.rewrite_tac(ths([triple_l, @lists.thm("MAP_APPEND"), @lists.thm("APPEND_ASSOC")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.match_mp_tac(safel_seq),
       @tactics.exists_tac(tm("(q : \{assn})")),
@@ -266,21 +266,21 @@ fn prove_labels() -> Unit raise {
       @decl.asm_rewrite_tac(ths([einstr])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.all_append()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("ALL_APPEND")]))),
       @decl.asm_meson_tac(ths([nobr])),
     ]),
   )
   let simp_br = [
     @wasm.thm("lfill"),
     @wasm.thm("lh_depth"),
-    @lists.map_append(),
-    @lists.map(),
-    @equal.gsym(@lists.append_assoc()),
-    @lists.append(),
-    @lists.append_nil(),
-    @arith.add_clauses(),
-    @lists.length_map(),
-    @lists.el_map(),
+    @lists.thm("MAP_APPEND"),
+    @lists.thm("MAP"),
+    @equal.gsym(@lists.thm("APPEND_ASSOC")),
+    @lists.thm("APPEND"),
+    @lists.thm("APPEND_NIL"),
+    @arith.thm("ADD_CLAUSES"),
+    @lists.thm("LENGTH_MAP"),
+    @lists.thm("EL_MAP"),
     thm("lift"),
   ]
   let _ = lemma(
@@ -295,7 +295,7 @@ fn prove_labels() -> Unit raise {
       @decl.rewrite_tac(ths(lift_facts())),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([safel])),
       @tactics.disj2_tac,
       @tactics.disj1_tac,
@@ -308,8 +308,8 @@ fn prove_labels() -> Unit raise {
         solve(seq([
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.first_x_assum(th => @tactics.mp_tac(th)),
-          @decl.rewrite_tac(ths([@lists.map_append(), @lists.map()])),
-          @decl.simp_tac(ths([br_no_step, @lists.all_append(), @wasm.thm("all_vals_map")])),
+          @decl.rewrite_tac(ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP")])),
+          @decl.simp_tac(ths([br_no_step, @lists.thm("ALL_APPEND"), @wasm.thm("all_vals_map")])),
         ])),
         solve(seq([@decl.asm_simp_tac(ths(simp_br)), @tactics.exists_tac(tm("(j : Num)")), @decl.asm_rewrite_tac(ths([]))])),
         solve(@decl.asm_simp_tac(ths(simp_br))),
@@ -419,7 +419,7 @@ fn prove_label_structural() -> Unit raise {
       @tactics.exists_tac(tm("lift((q : \{sassn}), (r : \{hprop}))")),
       @tactics.exists_tac(tm(lift_l)),
       // the triple and the lengths
-      @decl.asm_rewrite_tac(ths([@lists.length_map()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH_MAP")])),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.first(@list.List([
         // the pre- and postcondition
@@ -433,7 +433,7 @@ fn prove_label_structural() -> Unit raise {
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.first_x_assum(th => @tactics.mp_tac(th)),
           have("(i : Num) < LENGTH((ls2 : List[\{sassn}]))", @decl.asm_rewrite_tac(ths([]))),
-          @decl.asm_simp_tac(ths([@lists.el_map()])),
+          @decl.asm_simp_tac(ths([@lists.thm("EL_MAP")])),
           @tactics.disch_tac,
           @decl.match_mp_tac(lift_mono),
           @tactics.exists_tac(tm("EL((i : Num), (ls : List[\{sassn}]))")),
@@ -447,7 +447,7 @@ fn prove_label_structural() -> Unit raise {
     "sl_frame_l",
     "∀ p : \{sassn}, ∀ bs : List[B_e], ∀ q : \{sassn}, ∀ ls : List[\{sassn}], ∀ fr : \{hprop}, sl_triple_l(p, bs, q, ls) → sl_triple_l((vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => star(p(vs, lc, gs, ms), fr), bs, (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => star(q(vs, lc, gs, ms), fr), MAP((x : \{sassn}) => (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => star(x(vs, lc, gs, ms), fr), ls))",
     seq([
-      @decl.rewrite_tac(ths([sl_triple_l, @equal.gsym(@lists.map_o()), @trivia.o_def(), thm("lift_frame")])),
+      @decl.rewrite_tac(ths([sl_triple_l, @equal.gsym(@lists.thm("MAP_o")), @trivia.thm("o_DEF"), thm("lift_frame")])),
       @decl.meson_tac(ths([])),
     ]),
   )
@@ -468,7 +468,7 @@ fn prove_label_extras() -> Unit raise {
     "lift_ex",
     "∀ pp : (A, List[Value], List[Value], List[Value], Num, \{heap}) -> Bool, ∀ r : \{hprop}, ∀ s : Wstore, ∀ f : Wframe, ∀ vs : List[Value], lift((vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ x : A, \{pp}(x, vs, lc, gs, ms, h)), r, s, f, vs) == (∃ x : A, lift(pp(x), r, s, f, vs))",
     seq([
-      @decl.rewrite_tac(ths([lift, thm("star_ex"), @class.eta_ax()])),
+      @decl.rewrite_tac(ths([lift, thm("star_ex"), @class.thm("ETA_AX")])),
       @decl.meson_tac(ths([])),
     ]),
   )
@@ -476,7 +476,7 @@ fn prove_label_extras() -> Unit raise {
     "lift_pure",
     "∀ c : Bool, ∀ p : \{sassn}, ∀ r : \{hprop}, ∀ s : Wstore, ∀ f : Wframe, ∀ vs : List[Value], lift((vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => c && p(vs, lc, gs, ms, h), r, s, f, vs) == (c && lift(p, r, s, f, vs))",
     seq([
-      @decl.rewrite_tac(ths([lift, thm("star_pure"), @class.eta_ax()])),
+      @decl.rewrite_tac(ths([lift, thm("star_pure"), @class.thm("ETA_AX")])),
       @decl.meson_tac(ths([])),
     ]),
   )
@@ -500,7 +500,7 @@ fn prove_label_extras() -> Unit raise {
     "sl_nil_l",
     "∀ p : \{sassn}, ∀ ls : List[\{sassn}], sl_triple_l(p, NIL, p, ls)",
     seq([
-      @decl.rewrite_tac(ths([sl_triple_l, triple_l, @lists.map(), @lists.append_nil()])),
+      @decl.rewrite_tac(ths([sl_triple_l, triple_l, @lists.thm("MAP"), @lists.thm("APPEND_NIL")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.match_mp_tac(thm("safel_vals")),
       @decl.asm_rewrite_tac(ths([])),
@@ -514,7 +514,7 @@ fn prove_label_extras() -> Unit raise {
       @list.List([
         @decl.rewrite_tac(ths([safe])),
         seq([
-          @decl.rewrite_tac(ths([safel, safe, @lists.length(), arith("∀ n : Num, !(n < 0)")])),
+          @decl.rewrite_tac(ths([safel, safe, @lists.thm("LENGTH"), arith("∀ n : Num, !(n < 0)")])),
           @tactics.thenl(
             @tactics.repeat_tac(@tactics.strip_tac),
             @list.List([
@@ -547,7 +547,7 @@ fn prove_label_extras() -> Unit raise {
     "sl_triple_of_l",
     "∀ p : \{sassn}, ∀ bs : List[B_e], ∀ q : \{sassn}, sl_triple_l(p, bs, q, NIL) → sl_triple(p, bs, q)",
     seq([
-      @decl.rewrite_tac(ths([thm("sl_triple"), sl_triple_l, thm("triple"), triple_l, @lists.map()])),
+      @decl.rewrite_tac(ths([thm("sl_triple"), sl_triple_l, thm("triple"), triple_l, @lists.thm("MAP")])),
       @decl.meson_tac(ths([safel_nil])),
     ]),
   )

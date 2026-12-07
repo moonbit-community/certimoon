@@ -17,13 +17,13 @@ fn prove_tlsf_block_free_addresses() -> Unit raise {
         @tactics.disch_tac,
         free_have("(k : Num) < 4294967296", @int.asm_arith_tac),
         rw([
-          @words.word_jshl(),
-          @words.word_shl(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("word_jshl"),
+          @words.thm("word_shl"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.mod_lt(), @arith.mult_sym()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT"), @arith.thm("MULT_SYM")])),
       ])
     },
   )
@@ -44,9 +44,9 @@ fn prove_tlsf_block_free_addresses() -> Unit raise {
         free_have(
           "val((word((s : Num)) : \{w})) == s",
           seq([
-            rw([@words.val_word(), @words.dimindex_32()]),
+            rw([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @decl.match_mp_tac(@arith.mod_lt()),
+            @decl.match_mp_tac(@arith.thm("MOD_LT")),
             @int.asm_arith_tac,
           ]),
         ),
@@ -70,7 +70,7 @@ fn prove_tlsf_block_free_addresses() -> Unit raise {
         free_have(
           "word_add(word_add(tlsf_base((d : \{w})),word(8*DIV((s : Num),8))),word(1916)) == word_add(tlsf_base(d),word(1916+8*DIV(s,8)))",
           seq([
-            rw([@words.word_add_v1(), @words.word_mul_v1()]),
+            rw([@words.thm("WORD_ADD"), @words.thm("WORD_MUL")]),
             g => @tactics.accept_tac(@words.word_rule(g.1))(g),
           ]),
         ),

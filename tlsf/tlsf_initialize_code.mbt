@@ -337,7 +337,7 @@ fn prove_tlsf_initialize_control_parts() -> Unit raise {
       rw([
         thm("tlsf_initialize_check"),
         thm("tlsf_initialize_check_test"),
-        @lists.append(),
+        @lists.thm("APPEND"),
       ])
     },
   )
@@ -349,7 +349,7 @@ fn prove_tlsf_initialize_control_parts() -> Unit raise {
         thm("tlsf_initialize_grow_yes"),
         thm("tlsf_initialize_grow_amount"),
         thm("tlsf_initialize_guard_test"),
-        @lists.append(),
+        @lists.thm("APPEND"),
       ])
     },
   )
@@ -361,7 +361,7 @@ fn prove_tlsf_initialize_control_parts() -> Unit raise {
         thm("tlsf_initialize_grow"),
         thm("tlsf_initialize_grow_test"),
         thm("tlsf_initialize_grow_yes"),
-        @lists.append(),
+        @lists.thm("APPEND"),
       ])
     },
   )

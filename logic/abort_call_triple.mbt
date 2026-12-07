@@ -35,7 +35,7 @@ fn prove_abort_call_triple() -> Unit raise {
         @decl.asm_meson_tac(ths([thm("abort_keep_st_values")])),
       ),
       subst_vars(),
-      rw([@lists.map(), @lists.append()]),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
       @decl.match_mp_tac(thm("safe_abort_call_unit")),
       @tactics.exists_tac(tm("(inst : Inst)")),
       @tactics.exists_tac(tm("(ts : List[Valtype])")),
@@ -72,7 +72,7 @@ fn prove_abort_call_triple() -> Unit raise {
                 [thm("keep"), thm("abort_st_heap")] +
                 lift_facts() +
                 facts +
-                [@lists.map(), @lists.append()],
+                [@lists.thm("MAP"), @lists.thm("APPEND")],
               ),
               @tactics.first_x_assum(th => {
                 if show(@kernel.concl(th)).contains("sl_abort_m") {
@@ -93,7 +93,7 @@ fn prove_abort_call_triple() -> Unit raise {
                       [thm("keep"), thm("abort_st_heap")] +
                       lift_facts() +
                       facts +
-                      [@lists.map(), @lists.append()],
+                      [@lists.thm("MAP"), @lists.thm("APPEND")],
                     ),
                   )(point)
                   seq([@decl.match_mp_tac(point)])

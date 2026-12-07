@@ -56,7 +56,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
     () => {
       seq([
         @nums.induct_tac,
-        rw([istar, @arith.lt()]),
+        rw([istar, @arith.thm("LT")]),
         gen,
         @tactics.disch_then(th => @tactics.disj_cases_tac(th)),
         // k = n
@@ -137,7 +137,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
   )
   let rest_tac = seq([
     gen,
-    rw([@class.fun_eq_thm()]),
+    rw([@class.thm("FUN_EQ_THM")]),
     @tactics.gen_tac,
     @class.cond_cases_tac,
     arw([upd]),
@@ -159,14 +159,14 @@ fn prove_tlsf_all_bins() -> Unit raise {
       seq([
         gen,
         rw([
-          @words.word_eq_bits(),
-          @words.bit_word_or(),
-          @words.word_jshl(),
-          @words.bit_word_shl(),
-          @words.bit_word_1(),
-          @words.bit_word_0(),
-          @words.dimindex_32(),
-          @class.not_forall_thm(),
+          @words.thm("WORD_EQ_BITS"),
+          @words.thm("BIT_WORD_OR"),
+          @words.thm("word_jshl"),
+          @words.thm("BIT_WORD_SHL"),
+          @words.thm("BIT_WORD_1"),
+          @words.thm("BIT_WORD_0"),
+          @words.thm("DIMINDEX_32"),
+          @class.thm("NOT_FORALL_THM"),
         ]),
         @tactics.exists_tac(tm("MOD(val((j : \{w})), 32)")),
         @int.arith_tac,
@@ -184,11 +184,11 @@ fn prove_tlsf_all_bins() -> Unit raise {
         have(
           "((i : Num) => !(tlsf_upd((L : (Num) -> \{lw}), val((j : \{w})), CONS((m : \{w}), L(val(j))))(i) == NIL)) == ((i : Num) => i == val(j) || !(L(i) == NIL))",
           seq([
-            rw([@class.fun_eq_thm()]),
+            rw([@class.thm("FUN_EQ_THM")]),
             @tactics.gen_tac,
             rw([upd]),
             @class.cond_cases_tac,
-            arw([@lists.not_cons_nil()]),
+            arw([@lists.thm("NOT_CONS_NIL")]),
           ]),
         ),
         arw([]),
@@ -208,7 +208,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
         have(
           "((i : Num) => !(tlsf_upd((sb : (Num) -> \{w}), val((f : \{w})), word_or(sb(val(f)), word_jshl(word(1), (j : \{w}))))(i) == word(0))) == ((i : Num) => i == val(f) || !(sb(i) == word(0)))",
           seq([
-            rw([@class.fun_eq_thm()]),
+            rw([@class.thm("FUN_EQ_THM")]),
             @tactics.gen_tac,
             rw([upd]),
             @class.cond_cases_tac,
@@ -235,7 +235,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
         have(
           "((k : Num) => if k == val((j : \{w})) { T } else { (ne : (Num) -> Bool)(k) }) == ne",
           seq([
-            rw([@class.fun_eq_thm()]),
+            rw([@class.thm("FUN_EQ_THM")]),
             @tactics.gen_tac,
             @class.cond_cases_tac,
             arw([]),
@@ -245,7 +245,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
         have(
           "((k : Num) => if k == val((j : \{w})) { F } else { (ne : (Num) -> Bool)(k) }) == ((k : Num) => !(k == val(j)) && ne(k))",
           seq([
-            rw([@class.fun_eq_thm()]),
+            rw([@class.thm("FUN_EQ_THM")]),
             @tactics.gen_tac,
             @class.cond_cases_tac,
             arw([]),
@@ -267,7 +267,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
         have(
           "((i : Num) => !(tlsf_upd((L : (Num) -> \{lw}), val((j : \{w})), (xs : \{lw}))(i) == NIL)) == ((i : Num) => if i == val(j) { !(xs == NIL) } else { !(L(i) == NIL) })",
           seq([
-            rw([@class.fun_eq_thm(), upd]),
+            rw([@class.thm("FUN_EQ_THM"), upd]),
             @tactics.gen_tac,
             @class.cond_cases_tac,
             arw([]),
@@ -299,7 +299,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
         have(
           "((i : Num) => !(tlsf_upd((sb : (Num) -> \{w}), val((f : \{w})), (s : \{w}))(i) == word(0))) == ((i : Num) => if i == val(f) { !(s == word(0)) } else { !(sb(i) == word(0)) })",
           seq([
-            rw([@class.fun_eq_thm(), upd]),
+            rw([@class.thm("FUN_EQ_THM"), upd]),
             @tactics.gen_tac,
             @class.cond_cases_tac,
             arw([]),
@@ -437,7 +437,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
     focus_at("16", items("\{blt}(\{fv})"), jv),
     focus_at("16", items_w("\{blt}(\{fv})"), jv),
     item_at("\{blt}(\{fv})(\{jv})"),
-    @words.word_val(),
+    @words.thm("WORD_VAL"),
   ]
   let post_rws = [
     thm("tlsf_bins"),
@@ -449,7 +449,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
     focus_at("16", items_w(xs2), jv),
     item_rest,
     item_at("CONS(\{mt}, \{blt}(\{fv})(\{jv}))"),
-    @words.word_val(),
+    @words.thm("WORD_VAL"),
     thm("tlsf_hd"),
     sync_bin,
     sync_top,
@@ -534,7 +534,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
     focus_at("16", items_w(rowpop), jv),
     item_rest,
     item_at(after),
-    @words.word_val(),
+    @words.thm("WORD_VAL"),
     @bool.prove_hyp(
       occupied_nz,
       @bool.undisch(
@@ -571,7 +571,7 @@ fn prove_tlsf_all_bins() -> Unit raise {
           @tactics.mp_tac(inst(thm("tlsf_code_bounds"), [sz])),
           arw([]),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-          have(occupied, arw([@lists.append_eq_nil(), @lists.not_cons_nil()])),
+          have(occupied, arw([@lists.thm("APPEND_EQ_NIL"), @lists.thm("NOT_CONS_NIL")])),
           by_path(pop_path, c, pop_pre_rws, [], pop_post_rws, []),
         ])
       },

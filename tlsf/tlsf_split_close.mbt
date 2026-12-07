@@ -62,7 +62,7 @@ fn prove_tlsf_split_close() -> Unit raise {
         ),
         arw([]),
         strip,
-        rw([@class.fun_eq_thm()]),
+        rw([@class.thm("FUN_EQ_THM")]),
         gen,
         rw(
           [

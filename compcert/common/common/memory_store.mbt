@@ -130,7 +130,7 @@ fn prove_memory_store() -> Unit raise {
       @tactics.first_x_assum(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("mem_valid_access")]))(h))),
       @tactics.exists_tac(tm("decode_val(chunk', encode_val(chunk, v))")),
       rw([thm("decode_encode_val_general")]),
-      @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.imp_imp()]))(thm("mem_loadbytes_load"))), asm_rw([]),
+      @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(thm("mem_loadbytes_load"))), asm_rw([]),
     ]),
   )
   let similar2 = lemma(
@@ -141,6 +141,6 @@ fn prove_memory_store() -> Unit raise {
   let _ = lemma(
     "mem_load_store_same",
     st + "mem_load(chunk, m2, b, ofs) == SOME(val_load_result(chunk, v))",
-    seq([gens, @tactics.disch_then(h => @tactics.mp_tac(@bool.ispec(tm("(chunk : Memory_chunk)"), @decl.match_mp(similar2)(h)))), rw([@int.int_le_refl()])]),
+    seq([gens, @tactics.disch_then(h => @tactics.mp_tac(@bool.ispec(tm("(chunk : Memory_chunk)"), @decl.match_mp(similar2)(h)))), rw([@int.thm("INT_LE_REFL")])]),
   )
 }

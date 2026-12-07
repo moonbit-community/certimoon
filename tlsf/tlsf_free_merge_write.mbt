@@ -189,7 +189,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
               hd,
             ]),
           ),
-          arw([@equal.gsym(@lists.append_assoc()), @lists.append()]),
+          arw([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
           strip,
           free_have(
             "(n : \{w}) == word_add(word_add(\{r},tlsf_size(\{hr})),word(8))",
@@ -228,7 +228,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
                 hd,
               ]),
             ),
-            arw([@lists.not_cons_nil()]),
+            arw([@lists.thm("NOT_CONS_NIL")]),
             strip,
             @tactics.mp_tac(
               inst(thm("tlsf_free_merge_bins"), [
@@ -307,7 +307,7 @@ fn prove_tlsf_free_merge_write() -> Unit raise {
               })
             },
             @tactics.rule_assum_tac(
-              @decl.rewrite_rule(ths([@lists.not_cons_nil()])),
+              @decl.rewrite_rule(ths([@lists.thm("NOT_CONS_NIL")])),
             ),
             free_have(
               bitcond,

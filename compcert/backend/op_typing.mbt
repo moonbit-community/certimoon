@@ -65,7 +65,7 @@ fn prove_op_typing() -> Unit raise {
   lemma(
     "type_of_operation_sound",
     "∀ ge : Genv[F, V], ∀ op : Operation, ∀ vl : List[Val], ∀ sp : Val, ∀ v : Val, ∀ m : Mem, !(op == Omove) → eval_operation(ge, sp, op, vl, m) == SOME(v) → val_has_type(v, SND(type_of_operation(op)))",
-    seq([gens, cases_on("op", "Operation", "operation"), rw([thm("eval_operation"), thm("eval_operation_with_symbols"), thm("type_of_operation"), @pair.snd()]),
+    seq([gens, cases_on("op", "Operation", "operation"), rw([thm("eval_operation"), thm("eval_operation_with_symbols"), thm("type_of_operation"), @pair.thm("SND")]),
       @tactics.struct_cases_tac(shapes), rw([none, some]),
       @tactics.try_tac(seq([strip, op_subst_vars(), rw([sym, sel, cmp, thm("type_add"), thm("type_addl")]), @tactics.no_tac])),
       scalar]),

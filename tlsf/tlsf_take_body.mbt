@@ -163,7 +163,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
     beta_goal(),
     strip,
     @decl.match_mp_tac(finish_inst),
-    arw([@lists.mem_append(), @lists.mem()]),
+    arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
   ])
   let success_core = seq([
     @decl.match_mp_tac(thm("tlsf_take_tail_success")),
@@ -215,7 +215,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
       ]),
     ),
     @tactics.undisch_tac(tm("MEM((m : \{w}), (xs : \{lw}))")),
-    rw([@lists.mem_append_decompose()]),
+    rw([@lists.thm("MEM_APPEND_DECOMPOSE")]),
     @tactics.disch_then(
       @tactics.x_choose_then(tm("(ys : \{lw})"))(
         @tactics.x_choose_then(tm("(zs : \{lw})"))(th => @tactics.assume_tac(th)),
@@ -226,7 +226,7 @@ fn prove_tlsf_take_composition() -> Unit raise {
         "MEM((m : \{w}), (bl : \{bt})(tlsf_level_of((hd : \{ht})(m)))(tlsf_slot_of(hd(m))))",
       ),
     ),
-    rw([@lists.mem_append_decompose()]),
+    rw([@lists.thm("MEM_APPEND_DECOMPOSE")]),
     @tactics.disch_then(
       @tactics.x_choose_then(tm("(us : \{lw})"))(
         @tactics.x_choose_then(tm("(bs : \{lw})"))(th => @tactics.assume_tac(th)),
@@ -344,9 +344,9 @@ fn prove_tlsf_take_composition() -> Unit raise {
     [
       @decl.match_mp_tac(thm("sl_pure_g")),
       @tactics.disch_tac,
-      rw([@class.eta_ax()]),
+      rw([@class.thm("ETA_AX")]),
       @decl.match_mp_tac(
-        @decl.rewrite_rule(ths([@class.eta_ax()]))(thm("tlsf_take_tail_found")),
+        @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(thm("tlsf_take_tail_found")),
       ),
       arw([]),
     ],

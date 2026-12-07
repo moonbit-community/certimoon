@@ -86,7 +86,7 @@ fn prove_tlsf_ensure_bin_models() -> Unit raise {
             "tlsf_slot_of((rh : \{w}))",
           ]),
         ),
-        arw([@lists.mem_append(), @lists.mem(), thm("tlsf_put")]),
+        arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM"), thm("tlsf_put")]),
         @tactics.x_gen_tac(tm("(x : \{w})")),
         @tactics.disch_tac,
         @tactics.thenl(
@@ -102,7 +102,7 @@ fn prove_tlsf_ensure_bin_models() -> Unit raise {
               @decl.meson_tac(ths([])),
             ]),
             seq([
-              arw([thm("tlsf_put"), @lists.mem_append(), @lists.mem()]),
+              arw([thm("tlsf_put"), @lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
               @decl.asm_meson_tac(ths([])),
             ]),
           ]),

@@ -99,11 +99,11 @@ fn prove_sort_lemmas() -> Unit raise {
   let w = w32
   let sorted_rws = [
     thm("sorted"),
-    @lists.pairwise_append(),
-    @lists.pairwise(),
-    @equal.gsym(@lists.all_mem()),
-    @lists.mem_append(),
-    @lists.mem(),
+    @lists.thm("PAIRWISE_APPEND"),
+    @lists.thm("PAIRWISE"),
+    @equal.gsym(@lists.thm("ALL_MEM")),
+    @lists.thm("MEM_APPEND"),
+    @lists.thm("MEM"),
   ]
   let _ = lemma("perm_refl", "∀ xs : List[\{w}], perm(xs, xs)", @decl.rewrite_tac(ths([thm("perm")])))
   let _ = lemma(
@@ -111,13 +111,13 @@ fn prove_sort_lemmas() -> Unit raise {
     "∀ A : List[\{w}], ∀ e : \{w}, ∀ x : \{w}, ∀ ts : List[\{w}], ∀ ys : List[\{w}], perm(APPEND(A, CONS(e, CONS(x, ts))), ys) → perm(APPEND(A, CONS(x, CONS(e, ts))), ys)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("perm"), @lists.filter_append(), @lists.length_append(), @lists.filter()])),
+      @decl.rewrite_tac(ths([thm("perm"), @lists.thm("FILTER_APPEND"), @lists.thm("LENGTH_APPEND"), @lists.thm("FILTER")])),
       @tactics.disch_tac,
       @tactics.x_gen_tac(tm("(y : \{w})")),
       @tactics.first_x_assum(th => @tactics.mp_tac(@bool.spec(tm("(y : \{w})"), th))),
       @class.asm_cases_tac(tm("(e : \{w}) == (y : \{w})")),
       @class.asm_cases_tac(tm("(x : \{w}) == (y : \{w})")),
-      @decl.asm_rewrite_tac(ths([@lists.length()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
     ]),
   )
   let le = arith("∀ a : Num, ∀ b : Num, a < b → a <= b")
@@ -137,7 +137,7 @@ fn prove_sort_lemmas() -> Unit raise {
   let _ = lemma(
     "list_update_snoc",
     "∀ l2 : List[A], ∀ e : A, ∀ d : A, ∀ r : List[A], ∀ x : A, list_update(APPEND(l2, CONS(e, CONS(d, r))), SUC(LENGTH(l2)), x) == APPEND(l2, CONS(e, CONS(x, r)))",
-    seq([@lists.list_induct_tac, @decl.asm_rewrite_tac(ths([@wasm.thm("list_update"), @lists.append(), @lists.length()]))]),
+    seq([@lists.list_induct_tac, @decl.asm_rewrite_tac(ths([@wasm.thm("list_update"), @lists.thm("APPEND"), @lists.thm("LENGTH")]))]),
   )
   prove_isort_lemmas()
 }
@@ -172,7 +172,7 @@ fn prove_isort_lemmas() -> Unit raise {
       seq([@tactics.first_x_assum(th => @tactics.strip_assume_tac(th)), subst_vars(), cons]),
     ]),
   )
-  let assoc = [@equal.gsym(@lists.append_assoc()), @lists.append(), @lists.length_append(), @lists.length()]
+  let assoc = [@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND"), @lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH")]
   let le_x = "ALL((y : \{w}) => val(y) <= val(x), L)"
   let gt_x = (l : String) => "ALL((g : \{w}) => val(x) < val(g), \{l})"
   let m = "APPEND(L, CONS(d, APPEND(G, rest)))"
@@ -184,7 +184,7 @@ fn prove_isort_lemmas() -> Unit raise {
     "∀ L : \{lw}, ∀ G : \{lw}, ∀ j : \{w}, ∀ i : \{w}, ∀ n : \{w}, LENGTH(L) == val(j) && LENGTH(APPEND(L, G)) == val(i) && val(i) < val(n) → val(j) < val(n) && (!(j == word(0)) → val(word_sub(j, word(1))) < val(n))",
     seq([
       gen,
-      @decl.rewrite_tac(ths([@lists.length_append()])),
+      @decl.rewrite_tac(ths([@lists.thm("LENGTH_APPEND")])),
       strip,
       @tactics.thenl(
         @tactics.conj_tac,
@@ -197,8 +197,8 @@ fn prove_isort_lemmas() -> Unit raise {
     "∀ ss : \{lw}, ∀ rs : \{lw}, ∀ i : \{w}, ∀ n : \{w}, LENGTH(ss) == val(i) && val(i) < val(n) && LENGTH(APPEND(ss, rs)) == val(n) → (∃ r : \{w}, ∃ t : \{lw}, rs == CONS(r, t) && EL(val(i), APPEND(ss, CONS(r, t))) == r)",
     seq([
       gen,
-      @tactics.struct_cases_tac(@bool.ispec(tm("(rs : \{lw})"), @lists.list_cases())),
-      @decl.rewrite_tac(ths([@lists.length_append(), @lists.length(), @equal.gsym(@lists.not_cons_nil()), @lists.cons_11()])),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(rs : \{lw})"), @lists.thm("list_CASES"))),
+      @decl.rewrite_tac(ths([@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH"), @equal.gsym(@lists.thm("NOT_CONS_NIL")), @lists.thm("CONS_11")])),
       strip,
       @tactics.first(@list.List([
         solve(absurd),
@@ -221,19 +221,19 @@ fn prove_isort_lemmas() -> Unit raise {
       gen,
       strip,
       subst_vars(),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@words.val_word_0(), @lists.length_eq_nil()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@words.thm("VAL_WORD_0"), @lists.thm("LENGTH_EQ_NIL")]))),
       subst_vars(),
-      @decl.rewrite_tac(ths([@lists.all()])),
+      @decl.rewrite_tac(ths([@lists.thm("ALL")])),
     ]),
   )
-  let word_ule = @words.word_ule_v1()
+  let word_ule = @words.thm("WORD_ULE")
   let _ = lemma(
     "isort_stop",
     "∀ L : \{lw}, ∀ G : \{lw}, ∀ d : \{w}, ∀ M : \{lw}, ∀ x : \{w}, ∀ j : \{w}, LENGTH(L) == val(j) && !(j == word(0)) && sorted(APPEND(L, G)) && word_ule(EL(val(word_sub(j, word(1))), APPEND(L, CONS(d, M))), x) → \{le_x}",
     seq([
       gen,
       snoc(
-        @decl.rewrite_tac(ths([@lists.all()])),
+        @decl.rewrite_tac(ths([@lists.thm("ALL")])),
         seq([
           @decl.rewrite_tac(ths(assoc)),
           strip,
@@ -260,13 +260,13 @@ fn prove_isort_lemmas() -> Unit raise {
       gen,
       snoc(
         seq([
-          @decl.rewrite_tac(ths([@lists.length()])),
+          @decl.rewrite_tac(ths([@lists.thm("LENGTH")])),
           strip,
-          @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@equal.gsym(@words.val_eq_0())]))),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@equal.gsym(@words.thm("VAL_EQ_0"))]))),
           absurd,
         ]),
         seq([
-          @decl.rewrite_tac(ths(assoc + [@lists.all()])),
+          @decl.rewrite_tac(ths(assoc + [@lists.thm("ALL")])),
           strip,
           vsub("j", "LENGTH(\{l2})"),
           @tactics.first_x_assum(th => seq([
@@ -298,10 +298,10 @@ fn prove_isort_lemmas() -> Unit raise {
       have("sorted(APPEND((L : \{lw}), CONS((x : \{w}), (G : \{lw}))))", seq([@decl.match_mp_tac(thm("sorted_insert")), @decl.asm_rewrite_tac(ths([]))])),
       @tactics.undisch_then(
         tm("LENGTH((L : \{lw})) == val((j : \{w}))"),
-        th => @decl.rewrite_tac(ths([@equal.gsym(th), thm("list_update_split"), @equal.gsym(@lists.append_assoc()), @lists.append()])),
+        th => @decl.rewrite_tac(ths([@equal.gsym(th), thm("list_update_split"), @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")])),
       ),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.length_append(), @lists.length(), @words.word_ult_v1()]))),
-      @decl.asm_rewrite_tac(ths([@lists.length_append(), @lists.length()])),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH"), @words.thm("WORD_ULT")]))),
+      @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH")])),
       @int.asm_arith_tac,
     ]),
   )
@@ -315,17 +315,17 @@ fn prove_isort_lemmas() -> Unit raise {
       have(
         "(rest : \{lw}) == NIL",
         seq([
-          @decl.rewrite_tac(ths([@equal.gsym(@lists.length_eq_nil())])),
-          @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.length_append(), @lists.length(), @words.word_ult_v1()]))),
+          @decl.rewrite_tac(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])),
+          @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH"), @words.thm("WORD_ULT")]))),
           @int.asm_arith_tac,
         ]),
       ),
       subst_vars(),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.append_nil()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("APPEND_NIL")]))),
       have("sorted(APPEND((L : \{lw}), CONS((x : \{w}), (G : \{lw}))))", seq([@decl.match_mp_tac(thm("sorted_insert")), @decl.asm_rewrite_tac(ths([]))])),
       @tactics.undisch_then(
         tm("LENGTH((L : \{lw})) == val((j : \{w}))"),
-        th => @decl.rewrite_tac(ths([@equal.gsym(th), thm("list_update_split"), @lists.append_nil()])),
+        th => @decl.rewrite_tac(ths([@equal.gsym(th), thm("list_update_split"), @lists.thm("APPEND_NIL")])),
       ),
       @decl.asm_rewrite_tac(ths([])),
     ]),
@@ -335,9 +335,9 @@ fn prove_isort_lemmas() -> Unit raise {
     "∀ xs : \{lw}, ∀ n : \{w}, LENGTH(xs) == val(n) && word_ult(word(1), n) → (∃ y : \{w}, ∃ zs : \{lw}, xs == CONS(y, zs) && sorted([y]) && LENGTH([y]) == val((word(1) : \{w})) && val((word(1) : \{w})) < val(n))",
     seq([
       gen,
-      @tactics.struct_cases_tac(@bool.ispec(tm("(xs : \{lw})"), @lists.list_cases())),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(xs : \{lw})"), @lists.thm("list_CASES"))),
       @decl.rewrite_tac(
-        ths([@lists.length(), @words.word_ult_v1(), @words.val_word_1(), @lists.cons_11(), @equal.gsym(@lists.not_cons_nil()), thm("sorted"), @lists.pairwise(), @lists.all()]),
+        ths([@lists.thm("LENGTH"), @words.thm("WORD_ULT"), @words.thm("VAL_WORD_1"), @lists.thm("CONS_11"), @equal.gsym(@lists.thm("NOT_CONS_NIL")), thm("sorted"), @lists.thm("PAIRWISE"), @lists.thm("ALL")]),
       ),
       strip,
       @tactics.first(@list.List([
@@ -356,9 +356,9 @@ fn prove_isort_lemmas() -> Unit raise {
     "∀ xs : \{lw}, ∀ n : \{w}, LENGTH(xs) == val(n) && !word_ult(word(1), n) → sorted(xs)",
     seq([
       gen,
-      @tactics.struct_cases_tac(@bool.ispec(tm("(xs : \{lw})"), @lists.list_cases())),
-      @tactics.try_tac(@tactics.struct_cases_tac(@bool.ispec(tm("(t : \{lw})"), @lists.list_cases()))),
-      @decl.rewrite_tac(ths([thm("sorted"), @lists.pairwise(), @lists.all(), @lists.length(), @words.word_ult_v1(), @words.val_word_1()])),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(xs : \{lw})"), @lists.thm("list_CASES"))),
+      @tactics.try_tac(@tactics.struct_cases_tac(@bool.ispec(tm("(t : \{lw})"), @lists.thm("list_CASES")))),
+      @decl.rewrite_tac(ths([thm("sorted"), @lists.thm("PAIRWISE"), @lists.thm("ALL"), @lists.thm("LENGTH"), @words.thm("WORD_ULT"), @words.thm("VAL_WORD_1")])),
       @tactics.try_tac(seq([strip, absurd])),
     ]),
   )
@@ -387,14 +387,14 @@ fn sort_vcs() -> Array[@tactics.Tactic] raise {
       by_lemma(thm("isort_start"), [l("xs"), v("n")]),
       subst_vars(),
       exists(["[(y : \{w})]", l("zs")]),
-      @decl.asm_rewrite_tac(ths([@lists.append(), thm("perm_refl")])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("APPEND"), thm("perm_refl")])),
     ]),
     // the inner loop's entry: x is the next word, nothing moved yet
     seq([
       by_lemma(thm("isort_inner_entry"), [l("ss"), l("rs"), v("i"), v("n")]),
       subst_vars(),
       exists([l("ss"), v("r"), "(NIL : \{lw})", l("t")]),
-      @decl.asm_rewrite_tac(ths([@lists.append_nil(), @lists.append(), @lists.all()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("APPEND_NIL"), @lists.thm("APPEND"), @lists.thm("ALL")])),
     ]),
     // j = 0: out, with nothing left of x
     seq([by_lemma(thm("isort_empty"), [l("L"), v("j"), v("x")]), same, close]),

@@ -107,7 +107,7 @@ fn prove_mapped_allocations() -> Unit raise {
   let grant = "(∀ x : Int, ∀ k : Perm_kind, ∀ p : Permission, lo <= x && x < hi → mem_perm(m2, target, x + d, k, p))"
   let sep = "(∀ b : Positive, ∀ delta : Int, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, f(b) == SOME((target, delta)) → mem_perm(m1, b, ofs, k, p) → !(lo + d <= ofs + delta && ofs + delta < hi + d))"
   let range = "(∀ x : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m2, target, x, k, p) → d == int_of_num(0) || int_of_num(0) <= x && x < \{ptr_max})"
-  let option_eq = [@ind_types.injectivity("option"), @pair.pair_eq()]
+  let option_eq = [@ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]
   let new_overlap = lemma(
     "mem_alloc_add_inj_no_overlap",
     "∀ f : \{injection_type}, ∀ m1 : Mem, " + blocks + "mem_meminj_no_overlap(f, m1) → \{allocation} → \{sep} → mem_meminj_no_overlap(\{fa}, n)",
@@ -136,7 +136,7 @@ fn prove_mapped_allocations() -> Unit raise {
       let bounds_at = @decl.prove(tm("\{allocation} → \{range} → \{grant} → (∀ x : Int, mem_perm(n, fresh, x, Max, Nonempty) → d == int_of_num(0) || int_of_num(0) <= x + d && x + d < \{ptr_max})"),
         @tactics.disch_then(a => meson([mp("mem_perm_alloc_3", a)])))
       let byte = @bool.mp(@bool.mp(@bool.mp(bounds_at, alloc), representable), allow)
-      let uint = @decl.rewrite_rule(ths([@words.dimindex_64()]))(@bool.ispec(tm("(ofs : Word[64])"), thm("integers_unsigned_range_2")))
+      let uint = @decl.rewrite_rule(ths([@words.thm("DIMINDEX_64")]))(@bool.ispec(tm("(ofs : Word[64])"), thm("integers_unsigned_range_2")))
       let arith = int_arith_rule("∀ x : Int, ∀ d : Int, ∀ limit : Int, int_of_num(0) <= d && d <= limit → int_of_num(0) <= x && x <= limit → (d == int_of_num(0) || int_of_num(0) <= x + d && x + d < limit) || (d == int_of_num(0) || int_of_num(0) <= (x - int_of_num(1)) + d && (x - int_of_num(1)) + d < limit) → d >= int_of_num(0) && int_of_num(0) <= x + d && x + d <= limit")
       seq([gens, @tactics.disch_tac, meson([byte, bounds, uint, arith])])
     }))))]),
@@ -186,7 +186,7 @@ fn prove_mapped_allocations() -> Unit raise {
     inj_env + "∀ lo : Int, ∀ hi : Int, ∀ n : Mem, ∀ fresh : Positive, ∀ lo2 : Int, ∀ hi2 : Int, mem_inject(f, m1, m2) → \{allocation} → lo2 <= lo → hi <= hi2 → (∃ f' : \{injection_type}, ∃ n2 : Mem, ∃ target : Positive, mem_alloc(m2, lo2, hi2) == (n2, target) && mem_inject(f', n, n2) && inject_incr(f, f') && f'(fresh) == SOME((target, int_of_num(0))) && \{image})",
     seq([gens, @tactics.disch_then(old => @tactics.disch_then(alloc => seq([
       @tactics.disch_tac, @tactics.disch_tac,
-      @tactics.strip_assume_tac(@bool.ispec(tm("mem_alloc(m2, lo2, hi2)"), @pair.pair_surjective())),
+      @tactics.strip_assume_tac(@bool.ispec(tm("mem_alloc(m2, lo2, hi2)"), @pair.thm("PAIR_SURJECTIVE"))),
       @tactics.first_assum(pair => {
         let right = inj_match(thm("mem_alloc_right_inject"), [old, pair])
         let src = inj_match(mapped, [right, alloc, mp("mem_valid_new_block", pair)])
@@ -198,9 +198,9 @@ fn prove_mapped_allocations() -> Unit raise {
         let max_nonnegative = @decl.prove(tm("int_of_num(0) <= \{ptr_max}"),
           seq([@tactics.mp_tac(@bool.ispec(tm("64"), thm("two_power_nat_pos"))), int_arith()]))
         return seq([
-          @tactics.mp_tac(@decl.rewrite_rule(ths([thm("mem_inj_offset_aligned"), aligned, @int.int_add_rid(),
-            max_nonnegative, @int.int_le_refl()]))(src)),
-          meson([pair, fresh, no_map, freeable, @int.int_le_trans(), int_arith_rule("∀ x : Int, ∀ y : Int, ∀ z : Int, x < y && y <= z → x < z"), thm("mem_perm_implies"), thm("perm_order_rules")]),
+          @tactics.mp_tac(@decl.rewrite_rule(ths([thm("mem_inj_offset_aligned"), aligned, @int.thm("INT_ADD_RID"),
+            max_nonnegative, @int.thm("INT_LE_REFL")]))(src)),
+          meson([pair, fresh, no_map, freeable, @int.thm("INT_LE_TRANS"), int_arith_rule("∀ x : Int, ∀ y : Int, ∀ z : Int, x < y && y <= z → x < z"), thm("mem_perm_implies"), thm("perm_order_rules")]),
         ])
       }),
     ])))]),

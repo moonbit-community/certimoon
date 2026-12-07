@@ -30,7 +30,7 @@ fn define_linking() -> Unit raise {
     tm("∃ d : \{rep}, linker_wf(d)"),
     seq([
       @tactics.exists_tac(tm("(((x : A) => (y : A) => (NONE : Option[A])), ((x : A) => (y : A) => T))")),
-      rw([wf, @pair.fst(), @pair.snd()]),
+      rw([wf, @pair.thm("FST"), @pair.thm("SND")]),
     ]),
   )
   let tybij = @class.new_type_definition("linker", ("mk_linker", "dest_linker"), exists)

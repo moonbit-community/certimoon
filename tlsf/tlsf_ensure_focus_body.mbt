@@ -56,7 +56,7 @@ fn prove_tlsf_ensure_focus_body() -> Unit raise {
     "(fp : \{rty})",
   ])
   let source = @decl.rewrite_rule(
-    ths([thm("tlsf_ensure_saved"), @class.eta_ax()]),
+    ths([thm("tlsf_ensure_saved"), @class.thm("ETA_AX")]),
   )(source)
   let _ = lemma(
     "tlsf_ensure_body_focused",
@@ -65,7 +65,7 @@ fn prove_tlsf_ensure_focus_body() -> Unit raise {
       seq([
         gen,
         strip,
-        arw([@class.eta_ax()]),
+        arw([@class.thm("ETA_AX")]),
         @tactics.mp_tac(
           inst(thm("tlsf_physical_last"), [d, "(lim : Num)", top, xs, hd]),
         ),

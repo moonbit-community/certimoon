@@ -63,7 +63,7 @@ fn renumber_extraction() -> RenumberExtraction raise {
     ] {
     add(the(name))
   }
-  add(@lists.map())
+  add(@lists.thm("MAP"))
   let term = @common.tm
   let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
   let prove = (s : String, facts : Array[@kernel.Thm]) => {

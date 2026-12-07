@@ -261,7 +261,7 @@ fn prove_tlsf_malloc_cached_owner() -> Unit raise {
             [p, q],
           ),
         ),
-        arw([@theorems.eq_sym_eq()]),
+        arw([@theorems.thm("EQ_SYM_EQ")]),
         @int.asm_arith_tac,
       ])
     },

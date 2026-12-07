@@ -15,7 +15,7 @@ fn prove_tlsf_block_free_math() -> Unit raise {
       seq([
         gen,
         strip,
-        @tactics.mp_tac(inst(@arith.division(), ["(s : Num)", "8"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["(s : Num)", "8"])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
         strip,
@@ -26,7 +26,7 @@ fn prove_tlsf_block_free_math() -> Unit raise {
             solve(
               seq([
                 @decl.match_mp_tac(
-                  inst(@arith.div_uniq(), [
+                  inst(@arith.thm("DIV_UNIQ"), [
                     "(s : Num)+7", "8", "DIV((s : Num),8)", "7",
                   ]),
                 ),
@@ -57,15 +57,15 @@ fn prove_tlsf_block_free_math() -> Unit raise {
         ),
         free_have("DIV(val((s : \{w})),8) < 4294967296", @int.asm_arith_tac),
         rw([
-          @equal.gsym(@words.val_eq()),
-          @words.word_jushr(),
-          @words.val_word_ushr(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @equal.gsym(@words.thm("VAL_EQ")),
+          @words.thm("word_jushr"),
+          @words.thm("VAL_WORD_USHR"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
-        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
       ])
     },
   )
@@ -80,18 +80,18 @@ fn prove_tlsf_block_free_math() -> Unit raise {
           "(m : Num) < 4294967296 && (n : Num) < 4294967296", @int.asm_arith_tac,
         ),
         rw([
-          @equal.gsym(@words.val_eq()),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @equal.gsym(@words.thm("VAL_EQ")),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
       ])
     },
   )
   let _ = lemma(
     "tlsf_small_word_dec",
     "∀ n : Num, 1 <= n → word_sub((word(n) : \{w}),word(1)) == word(n-1)",
-    () => seq([gen, @tactics.disch_tac, arw([@words.word_sub_v1()])]),
+    () => seq([gen, @tactics.disch_tac, arw([@words.thm("WORD_SUB")])]),
   )
 }

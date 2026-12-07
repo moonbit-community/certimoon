@@ -22,9 +22,9 @@ fn prove_tlsf_initialize_model() -> Unit raise {
         ),
         arw([]),
         strip,
-        rw([thm("tlsf_initialize_limit"), @arith.max()]),
+        rw([thm("tlsf_initialize_limit"), @arith.thm("MAX")]),
         @class.cond_cases_tac,
-        arw([@arith.mult_sym(), @arith.mod_mult()]),
+        arw([@arith.thm("MULT_SYM"), @arith.thm("MOD_MULT")]),
         @int.asm_arith_tac,
       ])
     },
@@ -85,9 +85,9 @@ fn prove_tlsf_initialize_model() -> Unit raise {
           thm("tlsf_block_ok"),
           thm("tlsf_coalesced"),
           thm("tlsf_initialize_headers"),
-          @lists.not_cons_nil(),
+          @lists.thm("NOT_CONS_NIL"),
         ]),
-        @decl.asm_meson_tac(ths([@arith.le_refl()])),
+        @decl.asm_meson_tac(ths([@arith.thm("LE_REFL")])),
       ])
     },
   )
@@ -105,7 +105,7 @@ fn prove_tlsf_initialize_model() -> Unit raise {
           thm("tlsf_upd"),
           thm("tlsf_level_of"),
           thm("tlsf_slot_of"),
-          @lists.mem(),
+          @lists.thm("MEM"),
         ]),
         @tactics.conj_tac,
         @tactics.first(
@@ -118,8 +118,8 @@ fn prove_tlsf_initialize_model() -> Unit raise {
                 arw([
                   thm("tlsf_count_cons"),
                   thm("tlsf_count"),
-                  @lists.filter(),
-                  @lists.length(),
+                  @lists.thm("FILTER"),
+                  @lists.thm("LENGTH"),
                 ]),
                 @tactics.conv_tac(@calc_num.num_reduce_conv),
               ]),
@@ -128,7 +128,7 @@ fn prove_tlsf_initialize_model() -> Unit raise {
               seq([
                 gen,
                 @tactics.repeat_tac(
-                  @tactics.then_tac(@class.cond_cases_tac, arw([@lists.mem()])),
+                  @tactics.then_tac(@class.cond_cases_tac, arw([@lists.thm("MEM")])),
                 ),
                 @decl.asm_meson_tac(ths([])),
               ]),

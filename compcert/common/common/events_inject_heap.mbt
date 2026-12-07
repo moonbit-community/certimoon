@@ -23,7 +23,7 @@ fn prove_event_heap_injections() -> Unit raise {
       let args = ["(f : \{injection_type})", "(m : Mem)", "(u : Mem)", "(lo : Int)", "(hi : Int)", "(n : Mem)", "(b : Positive)", "(lo : Int)", "(hi : Int)"]
       let parallel = @bool.ispecl(@list.List(args.map(tm)), thm("mem_alloc_parallel_inject"))
       let with_alloc = @bool.mp(@bool.mp(parallel, a), b)
-      @tactics.accept_tac(@bool.mp(@bool.mp(with_alloc, @bool.ispec(tm("(lo : Int)"), @int.int_le_refl())), @bool.ispec(tm("(hi : Int)"), @int.int_le_refl())))
+      @tactics.accept_tac(@bool.mp(@bool.mp(with_alloc, @bool.ispec(tm("(lo : Int)"), @int.thm("INT_LE_REFL"))), @bool.ispec(tm("(hi : Int)"), @int.thm("INT_LE_REFL"))))
     }))]),
   )
   let sep = lemma(
@@ -33,12 +33,12 @@ fn prove_event_heap_injections() -> Unit raise {
       gens, @tactics.disch_then(a => @tactics.assume_tac(@decl.match_mp(thm("mem_fresh_block_alloc"))(a))),
       @tactics.disch_then(a => @tactics.assume_tac(@decl.match_mp(thm("mem_fresh_block_alloc"))(a))),
       rw([thm("inject_separated")]), strip(), @class.asm_cases_tac(tm("(b1 : Positive) == b")), subst_vars(),
-      meson([@ind_types.injectivity("option"), @pair.pair_eq(), @ind_types.distinctness("option")]),
+      meson([@ind_types.injectivity("option"), @pair.thm("PAIR_EQ"), @ind_types.distinctness("option")]),
     ]),
   )
   let hdr = "-size_chunk(mptr)"
   let zero = thm("val_integers_add_repr_zero")
-  let add0 = @int.int_add_rid()
+  let add0 = @int.thm("INT_ADD_RID")
   let size = lemma(
     "event_inject_size",
     f + "∀ sz : Word[64], ∀ v : Val, val_inject(f, vptrofs(sz), v) == (v == vptrofs(sz))",

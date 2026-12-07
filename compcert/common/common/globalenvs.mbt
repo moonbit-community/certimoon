@@ -57,7 +57,7 @@ fn define_globalenvs() -> Unit raise {
     tm("∃ d : \{rep}, genv_wf(FST(SND(d)), FST(SND(SND(d))), SND(SND(SND(d))))"),
     seq([
       @tactics.exists_tac(tm("((NIL, ptree_empty, ptree_empty, XH) : \{rep})")),
-      rw([wf, @pair.fst(), @pair.snd(), thm("ptree_empty"), thm("ptree_get"), @ind_types.distinctness("option")]),
+      rw([wf, @pair.thm("FST"), @pair.thm("SND"), thm("ptree_empty"), thm("ptree_get"), @ind_types.distinctness("option")]),
     ]),
   )
   record("genv_tybij", @class.new_type_definition("genv", ("mk_genv", "dest_genv"), exists), kind="datatype")
@@ -93,7 +93,7 @@ fn define_globalenvs() -> Unit raise {
 fn prove_globalenvs() -> Unit raise {
   let tybij = thm("genv_tybij")
   let fields = [thm("genv_public"), thm("genv_symb"), thm("genv_defs"), thm("genv_next")]
-  let pairs = [@pair.fst(), @pair.snd()]
+  let pairs = [@pair.thm("FST"), @pair.thm("SND")]
   let wf = thm("genv_wf")
   let ge = "∀ ge : Genv[F, V], "
   let gens = @tactics.repeat_tac(@tactics.gen_tac)

@@ -111,7 +111,7 @@ fn prove_tlsf_block_free_tail_stable() -> Unit raise {
                 if full {
                   [
                     @kernel.assume_rule(tm(usage + " == " + total)),
-                    @arith.lt_refl(),
+                    @arith.thm("LT_REFL"),
                   ]
                 } else {
                   [@kernel.assume_rule(tm(usage + " < " + total))]

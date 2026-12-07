@@ -102,7 +102,7 @@ test "definitions compute" {
     compute(
       "app_binop(Binop_i(Div(S)), ConstInt32(word(2147483648)), ConstInt32(word_not(word(0)))) == NONE",
       ["app_binop", "app_binop_i_v", "app_binop_i", "int_div_s", "map_option"],
-      extra=[@words.dimindex_32()],
+      extra=[@words.thm("DIMINDEX_32")],
     ),
   )
   // little-endian bytes

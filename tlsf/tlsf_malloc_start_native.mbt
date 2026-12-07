@@ -18,10 +18,10 @@ fn prove_tlsf_start_native_call() -> Unit raise {
   let frame = "[Frame(1,\{callee},\{content})]"
   let native = "EL(\{addr},s_funcs((s : Wstore))) == Func_native((i : Inst),Tf([T_num(T_i32)],[T_num(T_i32)]),(ts : List[Valtype]),(code : List[B_e])) && n_zeros(ts) == SOME((zs : List[Value]))"
   let normal = [
-    @lists.map(),
-    @lists.append(),
-    @lists.length(),
-    @lists.append_nil(),
+    @lists.thm("MAP"),
+    @lists.thm("APPEND"),
+    @lists.thm("LENGTH"),
+    @lists.thm("APPEND_NIL"),
   ]
   let callcan = @decl.rewrite_rule(ths(normal))(
     inst(thm("call_can_step"), sf + ["[ (arg : Value) ]", "(j : Num)"]),

@@ -63,7 +63,7 @@ fn prove_tlsf_page_allocate_parts() -> Unit raise {
         thm("tlsf_page_allocate_guard"),
         thm("tlsf_page_allocate_begin"),
         thm("tlsf_page_allocate_loop"),
-        @lists.append(),
+        @lists.thm("APPEND"),
       ])
     },
   )

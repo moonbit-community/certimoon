@@ -21,7 +21,7 @@ fn define_smallstep_history() -> Unit raise {
   let _ = def("smallstep_index_advance",
     fsim_context + "∀ i : I, ∀ u : T, ∀ s : S, ∀ t : List[Event], ∀ v : T, ∀ j : I, \{step}i, u, s, t, v, j) == ((smallstep_plus_run(l2, u, t, v) || (smallstep_star_run(l2, u, t, v) && order(j, i))) && states(j, s, v))")
   let args = "(Semantics[T, H], \{fsim_order}, \{fsim_states}, \{ss_history}) -> I"
-  let rec = @recursion.new_recursive_definition(@ind_types.list_recursion())(tm(
+  let rec = @recursion.new_recursive_definition(@ind_types.thm("list_RECURSION"))(tm(
     "(smallstep_history_index : \{args})(l2, order, states, NIL) == select((i : I) => true) && \{index}CONS(a, h)) == (if h == NIL { select((i : I) => states(i, FST(a), SND(SND(a)))) } else { select((j : I) => \{step}\{index}h), SND(SND(HD(h))), FST(a), FST(SND(a)), SND(SND(a)), j)) })",
   ))
   record("smallstep_history_index", rec, kind="definition")
@@ -35,7 +35,7 @@ fn prove_smallstep_history() -> Unit raise {
   let hm = "smallstep_history_match(l2, order, states, "
   let adv = "smallstep_index_advance(l2, order, states, "
   let fields = [thm("smallstep_history_match"), @ind_types.distinctness("list"), @equal.gsym(@ind_types.distinctness("list")),
-    @lists.hd(), @pair.fst(), @pair.snd()]
+    @lists.thm("HD"), @pair.thm("FST"), @pair.thm("SND")]
   let init = lemma("smallstep_history_initial",
     fsim_context + "∀ s : S, ∀ u : T, (∃ j : I, states(j, s, u)) → (∃ h : \{ss_history}, \{hm}h, s, u))",
     seq([gens, @tactics.disch_then(h => seq([
@@ -47,7 +47,7 @@ fn prove_smallstep_history() -> Unit raise {
   let selected = lemma("smallstep_history_select",
     fsim_context + bind + "\{hm}h, s, u) → \{witness} → \{adv}\{idx}h), u, s', t, v, \{idx}\{extended}))",
     seq([gens, rw([thm("smallstep_history_match")]), @tactics.strip_tac, @tactics.disch_then(ex => seq([
-      asm_rw([thm("smallstep_history_index"), @pair.fst(), @pair.snd()]), @tactics.accept_tac(@class.select_rule(ex)),
+      asm_rw([thm("smallstep_history_index"), @pair.thm("FST"), @pair.thm("SND")]), @tactics.accept_tac(@class.select_rule(ex)),
     ]))]))
   let after = "(smallstep_plus_run(l2, u, t, v) || (smallstep_star_run(l2, u, t, v) && order(\{idx}k), \{idx}h)))) && \{hm}k, s', v)"
   let advance = lemma("smallstep_history_extend",
@@ -79,7 +79,7 @@ fn prove_smallstep_history() -> Unit raise {
         rw([thm("smallstep_forward_simulation")]), @tactics.exists_tac(prior), @tactics.exists_tac(match_hist),
         rw([thm("smallstep_fsim_properties")]),
         @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
-          @tactics.accept_tac(@decl.rewrite_rule(ths([]))(@decl.match_mp(@bool.ispecl(@list.List([order, index]), @wf.wf_measure_gen()))(fields[0]))),
+          @tactics.accept_tac(@decl.rewrite_rule(ths([]))(@decl.match_mp(@bool.ispecl(@list.List([order, index]), @wf.thm("WF_MEASURE_GEN")))(fields[0]))),
           meson([fields[1], initial]), meson([fields[2], matched]),
           seq([gens, @tactics.disch_then(run => seq([gens, @tactics.disch_then(hist => {
             let simulation = inj_match(fields[3], [run, @decl.match_mp(matched)(hist)])

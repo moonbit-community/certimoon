@@ -48,7 +48,7 @@ fn define_tlsf_malloc_start_code() -> Unit raise {
           thm("tlsf_malloc_" + v + "_start_head"),
           thm("tlsf_malloc_" + v + "_ready_guard"),
           thm("tlsf_malloc_" + v + "_resume"),
-          @lists.append(),
+          @lists.thm("APPEND"),
         ]),
       ),
     )
@@ -83,7 +83,7 @@ fn define_tlsf_malloc_start_code() -> Unit raise {
         thm("tlsf_full_malloc_code"),
         thm("tlsf_malloc_full_prefix"),
         thm("tlsf_malloc_start_full_tail"),
-        @lists.append(),
+        @lists.thm("APPEND"),
       ]),
     ),
   )

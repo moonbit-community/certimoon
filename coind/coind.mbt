@@ -85,7 +85,7 @@ fn var_name(v : @kernel.Term) -> String raise {
 /// `t1 ∧ ... ∧ tn` (`T` if there are none), nested to the right.
 fn conj_terms(ts : Array[@kernel.Term]) -> @kernel.Term raise {
   if ts.is_empty() {
-    @kernel.concl(@bool.truth())
+    @kernel.concl(@bool.thm("TRUTH"))
   } else {
     @bool.list_mk_conj(@list.List(ts))
   }
@@ -512,7 +512,7 @@ fn prove_core(
     if c.hyp is Some(h) {
       facts.push(@kernel.assume_rule(h))
     }
-    let base = if facts.is_empty() { @bool.truth() } else { conj_thms(facts) }
+    let base = if facts.is_empty() { @bool.thm("TRUTH") } else { conj_thms(facts) }
     let mut th = intro_exists(parts[j], c.exvars, base)
     if j < mine.length() - 1 {
       th = @bool.disj1(th, rests[j])

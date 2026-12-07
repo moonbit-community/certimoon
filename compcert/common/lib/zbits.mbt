@@ -48,7 +48,7 @@ fn prove_zbits() -> Unit raise {
     seq([
       strip(),
       nonneg("x"),
-      rw([tp_num, int_arith_rule("∀ x : Int, ∀ y : Int, (x > y) == (y < x)"), @int.int_of_num_lt(), @arith.exp_lt_0()]),
+      rw([tp_num, int_arith_rule("∀ x : Int, ∀ y : Int, (x > y) == (y < x)"), @int.thm("INT_OF_NUM_LT"), @arith.thm("EXP_LT_0")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       rw([]),
     ]),
@@ -60,12 +60,12 @@ fn prove_zbits() -> Unit raise {
       strip(),
       nonneg("x"),
       rw([
-        @int.int_of_num_add(),
+        @int.thm("INT_OF_NUM_ADD"),
         tp_num,
-        @arith.exp_add(),
-        @arith.exp_1(),
+        @arith.thm("EXP_ADD"),
+        @arith.thm("EXP_1"),
         arith_rule("∀ a : Num, a * 2 == 2 * a"),
-        @int.int_of_num_mul(),
+        @int.thm("INT_OF_NUM_MUL"),
       ]),
     ]),
   )
@@ -96,12 +96,12 @@ fn prove_zbits() -> Unit raise {
       rw([eqmod]),
       strip(),
       have("rem(x, modul) == y", seq([
-        @decl.match_mp_tac(@int.int_rem_uniq()),
+        @decl.match_mp_tac(@int.thm("INT_REM_UNIQ")),
         @tactics.exists_tac(tm("(k : Int)")),
         asm_rw([]),
         asm_int_arith(),
       ])),
-      have("rem(x, modul) == x", seq([@decl.match_mp_tac(@int.int_rem_lt()), asm_int_arith()])),
+      have("rem(x, modul) == x", seq([@decl.match_mp_tac(@int.thm("INT_REM_LT")), asm_int_arith()])),
       asm_int_arith(),
     ]),
   )
@@ -112,7 +112,7 @@ fn prove_zbits() -> Unit raise {
       rw([eqmod]),
       strip(),
       have("\{z0} < modul", asm_int_arith()),
-      asm_simp([thm("zmod_pos"), @int.int_rem_eq()]),
+      asm_simp([thm("zmod_pos"), @int.thm("INT_REM_EQ")]),
       @tactics.try_tac(@tactics.first_x_assum(th => @tactics.subst_all_tac(th))),
       by_rule(@int.integer_rule),
     ]),
@@ -124,7 +124,7 @@ fn prove_zbits() -> Unit raise {
       rw([eqmod]),
       strip(),
       have("\{z0} < modul", asm_int_arith()),
-      asm_simp([thm("zmod_pos"), @int.int_rem_div()]),
+      asm_simp([thm("zmod_pos"), @int.thm("INT_REM_DIV")]),
       @tactics.exists_tac(tm("div((x : Int), (modul : Int))")),
       int_arith(),
     ]),
@@ -175,7 +175,7 @@ fn prove_zbits() -> Unit raise {
       have("!(n < \{z0})", asm_int_arith()),
       asm_rw([zzero]),
       tp_rem("n"),
-      asm_simp([@int.int_rem_pos(), @int.int_lt_rem(), int_arith_rule("∀ x : Int, !(x == \{z0}) == (x < \{z0} || \{z0} < x)")]),
+      asm_simp([@int.thm("INT_REM_POS"), @int.thm("INT_LT_REM"), int_arith_rule("∀ x : Int, !(x == \{z0}) == (x < \{z0} || \{z0} < x)")]),
     ]),
   )
   let _ = lemma(
@@ -186,7 +186,7 @@ fn prove_zbits() -> Unit raise {
       have("!(n < \{z0})", asm_int_arith()),
       asm_rw([zzero, eqmod]),
       tp_rem("n"),
-      rw([@int.int_rem_div()]),
+      rw([@int.thm("INT_REM_DIV")]),
       @tactics.exists_tac(tm("-div((x : Int), two_p((n : Int)))")),
       by_rule(@int.int_ring),
     ]),
@@ -202,8 +202,8 @@ fn prove_zbits() -> Unit raise {
     have("two_p(n - int_of_num(1)) > \{z0}", seq([@decl.match_mp_tac(tp_pos), asm_int_arith()])),
   ])
   let rem_bounds = seq([
-    have("\{z0} <= rem(x, two_p(n))", seq([@decl.match_mp_tac(@int.int_rem_pos()), asm_int_arith()])),
-    have("rem(x, two_p(n)) < two_p(n)", seq([@decl.match_mp_tac(@int.int_lt_rem()), asm_int_arith()])),
+    have("\{z0} <= rem(x, two_p(n))", seq([@decl.match_mp_tac(@int.thm("INT_REM_POS")), asm_int_arith()])),
+    have("rem(x, two_p(n)) < two_p(n)", seq([@decl.match_mp_tac(@int.thm("INT_LT_REM")), asm_int_arith()])),
   ])
   let _ = lemma(
     "Zsign_ext_range",
@@ -229,13 +229,13 @@ fn prove_zbits() -> Unit raise {
         // n = 0, and two_p(0) = 1
         seq([
           have("n == \{z0}", asm_int_arith()),
-          asm_rw([tp_num, @arith.exp()]),
+          asm_rw([tp_num, @arith.thm("EXP")]),
           @tactics.exists_tac(tm("-(x : Int)")),
           by_rule(@int.int_ring),
         ]),
         seq([
           tp_rem("n"),
-          rw([@int.int_rem_div()]),
+          rw([@int.thm("INT_REM_DIV")]),
           @class.cond_cases_tac,
           @tactics.first(@list.List([
             seq([@tactics.exists_tac(tm("-div((x : Int), two_p((n : Int)))")), by_rule(@int.int_ring)]),

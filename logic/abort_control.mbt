@@ -39,9 +39,9 @@ fn abort_control_step(
                 ths([
                   thm("tb_tf_tbv"),
                   thm("tbv_results"),
-                  @lists.length(),
-                  @lists.map(),
-                  @lists.append(),
+                  @lists.thm("LENGTH"),
+                  @lists.thm("MAP"),
+                  @lists.thm("APPEND"),
                 ]),
               ),
               @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
@@ -81,7 +81,7 @@ fn prove_abort_controls() -> Unit raise {
     seq([
       gen,
       @tactics.disch_tac,
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @tactics.first(
         @list.List([
           solve(rw([thm("safe_abort")])),
@@ -98,7 +98,7 @@ fn prove_abort_controls() -> Unit raise {
   let block = "[Basic(Block(Tbv(NONE),(bs : List[B_e])))]"
   let enter = "[Label(0,NIL,MAP(Basic,(bs : List[B_e])))]"
   let blockstep = @decl.rewrite_rule(
-    ths([@lists.map(), @lists.append(), thm("tbv_results"), @lists.length()]),
+    ths([@lists.thm("MAP"), @lists.thm("APPEND"), thm("tbv_results"), @lists.thm("LENGTH")]),
   )(
     @bool.ispecl(
       @list.List(

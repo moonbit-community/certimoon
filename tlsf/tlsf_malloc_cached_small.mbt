@@ -299,9 +299,9 @@ fn prove_tlsf_malloc_cached_small() -> Unit raise {
               thm("tlsf_small_put"),
               thm("tlsf_small_put_class"),
               thm("tlsf_base"),
-              @lists.hd(),
-              @lists.tl(),
-              @lists.not_cons_nil(),
+              @lists.thm("HD"),
+              @lists.thm("TL"),
+              @lists.thm("NOT_CONS_NIL"),
               shift,
               ft,
             ]

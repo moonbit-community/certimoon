@@ -52,7 +52,7 @@ fn prove_tlsf_split_models() -> Unit raise {
             @words.word_reduce_conv,
             @equal.conv_rule(
               @calc_num.num_reduce_conv,
-              inst(@words.val_word_and_not_mask_word(), ["(h : \{w})", "2"]),
+              inst(@words.thm("VAL_WORD_AND_NOT_MASK_WORD"), ["(h : \{w})", "2"]),
             ),
           ),
         ),
@@ -65,8 +65,8 @@ fn prove_tlsf_split_models() -> Unit raise {
     () => {
       seq([
         gen,
-        rw([@equal.gsym(@words.val_eq()), size_val]),
-        @tactics.mp_tac(inst(@arith.division(), ["val((h : \{w}))", "4"])),
+        rw([@equal.gsym(@words.thm("VAL_EQ")), size_val]),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["val((h : \{w}))", "4"])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         @int.arith_tac,
       ])
@@ -85,7 +85,7 @@ fn prove_tlsf_split_models() -> Unit raise {
         have("\{nv} <= \{z}", @int.asm_arith_tac),
         have(
           "val(word_sub(tlsf_size((h : \{w})), (n : \{w}))) == \{z} - \{nv}",
-          seq([rw([@words.val_word_sub_cases()]), arw([])]),
+          seq([rw([@words.thm("VAL_WORD_SUB_CASES")]), arw([])]),
         ),
         have(
           "8 <= val(word_sub(tlsf_size((h : \{w})), (n : \{w})))",
@@ -97,9 +97,9 @@ fn prove_tlsf_split_models() -> Unit raise {
           seq([
             rw([
               thm("tlsf_remainder_size"),
-              @words.val_word_sub_cases(),
-              @words.val_word(),
-              @words.dimindex_32(),
+              @words.thm("VAL_WORD_SUB_CASES"),
+              @words.thm("VAL_WORD"),
+              @words.thm("DIMINDEX_32"),
             ]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             arw([]),
@@ -119,7 +119,7 @@ fn prove_tlsf_split_models() -> Unit raise {
         have("DIV(\{nv}, 4) + 2 <= DIV(\{z}, 4)", @int.asm_arith_tac),
         have(
           "val(\{rem}) == 4 * (DIV(\{z}, 4) - DIV(\{nv}, 4) - 2)",
-          seq([rw([@arith.left_sub_distrib()]), @int.asm_arith_tac]),
+          seq([rw([@arith.thm("LEFT_SUB_DISTRIB")]), @int.asm_arith_tac]),
         ),
         rw([clean]),
         @tactics.first_x_assum(th => {
@@ -130,7 +130,7 @@ fn prove_tlsf_split_models() -> Unit raise {
             @tactics.no_tac
           }
         }),
-        rw([@arith.mod_mult()]),
+        rw([@arith.thm("MOD_MULT")]),
       ])
     },
   )
@@ -169,9 +169,9 @@ fn prove_tlsf_split_models() -> Unit raise {
     () => {
       seq([
         gen,
-        rw([thm("tlsf_count"), @lists.filter()]),
+        rw([thm("tlsf_count"), @lists.thm("FILTER")]),
         @class.asm_cases_tac(tm("(m : \{w}) == (a : \{w})")),
-        arw([@lists.length()]),
+        arw([@lists.thm("LENGTH")]),
       ])
     },
   )

@@ -99,7 +99,7 @@ fn prove_memory_inject() -> Unit raise {
   let flat_some = lemma(
     "mem_flat_inj_some",
     "∀ thr : Positive, ∀ b : Positive, ∀ b' : Positive, ∀ delta : Int, (mem_flat_inj(thr, b) == SOME((b', delta))) == (plt(b, thr) && b' == b && delta == int_of_num(0))",
-    seq([gens, rw([flat]), @class.cond_cases_tac, asm_rw([@ind_types.distinctness("option"), @ind_types.injectivity("option"), @pair.pair_eq()]), meson([])]),
+    seq([gens, rw([flat]), @class.cond_cases_tac, asm_rw([@ind_types.distinctness("option"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]), meson([])]),
   )
   let flat_none = @decl.prove(
     tm("∀ thr : Positive, ∀ b : Positive, (mem_flat_inj(thr, b) == NONE) == !plt(b, thr)"),
@@ -110,15 +110,15 @@ fn prove_memory_inject() -> Unit raise {
     "∀ thr : Positive, ∀ m : Mem, mem_meminj_no_overlap(mem_flat_inj(thr), m)",
     seq([rw([thm("mem_meminj_no_overlap"), flat_some]), strip(), subst_vars(), asm_rw([])]),
   )
-  let unsigned_range = @decl.rewrite_rule(ths([@words.dimindex_64()]))(@bool.ispec(tm("(ofs : Word[64])"), thm("integers_unsigned_range_2")))
+  let unsigned_range = @decl.rewrite_rule(ths([@words.thm("DIMINDEX_64")]))(@bool.ispec(tm("(ofs : Word[64])"), thm("integers_unsigned_range_2")))
   let _ = lemma(
     "mem_neutral_inject",
     "∀ m : Mem, mem_inject_neutral(mem_nextblock(m), m) → mem_inject(mem_flat_inj(mem_nextblock(m)), m, m)",
     seq([
       rw([thm("mem_inject_neutral"), thm("mem_inject"), flat_no_overlap, thm("mem_valid_block"), flat_some, flat_none]),
-      strip(), subst_vars(), asm_rw([@int.int_add_rid(), int_arith_rule("int_of_num(0) >= int_of_num(0)"), @bool.gen_all(unsigned_range)]),
+      strip(), subst_vars(), asm_rw([@int.thm("INT_ADD_RID"), int_arith_rule("int_of_num(0) >= int_of_num(0)"), @bool.gen_all(unsigned_range)]),
       @tactics.disj1_tac,
-      @tactics.first_assum(h => @tactics.accept_tac(@decl.rewrite_rule(ths([@int.int_add_rid()]))(h))),
+      @tactics.first_assum(h => @tactics.accept_tac(@decl.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(h))),
     ]),
   )
   let _ = lemma(

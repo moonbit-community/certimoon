@@ -208,7 +208,7 @@ fn prove_tlsf_block_free_reclaim_all() -> Unit raise {
             gen,
             strip,
             @tactics.assume_tac(
-              @decl.rewrite_rule(ths([@lists.append()]))(
+              @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
                 @kernel.assume_rule(tm(listsRemaining)),
               ),
             ),
@@ -270,7 +270,7 @@ fn prove_tlsf_block_free_reclaim_all() -> Unit raise {
                                 thm("tlsf_free_pre"),
                                 thm("tlsf_small"),
                                 thm("tlsf_small_remove_member"),
-                                @lists.append(),
+                                @lists.thm("APPEND"),
                               ],
                               [],
                             ),

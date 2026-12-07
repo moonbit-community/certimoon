@@ -85,7 +85,7 @@ fn prove_tlsf_ensure_focus() -> Unit raise {
         "0 < val((m : \{w}))",
         seq([
           @tactics.undisch_tac(tm(block)),
-          rw([thm("tlsf_block_ok"), @equal.gsym(@words.val_eq_0())]),
+          rw([thm("tlsf_block_ok"), @equal.gsym(@words.thm("VAL_EQ_0"))]),
           @int.arith_tac,
         ]),
       ),

@@ -48,13 +48,13 @@ fn prove_tlsf_initialize_grow_result() -> Unit raise {
           raw,
           seq([
             gen,
-            rw([thm("st"), thm("tlsf_initialize_saved"), @lists.append()]),
+            rw([thm("st"), thm("tlsf_initialize_saved"), @lists.thm("APPEND")]),
             @decl.meson_tac(ths([])),
           ]),
           seq([
             gen,
             beta_goal(),
-            rw([thm("st"), thm("tlsf_initialize_fresh"), @lists.append()]),
+            rw([thm("st"), thm("tlsf_initialize_fresh"), @lists.thm("APPEND")]),
             strip,
             subst_vars(),
             @tactics.first(

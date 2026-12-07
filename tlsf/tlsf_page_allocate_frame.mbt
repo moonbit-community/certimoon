@@ -67,7 +67,7 @@ fn prove_tlsf_page_allocate_frame() -> Unit raise {
             "(lim : Num)",
           ]),
         ),
-        arw([@arith.le_refl()]),
+        arw([@arith.thm("LE_REFL")]),
         gen,
         @tactics.disch_tac,
         free_have(

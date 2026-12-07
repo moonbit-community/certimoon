@@ -83,8 +83,8 @@ fn prove_tlsf_small_ownership() -> Unit raise {
           thm("tlsf_allocator"),
           thm("star_pure_hl"),
           thm("star_assoc"),
-          @class.eta_ax(),
-          @class.fun_eq_thm(),
+          @class.thm("ETA_AX"),
+          @class.thm("FUN_EQ_THM"),
         ]),
       ])
     },

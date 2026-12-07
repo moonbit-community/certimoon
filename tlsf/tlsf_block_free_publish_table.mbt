@@ -99,8 +99,8 @@ fn prove_tlsf_block_free_publish_table() -> Unit raise {
               thm("tlsf_small_table_item"),
               thm("tlsf_small_put_class"),
               thm("tlsf_small_head"),
-              @lists.not_cons_nil(),
-              @lists.hd(),
+              @lists.thm("NOT_CONS_NIL"),
+              @lists.thm("HD"),
             ],
             [],
           )(g)

@@ -110,14 +110,14 @@ fn prove_tlsf_malloc_ensure_call() -> Unit raise {
               thm("tlsf_ensure_pre"),
               thm("tlsf_malloc_ro"),
               thm("tlsf_allocator"),
-              @lists.append(),
+              @lists.thm("APPEND"),
             ],
             [],
           ),
           seq([
             @tactics.repeat_tac(@tactics.gen_tac),
             beta_goal(),
-            @decl.rewrite_tac(ths([@lists.append()])),
+            @decl.rewrite_tac(ths([@lists.thm("APPEND")])),
             @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
             @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
             g => {

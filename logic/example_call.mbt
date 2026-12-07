@@ -48,7 +48,7 @@ fn prove_example_call() -> Unit raise {
     tm("call_free_b(\{body})"),
     seq([
       @decl.pure_rewrite_tac(ths(programs)),
-      @decl.rewrite_tac(ths([thm("call_free_b"), @lists.all()])),
+      @decl.rewrite_tac(ths([thm("call_free_b"), @lists.thm("ALL")])),
       @tactics.conv_tac(@equal.top_depth_conv(has_call_conv())),
       @decl.rewrite_tac(ths([])),
     ]),
@@ -58,7 +58,7 @@ fn prove_example_call() -> Unit raise {
     @decl.rewrite_tac(ths([])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @decl.asm_rewrite_tac(ths([@lists.append(), @lists.append_nil(), @lists.length()])),
+    @decl.asm_rewrite_tac(ths([@lists.thm("APPEND"), @lists.thm("APPEND_NIL"), @lists.thm("LENGTH")])),
     @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
   let native = "EL(sfunc_ind(\{inst}, 0), \{fs}) == Func_native(\{inst}, Tf(\{i32}, \{i32}), NIL, \{body})"
@@ -76,11 +76,11 @@ fn prove_example_call() -> Unit raise {
         @tactics.repeat_tac(@tactics.conj_tac),
         @list.List([
           // the caller's state gives the function its argument
-          seq([ent, @tactics.exists_tac(tm("[\{i(x)}]")), @decl.asm_rewrite_tac(ths([@lists.length()]))]),
+          seq([ent, @tactics.exists_tac(tm("[\{i(x)}]")), @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH")]))]),
           // the call
           seq([
             @decl.match_mp_tac(call),
-            @decl.asm_rewrite_tac(ths([@wasm.thm("n_zeros"), @lists.map(), @wasm.thm("those"), @lists.length()])),
+            @decl.asm_rewrite_tac(ths([@wasm.thm("n_zeros"), @lists.thm("MAP"), @wasm.thm("those"), @lists.thm("LENGTH")])),
             @tactics.repeat_tac(@tactics.strip_tac),
             // the body, from its sym_prove proof
             @tactics.first(@list.List([

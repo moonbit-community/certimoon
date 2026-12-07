@@ -16,9 +16,9 @@ fn prove_tlsf_small_geometry() -> Unit raise {
         @nums.induct_tac,
         rw([
           thm("tlsf_small_slots"),
-          @lists.mem(),
-          @arith.lt(),
-          @lists.mem_append(),
+          @lists.thm("MEM"),
+          @arith.thm("LT"),
+          @lists.thm("MEM_APPEND"),
         ]),
         gen,
         arw([]),
@@ -34,9 +34,9 @@ fn prove_tlsf_small_geometry() -> Unit raise {
         @nums.induct_tac,
         rw([
           thm("tlsf_small_slots"),
-          @lists.length(),
-          @lists.length_append(),
-          @arith.add_clauses(),
+          @lists.thm("LENGTH"),
+          @lists.thm("LENGTH_APPEND"),
+          @arith.thm("ADD_CLAUSES"),
         ]),
         gen,
         arw([]),
@@ -52,11 +52,11 @@ fn prove_tlsf_small_geometry() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_small_total")]),
-        @tactics.mp_tac(inst(@arith.div_mul_le(), ["1056", "8+(s : Num)"])),
+        @tactics.mp_tac(inst(@arith.thm("DIV_MUL_LE"), ["1056", "8+(s : Num)"])),
         @tactics.mp_tac(
-          inst(@arith.le_ldiv_eq(), ["8+(s : Num)", "1056", "66"]),
+          inst(@arith.thm("LE_LDIV_EQ"), ["8+(s : Num)", "1056", "66"]),
         ),
-        @tactics.mp_tac(inst(@arith.le_rdiv_eq(), ["8+(s : Num)", "1056", "4"])),
+        @tactics.mp_tac(inst(@arith.thm("LE_RDIV_EQ"), ["8+(s : Num)", "1056", "4"])),
         @int.asm_arith_tac,
       ])
     },
@@ -75,7 +75,7 @@ fn prove_tlsf_small_geometry() -> Unit raise {
         strip,
         free_have(
           "(8+(s : Num))*((i : Num)+1) <= (8+s)*tlsf_small_total(s)",
-          seq([@decl.match_mp_tac(@arith.le_mult2()), @int.asm_arith_tac]),
+          seq([@decl.match_mp_tac(@arith.thm("LE_MULT2")), @int.asm_arith_tac]),
         ),
         free_have(
           "val((p : \{w}))+32+(8+(s : Num))*(i : Num) < 4294967296",
@@ -84,9 +84,9 @@ fn prove_tlsf_small_geometry() -> Unit raise {
         free_have(
           "val(tlsf_small_slot((p : \{w}),(s : Num),(i : Num))) == val(p)+32+(8+s)*i",
           seq([
-            rw([thm("tlsf_small_slot"), @words.val_word(), @words.dimindex_32()]),
+            rw([thm("tlsf_small_slot"), @words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @decl.match_mp_tac(@arith.mod_lt()),
+            @decl.match_mp_tac(@arith.thm("MOD_LT")),
             arw([]),
           ]),
         ),
@@ -94,7 +94,7 @@ fn prove_tlsf_small_geometry() -> Unit raise {
         free_have(
           "!(tlsf_small_slot((p : \{w}),(s : Num),(i : Num)) == word(0))",
           seq([
-            rw([@equal.gsym(@words.val_eq()), @words.val_word_0()]),
+            rw([@equal.gsym(@words.thm("VAL_EQ")), @words.thm("VAL_WORD_0")]),
             arw([]),
             @int.asm_arith_tac,
           ]),
@@ -143,9 +143,9 @@ fn prove_tlsf_small_slot_separation() -> Unit raise {
         gen,
         strip,
         expose,
-        rw([@equal.gsym(@words.val_eq())]),
+        rw([@equal.gsym(@words.thm("VAL_EQ"))]),
         arw([]),
-        rw([@arith.eq_add_lcancel(), @arith.eq_mult_lcancel()]),
+        rw([@arith.thm("EQ_ADD_LCANCEL"), @arith.thm("EQ_MULT_LCANCEL")]),
         @int.arith_tac,
       ])
     },
@@ -160,7 +160,7 @@ fn prove_tlsf_small_slot_separation() -> Unit raise {
         free_have("(i : Num) < tlsf_small_total((s : Num))", @int.asm_arith_tac),
         expose,
         @tactics.mp_tac(
-          inst(@arith.le_mult2(), [
+          inst(@arith.thm("LE_MULT2"), [
             "8+(s : Num)", "8+(s : Num)", "(i : Num)+1", "(j : Num)",
           ]),
         ),

@@ -4,7 +4,7 @@ fn initialize_m_conseq(
   pre : @tactics.Tactic,
   post : @tactics.Tactic,
 ) -> @tactics.Tactic raise {
-  let path = @decl.rewrite_rule(ths([@class.eta_ax(), @lists.append()]))(
+  let path = @decl.rewrite_rule(ths([@class.thm("ETA_AX"), @lists.thm("APPEND")]))(
     @bool.spec_all(path),
   )
   let c = @kernel.concl(path)
@@ -34,7 +34,7 @@ fn initialize_m_conseq(
     @decl.match_mp_tac(thm("sl_conseq_m")),
     @tactics.exists_tac(p),
     @tactics.exists_tac(q),
-    @decl.rewrite_tac(ths([@class.eta_ax(), @lists.append()])),
+    @decl.rewrite_tac(ths([@class.thm("ETA_AX"), @lists.thm("APPEND")])),
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.first(@list.List([solve(pre), solve(core), solve(post)])),
   ])
@@ -47,7 +47,7 @@ fn initialize_abort_conseq(
   post : @tactics.Tactic,
   on_abort~ : @tactics.Tactic = same_tac(),
 ) -> @tactics.Tactic raise {
-  let path = @decl.rewrite_rule(ths([@class.eta_ax(), @lists.append()]))(
+  let path = @decl.rewrite_rule(ths([@class.thm("ETA_AX"), @lists.thm("APPEND")]))(
     @bool.spec_all(path),
   )
   let c = @kernel.concl(path)
@@ -88,7 +88,7 @@ fn initialize_abort_conseq(
       @tactics.exists_tac(p),
       @tactics.exists_tac(q),
       @tactics.exists_tac(a),
-      @decl.rewrite_tac(ths([@class.eta_ax(), @lists.append()])),
+      @decl.rewrite_tac(ths([@class.thm("ETA_AX"), @lists.thm("APPEND")])),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.first(
         @list.List([solve(pre), solve(core), solve(post), solve(on_abort)]),

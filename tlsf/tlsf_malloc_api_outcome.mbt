@@ -115,7 +115,7 @@ fn prove_tlsf_malloc_api_outcomes() -> Unit raise {
                         ),
                       ),
                       subst_vars(),
-                      @decl.asm_rewrite_tac(ths([@arith.le_refl()])),
+                      @decl.asm_rewrite_tac(ths([@arith.thm("LE_REFL")])),
                     ]),
                   ),
                 ),

@@ -82,7 +82,7 @@ fn prove_tlsf_split_mark() -> Unit raise {
         ),
         arw([]),
         gen,
-        rw([@lists.mem_append(), @lists.mem()]),
+        rw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
         strip,
         @decl.asm_meson_tac(ths([])),
       ])
@@ -107,10 +107,10 @@ fn prove_tlsf_split_mark() -> Unit raise {
         ),
         arw([]),
         rw([
-          @lists.pairwise_append(),
-          @lists.pairwise(),
-          @equal.gsym(@lists.all_mem()),
-          @lists.mem(),
+          @lists.thm("PAIRWISE_APPEND"),
+          @lists.thm("PAIRWISE"),
+          @equal.gsym(@lists.thm("ALL_MEM")),
+          @lists.thm("MEM"),
         ]),
         @decl.meson_tac(ths([])),
       ])

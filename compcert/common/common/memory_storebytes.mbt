@@ -83,13 +83,13 @@ fn prove_memory_storebytes() -> Unit raise {
       ])),
     ]),
   )
-  let to_disjoint = seq([@tactics.disj2_tac, @decl.match_mp_tac(@lib.thm("intv_disjoint_range")), asm_rw([@pair.fst(), @pair.snd()])])
+  let to_disjoint = seq([@tactics.disj2_tac, @decl.match_mp_tac(@lib.thm("intv_disjoint_range")), asm_rw([@pair.thm("FST"), @pair.thm("SND")])])
   let lb_other = lemma(
     "mem_loadbytes_storebytes_other",
     sb + "(∀ b' : Positive, ∀ ofs' : Int, ∀ len : Int, len >= int_of_num(0) → \{outside("len")} → \{lb("m2")} == \{lb("m1")})",
     seq([
       gens, @tactics.disch_then(h => seq([
-        strip(), @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.imp_imp()]))(@decl.match_mp(loadbytes)(h))), asm_rw([]), to_disjoint,
+        strip(), @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(@decl.match_mp(loadbytes)(h))), asm_rw([]), to_disjoint,
       ])),
     ]),
   )

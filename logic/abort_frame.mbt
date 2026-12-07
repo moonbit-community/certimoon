@@ -69,7 +69,7 @@ fn prove_abort_frames() -> Unit raise {
       ),
     ]),
   )
-  let steps = @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+  let steps = @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
     inst(thm("frame_steps"), [
       "(s : Wstore)", "(f0 : Wframe)", "(NIL : List[Value])", "(m : Num)", "(f1 : Wframe)",
       "(es : List[Einstr])", "(s2 : Wstore)", "(f2 : Wframe)", "(es2 : List[Einstr])",

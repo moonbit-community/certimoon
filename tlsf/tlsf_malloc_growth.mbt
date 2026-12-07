@@ -130,7 +130,7 @@ fn prove_tlsf_malloc_growth_retains() -> Unit raise {
                 ")",
               ),
             ),
-            rw([thm("tlsf_block_ok"), @equal.gsym(@words.val_eq_0())]),
+            rw([thm("tlsf_block_ok"), @equal.gsym(@words.thm("VAL_EQ_0"))]),
             strip,
             @int.asm_arith_tac,
           ]),
@@ -144,20 +144,20 @@ fn prove_tlsf_malloc_growth_retains() -> Unit raise {
               @list.List([
                 seq([
                   rw([
-                    @equal.gsym(@words.val_eq()),
-                    @words.val_word(),
-                    @words.dimindex_32(),
+                    @equal.gsym(@words.thm("VAL_EQ")),
+                    @words.thm("VAL_WORD"),
+                    @words.thm("DIMINDEX_32"),
                   ]),
                   @tactics.conv_tac(@calc_num.num_reduce_conv),
-                  @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+                  @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
                   @int.asm_arith_tac,
                 ]),
                 seq([
                   free_have(a[1] + " == 4294967296", @int.asm_arith_tac),
                   arw([
-                    @equal.gsym(@words.val_eq()),
-                    @words.val_word(),
-                    @words.dimindex_32(),
+                    @equal.gsym(@words.thm("VAL_EQ")),
+                    @words.thm("VAL_WORD"),
+                    @words.thm("DIMINDEX_32"),
                   ]),
                   @tactics.conv_tac(@calc_num.num_reduce_conv),
                   @int.asm_arith_tac,
@@ -172,8 +172,8 @@ fn prove_tlsf_malloc_growth_retains() -> Unit raise {
           thm("tlsf_append_headers"),
           thm("tlsf_extend_headers"),
           thm("tlsf_put"),
-          @lists.mem_append(),
-          @theorems.eq_sym_eq(),
+          @lists.thm("MEM_APPEND"),
+          @theorems.thm("EQ_SYM_EQ"),
         ]),
         @tactics.thenl(
           @class.asm_cases_tac(tm(p + " == " + a[2])),

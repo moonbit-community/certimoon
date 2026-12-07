@@ -48,7 +48,7 @@ fn prove_tlsf_initialize_grow() -> Unit raise {
     thm("tlsf_initialize_guard_continue"),
     envs + [d, "(push : Num)", lc, fresh, good, abortp, old],
   )
-  let orrule = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+  let orrule = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
     inst(thm("sl_abort_or_m"), envs + [bad, ok, guard_code, good, abortp]),
   )
   let _ = lemma(
@@ -88,7 +88,7 @@ fn prove_tlsf_initialize_grow() -> Unit raise {
                 @list.List([
                   initialize_abort_conseq(grow, same_tac(), same_tac()),
                   seq([
-                    rw([@class.eta_ax()]),
+                    rw([@class.thm("ETA_AX")]),
                     @decl.match_mp_tac(orrule),
                     @tactics.thenl(
                       @tactics.conj_tac,

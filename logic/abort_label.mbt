@@ -24,7 +24,7 @@ fn prove_abort_labels() -> Unit raise {
           "(s : Wstore)", "(f : Wframe)", "(e2 : List[Einstr])",
         ]),
       ),
-      rw([@lists.map(), @lists.append()]),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
       @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @decl.match_mp_tac(rb),
       arw([]),
@@ -68,7 +68,7 @@ fn prove_abort_labels() -> Unit raise {
                 ),
               ),
               @decl.match_mp_tac(
-                @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
                   inst(thm("reduce_label"), [
                     "(s : Wstore)", "(f : Wframe)", "(NIL : List[Value])", "(m : Num)",
                     "(e0 : List[Einstr])", "(es : List[Einstr])", "(s2 : Wstore)",
@@ -83,7 +83,7 @@ fn prove_abort_labels() -> Unit raise {
       ),
     ]),
   )
-  let steps = @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+  let steps = @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
     inst(thm("label_steps"), [
       "(s : Wstore)", "(f : Wframe)", "(NIL : List[Value])", "(m : Num)", "(e0 : List[Einstr])",
       "(es : List[Einstr])", "(s2 : Wstore)", "(f2 : Wframe)", "(es2 : List[Einstr])",
@@ -156,7 +156,7 @@ fn prove_abort_labels() -> Unit raise {
                             thm("br_not_vals"),
                             thm("br_not_trap"),
                             thm("br_stuck"),
-                            @arith.le_refl(),
+                            @arith.thm("LE_REFL"),
                             @wasm.thm("all_vals_map"),
                           ]),
                         ),

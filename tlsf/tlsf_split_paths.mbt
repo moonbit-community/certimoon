@@ -126,10 +126,10 @@ fn prove_tlsf_split_paths() -> Unit raise {
     let name = if last { "tlsf_split_last_raw" } else { "tlsf_split_next_raw" }
     let stmt = "\{vars}, \{hyp} → sl_triple_g(\{gspec}, fs, tabs, inst, \{falsep}, st(NIL, \{ls0}, \{p}), tlsf_split_code(d, push), (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => LENGTH(lc) == 6 && EL(0, lc) == \{i("m")} && EL(3, lc) == \{i("n")} && vs == NIL && (\{q})(gs, ms, h), NIL)"
     let rws = [
-      @lists.el(),
-      @lists.hd(),
-      @lists.tl(),
-      @lists.length(),
+      @lists.thm("EL"),
+      @lists.thm("HD"),
+      @lists.thm("TL"),
+      @lists.thm("LENGTH"),
       thm("tlsf_size"),
       thm("tlsf_push_pre"),
       thm("tlsf_push_post"),

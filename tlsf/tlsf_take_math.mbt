@@ -16,7 +16,7 @@ fn prove_tlsf_take_math() -> Unit raise {
         @tactics.mp_tac(inst(thm("tlsf_align_value"), ["(s : \{w})"])),
         arw([]),
         @tactics.disch_then(th => @tactics.subst1_tac(th)),
-        rw([@arith.mod_mult()]),
+        rw([@arith.thm("MOD_MULT")]),
       ])
     },
   )
@@ -27,7 +27,7 @@ fn prove_tlsf_take_math() -> Unit raise {
       seq([
         gen,
         strip,
-        rw([@equal.gsym(@words.val_eq())]),
+        rw([@equal.gsym(@words.thm("VAL_EQ"))]),
         @tactics.mp_tac(inst(thm("tlsf_align_value"), ["(s : \{w})"])),
         arw([]),
         @tactics.disch_tac,
@@ -35,10 +35,10 @@ fn prove_tlsf_take_math() -> Unit raise {
           "DIV(val((s : \{w})) + 15, 16) == DIV(val(s), 16)",
           seq([
             @decl.match_mp_tac(
-              @decl.rewrite_rule(ths([@arith.add_clauses()]))(
+              @decl.rewrite_rule(ths([@arith.thm("ADD_CLAUSES")]))(
                 @equal.conv_rule(
                   @calc_num.num_reduce_conv,
-                  inst(@arith.div_add_eq(), ["16", "val((s : \{w}))", "15"]),
+                  inst(@arith.thm("DIV_ADD_EQ"), ["16", "val((s : \{w}))", "15"]),
                 ),
               ),
             ),
@@ -46,7 +46,7 @@ fn prove_tlsf_take_math() -> Unit raise {
             @tactics.conv_tac(@calc_num.num_reduce_conv),
           ]),
         ),
-        @tactics.mp_tac(inst(@arith.division(), ["val((s : \{w}))", "16"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["val((s : \{w}))", "16"])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
         @int.asm_arith_tac,

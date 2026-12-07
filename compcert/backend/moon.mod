@@ -3,7 +3,8 @@ name = "moonbit-community/compcert_backend"
 version = "0.1.0"
 
 import {
-  "bobzhang/hol_light@0.1.0",
+  "moonbitlang/hol_light@0.1.0",
+  "moonbitlang/hol_light_library@0.1.0",
   "moonbit-community/certimoon@0.1.0",
   "moonbit-community/compcert_common@0.1.0",
 }

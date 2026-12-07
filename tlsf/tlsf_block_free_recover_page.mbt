@@ -92,8 +92,8 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
               [
                 thm("tlsf_small_page_heap"),
                 thm("tlsf_small_used"),
-                @lists.length(),
-                @arith.add_clauses(),
+                @lists.thm("LENGTH"),
+                @arith.thm("ADD_CLAUSES"),
               ] +
               ac,
             ),
@@ -185,7 +185,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
         free_have(
           "\{array} == tlsf_bytes(val((p : \{w}))+32,\{len})",
           seq([
-            @tactics.trans_tac(@theorems.eq_trans())(
+            @tactics.trans_tac(@theorems.thm("EQ_TRANS"))(
               tm(
                 "tlsf_istar((i : Num) => tlsf_bytes(val((p : " +
                 w +
@@ -224,7 +224,7 @@ fn prove_tlsf_block_free_recover_page() -> Unit raise {
             @calc_num.num_reduce_conv,
             @decl.rewrite_rule(
               ths([
-                @arith.add_clauses(),
+                @arith.thm("ADD_CLAUSES"),
                 arith("∀ a : Num, ∀ n : Num, ∀ k : Num, a+n+k == a+(n+k)"),
               ]),
             )(

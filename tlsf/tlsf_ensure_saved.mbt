@@ -49,7 +49,7 @@ fn prove_tlsf_ensure_saved() -> Unit raise {
       seq([
         gen,
         strip,
-        rw([@class.fun_eq_thm()]),
+        rw([@class.thm("FUN_EQ_THM")]),
         gen,
         rw(
           [

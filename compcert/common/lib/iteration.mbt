@@ -78,7 +78,7 @@ fn prove_iteration() -> Unit raise {
           ),
           @list.List([
             seq([
-              @tactics.mp_tac(@bool.ispec(tm(hfun), @decl.match_mp(@wf.wf_rec())(wf))),
+              @tactics.mp_tac(@bool.ispec(tm(hfun), @decl.match_mp(@wf.thm("WF_REC"))(wf))),
               rw([]),
               @tactics.thenl(@tactics.ants_tac, @list.List([
                 seq([
@@ -108,7 +108,7 @@ fn prove_iteration() -> Unit raise {
         let sp = @bool.conjunct2(@bool.conjunct2(hyps))
         let u = @decl.match_mp(unroll)(@bool.conj(wf, dec))
         seq([
-          @decl.match_mp_tac(@decl.rewrite_rule(ths([@wf.wf_ind()]))(wf)),
+          @decl.match_mp_tac(@decl.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
           strip(),
           @decl.once_rewrite_tac(ths([u])),
           @tactics.mp_tac(@bool.ispec(tm("(a : A)"), sp)),

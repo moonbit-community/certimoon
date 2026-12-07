@@ -9,7 +9,7 @@ fn prove_tlsf_ensure_flags() -> Unit raise {
   let norm = seq([
     rw(alg),
     @tactics.conv_tac(@words.word_reduce_conv),
-    arw([@words.word_and_0(), @words.word_or_0()]),
+    arw([@words.thm("WORD_AND_0"), @words.thm("WORD_OR_0")]),
     @tactics.conv_tac(@words.word_reduce_conv),
     arw([]),
   ])

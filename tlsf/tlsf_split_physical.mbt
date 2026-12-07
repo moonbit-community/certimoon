@@ -25,9 +25,9 @@ fn prove_tlsf_split_physical() -> Unit raise {
       seq([
         @tactics.gen_tac,
         @tactics.struct_cases_tac(
-          @bool.ispec(tm("(xs : \{lw})"), @lists.list_cases()),
+          @bool.ispec(tm("(xs : \{lw})"), @lists.thm("list_CASES")),
         ),
-        rw([@lists.hd(), @lists.mem()]),
+        rw([@lists.thm("HD"), @lists.thm("MEM")]),
       ])
     },
   )
@@ -37,7 +37,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([@lists.append(), thm("tlsf_coalesced")]),
+        rw([@lists.thm("APPEND"), thm("tlsf_coalesced")]),
         gen,
         strip,
         @tactics.first_x_assum(th => {
@@ -191,7 +191,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
             ),
             arw([]),
             gen,
-            rw([@lists.mem_append(), @lists.mem()]),
+            rw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
             strip,
             @decl.asm_meson_tac(ths([])),
           ]),
@@ -230,7 +230,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
             ground,
           ]),
         ),
-        arw([@lists.append_eq_nil(), @lists.not_cons_nil()]),
+        arw([@lists.thm("APPEND_EQ_NIL"), @lists.thm("NOT_CONS_NIL")]),
         @decl.match_mp_tac(
           inst(thm("tlsf_coalesced_splice"), [
             "(ys : \{lw})",

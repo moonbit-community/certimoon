@@ -214,7 +214,7 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
               @tactics.disch_tac,
               free_have(
                 "MEM((q : " + w + ")," + a[14] + "(" + k + "))",
-                seq([arw([@lists.mem()])]),
+                seq([arw([@lists.thm("MEM")])]),
               ),
               small_meson(ths([])),
             ]),

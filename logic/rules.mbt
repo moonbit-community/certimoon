@@ -96,22 +96,22 @@ fn arity_conv(t : @kernel.Term) -> @kernel.Thm raise {
       let facts = [
         thm("snoc_eq"),
         thm("snoc_eq_sym"),
-        @lists.last(),
-        @lists.butlast(),
-        @lists.last_append(),
-        @lists.butlast_append(),
-        @lists.not_cons_nil(),
-        @equal.gsym(@lists.not_cons_nil()),
-        @lists.append_eq_nil(),
-        @lists.append(),
-        @lists.append_nil(),
-        @lists.cons_11(),
-        @lists.map(),
-        @lists.map_eq_nil(),
+        @lists.thm("LAST"),
+        @lists.thm("BUTLAST"),
+        @lists.thm("LAST_APPEND"),
+        @lists.thm("BUTLAST_APPEND"),
+        @lists.thm("NOT_CONS_NIL"),
+        @equal.gsym(@lists.thm("NOT_CONS_NIL")),
+        @lists.thm("APPEND_EQ_NIL"),
+        @lists.thm("APPEND"),
+        @lists.thm("APPEND_NIL"),
+        @lists.thm("CONS_11"),
+        @lists.thm("MAP"),
+        @lists.thm("MAP_EQ_NIL"),
         @wasm.thm("v_to_e"),
-        @theorems.exists_or_thm(),
-        @theorems.left_exists_and_thm(),
-        @theorems.right_exists_and_thm(),
+        @theorems.thm("EXISTS_OR_THM"),
+        @theorems.thm("LEFT_EXISTS_AND_THM"),
+        @theorems.thm("RIGHT_EXISTS_AND_THM"),
       ]
       for ty_name in ["einstr", "b_e", "value", "v_num", "lholed"] {
         let d = @ind_types.distinctness(ty_name)
@@ -165,7 +165,7 @@ fn prove_arity(
       ),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @decl.asm_rewrite_tac(ths([@lists.length()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
       @tactics.try_tac(@int.arith_tac),
       @tactics.try_tac(@decl.asm_meson_tac(ths(lemmas))),
     ]),
@@ -217,9 +217,9 @@ fn prove_prefix(
   let code = "[" + (ops + [x]).join(", ") + "]"
   let ops_t = if ops.is_empty() { "(NIL : List[Einstr])" } else { "[" + ops.join(", ") + "]" }
   let vals = [
-    @lists.all_append(),
+    @lists.thm("ALL_APPEND"),
     @wasm.thm("all_vals_map"),
-    @lists.all(),
+    @lists.thm("ALL"),
     @wasm.thm("is_val_clauses"),
     @ind_types.distinctness("einstr"),
     thm("is_val_v_to_e"),
@@ -245,7 +245,7 @@ fn prove_prefix(
         ),
       ),
       // APPEND(APPEND(vs0, ops), [x]) is the configuration's list
-      @decl.rewrite_tac(ths([@equal.gsym(@lists.append_assoc()), @lists.append()])),
+      @decl.rewrite_tac(ths([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")])),
       @decl.asm_rewrite_tac(ths(vals)),
       @tactics.repeat_tac(@tactics.strip_tac),
       have(
@@ -273,7 +273,7 @@ fn prove_prefix(
           thm("append_len_eq"),
         ),
       ),
-      @decl.asm_rewrite_tac(ths([@lists.length()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       // NIL == suf as suf == NIL, so suf is substituted
       @decl.rewrite_tac(ths([thm("nil_eq_sym")])),
@@ -282,7 +282,7 @@ fn prove_prefix(
       @tactics.exists_tac(tm("(e' : List[Einstr])")),
       @decl.rewrite_tac(ths([])),
       @decl.match_mp_tac(@wasm.thm("reduce_base_reduce")),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.append()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("APPEND")]))),
       @decl.asm_rewrite_tac(ths([])),
     ]),
     loc~,
@@ -310,7 +310,7 @@ fn[T] lazily(f : () -> T raise) -> () -> T raise {
 /// of the form `∃ vs0, vs == ... && q(vs0, ls, gs, ms, h)` to its pure part and
 /// a star.
 fn lift_facts() -> Array[@kernel.Thm] {
-  [thm("lift"), thm("star_ex"), thm("star_pure"), @class.eta_ax()]
+  [thm("lift"), thm("star_ex"), thm("star_pure"), @class.thm("ETA_AX")]
 }
 
 ///|
@@ -343,9 +343,9 @@ fn prove_value_rule(
   let step = if step == "" { "[Basic(EConstNum(\{result}))]" } else { step }
   let lfill = @wasm.thm("lfill")
   let opt = [
-    @ind_types.option_distinct(),
-    @equal.gsym(@ind_types.option_distinct()),
-    @ind_types.option_inj(),
+    @ind_types.thm("option_DISTINCT"),
+    @equal.gsym(@ind_types.thm("option_DISTINCT")),
+    @ind_types.thm("option_INJ"),
   ]
   lemma(
     name,
@@ -363,9 +363,9 @@ fn prove_value_rule(
       subst_vars(),
       facts,
       @decl.rewrite_tac(
-        ths([@lists.map_append(), @lists.map(), @wasm.thm("v_to_e"), @equal.gsym(@lists.append_assoc()), @lists.append()]),
+        ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), @wasm.thm("v_to_e"), @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
       ),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -389,7 +389,7 @@ fn prove_value_rule(
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+            @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             progress,
           ]),
@@ -417,7 +417,7 @@ fn prove_value_rule(
             } else {
               @tactics.all_tac
             },
-            @decl.rewrite_tac(ths([@equal.gsym(@wasm.thm("v_to_e")), thm("map_snoc"), @lists.append_nil()])),
+            @decl.rewrite_tac(ths([@equal.gsym(@wasm.thm("v_to_e")), thm("map_snoc"), @lists.thm("APPEND_NIL")])),
             @decl.match_mp_tac(thm("safe_vals")),
             @decl.rewrite_tac(ths(lift_facts() + unfold)),
             // (in the extra pass subst_vars renames j to j')
@@ -736,12 +736,12 @@ fn prove_rules() -> Unit raise {
               thm("load_pts"),
             ),
           ),
-          @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), @equal.gsym(@lists.length_eq_nil())])),
+          @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), @equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])),
           @decl.asm_rewrite_tac(ths([tp_nz])),
           @tactics.disch_then(th => @decl.rewrite_tac(ths([@wasm.thm("load_packed"), th, @wasm.thm("map_option")]))),
         ]),
       ),
-      unfold=["wasm_deserialise_num", "t_num_length"].map(@wasm.thm) + [@pair.pair_eq()],
+      unfold=["wasm_deserialise_num", "t_num_length"].map(@wasm.thm) + [@pair.thm("PAIR_EQ")],
       again=true,
     )
     let load = "Basic(Load(\{ty}, NONE, (a : Num), (off : Num)))"
@@ -771,7 +771,7 @@ fn prove_rules() -> Unit raise {
               thm("load_pts"),
             ),
           ),
-          @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), @equal.gsym(@lists.length_eq_nil())])),
+          @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), @equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])),
           @decl.asm_rewrite_tac(ths([])),
           @tactics.conv_tac(@calc_num.num_reduce_conv),
           @decl.rewrite_tac(ths([])),
@@ -781,9 +781,9 @@ fn prove_rules() -> Unit raise {
     )
   }
   prove_store_rule(rb, k, lift_facts(), [
-    @ind_types.option_distinct(),
-    @equal.gsym(@ind_types.option_distinct()),
-    @ind_types.option_inj(),
+    @ind_types.thm("option_DISTINCT"),
+    @equal.gsym(@ind_types.thm("option_DISTINCT")),
+    @ind_types.thm("option_INJ"),
   ])
 }
 
@@ -798,11 +798,11 @@ fn prove_store_rule(
   let s = tm("(s : Wstore)")
   let f = tm("(f : Wframe)")
   let list_update = @wasm.thm("list_update")
-  let list_defs = [list_update, @lists.length(), @lists.el(), @lists.hd(), @lists.tl(), @arith.lt_suc(), @arith.lt()]
+  let list_defs = [list_update, @lists.thm("LENGTH"), @lists.thm("EL"), @lists.thm("HD"), @lists.thm("TL"), @arith.thm("LT_SUC"), @arith.thm("LT")]
   let by_induction = seq([
     @lists.list_induct_tac,
     @tactics.gen_tac,
-    @tactics.struct_cases_tac(@bool.spec(tm("(i : Num)"), @nums.num_cases())),
+    @tactics.struct_cases_tac(@bool.spec(tm("(i : Num)"), @nums.thm("num_CASES"))),
     @decl.asm_rewrite_tac(ths(list_defs)),
     @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
   ])
@@ -848,8 +848,8 @@ fn prove_store_rule(
       @nums.induct_tac,
       @tactics.gen_tac,
       @tactics.gen_tac,
-      @tactics.struct_cases_tac(@bool.ispec(tm("(l : List[A])"), @lists.list_cases())),
-      @decl.asm_rewrite_tac(ths([@wasm.thm("takefill"), @lists.length()])),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(l : List[A])"), @lists.thm("list_CASES"))),
+      @decl.asm_rewrite_tac(ths([@wasm.thm("takefill"), @lists.thm("LENGTH")])),
     ]),
   )
   let store_len = lemma(
@@ -862,7 +862,7 @@ fn prove_store_rule(
       @decl.rewrite_tac(ths(opt)),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @decl.rewrite_tac(ths([@wasm.thm("write_bytes"), @wasm.thm("mem_length"), @pair.fst(), @pair.snd()])),
+      @decl.rewrite_tac(ths([@wasm.thm("write_bytes"), @wasm.thm("mem_length"), @pair.thm("FST"), @pair.thm("SND")])),
       @decl.match_mp_tac(thm("length_write")),
       @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@wasm.thm("mem_length")]))),
       @decl.asm_rewrite_tac(ths([length_takefill])),
@@ -914,7 +914,7 @@ fn prove_store_rule(
         @wasm.thm(ser),
         arith("\{n} == \{sucs}"),
         @wasm.thm("le_bytes"),
-        @lists.length(),
+        @lists.thm("LENGTH"),
       ]),
     ),
   )
@@ -939,7 +939,7 @@ fn prove_store_rule(
             thm("store_pts"),
           ),
         ),
-        @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), @equal.gsym(@lists.length_eq_nil()), serialise_len])),
+        @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), @equal.gsym(@lists.thm("LENGTH_EQ_NIL")), serialise_len])),
         @decl.asm_rewrite_tac(ths([])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         @decl.rewrite_tac(ths([])),
@@ -963,7 +963,7 @@ fn prove_store_rule(
             store_fill,
           ),
         ),
-        @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), @equal.gsym(@lists.length_eq_nil())])),
+        @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), @equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])),
         @decl.asm_rewrite_tac(ths([tp_nz])),
       ]),
     ),
@@ -1000,9 +1000,9 @@ fn prove_store_rule(
         "store(\{mem}, \{k_off}, (off : Num), \{value}, \{len}) == SOME(\{written}) && star(pts(\{k_off} + off, \{bytes}), \{frame}, heap_of(\{written}))",
       ),
       @decl.rewrite_tac(
-        ths([@lists.map_append(), @lists.map(), @wasm.thm("v_to_e"), @equal.gsym(@lists.append_assoc()), @lists.append()]),
+        ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), @wasm.thm("v_to_e"), @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
       ),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -1018,7 +1018,7 @@ fn prove_store_rule(
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([@wasm.thm("lfill"), @lists.append(), @lists.append_nil()])),
+            @decl.rewrite_tac(ths([@wasm.thm("lfill"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.match_mp_tac(step_rule),
             @tactics.exists_tac(tm(mem)),
@@ -1034,7 +1034,7 @@ fn prove_store_rule(
             @decl.asm_rewrite_tac(ths(opt + defs)),
             @tactics.repeat_tac(@tactics.strip_tac),
             subst_vars(),
-            @decl.rewrite_tac(ths([@lists.append_nil()])),
+            @decl.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
             @decl.match_mp_tac(thm("safe_vals")),
             @decl.rewrite_tac(ths(lift_facts + [mems_update, length_update, gvals_mems])),
             @tactics.exists_tac(tm("(j : Num)")),

@@ -20,9 +20,9 @@ fn prove_tlsf_free_paths() -> Unit raise {
   let vars = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ rp : \{sassn}, ∀ labels : List[\{sassn}], ∀ m0 : \{w}, ∀ xs0 : \{lw}, ∀ hd0 : \{ht}, ∀ qs : \{lw}, ∀ zs : \{lw}, ∀ ts : \{lw}, ∀ m : \{w}, ∀ p : \{w}, ∀ n : \{w}, ∀ d : \{w}, ∀ pop : Num, ∀ push : Num, ∀ lim : Num, ∀ top : \{w}, ∀ hd : \{ht}, ∀ fl : \{w}, ∀ sb : (Num) -> \{w}, ∀ bl : \{bt}, ∀ l1 : Value, ∀ l2 : Value, ∀ fp : \{rty}"
   let native = "EL(sfunc_ind((inst : Inst),(pop : Num)),(fs : List[Cl])) == Func_native(inst,Tf([T_num(T_i32)],NIL),[T_num(T_i32),T_num(T_i32),T_num(T_i32),T_num(T_i32)],tlsf_pop_code((d : \{w})))"
   let norm = [
-    @equal.gsym(@lists.append_assoc()),
-    @lists.append(),
-    @lists.not_cons_nil(),
+    @equal.gsym(@lists.thm("APPEND_ASSOC")),
+    @lists.thm("APPEND"),
+    @lists.thm("NOT_CONS_NIL"),
   ]
   for prev in [true, false] {
     let dir = if prev { "prev" } else { "next" }
@@ -202,9 +202,9 @@ fn prove_tlsf_free_paths() -> Unit raise {
       let fold_tac = free_at(
         "path fold",
         seq([
-          rw([@class.eta_ax()]),
+          rw([@class.thm("ETA_AX")]),
           @decl.match_mp_tac(
-            @decl.rewrite_rule(ths(norm + [@class.eta_ax()]))(fold),
+            @decl.rewrite_rule(ths(norm + [@class.thm("ETA_AX")]))(fold),
           ),
           arw(
             norm +
@@ -213,7 +213,7 @@ fn prove_tlsf_free_paths() -> Unit raise {
               thm("tlsf_free_right"),
               thm("tlsf_free_end_append"),
               thm("tlsf_end"),
-              @lists.hd(),
+              @lists.thm("HD"),
             ],
           ),
         ]),
@@ -292,7 +292,7 @@ fn prove_tlsf_free_paths() -> Unit raise {
               "(p : \{w})",
             ]),
           ),
-          arw(norm + [@lists.mem_append(), @lists.mem()]),
+          arw(norm + [@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           strip,
           @tactics.rule_assum_tac(
             @decl.rewrite_rule(ths([thm("tlsf_block_ok")])),
@@ -378,7 +378,7 @@ fn prove_tlsf_free_paths() -> Unit raise {
               ]),
             ),
           ),
-          arw(norm + [@lists.mem_append(), @lists.mem()]),
+          arw(norm + [@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           strip,
           @tactics.mp_tac(
             @decl.rewrite_rule(ths(norm))(

@@ -53,7 +53,7 @@ fn prove_tlsf_initialize_stores() -> Unit raise {
   )
   let r2 = "(gs : List[Value]) => (ms : Num) => star(\{cell(m,"word(2)")},(\{frame})(gs,ms))"
   let before = inst(thm("tlsf_initialize_size_before_raw"), rawargs + [r2])
-  let size = @decl.rewrite_rule(ths([@lists.append()]))(
+  let size = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
     inst(thm("st_memory_size_at"), ["[\{i(m)}]", lc, lim, r2]),
   )
   let size = @bool.mp(

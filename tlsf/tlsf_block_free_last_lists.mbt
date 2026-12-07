@@ -62,7 +62,7 @@ fn prove_tlsf_block_free_last_lists() -> Unit raise {
                 }),
                 free_have(
                   "!((owner : \{w}) == (p : \{w}))",
-                  small_meson(ths([@lists.mem()])),
+                  small_meson(ths([@lists.thm("MEM")])),
                 ),
                 @tactics.exists_tac(tm("(owner : " + w + ")")),
                 arw([]),

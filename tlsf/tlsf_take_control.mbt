@@ -19,7 +19,7 @@ fn prove_tlsf_take_control() -> Unit raise {
     "\{vars}, sl_triple(st([\{i("m")}], \{lc0}, \{r}), [Local_tee(0)], st([\{i("m")}], \{lc1}, \{r}))",
     [],
     () => [],
-    rws=[@lists.hd(), @lists.tl()],
+    rws=[@lists.thm("HD"), @lists.thm("TL")],
     kind="lemma",
   )
   let env = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ rp : \{sassn}, "
@@ -48,7 +48,7 @@ fn prove_tlsf_take_control() -> Unit raise {
       ]),
     ),
   ])
-  let if_rule = @decl.rewrite_rule(ths([@lists.append()]))(
+  let if_rule = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
     inst(thm("sl_if_st_g"), [
       "(G : \{gt})",
       "(fs : List[Cl])",
@@ -71,7 +71,7 @@ fn prove_tlsf_take_control() -> Unit raise {
     arw([]),
     @decl.match_mp_tac(thm("sl_block_st_g")),
     beta_goal(),
-    rw([@lists.append()]),
+    rw([@lists.thm("APPEND")]),
     @tactics.first_x_assum(th => @decl.match_accept_tac(th)),
   ])
   let rest = seq([
@@ -98,7 +98,7 @@ fn prove_tlsf_take_control() -> Unit raise {
       thm("tlsf_take_tail"),
       thm("tlsf_take_success"),
       thm("tlsf_split_code"),
-      @lists.append(),
+      @lists.thm("APPEND"),
     ]),
   )(tm("tlsf_take_tail((d : \{w}), (pop : Num), (push : Num))"))
   let concrete = @equal.rhs(@kernel.concl(concrete_def))
@@ -110,7 +110,7 @@ fn prove_tlsf_take_control() -> Unit raise {
     [],
     () => [],
     afters=[after, falsep, falsep, falsep],
-    rws=[@lists.hd(), @lists.tl()],
+    rws=[@lists.thm("HD"), @lists.thm("TL")],
     kind="lemma",
   )
   derived(

@@ -73,7 +73,7 @@ fn prove_tlsf_small_facts() -> Unit raise {
         free_have(
           "DIV(\{sz}((p : \{w})),8) < 33",
           seq([
-            @tactics.mp_tac(inst(@arith.division(), ["\{sz}((p : \{w}))", "8"])),
+            @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["\{sz}((p : \{w}))", "8"])),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             arw([]),
             @int.asm_arith_tac,

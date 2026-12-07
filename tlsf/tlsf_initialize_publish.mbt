@@ -55,7 +55,7 @@ fn prove_tlsf_initialize_publish() -> Unit raise {
   let _ = lemma(
     "tlsf_initialize_publish_parts",
     "∀ d : \{w}, ∀ push : Num, tlsf_initialize_publish(d,push) == APPEND([Local_get(0)],[Call(push),Drop])",
-    () => rw([thm("tlsf_initialize_publish"), @lists.append()]),
+    () => rw([thm("tlsf_initialize_publish"), @lists.thm("APPEND")]),
   )
   let _ = lemma(
     "tlsf_initialize_publish_work",

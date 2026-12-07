@@ -45,7 +45,7 @@ fn prove_disjunctive_triple() -> Unit raise {
           thm("keep"),
           thm("lift"),
           thm("star_or"),
-          @class.eta_ax(),
+          @class.thm("ETA_AX"),
         ]),
       ),
       @decl.meson_tac(ths([])),

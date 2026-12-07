@@ -153,7 +153,7 @@ fn prove_tlsf_find_all() -> Unit raise {
                   seq([
                     @decl.match_mp_tac(thm("sl_pure")),
                     @tactics.disch_tac,
-                    rw([@class.eta_ax()]),
+                    rw([@class.thm("ETA_AX")]),
                     @decl.match_mp_tac(path),
                     arw([]),
                   ]),

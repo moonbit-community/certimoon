@@ -57,7 +57,7 @@ fn prove_memory_inj() -> Unit raise {
         @tactics.pop_assum(h => @tactics.mp_tac(h)), int_arith(),
       ])),
       have("mem_perm(m2, b2, ((y : Int) - delta) + delta, k, p)", meson([perm_inj])),
-      @tactics.pop_assum(h => @tactics.mp_tac(h)), rw([@int.int_sub_add()]),
+      @tactics.pop_assum(h => @tactics.mp_tac(h)), rw([@int.thm("INT_SUB_ADD")]),
     ]),
   )
   let commute = int_arith_rule("∀ x : Int, ∀ d : Int, ∀ n : Int, (x + d) + n == (x + n) + d")
@@ -72,7 +72,7 @@ fn prove_memory_inj() -> Unit raise {
         seq([
           have("mem_range_perm(m1, b1, ofs, ofs + size_chunk(chunk), Max, p)", meson([thm("mem_range_perm_max")])),
           have("divides(min_safe_alignment(size_chunk(chunk)), (delta : Int))", meson([mi_align, thm("size_chunk_pos")])),
-          have("divides(align_chunk(chunk), min_safe_alignment(size_chunk(chunk)))", meson([thm("min_safe_alignment_sound"), @int.int_le_refl()])),
+          have("divides(align_chunk(chunk), min_safe_alignment(size_chunk(chunk)))", meson([thm("min_safe_alignment_sound"), @int.thm("INT_LE_REFL")])),
           meson([@int.integer_rule(tm("∀ a : Int, ∀ b : Int, ∀ d : Int, ∀ x : Int, divides(a, x) && divides(a, b) && divides(b, d) → divides(a, x + d)"))]),
         ]),
       ])),
@@ -87,7 +87,7 @@ fn prove_memory_inj() -> Unit raise {
     inj_env + block + "mem_mem_inj(f, m1, m2) → \{mapping} → (∀ n : Num, ∀ ofs : Int, mem_range_perm(m1, b1, ofs, ofs + int_of_num(n), Cur, Readable) → list_forall2(\{rel}, \{get("n", "ofs", "m1", "b1")}, \{get("n", "ofs + delta", "m2", "b2")}))",
     seq([
       gens, @tactics.disch_then(h => @tactics.assume_tac(@decl.match_mp(mi_memval)(h))), @tactics.disch_tac,
-      @nums.induct_tac, rw([thm("mem_getN"), @bool.conjunct1(thm("list_forall2_rules")), @equal.gsym(@int.int_of_num_suc())]),
+      @nums.induct_tac, rw([thm("mem_getN"), @bool.conjunct1(thm("list_forall2_rules")), @equal.gsym(@int.thm("INT_OF_NUM_SUC"))]),
       @tactics.gen_tac, @tactics.disch_tac,
       @decl.match_mp_tac(@bool.conjunct2(thm("list_forall2_rules"))), rw([]),
       @tactics.thenl(@tactics.conj_tac, @list.List([

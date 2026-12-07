@@ -45,7 +45,7 @@ fn prove_safer_basics() -> Unit raise {
   let safer = thm("safer")
   let safel = thm("safel")
   let n_cases = (v : String) => {
-    @tactics.struct_cases_tac(@bool.spec(tm("(\{v} : Num)"), @nums.num_cases()))
+    @tactics.struct_cases_tac(@bool.spec(tm("(\{v} : Num)"), @nums.thm("num_CASES")))
   }
   let _ = lemma(
     "safer_vals",
@@ -224,7 +224,7 @@ fn prove_safer_basics() -> Unit raise {
       @nums.induct_tac,
       @list.List([
         seq([
-          @decl.rewrite_tac(ths([@arith.le()])),
+          @decl.rewrite_tac(ths([@arith.thm("LE")])),
           @tactics.repeat_tac(@tactics.strip_tac),
           subst_vars(),
           @decl.rewrite_tac(ths([safer])),
@@ -232,7 +232,7 @@ fn prove_safer_basics() -> Unit raise {
         seq([
           @tactics.gen_tac,
           n_cases("k"),
-          @decl.rewrite_tac(ths([safer, @arith.le_suc()])),
+          @decl.rewrite_tac(ths([safer, @arith.thm("LE_SUC")])),
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.first(
             @list.List([
@@ -302,9 +302,9 @@ fn prove_safer_basics() -> Unit raise {
       @decl.rewrite_tac(
         ths([
           thm("snoc_eq"),
-          @lists.append_eq_nil(),
-          @lists.not_cons_nil(),
-          @lists.last(),
+          @lists.thm("APPEND_EQ_NIL"),
+          @lists.thm("NOT_CONS_NIL"),
+          @lists.thm("LAST"),
           einstr,
           @equal.gsym(einstr),
         ]),
@@ -380,7 +380,7 @@ fn prove_safer_seq() -> Unit raise {
             ),
           ),
           @tactics.struct_cases_tac(
-            @bool.spec(tm("(n : Num)"), @nums.num_cases()),
+            @bool.spec(tm("(n : Num)"), @nums.thm("num_CASES")),
           ),
           @decl.rewrite_tac(ths([safer, thm("safer_trap")])),
         ]),
@@ -421,7 +421,7 @@ fn prove_safer_seq() -> Unit raise {
             @tactics.repeat_tac(@tactics.strip_tac),
             @list.List([
               // es1 has ended: es2 runs on its values
-              seq([subst_vars(), @decl.asm_meson_tac(ths([@arith.le_refl()]))]),
+              seq([subst_vars(), @decl.asm_meson_tac(ths([@arith.thm("LE_REFL")]))]),
               // es1 stopped at a br: so does APPEND(es1, es2)
               seq([
                 @decl.rewrite_tac(ths([safer])),
@@ -437,7 +437,7 @@ fn prove_safer_seq() -> Unit raise {
                   @list.List([
                     solve(
                       @decl.asm_rewrite_tac(
-                        ths([lfill_wrap, @lists.map(), @lists.append()]),
+                        ths([lfill_wrap, @lists.thm("MAP"), @lists.thm("APPEND")]),
                       ),
                     ),
                     preservation(
@@ -457,7 +457,7 @@ fn prove_safer_seq() -> Unit raise {
                   tm("lh_wrap(NIL, (es2 : List[Einstr]), (lh : Lholed))"),
                 ),
                 @decl.asm_rewrite_tac(
-                  ths([lfill_wrap, @lists.map(), @lists.append()]),
+                  ths([lfill_wrap, @lists.thm("MAP"), @lists.thm("APPEND")]),
                 ),
               ]),
               seq([
@@ -505,8 +505,8 @@ fn prove_ret_facts() -> Unit raise {
   let normal = [
     lfill,
     depth,
-    @equal.gsym(@lists.append_assoc()),
-    @lists.append(),
+    @equal.gsym(@lists.thm("APPEND_ASSOC")),
+    @lists.thm("APPEND"),
     @wasm.thm("map_app_assoc"),
   ]
   let lh2_cases = @tactics.struct_cases_tac(
@@ -518,7 +518,7 @@ fn prove_ret_facts() -> Unit raise {
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
     @tactics.try_tac(
-      @decl.asm_meson_tac(ths([thm("append_len_eq"), @arith.add_clauses()])),
+      @decl.asm_meson_tac(ths([thm("append_len_eq"), @arith.thm("ADD_CLAUSES")])),
     ),
   ])
   let ret = (vs : String) => "APPEND(MAP(v_to_e, \{vs}), [Basic(Return)])"
@@ -589,7 +589,7 @@ fn prove_safer_label() -> Unit raise {
           @wasm.thm("decomp_reduce"),
         ),
       ),
-      @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+      @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
       @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @decl.match_mp_tac(rb_lift),
       rule,
@@ -677,7 +677,7 @@ fn prove_safer_label() -> Unit raise {
                         ),
                         subst_vars(),
                         @decl.rewrite_tac(
-                          ths([@equal.gsym(@lists.map_append())]),
+                          ths([@equal.gsym(@lists.thm("MAP_APPEND"))]),
                         ),
                         @decl.match_mp_tac(thm("safer_vals")),
                         @decl.asm_meson_tac(ths([])),
@@ -703,7 +703,7 @@ fn prove_safer_label() -> Unit raise {
               // the body stopped at a br to label i
               @tactics.thenl(
                 @tactics.disj_cases_tac(
-                  @bool.spec(tm("(i : Num)"), @nums.num_cases()),
+                  @bool.spec(tm("(i : Num)"), @nums.thm("num_CASES")),
                 ),
                 @list.List([
                   // to this label: the label takes the br
@@ -711,10 +711,10 @@ fn prove_safer_label() -> Unit raise {
                     subst_vars(),
                     @tactics.rule_assum_tac(
                       @decl.rewrite_rule(
-                        ths([@lists.el(), @lists.hd(), @arith.add_clauses()]),
+                        ths([@lists.thm("EL"), @lists.thm("HD"), @arith.thm("ADD_CLAUSES")]),
                       ),
                     ),
-                    @decl.rewrite_tac(ths([safer, @arith.add_clauses()])),
+                    @decl.rewrite_tac(ths([safer, @arith.thm("ADD_CLAUSES")])),
                     step3,
                     have(
                       "LENGTH((vs : List[Value])) == (m : Num)",
@@ -774,10 +774,10 @@ fn prove_safer_label() -> Unit raise {
                     @tactics.rule_assum_tac(
                       @decl.rewrite_rule(
                         ths([
-                          @lists.el(),
-                          @lists.tl(),
-                          @lists.length(),
-                          @arith.lt_suc(),
+                          @lists.thm("EL"),
+                          @lists.thm("TL"),
+                          @lists.thm("LENGTH"),
+                          @arith.thm("LT_SUC"),
                         ]),
                       ),
                     ),
@@ -819,7 +819,7 @@ fn prove_safer_label() -> Unit raise {
                     "LRec(\{vs0}, (m : Num), (e0 : List[Einstr]), (lh : Lholed), NIL)",
                   ),
                 ),
-                @decl.asm_rewrite_tac(ths([lfill, @lists.append_nil()])),
+                @decl.asm_rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
               ]),
               // the body steps
               seq([
@@ -849,7 +849,7 @@ fn prove_safer_label() -> Unit raise {
                         ),
                         subst_vars(),
                         @decl.asm_meson_tac(
-                          ths([thm("br_stuck"), @arith.le_refl()]),
+                          ths([thm("br_stuck"), @arith.thm("LE_REFL")]),
                         ),
                       ]),
                     ]),
@@ -889,7 +889,7 @@ fn prove_safer_label() -> Unit raise {
         ),
       ),
       @decl.rewrite_tac(
-        ths([@lists.map(), @lists.append(), @lists.append_nil()]),
+        ths([@lists.thm("MAP"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL")]),
       ),
       @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @decl.asm_rewrite_tac(ths([])),
@@ -936,7 +936,7 @@ fn prove_safer_frame() -> Unit raise {
   let after_vals = thm("reduce_after_vals")
   let frame = "Frame((m : Num), (f1 : Wframe), (es : List[Einstr]))"
   let code = "APPEND(MAP(v_to_e, (vs0 : List[Value])), [\{frame}])"
-  let no_br = [safer, @lists.length(), arith("∀ i : Num, !(i < 0)")]
+  let no_br = [safer, @lists.thm("LENGTH"), arith("∀ i : Num, !(i < 0)")]
   let rin_len = "(∀ s2 : Wstore, ∀ f2 : Wframe, ∀ vs : List[Value], rin(s2, f2, vs) → LENGTH(vs) == m)"
   let can_step = lemma(
     "frame_can_step_r",
@@ -1061,7 +1061,7 @@ fn prove_safer_frame() -> Unit raise {
           solve(
             seq([
               @tactics.disj2_tac,
-              @decl.asm_rewrite_tac(ths([@lists.map_append()])),
+              @decl.asm_rewrite_tac(ths([@lists.thm("MAP_APPEND")])),
               @tactics.exists_tac(tm("(vs : List[Value])")),
               @decl.asm_rewrite_tac(ths([])),
             ]),
@@ -1070,7 +1070,7 @@ fn prove_safer_frame() -> Unit raise {
           solve(
             seq([
               @tactics.disj2_tac,
-              @decl.asm_rewrite_tac(ths([@lists.map_append()])),
+              @decl.asm_rewrite_tac(ths([@lists.thm("MAP_APPEND")])),
               @decl.asm_meson_tac(ths([thm("ret_frame_case")])),
             ]),
           ),

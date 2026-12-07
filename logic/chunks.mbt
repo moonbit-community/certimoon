@@ -65,7 +65,7 @@ fn prove_chunk_control_example() -> Unit raise {
   let ret = seq([
     same,
     @tactics.exists_tac(tm("(NIL : List[Value])")),
-    @decl.asm_rewrite_tac(ths([@lists.append()])),
+    @decl.asm_rewrite_tac(ths([@lists.thm("APPEND")])),
   ])
   let dead_path = seq([
     same,
@@ -110,7 +110,7 @@ fn prove_g_chunk_example() -> Unit raise {
     @tactics.repeat_tac(@tactics.strip_tac),
     @decl.asm_rewrite_tac(ths([])),
     @tactics.exists_tac(tm("(NIL : List[Value])")),
-    @decl.asm_rewrite_tac(ths([@lists.append()])),
+    @decl.asm_rewrite_tac(ths([@lists.thm("APPEND")])),
   ])
   let chunk = sym_prove(
     "chunk_general_return",

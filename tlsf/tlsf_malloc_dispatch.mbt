@@ -99,7 +99,7 @@ fn prove_tlsf_malloc_cached_dispatch() -> Unit raise {
             rw([thm("tlsf_small_lists_ok")]),
             strip,
             @tactics.first_assum(th => @logic.match_mp_tac(th)),
-            arw([@lists.mem()]),
+            arw([@lists.thm("MEM")]),
           ]),
         ),
         @tactics.first_x_assum(th => {
@@ -292,7 +292,7 @@ fn prove_tlsf_malloc_partial_dispatch() -> Unit raise {
             rw([thm("tlsf_small_lists_ok")]),
             strip,
             @tactics.first_assum(th => @logic.match_mp_tac(th)),
-            arw([@lists.mem()]),
+            arw([@lists.thm("MEM")]),
           ]),
         ),
         split_conjs(),
@@ -320,7 +320,7 @@ fn prove_tlsf_malloc_partial_dispatch() -> Unit raise {
           "DIV(" + a[9] + "(" + p + "),8) == " + k,
           seq([
             @logic.match_mp_tac(
-              inst(@arith.div_uniq(), [a[9] + "(" + p + ")", "8", k, "0"]),
+              inst(@arith.thm("DIV_UNIQ"), [a[9] + "(" + p + ")", "8", k, "0"]),
             ),
             @int.asm_arith_tac,
           ]),
@@ -339,13 +339,13 @@ fn prove_tlsf_malloc_partial_dispatch() -> Unit raise {
             ),
             @tactics.undisch_tac(tm(page)),
             rw([thm("tlsf_small_page_ok"), thm("tlsf_small_partition")]),
-            arw([@lists.length()]),
+            arw([@lists.thm("LENGTH")]),
             @tactics.repeat_tac(@tactics.strip_tac),
             @int.asm_arith_tac,
           ]),
         ),
         @tactics.mp_tac(
-          @bool.ispec(tm(a[10] + "(" + p + ")"), @lists.list_cases()),
+          @bool.ispec(tm(a[10] + "(" + p + ")"), @lists.thm("list_CASES")),
         ),
         @tactics.disch_then(th => @tactics.disj_cases_tac(th)),
         @tactics.first(
@@ -439,7 +439,7 @@ fn prove_tlsf_malloc_partial_dispatch() -> Unit raise {
                     ),
                   )(g)
                 },
-                arw([@lists.mem()]),
+                arw([@lists.thm("MEM")]),
               ]),
             ),
           ]),

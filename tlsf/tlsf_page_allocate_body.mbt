@@ -86,7 +86,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
         rw([thm("tlsf_page_allocate_call")]),
         @tactics.subst1_tac(
           @equal.gsym(
-            @decl.rewrite_conv(ths([@lists.append()]))(
+            @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(
               tm(
                 "APPEND([EConstNum(ConstInt32((word(1080) : " +
                 w +
@@ -102,7 +102,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
           @list.List([
             initialize_m_conseq(
               constant,
-              ent_tac([@lists.append()], []),
+              ent_tac([@lists.thm("APPEND")], []),
               same_tac(),
             ),
             initialize_m_conseq(
@@ -111,9 +111,9 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
                 ent_tac(
                   [
                     thm("tlsf_take_pre"),
-                    @lists.append(),
-                    @words.val_word(),
-                    @words.dimindex_32(),
+                    @lists.thm("APPEND"),
+                    @words.thm("VAL_WORD"),
+                    @words.thm("DIMINDEX_32"),
                   ],
                   [],
                 ),
@@ -122,7 +122,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
               seq([
                 gen,
                 beta_goal(),
-                rw([@lists.append()]),
+                rw([@lists.thm("APPEND")]),
                 strip,
                 subst_vars(),
                 arw([]),
@@ -237,7 +237,7 @@ fn prove_tlsf_page_allocate_body() -> Unit raise {
                 [
                   thm("tlsf_page_allocate_pre"),
                   thm("tlsf_allocator"),
-                  @lists.append(),
+                  @lists.thm("APPEND"),
                 ],
                 [],
               ),

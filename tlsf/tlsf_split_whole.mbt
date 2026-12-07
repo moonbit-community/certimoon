@@ -28,7 +28,7 @@ fn tlsf_split_conseq(
     @tactics.exists_tac(a[5]),
     @tactics.exists_tac(a[7]),
     @tactics.exists_tac(a[8]),
-    @decl.rewrite_tac(ths([@lists.length(), @arith.lt_0()])),
+    @decl.rewrite_tac(ths([@lists.thm("LENGTH"), @arith.thm("LT_0")])),
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.first(@list.List([solve(use_path), solve(pre), solve(post)])),
   ])

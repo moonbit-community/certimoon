@@ -51,10 +51,10 @@ fn define_events() -> Unit raise {
 fn prove_events() -> Unit raise {
   let append = thm("eapp")
   let empty = thm("e0")
-  let _ = lemma("E0_left", "∀ t : List[Event], eapp(e0, t) == t", rw([empty, append, @lists.append()]))
-  let _ = lemma("E0_right", "∀ t : List[Event], eapp(t, e0) == t", rw([empty, append, @lists.append_nil()]))
-  let assoc = lemma("Eapp_assoc", "∀ t1 : List[Event], ∀ t2 : List[Event], ∀ t3 : List[Event], eapp(eapp(t1, t2), t3) == eapp(t1, eapp(t2, t3))", rw([append, @lists.append_assoc()]))
-  let _ = lemma("Eapp_E0_inv", "∀ t1 : List[Event], ∀ t2 : List[Event], eapp(t1, t2) == e0 → t1 == e0 && t2 == e0", rw([empty, append, @lists.append_eq_nil()]))
+  let _ = lemma("E0_left", "∀ t : List[Event], eapp(e0, t) == t", rw([empty, append, @lists.thm("APPEND")]))
+  let _ = lemma("E0_right", "∀ t : List[Event], eapp(t, e0) == t", rw([empty, append, @lists.thm("APPEND_NIL")]))
+  let assoc = lemma("Eapp_assoc", "∀ t1 : List[Event], ∀ t2 : List[Event], ∀ t3 : List[Event], eapp(eapp(t1, t2), t3) == eapp(t1, eapp(t2, t3))", rw([append, @lists.thm("APPEND_ASSOC")]))
+  let _ = lemma("Eapp_E0_inv", "∀ t1 : List[Event], ∀ t2 : List[Event], eapp(t1, t2) == e0 → t1 == e0 && t2 == e0", rw([empty, append, @lists.thm("APPEND_EQ_NIL")]))
   let _ = lemma("trace_prefix_app", "∀ t1 : List[Event], ∀ t2 : List[Event], ∀ t : List[Event], trace_prefix(t1, t2) → trace_prefix(eapp(t, t1), eapp(t, t2))", seq([rw([thm("trace_prefix")]), meson([assoc])]))
   let ge = "∀ ge : Senv, "
   let mys = "∀ ev : Eventval, ∀ ty : Typ, ∀ v : Val, "
@@ -79,7 +79,7 @@ fn prove_events() -> Unit raise {
   let _ = lemma(
     "eventval_list_match_length",
     ge + "∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge, evl, tyl, vl) → LENGTH(vl) == LENGTH(tyl)",
-    seq([@decl.match_mp_tac(thm("eventval_list_match_induct")), strip(), asm_rw([@lists.length()])]),
+    seq([@decl.match_mp_tac(thm("eventval_list_match_induct")), strip(), asm_rw([@lists.thm("LENGTH")])]),
   )
   let preserved = lemma(
     "eventval_list_match_symbols",

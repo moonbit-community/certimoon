@@ -19,7 +19,7 @@ fn prove_tlsf_take_return() -> Unit raise {
   let vc = seq([
     gen,
     @tactics.exists_tac(tm("(NIL : List[Value])")),
-    rw([@lists.append()]),
+    rw([@lists.thm("APPEND")]),
     @tactics.try_tac(
       @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
     ),
@@ -31,7 +31,7 @@ fn prove_tlsf_take_return() -> Unit raise {
     "\{env}, ∀ l1 : Value, ∀ l2 : Value, ∀ l4 : Value, ∀ l5 : Value, (\{condition}) → sl_triple_g(G, fs, tabs, inst, \{rp}, st(NIL, \{lc}, (R : \{rty})), [Local_get(0), Return], \{falsep}, ls)",
     [],
     () => [vc],
-    rws=[@lists.el(), @lists.hd(), @lists.tl()],
+    rws=[@lists.thm("EL"), @lists.thm("HD"), @lists.thm("TL")],
     kind="lemma",
   )
   let pred = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => LENGTH(lc) == 6 && EL(0, lc) == \{i("m")} && EL(3, lc) == \{i("n")} && vs == NIL && (R : \{rty})(gs, ms, h)"
@@ -60,8 +60,8 @@ fn prove_tlsf_take_return() -> Unit raise {
       ])
     }) +
     [
-      rw([@class.eta_ax()]),
-      @decl.match_mp_tac(@decl.rewrite_rule(ths([@class.eta_ax()]))(raw)),
+      rw([@class.thm("ETA_AX")]),
+      @decl.match_mp_tac(@decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(raw)),
       arw([]),
     ],
   )

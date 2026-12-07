@@ -1,6 +1,6 @@
 ///|
 fn nary_bool(name : String, arity : Int32) -> @kernel.Term raise {
-  ignore(@bool.truth())
+  ignore(@bool.thm("TRUTH"))
   let b = @kernel.bool_ty
   let arrow = (a, c) => @kernel.mk_type("fun", List([a, c]))
   if !@kernel.constants().iter().any(c => c.0 == name) {

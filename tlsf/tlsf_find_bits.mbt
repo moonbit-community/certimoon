@@ -13,7 +13,7 @@ fn prove_tlsf_find_math() -> Unit raise {
     () => {
       rw([
         @equal.gsym(@words.word_reduce_conv(tm("(word_not(word(0)) : \{w})"))),
-        @words.word_xor_not0(),
+        @words.thm("WORD_XOR_NOT0"),
       ])
     },
   )
@@ -35,17 +35,17 @@ fn prove_tlsf_find_math() -> Unit raise {
         @tactics.disch_tac,
         have(
           "MOD(val((k : \{w})), 32) == val(k)",
-          seq([@decl.match_mp_tac(@arith.mod_lt()), arw([])]),
+          seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), arw([])]),
         ),
         rw([
           cut,
-          @words.word_jshl(),
-          @words.word_shl_word(),
-          @arith.mult_clauses(),
-          @words.mask_word_sub(),
-          @words.bit_word_not(),
-          @words.bit_mask_word(),
-          @words.dimindex_32(),
+          @words.thm("word_jshl"),
+          @words.thm("WORD_SHL_WORD"),
+          @arith.thm("MULT_CLAUSES"),
+          @words.thm("MASK_WORD_SUB"),
+          @words.thm("BIT_WORD_NOT"),
+          @words.thm("BIT_MASK_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         arw([]),
         @int.arith_tac,
@@ -59,9 +59,9 @@ fn prove_tlsf_find_math() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        rw([@words.word_jshl(), @words.val_word_1(), @words.dimindex_32()]),
+        rw([@words.thm("word_jshl"), @words.thm("VAL_WORD_1"), @words.thm("DIMINDEX_32")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        rw([@words.bit_word_shl(), @words.dimindex_32()]),
+        rw([@words.thm("BIT_WORD_SHL"), @words.thm("DIMINDEX_32")]),
         @decl.asm_simp_tac(ths([bits])),
         @int.arith_tac,
       ])
@@ -73,11 +73,11 @@ fn prove_tlsf_find_math() -> Unit raise {
     () => {
       seq([
         gen,
-        @tactics.mp_tac(inst(@words.word_ctz_le_dimindex(), ["(x : \{w})"])),
-        rw([@words.dimindex_32(), @words.val_word()]),
+        @tactics.mp_tac(inst(@words.thm("WORD_CTZ_LE_DIMINDEX"), ["(x : \{w})"])),
+        rw([@words.thm("DIMINDEX_32"), @words.thm("VAL_WORD")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         @tactics.disch_tac,
-        @decl.match_mp_tac(@arith.mod_lt()),
+        @decl.match_mp_tac(@arith.thm("MOD_LT")),
         @int.asm_arith_tac,
       ])
     },
@@ -88,10 +88,10 @@ fn prove_tlsf_find_math() -> Unit raise {
     () => {
       seq([
         rw([
-          @equal.gsym(@words.val_eq()),
+          @equal.gsym(@words.thm("VAL_EQ")),
           cv,
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ])
@@ -105,12 +105,12 @@ fn prove_tlsf_find_math() -> Unit raise {
         gen,
         @tactics.disch_tac,
         @tactics.mp_tac(
-          inst(@words.word_ctz_unique_gen(), [
+          inst(@words.thm("WORD_CTZ_UNIQUE_GEN"), [
             "(x : \{w})",
             "word_ctz((x : \{w}))",
           ]),
         ),
-        rw([@words.dimindex_32()]),
+        rw([@words.thm("DIMINDEX_32")]),
         arw([]),
         @decl.meson_tac(ths([])),
       ])
@@ -127,16 +127,16 @@ fn prove_tlsf_find_math() -> Unit raise {
           "word_ctz(word_and((x : \{w}), (mask : \{w}))) < 32",
           seq([
             @tactics.mp_tac(
-              inst(@words.word_ctz_le_dimindex(), [
+              inst(@words.thm("WORD_CTZ_LE_DIMINDEX"), [
                 "word_and((x : \{w}), (mask : \{w}))",
               ]),
             ),
-            rw([@words.dimindex_32()]),
+            rw([@words.thm("DIMINDEX_32")]),
             @int.asm_arith_tac,
           ]),
         ),
         @tactics.mp_tac(inst(hit, ["word_and((x : \{w}), (mask : \{w}))"])),
-        arw([@words.bit_word_and()]),
+        arw([@words.thm("BIT_WORD_AND")]),
         strip,
         @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("tlsf_sync")]))),
         @decl.asm_meson_tac(ths([])),
@@ -161,8 +161,8 @@ fn prove_tlsf_find_math() -> Unit raise {
         have(
           "word_ctz((x : \{w})) < 32",
           seq([
-            @tactics.mp_tac(inst(@words.word_ctz_le_dimindex(), ["(x : \{w})"])),
-            rw([@words.dimindex_32()]),
+            @tactics.mp_tac(inst(@words.thm("WORD_CTZ_LE_DIMINDEX"), ["(x : \{w})"])),
+            rw([@words.thm("DIMINDEX_32")]),
             @int.asm_arith_tac,
           ]),
         ),

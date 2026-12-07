@@ -2,8 +2,8 @@
 package "moonbit-community/certimoon/tlsf"
 
 import {
-  "bobzhang/hol_light/kernel",
   "moonbit-community/certimoon/decl",
+  "moonbitlang/hol_light_kernel",
 }
 
 // Values
@@ -23,7 +23,7 @@ pub fn names() -> Array[String]
 
 pub fn prepare_checks(until? : String?) -> @decl.Plan raise
 
-pub fn thm(String) -> @kernel.Thm
+pub fn thm(String) -> @hol_light_kernel.Thm
 
 pub fn verify() -> Int32 raise
 

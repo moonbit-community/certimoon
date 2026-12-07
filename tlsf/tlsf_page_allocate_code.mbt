@@ -304,7 +304,7 @@ fn define_tlsf_page_allocate_fill() -> Unit raise {
         ths([
           thm("tlsf_page_allocate_begin"),
           thm("tlsf_page_allocate_loop"),
-          @lists.append(),
+          @lists.thm("APPEND"),
         ]),
       )(
         tm(

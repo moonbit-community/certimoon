@@ -14,7 +14,7 @@ fn prove_sequencing() -> Unit raise {
   let safe = thm("safe")
   let reduce_rules = @bool.conjuncts_rule(@wasm.thm("reduce_rules")).to_array()
   let simple_rules = @bool.conjuncts_rule(@wasm.thm("reduce_simple_rules")).to_array()
-  let lfilled_nil = @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+  let lfilled_nil = @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
     @bool.spec(tm("(NIL : List[Value])"), @wasm.thm("lfilled_base")),
   )
   let reduce_app = lemma(
@@ -113,7 +113,7 @@ fn prove_sequencing() -> Unit raise {
                           @decl.asm_meson_tac(ths([trap_step])),
                         ),
                         @tactics.undisch_tac(tm("safe((n : Num), (s : Wstore), (f : Wframe), [Trap], (q : \{assn}))")),
-                        @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+                        @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
                         @decl.rewrite_tac(ths([safe, safe_trap])),
                       ]),
                     ),
@@ -131,7 +131,7 @@ fn prove_sequencing() -> Unit raise {
     "triple_seq",
     "∀ p : \{assn}, ∀ bs1 : List[B_e], ∀ q : \{assn}, ∀ bs2 : List[B_e], ∀ r : \{assn}, triple(p, bs1, q) && triple(q, bs2, r) → triple(p, APPEND(bs1, bs2), r)",
     seq([
-      @decl.rewrite_tac(ths([triple, @lists.map_append(), @lists.append_assoc()])),
+      @decl.rewrite_tac(ths([triple, @lists.thm("MAP_APPEND"), @lists.thm("APPEND_ASSOC")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.match_mp_tac(thm("safe_seq")),
       @tactics.exists_tac(tm("(q : \{assn})")),

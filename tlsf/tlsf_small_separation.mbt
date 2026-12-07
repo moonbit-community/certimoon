@@ -18,7 +18,7 @@ fn prove_tlsf_small_page_separation() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([@lists.pairwise(), @lists.mem(), @equal.gsym(@lists.all_mem())]),
+        rw([@lists.thm("PAIRWISE"), @lists.thm("MEM"), @equal.gsym(@lists.thm("ALL_MEM"))]),
         gen,
         @tactics.repeat_tac(@tactics.strip_tac),
         subst_vars(),

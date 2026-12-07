@@ -131,9 +131,9 @@ fn prove_tlsf_block_free_publish() -> Unit raise {
                 thm("tlsf_base"),
                 thm("tlsf_small_partial_links"),
                 thm("tlsf_small_head"),
-                @lists.not_cons_nil(),
-                @lists.hd(),
-                @arith.add_clauses(),
+                @lists.thm("NOT_CONS_NIL"),
+                @lists.thm("HD"),
+                @arith.thm("ADD_CLAUSES"),
                 arith("∀ a : Num, a+24+4 == a+28"),
               ]
             by_path(

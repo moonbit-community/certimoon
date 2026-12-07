@@ -28,8 +28,8 @@ fn prove_tlsf_initialize_raw() -> Unit raise {
       thm("star_assoc"),
       thm("star_comm"),
       thm("star_left_comm"),
-      @words.word_and_0(),
-      @words.word_or_0(),
+      @words.thm("WORD_AND_0"),
+      @words.thm("WORD_OR_0"),
     ]),
     @tactics.conv_tac(@words.word_reduce_conv),
   ])
@@ -93,7 +93,7 @@ fn prove_tlsf_initialize_raw() -> Unit raise {
         thm("tlsf_initialize_size"),
         thm("tlsf_initialize_size_before"),
         thm("tlsf_initialize_size_after"),
-        @lists.append(),
+        @lists.thm("APPEND"),
       ])
     },
   )
@@ -107,7 +107,7 @@ fn prove_tlsf_initialize_raw() -> Unit raise {
         thm("tlsf_initialize_size"),
         thm("tlsf_initialize_publish"),
         thm("tlsf_initialize_top"),
-        @lists.append(),
+        @lists.thm("APPEND"),
       ])
     },
   )
@@ -121,7 +121,7 @@ fn prove_tlsf_initialize_raw() -> Unit raise {
         thm("tlsf_initialize_check"),
         thm("tlsf_initialize_grow"),
         thm("tlsf_initialize_tail"),
-        @lists.append(),
+        @lists.thm("APPEND"),
       ])
     },
   )

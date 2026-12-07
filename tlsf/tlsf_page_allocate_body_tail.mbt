@@ -23,7 +23,7 @@ fn page_g_conseq(
     @tactics.exists_tac(a[5]),
     @tactics.exists_tac(a[7]),
     @tactics.exists_tac(a[8]),
-    @decl.rewrite_tac(ths([@class.eta_ax(), @lists.length()])),
+    @decl.rewrite_tac(ths([@class.thm("ETA_AX"), @lists.thm("LENGTH")])),
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.first(
       @list.List([
@@ -68,7 +68,7 @@ fn prove_tlsf_page_allocate_body_tail() -> Unit raise {
           thm("keep"),
           thm("lift"),
           thm("star_or"),
-          @class.eta_ax(),
+          @class.thm("ETA_AX"),
         ]),
         small_meson(ths([])),
       ])
@@ -169,7 +169,7 @@ fn prove_tlsf_page_allocate_body_tail() -> Unit raise {
         arw([]),
       ])
       let core = seq([
-        @decl.match_mp_tac(@decl.rewrite_rule(ths([@class.eta_ax()]))(path)),
+        @decl.match_mp_tac(@decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(path)),
         callback,
       ])
       page_g_conseq(path, same_tac(), seq([gen, beta_goal(), rw([])]), core)(g)
@@ -192,8 +192,8 @@ fn prove_tlsf_page_allocate_body_tail() -> Unit raise {
             @decl.rewrite_conv(
               ths([
                 thm("tlsf_page_allocate_reserved"),
-                @theorems.left_or_distrib(),
-                @theorems.right_or_distrib(),
+                @theorems.thm("LEFT_OR_DISTRIB"),
+                @theorems.thm("RIGHT_OR_DISTRIB"),
               ]),
             ),
           ),

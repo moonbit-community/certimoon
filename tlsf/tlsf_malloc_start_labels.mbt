@@ -25,7 +25,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
           @wasm.thm("decomp_reduce"),
         ),
       ),
-      @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+      @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
       @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @decl.match_mp_tac(rb_lift),
       rule,
@@ -111,7 +111,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                         ),
                         subst_vars(),
                         @decl.rewrite_tac(
-                          ths([@equal.gsym(@lists.map_append())]),
+                          ths([@equal.gsym(@lists.thm("MAP_APPEND"))]),
                         ),
                         @decl.match_mp_tac(thm("tlsf_safer_abort_vals")),
                         startup_meson(ths([])),
@@ -137,7 +137,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
               // the body stopped at a br to label i
               @tactics.thenl(
                 @tactics.disj_cases_tac(
-                  @bool.spec(tm("(i : Num)"), @nums.num_cases()),
+                  @bool.spec(tm("(i : Num)"), @nums.thm("num_CASES")),
                 ),
                 @list.List([
                   // to this label: the label takes the br
@@ -145,10 +145,10 @@ fn prove_tlsf_start_labels() -> Unit raise {
                     subst_vars(),
                     @tactics.rule_assum_tac(
                       @decl.rewrite_rule(
-                        ths([@lists.el(), @lists.hd(), @arith.add_clauses()]),
+                        ths([@lists.thm("EL"), @lists.thm("HD"), @arith.thm("ADD_CLAUSES")]),
                       ),
                     ),
-                    @decl.rewrite_tac(ths([safer, @arith.add_clauses()])),
+                    @decl.rewrite_tac(ths([safer, @arith.thm("ADD_CLAUSES")])),
                     step3,
                     have(
                       "LENGTH((vs : List[Value])) == (m : Num)",
@@ -209,10 +209,10 @@ fn prove_tlsf_start_labels() -> Unit raise {
                     @tactics.rule_assum_tac(
                       @decl.rewrite_rule(
                         ths([
-                          @lists.el(),
-                          @lists.tl(),
-                          @lists.length(),
-                          @arith.lt_suc(),
+                          @lists.thm("EL"),
+                          @lists.thm("TL"),
+                          @lists.thm("LENGTH"),
+                          @arith.thm("LT_SUC"),
                         ]),
                       ),
                     ),
@@ -266,7 +266,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                     "LRec(\{vs0}, (m : Num), (e0 : List[Einstr]), (lh : Lholed), NIL)",
                   ),
                 ),
-                @decl.asm_rewrite_tac(ths([lfill, @lists.append_nil()])),
+                @decl.asm_rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
               ]),
               // A trap in the body propagates without executing the continuation.
               seq([
@@ -329,7 +329,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                           @decl.rewrite_rule(ths([lfilled_eq])),
                         ),
                         subst_vars(),
-                        startup_meson(ths([thm("br_stuck"), @arith.le_refl()])),
+                        startup_meson(ths([thm("br_stuck"), @arith.thm("LE_REFL")])),
                       ]),
                     ]),
                   ]),
@@ -369,7 +369,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
         ),
       ),
       @decl.rewrite_tac(
-        ths([@lists.map(), @lists.append(), @lists.append_nil()]),
+        ths([@lists.thm("MAP"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL")]),
       ),
       @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @decl.asm_rewrite_tac(ths([])),

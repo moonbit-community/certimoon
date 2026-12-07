@@ -85,7 +85,7 @@ fn prove_tlsf_page_allocate_step() -> Unit raise {
         ),
         free_have(
           "word_add((word(k) : \{w}),word(1)) == word(SUC(k))",
-          seq([rw([@equal.gsym(@words.word_add_v1()), @arith.add1()])]),
+          seq([rw([@equal.gsym(@words.thm("WORD_ADD")), @arith.thm("ADD1")])]),
         ),
         free_have(
           "\{build(k)} == ((h : \{heap}) => ∃ w0 : \{w}, ∃ w1 : \{w}, ∃ w2 : \{w}, \{work("w0","w1","w2",head)}(h))",
@@ -107,9 +107,9 @@ fn prove_tlsf_page_allocate_step() -> Unit raise {
           by_path(
             path,
             "T",
-            facts + [thm("tlsf_page_allocate_work"), @words.word_val()],
+            facts + [thm("tlsf_page_allocate_work"), @words.thm("WORD_VAL")],
             [],
-            facts + [thm("tlsf_page_allocate_work"), @words.word_val()],
+            facts + [thm("tlsf_page_allocate_work"), @words.thm("WORD_VAL")],
             ["(w0 : " + w + ")", "(w1 : " + w + ")", "(w2 : " + w + ")"],
           )(g)
         },

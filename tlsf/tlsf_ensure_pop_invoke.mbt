@@ -86,7 +86,7 @@ fn prove_tlsf_ensure_pop_invoke() -> Unit raise {
   ])
   let holds = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @decl.rewrite_rule(ths([@lists.length()]))(holds),
+    @decl.rewrite_rule(ths([@lists.thm("LENGTH")]))(holds),
   )
   let _ = lemma(
     "tlsf_ensure_pop_invoke",
@@ -109,7 +109,7 @@ fn prove_tlsf_ensure_pop_invoke() -> Unit raise {
                 @wasm.thm("bitzero_num"),
                 @wasm.thm("those"),
                 @wasm.thm("map_option"),
-                @lists.map(),
+                @lists.thm("MAP"),
               ]),
             ]),
             seq([@decl.match_mp_tac(raw), arw([])]),

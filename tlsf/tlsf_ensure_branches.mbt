@@ -119,7 +119,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
       (if used { [] } else { ["(us : \{lw})", "(bs : \{lw})"] }) +
       [frozen, "(lim : Num)", delta],
     )
-    let helper = @decl.rewrite_rule(ths([@class.eta_ax()]))(helper)
+    let helper = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(helper)
     let mt = args_of(
       @basics.dest_imp(@kernel.concl(helper)).1,
       "sl_triple_m",
@@ -156,7 +156,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
         model + ["(before : \{heap})", e, "(pop : Num)", "(push : Num)"],
       )
     }
-    let amount_th = @decl.rewrite_rule(ths([@class.eta_ax()]))(amount_th)
+    let amount_th = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(amount_th)
     let amt_body = if @basics.is_imp(@kernel.concl(amount_th)) {
       @basics.dest_imp(@kernel.concl(amount_th)).1
     } else {
@@ -166,7 +166,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
     let body = "tlsf_ensure_" + part + "_body(\{d},(pop : Num),(push : Num))"
     let body_eq = @logic.prove(
       tm("\{body} == APPEND(\{show(at[1])},\{show(ct[6])})"),
-      rw([thm("tlsf_ensure_" + part + "_body"), @lists.append()]),
+      rw([thm("tlsf_ensure_" + part + "_body"), @lists.thm("APPEND")]),
     )
     let post_th = inst(thm("tlsf_ensure_success_post"), [
       d,
@@ -199,8 +199,8 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
           thm("tlsf_grow_top"),
           thm("tlsf_grow_chain"),
           thm("tlsf_grow_headers"),
-          @equal.gsym(@lists.append_assoc()),
-          @lists.append(),
+          @equal.gsym(@lists.thm("APPEND_ASSOC")),
+          @lists.thm("APPEND"),
         ] +
         ac,
       ),

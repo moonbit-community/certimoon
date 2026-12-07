@@ -14,7 +14,7 @@ fn prove_tlsf_find_spec() -> Unit raise {
     @words.word_reduce_conv,
     @equal.conv_rule(
       @calc_num.num_reduce_conv,
-      inst(@words.val_word_and_not_mask_word(), [
+      inst(@words.thm("VAL_WORD_AND_NOT_MASK_WORD"), [
         "word_add((s : \{w}), word(15))",
         "4",
       ]),
@@ -46,9 +46,9 @@ fn prove_tlsf_find_spec() -> Unit raise {
         @tactics.mp_tac(inst(align_val, ["(s : \{w})"])),
         arw([]),
         @tactics.disch_tac,
-        @tactics.mp_tac(inst(@arith.division(), ["val((s : \{w})) + 15", "16"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["val((s : \{w})) + 15", "16"])),
         @tactics.mp_tac(
-          inst(@arith.div_mono(), [
+          inst(@arith.thm("DIV_MONO"), [
             "val((s : \{w})) + 15",
             "4160749568 + 15",
             "16",
@@ -73,9 +73,9 @@ fn prove_tlsf_find_spec() -> Unit raise {
         strip,
         rw([thm("tlsf_code_fli")]),
         rw([
-          @words.val_word_sub_cases(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("VAL_WORD_SUB_CASES"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
@@ -150,9 +150,9 @@ fn prove_tlsf_find_spec() -> Unit raise {
       seq([
         @tactics.gen_tac,
         @tactics.struct_cases_tac(
-          @bool.ispec(tm("(xs : \{lw})"), @lists.list_cases()),
+          @bool.ispec(tm("(xs : \{lw})"), @lists.thm("list_CASES")),
         ),
-        rw([thm("tlsf_hd"), @lists.mem()]),
+        rw([thm("tlsf_hd"), @lists.thm("MEM")]),
       ])
     },
   )

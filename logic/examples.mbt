@@ -43,7 +43,7 @@ fn entails(
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       if reassoc {
-        @decl.rewrite_tac(ths([@equal.gsym(@lists.append_assoc()), @lists.append()]))
+        @decl.rewrite_tac(ths([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]))
       } else {
         @tactics.all_tac
       },
@@ -71,7 +71,7 @@ fn then_rule(
       @bool.conj(entails(q1, p2, reassoc~), @bool.conj(t2, entails(q2, q2, reassoc~))),
     )
   }
-  @decl.rewrite_rule(ths([@lists.append()]))(
+  @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
     @decl.match_mp(thm("sl_seq"))(@bool.conj(t1, t2)),
   )
 }
@@ -89,22 +89,22 @@ fn prove_roundtrip() -> @kernel.Thm raise {
         ths([
           @wasm.thm("le_bytes"),
           @wasm.thm("num_of_bytes"),
-          @arith.exp(),
-          @arith.mod_1(),
-          @words.val_word(),
-          @words.dimindex_8(),
-          @arith.mod_mult_mod(),
+          @arith.thm("EXP"),
+          @arith.thm("MOD_1"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_8"),
+          @arith.thm("MOD_MULT_MOD"),
         ]),
       ),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       @decl.asm_rewrite_tac(ths([])),
-      @tactics.try_tac(@decl.rewrite_tac(ths([@arith.add_sym()]))),
+      @tactics.try_tac(@decl.rewrite_tac(ths([@arith.thm("ADD_SYM")]))),
     ]),
   )
   let bound = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @decl.rewrite_rule(ths([@words.dimindex_32()]))(
-      @bool.ispec(tm("(v : \{w32})"), @words.val_bound()),
+    @decl.rewrite_rule(ths([@words.thm("DIMINDEX_32")]))(
+      @bool.ispec(tm("(v : \{w32})"), @words.thm("VAL_BOUND")),
     ),
   )
   lemma(
@@ -114,7 +114,7 @@ fn prove_roundtrip() -> @kernel.Thm raise {
       @tactics.gen_tac,
       @decl.rewrite_tac(ths([@wasm.thm("deserialise_i32"), @wasm.thm("serialise_i32"), num_of_le])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.simp_tac(ths([@arith.mod_lt(), bound, @words.word_val()])),
+      @decl.simp_tac(ths([@arith.thm("MOD_LT"), bound, @words.thm("WORD_VAL")])),
     ]),
   )
 }

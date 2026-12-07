@@ -62,7 +62,7 @@ fn prove_tlsf_initialize_tail() -> Unit raise {
                 "(h : \{heap})",
               ]),
             ),
-            arw([@class.eta_ax()]),
+            arw([@class.thm("ETA_AX")]),
           ]),
           seq([
             gen,
@@ -72,7 +72,7 @@ fn prove_tlsf_initialize_tail() -> Unit raise {
             subst_vars(),
             arw([]),
             @tactics.mp_tac(close),
-            arw([@class.eta_ax()]),
+            arw([@class.thm("ETA_AX")]),
             @tactics.disch_tac,
             @tactics.first_x_assum(th => {
               if head_name(@kernel.concl(th)) == "tlsf_initialize_work" {
@@ -81,7 +81,7 @@ fn prove_tlsf_initialize_tail() -> Unit raise {
                 @tactics.no_tac
               }
             }),
-            arw([@class.eta_ax()]),
+            arw([@class.thm("ETA_AX")]),
             @tactics.repeat_tac(@tactics.strip_tac),
             subst_vars(),
             arw([]),

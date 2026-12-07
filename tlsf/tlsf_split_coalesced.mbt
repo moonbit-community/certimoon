@@ -13,7 +13,7 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([thm("tlsf_coalesced"), @lists.mem()]),
+        rw([thm("tlsf_coalesced"), @lists.thm("MEM")]),
         gen,
         strip,
         have(
@@ -52,15 +52,15 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
           }
         }),
         @tactics.strip_assume_tac(
-          @bool.ispec(tm("(t : \{lw})"), @lists.list_cases()),
+          @bool.ispec(tm("(t : \{lw})"), @lists.thm("list_CASES")),
         ),
         subst_vars(),
         @tactics.rule_assum_tac(
           @decl.rewrite_rule(
-            ths([@lists.hd(), @lists.mem(), @lists.not_cons_nil()]),
+            ths([@lists.thm("HD"), @lists.thm("MEM"), @lists.thm("NOT_CONS_NIL")]),
           ),
         ),
-        arw([@lists.hd(), @lists.mem(), @lists.not_cons_nil()]),
+        arw([@lists.thm("HD"), @lists.thm("MEM"), @lists.thm("NOT_CONS_NIL")]),
         @tactics.pop_assum_list(all => {
           seq(
             all
@@ -76,7 +76,7 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
   let _ = lemma(
     "tlsf_hd_splice",
     "∀ ys : \{lw}, ∀ m : \{w}, ∀ r : \{w}, ∀ zs : \{lw}, HD(APPEND(ys, CONS(m, CONS(r, zs)))) == HD(APPEND(ys, CONS(m, zs)))",
-    () => seq([@lists.list_induct_tac, rw([@lists.append(), @lists.hd()])]),
+    () => seq([@lists.list_induct_tac, rw([@lists.thm("APPEND"), @lists.thm("HD")])]),
   )
   let _ = lemma(
     "tlsf_coalesced_splice",
@@ -85,10 +85,10 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
       seq([
         @lists.list_induct_tac,
         rw([
-          @lists.append(),
+          @lists.thm("APPEND"),
           thm("tlsf_coalesced"),
-          @lists.append_eq_nil(),
-          @lists.not_cons_nil(),
+          @lists.thm("APPEND_EQ_NIL"),
+          @lists.thm("NOT_CONS_NIL"),
         ]),
         gen,
         strip,
@@ -112,8 +112,8 @@ fn prove_tlsf_split_coalesced() -> Unit raise {
         subst_vars(),
         arw([
           thm("tlsf_hd_splice"),
-          @lists.append_eq_nil(),
-          @lists.not_cons_nil(),
+          @lists.thm("APPEND_EQ_NIL"),
+          @lists.thm("NOT_CONS_NIL"),
         ]),
       ])
     },

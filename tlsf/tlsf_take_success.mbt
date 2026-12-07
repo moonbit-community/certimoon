@@ -96,7 +96,7 @@ fn prove_tlsf_take_success() -> Unit raise {
     ret_r,
     "(ls : List[\{sassn}])",
   ])
-  let ret = @decl.rewrite_rule(ths([@class.eta_ax()]))(ret0)
+  let ret = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(ret0)
   let _ = lemma(
     "tlsf_take_success_body",
     "\{vars}, \{cond} → sl_triple_g(G, fs, tabs, inst, \{rp}, \{show(pt[3])}, tlsf_take_success(d, pop, push), \{falsep}, ls)",
@@ -118,7 +118,7 @@ fn prove_tlsf_take_success() -> Unit raise {
                 "(bs : \{lw})",
               ]),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           ]),
         ),
         rw([thm("tlsf_take_success")]),
@@ -136,7 +136,7 @@ fn prove_tlsf_take_success() -> Unit raise {
                 @list.List([
                   from_module(split),
                   seq([
-                    rw([@class.eta_ax()]),
+                    rw([@class.thm("ETA_AX")]),
                     @decl.match_mp_tac(ret),
                     arw([]),
                   ]),

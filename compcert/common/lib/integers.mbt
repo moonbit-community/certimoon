@@ -207,21 +207,21 @@ fn prove_integers() -> Unit raise {
   let unsigned = thm("integers_unsigned")
   let signed = thm("integers_signed")
   let repr = thm("integers_repr")
-  let iword_word = @equal.gsym(@words.word_iword())
-  let of_num_pow = @equal.gsym(@int.int_of_num_pow())
-  let dim_ge_1 = @bool.ispec(tm("(UNIV : (N) -> Bool)"), @cart.dimindex_ge_1())
+  let iword_word = @equal.gsym(@words.thm("WORD_IWORD"))
+  let of_num_pow = @equal.gsym(@int.thm("INT_OF_NUM_POW"))
+  let dim_ge_1 = @bool.ispec(tm("(UNIV : (N) -> Bool)"), @cart.thm("DIMINDEX_GE_1"))
   // half_modulus is 2^(wordsize - 1)
   let half_succ = lemma(
     "two_power_nat_S_half",
     "∀ m : Num, zdiv(two_power_nat(m + 1), int_of_num(2)) == int_of_num(EXP(2, m))",
     seq([
       @tactics.gen_tac,
-      rw([tpn, @arith.exp_add(), @arith.exp_1(), arith_rule("∀ a : Num, a * 2 == 2 * a")]),
+      rw([tpn, @arith.thm("EXP_ADD"), @arith.thm("EXP_1"), arith_rule("∀ a : Num, a * 2 == 2 * a")]),
       have("int_of_num(0) < int_of_num(2)", int_arith()),
       asm_simp([thm("zdiv_pos")]),
-      @decl.match_mp_tac(@int.int_div_uniq()),
+      @decl.match_mp_tac(@int.thm("INT_DIV_UNIQ")),
       @tactics.exists_tac(tm("int_of_num(0)")),
-      rw([@equal.gsym(@int.int_of_num_mul())]),
+      rw([@equal.gsym(@int.thm("INT_OF_NUM_MUL"))]),
       int_arith(),
     ]),
   )
@@ -239,7 +239,7 @@ fn prove_integers() -> Unit raise {
   let norm = rw([half, tpn, of_num_pow])
   let pow_pos = have(
     "int_of_num(0) < pow(int_of_num(2), \{dim})",
-    seq([@decl.match_mp_tac(@int.int_pow_lt()), int_arith()]),
+    seq([@decl.match_mp_tac(@int.thm("INT_POW_LT")), int_arith()]),
   )
   let asm_norm_arith = seq([
     @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
@@ -250,7 +250,7 @@ fn prove_integers() -> Unit raise {
   let signed_ival = lemma(
     "integers_signed_ival",
     "∀ x : \{w}, integers_signed(x) == ival(x)",
-    rw([signed, unsigned, @words.ival(), half, tpn, @int.int_of_num_pow(), @int.int_of_num_lt()]),
+    rw([signed, unsigned, @words.thm("ival"), half, tpn, @int.thm("INT_OF_NUM_POW"), @int.thm("INT_OF_NUM_LT")]),
   )
   let wordify = (name : String, stmt : String, defs : Array[@kernel.Thm]) => lemma(
     name,
@@ -260,12 +260,12 @@ fn prove_integers() -> Unit raise {
       [
         repr,
         unsigned,
-        @words.iword_int_add(),
-        @words.iword_int_sub(),
-        @words.iword_int_mul(),
-        @words.iword_int_neg(),
+        @words.thm("IWORD_INT_ADD"),
+        @words.thm("IWORD_INT_SUB"),
+        @words.thm("IWORD_INT_MUL"),
+        @words.thm("IWORD_INT_NEG"),
         iword_word,
-        @words.word_val(),
+        @words.thm("WORD_VAL"),
       ],
     ),
   )
@@ -309,34 +309,34 @@ fn prove_integers() -> Unit raise {
           @tactics.mp_tac(dim_ge_1),
           @tactics.spec_tac(tm(dim), tm("(n : Num)")),
           @nums.induct_tac,
-          rw([@arith.exp(), arith_rule("∀ n : Num, SUC(n) - 1 == n"), arith_rule("!(1 <= 0)")]),
+          rw([@arith.thm("EXP"), arith_rule("∀ n : Num, SUC(n) - 1 == n"), arith_rule("!(1 <= 0)")]),
         ]),
       ),
-      asm_rw([half, tpn, @equal.gsym(@int.int_of_num_mul())]),
+      asm_rw([half, tpn, @equal.gsym(@int.thm("INT_OF_NUM_MUL"))]),
     ]),
   )
   let _ = lemma(
     "integers_half_modulus_pos",
     "\{half_modulus} > int_of_num(0)",
-    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.int_pow_lt()))), int_arith()]),
+    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.thm("INT_POW_LT")))), int_arith()]),
   )
   let _ = lemma(
     "integers_min_signed_neg",
     "\{min_signed} < int_of_num(0)",
-    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.int_pow_lt()))), int_arith()]),
+    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.thm("INT_POW_LT")))), int_arith()]),
   )
   let _ = lemma(
     "integers_max_signed_pos",
     "\{max_signed} >= int_of_num(0)",
-    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.int_pow_lt()))), int_arith()]),
+    seq([norm, @tactics.mp_tac(@bool.ispec(tm("\{dim} - 1"), @bool.ispec(tm("int_of_num(2)"), @int.thm("INT_POW_LT")))), int_arith()]),
   )
   let _ = lemma(
     "integers_wordsize_max_unsigned",
     "\{zwordsize} <= \{max_unsigned}",
     seq([
       rw([tpn]),
-      @tactics.mp_tac(@bool.ispec(tm(dim), @arith.lt_pow2_refl())),
-      rw([@equal.gsym(@int.int_of_num_lt())]),
+      @tactics.mp_tac(@bool.ispec(tm(dim), @arith.thm("LT_POW2_REFL"))),
+      rw([@equal.gsym(@int.thm("INT_OF_NUM_LT"))]),
       int_arith(),
     ]),
   )
@@ -349,10 +349,10 @@ fn prove_integers() -> Unit raise {
       pow_pos,
       asm_simp([thm("zmod_pos")]),
       rw([unsigned, repr]),
-      @decl.once_rewrite_tac(ths([@equal.gsym(@words.iword_rem_size())])),
-      rw([@words.int_val_iword_eq()]),
+      @decl.once_rewrite_tac(ths([@equal.gsym(@words.thm("IWORD_REM_SIZE"))])),
+      rw([@words.thm("INT_VAL_IWORD_EQ")]),
       have("!(pow(int_of_num(2), \{dim}) == int_of_num(0))", asm_int_arith()),
-      asm_simp([@int.int_rem_pos(), @int.int_lt_rem()]),
+      asm_simp([@int.thm("INT_REM_POS"), @int.thm("INT_LT_REM")]),
     ]),
   )
   let _ = lemma(
@@ -412,7 +412,7 @@ fn prove_integers() -> Unit raise {
   let samerepr = lemma(
     "integers_eqm_samerepr",
     i("x") + i("y") + eqm("x", "y") + " → " + r("x") + " == " + r("y"),
-    seq([rw([thm("eqmod"), repr, @words.iword_eq(), tpn, of_num_pow]), by_rule(@int.integer_rule)]),
+    seq([rw([thm("eqmod"), repr, @words.thm("IWORD_EQ"), tpn, of_num_pow]), by_rule(@int.integer_rule)]),
   )
   let eqm_unsigned_repr = lemma(
     "integers_eqm_unsigned_repr",
@@ -445,7 +445,7 @@ fn prove_integers() -> Unit raise {
   let unsigned_range = lemma(
     "integers_unsigned_range",
     "∀ i : \{w}, int_of_num(0) <= integers_unsigned(i) && integers_unsigned(i) < \{modulus}",
-    seq([@tactics.gen_tac, rw([unsigned, tpn, @int.int_of_num_le(), @int.int_of_num_lt(), @words.val_bound()]), arith()]),
+    seq([@tactics.gen_tac, rw([unsigned, tpn, @int.thm("INT_OF_NUM_LE"), @int.thm("INT_OF_NUM_LT"), @words.thm("VAL_BOUND")]), arith()]),
   )
   let _ = lemma(
     "integers_unsigned_range_2",
@@ -458,7 +458,7 @@ fn prove_integers() -> Unit raise {
     seq([
       @tactics.gen_tac,
       rw([signed_ival]),
-      @tactics.mp_tac(@bool.ispec(tm("(i : \{w})"), @words.ival_bound())),
+      @tactics.mp_tac(@bool.ispec(tm("(i : \{w})"), @words.thm("IVAL_BOUND"))),
       norm,
       int_arith(),
     ]),
@@ -466,12 +466,12 @@ fn prove_integers() -> Unit raise {
   let repr_unsigned = lemma(
     "integers_repr_unsigned",
     "∀ i : \{w}, integers_repr(integers_unsigned(i)) == i",
-    rw([repr, unsigned, iword_word, @words.word_val()]),
+    rw([repr, unsigned, iword_word, @words.thm("WORD_VAL")]),
   )
   let _ = lemma(
     "integers_repr_signed",
     "∀ i : \{w}, integers_repr(integers_signed(i)) == i",
-    rw([repr, signed_ival, @words.iword_ival()]),
+    rw([repr, signed_ival, @words.thm("IWORD_IVAL")]),
   )
   let _ = lemma(
     "integers_eqm_repr_eq",
@@ -481,12 +481,12 @@ fn prove_integers() -> Unit raise {
   let unsigned_repr = lemma(
     "integers_unsigned_repr",
     "∀ z : Int, int_of_num(0) <= z && z <= \{max_unsigned} → integers_unsigned(" + r("z") + ") == z",
-    seq([strip(), rw([unsigned, repr, @words.int_val_iword_eq()]), asm_norm_arith]),
+    seq([strip(), rw([unsigned, repr, @words.thm("INT_VAL_IWORD_EQ")]), asm_norm_arith]),
   )
   let signed_repr = lemma(
     "integers_signed_repr",
     "∀ z : Int, \{min_signed} <= z && z <= \{max_signed} → integers_signed(" + r("z") + ") == z",
-    seq([strip(), rw([signed_ival, repr]), @decl.match_mp_tac(@words.ival_iword()), asm_norm_arith]),
+    seq([strip(), rw([signed_ival, repr]), @decl.match_mp_tac(@words.thm("IVAL_IWORD")), asm_norm_arith]),
   )
   let _ = lemma(
     "integers_signed_eq_unsigned",
@@ -508,12 +508,12 @@ fn prove_integers() -> Unit raise {
   let unsigned_zero = lemma(
     "integers_unsigned_zero",
     "integers_unsigned((integers_zero : \{w})) == int_of_num(0)",
-    rw([unsigned, zero_word, @words.val_word_0()]),
+    rw([unsigned, zero_word, @words.thm("VAL_WORD_0")]),
   )
   let unsigned_one = lemma(
     "integers_unsigned_one",
     "integers_unsigned((integers_one : \{w})) == int_of_num(1)",
-    rw([unsigned, one_word, @words.val_word_1()]),
+    rw([unsigned, one_word, @words.thm("VAL_WORD_1")]),
   )
   let _ = lemma(
     "integers_unsigned_mone",
@@ -523,7 +523,7 @@ fn prove_integers() -> Unit raise {
       norm,
       pow_pos,
       asm_simp([thm("zmod_pos")]),
-      @decl.match_mp_tac(@int.int_rem_uniq()),
+      @decl.match_mp_tac(@int.thm("INT_REM_UNIQ")),
       @tactics.exists_tac(tm("-int_of_num(1)")),
       asm_int_arith(),
     ]),
@@ -531,11 +531,11 @@ fn prove_integers() -> Unit raise {
   let _ = lemma(
     "integers_signed_zero",
     "integers_signed((integers_zero : \{w})) == int_of_num(0)",
-    rw([signed_ival, zero_word, @words.ival_word_0()]),
+    rw([signed_ival, zero_word, @words.thm("IVAL_WORD_0")]),
   )
   let exp_pos = have(
     "0 < EXP(2, \{dim} - 1)",
-    seq([rw([@arith.exp_lt_0()]), @tactics.conv_tac(@calc_num.num_reduce_conv), rw([])]),
+    seq([rw([@arith.thm("EXP_LT_0")]), @tactics.conv_tac(@calc_num.num_reduce_conv), rw([])]),
   )
   let _ = lemma(
     "integers_signed_one",
@@ -547,15 +547,15 @@ fn prove_integers() -> Unit raise {
       have(
         "EXP(2, 1) <= EXP(2, \{dim} - 1)",
         seq([
-          rw([@arith.le_exp()]),
+          rw([@arith.thm("LE_EXP")]),
           @tactics.conv_tac(@calc_num.num_reduce_conv),
           @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
-          rw([int_arith_rule("∀ x : Int, ∀ y : Int, (x > y) == (y < x)"), @int.int_of_num_lt()]),
+          rw([int_arith_rule("∀ x : Int, ∀ y : Int, (x > y) == (y < x)"), @int.thm("INT_OF_NUM_LT")]),
           arith(),
         ]),
       ),
       @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
-      rw([half, @arith.exp_1(), @equal.gsym(@int.int_of_num_le())]),
+      rw([half, @arith.thm("EXP_1"), @equal.gsym(@int.thm("INT_OF_NUM_LE"))]),
       int_arith(),
     ]),
   )
@@ -567,14 +567,14 @@ fn prove_integers() -> Unit raise {
       @decl.match_mp_tac(signed_repr),
       exp_pos,
       @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
-      rw([half, @equal.gsym(@int.int_of_num_lt())]),
+      rw([half, @equal.gsym(@int.thm("INT_OF_NUM_LT"))]),
       int_arith(),
     ]),
   )
   let _ = lemma(
     "integers_one_not_zero",
     "!((integers_one : \{w}) == integers_zero)",
-    seq([rw([one_word, zero_word, @equal.gsym(@words.val_eq()), @words.val_word_0(), @words.val_word_1()]), arith()]),
+    seq([rw([one_word, zero_word, @equal.gsym(@words.thm("VAL_EQ")), @words.thm("VAL_WORD_0"), @words.thm("VAL_WORD_1")]), arith()]),
   )
   let _ = lemma(
     "integers_unsigned_repr_wordsize",
@@ -583,14 +583,14 @@ fn prove_integers() -> Unit raise {
       rw([thm("integers_iwordsize")]),
       @decl.match_mp_tac(unsigned_repr),
       rw([tpn]),
-      @tactics.mp_tac(@bool.ispec(tm(dim), @arith.lt_pow2_refl())),
-      rw([@equal.gsym(@int.int_of_num_lt())]),
+      @tactics.mp_tac(@bool.ispec(tm(dim), @arith.thm("LT_POW2_REFL"))),
+      rw([@equal.gsym(@int.thm("INT_OF_NUM_LT"))]),
       int_arith(),
     ]),
   )
   // equality
   let eq = thm("integers_eq")
-  let eq_word = [eq, unsigned, @int.int_of_num_eq(), @words.val_eq()]
+  let eq_word = [eq, unsigned, @int.thm("INT_OF_NUM_EQ"), @words.thm("VAL_EQ")]
   let _ = lemma(
     "integers_eq_sym",
     "∀ x : \{w}, ∀ y : \{w}, integers_eq(x, y) == integers_eq(y, x)",
@@ -607,7 +607,7 @@ fn prove_integers() -> Unit raise {
   let _ = lemma(
     "integers_eq_signed",
     "∀ x : \{w}, ∀ y : \{w}, integers_eq(x, y) == (integers_signed(x) == integers_signed(y))",
-    rw(eq_word + [signed_ival, @words.ival_eq()]),
+    rw(eq_word + [signed_ival, @words.thm("IVAL_EQ")]),
   )
   // addition, negation, subtraction, multiplication
   let xyz = "∀ x : \{w}, ∀ y : \{w}, ∀ z : \{w}, "
@@ -621,9 +621,9 @@ fn prove_integers() -> Unit raise {
   let via_ival = (name : String, op : String, iword_op : @kernel.Thm, bridge : @kernel.Thm) => lemma(
     name,
     xy + "integers_\{op}(x, y) == integers_repr(integers_signed(x) \{if op == "add" { "+" } else if op == "sub" { "-" } else { "*" }} integers_signed(y))",
-    rw([bridge, repr, signed_ival, iword_op, @words.iword_ival()]),
+    rw([bridge, repr, signed_ival, iword_op, @words.thm("IWORD_IVAL")]),
   )
-  let _ = via_ival("integers_add_signed", "add", @words.iword_int_add(), add_word)
+  let _ = via_ival("integers_add_signed", "add", @words.thm("IWORD_INT_ADD"), add_word)
   let _ = lemma("integers_add_commut", xy + "integers_add(x, y) == integers_add(y, x)", by_words)
   let _ = lemma("integers_add_zero", x1 + "integers_add(x, integers_zero) == x", by_words)
   let _ = lemma("integers_add_zero_l", x1 + "integers_add(integers_zero, x) == x", by_words)
@@ -647,7 +647,7 @@ fn prove_integers() -> Unit raise {
     @class.cond_cases_tac,
     rw([unsigned_zero, unsigned_one]),
     strip(),
-    @decl.match_mp_tac(@int.int_rem_uniq()),
+    @decl.match_mp_tac(@int.thm("INT_REM_UNIQ")),
     @tactics.first(@list.List([
       seq([@tactics.exists_tac(tm("int_of_num(0)")), asm_int_arith()]),
       seq([@tactics.exists_tac(tm("int_of_num(1)")), asm_int_arith()]),
@@ -674,7 +674,7 @@ fn prove_integers() -> Unit raise {
   let _ = lemma(
     "integers_neg_repr",
     "∀ z : Int, integers_neg(" + r("z") + ") == integers_repr(-z)",
-    rw([neg_word, repr, @words.iword_int_neg()]),
+    rw([neg_word, repr, @words.thm("IWORD_INT_NEG")]),
   )
   let _ = lemma("integers_neg_zero", "integers_neg((integers_zero : \{w})) == integers_zero", by_words)
   let _ = lemma("integers_neg_involutive", x1 + "integers_neg(integers_neg(x)) == x", by_words)
@@ -702,7 +702,7 @@ fn prove_integers() -> Unit raise {
     xyz + "integers_sub(integers_add(x, z), integers_add(y, z)) == integers_sub(x, y)",
     by_words,
   )
-  let _ = via_ival("integers_sub_signed", "sub", @words.iword_int_sub(), sub_word)
+  let _ = via_ival("integers_sub_signed", "sub", @words.thm("IWORD_INT_SUB"), sub_word)
   let _ = lemma(
     "integers_unsigned_sub_borrow",
     xy + "integers_unsigned(integers_sub(x, y)) == integers_unsigned(x) - integers_unsigned(y) + integers_unsigned(integers_sub_borrow(x, y, integers_zero)) * \{modulus}",
@@ -737,7 +737,7 @@ fn prove_integers() -> Unit raise {
     xy + "integers_neg(integers_mul(x, y)) == integers_mul(x, integers_neg(y))",
     by_words,
   )
-  let _ = via_ival("integers_mul_signed", "mul", @words.iword_int_mul(), mul_word)
+  let _ = via_ival("integers_mul_signed", "mul", @words.thm("IWORD_INT_MUL"), mul_word)
 }
 
 ///|
@@ -748,7 +748,7 @@ fn prove_integers_div_bits() -> Unit raise {
   let unsigned = thm("integers_unsigned")
   let repr = thm("integers_repr")
   let signed_ival = thm("integers_signed_ival")
-  let iword_word = @equal.gsym(@words.word_iword())
+  let iword_word = @equal.gsym(@words.thm("WORD_IWORD"))
   let add_word = thm("integers_add_word")
   let sub_word = thm("integers_sub_word")
   let mul_word = thm("integers_mul_word")
@@ -760,7 +760,7 @@ fn prove_integers_div_bits() -> Unit raise {
   let x1 = "∀ x : \{w}, "
   // Coq's Z.quot_1_r and Z.quot_m1_r
   let quot = thm("zquot")
-  let abs1 = [@int.int_abs_neg(), @int.int_abs_num(), @int.int_div_1()]
+  let abs1 = [@int.thm("INT_ABS_NEG"), @int.thm("INT_ABS_NUM"), @int.thm("INT_DIV_1")]
   let quot_1 = lemma(
     "zquot_1_r",
     "∀ a : Int, zquot(a, int_of_num(1)) == a",
@@ -787,11 +787,11 @@ fn prove_integers_div_bits() -> Unit raise {
       repr,
       unsigned,
       signed_ival,
-      @words.iword_int_sub(),
-      @words.iword_int_mul(),
+      @words.thm("IWORD_INT_SUB"),
+      @words.thm("IWORD_INT_MUL"),
       iword_word,
-      @words.word_val(),
-      @words.iword_ival(),
+      @words.thm("WORD_VAL"),
+      @words.thm("IWORD_IVAL"),
     ]),
     by_rule(@words.word_rule),
   ])
@@ -823,7 +823,7 @@ fn prove_integers_div_bits() -> Unit raise {
     seq([
       @tactics.gen_tac,
       one_pos,
-      asm_simp([thm("integers_divu"), unsigned_one, thm("zdiv_pos"), @int.int_div_1(), thm("integers_repr_unsigned")]),
+      asm_simp([thm("integers_divu"), unsigned_one, thm("zdiv_pos"), @int.thm("INT_DIV_1"), thm("integers_repr_unsigned")]),
     ]),
   )
   let _ = lemma(
@@ -840,7 +840,7 @@ fn prove_integers_div_bits() -> Unit raise {
     seq([
       @tactics.gen_tac,
       one_pos,
-      asm_simp([thm("integers_modu"), thm("zmod"), unsigned_one, thm("zdiv_pos"), @int.int_div_1()]),
+      asm_simp([thm("integers_modu"), thm("zmod"), unsigned_one, thm("zdiv_pos"), @int.thm("INT_DIV_1")]),
       rw([thm("integers_zero"), int_arith_rule("∀ a : Int, a - int_of_num(1) * a == int_of_num(0)")]),
     ]),
   )
@@ -854,8 +854,8 @@ fn prove_integers_div_bits() -> Unit raise {
       neg_word,
       repr,
       signed_ival,
-      @words.iword_int_neg(),
-      @words.iword_ival(),
+      @words.thm("IWORD_INT_NEG"),
+      @words.thm("IWORD_IVAL"),
     ]),
   )
   let _ = lemma(
@@ -944,12 +944,12 @@ fn prove_integers_div_bits() -> Unit raise {
   let _ = bits("xor_idem", x1 + "integers_xor(x, x) == integers_zero")
   let _ = bits("xor_zero_one", "integers_xor((integers_zero : \{w}), integers_one) == integers_one")
   let _ = bits("xor_one_one", "integers_xor((integers_one : \{w}), integers_one) == integers_zero")
-  let xor_eq_0 = [thm("integers_xor"), zero_word, @words.word_xor_eq_0()]
+  let xor_eq_0 = [thm("integers_xor"), zero_word, @words.thm("WORD_XOR_EQ_0")]
   let _ = lemma("integers_xor_zero_equal", xy + "integers_xor(x, y) == integers_zero → x == y", rw(xor_eq_0))
   let _ = lemma(
     "integers_xor_is_zero",
     xy + "integers_eq(integers_xor(x, y), integers_zero) == integers_eq(x, y)",
-    rw([thm("integers_eq"), unsigned, @int.int_of_num_eq(), @words.val_eq()] + xor_eq_0),
+    rw([thm("integers_eq"), unsigned, @int.thm("INT_OF_NUM_EQ"), @words.thm("VAL_EQ")] + xor_eq_0),
   )
   let _ = bits(
     "and_xor_distrib",
@@ -958,12 +958,12 @@ fn prove_integers_div_bits() -> Unit raise {
   let _ = lemma(
     "integers_and_le",
     xy + "integers_unsigned(integers_and(x, y)) <= integers_unsigned(x)",
-    rw([thm("integers_and"), unsigned, @int.int_of_num_le(), @words.val_word_and_le()]),
+    rw([thm("integers_and"), unsigned, @int.thm("INT_OF_NUM_LE"), @words.thm("VAL_WORD_AND_LE")]),
   )
   let _ = lemma(
     "integers_or_le",
     xy + "integers_unsigned(x) <= integers_unsigned(integers_or(x, y))",
-    rw([thm("integers_or"), unsigned, @int.int_of_num_le(), @words.val_word_or_le()]),
+    rw([thm("integers_or"), unsigned, @int.thm("INT_OF_NUM_LE"), @words.thm("VAL_WORD_OR_LE")]),
   )
   let _ = bits("not_involutive", x1 + "integers_not(integers_not(x)) == x")
   let _ = bits("not_zero", "integers_not((integers_zero : \{w})) == integers_mone")
@@ -987,8 +987,8 @@ fn prove_integers_div_bits() -> Unit raise {
       have(
         "val(word_not((x : \{w}))) + val(x) + 1 == EXP(2, \{dim})",
         seq([
-          @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), @words.val_bound())),
-          rw([@words.val_word_not()]),
+          @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), @words.thm("VAL_BOUND"))),
+          rw([@words.thm("VAL_WORD_NOT")]),
           arith(),
         ]),
       ),
@@ -997,14 +997,14 @@ fn prove_integers_div_bits() -> Unit raise {
         not_word,
         unsigned,
         thm("two_power_nat"),
-        @equal.gsym(@int.int_of_num_eq()),
-        @equal.gsym(@int.int_of_num_add()),
+        @equal.gsym(@int.thm("INT_OF_NUM_EQ")),
+        @equal.gsym(@int.thm("INT_OF_NUM_ADD")),
       ]),
       int_arith(),
     ]),
   )
   let by_arith_bits = seq([
-    rw(to_bits + [add_word, sub_word, neg_word, @words.word_not_as_sub()]),
+    rw(to_bits + [add_word, sub_word, neg_word, @words.thm("WORD_NOT_AS_SUB")]),
     by_rule(@words.word_rule),
   ])
   let _ = lemma(
@@ -1035,25 +1035,25 @@ fn prove_integers_testbit() -> Unit raise {
   )
   let unsigned = thm("integers_unsigned")
   let repr = thm("integers_repr")
-  let iword_word = @equal.gsym(@words.word_iword())
+  let iword_word = @equal.gsym(@words.thm("WORD_IWORD"))
   let le0 = arith_rule("∀ n : Num, 0 <= n")
   let xy = "∀ x : \{w}, ∀ y : \{w}, "
   let x1 = "∀ x : \{w}, "
   let testbit_num = lemma(
     "integers_testbit_num",
     "∀ x : \{w}, ∀ k : Num, integers_testbit(x, int_of_num(k)) == bit(k, x)",
-    rw([testbit, @int.int_of_num_le(), le0, @int.num_of_int_of_num()]),
+    rw([testbit, @int.thm("INT_OF_NUM_LE"), le0, @int.thm("NUM_OF_INT_OF_NUM")]),
   )
   let pops = @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th)))
-  let num_facts = [@int.int_of_num_le(), @int.int_of_num_lt(), @int.int_of_num_ge(), le0]
+  let num_facts = [@int.thm("INT_OF_NUM_LE"), @int.thm("INT_OF_NUM_LT"), @int.thm("INT_OF_NUM_GE"), le0]
   let _ = lemma(
     "integers_same_bits_eq",
     xy + "(∀ i : Int, int_of_num(0) <= i && i < \{zwordsize} → integers_testbit(x, i) == integers_testbit(y, i)) → x == y",
     seq([
       strip(),
-      rw([@words.word_eq_bits()]),
+      rw([@words.thm("WORD_EQ_BITS")]),
       @tactics.gen_tac,
-      @decl.once_rewrite_tac(ths([@words.bit_guard()])),
+      @decl.once_rewrite_tac(ths([@words.thm("BIT_GUARD")])),
       @tactics.first_x_assum(th => @tactics.mp_tac(@bool.ispec(tm("int_of_num(i)"), th))),
       rw([testbit_num] + num_facts),
       meson([]),
@@ -1067,7 +1067,7 @@ fn prove_integers_testbit() -> Unit raise {
       @tactics.disch_tac,
       nonneg("i"),
       have("\{dim} <= num_of_int(i)", seq([pops, rw(num_facts), arith()])),
-      asm_simp([testbit_num, @words.bit_trivial()]),
+      asm_simp([testbit_num, @words.thm("BIT_TRIVIAL")]),
     ]),
   )
   let _ = lemma(
@@ -1086,7 +1086,7 @@ fn prove_integers_testbit() -> Unit raise {
   let _ = lemma(
     "integers_bits_zero",
     "∀ i : Int, !integers_testbit((integers_zero : \{w}), i)",
-    rw([testbit, zero_word, @words.bit_word_0()]),
+    rw([testbit, zero_word, @words.thm("BIT_WORD_0")]),
   )
   let _ = lemma(
     "integers_bits_one",
@@ -1097,7 +1097,7 @@ fn prove_integers_testbit() -> Unit raise {
       @tactics.first(@list.List([
         seq([
           nonneg("n"),
-          rw([testbit_num, one_word, @words.bit_word_1(), @int.int_of_num_eq()]),
+          rw([testbit_num, one_word, @words.thm("BIT_WORD_1"), @int.thm("INT_OF_NUM_EQ")]),
         ]),
         seq([asm_rw([testbit]), asm_int_arith()]),
       ])),
@@ -1113,7 +1113,7 @@ fn prove_integers_testbit() -> Unit raise {
   let _ = lemma(
     "integers_bits_mone",
     range + "integers_testbit((integers_mone : \{w}), i)",
-    seq([in_range, asm_rw([testbit_num, mone_not, @words.bit_word_not(), @words.bit_word_0()])]),
+    seq([in_range, asm_rw([testbit_num, mone_not, @words.thm("BIT_WORD_NOT"), @words.thm("BIT_WORD_0")])]),
   )
   let bitop = (name : String, stmt : String, defs : Array[@kernel.Thm]) => lemma(
     "integers_" + name,
@@ -1123,30 +1123,30 @@ fn prove_integers_testbit() -> Unit raise {
   let _ = bitop(
     "bits_and",
     xy + range + "integers_testbit(integers_and(x, y), i) == (integers_testbit(x, i) && integers_testbit(y, i))",
-    [thm("integers_and"), @words.bit_word_and()],
+    [thm("integers_and"), @words.thm("BIT_WORD_AND")],
   )
   let _ = bitop(
     "bits_or",
     xy + range + "integers_testbit(integers_or(x, y), i) == (integers_testbit(x, i) || integers_testbit(y, i))",
-    [thm("integers_or"), @words.bit_word_or()],
+    [thm("integers_or"), @words.thm("BIT_WORD_OR")],
   )
   let _ = bitop(
     "bits_xor",
     xy + range + "integers_testbit(integers_xor(x, y), i) == !(integers_testbit(x, i) == integers_testbit(y, i))",
-    [thm("integers_xor"), @words.bit_word_xor()],
+    [thm("integers_xor"), @words.thm("BIT_WORD_XOR")],
   )
   let _ = bitop(
     "bits_not",
     x1 + range + "integers_testbit(integers_not(x), i) == !integers_testbit(x, i)",
-    [thm("integers_not_word"), @words.bit_word_not()],
+    [thm("integers_not_word"), @words.thm("BIT_WORD_NOT")],
   )
   let _ = lemma(
     "integers_bits_le",
     xy + "(∀ i : Int, int_of_num(0) <= i && i < \{zwordsize} && integers_testbit(x, i) → integers_testbit(y, i)) → integers_unsigned(x) <= integers_unsigned(y)",
     seq([
       strip(),
-      rw([unsigned, @int.int_of_num_le()]),
-      @decl.match_mp_tac(@words.val_le_bits()),
+      rw([unsigned, @int.thm("INT_OF_NUM_LE")]),
+      @decl.match_mp_tac(@words.thm("VAL_LE_BITS")),
       strip(),
       @tactics.first_x_assum(th => @tactics.mp_tac(@bool.ispec(tm("int_of_num(i)"), th))),
       rw([testbit_num] + num_facts),
@@ -1157,12 +1157,12 @@ fn prove_integers_testbit() -> Unit raise {
   let tp_num = thm("two_p_num")
   let exp_pos = have(
     "∀ n : Num, int_of_num(0) < int_of_num(EXP(2, n))",
-    seq([rw([@int.int_of_num_lt(), @arith.exp_lt_0()]), @tactics.conv_tac(@calc_num.num_reduce_conv), rw([])]),
+    seq([rw([@int.thm("INT_OF_NUM_LT"), @arith.thm("EXP_LT_0")]), @tactics.conv_tac(@calc_num.num_reduce_conv), rw([])]),
   )
   let shl_word = lemma(
     "integers_shl_word",
     xy + "integers_shl(x, y) == word_shl(x, val(y))",
-    rw([thm("integers_shl"), repr, unsigned, tp_num, @int.int_of_num_mul(), iword_word, @equal.gsym(@words.word_shl())]),
+    rw([thm("integers_shl"), repr, unsigned, tp_num, @int.thm("INT_OF_NUM_MUL"), iword_word, @equal.gsym(@words.thm("word_shl"))]),
   )
   let shru_word = lemma(
     "integers_shru_word",
@@ -1170,7 +1170,7 @@ fn prove_integers_testbit() -> Unit raise {
     seq([
       exp_pos,
       asm_simp([thm("integers_shru"), repr, unsigned, tp_num, thm("zdiv_pos")]),
-      rw([@int.int_of_num_div(), iword_word, @equal.gsym(@words.word_ushr())]),
+      rw([@int.thm("INT_OF_NUM_DIV"), iword_word, @equal.gsym(@words.thm("word_ushr"))]),
     ]),
   )
   let shr_word = lemma(
@@ -1179,29 +1179,29 @@ fn prove_integers_testbit() -> Unit raise {
     seq([
       exp_pos,
       asm_simp([thm("integers_shr"), repr, unsigned, tp_num, thm("zdiv_pos")]),
-      rw([thm("integers_signed_ival"), @equal.gsym(@int.int_of_num_pow()), @equal.gsym(@words.word_ishr())]),
+      rw([thm("integers_signed_ival"), @equal.gsym(@int.thm("INT_OF_NUM_POW")), @equal.gsym(@words.thm("word_ishr"))]),
     ]),
   )
-  let zero0 = [zero_word, @words.val_word_0()]
-  let _ = lemma("integers_shl_zero", x1 + "integers_shl(x, integers_zero) == x", rw([shl_word, @words.word_shl_zero()] + zero0))
-  let _ = lemma("integers_shru_zero", x1 + "integers_shru(x, integers_zero) == x", rw([shru_word, @words.word_ushr_zero()] + zero0))
-  let _ = lemma("integers_shr_zero", x1 + "integers_shr(x, integers_zero) == x", rw([shr_word, @words.word_ishr_zero()] + zero0))
+  let zero0 = [zero_word, @words.thm("VAL_WORD_0")]
+  let _ = lemma("integers_shl_zero", x1 + "integers_shl(x, integers_zero) == x", rw([shl_word, @words.thm("WORD_SHL_ZERO")] + zero0))
+  let _ = lemma("integers_shru_zero", x1 + "integers_shru(x, integers_zero) == x", rw([shru_word, @words.thm("WORD_USHR_ZERO")] + zero0))
+  let _ = lemma("integers_shr_zero", x1 + "integers_shr(x, integers_zero) == x", rw([shr_word, @words.thm("WORD_ISHR_ZERO")] + zero0))
   // the bitwise operations commute with shifts, bit by bit
   let bit_lemmas = [
-    @words.word_eq_bits(),
+    @words.thm("WORD_EQ_BITS"),
     thm("integers_and"),
     thm("integers_or"),
     thm("integers_xor"),
-    @words.bit_word_and(),
-    @words.bit_word_or(),
-    @words.bit_word_xor(),
-    @words.bit_word_shl(),
-    @words.bit_word_ushr(),
+    @words.thm("BIT_WORD_AND"),
+    @words.thm("BIT_WORD_OR"),
+    @words.thm("BIT_WORD_XOR"),
+    @words.thm("BIT_WORD_SHL"),
+    @words.thm("BIT_WORD_USHR"),
   ]
   let by_bit = (shift : @kernel.Thm, facts : Array[@kernel.Thm]) => seq([
     rw([shift] + bit_lemmas),
     strip(),
-    meson([@words.bit_guard()] + facts),
+    meson([@words.thm("BIT_GUARD")] + facts),
   ])
   let sub_lt = arith_rule("∀ i : Num, ∀ n : Num, ∀ d : Num, i < d → i - n < d")
   let add_lt = arith_rule("∀ i : Num, ∀ n : Num, ∀ d : Num, i + n < d → i < d")
@@ -1250,7 +1250,7 @@ fn prove_integers_testbit() -> Unit raise {
 fn prove_integers_ext() -> Unit raise {
   let unsigned = thm("integers_unsigned")
   let repr = thm("integers_repr")
-  let iword_word = @equal.gsym(@words.word_iword())
+  let iword_word = @equal.gsym(@words.thm("WORD_IWORD"))
   let xy = "∀ x : \{w}, ∀ y : \{w}, "
   let x1 = "∀ x : \{w}, "
   let nx = "∀ n : Int, ∀ x : \{w}, "
@@ -1269,8 +1269,8 @@ fn prove_integers_ext() -> Unit raise {
     "integers_half_modulus_power",
     "\{half_modulus} == two_p(\{zwordsize} - int_of_num(1))",
     seq([
-      @tactics.mp_tac(@bool.ispec(tm("(UNIV : (N) -> Bool)"), @cart.dimindex_ge_1())),
-      @tactics.disch_then(th => rw([@decl.match_mp(@int.int_of_num_sub())(th)])),
+      @tactics.mp_tac(@bool.ispec(tm("(UNIV : (N) -> Bool)"), @cart.thm("DIMINDEX_GE_1"))),
+      @tactics.disch_then(th => rw([@decl.match_mp(@int.thm("INT_OF_NUM_SUB"))(th)])),
       rw([thm("two_p_num"), thm("integers_half_modulus_exp")]),
     ]),
   )
@@ -1283,7 +1283,7 @@ fn prove_integers_ext() -> Unit raise {
   let shl_mul_two_p = lemma(
     "integers_shl_mul_two_p",
     xy + "integers_shl(x, y) == integers_mul(x, integers_repr(two_p(integers_unsigned(y))))",
-    rw([thm("integers_shl"), thm("integers_mul_word"), repr, unsigned, @words.iword_int_mul(), iword_word, @words.word_val()]),
+    rw([thm("integers_shl"), thm("integers_mul_word"), repr, unsigned, @words.thm("IWORD_INT_MUL"), iword_word, @words.thm("WORD_VAL")]),
   )
   let _ = lemma(
     "integers_shl_mul",
@@ -1344,7 +1344,7 @@ fn prove_integers_ext() -> Unit raise {
   // mulhu and mulhs
   let zero_def = thm("integers_zero")
   let times0 = int_arith_rule("∀ a : Int, a * int_of_num(0) == int_of_num(0)")
-  let div0 = [thm("zdiv_pos"), @int.int_div_zero(), zero_def]
+  let div0 = [thm("zdiv_pos"), @int.thm("INT_DIV_ZERO"), zero_def]
   let _ = lemma(
     "integers_mulhu_zero",
     x1 + "integers_mulhu(x, integers_zero) == integers_zero",
@@ -1360,7 +1360,7 @@ fn prove_integers_ext() -> Unit raise {
       strip(),
       have(
         "div(\{ux}, \{modulus}) == int_of_num(0)",
-        seq([@decl.match_mp_tac(@int.int_div_uniq()), @tactics.exists_tac(tm(ux)), asm_int_arith()]),
+        seq([@decl.match_mp_tac(@int.thm("INT_DIV_UNIQ")), @tactics.exists_tac(tm(ux)), asm_int_arith()]),
       ),
       asm_simp([
         thm("integers_mulhu"),
@@ -1438,7 +1438,7 @@ fn prove_integers_ext() -> Unit raise {
       asm_simp([zero_ext, thm("zzero_ext"), thm("zmod_pos")]),
       have(
         "rem(\{ux}, two_p(n)) == \{ux}",
-        seq([@decl.match_mp_tac(@int.int_rem_lt()), asm_int_arith()]),
+        seq([@decl.match_mp_tac(@int.thm("INT_REM_LT")), asm_int_arith()]),
       ),
       asm_rw([thm("integers_repr_unsigned")]),
     ]),
@@ -1456,10 +1456,10 @@ fn prove_integers_ext() -> Unit raise {
           have("int_of_num(0) < int_of_num(1)", int_arith()),
           asm_simp([
             thm("two_p_num"),
-            @arith.exp(),
+            @arith.thm("EXP"),
             thm("zmod"),
             thm("zdiv_pos"),
-            @int.int_div_1(),
+            @int.thm("INT_DIV_1"),
             int_arith_rule("∀ a : Int, a - int_of_num(1) * a == int_of_num(0)"),
           ]),
         ]),
@@ -1513,13 +1513,13 @@ fn prove_integers_ext() -> Unit raise {
         "∃ c : Int, \{modulus} == c * two_p(int_of_num(num_of_int((n : Int))))",
         seq([
           @tactics.exists_tac(tm("int_of_num(EXP(2, \{dim} - num_of_int((n : Int))))")),
-          have("num_of_int((n : Int)) <= \{dim}", seq([pops, rw([@int.int_of_num_lt(), @int.int_of_num_le()]), arith()])),
+          have("num_of_int((n : Int)) <= \{dim}", seq([pops, rw([@int.thm("INT_OF_NUM_LT"), @int.thm("INT_OF_NUM_LE")]), arith()])),
           @tactics.first_x_assum(th => rw([
             thm("two_power_nat"),
             thm("two_p_num"),
-            @int.int_of_num_mul(),
-            @int.int_of_num_eq(),
-            @equal.gsym(@arith.exp_add()),
+            @int.thm("INT_OF_NUM_MUL"),
+            @int.thm("INT_OF_NUM_EQ"),
+            @equal.gsym(@arith.thm("EXP_ADD")),
             @decl.match_mp(arith_rule("∀ a : Num, ∀ b : Num, b <= a → a - b + b == a"))(th),
           ])),
         ]),
@@ -1702,7 +1702,7 @@ fn prove_integers_cmp() -> Unit raise {
   let translate_eq = lemma(
     "integers_translate_eq",
     "∀ x : \{w}, ∀ y : \{w}, ∀ d : \{w}, integers_eq(integers_add(x, d), integers_add(y, d)) == integers_eq(x, y)",
-    seq([rw([eq, unsigned, @int.int_of_num_eq(), @words.val_eq(), add_word]), meson([cancel])]),
+    seq([rw([eq, unsigned, @int.thm("INT_OF_NUM_EQ"), @words.thm("VAL_EQ"), add_word]), meson([cancel])]),
   )
   let xyd = "∀ x : \{w}, ∀ y : \{w}, ∀ d : \{w}, "
   let u = (v : String) => "integers_unsigned((\{v} : \{w}))"
@@ -1868,8 +1868,8 @@ fn prove_integers_int64() -> Unit raise {
   let w32 = "Word[32]"
   let unsigned = thm("integers_unsigned")
   let repr = thm("integers_repr")
-  let iword_word = @equal.gsym(@words.word_iword())
-  let dims = [@words.dimindex_64(), @words.dimindex_32()]
+  let iword_word = @equal.gsym(@words.thm("WORD_IWORD"))
+  let dims = [@words.thm("DIMINDEX_64"), @words.thm("DIMINDEX_32")]
   let num = @tactics.conv_tac(@calc_num.num_reduce_conv)
   let xy = "∀ x : \{w64}, ∀ y : \{w32}, "
   let x1 = "∀ x : \{w64}, "
@@ -1877,7 +1877,7 @@ fn prove_integers_int64() -> Unit raise {
   let shl_p_mul_two_p = lemma(
     "int64_shl'_mul_two_p",
     xy + "int64_shl'(x, y) == integers_mul(x, integers_repr(two_p(integers_unsigned(y))))",
-    rw([shl_p, thm("integers_mul_word"), repr, unsigned, @words.iword_int_mul(), iword_word, @words.word_val()]),
+    rw([shl_p, thm("integers_mul_word"), repr, unsigned, @words.thm("IWORD_INT_MUL"), iword_word, @words.thm("WORD_VAL")]),
   )
   let one_l = int_arith_rule("∀ a : Int, int_of_num(1) * a == a")
   let _ = lemma(
@@ -1893,7 +1893,7 @@ fn prove_integers_int64() -> Unit raise {
   let zero32 = [
     thm("integers_unsigned_zero"),
     thm("two_p_num"),
-    @arith.exp(),
+    @arith.thm("EXP"),
     int_arith_rule("∀ a : Int, a * int_of_num(1) == a"),
   ]
   let one_pos = have("int_of_num(0) < int_of_num(1)", int_arith())
@@ -1905,12 +1905,12 @@ fn prove_integers_int64() -> Unit raise {
   let _ = lemma(
     "int64_shru'_zero",
     x1 + "int64_shru'(x, integers_zero) == x",
-    seq([@tactics.gen_tac, one_pos, asm_simp([thm("int64_shru'"), thm("zdiv_pos"), @int.int_div_1(), thm("integers_repr_unsigned")] + zero32)]),
+    seq([@tactics.gen_tac, one_pos, asm_simp([thm("int64_shru'"), thm("zdiv_pos"), @int.thm("INT_DIV_1"), thm("integers_repr_unsigned")] + zero32)]),
   )
   let _ = lemma(
     "int64_shr'_zero",
     x1 + "int64_shr'(x, integers_zero) == x",
-    seq([@tactics.gen_tac, one_pos, asm_simp([thm("int64_shr'"), thm("zdiv_pos"), @int.int_div_1(), thm("integers_repr_signed")] + zero32)]),
+    seq([@tactics.gen_tac, one_pos, asm_simp([thm("int64_shr'"), thm("zdiv_pos"), @int.thm("INT_DIV_1"), thm("integers_repr_signed")] + zero32)]),
   )
   let _ = lemma(
     "int64_shrx'_zero",
@@ -1936,8 +1936,8 @@ fn prove_integers_int64() -> Unit raise {
     repr,
     unsigned,
     iword_word,
-    @equal.gsym(@words.word_zx()),
-    @words.val_word(),
+    @equal.gsym(@words.thm("word_zx")),
+    @words.thm("VAL_WORD"),
   ] + dims)
   let blast = seq([to_bits, num, by_rule(@words.bitblast_rule)])
   let hl = "∀ hi : \{w32}, ∀ lo : \{w32}, "
@@ -1967,17 +1967,17 @@ fn prove_integers_int64() -> Unit raise {
     hl + "integers_unsigned(int64_ofwords(hi, lo)) == integers_unsigned(hi) * two_p(int_of_num(32)) + integers_unsigned(lo)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @tactics.mp_tac(@bool.ispec(tm("(hi : \{w32})"), @words.val_bound())),
-      @tactics.mp_tac(@bool.ispec(tm("(lo : \{w32})"), @words.val_bound())),
-      rw([ofwords_join, unsigned, @words.val_word_join(), thm("two_p_num")] + dims),
+      @tactics.mp_tac(@bool.ispec(tm("(hi : \{w32})"), @words.thm("VAL_BOUND"))),
+      @tactics.mp_tac(@bool.ispec(tm("(lo : \{w32})"), @words.thm("VAL_BOUND"))),
+      rw([ofwords_join, unsigned, @words.thm("VAL_WORD_JOIN"), thm("two_p_num")] + dims),
       num,
       strip(),
       have(
         "4294967296 * val((hi : \{w32})) + val((lo : \{w32})) < 18446744073709551616",
         seq([@tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))), arith()]),
       ),
-      asm_simp([@arith.mod_lt()]),
-      rw([@equal.gsym(@int.int_of_num_mul()), @equal.gsym(@int.int_of_num_add())]),
+      asm_simp([@arith.thm("MOD_LT")]),
+      rw([@equal.gsym(@int.thm("INT_OF_NUM_MUL")), @equal.gsym(@int.thm("INT_OF_NUM_ADD"))]),
       int_arith(),
     ]),
   )
@@ -1990,7 +1990,7 @@ fn prove_integers_int64() -> Unit raise {
   let agree = lemma(
     "ptrofs_agree64_eq",
     "∀ a : \{w64}, ∀ b : \{w64}, ptrofs_agree64(a, b) == (a == b)",
-    rw([thm("ptrofs_agree64"), unsigned, @int.int_of_num_eq(), @words.val_eq()]),
+    rw([thm("ptrofs_agree64"), unsigned, @int.thm("INT_OF_NUM_EQ"), @words.thm("VAL_EQ")]),
   )
   let conv = [
     agree,

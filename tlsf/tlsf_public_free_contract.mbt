@@ -124,7 +124,7 @@ fn public_free_vc(extra~ : Array[@kernel.Thm] = []) -> @tactics.Tactic raise {
       [
         thm("tlsf_base"),
         thm("tlsf_public_free_unpayload"),
-        @words.word_ult_v1(),
+        @words.thm("WORD_ULT"),
       ],
   )
 }

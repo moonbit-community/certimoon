@@ -117,7 +117,7 @@ fn prove_tlsf_find_views() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        ent_tac([ro] + rws + [focus_f, level_at, @words.word_val()], [
+        ent_tac([ro] + rws + [focus_f, level_at, @words.thm("WORD_VAL")], [
           "star(\{cell(base, "fl")}, star(\{slots}, star(\{levels_rest}, \{fp})))",
         ]),
       ])
@@ -133,7 +133,7 @@ fn prove_tlsf_find_views() -> Unit raise {
         ent_tac(
           [ro] +
           rws +
-          [focus_f, level_at, @words.word_val(), focus_j, focus_jw, item_at],
+          [focus_f, level_at, @words.thm("WORD_VAL"), focus_j, focus_jw, item_at],
           [
             "star(\{cell(base, "fl")}, star(\{cell(sb_at("(fw : \{w})"), "sb(\{f})")}, star(tlsf_bin(\{bfr}(\{j})), star(\{slots_rest}, star(\{levels_rest}, \{fp})))))",
           ],
@@ -185,7 +185,7 @@ fn prove_tlsf_find_views() -> Unit raise {
           @decl.match_mp_tac(
             inst(thm("st_load_read"), [v, lc, rval, addr, value, "2", "0"]),
           ),
-          rw([@arith.add_clauses()]),
+          rw([@arith.thm("ADD_CLAUSES")]),
           if inds.is_empty() {
             @tactics.accept_tac(inst(view, args))
           } else {

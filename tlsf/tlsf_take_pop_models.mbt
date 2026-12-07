@@ -56,7 +56,7 @@ fn prove_tlsf_take_pop_models() -> Unit raise {
     () => {
       seq([
         gen,
-        rw([thm("tlsf_count"), @lists.filter_append(), @lists.length_append()]),
+        rw([thm("tlsf_count"), @lists.thm("FILTER_APPEND"), @lists.thm("LENGTH_APPEND")]),
       ])
     },
   )

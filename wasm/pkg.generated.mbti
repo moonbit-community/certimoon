@@ -2,9 +2,9 @@
 package "moonbit-community/certimoon/wasm"
 
 import {
-  "bobzhang/hol_light/kernel",
   "moonbit-community/certimoon/render",
   "moonbitlang/core/json",
+  "moonbitlang/hol_light_kernel",
 }
 
 // Values
@@ -12,15 +12,15 @@ pub fn abbreviate_types(String) -> String
 
 pub fn build() -> Unit raise
 
-pub fn code_of_wat(String) -> @kernel.Term raise
+pub fn code_of_wat(String) -> @hol_light_kernel.Term raise
 
-pub fn compute_conv(Array[@kernel.Thm], suc? : Array[(String, Int32, Int32)]) -> ((@kernel.Term) -> @kernel.Thm raise) raise
+pub fn compute_conv(Array[@hol_light_kernel.Thm], suc? : Array[(String, Int32, Int32)]) -> ((@hol_light_kernel.Term) -> @hol_light_kernel.Thm raise) raise
 
-pub fn computes_stmt(@kernel.Term, Array[Value]) -> @kernel.Term raise
+pub fn computes_stmt(@hol_light_kernel.Term, Array[Value]) -> @hol_light_kernel.Term raise
 
-pub fn config(Array[Instr], locals? : Array[Value], store? : @kernel.Term, inst? : @kernel.Term) -> @kernel.Term raise
+pub fn config(Array[Instr], locals? : Array[Value], store? : @hol_light_kernel.Term, inst? : @hol_light_kernel.Term) -> @hol_light_kernel.Term raise
 
-pub fn defined_constants(String, @kernel.Thm) -> Array[String]
+pub fn defined_constants(String, @hol_light_kernel.Thm) -> Array[String]
 
 pub fn definitions() -> Array[(String, Array[String], Array[String])] raise
 
@@ -28,7 +28,7 @@ pub fn export_entry(String, String, String, Array[String], Array[String], String
 
 pub let layout_note : String
 
-pub fn layout_statement(@kernel.Term, abbreviate? : (String) -> String) -> String
+pub fn layout_statement(@hol_light_kernel.Term, abbreviate? : (String) -> String) -> String
 
 pub fn listing() -> String raise
 
@@ -38,7 +38,7 @@ pub fn load() -> Unit
 
 pub fn names() -> Array[String]
 
-pub fn outcome(@kernel.Term, max_steps? : Int32) -> @kernel.Thm raise
+pub fn outcome(@hol_light_kernel.Term, max_steps? : Int32) -> @hol_light_kernel.Thm raise
 
 pub fn props() -> Unit raise
 
@@ -46,23 +46,23 @@ pub fn render_json(String, Array[@json.Json]) -> String
 
 pub fn render_listing(String, String, Array[(String, String, String)], docs? : Array[String]) -> String
 
-pub fn run(@kernel.Term, max_steps? : Int32) -> @kernel.Thm raise
+pub fn run(@hol_light_kernel.Term, max_steps? : Int32) -> @hol_light_kernel.Thm raise
 
-pub fn step_cases(@kernel.Term, @kernel.Term, @kernel.Term, compute? : Bool) -> @kernel.Thm raise
+pub fn step_cases(@hol_light_kernel.Term, @hol_light_kernel.Term, @hol_light_kernel.Term, compute? : Bool) -> @hol_light_kernel.Thm raise
 
-pub fn store(funcs? : Array[Func], types? : Array[(Array[NumType], Array[NumType])], tables? : Array[Array[Int32?]], memory? : Array[Byte], max_pages? : Int32, globals? : Array[Value]) -> (@kernel.Term, @kernel.Term) raise
+pub fn store(funcs? : Array[Func], types? : Array[(Array[NumType], Array[NumType])], tables? : Array[Array[Int32?]], memory? : Array[Byte], max_pages? : Int32, globals? : Array[Value]) -> (@hol_light_kernel.Term, @hol_light_kernel.Term) raise
 
-pub fn term_constants(@kernel.Term) -> Array[String]
+pub fn term_constants(@hol_light_kernel.Term) -> Array[String]
 
-pub fn thm(String) -> @kernel.Thm
+pub fn thm(String) -> @hol_light_kernel.Thm
 
-pub fn traps_stmt(@kernel.Term) -> @kernel.Term raise
+pub fn traps_stmt(@hol_light_kernel.Term) -> @hol_light_kernel.Term raise
 
-pub fn wat_of_code(@kernel.Term, indent? : String) -> String raise
+pub fn wat_of_code(@hol_light_kernel.Term, indent? : String) -> String raise
 
-pub fn word_infixes(@kernel.Term) -> Array[@render.Infix] raise
+pub fn word_infixes(@hol_light_kernel.Term) -> Array[@render.Infix] raise
 
-pub fn word_literals(@kernel.Term) -> Array[@render.Atom] raise
+pub fn word_literals(@hol_light_kernel.Term) -> Array[@render.Atom] raise
 
 // Errors
 
@@ -119,7 +119,7 @@ pub(all) enum Instr {
   MemoryFill
   MemoryCopy
 }
-pub fn Instr::to_term(Self) -> @kernel.Term raise
+pub fn Instr::to_term(Self) -> @hol_light_kernel.Term raise
 
 pub(all) enum IntBinop {
   Add
@@ -176,7 +176,7 @@ pub(all) enum Value {
   I32Val(UInt32)
   I64Val(UInt64)
 }
-pub fn Value::to_term(Self) -> @kernel.Term raise
+pub fn Value::to_term(Self) -> @hol_light_kernel.Term raise
 
 // Type aliases
 

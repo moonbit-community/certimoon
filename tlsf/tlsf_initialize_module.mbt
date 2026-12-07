@@ -44,14 +44,14 @@ fn prove_tlsf_initialize_module() -> Unit raise {
         rw([
           thm("tlsf_initialize_saved"),
           thm("tlsf_initialize_abort"),
-          @class.eta_ax(),
+          @class.thm("ETA_AX"),
         ]),
         @decl.match_mp_tac(
           @decl.rewrite_rule(
             ths([
               thm("tlsf_initialize_saved"),
               thm("tlsf_initialize_abort"),
-              @class.eta_ax(),
+              @class.thm("ETA_AX"),
             ]),
           )(rule),
         ),
@@ -61,7 +61,7 @@ fn prove_tlsf_initialize_module() -> Unit raise {
           @wasm.thm("bitzero_num"),
           @wasm.thm("map_option"),
           @wasm.thm("those"),
-          @lists.map(),
+          @lists.thm("MAP"),
           thm("tlsf_initialize_saved"),
           thm("tlsf_initialize_abort"),
         ]),
@@ -131,7 +131,7 @@ fn prove_tlsf_initialize_module() -> Unit raise {
         arw([]),
         @tactics.disch_tac,
         @tactics.mp_tac(run),
-        arw([@class.eta_ax(), @lists.map()]),
+        arw([@class.thm("ETA_AX"), @lists.thm("MAP")]),
       ])
     },
   )

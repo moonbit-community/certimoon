@@ -16,7 +16,7 @@ fn define_genv_match() -> Unit raise {
 fn prove_genv_match() -> Unit raise {
   let mg = thm("genv_match_genvs")
   let add = thm("genv_add_global_fields")
-  let pairs = [@pair.fst(), @pair.snd()]
+  let pairs = [@pair.thm("FST"), @pair.thm("SND")]
   let rel = "∀ rel : (Globdef[A, V], Globdef[B, W]) -> Bool, "
   let ges = "∀ ge1 : Genv[A, V], ∀ ge2 : Genv[B, W], "
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
@@ -33,8 +33,8 @@ fn prove_genv_match() -> Unit raise {
     seq([
       rw([thm("genv_add_globals")]), @tactics.gen_tac, @decl.match_mp_tac(thm("list_forall2_induct_at")),
       rw([thm("fold_left")]), gens,
-      @tactics.struct_cases_tac(@bool.ispec(tm("(x : (Positive, Globdef[A, V]))"), @pair.pair_surjective())),
-      @tactics.struct_cases_tac(@bool.ispec(tm("(y : (Positive, Globdef[B, W]))"), @pair.pair_surjective())),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(x : (Positive, Globdef[A, V]))"), @pair.thm("PAIR_SURJECTIVE"))),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(y : (Positive, Globdef[B, W]))"), @pair.thm("PAIR_SURJECTIVE"))),
       rw(pairs), strip(), subst_vars(),
       @tactics.first_assum(@decl.match_mp_tac), meson([one]),
     ]),

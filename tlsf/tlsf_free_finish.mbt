@@ -22,7 +22,7 @@ fn prove_tlsf_free_finish() -> Unit raise {
   let lc = "[\{i("m")},(l1 : Value),(l2 : Value)]"
   let native = "EL(sfunc_ind((inst : Inst),(push : Num)),(fs : List[Cl])) == Func_native(inst,Tf([T_num(T_i32)],[T_num(T_i32)]),[T_num(T_i32),T_num(T_i32),T_num(T_i32)],tlsf_push_code((d : \{w})))"
   let cond = "\{native} && tlsf_free_geom((d : \{w}),(lim : Num),(top : \{w}),\{xs},(hd : \{ht}),(m : \{w})) && !tlsf_used(hd(m)) && tlsf_bins_match(\{xs},tlsf_mark(hd,m),(bl : \{bt})) && tlsf_free_covers((m0 : \{w}),(hd0 : \{ht}),m,hd) && tlsf_free_live((xs0 : \{lw}),hd0,m0,\{xs},hd) && tlsf_free_left((ys : \{lw}),hd) && tlsf_free_right((zs : \{lw}),hd)"
-  let pushth = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+  let pushth = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
     inst(thm("tlsf_free_publish_call"), [
       "(fs : List[Cl])",
       "(tabs : List[(Tab_t,List[V_ref])])",
@@ -87,8 +87,8 @@ fn prove_tlsf_free_finish() -> Unit raise {
                     thm("tlsf_free_post"),
                     thm("tlsf_free_covers"),
                     thm("tlsf_free_live"),
-                    @lists.mem_append(),
-                    @lists.mem(),
+                    @lists.thm("MEM_APPEND"),
+                    @lists.thm("MEM"),
                   ],
                   [
                     "(top : \{w})",

@@ -47,14 +47,14 @@ fn prove_global_rules() -> Unit raise {
       @lists.list_induct_tac,
       @tactics.gen_tac,
       @tactics.gen_tac,
-      @tactics.struct_cases_tac(@bool.spec(tm("(i : Num)"), @nums.num_cases())),
-      @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(i : Num)"), @nums.thm("num_CASES"))),
+      @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.thm("num_CASES"))),
       @decl.asm_rewrite_tac(
         ths([
           @wasm.thm("list_update"),
-          @lists.el(),
-          @lists.hd(),
-          @lists.tl(),
+          @lists.thm("EL"),
+          @lists.thm("HD"),
+          @lists.thm("TL"),
           arith("∀ m : Num, ∀ n : Num, (SUC(m) == SUC(n)) == (m == n)"),
           arith("∀ n : Num, !(SUC(n) == 0) && !(0 == SUC(n))"),
         ]),
@@ -67,10 +67,10 @@ fn prove_global_rules() -> Unit raise {
     "∀ s : Wstore, ∀ f : Wframe, ∀ i : Num, i < LENGTH(gvals(s, f)) → EL(i, gvals(s, f)) == sglob_val(s, f_inst(f), i)",
     seq([
       @decl.rewrite_tac(
-        ths([thm("gvals"), @lists.length_map(), @wasm.thm("sglob_val"), @wasm.thm("sglob"), @wasm.thm("sglob_ind")]),
+        ths([thm("gvals"), @lists.thm("LENGTH_MAP"), @wasm.thm("sglob_val"), @wasm.thm("sglob"), @wasm.thm("sglob_ind")]),
       ),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.asm_simp_tac(ths([@lists.el_map()])),
+      @decl.asm_simp_tac(ths([@lists.thm("EL_MAP")])),
     ]),
   )
   let set = "supdate_glob((s : Wstore), f_inst((f : Wframe)), (i : Num), (v : Value))"
@@ -82,7 +82,7 @@ fn prove_global_rules() -> Unit raise {
     @wasm.thm("sglob_ind"),
     globs_get,
     mems_globs,
-    @lists.length_map(),
+    @lists.thm("LENGTH_MAP"),
   ]
   let globs_ok_set = lemma(
     "globs_ok_set",
@@ -105,8 +105,8 @@ fn prove_global_rules() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @decl.rewrite_tac(ths(unfold_set)),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.pure_once_rewrite_tac(ths([@lists.list_eq()])),
-      @decl.rewrite_tac(ths([@lists.length_map(), length_update])),
+      @decl.pure_once_rewrite_tac(ths([@lists.thm("LIST_EQ")])),
+      @decl.rewrite_tac(ths([@lists.thm("LENGTH_MAP"), length_update])),
       @tactics.x_gen_tac(tm("(n : Num)")),
       @tactics.disch_tac,
       have(
@@ -119,7 +119,7 @@ fn prove_global_rules() -> Unit raise {
           // the global that is set
           seq([
             subst_vars(),
-            @decl.asm_simp_tac(ths([@lists.el_map(), el_update, @lists.length_map(), g_val_get])),
+            @decl.asm_simp_tac(ths([@lists.thm("EL_MAP"), el_update, @lists.thm("LENGTH_MAP"), g_val_get])),
           ]),
           // another global: its address differs
           seq([
@@ -127,7 +127,7 @@ fn prove_global_rules() -> Unit raise {
               "!(EL((n : Num), \{globs}) == EL((i : Num), \{globs}))",
               @decl.asm_meson_tac(ths([])),
             ),
-            @decl.asm_simp_tac(ths([@lists.el_map(), el_update_other, @lists.length_map()])),
+            @decl.asm_simp_tac(ths([@lists.thm("EL_MAP"), el_update_other, @lists.thm("LENGTH_MAP")])),
           ]),
         ]),
       ),
@@ -137,9 +137,9 @@ fn prove_global_rules() -> Unit raise {
   let v_to_e = @wasm.thm("v_to_e")
   let lfill = @wasm.thm("lfill")
   let opt = [
-    @ind_types.option_distinct(),
-    @equal.gsym(@ind_types.option_distinct()),
-    @ind_types.option_inj(),
+    @ind_types.thm("option_DISTINCT"),
+    @equal.gsym(@ind_types.thm("option_DISTINCT")),
+    @ind_types.thm("option_INJ"),
   ]
   // global.get
   let get = "Basic(Global_get((i : Num)))"
@@ -157,8 +157,8 @@ fn prove_global_rules() -> Unit raise {
       @tactics.first_x_assum(th => @tactics.mp_tac(th)),
       @decl.rewrite_tac(ths(lift_facts())),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@lists.map()])),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @decl.rewrite_tac(ths([@lists.thm("MAP")])),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -174,7 +174,7 @@ fn prove_global_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+            @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.match_accept_tac(rb[10]),
           ]),
@@ -233,9 +233,9 @@ fn prove_global_rules() -> Unit raise {
         seq([@decl.match_mp_tac(gvals_set), @decl.asm_rewrite_tac(ths([]))]),
       ),
       @decl.rewrite_tac(
-        ths([@lists.map_append(), @lists.map(), v_to_e, @equal.gsym(@lists.append_assoc()), @lists.append()]),
+        ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), v_to_e, @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
       ),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -251,7 +251,7 @@ fn prove_global_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([lfill, @lists.append(), @lists.append_nil()])),
+            @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND"), @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.match_accept_tac(set_step),
           ]),
@@ -265,7 +265,7 @@ fn prove_global_rules() -> Unit raise {
             @decl.asm_rewrite_tac(ths(opt)),
             @tactics.repeat_tac(@tactics.strip_tac),
             subst_vars(),
-            @decl.rewrite_tac(ths([@lists.append_nil()])),
+            @decl.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
             @decl.match_mp_tac(thm("safe_vals")),
             @decl.rewrite_tac(ths(lift_facts() + [mems_set])),
             @tactics.exists_tac(tm("(j : Num)")),

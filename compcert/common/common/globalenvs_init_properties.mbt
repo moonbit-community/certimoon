@@ -82,7 +82,7 @@ fn prove_genv_init_properties() -> Unit raise {
     seq([
       gens, rw([thm("genv_alloc_global")]),
       @tactics.struct_cases_tac(@bool.ispec(tm("SND((ig : (Positive, Globdef[F, V])))"), @ind_types.cases("globdef"))), rw([]),
-      genv_init_cases("mem_alloc", @pair.pair_surjective()), asm_rw([]),
+      genv_init_cases("mem_alloc", @pair.thm("PAIR_SURJECTIVE")), asm_rw([]),
       @tactics.try_tac(seq([
         genv_init_cases("store_zeros", opt), asm_rw([dist]),
         genv_init_cases("genv_store_init_data_list", opt), asm_rw([dist]),

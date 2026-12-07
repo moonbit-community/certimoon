@@ -81,7 +81,7 @@ fn prove_tlsf_ensure_views() -> Unit raise {
             arith("(a : Num)+4+4 == a+8"),
           ]),
         ),
-        ent_tac([thm("tlsf_bytes"), @lists.length_replicate()], [
+        ent_tac([thm("tlsf_bytes"), @lists.thm("LENGTH_REPLICATE")], [
           "REPLICATE((n : Num)-8,(word(0) : \{b}))",
         ]),
       ])

@@ -57,7 +57,7 @@ fn prove_events_determinism() -> Unit raise {
     "eventval_list_match_observations",
     ge + "∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge, evl, tyl, vl) → MAP(\{observations}, vl) == evl",
     seq([
-      @decl.match_mp_tac(thm("eventval_list_match_induct")), rw([@lists.map()]), strip(),
+      @decl.match_mp_tac(thm("eventval_list_match_induct")), rw([@lists.thm("MAP")]), strip(),
       @tactics.first_assum(h => asm_rw([@decl.match_mp(thm("eventval_match_of_val"))(h)])),
     ]),
   )
@@ -118,7 +118,7 @@ fn prove_events_determinism() -> Unit raise {
       gens, rw(concrete), @tactics.disch_then(event_cases), subst_vars(),
       rw(inputs), @tactics.disch_then(event_cases), subst_vars(),
       @tactics.rule_assum_tac(@decl.rewrite_rule(ths(inputs))),
-      event_result_equalities([ofm, @pair.pair_eq(), vinj] + ptr),
+      event_result_equalities([ofm, @pair.thm("PAIR_EQ"), vinj] + ptr),
       rw([thm("match_traces_e0"), thm("e0")]), @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.try_tac(seq([rw([linj, einj]), strip(), subst_vars(), rw([])])),
       @tactics.pop_assum_list(hs => @tactics.map_every(h => @tactics.assume_tac(h), hs.filter(h => {
@@ -126,7 +126,7 @@ fn prove_events_determinism() -> Unit raise {
         let (head, _) = @basics.strip_comb(c)
         @basics.is_eq(c) || (@kernel.is_const(head) && ["volatile_load", "volatile_store", "eventval_list_match", "eventval_match"].contains(@kernel.dest_const(head).0))
       }))),
-      meson([tr, load, store, listdet, thm("eventval_match_determ_2"), @pair.pair_eq(), ofm, vinj]),
+      meson([tr, load, store, listdet, thm("eventval_match_determ_2"), @pair.thm("PAIR_EQ"), ofm, vinj]),
     ]),
   )
   let _ = lemma(

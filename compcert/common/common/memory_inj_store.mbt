@@ -129,7 +129,7 @@ fn prove_mapped_writes() -> Unit raise {
                   // The source block is the written block. Both mappings
                   // therefore use the same destination block and offset.
                   have("(dst : Positive) == b2 && (shift : Int) == delta", seq([
-                    @tactics.mp_tac(mapped), asm_rw([map1, @ind_types.injectivity("option"), @pair.pair_eq()]),
+                    @tactics.mp_tac(mapped), asm_rw([map1, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),
                   ])),
                   @tactics.pop_assum(eq => @tactics.strip_assume_tac(eq)),
                   @tactics.mp_tac(readable),
@@ -250,7 +250,7 @@ fn prove_other_writes() -> Unit raise {
     "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ n : Mem, mem_storebytes(m, b, ofs, NIL) == SOME(n) → (∀ b' : Positive, ∀ x : Int, zmap_get(x, pmap_get(b', mem_contents(n))) == zmap_get(x, pmap_get(b', mem_contents(m))))",
     seq([
       gens, @tactics.disch_then(st => seq([
-        gens, @decl.match_mp_tac(mp("mem_storebytes_get_other", st)), rw([@lists.length()]),
+        gens, @decl.match_mp_tac(mp("mem_storebytes_get_other", st)), rw([@lists.thm("LENGTH")]),
         @tactics.disj2_tac, int_arith(),
       ])),
     ]),

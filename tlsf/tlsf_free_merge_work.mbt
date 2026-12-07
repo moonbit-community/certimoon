@@ -68,7 +68,7 @@ fn prove_tlsf_free_merge_work() -> Unit raise {
               "(vs : \{lw})",
             ]),
           ),
-          arw([@lists.mem_append(), @lists.mem()]),
+          arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           @tactics.disch_tac,
           @tactics.mp_tac(
             inst(thm("tlsf_free_merge_bins"), [

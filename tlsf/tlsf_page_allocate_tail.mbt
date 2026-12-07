@@ -6,7 +6,7 @@ fn define_tlsf_page_allocate_tail() -> Unit raise {
   let defs = [
     thm("tlsf_page_allocate_guard"),
     thm("tlsf_page_allocate_fill"),
-    @lists.append(),
+    @lists.thm("APPEND"),
   ]
   let code = @equal.rhs(
     @kernel.concl(
@@ -29,7 +29,7 @@ fn define_tlsf_page_allocate_tail() -> Unit raise {
           thm("tlsf_page_allocate_code"),
           thm("tlsf_page_allocate_call"),
           thm("tlsf_page_allocate_tail"),
-          @lists.append(),
+          @lists.thm("APPEND"),
         ]),
       )
     },
@@ -99,7 +99,7 @@ fn prove_tlsf_page_allocate_tail() -> Unit raise {
             same,
             @tactics.exists_tac(tm("(NIL : List[Value])")),
             @tactics.exists_tac(tm("[" + z + "]")),
-            @decl.rewrite_tac(ths([@lists.append()])),
+            @decl.rewrite_tac(ths([@lists.thm("APPEND")])),
             small_meson(ths([])),
           ]),
         ]

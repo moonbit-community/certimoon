@@ -152,7 +152,7 @@ fn prove_tlsf_page_publish_view() -> Unit raise {
             "(b : " + w + ")",
           ]),
         ),
-        arw([@lists.mem()]),
+        arw([@lists.thm("MEM")]),
         small_meson(ths([])),
       ]),
     ),
@@ -176,7 +176,7 @@ fn prove_tlsf_page_publish_view() -> Unit raise {
             "))",
           ),
         ),
-        rw([thm("tlsf_small_partition"), @lists.length()]),
+        rw([thm("tlsf_small_partition"), @lists.thm("LENGTH")]),
         @tactics.strip_tac,
         @int.asm_arith_tac,
       ]),
@@ -247,10 +247,10 @@ fn prove_tlsf_page_publish_view() -> Unit raise {
           thm("tlsf_page_publish_frame"),
           thm("tlsf_small_links"),
           thm("tlsf_small_head"),
-          @lists.not_cons_nil(),
-          @lists.hd(),
+          @lists.thm("NOT_CONS_NIL"),
+          @lists.thm("HD"),
         ]),
-        arw(ac + [@arith.lt_refl()]),
+        arw(ac + [@arith.thm("LT_REFL")]),
       ])
     },
   )
@@ -294,9 +294,9 @@ fn prove_tlsf_page_publish_view() -> Unit raise {
           thm("tlsf_page_publish_payload"),
           thm("tlsf_small_links"),
           thm("tlsf_small_head"),
-          @arith.lt_refl(),
+          @arith.thm("LT_REFL"),
         ]),
-        arw(ac + [@arith.lt_refl()]),
+        arw(ac + [@arith.thm("LT_REFL")]),
       ])
     },
   )

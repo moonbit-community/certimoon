@@ -17,10 +17,10 @@ fn prove_tlsf_ensure_write_full() -> Unit raise {
   ]
   let vars = "∀ d : \{w}, ∀ pop : Num, ∀ push : Num, ∀ m : \{w}, ∀ hdr : \{w}, ∀ e : \{w}, ∀ fp : \{rty}, ∀ lim2 : Num"
   for part in ["free", "used"] {
-    let before = @decl.rewrite_rule(ths([@lists.append()]))(
+    let before = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
       inst(thm("tlsf_ensure_" + part + "_before_size_raw"), args),
     )
-    let after = @decl.rewrite_rule(ths([@lists.append()]))(
+    let after = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
       inst(
         thm("tlsf_ensure_" + part + "_after_size_raw"),
         args + ["(lim2 : Num)"],
@@ -29,7 +29,7 @@ fn prove_tlsf_ensure_write_full() -> Unit raise {
     let bt = args_of(@kernel.concl(before), "sl_triple", 3).unwrap()
     let at = args_of(@basics.dest_imp(@kernel.concl(after)).1, "sl_triple", 3).unwrap()
     let mid = args_of(bt[2], "st", 3).unwrap()
-    let sz = @decl.rewrite_rule(ths([@lists.append()]))(
+    let sz = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
       @bool.ispecl(
         @list.List([mid[0], mid[1], tm("(lim2 : Num)"), mid[2]]),
         thm("st_memory_size_at"),
@@ -55,7 +55,7 @@ fn prove_tlsf_ensure_write_full() -> Unit raise {
               seq([
                 @tactics.subst1_tac(
                   @equal.gsym(
-                    @decl.rewrite_conv(ths([@lists.append()]))(
+                    @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(
                       tm(
                         "APPEND([Memory_size],tlsf_ensure_" +
                         part +

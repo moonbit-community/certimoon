@@ -46,7 +46,7 @@ fn prove_abort_basics() -> Unit raise {
     seq([
       gen,
       strip,
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       rw([sa]),
       @decl.asm_meson_tac(ths([])),
     ]),
@@ -73,7 +73,7 @@ fn prove_abort_basics() -> Unit raise {
     seq([
       @decl.match_mp_tac(@wasm.thm("reduce_trans_induct")),
       beta_goal(),
-      rw([@pair.fst(), @pair.snd()]),
+      rw([@pair.thm("FST"), @pair.thm("SND")]),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.asm_meson_tac(ths([thm("safe_abort_after_step")])),
     ]),

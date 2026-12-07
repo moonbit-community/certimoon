@@ -304,17 +304,17 @@ fn add_consts(t : Term, out : Map[String, Array[@kernel.HolType]]) -> Unit {
   match t {
     // equality and the binders occur at every type: they say nothing
     // about which instance a proof needs
-    @kernel.Const("=" | "!" | "?" | "?!" | "@", _) => ()
-    @kernel.Const(name, ty) =>
+    Const("=" | "!" | "?" | "?!" | "@", _) => ()
+    Const(name, ty) =>
       match out.get(name) {
         Some(tys) => if !tys.contains(ty) { tys.push(ty) }
         None => out[name] = [ty]
       }
-    @kernel.Comb(f, x) => {
+    Comb(f, x) => {
       add_consts(f, out)
       add_consts(x, out)
     }
-    @kernel.Abs(_, b) => add_consts(b, out)
+    Abs(_, b) => add_consts(b, out)
     _ => ()
   }
 }

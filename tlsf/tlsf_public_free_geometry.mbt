@@ -42,11 +42,11 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
         free_have(
           "word_and(tlsf_size((h : " + w + ")),word(7)) == word(0)",
           seq([
-            rw([@equal.gsym(@words.val_eq()), @words.val_word_0()]),
+            rw([@equal.gsym(@words.thm("VAL_EQ")), @words.thm("VAL_WORD_0")]),
             arw([
               @equal.conv_rule(
                 @calc_num.num_reduce_conv,
-                inst(@words.val_word_and_mask_word(), [
+                inst(@words.thm("VAL_WORD_AND_MASK_WORD"), [
                   "tlsf_size((h : " + w + "))",
                   "3",
                 ]),
@@ -57,7 +57,7 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
         @tactics.mp_tac(
           inst(thm("tlsf_public_free_tag_mask"), ["(h : " + w + ")"]),
         ),
-        arw([@words.word_and_0()]),
+        arw([@words.thm("WORD_AND_0")]),
         @tactics.try_tac(seq([strip, arw([])])),
       ])
     },
@@ -182,7 +182,7 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
         @tactics.mp_tac(inst(thm("tlsf_public_free_guard_value"), [a[0]])),
         arw([]),
         strip,
-        arw([@words.word_ult_v1()]),
+        arw([@words.thm("WORD_ULT")]),
         @tactics.undisch_tac(tm("tlsf_origin(" + a[0] + ") <= val(" + m + ")")),
         rw([thm("tlsf_origin")]),
         @int.asm_arith_tac,

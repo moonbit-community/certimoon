@@ -148,7 +148,7 @@ fn prove_tlsf_public_malloc() -> Unit raise {
     thm("tlsf_malloc_api_abort"),
     thm("tlsf_malloc_start_abort"),
     thm("tlsf_initialize_abort"),
-    @class.eta_ax(),
+    @class.thm("ETA_AX"),
   ]
   let _ = startup_lemma(
     "tlsf_public_malloc_all",
@@ -191,7 +191,7 @@ fn prove_tlsf_public_malloc() -> Unit raise {
                     ths([
                       @wasm.thm("n_zeros"),
                       @wasm.thm("map_option"),
-                      @lists.map(),
+                      @lists.thm("MAP"),
                       @wasm.thm("those"),
                     ]),
                   ),

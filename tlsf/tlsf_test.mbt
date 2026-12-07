@@ -396,7 +396,7 @@ test "physical TLSF layout and exact bin correspondence" {
     "tlsf_spare",
   ]
   let conv = @wasm.compute_conv(
-    names.map(@logic.thm) + [@lists.mem(), @lists.filter(), @lists.length()],
+    names.map(@logic.thm) + [@lists.thm("MEM"), @lists.thm("FILTER"), @lists.thm("LENGTH")],
   )
   let fact = (s : String) => {
     let reduced = conv(@logic.tm(s))
@@ -473,7 +473,7 @@ test "physical TLSF layout and exact bin correspondence" {
               @class.asm_cases_tac(
                 @logic.tm("(f : Num) == \{f} && (j : Num) == \{j}"),
               ),
-              arw([@lists.mem()]),
+              arw([@lists.thm("MEM")]),
               @tactics.conv_tac(conv),
               @meson.asm_meson_tac(@logic.ths([])),
             ]),
@@ -1262,7 +1262,7 @@ test "small-page partitions reject duplicate missing foreign and shared slots" {
     ["tlsf_small_total", "tlsf_small_slot", "tlsf_small_slots", "tlsf_count"].map(
       @tlsf.thm,
     ) +
-    [@lists.filter(), @lists.mem()],
+    [@lists.thm("FILTER"), @lists.thm("MEM")],
     suc=[("tlsf_small_slots", 3, 2)],
   )
   for
@@ -1313,7 +1313,7 @@ test "small-page lists reject wrong classes and premature page reclamation" {
     [
       "tlsf_small_used", "tlsf_small_total", "tlsf_count", "tlsf_used", "tlsf_size",
     ].map(@tlsf.thm) +
-    [@lists.filter(), @lists.mem()],
+    [@lists.thm("FILTER"), @lists.thm("MEM")],
   )
   let reject = (statement : String, rule : @kernel.Thm) => {
     let th = @tactics.prove(
@@ -1637,7 +1637,7 @@ test "Block free models full partial last and cached pages" {
       "tlsf_small_put", "tlsf_small_put_class", "tlsf_small_remove", "tlsf_small_used",
       "tlsf_small_total",
     ].map(@tlsf.thm) +
-    [@lists.filter()],
+    [@lists.thm("FILTER")],
   )
   let w = @logic.w32
   let lw = "List[\{w}]"

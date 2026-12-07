@@ -51,9 +51,9 @@ fn prove_event_memcpy_inject() -> Unit raise {
         ]))])
     })))))]))
   let nil_frame = lemma("event_copy_empty_frame", "∀ p : (Positive, Int) -> Bool, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ n : Mem, mem_storebytes(m, b, ofs, NIL) == SOME(n) → mem_unchanged_on(p, m, n)",
-    seq([gens, @tactics.disch_then(h => @decl.match_mp_tac(mp("mem_storebytes_unchanged_on", h))), rw([@lists.length(), @int.int_add_rid()]), int_arith()]))
+    seq([gens, @tactics.disch_then(h => @decl.match_mp_tac(mp("mem_storebytes_unchanged_on", h))), rw([@lists.thm("LENGTH"), @int.thm("INT_ADD_RID")]), int_arith()]))
   let empty_exists = lemma("event_copy_empty_store", "∀ u : Mem, ∀ d' : Positive, ∀ dst' : Int, ∃ u2 : Mem, mem_storebytes(u, d', dst', NIL) == SOME(u2)",
-    seq([gens, @decl.match_mp_tac(thm("mem_range_perm_storebytes")), rw([thm("mem_range_perm"), @lists.length(), @int.int_add_rid()]), int_arith()]))
+    seq([gens, @decl.match_mp_tac(thm("mem_range_perm_storebytes")), rw([thm("mem_range_perm"), @lists.thm("LENGTH"), @int.thm("INT_ADD_RID")]), int_arith()]))
   let empty = lemma("event_copy_empty_inject", base + "∀ d : Positive, ∀ dst : Int, ∀ n : Mem, ∀ d' : Positive, ∀ dst' : Int, \{inj} → mem_storebytes(m, d, dst, NIL) == SOME(n) → (∃ u2 : Mem, mem_storebytes(u, d', dst', NIL) == SOME(u2) && mem_inject(f, n, u2) && \{unchanged})",
     meson([empty_exists, thm("mem_storebytes_empty_inject"), nil_frame]))
   let u = (o : String) => "integers_unsigned((\{o} : Word[64]))"
@@ -110,7 +110,7 @@ fn prove_event_memcpy_inject() -> Unit raise {
       subst_vars(), event_forward(@bool.ispecl(@list.List(["(f : \{injection_type})", "(m : Mem)", "(u : Mem)", "(d : Positive)", dst, "(n : Mem)", "(d' : Positive)", dst2].map(tm)), empty), 2),
       @tactics.exists_tac(tm("(u2 : Mem)")), asm_rw([]),
       @decl.match_mp_tac(rule), @tactics.exists_tac(tm("(NIL : List[Memval])")),
-      asm_rw([nil_load, int_arith_rule("!(\{z} > \{z})"), @int.int_add_rid()]),
+      asm_rw([nil_load, int_arith_rule("!(\{z} > \{z})"), @int.thm("INT_ADD_RID")]),
       meson([int_arith_rule("∀ a : Int, ∀ b : Int, a <= b || b <= a")])]))
   let _ = lemma("extcall_memcpy_sem_inject", "∀ sz : Int, ∀ al : Int, " + event_inject_body("extcall_memcpy_sem(sz, al)", false),
     seq([gens, @tactics.disch_tac, @tactics.disch_then(h => event_cases(@decl.rewrite_rule(ths([thm("extcall_memcpy_sem_cases")]))(h))), subst_vars(),

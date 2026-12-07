@@ -166,8 +166,8 @@ fn prove_tlsf_block_free_tail_last_cases() -> Unit raise {
                   seq([
                     rw([
                       @kernel.assume_rule(tm(split)),
-                      @lists.mem_append(),
-                      @lists.mem(),
+                      @lists.thm("MEM_APPEND"),
+                      @lists.thm("MEM"),
                     ]),
                     arw([]),
                   ]),
@@ -193,8 +193,8 @@ fn prove_tlsf_block_free_tail_last_cases() -> Unit raise {
                   seq([
                     rw([
                       @kernel.assume_rule(tm(split)),
-                      @lists.mem_append(),
-                      @lists.mem(),
+                      @lists.thm("MEM_APPEND"),
+                      @lists.thm("MEM"),
                     ]),
                     arw([]),
                   ]),

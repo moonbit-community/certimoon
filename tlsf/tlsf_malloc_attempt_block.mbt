@@ -36,7 +36,7 @@ fn prove_tlsf_malloc_attempt_blocks() -> Unit raise {
         @decl.rewrite_tac(ths([thm("tlsf_try_malloc_post")])),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         subst_vars(),
-        @decl.rewrite_tac(ths([@lists.length()])),
+        @decl.rewrite_tac(ths([@lists.thm("LENGTH")])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ])
     },

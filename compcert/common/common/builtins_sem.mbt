@@ -5,7 +5,7 @@
 fn builtin_list_cases(xs : String, head : String, tail : String) -> @tactics.Tactic raise {
   @tactics.disj_cases_then2(eq => @tactics.subst_all_tac(eq),
     @tactics.x_choose_then(tm("(\{head} : Val)"))(@tactics.x_choose_then(tm("(\{tail} : List[Val])"))(eq => @tactics.subst_all_tac(eq))))(
-      @bool.ispec(tm("(\{xs} : List[Val])"), @lists.list_cases()))
+      @bool.ispec(tm("(\{xs} : List[Val])"), @lists.thm("list_CASES")))
 }
 
 ///|
@@ -188,14 +188,14 @@ fn prove_builtins_sem() -> Unit raise {
 ///|
 fn prove_builtin_bswap_type() -> @kernel.Thm raise {
   let reduce = seq([@tactics.conv_tac(@calc_num.num_reduce_conv), @tactics.conv_tac(@int.int_reduce_conv)])
-  let byte = @equal.conv_rule(@calc_num.num_reduce_conv, @decl.rewrite_rule(ths([@words.dimindex_8(), thm("two_power_nat_two_p"), thm("two_p_num")]))(
+  let byte = @equal.conv_rule(@calc_num.num_reduce_conv, @decl.rewrite_rule(ths([@words.thm("DIMINDEX_8"), thm("two_power_nat_two_p"), thm("two_p_num")]))(
     @bool.ispec(tm("(h : Word[8])"), thm("integers_unsigned_range_2"))))
   let range = lemma(
     "int_of_bytes_range",
     "∀ l : List[Word[8]], int_of_num(0) <= int_of_bytes(l) && int_of_bytes(l) < two_p(int_of_num(LENGTH(l)) * int_of_num(8))",
     @tactics.thenl(@lists.list_induct_tac, @list.List([
-      seq([rw([thm("int_of_bytes"), @lists.length(), @int.int_mul_lzero(), thm("two_p_num")]), reduce]),
-      seq([@tactics.repeat_tac(@tactics.gen_tac), rw([thm("int_of_bytes"), @lists.length(), thm("two_p_bytes_S")]),
+      seq([rw([thm("int_of_bytes"), @lists.thm("LENGTH"), @int.thm("INT_MUL_LZERO"), thm("two_p_num")]), reduce]),
+      seq([@tactics.repeat_tac(@tactics.gen_tac), rw([thm("int_of_bytes"), @lists.thm("LENGTH"), thm("two_p_bytes_S")]),
         @tactics.mp_tac(byte), asm_int_arith()]),
     ])),
   )
@@ -208,10 +208,10 @@ fn prove_builtin_bswap_type() -> @kernel.Thm raise {
     seq([@tactics.gen_tac,
       have("int_of_num(0) <= \{n} && \{n} < int_of_num(65536)", seq([
         @tactics.mp_tac(@bool.ispec(tm("rev_if_be(\{l})"), range)),
-        rw([thm("decode_int"), thm("rev_if_be_length"), @lists.length_reverse(), thm("encode_int_length"), @int.int_of_num_mul(), thm("two_p_num")]), reduce,
+        rw([thm("decode_int"), thm("rev_if_be_length"), @lists.thm("LENGTH_REVERSE"), thm("encode_int_length"), @int.thm("INT_OF_NUM_MUL"), thm("two_p_num")]), reduce,
       ])),
       have("integers_unsigned(\{t}) == \{n}", seq([@decl.match_mp_tac(thm("integers_unsigned_repr")),
-        rw([@words.dimindex_32(), thm("two_power_nat_two_p"), thm("two_p_num")]), reduce, asm_int_arith()])),
+        rw([@words.thm("DIMINDEX_32"), thm("two_power_nat_two_p"), thm("two_p_num")]), reduce, asm_int_arith()])),
       asm_rw([thm("integers_zero_ext"), thm("zzero_ext"), thm("two_p_num")]), reduce, asm_simp([thm("Z_mod_small")]),
     ]),
   )

@@ -16,14 +16,14 @@ fn prove_maps_elements() -> Unit raise {
       induct(thm("ptree_tree'_induct")),
       @tactics.conv_tac(@equal.rand_conv(@equal.rand_conv(@decl.once_rewrite_conv(ths([pos_exists]))))),
       asm_rw([thm("ptree_xelements'"), thm("ptree_get'"), thm("prev"), thm("prev_append"),
-        @lists.mem(), @pair.pair_eq(), @ind_types.injectivity("option"), @ind_types.distinctness("option")]),
+        @lists.thm("MEM"), @pair.thm("PAIR_EQ"), @ind_types.injectivity("option"), @ind_types.distinctness("option")]),
       meson([]),
     ]),
   )
   let cases = @tactics.struct_cases_tac(@bool.ispec(tm("(m : Ptree_tree[A])"), @ind_types.cases("ptree_tree")))
   let membership = seq([
     @tactics.repeat_tac(@tactics.gen_tac), cases,
-    rw([thm("ptree_get"), thm("ptree_elements"), member_th, thm("prev_append"), @lists.mem(), @ind_types.distinctness("option")]),
+    rw([thm("ptree_get"), thm("ptree_elements"), member_th, thm("prev_append"), @lists.thm("MEM"), @ind_types.distinctness("option")]),
     meson([]),
   ])
   let _ = lemma(

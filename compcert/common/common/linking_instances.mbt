@@ -51,17 +51,17 @@ fn prove_linking_instances() -> Unit raise {
   let wf = lemma(
     "linker_fundef_wf",
     "linker_wf(((link_fundef : (Fundef[A], Fundef[A]) -> Option[Fundef[A]]), linkorder_fundef))",
-    seq([rw([thm("linker_wf"), @pair.fst(), @pair.snd()]), meson([rules, trans, upper])]),
+    seq([rw([thm("linker_wf"), @pair.thm("FST"), @pair.thm("SND")]), meson([rules, trans, upper])]),
   )
   let uwf = lemma(
     "linker_unit_wf",
     "linker_wf((((x : Unit) => (y : Unit) => SOME(one)), ((x : Unit) => (y : Unit) => T)))",
-    rw([thm("linker_wf"), @pair.fst(), @pair.snd()]),
+    rw([thm("linker_wf"), @pair.thm("FST"), @pair.thm("SND")]),
   )
   let repr = @bool.conjunct2(thm("linker_tybij"))
   let get = (valid : @kernel.Thm, defn : @kernel.Thm) => rw([
     thm("link"), thm("linkorder"), defn, @kernel.eq_mp(@bool.ispec(@kernel.rand(@kernel.concl(valid)), repr), valid),
-    @pair.fst(), @pair.snd(),
+    @pair.thm("FST"), @pair.thm("SND"),
   ])
   let _ = lemma(
     "linker_fundef_fields",

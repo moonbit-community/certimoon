@@ -94,7 +94,7 @@ fn prove_external_call_components() -> Unit raise {
       seq([direct, meson([thm("builtin_function_sem_type")])]), direct, direct, direct, direct,
       @decl.match_accept_tac(thm("known_builtin_sem_extends")),
       seq([@decl.match_mp_tac(thm("fixed_external_sem_inject")), @decl.match_accept_tac(thm("known_builtin_sem_mem_inject"))]),
-      seq([direct, rw([thm("e0"), @lists.length()]), arith()]),
+      seq([direct, rw([thm("e0"), @lists.thm("LENGTH")]), arith()]),
       seq([@decl.match_mp_tac(thm("extcall_output_receptive")), direct, rw([thm("output_trace"), thm("e0")])]),
       seq([direct, rw([thm("match_traces_e0")]), meson([@ind_types.injectivity("option")])]),
     ]))]),

@@ -29,9 +29,9 @@ fn prove_local_rules() -> Unit raise {
   let v_to_e = @wasm.thm("v_to_e")
   let lfill = @wasm.thm("lfill")
   let opt = [
-    @ind_types.option_distinct(),
-    @equal.gsym(@ind_types.option_distinct()),
-    @ind_types.option_inj(),
+    @ind_types.thm("option_DISTINCT"),
+    @equal.gsym(@ind_types.thm("option_DISTINCT")),
+    @ind_types.thm("option_INJ"),
   ]
   // local.get
   let get = "Basic(Local_get((k : Num)))"
@@ -45,7 +45,7 @@ fn prove_local_rules() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(split_at)(th))),
-      @decl.match_mp_tac(@decl.rewrite_rule(ths([@lists.append()]))(rb[8])),
+      @decl.match_mp_tac(@decl.rewrite_rule(ths([@lists.thm("APPEND")]))(rb[8])),
       @decl.asm_meson_tac(ths([])),
     ]),
   )
@@ -59,7 +59,7 @@ fn prove_local_rules() -> Unit raise {
       @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @decl.asm_rewrite_tac(ths([@lists.append(), el_split])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("APPEND"), el_split])),
     ]),
   )
   // local.set of a number
@@ -81,7 +81,7 @@ fn prove_local_rules() -> Unit raise {
       @tactics.first_x_assum(th => @tactics.subst1_tac(th)),
       subst_vars(),
       @decl.rewrite_tac(ths([update_split, @equal.gsym(v_to_e)])),
-      @decl.match_mp_tac(@decl.rewrite_rule(ths([@lists.append()]))(rb[9])),
+      @decl.match_mp_tac(@decl.rewrite_rule(ths([@lists.thm("APPEND")]))(rb[9])),
       @decl.rewrite_tac(ths([])),
     ]),
   )
@@ -96,7 +96,7 @@ fn prove_local_rules() -> Unit raise {
       @decl.asm_rewrite_tac(ths(opt)),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @decl.rewrite_tac(ths(frame + [@lists.append(), update_split])),
+      @decl.rewrite_tac(ths(frame + [@lists.thm("APPEND"), update_split])),
     ]),
   )
   // the rules
@@ -110,8 +110,8 @@ fn prove_local_rules() -> Unit raise {
       @tactics.first_x_assum(th => @tactics.mp_tac(th)),
       @decl.rewrite_tac(ths(lift_facts())),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@lists.map()])),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @decl.rewrite_tac(ths([@lists.thm("MAP")])),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -127,7 +127,7 @@ fn prove_local_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+            @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.match_mp_tac(get_step),
             @decl.asm_rewrite_tac(ths([])),
@@ -162,9 +162,9 @@ fn prove_local_rules() -> Unit raise {
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @decl.rewrite_tac(
-        ths([@lists.map_append(), @lists.map(), v_to_e, @equal.gsym(@lists.append_assoc()), @lists.append()]),
+        ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), v_to_e, @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
       ),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -180,7 +180,7 @@ fn prove_local_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([lfill, @lists.append(), @lists.append_nil()])),
+            @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND"), @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.match_mp_tac(set_step),
             @decl.asm_rewrite_tac(ths([])),
@@ -191,7 +191,7 @@ fn prove_local_rules() -> Unit raise {
             subst_vars(),
             @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(set_cases)(th))),
             subst_vars(),
-            @decl.rewrite_tac(ths([@lists.append_nil()])),
+            @decl.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
             @decl.match_mp_tac(thm("safe_vals")),
             @decl.rewrite_tac(ths(lift_facts() + [locs_update])),
             @tactics.exists_tac(tm("(j : Num)")),
@@ -235,9 +235,9 @@ fn prove_local_rules() -> Unit raise {
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @decl.rewrite_tac(
-        ths([@lists.map_append(), @lists.map(), v_to_e, @equal.gsym(@lists.append_assoc()), @lists.append()]),
+        ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), v_to_e, @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
       ),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -253,7 +253,7 @@ fn prove_local_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+            @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.match_mp_tac(rb_lift),
             @decl.rewrite_tac(ths([@equal.gsym(v_to_e)])),
@@ -282,7 +282,7 @@ fn prove_local_rules() -> Unit raise {
               ),
             ),
             @decl.rewrite_tac(
-              ths([@lists.map_append(), @lists.map(), v_to_e, @equal.gsym(@lists.append_assoc()), @lists.append()]),
+              ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), v_to_e, @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
             ),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.asm_meson_tac(ths([])),

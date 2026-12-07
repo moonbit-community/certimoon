@@ -75,14 +75,14 @@ fn prove_tlsf_malloc_take_call() -> Unit raise {
               thm("tlsf_take_pre"),
               thm("tlsf_malloc_ro"),
               thm("tlsf_allocator"),
-              @lists.append(),
+              @lists.thm("APPEND"),
             ],
             [],
           ),
           seq([
             gen,
             beta_goal(),
-            rw([@lists.append()]),
+            rw([@lists.thm("APPEND")]),
             @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
             arw([]),
             g => {

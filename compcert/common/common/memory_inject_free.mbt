@@ -69,7 +69,7 @@ fn prove_memory_inject_free() -> Unit raise {
         gens, @tactics.disch_then(image => @tactics.disch_then(remaining => {
           let prev = @decl.match_mp(mp("mem_perm_free_3", source))(remaining)
           @tactics.thenl(@class.asm_cases_tac(tm("(src : Positive) == b")), @list.List([
-            seq([have("(shift : Int) == delta", seq([@tactics.mp_tac(image), asm_rw([map, @ind_types.injectivity("option"), @pair.pair_eq()]), meson([])])),
+            seq([have("(shift : Int) == delta", seq([@tactics.mp_tac(image), asm_rw([map, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]), meson([])])),
               @tactics.mp_tac(remaining), asm_rw([mp("mem_free_perm", source), int_arith_rule("∀ x : Int, ∀ y : Int, ∀ d : Int, (x + d <= y + d) == (x <= y)"), int_arith_rule("∀ x : Int, ∀ y : Int, ∀ d : Int, (x + d < y + d) == (x < y)")]), meson([])]),
             meson([disjoint, prev, image, int_arith_rule("∀ l : Int, ∀ h : Int, ∀ x : Int, x < l || x >= h → !(l <= x && x < h)")]),
           ]))

@@ -49,7 +49,7 @@ fn prove_tlsf_free_merge_bins() -> Unit raise {
             seq([
               @tactics.x_gen_tac(tm("(x : \{w})")),
               cases,
-              arw(flags + [@lists.mem_append(), @lists.mem()] + maps),
+              arw(flags + [@lists.thm("MEM_APPEND"), @lists.thm("MEM")] + maps),
               @decl.asm_meson_tac(ths([])),
             ]),
             seq([

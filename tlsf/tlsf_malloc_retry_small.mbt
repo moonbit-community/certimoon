@@ -373,9 +373,9 @@ fn prove_tlsf_malloc_retry_publish_small() -> Unit raise {
                 thm("tlsf_small_put"),
                 thm("tlsf_small_head"),
                 thm("tlsf_small_links"),
-                @lists.mem(),
-                @lists.hd(),
-                @lists.not_cons_nil(),
+                @lists.thm("MEM"),
+                @lists.thm("HD"),
+                @lists.thm("NOT_CONS_NIL"),
               ] +
               pageOldFocus
             let after = [
@@ -385,9 +385,9 @@ fn prove_tlsf_malloc_retry_publish_small() -> Unit raise {
                 thm("tlsf_small_put_class"),
                 thm("tlsf_small_head"),
                 thm("tlsf_small_links"),
-                @lists.hd(),
-                @lists.not_cons_nil(),
-                @lists.tl(),
+                @lists.thm("HD"),
+                @lists.thm("NOT_CONS_NIL"),
+                @lists.thm("TL"),
               ] +
               pageNewFocus
             let after = after +
@@ -412,7 +412,7 @@ fn prove_tlsf_malloc_retry_publish_small() -> Unit raise {
               run(paths[0])(g)
             } else {
               seq([
-                @tactics.mp_tac(@bool.ispec(tm(z), @lists.list_cases())),
+                @tactics.mp_tac(@bool.ispec(tm(z), @lists.thm("list_CASES"))),
                 @tactics.thenl(
                   @tactics.disch_then(th => @tactics.disj_cases_tac(th)),
                   @list.List([
@@ -434,7 +434,7 @@ fn prove_tlsf_malloc_retry_publish_small() -> Unit raise {
                         "!((nextp : " +
                         w +
                         ") == word(0)) && val(nextp)+32 <= 4294967296",
-                        small_meson(ths([@lists.mem()])),
+                        small_meson(ths([@lists.thm("MEM")])),
                       ),
                       run(paths[1]),
                     ]),

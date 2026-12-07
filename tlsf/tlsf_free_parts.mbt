@@ -61,7 +61,7 @@ fn define_tlsf_free_parts() -> Unit raise {
             thm("tlsf_free_prev_body"),
             thm("tlsf_free_prev_args"),
             thm("tlsf_free_prev_write"),
-            @lists.append(),
+            @lists.thm("APPEND"),
           ]),
         ),
       ])
@@ -78,7 +78,7 @@ fn define_tlsf_free_parts() -> Unit raise {
             thm("tlsf_free_next_body"),
             thm("tlsf_free_next_args"),
             thm("tlsf_free_next_write"),
-            @lists.append(),
+            @lists.thm("APPEND"),
           ]),
         ),
       ])
@@ -95,7 +95,7 @@ fn define_tlsf_free_parts() -> Unit raise {
             thm("tlsf_free_prev"),
             thm("tlsf_free_prev_test"),
             thm("tlsf_free_prev_body"),
-            @lists.append(),
+            @lists.thm("APPEND"),
           ]),
         ),
       ])
@@ -112,7 +112,7 @@ fn define_tlsf_free_parts() -> Unit raise {
             thm("tlsf_free_next"),
             thm("tlsf_free_next_test"),
             thm("tlsf_free_next_body"),
-            @lists.append(),
+            @lists.thm("APPEND"),
           ]),
         ),
       ])
@@ -131,7 +131,7 @@ fn define_tlsf_free_parts() -> Unit raise {
             thm("tlsf_free_prev"),
             thm("tlsf_free_next"),
             thm("tlsf_free_publish"),
-            @lists.append(),
+            @lists.thm("APPEND"),
           ]),
         ),
       ])

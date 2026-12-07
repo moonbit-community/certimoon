@@ -28,7 +28,7 @@ fn prove_tlsf_free_merge_flags() -> Unit raise {
         gen,
         rw([thm("tlsf_used"), thm("tlsf_last")]),
         strip,
-        arw([split, @words.word_or_0()]),
+        arw([split, @words.thm("WORD_OR_0")]),
       ])
     },
   )
@@ -75,7 +75,7 @@ fn prove_tlsf_free_merge_flags() -> Unit raise {
           @tactics.mp_tac(inst(thm("tlsf_clean_low_bits"), [z])),
           arw([]),
           strip,
-          arw([thm("tlsf_merge_header"), @words.word_or_0()]),
+          arw([thm("tlsf_merge_header"), @words.thm("WORD_OR_0")]),
         ])
       },
     )

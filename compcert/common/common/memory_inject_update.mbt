@@ -19,8 +19,8 @@ fn prove_memory_inject_neutral_updates() -> Unit raise {
       let left = inj_match(thm("mem_alloc_left_inj"), [right, allocation])
       seq([
         @decl.match_mp_tac(left), @tactics.assume_tac(mp("mem_perm_alloc_2", allocation)),
-        rw([mapped, @ind_types.injectivity("option"), @pair.pair_eq()]),
-        strip(), subst_vars(), rw([thm("mem_inj_offset_aligned"), @int.int_add_rid(), @int.integer_rule(tm("∀ n : Int, divides(n, int_of_num(0))"))]),
+        rw([mapped, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),
+        strip(), subst_vars(), rw([thm("mem_inj_offset_aligned"), @int.thm("INT_ADD_RID"), @int.integer_rule(tm("∀ n : Int, divides(n, int_of_num(0))"))]),
         meson([thm("mem_perm_implies"), @bool.conjunct1(@bool.conjunct2(thm("perm_order_rules")))]),
       ])
     })))]),
@@ -31,7 +31,7 @@ fn prove_memory_inject_neutral_updates() -> Unit raise {
     seq([gens, rw([neutral]), @tactics.disch_then(step => @tactics.disch_then(inj => @tactics.disch_then(bound => @tactics.disch_then(value => {
       let disjoint = @bool.ispecl(@list.List([tm("(thr : Positive)"), tm("(m : Mem)")]), thm("mem_flat_inj_no_overlap"))
       let result = inj_match(thm("mem_store_mapped_inj"), [inj, step, disjoint, @decl.match_mp(flat)(bound), value])
-      seq([@tactics.strip_assume_tac(@decl.rewrite_rule(ths([@int.int_add_rid()]))(result)), meson([step, @ind_types.injectivity("option")])])
+      seq([@tactics.strip_assume_tac(@decl.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(result)), meson([step, @ind_types.injectivity("option")])])
     }))))]),
   )
   let _ = lemma(
@@ -40,7 +40,7 @@ fn prove_memory_inject_neutral_updates() -> Unit raise {
     seq([gens, rw([neutral]), @tactics.disch_then(step => @tactics.disch_then(inj => @tactics.disch_then(bound => {
       let disjoint = @bool.ispecl(@list.List([tm("(thr : Positive)"), tm("(m : Mem)")]), thm("mem_flat_inj_no_overlap"))
       let result = inj_match(thm("mem_drop_mapped_inj_result"), [inj, step, disjoint, @decl.match_mp(flat)(bound)])
-      @tactics.accept_tac(@decl.match_mp(@decl.rewrite_rule(ths([@int.int_add_rid()]))(result))(step))
+      @tactics.accept_tac(@decl.match_mp(@decl.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(result))(step))
     })))]),
   )
 }

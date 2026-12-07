@@ -113,7 +113,7 @@ fn prove_tlsf_public_free_module() -> Unit raise {
                 @wasm.thm("bitzero"),
                 @wasm.thm("bitzero_num"),
                 @wasm.thm("map_option"),
-                @lists.map(),
+                @lists.thm("MAP"),
                 @wasm.thm("those"),
               ]),
             ),
@@ -142,7 +142,7 @@ fn prove_tlsf_public_free_module() -> Unit raise {
                 rw([thm("tlsf_public_free_pre"), thm("tlsf_public_free_post")]),
                 @tactics.repeat_tac(@tactics.strip_tac),
                 subst_vars(),
-                rw([@lists.length()]),
+                rw([@lists.thm("LENGTH")]),
                 @tactics.conv_tac(@calc_num.num_reduce_conv),
               ]),
             ),
@@ -178,9 +178,9 @@ fn prove_tlsf_public_free_module() -> Unit raise {
             free_apply(inst(specs, env + [a[0]])),
             seq([
               @logic.match_mp_tac(thm("sl_call_g")),
-              rw([@class.eta_ax()]),
+              rw([@class.thm("ETA_AX")]),
               @decl.match_accept_tac(
-                @decl.rewrite_rule(ths([@class.eta_ax()]))(call),
+                @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(call),
               ),
             ]),
           ]),
@@ -233,7 +233,7 @@ fn prove_tlsf_public_free_module() -> Unit raise {
         gen,
         strip,
         @logic.match_mp_tac(adequate),
-        arw([@class.eta_ax()]),
+        arw([@class.thm("ETA_AX")]),
         free_apply(source),
       ])
     },

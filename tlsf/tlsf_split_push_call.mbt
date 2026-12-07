@@ -46,7 +46,7 @@ fn prove_tlsf_split_push_call() -> Unit raise {
     thm("tlsf_push_sb"),
     thm("tlsf_push_bl"),
     thm("tlsf_size"),
-    @lists.append(),
+    @lists.thm("APPEND"),
   ]
   let path = inst(thm("tlsf_push_all"), [
     "(d : \{w})",
@@ -79,7 +79,7 @@ fn prove_tlsf_split_push_call() -> Unit raise {
                 rw(rws),
                 @tactics.repeat_tac(@tactics.strip_tac),
                 subst_vars(),
-                rw([@lists.length()]),
+                rw([@lists.thm("LENGTH")]),
                 @tactics.conv_tac(@calc_num.num_reduce_conv),
               ]),
             ),

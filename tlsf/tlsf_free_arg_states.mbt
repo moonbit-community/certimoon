@@ -84,7 +84,7 @@ fn prove_tlsf_free_arg_states() -> Unit raise {
     )
     let raw = @decl.rewrite_rule(
       ths(
-        [@class.eta_ax(), @equal.gsym(thm("tlsf_size"))] +
+        [@class.thm("ETA_AX"), @equal.gsym(thm("tlsf_size"))] +
         (if prev { [] } else { [@equal.sym(@kernel.assume_rule(tm(eqr)))] }),
       ),
     )(raw)
@@ -96,8 +96,8 @@ fn prove_tlsf_free_arg_states() -> Unit raise {
       thm("tlsf_free_end_append"),
       thm("tlsf_end"),
       thm("tlsf_top_cell"),
-      @equal.gsym(@lists.append_assoc()),
-      @lists.append(),
+      @equal.gsym(@lists.thm("APPEND_ASSOC")),
+      @lists.thm("APPEND"),
     ]
     let _ = lemma(
       "tlsf_free_" + (if prev { "prev" } else { "next" }) + "_arg_state",

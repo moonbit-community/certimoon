@@ -64,7 +64,7 @@ fn prove_tlsf_ensure_spatial() -> Unit raise {
         gen,
         strip,
         prefix,
-        rw([@class.fun_eq_thm()]),
+        rw([@class.thm("FUN_EQ_THM")]),
         gen,
         rw(
           [
@@ -101,7 +101,7 @@ fn prove_tlsf_ensure_spatial() -> Unit raise {
         gen,
         strip,
         prefix,
-        rw([@class.fun_eq_thm()]),
+        rw([@class.thm("FUN_EQ_THM")]),
         gen,
         rw(
           [

@@ -9,7 +9,7 @@ fn prove_event_symbol_injections() -> Unit raise {
   let ge = "∀ ge1 : Senv, ∀ ge2 : Senv, "
   let sy = "symbols_inject(f, ge1, ge2)"
   let ss = thm("symbols_inject")
-  let pair = @pair.pair_eq()
+  let pair = @pair.thm("PAIR_EQ")
   let inj = @ind_types.injectivity("option")
   let opt = @ind_types.cases("option")
   let _ = lemma(

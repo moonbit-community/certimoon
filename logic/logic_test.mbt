@@ -186,11 +186,11 @@ fn closed_defs() -> Array[@kernel.Thm] raise {
     @logic.thm("words_bytes"),
     @logic.thm("sorted"),
     @logic.thm("fact_w"),
-    @pair.snd(),
-    @lists.pairwise(),
-    @lists.all(),
+    @pair.thm("SND"),
+    @lists.thm("PAIRWISE"),
+    @lists.thm("ALL"),
     // i < 0 is false (for globs_ok with no globals)
-    @bool.conjunct1(@arith.lt()),
+    @bool.conjunct1(@arith.thm("LT")),
   ] +
   @logic.program_defs()
 }
@@ -338,7 +338,7 @@ fn perm_by_swaps(
   let list = (items : Array[@kernel.Term]) => {
     @lists.mk_list(@list.List(items), ty)
   }
-  let append = @simp.pure_rewrite_conv(@list.List([@lists.append()]))
+  let append = @simp.pure_rewrite_conv(@list.List([@lists.thm("APPEND")]))
   let cur = xs.copy()
   let mut th = @bool.spec(list(xs), @logic.thm("perm_refl"))
   for i in 0..<ys.length() {

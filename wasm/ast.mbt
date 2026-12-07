@@ -67,7 +67,7 @@ fn define_ast() -> Unit raise {
     let (name, w) = p
     let exists = @decl.prove(
       tm("∃ x : \{w}, (UNIV : (\{w}) -> Bool)(x)"),
-      @decl.meson_tac(@list.List([@sets.in_univ(), @sets.in_()])),
+      @decl.meson_tac(@list.List([@sets.thm("IN_UNIV"), @sets.thm("IN")])),
     )
     let def_th = @class.new_type_definition(name, ("mk_" + name, "dest_" + name), exists)
     record(name + "_typedef", def_th)

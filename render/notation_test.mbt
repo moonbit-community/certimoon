@@ -1,6 +1,6 @@
 ///|
 fn binary(name : String, extra~ : Bool = false) -> @kernel.Term raise {
-  ignore(@bool.truth())
+  ignore(@bool.thm("TRUTH"))
   let b = @kernel.bool_ty
   let arrow = (a, b) => @kernel.mk_type("fun", List([a, b]))
   if !@kernel.constants().iter().any(c => c.0 == name) {
@@ -152,7 +152,7 @@ test "infix configuration rejects variables and malformed operators" {
 
 ///|
 test "numeric multiplication and separation notation have distinct references" {
-  ignore(@arith.mult_clauses())
+  ignore(@arith.thm("MULT_CLAUSES"))
   let infix = rule("render_join")
   let t = @term_syntax.parse_term("render_join(2 * 3 == 6, true)")
   let shown = @render.statement(t, infixes=[infix])

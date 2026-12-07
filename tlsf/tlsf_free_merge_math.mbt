@@ -13,13 +13,13 @@ fn prove_tlsf_free_merge_math() -> Unit raise {
         gen,
         strip,
         @tactics.mp_tac(
-          inst(@arith.mod_add_mod(), ["(a : Num)", "(b : Num)", "8"]),
+          inst(@arith.thm("MOD_ADD_MOD"), ["(a : Num)", "(b : Num)", "8"]),
         ),
         arw([]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         @tactics.disch_then(th => @tactics.assume_tac(@equal.sym(th))),
         @tactics.mp_tac(
-          inst(@arith.mod_add_mod(), ["(a : Num)+(b : Num)", "8", "8"]),
+          inst(@arith.thm("MOD_ADD_MOD"), ["(a : Num)+(b : Num)", "8", "8"]),
         ),
         arw([]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),

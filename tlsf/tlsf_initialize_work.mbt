@@ -65,7 +65,7 @@ fn prove_tlsf_initialize_close() -> Unit raise {
         @tactics.rule_assum_tac(
           @decl.rewrite_rule(ths([thm("tlsf_initialize_headers")])),
         ),
-        rw([@class.fun_eq_thm()]),
+        rw([@class.thm("FUN_EQ_THM")]),
         gen,
         rw(
           [

@@ -9,7 +9,7 @@ fn prove_tlsf_initialize_math() -> Unit raise {
     @words.word_reduce_conv,
     @equal.conv_rule(
       @calc_num.num_reduce_conv,
-      inst(@words.val_word_and_not_mask_word(), [
+      inst(@words.thm("VAL_WORD_AND_NOT_MASK_WORD"), [
         "word_add((d : \{w}),word(15))",
         "4",
       ]),
@@ -45,7 +45,7 @@ fn prove_tlsf_initialize_math() -> Unit raise {
           "DIV(val((d : \{w}))+15,16) <= 268435318",
           seq([
             @tactics.mp_tac(
-              inst(@arith.div_mono(), [
+              inst(@arith.thm("DIV_MONO"), [
                 "val((d : \{w}))+15",
                 "4294965088+15",
                 "16",
@@ -59,18 +59,18 @@ fn prove_tlsf_initialize_math() -> Unit raise {
           "val((d : \{w})) <= \{base} && \{base} <= 4294965088",
           seq([
             @tactics.mp_tac(
-              inst(@arith.division(), ["val((d : \{w}))+15", "16"]),
+              inst(@arith.thm("DIVISION"), ["val((d : \{w}))+15", "16"]),
             ),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             @int.asm_arith_tac,
           ]),
         ),
-        free_have("MOD(\{base},16) == 0", arw([@arith.mod_mult()])),
+        free_have("MOD(\{base},16) == 0", arw([@arith.thm("MOD_MULT")])),
         free_have(
           "MOD(\{base},8) == 0",
           seq([
             @tactics.mp_tac(
-              inst(@arith.mod_mod_exp_min(), [base, "2", "4", "3"]),
+              inst(@arith.thm("MOD_MOD_EXP_MIN"), [base, "2", "4", "3"]),
             ),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             arw([]),
@@ -94,9 +94,9 @@ fn prove_tlsf_initialize_math() -> Unit raise {
         ),
         arw([]),
         strip,
-        @tactics.mp_tac(inst(@arith.division(), [base, "65536"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), [base, "65536"])),
         @tactics.mp_tac(
-          inst(@arith.division(), ["MOD(\{base},65536)+67743", "65536"]),
+          inst(@arith.thm("DIVISION"), ["MOD(\{base},65536)+67743", "65536"]),
         ),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         strip,
@@ -126,11 +126,11 @@ fn prove_tlsf_initialize_math() -> Unit raise {
             @int.asm_arith_tac,
           ]),
         ),
-        @tactics.mp_tac(inst(@arith.mod_add_mod(), [base, "2176", "8"])),
+        @tactics.mp_tac(inst(@arith.thm("MOD_ADD_MOD"), [base, "2176", "8"])),
         arw([
           thm("tlsf_origin"),
-          @equal.gsym(@words.val_eq()),
-          @words.val_word_0(),
+          @equal.gsym(@words.thm("VAL_EQ")),
+          @words.thm("VAL_WORD_0"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
@@ -143,10 +143,10 @@ fn prove_tlsf_initialize_math() -> Unit raise {
     seq([
       gen,
       rw([
-        @words.word_jushr(),
-        @words.val_word_ushr(),
-        @words.val_word(),
-        @words.dimindex_32(),
+        @words.thm("word_jushr"),
+        @words.thm("VAL_WORD_USHR"),
+        @words.thm("VAL_WORD"),
+        @words.thm("DIMINDEX_32"),
       ]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
     ]),
@@ -156,7 +156,7 @@ fn prove_tlsf_initialize_math() -> Unit raise {
     @words.word_reduce_conv,
     @equal.conv_rule(
       @calc_num.num_reduce_conv,
-      inst(@words.val_word_and_mask_word(), ["tlsf_base((d : \{w}))", "16"]),
+      inst(@words.thm("VAL_WORD_AND_MASK_WORD"), ["tlsf_base((d : \{w}))", "16"]),
     ),
   )
   let _ = lemma(
@@ -170,7 +170,7 @@ fn prove_tlsf_initialize_math() -> Unit raise {
         have(
           "MOD(\{base},65536) < 65536",
           seq([
-            @tactics.mp_tac(inst(@arith.division(), [base, "65536"])),
+            @tactics.mp_tac(inst(@arith.thm("DIVISION"), [base, "65536"])),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             @decl.meson_tac(ths([])),
           ]),
@@ -189,11 +189,11 @@ fn prove_tlsf_initialize_math() -> Unit raise {
         arw([thm("tlsf_initialize_pages")]),
         strip,
         rw([thm("tlsf_initialize_required")]),
-        @decl.once_rewrite_tac(ths([@words.val_word_add()])),
-        arw([@words.dimindex_32(), shr16]),
+        @decl.once_rewrite_tac(ths([@words.thm("VAL_WORD_ADD")])),
+        arw([@words.thm("DIMINDEX_32"), shr16]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([thm("tlsf_initialize_pages")]),
-        @decl.match_mp_tac(@arith.mod_lt()),
+        @decl.match_mp_tac(@arith.thm("MOD_LT")),
         @int.asm_arith_tac,
       ])
     },

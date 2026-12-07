@@ -46,7 +46,7 @@ fn define_postorder_sort() -> Unit raise {
 
 ///|
 fn prove_postorder_sort() -> Unit raise {
-  let mem = @lists.mem()
+  let mem = @lists.thm("MEM")
   let option_inj = @ind_types.injectivity("option")
   let option_distinct = @ind_types.distinctness("option")
   let ps = "List[Positive]"
@@ -67,19 +67,19 @@ fn prove_postorder_sort() -> Unit raise {
   let in_stack = (s : String) => "(∃ l1 : \{ps}, MEM(SOME(l1), \{s}) && MEM(x, l1))"
   // induction on the stack, with a case split on its head
   let by_cases = seq([
-    @decl.match_mp_tac(@ind_types.list_induct()),
-    rw([@ind_types.forall_option_thm()]),
+    @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+    rw([@ind_types.thm("FORALL_OPTION_THM")]),
     rw([thm("sort_merge_list_to_stack"), thm("sort_merge_stack"), mem, option_inj, option_distinct, merge_mem]),
     strip(),
     asm_rw([]),
     rw([
       merge_mem,
-      @theorems.right_or_distrib(),
-      @theorems.exists_or_thm(),
-      @theorems.unwind_thm1(),
-      @theorems.unwind_thm2(),
+      @theorems.thm("RIGHT_OR_DISTRIB"),
+      @theorems.thm("EXISTS_OR_THM"),
+      @theorems.thm("UNWIND_THM1"),
+      @theorems.thm("UNWIND_THM2"),
     ]),
-    rw([merge_mem, @theorems.disj_aci()]),
+    rw([merge_mem, @theorems.thm("DISJ_ACI")]),
   ])
   let mlts_mem = lemma(
     "sort_merge_list_to_stack_mem",
@@ -220,10 +220,10 @@ fn prove_postorder_decreases() -> Unit raise {
     "WF(postorder_lt_state)",
     seq([
       rw([lt_state]),
-      @tactics.mp_tac(@bool.ispec(tm(measure), @bool.ispec(tm("lex_ord((op_lt : (Num, Num) -> Bool), (op_lt : (Num, Num) -> Bool))"), @wf.wf_measure_gen()))),
+      @tactics.mp_tac(@bool.ispec(tm(measure), @bool.ispec(tm("lex_ord((op_lt : (Num, Num) -> Bool), (op_lt : (Num, Num) -> Bool))"), @wf.thm("WF_MEASURE_GEN")))),
       rw([]),
       @tactics.thenl(@tactics.ants_tac, @list.List([
-        @decl.match_accept_tac(@decl.match_mp(@decl.match_mp(thm("wf_lex_ord"))(@wf.wf_num()))(@wf.wf_num())),
+        @decl.match_accept_tac(@decl.match_mp(@decl.match_mp(thm("wf_lex_ord"))(@wf.thm("WF_num")))(@wf.thm("WF_num"))),
         @tactics.disch_then(th => @tactics.accept_tac(th)),
       ])),
     ]),
@@ -245,7 +245,7 @@ fn prove_postorder_decreases() -> Unit raise {
   let pair_shape = lemma(
     "postorder_pair_shape",
     "∀ p : (Positive, List[Positive]), (∃ x : Positive, p == (x, NIL)) || (∃ x : Positive, ∃ y : Positive, ∃ sx : List[Positive], p == (x, CONS(y, sx)))",
-    meson([@pair.pair_surjective(), list_cases]),
+    meson([@pair.thm("PAIR_SURJECTIVE"), list_cases]),
   )
   let wl_shape = lemma(
     "postorder_worklist_shape",
@@ -274,7 +274,7 @@ fn prove_postorder_decreases() -> Unit raise {
       rw([sum_distinct, sum_inj]),
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.subst_all_tac(@equal.sym(th))),
-      rw([lt_state, size_wl, @lists.length()] + fields),
+      rw([lt_state, size_wl, @lists.thm("LENGTH")] + fields),
       @tactics.first(@list.List([
         seq([@decl.match_mp_tac(rule2), arith()]),
         seq([
@@ -352,8 +352,8 @@ fn prove_postorder_correct() -> Unit raise {
   let simps = [
     thm("postorder_invariant"),
     thm("postorder_postcondition"),
-    @lists.mem(),
-    @pair.pair_eq(),
+    @lists.thm("MEM"),
+    @pair.thm("PAIR_EQ"),
     gs_some,
     gs_none,
     gr_some,
@@ -371,11 +371,11 @@ fn prove_postorder_correct() -> Unit raise {
   )
   let splits = [
     disj_imp,
-    @theorems.forall_and_thm(),
-    @theorems.imp_conj(),
-    @theorems.right_forall_imp_thm(),
-    @theorems.forall_unwind_thm1(),
-    @theorems.forall_unwind_thm2(),
+    @theorems.thm("FORALL_AND_THM"),
+    @theorems.thm("IMP_CONJ"),
+    @theorems.thm("RIGHT_FORALL_IMP_THM"),
+    @theorems.thm("FORALL_UNWIND_THM1"),
+    @theorems.thm("FORALL_UNWIND_THM2"),
   ]
   let helpers = [
     thm("Plt_succ"),
@@ -385,7 +385,7 @@ fn prove_postorder_correct() -> Unit raise {
     ne_none,
     option_inj,
     option_distinct,
-    @lists.mem(),
+    @lists.thm("MEM"),
   ]
   let opt_case = seq([
     @tactics.strip_assume_tac(@bool.ispec(tm("ptree_get((y : Positive), (g : \{g}))"), option_cases)),

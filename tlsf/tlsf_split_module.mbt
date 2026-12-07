@@ -31,7 +31,7 @@ fn prove_tlsf_split_module() -> Unit raise {
   ])
   let holds = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @decl.rewrite_rule(ths([@lists.length()]))(holds),
+    @decl.rewrite_rule(ths([@lists.thm("LENGTH")]))(holds),
   )
   let _ = lemma(
     "tlsf_split_in_module",
@@ -54,7 +54,7 @@ fn prove_tlsf_split_module() -> Unit raise {
                 @wasm.thm("bitzero_num"),
                 @wasm.thm("those"),
                 @wasm.thm("map_option"),
-                @lists.map(),
+                @lists.thm("MAP"),
               ]),
             ]),
             @tactics.first_assum(th => @tactics.accept_tac(th)),

@@ -38,14 +38,14 @@ fn prove_tlsf_split_layout() -> Unit raise {
           "MOD(val((r : \{w})), 8) == 0",
           seq([
             @tactics.mp_tac(
-              inst(@arith.mod_add_mod(), [
+              inst(@arith.thm("MOD_ADD_MOD"), [
                 "val((m : \{w})) + 8",
                 "val(tlsf_size((nh : \{ht})((m : \{w}))))",
                 "8",
               ]),
             ),
             @tactics.mp_tac(
-              inst(@arith.mod_add_mod(), ["val((m : \{w}))", "8", "8"]),
+              inst(@arith.thm("MOD_ADD_MOD"), ["val((m : \{w}))", "8", "8"]),
             ),
             @decl.asm_simp_tac(ths([])),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
@@ -75,7 +75,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
         ),
         have(
           "!((r : \{w}) == word(0))",
-          seq([rw([@equal.gsym(@words.val_eq_0())]), @int.asm_arith_tac]),
+          seq([rw([@equal.gsym(@words.thm("VAL_EQ_0"))]), @int.asm_arith_tac]),
         ),
         have(
           "MOD((a : Num) + 8 + val(tlsf_size((nh : \{ht})((m : \{w})))), 8) == 0",
@@ -85,7 +85,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
           ]),
         ),
         @tactics.strip_assume_tac(
-          @bool.ispec(tm("(zs : \{lw})"), @lists.list_cases()),
+          @bool.ispec(tm("(zs : \{lw})"), @lists.thm("list_CASES")),
         ),
         subst_vars(),
         @tactics.rule_assum_tac(
@@ -93,7 +93,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
             ths([
               thm("tlsf_layout"),
               thm("tlsf_block_ok"),
-              @lists.not_cons_nil(),
+              @lists.thm("NOT_CONS_NIL"),
             ]),
           ),
         ),
@@ -107,7 +107,7 @@ fn prove_tlsf_split_layout() -> Unit raise {
           }),
         ),
         subst_vars(),
-        arw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.not_cons_nil()]),
+        arw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.thm("NOT_CONS_NIL")]),
         @decl.asm_simp_tac(ths([])),
         @tactics.try_tac(@int.asm_arith_tac),
       ])

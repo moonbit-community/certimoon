@@ -55,13 +55,13 @@ fn prove_tlsf_take_retains() -> Unit raise {
           @decl.asm_meson_tac(ths([])),
         ),
         @tactics.rule_assum_tac(
-          @decl.rewrite_rule(ths([@lists.mem_append(), @lists.mem()])),
+          @decl.rewrite_rule(ths([@lists.thm("MEM_APPEND"), @lists.thm("MEM")])),
         ),
         arw([
           thm("tlsf_split_headers"),
           thm("tlsf_put"),
-          @lists.mem_append(),
-          @lists.mem(),
+          @lists.thm("MEM_APPEND"),
+          @lists.thm("MEM"),
         ]),
         @decl.asm_meson_tac(ths([])),
       ])

@@ -336,7 +336,7 @@ fn prove_tlsf_malloc_start_attempts() -> Unit raise {
         free_have(
           "!(" + n + " == word(0))",
           seq([
-            @decl.rewrite_tac(ths([@equal.gsym(@words.val_eq_0())])),
+            @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ_0"))])),
             @int.asm_arith_tac,
           ]),
         ),

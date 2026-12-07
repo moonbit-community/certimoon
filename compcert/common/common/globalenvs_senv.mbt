@@ -25,7 +25,7 @@ fn define_senv() -> Unit raise {
   let ff = "((i : Positive) => F)"
   let exists = @decl.prove(
     tm("∃ d : \{rep}, senv_wf(\{proj.join(", ")})"),
-    seq([@tactics.exists_tac(tm("(\{none}, \{ff}, \{none}, \{ff}, XH)")), rw([wf, @pair.fst(), @pair.snd(), @ind_types.distinctness("option")])]),
+    seq([@tactics.exists_tac(tm("(\{none}, \{ff}, \{none}, \{ff}, XH)")), rw([wf, @pair.thm("FST"), @pair.thm("SND"), @ind_types.distinctness("option")])]),
   )
   record("senv_tybij", @class.new_type_definition("senv", ("mk_senv", "dest_senv"), exists), kind="datatype")
   let _ = def("mksenv", senv_args + "mksenv(fsym, public, isym, vol, n) == mk_senv((fsym, public, isym, vol, n))")
@@ -69,8 +69,8 @@ fn prove_senv() -> Unit raise {
     "senv_mksenv_fields",
     senv_args + "senv_wf\{args} → " + eqs.join(" && "),
     seq([strip(), have("dest_senv(mk_senv(((fsym : (Positive) -> Option[Positive]), (public : (Positive) -> Bool), (isym : (Positive) -> Option[Positive]), (vol : (Positive) -> Bool), (n : Positive)))) == \{args}",
-      asm_rw([@equal.gsym(@bool.conjunct2(tybij)), @pair.snd(), @pair.fst()])),
-      asm_rw(fields + [thm("mksenv"), @pair.snd(), @pair.fst()])]),
+      asm_rw([@equal.gsym(@bool.conjunct2(tybij)), @pair.thm("SND"), @pair.thm("FST")])),
+      asm_rw(fields + [thm("mksenv"), @pair.thm("SND"), @pair.thm("FST")])]),
   )
   let shift = (defs : Array[@kernel.Thm]) => seq([
     @tactics.repeat_tac(@tactics.gen_tac), rw([thm("senv_symbol_address")]),

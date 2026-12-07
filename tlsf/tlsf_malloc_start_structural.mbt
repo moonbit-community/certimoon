@@ -118,7 +118,7 @@ fn prove_tlsf_start_structural() -> Unit raise {
         ])
         return seq([
           @decl.match_mp_tac(rule),
-          @decl.rewrite_tac(ths([@lists.length_map()])),
+          @decl.rewrite_tac(ths([@lists.thm("LENGTH_MAP")])),
           @tactics.repeat_tac(@tactics.conj_tac),
           @tactics.first(
             @list.List([

@@ -87,7 +87,7 @@ fn prove_abort_sequencing() -> Unit raise {
                           ),
                         ),
                         @tactics.struct_cases_tac(
-                          @bool.spec(tm("(n : Num)"), @nums.num_cases()),
+                          @bool.spec(tm("(n : Num)"), @nums.thm("num_CASES")),
                         ),
                         @decl.rewrite_tac(ths([safe, sa, safe_trap])),
                       ]),

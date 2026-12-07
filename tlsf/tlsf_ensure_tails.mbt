@@ -96,7 +96,7 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
       []
     }
     let fpush = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim2 : Num) && \{star(extras,client)}(h)"
-    let push = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+    let push = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
       inst(thm("tlsf_ensure_push_invoke"), [
         "(fs : List[Cl])",
         "(tabs : List[(Tab_t,List[V_ref])])",
@@ -158,7 +158,7 @@ fn prove_tlsf_ensure_tails() -> Unit raise {
               seq([
                 @tactics.subst1_tac(
                   @equal.gsym(
-                    @decl.rewrite_conv(ths([@lists.append()]))(tm(lcode)),
+                    @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(tm(lcode)),
                   ),
                 ),
                 @decl.match_mp_tac(thm("sl_seq_m")),

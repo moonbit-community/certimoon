@@ -31,10 +31,10 @@ fn prove_abort_adequacy() -> Unit raise {
           thm("safe_abort_run"),
         ),
       ),
-      arw([@pair.fst(), @pair.snd()]),
+      arw([@pair.thm("FST"), @pair.thm("SND")]),
       @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @tactics.x_gen_tac(tm("(n : Num)")),
-      rw([@class.eta_ax()]),
+      rw([@class.thm("ETA_AX")]),
       @tactics.first_x_assum(th => {
         if show(@kernel.concl(th)).contains("sl_abort_m") {
           @decl.match_mp_tac(

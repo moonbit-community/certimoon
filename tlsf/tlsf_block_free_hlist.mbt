@@ -31,7 +31,7 @@ fn prove_tlsf_block_free_hlist() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([@lists.append(), thm("tlsf_small_hlist")] + ac),
+        rw([@lists.thm("APPEND"), thm("tlsf_small_hlist")] + ac),
         gen,
         arw(ac),
       ])
@@ -43,7 +43,7 @@ fn prove_tlsf_block_free_hlist() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([thm("tlsf_small_hlist"), @lists.mem()]),
+        rw([thm("tlsf_small_hlist"), @lists.thm("MEM")]),
         gen,
         strip,
         free_have(

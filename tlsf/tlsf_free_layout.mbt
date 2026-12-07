@@ -16,9 +16,9 @@ fn prove_tlsf_free_layout() -> Unit raise {
     () => {
       seq([
         gen,
-        @tactics.strip_assume_tac(inst(@lists.list_cases(), ["(xs : \{lw})"])),
+        @tactics.strip_assume_tac(inst(@lists.thm("list_CASES"), ["(xs : \{lw})"])),
         subst_vars(),
-        rw([thm("tlsf_layout"), @lists.not_cons_nil()]),
+        rw([thm("tlsf_layout"), @lists.thm("NOT_CONS_NIL")]),
       ])
     },
   )
@@ -74,26 +74,26 @@ fn prove_tlsf_free_layout() -> Unit raise {
             arw([]),
           ]),
         ),
-        @tactics.strip_assume_tac(inst(@lists.list_cases(), ["(zs : \{lw})"])),
+        @tactics.strip_assume_tac(inst(@lists.thm("list_CASES"), ["(zs : \{lw})"])),
         subst_vars(),
         @tactics.rule_assum_tac(
           @decl.rewrite_rule(
             ths([
               thm("tlsf_layout"),
               thm("tlsf_block_ok"),
-              @lists.not_cons_nil(),
+              @lists.thm("NOT_CONS_NIL"),
             ]),
           ),
         ),
         split_conjs(),
-        rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.not_cons_nil()]),
+        rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.thm("NOT_CONS_NIL")]),
         use_eqs(t => @basics.is_eq(t)),
-        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@arith.add_assoc()]))),
+        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@arith.thm("ADD_ASSOC")]))),
         arw([
           thm("tlsf_layout"),
           thm("tlsf_block_ok"),
-          @lists.not_cons_nil(),
-          @arith.add_assoc(),
+          @lists.thm("NOT_CONS_NIL"),
+          @arith.thm("ADD_ASSOC"),
         ]),
         @int.asm_arith_tac,
       ])
@@ -139,7 +139,7 @@ fn prove_tlsf_free_layout() -> Unit raise {
               ]),
             ),
             arw([]),
-            @decl.asm_meson_tac(ths([@lists.mem_append()])),
+            @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND")])),
           ]),
         ),
         @decl.match_mp_tac(
@@ -157,7 +157,7 @@ fn prove_tlsf_free_layout() -> Unit raise {
           ]),
         ),
         arw([]),
-        @decl.asm_meson_tac(ths([@lists.mem_append()])),
+        @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND")])),
       ])
     },
   )

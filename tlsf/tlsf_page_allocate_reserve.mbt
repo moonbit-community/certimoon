@@ -150,8 +150,8 @@ fn prove_tlsf_page_allocate_reserve() -> Unit raise {
         rw([
           thm("tlsf_take_post"),
           thm("tlsf_allocated"),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         beta_goal(),

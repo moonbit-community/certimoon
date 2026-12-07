@@ -71,7 +71,7 @@ test "outside a session declare_proof runs the proof and refuses hypotheses" {
   let ran = Ref::{ val: 0 }
   let previous = declare_proof("full_fixture_previous", tm("T"), fn() raise {
     ran.val = ran.val + 1
-    prove(tm("T"), @tactics.accept_tac(@bool.truth()))
+    prove(tm("T"), @tactics.accept_tac(@bool.thm("TRUTH")))
   })
   let target = declare_proof("full_fixture_target", tm("T"), fn() raise {
     ran.val = ran.val + 1

@@ -39,7 +39,7 @@ fn toy_lists(ran : Array[String]) -> Unit raise {
   ignore(
     @decl.lemma("toy", "app_nil", tm(app_nil_stmt), () => {
       ran.push("app_nil")
-      @decl.prove(tm(app_nil_stmt), @tactics.accept_tac(@lists.append_nil()))
+      @decl.prove(tm(app_nil_stmt), @tactics.accept_tac(@lists.thm("APPEND_NIL")))
     }),
   )
   ignore(
@@ -47,7 +47,7 @@ fn toy_lists(ran : Array[String]) -> Unit raise {
       ran.push("len_nil")
       @decl.prove(
         tm(len_nil_stmt),
-        @decl.meson_tac(ths([@lists.length_eq_nil()])),
+        @decl.meson_tac(ths([@lists.thm("LENGTH_EQ_NIL")])),
       )
     }),
   )
@@ -219,7 +219,7 @@ test "forward and self references are refused" {
 test "a wrong conclusion and a foreign hypothesis are refused" {
   let plan = @decl.prepare([
     () => ignore(
-      @decl.lemma("bad", "wrong", tm("T"), () => @bool.eqt_intro(@bool.truth())),
+      @decl.lemma("bad", "wrong", tm("T"), () => @bool.eqt_intro(@bool.thm("TRUTH"))),
     ),
     () => ignore(
       @decl.lemma("bad", "foreign", tm("(p : Bool) → p"), () => {
@@ -241,13 +241,13 @@ test "two registries may share a name; bare names must be unique" {
     () => ignore(
       @decl.lemma("a", "same", tm("T"), () => @decl.prove(
         tm("T"),
-        @tactics.accept_tac(@bool.truth()),
+        @tactics.accept_tac(@bool.thm("TRUTH")),
       )),
     ),
     () => ignore(
       @decl.lemma("b", "same", tm("T"), () => @decl.prove(
         tm("T"),
-        @tactics.accept_tac(@bool.truth()),
+        @tactics.accept_tac(@bool.thm("TRUTH")),
       )),
     ),
   ])
@@ -259,7 +259,7 @@ test "two registries may share a name; bare names must be unique" {
 
 ///|
 test "outside a session the wrappers are hol_light's functions" {
-  let app = @lists.append_nil()
+  let app = @lists.thm("APPEND_NIL")
   let goal = tm(one_stmt)
   let same = (a : @tactics.Tactic, b : @tactics.Tactic) => {
     let x = @tactics.prove(goal, a)
@@ -310,15 +310,15 @@ test "a failed collection ends the session; declaring twice fails" {
   let msg = error_of(() => ignore(
     @decl.prepare([
       () => {
-        ignore(@decl.lemma("dup", "twice", tm("T"), () => @bool.truth()))
-        ignore(@decl.lemma("dup", "twice", tm("T"), () => @bool.truth()))
+        ignore(@decl.lemma("dup", "twice", tm("T"), () => @bool.thm("TRUTH")))
+        ignore(@decl.lemma("dup", "twice", tm("T"), () => @bool.thm("TRUTH")))
       },
     ]),
   ))
   assert_true(msg.contains("declared twice: dup:twice"))
   assert_true(!@decl.active())
   let plan = @decl.prepare([
-    () => ignore(@decl.lemma("dup2", "once", tm("T"), () => @bool.truth())),
+    () => ignore(@decl.lemma("dup2", "once", tm("T"), () => @bool.thm("TRUTH"))),
   ])
   assert_eq(plan.check("dup2:once").premises(), [])
 }
@@ -330,9 +330,9 @@ test "collecting stops before the code after the selected lemma" {
     [
       () => {
         visited.push("first")
-        ignore(@decl.lemma("stop", "first", tm("T"), () => @bool.truth()))
+        ignore(@decl.lemma("stop", "first", tm("T"), () => @bool.thm("TRUTH")))
         visited.push("selected")
-        ignore(@decl.lemma("stop", "selected", tm("T"), () => @bool.truth()))
+        ignore(@decl.lemma("stop", "selected", tm("T"), () => @bool.thm("TRUTH")))
         visited.push("later")
       },
       () => visited.push("next build"),
@@ -394,7 +394,7 @@ test "a type instance of an assumed statement still gets its types fixed" {
       let prem = @decl.lemma("twice", "both", tm(both), () => abort("unused"))
       ignore(
         @decl.lemma("twice", "use", tm(at_num), () => {
-          let len = @lists.length()
+          let len = @lists.thm("LENGTH")
           let zero_num = @decl.rewrite_conv(ths([len]))(tm("LENGTH((NIL : List[Num]))"))
           let zero_bool = @decl.rewrite_conv(ths([len]))(tm("LENGTH((NIL : List[Bool]))"))
           let th = @decl.match_mp(@decl.match_mp(prem)(zero_num))(zero_bool)

@@ -44,7 +44,7 @@ fn prove_tlsf_malloc_start_model() -> Unit raise {
         ths([
           thm("tlsf_small_backing"),
           thm("tlsf_small_lists_ok"),
-          @lists.mem(),
+          @lists.thm("MEM"),
         ]),
       ),
     ]),
@@ -131,7 +131,7 @@ fn prove_tlsf_malloc_start_resume() -> Unit raise {
             @tactics.all_tac
           },
           free_apply(source),
-          malloc_vc(extra=[@lists.mem()]),
+          malloc_vc(extra=[@lists.thm("MEM")]),
         ]),
       )
     }

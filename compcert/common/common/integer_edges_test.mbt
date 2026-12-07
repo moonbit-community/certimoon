@@ -25,9 +25,9 @@ test "CompCert integer and pointer boundaries compute with the v3.18 results" {
     ])),
   )
   let eq = @decl.prove(t("∀ x : Word[32], ∀ y : Word[32], integers_eq(x, y) == (x == y)"),
-    @decl.rewrite_tac(@list.List([th("integers_eq"), th("integers_unsigned"), @int.int_of_num_eq(), @words.val_eq()])))
+    @decl.rewrite_tac(@list.List([th("integers_eq"), th("integers_unsigned"), @int.thm("INT_OF_NUM_EQ"), @words.thm("VAL_EQ")])))
   let lt = @decl.prove(t("∀ x : Word[32], ∀ y : Word[32], integers_ltu(x, y) == word_ult(x, y)"),
-    @decl.rewrite_tac(@list.List([th("integers_ltu"), th("integers_unsigned"), @int.int_of_num_lt(), @words.word_ult_v1()])))
+    @decl.rewrite_tac(@list.List([th("integers_ltu"), th("integers_unsigned"), @int.thm("INT_OF_NUM_LT"), @words.thm("WORD_ULT")])))
   let signed_div = @decl.prove(
     t("∀ x : Word[32], ∀ y : Word[32], val_divs(Vint(x), Vint(y)) == (if integers_eq(y, integers_zero) || (integers_eq(x, integers_repr(-zdiv(two_power_nat(32), int_of_num(2)))) && integers_eq(y, integers_mone)) { NONE } else { SOME(Vint(integers_divs(x, y))) })"),
     @decl.rewrite_tac(@list.List([th("val_divs")])),
@@ -42,7 +42,7 @@ test "CompCert integer and pointer boundaries compute with the v3.18 results" {
   )
   let equations = [
     @decl.rewrite_rule(@list.List([minimum, eq, all_ones, th("integers_zero_word")]))(signed_div),
-    shift, offset, divide_by_minus_one, lt, @words.dimindex_32(), @words.dimindex_64(),
+    shift, offset, divide_by_minus_one, lt, @words.thm("DIMINDEX_32"), @words.thm("DIMINDEX_64"),
   ]
   for name in [
     "integers_shl_word", "integers_repr", "integers_iwordsize", "integers_add_word", "archi_ptr64",

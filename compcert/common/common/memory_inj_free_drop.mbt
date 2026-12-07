@@ -81,7 +81,7 @@ fn prove_memory_inj_free_drop() -> Unit raise {
     seq([gens, @tactics.disch_then(inj => @tactics.disch_then(source => @tactics.disch_then(no_overlap =>
       @tactics.disch_then(map1 => @tactics.disch_then(dest => {
         let back = mp("mem_perm_drop_4", source)
-        let disjoint = @decl.rewrite_rule(ths([@int.int_ge_v1()]))(
+        let disjoint = @decl.rewrite_rule(ths([@int.thm("INT_GE")]))(
           inj_match(thm("mem_inj_disjoint_range"), [no_overlap, map1, mp("mem_range_perm_drop_1", source)]),
         )
         let perms = inj_match(update, [inj, back, mp("mem_drop_contents", source), mp("mem_drop_contents", dest)])
@@ -93,7 +93,7 @@ fn prove_memory_inj_free_drop() -> Unit raise {
             return @tactics.thenl(@class.asm_cases_tac(tm("(src : Positive) == b1")), @list.List([
               seq([
                 have("(dst : Positive) == b2 && (shift : Int) == delta", seq([
-                  @tactics.mp_tac(mapped), asm_rw([map1, @ind_types.injectivity("option"), @pair.pair_eq()]), meson([]),
+                  @tactics.mp_tac(mapped), asm_rw([map1, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]), meson([]),
                 ])), @tactics.pop_assum(eq => @tactics.strip_assume_tac(eq)),
                 @tactics.mp_tac(old_target), @tactics.mp_tac(read),
                 asm_rw([mp("mem_drop_perm_at", source), mp("mem_drop_perm_at", dest),

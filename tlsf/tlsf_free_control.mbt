@@ -18,7 +18,7 @@ fn prove_tlsf_free_control() -> Unit raise {
     } else {
       "(c : \{w}) == word(0)"
     }
-    let rule = @decl.rewrite_rule(ths([@lists.append()]))(
+    let rule = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
       inst(thm("sl_if_st_g"), [
         "(G : \{gt})",
         "(fs : List[Cl])",
@@ -51,7 +51,7 @@ fn prove_tlsf_free_control() -> Unit raise {
           arw([]),
           @decl.match_mp_tac(thm("sl_block_st_g")),
           beta_goal(),
-          rw([@lists.append(), @class.eta_ax()]),
+          rw([@lists.thm("APPEND"), @class.thm("ETA_AX")]),
           @tactics.first_x_assum(th => @decl.match_accept_tac(th)),
         ])
       },

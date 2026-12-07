@@ -30,7 +30,7 @@ fn prove_registers() -> Unit raise {
     seq([
       rw([thm("regs_lessdef")]), @tactics.gen_tac, @tactics.gen_tac, @tactics.disch_tac,
       @lists.list_induct_tac, @decl.asm_rewrite_tac(@list.List([
-        @lists.map(), thm("val_lessdef_list_nil"), thm("val_lessdef_list_cons"),
+        @lists.thm("MAP"), thm("val_lessdef_list_nil"), thm("val_lessdef_list_cons"),
       ])),
     ]),
   )

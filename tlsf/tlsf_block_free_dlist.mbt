@@ -64,9 +64,9 @@ fn prove_tlsf_block_free_dlist() -> Unit raise {
         @lists.list_induct_tac,
         rw([
           thm("tlsf_small_first"),
-          @lists.append(),
-          @lists.not_cons_nil(),
-          @lists.hd(),
+          @lists.thm("APPEND"),
+          @lists.thm("NOT_CONS_NIL"),
+          @lists.thm("HD"),
         ]),
       ])
     },
@@ -74,7 +74,7 @@ fn prove_tlsf_block_free_dlist() -> Unit raise {
   let _ = lemma(
     "tlsf_small_last_cons",
     "∀ p : \{w}, ∀ h : \{w}, ∀ t : \{lw}, tlsf_small_last(p,CONS(h,t)) == tlsf_small_last(h,t)",
-    () => rw([thm("tlsf_small_last"), @lists.not_cons_nil(), @lists.last()]),
+    () => rw([thm("tlsf_small_last"), @lists.thm("NOT_CONS_NIL"), @lists.thm("LAST")]),
   )
   let _ = lemma(
     "tlsf_small_dlist_cons",
@@ -97,7 +97,7 @@ fn prove_tlsf_block_free_dlist() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([@lists.append(), nil, lastnil] + ac),
+        rw([@lists.thm("APPEND"), nil, lastnil] + ac),
         gen,
         arw(
           [
@@ -121,7 +121,7 @@ fn prove_tlsf_block_free_dlist() -> Unit raise {
         arw([
           thm("tlsf_small_dlist_cons"),
           thm("tlsf_small_last_cons"),
-          @lists.not_cons_nil(),
+          @lists.thm("NOT_CONS_NIL"),
         ]),
         @class.cond_cases_tac,
         arw([thm("tlsf_small_dtail"), thm("tlsf_small_first"), lastnil] + ac),

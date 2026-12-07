@@ -52,7 +52,7 @@ fn prove_forever() -> Unit raise {
     ]),
   )
   // streams are indexed by num (package nums defines it when it loads)
-  let _ = @nums.num_induction()
+  let _ = @nums.thm("num_INDUCTION")
   let _ = lemma(
     "forever_stream",
     "∀ R : \{rel_ty}, ∀ s : (Num) -> A, (∀ n : Num, R(s(n), s(SUC(n)))) → forever(R, s(0))",

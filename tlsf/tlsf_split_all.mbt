@@ -133,10 +133,10 @@ fn prove_tlsf_split_all() -> Unit raise {
       strip,
       @tactics.mp_tac(
         @decl.rewrite_rule(
-          ths([thm("tlsf_regions"), @lists.not_cons_nil()] + lift_rws() + ac),
+          ths([thm("tlsf_regions"), @lists.thm("NOT_CONS_NIL")] + lift_rws() + ac),
         )(close),
       ),
-      arw([@lists.not_cons_nil()]),
+      arw([@lists.thm("NOT_CONS_NIL")]),
       @tactics.disch_then(th => {
         @tactics.mp_tac(@equal.ap_thm(th, tm("(h : \{heap})")))
       }),
@@ -154,8 +154,8 @@ fn prove_tlsf_split_all() -> Unit raise {
           thm("tlsf_remainder_seed_clear"),
           thm("tlsf_regions"),
           thm("tlsf_base"),
-          @words.word_or_0(),
-          @lists.not_cons_nil(),
+          @words.thm("WORD_OR_0"),
+          @lists.thm("NOT_CONS_NIL"),
         ] +
         lift_rws() +
         ac,
@@ -171,7 +171,7 @@ fn prove_tlsf_split_all() -> Unit raise {
       @tactics.mp_tac(inst(thm("tlsf_split_focus"), args)),
       arw([]),
       strip,
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.not_cons_nil()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("NOT_CONS_NIL")]))),
       @tactics.mp_tac(
         inst(thm("tlsf_split_bins_focus"), [
           "(ys : \{lw})",
@@ -301,7 +301,7 @@ fn prove_tlsf_split_all() -> Unit raise {
           thm("tlsf_bytes_four_words"),
           thm("tlsf_regions"),
           thm("tlsf_base"),
-          @lists.not_cons_nil(),
+          @lists.thm("NOT_CONS_NIL"),
         ] +
         lift_rws() +
         ac,
@@ -315,7 +315,7 @@ fn prove_tlsf_split_all() -> Unit raise {
           @tactics.x_gen_tac(tm(x)),
         ])
       }) +
-      [rw([@class.eta_ax()]), @decl.match_mp_tac(focused), arw([])],
+      [rw([@class.thm("ETA_AX")]), @decl.match_mp_tac(focused), arw([])],
     )
     let allvars = vars.replace(
       old="∀ w0 : \{w}, ∀ w1 : \{w}, ∀ pf : \{w}, ∀ nf : \{w}, ",
@@ -357,7 +357,7 @@ fn prove_tlsf_split_all() -> Unit raise {
                   "(m : \{w})",
                 ]),
               ),
-              arw([@lists.mem_append(), @lists.mem()]),
+              arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
             ]),
           ),
           @tactics.first_x_assum(th => {

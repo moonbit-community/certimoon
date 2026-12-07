@@ -59,11 +59,11 @@ fn prove_linking_match() -> Unit raise {
       gens, @tactics.disch_tac,
       rw([pr, gen, thm("transform_program"), thm("prog_defs"), thm("prog_main"), thm("prog_public")]),
       @tactics.spec_tac(tm("prog_defs((p : Program[A, V]))"), tm("(gl : List[(Positive, Globdef[A, V])])")),
-      @lists.list_induct_tac, asm_rw([@lists.map(), thm("list_forall2_nil_l")]),
+      @lists.list_induct_tac, asm_rw([@lists.thm("MAP"), thm("list_forall2_nil_l")]),
       @decl.match_mp_tac(@bool.conjunct2(thm("list_forall2_rules"))), asm_rw([]),
-      @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Globdef[A, V]))"), @pair.pair_surjective())),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Globdef[A, V]))"), @pair.thm("PAIR_SURJECTIVE"))),
       @tactics.struct_cases_tac(@bool.ispec(tm("(y : Globdef[A, V])"), @ind_types.cases("globdef"))),
-      rw([thm("match_ident_globdef"), thm("transform_program_globdef"), @pair.fst(), @pair.snd()]),
+      rw([thm("match_ident_globdef"), thm("transform_program_globdef"), @pair.thm("FST"), @pair.thm("SND")]),
       @tactics.first(@list.List([
         seq([
           @decl.match_mp_tac(@bool.conjunct1(thm("match_globdef_rules"))),

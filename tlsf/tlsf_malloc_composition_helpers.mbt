@@ -108,9 +108,9 @@ fn prove_tlsf_malloc_guard_facts() -> Unit raise {
         @decl.asm_rewrite_tac(
           ths([
             thm("tlsf_base"),
-            @words.word_ugt_v1(),
-            @words.val_word(),
-            @words.dimindex_32(),
+            @words.thm("WORD_UGT"),
+            @words.thm("VAL_WORD"),
+            @words.thm("DIMINDEX_32"),
           ]),
         ),
         @tactics.conv_tac(@calc_num.num_reduce_conv),

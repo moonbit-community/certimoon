@@ -85,7 +85,7 @@ fn prove_abort_triples() -> Unit raise {
     "sl_abort_m_of",
     "\{vars}, ∀ P : \{sassn}, ∀ bs : List[B_e], ∀ Q : \{sassn}, ∀ A : \{sassn}, sl_triple_m(\{env},P,bs,Q,NIL) → sl_abort_m(\{env},P,bs,Q,A)",
     seq([
-      rw([thm("sl_abort_m"), thm("sl_triple_m"), thm("triple_l"), @lists.map()]),
+      rw([thm("sl_abort_m"), thm("sl_triple_m"), thm("triple_l"), @lists.thm("MAP")]),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.match_mp_tac(thm("safe_abort_of_safe")),
       @decl.match_mp_tac(thm("safel_nil")),
@@ -96,7 +96,7 @@ fn prove_abort_triples() -> Unit raise {
     "sl_abort_nil_m",
     "\{vars}, ∀ P : \{sassn}, ∀ A : \{sassn}, sl_abort_m(\{env},P,NIL,P,A)",
     seq([
-      rw([thm("sl_abort_m"), @lists.map(), @lists.append_nil()]),
+      rw([thm("sl_abort_m"), @lists.thm("MAP"), @lists.thm("APPEND_NIL")]),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.match_mp_tac(thm("safe_abort_vals")),
       arw([]),
@@ -106,7 +106,7 @@ fn prove_abort_triples() -> Unit raise {
     "sl_abort_seq_m",
     "\{vars}, ∀ P : \{sassn}, ∀ bs1 : List[B_e], ∀ Q : \{sassn}, ∀ bs2 : List[B_e], ∀ R : \{sassn}, ∀ A : \{sassn}, sl_abort_m(\{env},P,bs1,Q,A) && sl_abort_m(\{env},Q,bs2,R,A) → sl_abort_m(\{env},P,APPEND(bs1,bs2),R,A)",
     seq([
-      rw([thm("sl_abort_m"), @lists.map_append(), @lists.append_assoc()]),
+      rw([thm("sl_abort_m"), @lists.thm("MAP_APPEND"), @lists.thm("APPEND_ASSOC")]),
       @tactics.repeat_tac(@tactics.strip_tac),
       @decl.match_mp_tac(thm("safe_abort_seq_all")),
       @tactics.exists_tac(
@@ -144,7 +144,7 @@ fn prove_abort_triples() -> Unit raise {
         thm("keep"),
         thm("lift"),
         thm("star_or"),
-        @class.eta_ax(),
+        @class.thm("ETA_AX"),
       ]),
       @decl.meson_tac(ths([])),
     ]),

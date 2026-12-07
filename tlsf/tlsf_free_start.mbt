@@ -31,7 +31,7 @@ fn prove_tlsf_free_start() -> Unit raise {
   ])
   let rt = args_of(@basics.dest_imp(@kernel.concl(raw)).1, "sl_triple", 3).unwrap()
   let goal = "tlsf_free_work((d : \{w}),(lim : Num),(m : \{w}),\{xs},(hd : \{ht}),(fp : \{rty}),F,F)"
-  let fold = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+  let fold = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
     inst(thm("tlsf_free_work_fold"), [
       "(d : \{w})",
       "(lim : Num)",
@@ -105,7 +105,7 @@ fn prove_tlsf_free_start() -> Unit raise {
             ),
             solve(
               seq([
-                rw([@class.eta_ax()]),
+                rw([@class.thm("ETA_AX")]),
                 @decl.match_mp_tac(fold),
                 arw([
                   thm("tlsf_free_release_live"),

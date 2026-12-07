@@ -111,7 +111,7 @@ fn prove_memory_inj_alloc() -> Unit raise {
     env + "∀ b2 : Positive, ∀ delta : Int, mem_mem_inj(f, m1, m2) → \{alloc} → mem_valid_block(m2, b2) → mem_inj_offset_aligned(delta, hi - lo) → (∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, lo <= ofs && ofs < hi → mem_perm(m2, b2, ofs + delta, k, p)) → f(fresh) == SOME((b2, delta)) → mem_mem_inj(f, m1', m2)",
     seq([gens, @tactics.disch_then(inj => @tactics.disch_then(allocation => seq([
       @tactics.repeat_tac(@tactics.disch_tac), @decl.match_mp_tac(inj_match(left, [inj, allocation])),
-      asm_rw([@ind_types.injectivity("option"), @pair.pair_eq()]), strip(), subst_vars(), asm_rw([]), meson([]),
+      asm_rw([@ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]), strip(), subst_vars(), asm_rw([]), meson([]),
     ])))]),
   )
 }

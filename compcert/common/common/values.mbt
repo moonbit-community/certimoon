@@ -791,7 +791,7 @@ fn prove_values_lessdef() -> Unit raise {
     "∀ v1 : Val, ∀ v2 : Val, ∀ v3 : Val, val_lessdef(v1, v2) → val_lessdef(v2, v3) → val_lessdef(v1, v3)",
     seq([rw([ld]), meson([])]),
   )
-  let mem = @lists.mem()
+  let mem = @lists.thm("MEM")
   let _ = lemma(
     "lessdef_list_inv",
     "∀ vl1 : List[Val], ∀ vl2 : List[Val], val_lessdef_list(vl1, vl2) → vl1 == vl2 || MEM(Vundef, vl1)",
@@ -901,7 +901,7 @@ fn prove_values_lessdef() -> Unit raise {
     seq([
       @tactics.gen_tac,
       cases_on("ob", "Option[Bool]", "option"),
-      rw([of_optbool, ld, opt_inj, @theorems.forall_unwind_thm1(), @theorems.forall_unwind_thm2()]),
+      rw([of_optbool, ld, opt_inj, @theorems.thm("FORALL_UNWIND_THM1"), @theorems.thm("FORALL_UNWIND_THM2")]),
       strip(),
       asm_rw([of_optbool]),
     ]),
@@ -1034,7 +1034,7 @@ fn injection_witness() -> @tactics.Tactic {
 /// Two assumptions `f(b) == SOME(p)` and `f(b) == SOME(q)` (the same block,
 /// injected twice): p == q, taken apart and substituted.
 fn same_injection() -> @tactics.Tactic raise {
-  let inj = ths([@ind_types.injectivity("option"), @pair.pair_eq()])
+  let inj = ths([@ind_types.injectivity("option"), @pair.thm("PAIR_EQ")])
   let one = @tactics.first_x_assum(th1 => @tactics.first_assum(th2 => {
     let (l1, r1) = @kernel.dest_eq(@kernel.concl(th1))
     let (l2, r2) = @kernel.dest_eq(@kernel.concl(th2))
@@ -1350,7 +1350,7 @@ fn prove_values_inject() -> Unit raise {
       cases_on("v1", "Val", "val"),
       @tactics.gen_tac,
       cases_on("v2", "Val", "val"),
-      rw([ld, val_distinct, val_inj, zero_add, @ind_types.injectivity("option"), @pair.pair_eq()] + inj_l),
+      rw([ld, val_distinct, val_inj, zero_add, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")] + inj_l),
       @tactics.try_tac(seq([@tactics.eq_tac, strip(), subst_vars(), meson([zero_add])])),
     ]),
   )
@@ -1369,7 +1369,7 @@ fn prove_values_inject() -> Unit raise {
       cases_on("v1", "Val", "val"),
       @tactics.gen_tac,
       cases_on("v2", "Val", "val"),
-      rw([ld, val_distinct, val_inj, zero_add, thm("inject_id"), @ind_types.injectivity("option"), @pair.pair_eq()] + inj_l),
+      rw([ld, val_distinct, val_inj, zero_add, thm("inject_id"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")] + inj_l),
       @tactics.try_tac(seq([@tactics.eq_tac, strip(), subst_vars(), meson([zero_add])])),
     ]),
   )
@@ -1377,7 +1377,7 @@ fn prove_values_inject() -> Unit raise {
     "val_integers_add_repr_add",
     "∀ x : Word[64], ∀ a : Int, ∀ b : Int, integers_add(integers_add(x, integers_repr(a)), integers_repr(b)) == integers_add(x, integers_repr(a + b))",
     seq([
-      rw([thm("integers_add_word"), thm("integers_repr"), @words.iword_int_add()]),
+      rw([thm("integers_add_word"), thm("integers_repr"), @words.thm("IWORD_INT_ADD")]),
       by_rule(@words.word_rule),
     ]),
   )
@@ -1397,9 +1397,9 @@ fn prove_values_inject() -> Unit raise {
       rw(inj_l),
       @tactics.try_tac(
         seq([
-          asm_rw([thm("compose_meminj"), @pair.fst(), @pair.snd()]),
+          asm_rw([thm("compose_meminj"), @pair.thm("FST"), @pair.thm("SND")]),
           injection_witness(),
-          rw([@ind_types.injectivity("option"), @pair.pair_eq(), val_inj, add_repr]),
+          rw([@ind_types.injectivity("option"), @pair.thm("PAIR_EQ"), val_inj, add_repr]),
         ]),
       ),
     ]),

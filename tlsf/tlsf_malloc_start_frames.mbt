@@ -27,7 +27,7 @@ fn prove_tlsf_start_frames() -> Unit raise {
   let after_vals = thm("reduce_after_vals")
   let frame = "Frame((m : Num), (f1 : Wframe), (es : List[Einstr]))"
   let code = "APPEND(MAP(v_to_e, (vs0 : List[Value])), [\{frame}])"
-  let no_br = [safer, @lists.length(), arith("∀ i : Num, !(i < 0)")]
+  let no_br = [safer, @lists.thm("LENGTH"), arith("∀ i : Num, !(i < 0)")]
   let rin_len = "(∀ s2 : Wstore, ∀ f2 : Wframe, ∀ vs : List[Value], rin(s2, f2, vs) → LENGTH(vs) == m)"
   let can_step = startup_lemma(
     "tlsf_frame_abort_can_step",
@@ -166,7 +166,7 @@ fn prove_tlsf_start_frames() -> Unit raise {
             seq([
               @tactics.disj2_tac,
               @tactics.disj1_tac,
-              @decl.asm_rewrite_tac(ths([@lists.map_append()])),
+              @decl.asm_rewrite_tac(ths([@lists.thm("MAP_APPEND")])),
               @tactics.exists_tac(tm("(vs : List[Value])")),
               @decl.asm_rewrite_tac(ths([])),
             ]),
@@ -183,7 +183,7 @@ fn prove_tlsf_start_frames() -> Unit raise {
             seq([
               @tactics.disj2_tac,
               @tactics.disj1_tac,
-              @decl.asm_rewrite_tac(ths([@lists.map_append()])),
+              @decl.asm_rewrite_tac(ths([@lists.thm("MAP_APPEND")])),
               @meson.gen_meson_tac(0L, 16L, 1L, ths([thm("ret_frame_case")])),
             ]),
           ),

@@ -163,7 +163,7 @@ fn prove_tlsf_malloc_take_result() -> Unit raise {
       free_apply(@decl.rewrite_rule(g.0.map(x => x.1))(result))(g)
     },
     arw([]),
-    arw([@arith.le_refl()]),
+    arw([@arith.thm("LE_REFL")]),
     @tactics.first_x_assum(th => {
       if head_name(@kernel.concl(th)) == "star" {
         @tactics.mp_tac(th)
@@ -187,8 +187,8 @@ fn prove_tlsf_malloc_take_result() -> Unit raise {
         rw([
           thm("tlsf_take_post"),
           thm("tlsf_allocated"),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         beta_goal(),

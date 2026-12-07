@@ -1,6 +1,6 @@
 ///|
 test "atomic notation renders literals in match branches" {
-  ignore(@arith.mult_clauses())
+  ignore(@arith.thm("MULT_CLAUSES"))
   @kernel.new_constant("render_match_literal", @kernel.bool_ty)
   let literal = @kernel.mk_const("render_match_literal", List([]))
   let atom = Atom::new(literal, text="32x")

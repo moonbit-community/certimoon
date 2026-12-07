@@ -16,7 +16,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([@lists.not_cons_nil()]),
+        rw([@lists.thm("NOT_CONS_NIL")]),
         strip,
         @tactics.first_x_assum(th => {
           @tactics.mp_tac(@bool.spec(tm("(h : " + w + ")"), th))
@@ -35,7 +35,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
         @list.List([
           seq([
             gen,
-            rw([thm("tlsf_count"), @lists.filter(), @lists.length()]),
+            rw([thm("tlsf_count"), @lists.thm("FILTER"), @lists.thm("LENGTH")]),
             strip,
             free_have(
               "(ys : \{lw}) == NIL",
@@ -53,7 +53,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
             strip,
             free_have(
               "tlsf_count((h : \{w}),CONS(h,(t : \{lw}))) == 1",
-              small_meson(ths([@lists.mem()])),
+              small_meson(ths([@lists.thm("MEM")])),
             ),
             free_have(
               "tlsf_count((h : \{w}),(t : \{lw})) == 0",
@@ -99,7 +99,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
                 ),
                 rw([thm("tlsf_small_count_cons")]),
                 arw([]),
-                small_meson(ths([@theorems.eq_sym_eq(), @arith.add_clauses()])),
+                small_meson(ths([@theorems.thm("EQ_SYM_EQ"), @arith.thm("ADD_CLAUSES")])),
               ]),
             ),
             free_have(
@@ -109,7 +109,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
                 @tactics.disch_tac,
                 free_have(
                   "tlsf_count((q : \{w}),CONS((h : \{w}),(t : \{lw}))) == 1",
-                  small_meson(ths([@lists.mem()])),
+                  small_meson(ths([@lists.thm("MEM")])),
                 ),
                 free_have(
                   "!((h : \{w}) == (q : \{w}))",
@@ -122,7 +122,7 @@ fn prove_tlsf_block_free_permutation() -> Unit raise {
                       @kernel.assume_rule(
                         tm("!((h : " + w + ") == (q : " + w + "))"),
                       ),
-                      @arith.add_clauses(),
+                      @arith.thm("ADD_CLAUSES"),
                     ]),
                   )(
                     @kernel.assume_rule(

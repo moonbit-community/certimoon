@@ -284,7 +284,7 @@ fn have(stmt : String, tac : @tactics.Tactic) -> @tactics.Tactic raise {
 fn nonneg(v : String) -> @tactics.Tactic raise {
   @tactics.thenl(
     @tactics.subgoal_then(tm("int_of_num(0) <= (" + v + " : Int)"), th => @tactics.mp_tac(
-      @decl.match_mp(@int.int_of_num_of_int())(th),
+      @decl.match_mp(@int.thm("INT_OF_NUM_OF_INT"))(th),
     )),
     @list.List([
       asm_int_arith(),

@@ -22,7 +22,7 @@ fn prove_tlsf_public_free_null() -> Unit raise {
         @tactics.mp_tac(inst(thm("tlsf_public_free_guard_value"), [a[0]])),
         arw([]),
         strip,
-        arw([@words.word_ult_v1(), @words.val_word_0()]),
+        arw([@words.thm("WORD_ULT"), @words.thm("VAL_WORD_0")]),
         @int.asm_arith_tac,
       ])
     },

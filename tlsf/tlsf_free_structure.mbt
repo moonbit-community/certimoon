@@ -21,7 +21,7 @@ fn prove_tlsf_free_structure() -> Unit raise {
           thm("tlsf_and_assoc"),
         ]),
         @tactics.conv_tac(@words.word_reduce_conv),
-        rw([@words.word_and_0()]),
+        rw([@words.thm("WORD_AND_0")]),
       ])
     },
   )
@@ -31,7 +31,7 @@ fn prove_tlsf_free_structure() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.mem()]),
+        rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.thm("MEM")]),
         gen,
         @tactics.disch_tac,
         free_have(

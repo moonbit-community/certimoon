@@ -86,9 +86,9 @@ fn prove_tlsf_malloc_request_setup() -> Unit raise {
         free_have(
           k + " == " + q,
           seq([
-            arw([@words.val_word(), @words.dimindex_32()]),
+            arw([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @logic.match_mp_tac(@arith.mod_lt()),
+            @logic.match_mp_tac(@arith.thm("MOD_LT")),
             @int.asm_arith_tac,
           ]),
         ),
@@ -96,7 +96,7 @@ fn prove_tlsf_malloc_request_setup() -> Unit raise {
           "DIV(8*" + k + ",8) == " + k,
           seq([
             @logic.match_mp_tac(
-              inst(@arith.div_uniq(), ["8*" + k, "8", k, "0"]),
+              inst(@arith.thm("DIV_UNIQ"), ["8*" + k, "8", k, "0"]),
             ),
             @int.asm_arith_tac,
           ]),
@@ -109,10 +109,10 @@ fn prove_tlsf_malloc_request_setup() -> Unit raise {
             solve(
               seq([
                 @decl.rewrite_tac(
-                  ths([@words.val_word(), @words.dimindex_32()]),
+                  ths([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
                 ),
                 @tactics.conv_tac(@calc_num.num_reduce_conv),
-                @logic.match_mp_tac(@arith.mod_lt()),
+                @logic.match_mp_tac(@arith.thm("MOD_LT")),
                 @int.asm_arith_tac,
               ]),
             ),
@@ -263,7 +263,7 @@ fn prove_tlsf_malloc_lookup_cases() -> Unit raise {
               } else {
                 g => {
                   @tactics.assume_tac(
-                    @decl.rewrite_rule(ths([@words.word_val()]))(
+                    @decl.rewrite_rule(ths([@words.thm("WORD_VAL")]))(
                       block_under(
                         inst(thm("tlsf_malloc_small_shift"), ["val(" + kw + ")"]),
                         g,
@@ -278,8 +278,8 @@ fn prove_tlsf_malloc_lookup_cases() -> Unit raise {
                     g.0.map(x => x.1) +
                     ths([
                       thm("tlsf_small_head"),
-                      @lists.hd(),
-                      @lists.not_cons_nil(),
+                      @lists.thm("HD"),
+                      @lists.thm("NOT_CONS_NIL"),
                     ]),
                   )(raw),
                 )(g)

@@ -166,7 +166,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
           "DIV(" + a[9] + "(" + p + "),8) == " + k,
           seq([
             @logic.match_mp_tac(
-              inst(@arith.div_uniq(), [a[9] + "(" + p + ")", "8", k, "0"]),
+              inst(@arith.thm("DIV_UNIQ"), [a[9] + "(" + p + ")", "8", k, "0"]),
             ),
             @int.asm_arith_tac,
           ]),
@@ -325,8 +325,8 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
                                 arw([
                                   thm("tlsf_small_put_class"),
                                   thm("tlsf_small_count_cons"),
-                                  @theorems.eq_sym_eq(),
-                                  @arith.add_clauses(),
+                                  @theorems.thm("EQ_SYM_EQ"),
+                                  @arith.thm("ADD_CLAUSES"),
                                 ]),
                               ]),
                               arw([thm("tlsf_small_put_class")]),
@@ -352,7 +352,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
                           ),
                           rw([thm("tlsf_small_put_class")]),
                           @class.cond_cases_tac,
-                          arw([@lists.mem()]),
+                          arw([@lists.thm("MEM")]),
                           small_meson(ths([])),
                         ]),
                       ),

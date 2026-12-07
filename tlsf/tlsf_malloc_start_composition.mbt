@@ -2,7 +2,7 @@
 
 ///|
 fn startup_lift_g(path : @kernel.Thm) -> @tactics.Tactic raise {
-  let path = @decl.rewrite_rule(ths([@class.eta_ax()]))(@bool.spec_all(path))
+  let path = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(@bool.spec_all(path))
   let c = @kernel.concl(path)
   let body = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
   let a = args_of(body, "sl_triple_g", 9).unwrap()

@@ -8,8 +8,8 @@ fn prove_tlsf_free_successor() -> Unit raise {
   let p = "word_add(word_add((m : \{w}),\{z}),word(8))"
   let rb = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @decl.rewrite_rule(ths([@words.dimindex_32()]))(
-      @bool.ispec(tm("(r : \{w})"), @words.val_bound()),
+    @decl.rewrite_rule(ths([@words.thm("DIMINDEX_32")]))(
+      @bool.ispec(tm("(r : \{w})"), @words.thm("VAL_BOUND")),
     ),
   )
   let _ = lemma(
@@ -41,7 +41,7 @@ fn prove_tlsf_free_successor() -> Unit raise {
             @int.asm_arith_tac,
           ]),
         ),
-        arw([@equal.gsym(@words.val_eq())]),
+        arw([@equal.gsym(@words.thm("VAL_EQ"))]),
       ])
     },
   )

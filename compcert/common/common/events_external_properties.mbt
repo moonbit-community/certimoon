@@ -13,7 +13,7 @@ fn prove_external_call_properties() -> Unit raise {
     "external_call_trace_length", ef + extcall_arguments + "\{runs} → LENGTH(t) <= 1",
     seq([
       gens, split_external_call(), rw(external_sem_cases() + trace),
-      strip(), subst_vars(), rw([thm("e0"), @lists.length()]),
+      strip(), subst_vars(), rw([thm("e0"), @lists.thm("LENGTH")]),
       @tactics.try_tac(arith()), meson(abstract_rules("ec_trace_length")),
     ]),
   )

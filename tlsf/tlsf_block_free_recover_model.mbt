@@ -104,7 +104,7 @@ fn prove_tlsf_block_free_recover_model() -> Unit raise {
                 "(b : " + w + ")",
               ]),
             ),
-            arw([thm("tlsf_small_count_nil"), @arith.add_clauses()]),
+            arw([thm("tlsf_small_count_nil"), @arith.thm("ADD_CLAUSES")]),
           ]),
         ),
         @tactics.mp_tac(
@@ -115,7 +115,7 @@ fn prove_tlsf_block_free_recover_model() -> Unit raise {
           ]),
         ),
         arw([]),
-        rw([@class.cond_id()]),
+        rw([@class.thm("COND_ID")]),
         @tactics.first(
           @list.List([
             solve(

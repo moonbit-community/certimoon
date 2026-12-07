@@ -43,7 +43,7 @@ fn prove_tlsf_initialize_grown_zero() -> Unit raise {
         ),
         rw([
           @equal.gsym(thm("tlsf_replicate_add")),
-          @lists.length_replicate(),
+          @lists.thm("LENGTH_REPLICATE"),
           thm("tlsf_initialize_zero"),
         ]),
         arw([]),

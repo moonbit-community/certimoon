@@ -49,9 +49,9 @@ fn prove_sym_rules() -> Unit raise {
       @decl.rewrite_tac(
         ths([
           @wasm.thm("wasm_bool"),
-          @equal.gsym(@words.val_eq()),
-          @words.val_word_1(),
-          @words.val_word_0(),
+          @equal.gsym(@words.thm("VAL_EQ")),
+          @words.thm("VAL_WORD_1"),
+          @words.thm("VAL_WORD_0"),
           arith("!(1 == 0)"),
         ]),
       ),
@@ -127,7 +127,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
   // [i] then rest
   let cons_append = (i : String, rest : String) => {
     @equal.gsym(
-      @decl.rewrite_conv(ths([@lists.append()]))(tm("APPEND([\{i}], \{rest})")),
+      @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(tm("APPEND([\{i}], \{rest})")),
     )
   }
   if !g {
@@ -233,7 +233,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
           ),
           seq([
             @decl.match_mp_tac(rule("sl_pure_l")),
-            @decl.rewrite_tac(ths([@class.eta_ax()])),
+            @decl.rewrite_tac(ths([@class.thm("ETA_AX")])),
             @tactics.first_assum(th => @tactics.accept_tac(th)),
           ]),
         ]),
@@ -249,7 +249,7 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
       to_pre_c(
         seq([
           @decl.match_mp_tac(rule("sl_if")),
-          @decl.rewrite_tac(ths([@class.eta_ax()])),
+          @decl.rewrite_tac(ths([@class.thm("ETA_AX")])),
           @tactics.first_assum(th => @tactics.accept_tac(th)),
         ]),
       ),
@@ -468,7 +468,7 @@ fn last_apart_tac() -> @tactics.Tactic {
       @lists.mk_list(@list.List(items[:n - 1].to_owned()), values_ty()),
       @lists.mk_list(@list.List([items[n - 1]]), values_ty()),
     )
-    let th = @decl.rewrite_conv(ths([@lists.append()]))(apart)
+    let th = @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(apart)
     if !@basics.aconv(@equal.rhs(@kernel.concl(th)), top) {
       raise Failure(
         "certimoon/logic: sym: cannot take the top apart in " + show(s),
@@ -542,7 +542,7 @@ fn step_rule(
   }
   let avoid = @kernel.frees(p) + @kernel.frees(instr)
   for name in rules {
-    let th = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+    let th = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
       fresh_spec(thm(name), avoid),
     )
     let c = @kernel.concl(th)
@@ -632,8 +632,8 @@ fn vc_tac(sym : Sym) -> @tactics.Tactic raise {
   let rws = [
       thm("st"),
       thm("tbv_results"),
-      @lists.length_eq_nil(),
-      @lists.cons_11(),
+      @lists.thm("LENGTH_EQ_NIL"),
+      @lists.thm("CONS_11"),
       @ind_types.injectivity("value"),
       @ind_types.injectivity("v_num"),
     ] +
@@ -941,7 +941,7 @@ fn cell_step(
     return None
   }
   let rule = thm(if store { "st_cell_store" } else { "st_cell_load" })
-  let addr_rws = ths([@arith.add_clauses()] + sym.rws)
+  let addr_rws = ths([@arith.thm("ADD_CLAUSES")] + sym.rws)
   for i, part in parts {
     guard args_of(part, "pts", 2) is Some([a, bs]) &&
       args_of(bs, "serialise_i32", 1) is Some([x0]) else {
@@ -1058,7 +1058,7 @@ fn chunk_step(
       Some(d) => [d]
       None => []
     }
-    let th = @decl.rewrite_rule(ths(defs + [@class.eta_ax()]))(fresh)
+    let th = @decl.rewrite_rule(ths(defs + [@class.thm("ETA_AX")]))(fresh)
     let c = @kernel.concl(th)
     let tr = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
     guard args_of(tr, "sl_triple", 3) is Some([pp, chunk, _]) else { continue }
@@ -1112,7 +1112,7 @@ fn chunk_step(
         }
       }
       let app = @basics.mk_icomb(@basics.mk_icomb(tm("APPEND"), prefix), rest)
-      let eq = @decl.rewrite_conv(ths([@lists.append()]))(app)
+      let eq = @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(app)
       seq([
         @tactics.subst1_tac(@equal.gsym(eq)),
         @decl.match_mp_tac(rule_of(goal, "sl_seq_l")),
@@ -1286,7 +1286,7 @@ pub fn intro_tac() -> @tactics.Tactic {
         @tactics.conv_tac(
           pre_conv(
             @decl.pure_rewrite_conv(
-              ths([@theorems.left_or_distrib(), @theorems.right_or_distrib()]),
+              ths([@theorems.thm("LEFT_OR_DISTRIB"), @theorems.thm("RIGHT_OR_DISTRIB")]),
             ),
           ),
         ),
@@ -1304,7 +1304,7 @@ pub fn intro_tac() -> @tactics.Tactic {
     }
     if has_exists(body) {
       let rw = @decl.pure_rewrite_conv(
-        ths([@theorems.left_and_exists_thm(), @theorems.right_and_exists_thm()]),
+        ths([@theorems.thm("LEFT_AND_EXISTS_THM"), @theorems.thm("RIGHT_AND_EXISTS_THM")]),
       )
       return @tactics.conv_tac(pre_conv(rw))(g)
     }

@@ -13,7 +13,7 @@ fn prove_tlsf_split_interior() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([thm("tlsf_layout"), @lists.mem()]),
+        rw([thm("tlsf_layout"), @lists.thm("MEM")]),
         gen,
         strip,
         have(

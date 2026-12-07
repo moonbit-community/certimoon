@@ -10,11 +10,11 @@
 ///|
 fn prove_list_facts() -> Unit raise {
   let list = [
-    @lists.length(),
-    @lists.append(),
-    @lists.el(),
-    @lists.hd(),
-    @lists.tl(),
+    @lists.thm("LENGTH"),
+    @lists.thm("APPEND"),
+    @lists.thm("EL"),
+    @lists.thm("HD"),
+    @lists.thm("TL"),
     @wasm.thm("list_update"),
     arith("∀ n : Num, !(n < 0)"),
     arith("∀ n : Num, 0 < SUC(n)"),
@@ -28,7 +28,7 @@ fn prove_list_facts() -> Unit raise {
     seq([
       @lists.list_induct_tac,
       @tactics.gen_tac,
-      @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths(list)),
       @tactics.first(@list.List([
         // the first element: vi is empty
@@ -44,7 +44,7 @@ fn prove_list_facts() -> Unit raise {
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.exists_tac(tm("CONS((h : A), (vi : List[A]))")),
           @tactics.exists_tac(tm("(vs : List[A])")),
-          @decl.rewrite_tac(ths(list + [@lists.cons_11()])),
+          @decl.rewrite_tac(ths(list + [@lists.thm("CONS_11")])),
           @decl.asm_meson_tac(ths([])),
         ])),
       ])),
@@ -76,8 +76,8 @@ fn prove_list_facts() -> Unit raise {
     "∀ l0 : List[A], !(LENGTH(l0) == 0) → (∃ u : A, ∃ U2 : List[A], l0 == CONS(u, U2))",
     seq([
       @tactics.gen_tac,
-      @tactics.struct_cases_tac(@bool.ispec(tm("(l0 : List[A])"), @lists.list_cases())),
-      @decl.rewrite_tac(ths([@lists.length(), @lists.cons_11()])),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(l0 : List[A])"), @lists.thm("list_CASES"))),
+      @decl.rewrite_tac(ths([@lists.thm("LENGTH"), @lists.thm("CONS_11")])),
       @decl.meson_tac(ths([])),
     ]),
   )
@@ -90,20 +90,20 @@ fn prove_list_facts() -> Unit raise {
         @tactics.disch_then(th => @tactics.subst1_tac(@equal.gsym(th))),
         @decl.rewrite_tac(
           ths([
-            @lists.last_append(),
-            @lists.butlast_append(),
-            @lists.append_eq_nil(),
-            @lists.not_cons_nil(),
-            @lists.last(),
-            @lists.butlast(),
-            @lists.append_nil(),
+            @lists.thm("LAST_APPEND"),
+            @lists.thm("BUTLAST_APPEND"),
+            @lists.thm("APPEND_EQ_NIL"),
+            @lists.thm("NOT_CONS_NIL"),
+            @lists.thm("LAST"),
+            @lists.thm("BUTLAST"),
+            @lists.thm("APPEND_NIL"),
           ]),
         ),
       ]),
       seq([
         @tactics.repeat_tac(@tactics.strip_tac),
         subst_vars(),
-        @decl.match_mp_tac(@lists.append_butlast_last()),
+        @decl.match_mp_tac(@lists.thm("APPEND_BUTLAST_LAST")),
         @decl.asm_rewrite_tac(ths([])),
       ]),
     ]),
@@ -123,7 +123,7 @@ fn prove_list_facts() -> Unit raise {
   let _ = lemma(
     "snoc_cases",
     "∀ l : List[A], l == NIL || (∃ l2 : List[A], ∃ e : A, l == APPEND(l2, [e]))",
-    @decl.meson_tac(ths([@lists.append_butlast_last()])),
+    @decl.meson_tac(ths([@lists.thm("APPEND_BUTLAST_LAST")])),
   )
   // two splits of one list, with suffixes of the same length
   let _ = lemma(
@@ -136,15 +136,15 @@ fn prove_list_facts() -> Unit raise {
       @tactics.rule_assum_tac(
         @decl.rewrite_rule(
           ths([
-            @lists.length_append(),
+            @lists.thm("LENGTH_APPEND"),
             arith("∀ x : Num, ∀ y : Num, (x == y + x) == (y == 0)"),
             arith("∀ x : Num, ∀ y : Num, (y + x == x) == (y == 0)"),
-            @lists.length_eq_nil(),
+            @lists.thm("LENGTH_EQ_NIL"),
           ]),
         ),
       ),
       subst_vars(),
-      @decl.rewrite_tac(ths([@lists.append(), @lists.append_nil()])),
+      @decl.rewrite_tac(ths([@lists.thm("APPEND"), @lists.thm("APPEND_NIL")])),
     ]),
   )
   let _ = lemma(
@@ -156,7 +156,7 @@ fn prove_list_facts() -> Unit raise {
         @tactics.mp_tac(@bool.conjunct2(th)),
         @tactics.subst1_tac(@bool.conjunct1(th)),
       )),
-      @decl.rewrite_tac(ths([@lists.all_append()])),
+      @decl.rewrite_tac(ths([@lists.thm("ALL_APPEND")])),
       @tactics.disch_then(th => @tactics.accept_tac(@bool.conjunct2(th))),
     ]),
   )
@@ -165,7 +165,7 @@ fn prove_list_facts() -> Unit raise {
     "∀ k : Num, ∀ x : A, ∀ l : List[A], APPEND(REPLICATE(k, x), CONS(x, l)) == APPEND(REPLICATE(SUC(k), x), l)",
     seq([
       @nums.induct_tac,
-      @decl.asm_rewrite_tac(ths([@lists.replicate(), @lists.append()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("REPLICATE"), @lists.thm("APPEND")])),
     ]),
   )
 }
@@ -173,7 +173,7 @@ fn prove_list_facts() -> Unit raise {
 ///|
 fn prove_word_facts() -> Unit raise {
   let w = w32
-  let val_add = [@words.val_word_add(), @words.val_word(), @words.dimindex_32()]
+  let val_add = [@words.thm("VAL_WORD_ADD"), @words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]
   let _ = lemma(
     "val_add_small",
     "∀ x : \{w}, ∀ k : Num, val(x) + k < 4294967296 → val(word_add(x, word(k))) == val(x) + k",
@@ -183,7 +183,7 @@ fn prove_word_facts() -> Unit raise {
       @decl.rewrite_tac(ths(val_add)),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       have("(k : Num) < 4294967296", @int.asm_arith_tac),
-      @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+      @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
     ]),
   )
   let _ = lemma(
@@ -193,8 +193,8 @@ fn prove_word_facts() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
       @decl.match_mp_tac(thm("val_add_small")),
-      @tactics.mp_tac(@bool.ispec(tm("(n : \{w})"), @words.val_bound())),
-      @decl.rewrite_tac(ths([@words.dimindex_32()])),
+      @tactics.mp_tac(@bool.ispec(tm("(n : \{w})"), @words.thm("VAL_BOUND"))),
+      @decl.rewrite_tac(ths([@words.thm("DIMINDEX_32")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       @int.asm_arith_tac,
     ]),
@@ -204,7 +204,7 @@ fn prove_word_facts() -> Unit raise {
     "∀ c : \{w}, !(c == word(0)) → val(word_sub(c, word(1))) == val(c) - 1",
     seq([
       @tactics.gen_tac,
-      @decl.rewrite_tac(ths([@equal.gsym(@words.val_eq_0()), @words.val_word_sub_cases(), @words.val_word_1()])),
+      @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ_0")), @words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD_1")])),
       @tactics.disch_tac,
       have("1 <= val((c : \{w}))", @int.asm_arith_tac),
       @decl.asm_rewrite_tac(ths([])),

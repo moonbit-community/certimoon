@@ -15,9 +15,9 @@ fn prove_tlsf_initialize_ready() -> Unit raise {
   let hdr = "tlsf_initialize_header(\{d},\{lim})"
   let facts = "val(d) <= 4294965088 && lim <= 4294967296 && MOD(lim,65536) == 0 && \{base}+2208 <= lim"
   let normal = [
-    @equal.gsym(@arith.add_assoc()),
+    @equal.gsym(@arith.thm("ADD_ASSOC")),
     arith("∀ n : Num, ∀ a : Num, ∀ b : Num, n-a-b == n-(a+b)"),
-    @arith.add_clauses(),
+    @arith.thm("ADD_CLAUSES"),
   ]
   let cuts = [
     (0, 1908),
@@ -115,7 +115,7 @@ fn prove_tlsf_initialize_ready() -> Unit raise {
         }),
         arw(
           [
-            @lists.length_replicate(),
+            @lists.thm("LENGTH_REPLICATE"),
             thm("star_assoc"),
             thm("star_comm"),
             thm("star_left_comm"),

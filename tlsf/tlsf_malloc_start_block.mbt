@@ -13,10 +13,10 @@ fn prove_tlsf_start_block() -> Unit raise {
     @ind_types.injectivity("tf"),
     thm("tb_tf_tbv"),
     thm("tbv_results"),
-    @lists.length(),
-    @lists.map(),
-    @lists.append(),
-    @lists.append_nil(),
+    @lists.thm("LENGTH"),
+    @lists.thm("MAP"),
+    @lists.thm("APPEND"),
+    @lists.thm("APPEND_NIL"),
   ]
   let step = @decl.rewrite_rule(ths(norm))(
     inst(thm("block_step"), [
@@ -127,8 +127,8 @@ fn prove_tlsf_start_block() -> Unit raise {
         startup_meson(ths([thm("abort_keep_st_values")])),
       ),
       subst_vars(),
-      @decl.rewrite_tac(ths([@lists.map(), @lists.append()])),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @decl.rewrite_tac(ths([@lists.thm("MAP"), @lists.thm("APPEND")])),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @tactics.first(
         @list.List([
           solve(@decl.rewrite_tac(ths([thm("tlsf_safer_abort")]))),
@@ -140,7 +140,7 @@ fn prove_tlsf_start_block() -> Unit raise {
             @tactics.exists_tac(
               tm("keep(" + env + ",lift(" + lb + ",(fr : " + hprop + ")))"),
             ),
-            @decl.rewrite_tac(ths([@lists.map()])),
+            @decl.rewrite_tac(ths([@lists.thm("MAP")])),
             @tactics.repeat_tac(@tactics.conj_tac),
             @tactics.first(
               @list.List([
@@ -152,7 +152,7 @@ fn prove_tlsf_start_block() -> Unit raise {
                         thm("keep"),
                         thm("lift"),
                         thm("star_pure"),
-                        @class.eta_ax(),
+                        @class.thm("ETA_AX"),
                       ]),
                     ),
                     startup_meson(ths([])),
@@ -175,7 +175,7 @@ fn prove_tlsf_start_block() -> Unit raise {
                       th,
                     )
                     @decl.match_mp_tac(
-                      @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                      @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
                         point,
                       ),
                     )

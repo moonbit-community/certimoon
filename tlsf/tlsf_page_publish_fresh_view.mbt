@@ -130,8 +130,8 @@ fn prove_tlsf_page_publish_fresh_view() -> Unit raise {
           [
             thm("tlsf_small_links"),
             thm("tlsf_small_head"),
-            @lists.not_cons_nil(),
-            @lists.hd(),
+            @lists.thm("NOT_CONS_NIL"),
+            @lists.thm("HD"),
           ] +
           ac,
         ),

@@ -49,8 +49,8 @@ fn prove_tlsf_page_allocate_work() -> Unit raise {
   let args = "\{p},\{cap},\{s},\{k},(used0 : \{w}),(prev0 : \{w})"
   let vars = "∀ p : \{w}, ∀ cap : Num, ∀ s : Num, ∀ k : Num, ∀ used0 : \{w}, ∀ prev0 : \{w}"
   let numeric = [
-    @arith.mult_suc(),
-    @arith.add_clauses(),
+    @arith.thm("MULT_SUC"),
+    @arith.thm("ADD_CLAUSES"),
     arith("∀ a : Num, ∀ b : Num, ∀ c : Num, a+b+c == a+(b+c)"),
     arith("∀ a : Num, ∀ b : Num, ∀ c : Num, a-b-c == a-(b+c)"),
   ]
@@ -69,11 +69,11 @@ fn prove_tlsf_page_allocate_work() -> Unit raise {
         strip,
         free_have(
           "12 <= \{n} && \{n}-12 == (s-4)+(\{rem})",
-          seq([rw([@arith.mult_suc()]), @int.asm_arith_tac]),
+          seq([rw([@arith.thm("MULT_SUC")]), @int.asm_arith_tac]),
         ),
         free_have(
           "\{a}+12+(s-4) == val(p)+32+(8+s)*SUC(k)",
-          seq([rw([@arith.mult_suc()]), @int.asm_arith_tac]),
+          seq([rw([@arith.thm("MULT_SUC")]), @int.asm_arith_tac]),
         ),
         @tactics.mp_tac(inst(thm("tlsf_page_allocate_words3"), [a, n])),
         arw([]),

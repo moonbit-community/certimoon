@@ -56,7 +56,7 @@ fn prove_tlsf_take_regions() -> Unit raise {
             "(m : \{w})",
           ]),
         ),
-        arw([@lists.mem_append(), @lists.mem()]),
+        arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
       ])
     },
   )
@@ -123,7 +123,7 @@ fn prove_tlsf_take_regions() -> Unit raise {
             "tlsf_layout(tlsf_end((word(0) : \{w}), (ys : \{lw})), val((m : \{w})), (lim : Num), (top : \{w}), CONS((m : \{w}), \{suffix}), (hd : \{ht}))",
           ),
         ),
-        rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.not_cons_nil()]),
+        rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.thm("NOT_CONS_NIL")]),
         strip,
         have(
           "val(word_add((m : \{w}), \{sz})) == val(m) + val(\{sz})",
@@ -136,7 +136,7 @@ fn prove_tlsf_take_regions() -> Unit raise {
           "val(\{next}) == val(word_add((m : \{w}), \{sz})) + 8",
           seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
-        arw([@equal.gsym(@words.val_eq())]),
+        arw([@equal.gsym(@words.thm("VAL_EQ"))]),
         @int.asm_arith_tac,
       ])
     },

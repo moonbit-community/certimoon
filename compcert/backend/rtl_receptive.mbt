@@ -88,7 +88,7 @@ fn prove_rtl_receptive() -> Unit raise {
       gens,
       invert,
       subst_vars(),
-      rw([@lists.length()]),
+      rw([@lists.thm("LENGTH")]),
       @tactics.try_tac(@tactics.conv_tac(@calc_num.num_reduce_conv)),
       meson([thm("external_call_trace_length")]),
     ]),

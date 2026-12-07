@@ -40,7 +40,7 @@ fn prove_tlsf_free_publish() -> Unit raise {
     framed = "star(\{ps[k]},\{framed})"
   }
   let frame = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim : Num) && \{framed}(h)"
-  let raw = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+  let raw = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
     inst(thm("tlsf_free_push_invoke"), [
       "(fs : List[Cl])",
       "(tabs : List[(Tab_t,List[V_ref])])",
@@ -134,7 +134,7 @@ fn prove_tlsf_free_publish() -> Unit raise {
             @decl.match_mp_tac(
               inst(thm("tlsf_extend_bins"), [xs, hd, hd, "(bl : \{bt})", m]),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           ]),
         ),
         seq(
@@ -195,7 +195,7 @@ fn prove_tlsf_free_publish() -> Unit raise {
                   ),
                   beta_goal(),
                   @tactics.x_gen_tac(tm("(nf0 : \{w})")),
-                  rw([@class.eta_ax()]),
+                  rw([@class.thm("ETA_AX")]),
                   free_at("publish native call", @decl.match_mp_tac(raw)),
                   arw([]),
                 ]),

@@ -37,7 +37,7 @@ fn prove_tlsf_block_free_publish_list() -> Unit raise {
   ])
   let cond = "val((d : \{w})) <= 4294965088 && 8 <= (s : Num) && s <= 256 && MOD(s,8) == 0 && !((p : \{w}) == word(0)) && val(p)+32 <= 4294967296 && (∀ q : \{w}, MEM(q,\{l}) → !(q == word(0)) && val(q)+32 <= 4294967296)"
   let vars = "∀ entries : \{lw}, ∀ d : \{w}, ∀ free_idx : Num, ∀ p : \{w}, ∀ s : Num, ∀ u : Value, ∀ l2 : Value, ∀ fp : \{rty}"
-  let simp = [thm("tlsf_small_head"), @lists.not_cons_nil(), @lists.hd()]
+  let simp = [thm("tlsf_small_head"), @lists.thm("NOT_CONS_NIL"), @lists.thm("HD")]
   let _ = lemma(
     "tlsf_block_free_publish_list",
     "\{vars}, \{cond} → sl_triple(st(NIL,[\{i("p")},u,l2],\{pre}),tlsf_block_free_publish(d,free_idx),st([\{i("word(0)")}],[\{i("p")},\{i("tlsf_small_head("+l+")")},\{i("word("+k+")")}],\{post}))",
@@ -61,7 +61,7 @@ fn prove_tlsf_block_free_publish_list() -> Unit raise {
             strip,
             free_have(
               "!((h : \{w}) == word(0)) && val(h)+32 <= 4294967296",
-              small_meson(ths([@lists.mem()])),
+              small_meson(ths([@lists.thm("MEM")])),
             ),
             rw(simp),
             free_apply(

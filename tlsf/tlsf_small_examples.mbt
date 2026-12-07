@@ -12,7 +12,7 @@ fn prove_tlsf_small_examples() -> Unit raise {
     "tlsf_small_total", "tlsf_small_slots", "tlsf_small_slot", "tlsf_small_used",
     "tlsf_count",
   ].map(thm)
-  let conv = @wasm.compute_conv(base_defs + [@lists.filter(), @lists.mem()], suc=[
+  let conv = @wasm.compute_conv(base_defs + [@lists.thm("FILTER"), @lists.thm("MEM")], suc=[
     ("tlsf_small_slots", 3, 2),
   ])
   let p = "(word(2176) : \{w})"
@@ -79,7 +79,7 @@ fn prove_tlsf_small_examples() -> Unit raise {
               seq([
                 gen,
                 @class.asm_cases_tac(tm("(j : Num) == 32")),
-                arw([@lists.mem()]),
+                arw([@lists.thm("MEM")]),
                 @tactics.conv_tac(conv),
                 same,
                 @tactics.exists_tac(tm(p)),
@@ -100,7 +100,7 @@ fn prove_tlsf_small_examples() -> Unit raise {
         gen,
         @tactics.conv_tac(
           @wasm.compute_conv(
-            base_defs + [thm("tlsf_used"), thm("tlsf_size"), @lists.mem()],
+            base_defs + [thm("tlsf_used"), thm("tlsf_size"), @lists.thm("MEM")],
             suc=[("tlsf_small_slots", 3, 2)],
           ),
         ),

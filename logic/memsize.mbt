@@ -14,16 +14,16 @@ fn prove_memory_size_rules() -> Unit raise {
   let w = w32
   let m = "(m : \{mem_ty})"
   let opt = [
-    @ind_types.option_distinct(),
-    @equal.gsym(@ind_types.option_distinct()),
-    @ind_types.option_inj(),
+    @ind_types.thm("option_DISTINCT"),
+    @equal.gsym(@ind_types.thm("option_DISTINCT")),
+    @ind_types.thm("option_INJ"),
   ]
-  let mem_defs = [@wasm.thm("mem_append"), @wasm.thm("mem_length"), @pair.snd()]
+  let mem_defs = [@wasm.thm("mem_append"), @wasm.thm("mem_length"), @pair.thm("SND")]
   let length_append = lemma(
     "mem_length_append",
     "∀ m : \{mem_ty}, ∀ n : Num, ∀ b : \{w8}, mem_length(mem_append(m, n, b)) == mem_length(m) + n",
     @decl.rewrite_tac(
-      ths(mem_defs + [@lists.length_append(), @lists.length_replicate()]),
+      ths(mem_defs + [@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH_REPLICATE")]),
     ),
   )
   let heap_append = lemma(
@@ -34,13 +34,13 @@ fn prove_memory_size_rules() -> Unit raise {
         ths(
           mem_defs +
           [
-            @class.fun_eq_thm(),
+            @class.thm("FUN_EQ_THM"),
             thm("heap_of"),
             thm("hunion"),
             thm("pts_heap"),
-            @lists.length_append(),
-            @lists.length_replicate(),
-            @lists.el_append(),
+            @lists.thm("LENGTH_APPEND"),
+            @lists.thm("LENGTH_REPLICATE"),
+            @lists.thm("EL_APPEND"),
           ],
         ),
       ),
@@ -178,8 +178,8 @@ fn prove_memory_size_rules() -> Unit raise {
       @tactics.first_x_assum(th => @tactics.mp_tac(th)),
       @decl.rewrite_tac(ths(lift_facts())),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@lists.map()])),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @decl.rewrite_tac(ths([@lists.thm("MAP")])),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -205,7 +205,7 @@ fn prove_memory_size_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+            @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.match_mp_tac(size_step),
             @decl.asm_rewrite_tac(ths([])),
@@ -270,14 +270,14 @@ fn prove_memory_size_rules() -> Unit raise {
       subst_vars(),
       @decl.rewrite_tac(
         ths([
-          @lists.map_append(),
-          @lists.map(),
+          @lists.thm("MAP_APPEND"),
+          @lists.thm("MAP"),
           v_to_e,
-          @equal.gsym(@lists.append_assoc()),
-          @lists.append(),
+          @equal.gsym(@lists.thm("APPEND_ASSOC")),
+          @lists.thm("APPEND"),
         ]),
       ),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(ths([thm("safe")])),
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -304,7 +304,7 @@ fn prove_memory_size_rules() -> Unit raise {
                 @wasm.thm("decomp_reduce"),
               ),
             ),
-            @decl.rewrite_tac(ths([lfill, @lists.append_nil()])),
+            @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
             @tactics.disch_then(th => @decl.match_mp_tac(th)),
             @decl.match_mp_tac(fail_step),
             @decl.asm_meson_tac(ths([])),

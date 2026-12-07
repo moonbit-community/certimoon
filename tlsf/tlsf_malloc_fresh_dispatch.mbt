@@ -135,14 +135,14 @@ fn prove_tlsf_malloc_fresh_dispatch() -> Unit raise {
           "!(" + slots + " == NIL)",
           seq([
             rw([
-              @equal.gsym(@lists.length_eq_nil()),
-              @lists.length_reverse(),
+              @equal.gsym(@lists.thm("LENGTH_EQ_NIL")),
+              @lists.thm("LENGTH_REVERSE"),
               thm("tlsf_small_slots_length"),
             ]),
             @int.asm_arith_tac,
           ]),
         ),
-        @tactics.mp_tac(@bool.ispec(tm(slots), @lists.list_cases())),
+        @tactics.mp_tac(@bool.ispec(tm(slots), @lists.thm("list_CASES"))),
         @tactics.disch_then(th => @tactics.disj_cases_tac(th)),
         @tactics.first(
           @list.List([

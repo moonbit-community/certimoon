@@ -7,7 +7,7 @@ fn malloc_list_cases(
   tl : String,
 ) -> @tactics.Tactic raise {
   seq([
-    @tactics.mp_tac(@bool.ispec(tm(list), @lists.list_cases())),
+    @tactics.mp_tac(@bool.ispec(tm(list), @lists.thm("list_CASES"))),
     @tactics.disch_then(th => @tactics.disj_cases_tac(th)),
     @tactics.try_tac(
       @tactics.first_x_assum(th => {
@@ -103,7 +103,7 @@ fn prove_tlsf_malloc_attempt_facts() -> Unit raise {
                 seq([
                   free_have(
                     "!(val(" + n + ") == 0)",
-                    seq([arw([@words.val_eq_0()])]),
+                    seq([arw([@words.thm("VAL_EQ_0")])]),
                   ),
                   free_have("0 < val(" + n + ")", @int.asm_arith_tac),
                   @class.asm_cases_tac(tm("val(" + n + ") <= 256")),

@@ -45,7 +45,7 @@ fn prove_call_steps() -> Unit raise {
     @ind_types.distinctness("cl"),
     @equal.gsym(@ind_types.distinctness("cl")),
     @ind_types.injectivity("tf"),
-    @ind_types.option_inj(),
+    @ind_types.thm("option_INJ"),
   ]
   let noinvoke = @bool.gen_all(
     prove_arity(
@@ -125,17 +125,17 @@ fn prove_invoke_steps() -> Unit raise {
         "ALL(is_val, (suf : List[Einstr]))",
         seq([
           @tactics.mp_tac(@bool.ispec(tm("APPEND((vs0 : List[Value]), (args : List[Value]))"), @wasm.thm("all_vals_map"))),
-          @decl.asm_rewrite_tac(ths([@lists.all_append()])),
+          @decl.asm_rewrite_tac(ths([@lists.thm("ALL_APPEND")])),
           @decl.meson_tac(ths([])),
         ]),
       ),
       forward2_3(thm("invoke_base")),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       subst_vars(),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.map_append()]))),
+      @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("MAP_APPEND")]))),
       have(
         "MAP(v_to_e, (vs0 : List[Value])) == (pre : List[Einstr]) && MAP(v_to_e, (args : List[Value])) == MAP(v_to_e, (vcs : List[Value]))",
-        seq([@decl.match_mp_tac(thm("append_len_eq")), @decl.asm_rewrite_tac(ths([@lists.length_map()]))]),
+        seq([@decl.match_mp_tac(thm("append_len_eq")), @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH_MAP")]))]),
       ),
       @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("map_v_to_e_inj")]))),
       split_conjs(),
@@ -150,7 +150,7 @@ fn prove_invoke_steps() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @decl.rewrite_tac(ths([@lists.map_append(), @equal.gsym(@lists.append_assoc())])),
+      @decl.rewrite_tac(ths([@lists.thm("MAP_APPEND"), @equal.gsym(@lists.thm("APPEND_ASSOC"))])),
       @decl.match_mp_tac(thm("reduce_after_vals")),
       @decl.match_mp_tac(rule_with(rb, ["Func_native"])),
       @decl.asm_meson_tac(ths([])),
@@ -165,7 +165,7 @@ fn prove_call_safe() -> Unit raise {
   let a = assn
   let safel = thm("safel")
   let unfold = @tactics.conv_tac(@decl.once_rewrite_conv(ths([safel])))
-  let n_cases = (v : String) => @tactics.struct_cases_tac(@bool.spec(tm("(\{v} : Num)"), @nums.num_cases()))
+  let n_cases = (v : String) => @tactics.struct_cases_tac(@bool.spec(tm("(\{v} : Num)"), @nums.thm("num_CASES")))
   let content = "[Label(LENGTH(t2s), NIL, MAP(Basic, es))]"
   let callee = "Wframe(APPEND(args, zs), i)"
   let native = "EL(sfunc_ind(f_inst(f), j), s_funcs(s)) == Func_native(i, Tf(t1s, t2s), ts, es) && n_zeros(ts) == SOME(zs) && LENGTH(args) == LENGTH(t1s)"
@@ -268,7 +268,7 @@ fn prove_sl_call() -> Unit raise {
           thm("label_safe"),
         ),
       ),
-      @decl.rewrite_tac(ths([@lists.map(), @lists.append(), @lists.append_nil()])),
+      @decl.rewrite_tac(ths([@lists.thm("MAP"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL")])),
       @tactics.disch_then(th => @decl.match_mp_tac(th)),
       @decl.asm_rewrite_tac(ths([])),
       @tactics.repeat_tac(@tactics.strip_tac),
@@ -296,7 +296,7 @@ fn prove_sl_call() -> Unit raise {
       @decl.rewrite_tac(ths(lift_facts())),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       subst_only("vs"),
-      @decl.rewrite_tac(ths([@lists.map()])),
+      @decl.rewrite_tac(ths([@lists.thm("MAP")])),
       @decl.match_mp_tac(thm("call_safe")),
       @tactics.exists_tac(tm("(inst : Inst)")),
       @tactics.exists_tac(tm("(t1s : List[Valtype])")),
@@ -325,11 +325,11 @@ fn prove_sl_call() -> Unit raise {
                   } else {
                     @tactics.no_tac
                   }),
-                  @decl.rewrite_tac(ths([thm("sl_triple_m"), thm("triple_l"), thm("keep"), @lists.map()])),
+                  @decl.rewrite_tac(ths([thm("sl_triple_m"), thm("triple_l"), thm("keep"), @lists.thm("MAP")])),
                   @tactics.disch_then(th => @tactics.mp_tac(
                     @bool.ispecl(@list.List([tm("(r : \{hprop})"), tm("(s : Wstore)"), tm(callee), tm("(NIL : List[Value])"), tm("(k : Num)")]), th),
                   )),
-                  @decl.rewrite_tac(ths(lift_facts() + frame_facts + [@lists.map(), @lists.append()])),
+                  @decl.rewrite_tac(ths(lift_facts() + frame_facts + [@lists.thm("MAP"), @lists.thm("APPEND")])),
                   @tactics.ants_tac,
                   @decl.asm_meson_tac(ths([])),
                   @tactics.disch_then(th => @tactics.accept_tac(th)),

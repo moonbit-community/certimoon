@@ -21,8 +21,8 @@ fn prove_abort_typed_control_triples() -> Unit raise {
         @decl.asm_meson_tac(ths([thm("abort_keep_st_values")])),
       ),
       subst_vars(),
-      rw([@lists.map(), @lists.append()]),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND")]),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @tactics.first(
         @list.List([
           solve(rw([thm("safe_abort")])),
@@ -31,7 +31,7 @@ fn prove_abort_typed_control_triples() -> Unit raise {
               @decl.match_mp_tac(thm("safe_abort_typed_block")),
               @tactics.first_x_assum(th => {
                 @decl.match_mp_tac(
-                  @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                  @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
                     @bool.ispecl(
                       @list.List(
                         [
@@ -74,8 +74,8 @@ fn prove_abort_typed_control_triples() -> Unit raise {
         @decl.asm_meson_tac(ths([thm("abort_keep_st_transport")])),
       ),
       subst_vars(),
-      rw([@lists.map(), @lists.append(), @wasm.thm("v_to_e")]),
-      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.num_cases())),
+      rw([@lists.thm("MAP"), @lists.thm("APPEND"), @wasm.thm("v_to_e")]),
+      @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       @tactics.first(
         @list.List([
           solve(rw([thm("safe_abort")])),
@@ -100,7 +100,7 @@ fn prove_abort_typed_control_triples() -> Unit raise {
                     body,
                   )
                   @decl.match_mp_tac(
-                    @decl.rewrite_rule(ths([@lists.map(), @lists.append()]))(
+                    @decl.rewrite_rule(ths([@lists.thm("MAP"), @lists.thm("APPEND")]))(
                       point,
                     ),
                   )

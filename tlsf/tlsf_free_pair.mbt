@@ -38,7 +38,7 @@ fn prove_tlsf_free_pair() -> Unit raise {
           ]),
         ),
         arw([]),
-        rw([@lists.mem()]),
+        rw([@lists.thm("MEM")]),
         strip,
         @tactics.mp_tac(
           inst(thm("tlsf_focus_distinct"), [
@@ -53,10 +53,10 @@ fn prove_tlsf_free_pair() -> Unit raise {
           ]),
         ),
         arw([
-          @equal.gsym(@lists.append_assoc()),
-          @lists.append(),
-          @lists.mem_append(),
-          @lists.mem(),
+          @equal.gsym(@lists.thm("APPEND_ASSOC")),
+          @lists.thm("APPEND"),
+          @lists.thm("MEM_APPEND"),
+          @lists.thm("MEM"),
         ]),
         strip,
         free_have(
@@ -73,7 +73,7 @@ fn prove_tlsf_free_pair() -> Unit raise {
                 "(m : \{w})",
               ]),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           ]),
         ),
         free_have(
@@ -90,7 +90,7 @@ fn prove_tlsf_free_pair() -> Unit raise {
                 "(r : \{w})",
               ]),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           ]),
         ),
         @tactics.mp_tac(
@@ -112,12 +112,12 @@ fn prove_tlsf_free_pair() -> Unit raise {
             "tlsf_layout(tlsf_end((p : \{w}),(ys : \{lw})),val((m : \{w})),(lim : Num),(top : \{w}),CONS(m,CONS((r : \{w}),(zs : \{lw}))),(hd : \{ht}))",
           ),
         ),
-        rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.not_cons_nil()]),
+        rw([thm("tlsf_layout"), thm("tlsf_block_ok"), @lists.thm("NOT_CONS_NIL")]),
         strip,
         arw([]),
-        free_have("!(val((m : \{w})) == 0)", arw([@words.val_eq_0()])),
+        free_have("!(val((m : \{w})) == 0)", arw([@words.thm("VAL_EQ_0")])),
         @tactics.rule_assum_tac(
-          @decl.rewrite_rule(ths([@class.de_morgan_thm()])),
+          @decl.rewrite_rule(ths([@class.thm("DE_MORGAN_THM")])),
         ),
         split_conjs(),
         arw([]),

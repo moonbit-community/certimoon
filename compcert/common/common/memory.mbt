@@ -98,8 +98,8 @@ fn define_memory() -> Unit raise {
       ),
       rw([
         wf,
-        @pair.fst(),
-        @pair.snd(),
+        @pair.thm("FST"),
+        @pair.thm("SND"),
         @lib.thm("pmap_get"),
         @lib.thm("pmap_init"),
         @lib.thm("ptree_empty"),
@@ -213,7 +213,7 @@ fn prove_memory() -> Unit raise {
   let wf = thm("mem_wf")
   let fields = [thm("mem_contents"), thm("mem_access"), thm("mem_nextblock")]
   let mkmem = thm("mkmem")
-  let pairs = [@pair.fst(), @pair.snd()]
+  let pairs = [@pair.thm("FST"), @pair.thm("SND")]
   let po1 = thm("mem_perm_order'")
   let po2 = thm("mem_perm_order''")
   let perm = thm("mem_perm")
@@ -270,11 +270,11 @@ fn prove_memory() -> Unit raise {
       strip(),
       have(
         "∀ m : Mem, dest_mem(m) == (mem_contents(m), mem_access(m), mem_nextblock(m))",
-        rw(fields + [@pair.pair()]),
+        rw(fields + [@pair.thm("PAIR")]),
       ),
       @decl.once_rewrite_tac(ths([@equal.gsym(@bool.conjunct1(tybij))])),
       @tactics.ap_term_tac,
-      asm_rw([@pair.pair_eq()]),
+      asm_rw([@pair.thm("PAIR_EQ")]),
     ]),
   )
   let _ = lemma(
@@ -467,7 +467,7 @@ fn prove_memory_ops(
   let free = thm("mem_free")
   let gss = @lib.thm("pmap_gss")
   let gso = @lib.thm("pmap_gso")
-  let zinit = [@lib.thm("zmap_init"), @lib.thm("imap_init"), @lib.thm("pmap_init"), @pair.fst()]
+  let zinit = [@lib.thm("zmap_init"), @lib.thm("imap_init"), @lib.thm("pmap_init"), @pair.thm("FST")]
   let plt_succ = @lib.thm("Plt_succ")
   let plt_strict = @lib.thm("Plt_strict")
   let size_pos = @bool.spec_all(thm("size_chunk_pos"))
@@ -540,7 +540,7 @@ fn prove_memory_ops(
   // alloc, with Coq's section ALLOC: m1, lo, hi, m2, b and its hypothesis
   // ALLOC lead each statement
   let al = "∀ m1 : Mem, ∀ lo : Int, ∀ hi : Int, ∀ m2 : Mem, ∀ b : Positive, mem_alloc(m1, lo, hi) == (m2, b) → "
-  let alloc_tac = seq([gens, rw([alloc, @pair.pair_eq()]), strip(), subst_vars(), rw([alloc_fields])])
+  let alloc_tac = seq([gens, rw([alloc, @pair.thm("PAIR_EQ")]), strip(), subst_vars(), rw([alloc_fields])])
   let _ = lemma(
     "mem_alloc_contents",
     al + "mem_contents(m2) == pmap_set(b, zmap_init(Undef), mem_contents(m1))",
@@ -817,9 +817,9 @@ fn prove_memory_loads() -> Unit raise {
   let load = thm("mem_load")
   let loadbytes = thm("mem_loadbytes")
   let range_perm = thm("mem_range_perm")
-  let length = @lists.length()
+  let length = @lists.thm("LENGTH")
   // &(SUC n) is &n + &1
-  let suc = @equal.gsym(@int.int_of_num_suc())
+  let suc = @equal.gsym(@int.thm("INT_OF_NUM_SUC"))
   let option_inj = @ind_types.injectivity("option")
   let option_distinct = @ind_types.distinctness("option")
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
@@ -832,7 +832,7 @@ fn prove_memory_loads() -> Unit raise {
       strip(),
       have("max(n, int_of_num(0)) == n", asm_int_arith()),
       asm_rw([@lib.thm("z_to_nat")]),
-      @decl.match_mp_tac(@int.int_of_num_of_int()),
+      @decl.match_mp_tac(@int.thm("INT_OF_NUM_OF_INT")),
       asm_int_arith(),
     ]),
   )
@@ -842,8 +842,8 @@ fn prove_memory_loads() -> Unit raise {
     seq([
       strip(),
       have("int_of_num(0) <= (a : Int) + b", asm_int_arith()),
-      @decl.once_rewrite_tac(ths([@equal.gsym(@int.int_of_num_eq())])),
-      rw([@equal.gsym(@int.int_of_num_add())]),
+      @decl.once_rewrite_tac(ths([@equal.gsym(@int.thm("INT_OF_NUM_EQ"))])),
+      rw([@equal.gsym(@int.thm("INT_OF_NUM_ADD"))]),
       asm_simp([z2nat_id]),
     ]),
   )
@@ -909,7 +909,7 @@ fn prove_memory_loads() -> Unit raise {
       last_arith(2),
     ]),
   )
-  let intv = [@lib.thm("intv_disjoint"), @lib.thm("intv_In"), @pair.fst(), @pair.snd()]
+  let intv = [@lib.thm("intv_disjoint"), @lib.thm("intv_In"), @pair.thm("FST"), @pair.thm("SND")]
   let getN_setN_disjoint = lemma(
     "mem_getN_setN_disjoint",
     "∀ vl : List[Memval], ∀ q : Int, ∀ c : \{zm}, ∀ n : Num, ∀ p : Int, intv_disjoint((p, p + int_of_num(n)), (q, q + int_of_num(LENGTH(vl)))) → mem_getN(n, p, mem_setN(vl, q, c)) == mem_getN(n, p, c)",
@@ -931,7 +931,7 @@ fn prove_memory_loads() -> Unit raise {
       strip(),
       @decl.match_mp_tac(getN_setN_disjoint),
       @decl.match_mp_tac(@lib.thm("intv_disjoint_range")),
-      asm_rw([@pair.fst(), @pair.snd()]),
+      asm_rw([@pair.thm("FST"), @pair.thm("SND")]),
     ]),
   )
   let _ = lemma(
@@ -939,7 +939,7 @@ fn prove_memory_loads() -> Unit raise {
     "∀ vl : List[Memval], ∀ q : Int, ∀ c : \{zm}, FST(mem_setN(vl, q, c)) == FST(c)",
     seq([
       @lists.list_induct_tac,
-      asm_rw([setN, @lib.thm("zmap_set"), @lib.thm("imap_set"), @lib.thm("pmap_set"), @pair.fst()]),
+      asm_rw([setN, @lib.thm("zmap_set"), @lib.thm("imap_set"), @lib.thm("pmap_set"), @pair.thm("FST")]),
     ]),
   )
   // load
@@ -1103,10 +1103,10 @@ fn prove_memory_loads() -> Unit raise {
       @nums.induct_tac,
       asm_rw([
         getN,
-        @arith.add_clauses(),
-        @lists.append(),
+        @arith.thm("ADD_CLAUSES"),
+        @lists.thm("APPEND"),
         suc,
-        @int.int_add_rid(),
+        @int.thm("INT_ADD_RID"),
         int_arith_rule("∀ p : Int, ∀ x : Int, p + int_of_num(1) + x == p + (x + int_of_num(1))"),
       ]),
     ]),
@@ -1332,7 +1332,7 @@ fn prove_memory_alloc_free_loads(
       @tactics.spec_tac(tm("(ofs : Int)"), tm("(p : Int)")),
       @tactics.spec_tac(tm("z_to_nat(n)"), tm("(k : Num)")),
       @nums.induct_tac,
-      asm_rw([thm("mem_getN"), @lists.mem(), @lib.thm("zmap_gi")]),
+      asm_rw([thm("mem_getN"), @lists.thm("MEM"), @lib.thm("zmap_gi")]),
       meson([]),
     ]),
   )

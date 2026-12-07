@@ -33,16 +33,16 @@ fn free_at(s : String, tac : @tactics.Tactic) -> @tactics.Tactic {
 
 ///|
 fn free_apply(th : @kernel.Thm) -> @tactics.Tactic raise {
-  let th = @decl.rewrite_rule(ths([@class.eta_ax()]))(@bool.spec_all(th))
+  let th = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(@bool.spec_all(th))
   if @basics.is_imp(@kernel.concl(th)) {
     seq([
-      @decl.rewrite_tac(ths([@class.eta_ax()])),
+      @decl.rewrite_tac(ths([@class.thm("ETA_AX")])),
       @decl.match_mp_tac(th),
       @decl.asm_rewrite_tac(ths([])),
     ])
   } else {
     seq([
-      @decl.rewrite_tac(ths([@class.eta_ax()])),
+      @decl.rewrite_tac(ths([@class.thm("ETA_AX")])),
       @decl.match_accept_tac(th),
     ])
   }
@@ -50,7 +50,7 @@ fn free_apply(th : @kernel.Thm) -> @tactics.Tactic raise {
 
 ///|
 fn free_lift(th : @kernel.Thm) -> @tactics.Tactic raise {
-  let th = @decl.rewrite_rule(ths([@class.eta_ax()]))(@bool.spec_all(th))
+  let th = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(@bool.spec_all(th))
   let c = @kernel.concl(th)
   let body = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
   if args_of(body, "sl_triple_m", 7) is Some(_) {
@@ -77,7 +77,7 @@ fn free_g_conseq(
   pre : @tactics.Tactic,
   post : @tactics.Tactic,
 ) -> @tactics.Tactic raise {
-  let path = @decl.rewrite_rule(ths([@class.eta_ax()]))(@bool.spec_all(path))
+  let path = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(@bool.spec_all(path))
   let c = @kernel.concl(path)
   let body = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
   let (p, q, core) = match

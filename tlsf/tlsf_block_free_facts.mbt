@@ -85,7 +85,7 @@ fn prove_tlsf_block_free_facts() -> Unit raise {
         ),
         arw([]),
         @tactics.disch_tac,
-        arw([@lists.length_append(), @lists.length()]),
+        arw([@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH")]),
         @int.arith_tac,
       ])
     },

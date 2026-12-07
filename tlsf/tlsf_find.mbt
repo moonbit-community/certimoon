@@ -39,7 +39,7 @@ fn prove_tlsf_find_query() -> Unit raise {
           @wasm.thm("int_clz"),
           fword,
           thm("tlsf_xor_ones"),
-          @words.word_add_sym(),
+          @words.thm("WORD_ADD_SYM"),
         ]),
       ])
     },
@@ -171,17 +171,17 @@ fn prove_tlsf_find_query() -> Unit raise {
     @equal.gsym(thm("tlsf_cut")),
     thm("tlsf_search"),
     thm("tlsf_search_domain"),
-    @lists.el(),
-    @lists.hd(),
-    @lists.tl(),
-    @lists.length(),
+    @lists.thm("EL"),
+    @lists.thm("HD"),
+    @lists.thm("TL"),
+    @lists.thm("LENGTH"),
   ]
   let stmt = "\{vars}, tlsf_search_domain(s, fl, sb) → sl_triple(st(NIL, [\{i(ss)}, \{z}, \{z}, \{z}, \{z}, \{z}], \{ro}), tlsf_find_code(d), \{post})"
   let rules = ["st_tlsf_load_fl", "st_tlsf_load_sb", "st_tlsf_load_head"] +
     step_rules
   let vc = seq([
     @tactics.rule_assum_tac(@decl.rewrite_rule(ths(rws))),
-    arw(rws + [@lists.append(), @lists.length(), thm("tbv_results")]),
+    arw(rws + [@lists.thm("APPEND"), @lists.thm("LENGTH"), thm("tbv_results")]),
     g => {
       let (vs, _) = @basics.strip_exists(g.1)
       if vs.length() >= 1 {
@@ -195,7 +195,7 @@ fn prove_tlsf_find_query() -> Unit raise {
         @tactics.all_tac(g)
       }
     },
-    arw(rws + [@lists.append(), @lists.length(), thm("tbv_results")]),
+    arw(rws + [@lists.thm("APPEND"), @lists.thm("LENGTH"), thm("tbv_results")]),
     @decl.asm_simp_tac(ths([])),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
   ])

@@ -31,8 +31,8 @@ fn prove_intv() -> Unit raise {
     thm("intv_empty"),
     thm("intv_disjoint"),
     thm("intv_shift"),
-    @pair.fst(),
-    @pair.snd(),
+    @pair.thm("FST"),
+    @pair.thm("SND"),
   ]
   let by_arith = seq([rw(defs), strip(), asm_int_arith()])
   let xi = "∀ x : Int, ∀ i : \{i}, "

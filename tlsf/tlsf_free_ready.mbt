@@ -16,10 +16,10 @@ fn prove_tlsf_free_ready() -> Unit raise {
         @tactics.strip_assume_tac(inst(thm("snoc_cases"), ["(xs : \{lw})"])),
         subst_vars(),
         rw([
-          @lists.mem_append(),
+          @lists.thm("MEM_APPEND"),
           thm("tlsf_free_end_append"),
           thm("tlsf_end"),
-          @lists.mem(),
+          @lists.thm("MEM"),
         ]),
       ])
     },

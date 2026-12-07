@@ -40,7 +40,7 @@ test "a conclusion that is not a variable is an equation in the cases; the gfp i
     @tactics.every(@list.List([
       @nums.induct_tac,
       @simp.once_rewrite_tac(@list.List([cases])),
-      @meson.asm_meson_tac(@list.List([@nums.not_suc(), @nums.suc_inj()])),
+      @meson.asm_meson_tac(@list.List([@nums.thm("NOT_SUC"), @nums.thm("SUC_INJ")])),
     ])),
   )
   assert_true(@kernel.hyp(empty).is_empty())

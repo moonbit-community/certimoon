@@ -52,7 +52,7 @@ fn prove_tlsf_malloc_table_addresses() -> Unit raise {
               inst(thm("tlsf_malloc_small_shift"), ["val(" + kw + ")"]),
               g,
             )
-            let shift = @decl.rewrite_rule(ths([@words.word_val()]))(shift)
+            let shift = @decl.rewrite_rule(ths([@words.thm("WORD_VAL")]))(shift)
             @tactics.assume_tac(shift)(g)
           },
           free_have(
@@ -65,7 +65,7 @@ fn prove_tlsf_malloc_table_addresses() -> Unit raise {
             kw +
             ")))",
             seq([
-              arw([thm("tlsf_base"), @words.word_add_v1()]),
+              arw([thm("tlsf_base"), @words.thm("WORD_ADD")]),
               g => @tactics.accept_tac(@words.word_rule(g.1))(g),
             ]),
           ),
@@ -160,7 +160,7 @@ fn prove_tlsf_malloc_loads() -> Unit raise {
             }
           },
           gen,
-          rw([thm("tlsf_malloc_ro"), @arith.add_clauses()]),
+          rw([thm("tlsf_malloc_ro"), @arith.thm("ADD_CLAUSES")]),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           if top {
             seq([rw([@equal.gsym(thm("tlsf_base"))]), arw([])])

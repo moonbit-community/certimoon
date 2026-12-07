@@ -209,7 +209,7 @@ fn define_memdata_decode_encode() -> Unit raise {
 /// b: the witness b div a, and the arithmetic.
 fn divides_num() -> @tactics.Tactic {
   g => {
-    let divides = @int.int_divides()
+    let divides = @int.thm("int_divides")
     let (_, args) = @basics.strip_comb(g.1)
     let (a, b) = match args {
       More(a, tail=More(b, tail=Empty)) => (a, b)
@@ -239,7 +239,7 @@ fn prove_memdata() -> Unit raise {
     rw([
       thm("z_to_nat"),
       int_arith_rule("∀ n : Num, max(int_of_num(n), int_of_num(0)) == int_of_num(n)"),
-      @int.num_of_int_of_num(),
+      @int.thm("NUM_OF_INT_OF_NUM"),
     ]),
   )
   let _ = lemma(
@@ -368,7 +368,7 @@ fn prove_memdata_ints() -> Unit raise {
   let length_bytes = lemma(
     "length_bytes_of_int",
     "∀ n : Num, ∀ x : Int, LENGTH(bytes_of_int(n, x)) == n",
-    seq([@nums.induct_tac, asm_rw([bytes_of_int, @lists.length()])]),
+    seq([@nums.induct_tac, asm_rw([bytes_of_int, @lists.thm("LENGTH")])]),
   )
   let rev_length = lemma(
     "rev_if_be_length",
@@ -385,7 +385,7 @@ fn prove_memdata_ints() -> Unit raise {
     "∀ a : Int, ∀ b : Int, int_of_num(0) <= a && a < b → zmod(a, b) == a",
     seq([
       strip(),
-      @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.imp_imp()]))(thm("Zmod_unique"))),
+      @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(thm("Zmod_unique"))),
       @tactics.exists_tac(tm("int_of_num(0)")),
       asm_int_arith(),
     ]),
@@ -397,7 +397,7 @@ fn prove_memdata_ints() -> Unit raise {
       strip(),
       have("int_of_num(0) < (b : Int)", asm_int_arith()),
       asm_simp([thm("zmod_pos")]),
-      @tactics.mp_tac(@bool.ispec(tm("(b : Int)"), @bool.ispec(tm("(a : Int)"), @int.int_division()))),
+      @tactics.mp_tac(@bool.ispec(tm("(b : Int)"), @bool.ispec(tm("(a : Int)"), @int.thm("INT_DIVISION")))),
       asm_int_arith(),
     ]),
   )
@@ -406,8 +406,8 @@ fn prove_memdata_ints() -> Unit raise {
     "two_p_bytes_S",
     "∀ n : Num, two_p(int_of_num(SUC(n)) * int_of_num(8)) == two_p(int_of_num(n) * int_of_num(8)) * int_of_num(256)",
     seq([
-      rw([@int.int_of_num_mul(), thm("two_p_num"), @int.int_of_num_eq()]),
-      rw([arith_rule("∀ n : Num, SUC(n) * 8 == n * 8 + 8"), @arith.exp_add()]),
+      rw([@int.thm("INT_OF_NUM_MUL"), thm("two_p_num"), @int.thm("INT_OF_NUM_EQ")]),
+      rw([arith_rule("∀ n : Num, SUC(n) * 8 == n * 8 + 8"), @arith.thm("EXP_ADD")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       rw([]),
     ]),
@@ -418,7 +418,7 @@ fn prove_memdata_ints() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @decl.match_mp_tac(thm("two_p_gt_ZERO")),
-      rw([@int.int_of_num_mul(), @int.int_of_num_le()]),
+      rw([@int.thm("INT_OF_NUM_MUL"), @int.thm("INT_OF_NUM_LE")]),
       arith(),
     ]),
   )
@@ -427,13 +427,13 @@ fn prove_memdata_ints() -> Unit raise {
     "byte_unsigned_repr_eq",
     "∀ x : Int, integers_unsigned((integers_repr(x) : Word[8])) == zmod(x, int_of_num(256))",
     seq([
-      rw([thm("integers_unsigned_repr_eq"), thm("two_power_nat_two_p"), @words.dimindex_8(), thm("two_p_num")]),
+      rw([thm("integers_unsigned_repr_eq"), thm("two_power_nat_two_p"), @words.thm("DIMINDEX_8"), thm("two_p_num")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       rw([]),
     ]),
   )
   let div_mod = thm("Z_div_mod_eq")
-  let imp_imp = (th : @kernel.Thm) => @decl.rewrite_rule(ths([@theorems.imp_imp()]))(th)
+  let imp_imp = (th : @kernel.Thm) => @decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(th)
   let zmod_unique = imp_imp(thm("Zmod_unique"))
   let zdiv_unique = imp_imp(thm("Zdiv_unique"))
   let p = "two_p(int_of_num((n : Num)) * int_of_num(8))"
@@ -449,9 +449,9 @@ fn prove_memdata_ints() -> Unit raise {
         // zmod(x, 1) is 0
         seq([
           @tactics.gen_tac,
-          rw([bytes_of_int, int_of_bytes, @int.int_mul_lzero(), thm("two_p_num")]),
+          rw([bytes_of_int, int_of_bytes, @int.thm("INT_MUL_LZERO"), thm("two_p_num")]),
           @tactics.conv_tac(@calc_num.num_reduce_conv),
-          @decl.once_rewrite_tac(ths([@theorems.eq_sym_eq()])),
+          @decl.once_rewrite_tac(ths([@theorems.thm("EQ_SYM_EQ")])),
           @decl.match_mp_tac(zmod_unique),
           @tactics.exists_tac(tm("(x : Int)")),
           int_arith(),
@@ -460,7 +460,7 @@ fn prove_memdata_ints() -> Unit raise {
         seq([
           strip(),
           asm_rw([bytes_of_int, int_of_bytes, byte_repr, two_p_S]),
-          @decl.once_rewrite_tac(ths([@theorems.eq_sym_eq()])),
+          @decl.once_rewrite_tac(ths([@theorems.thm("EQ_SYM_EQ")])),
           @decl.match_mp_tac(zmod_unique),
           @tactics.exists_tac(tm("zdiv(zdiv((x : Int), \{i256}), \{p})")),
           facts([
@@ -499,14 +499,14 @@ fn prove_memdata_ints() -> Unit raise {
         reduce,
         have(
           "integers_unsigned(integers_zero_ext(int_of_num(\{bits}), (x : Word[32]))) == zmod(integers_unsigned(x), two_p(int_of_num(\{bits})))",
-          seq([@decl.match_mp_tac(thm("integers_zero_ext_mod")), rw([@words.dimindex_32()]), reduce]),
+          seq([@decl.match_mp_tac(thm("integers_zero_ext_mod")), rw([@words.thm("DIMINDEX_32")]), reduce]),
         ),
         @tactics.first_x_assum(th => rw([@equal.gsym(th), thm("integers_repr_unsigned")])),
       ]),
     )
   }
   // decode_encode_int_4 and _8: the identity
-  for c in [("4", "32", @words.dimindex_32()), ("8", "64", @words.dimindex_64())] {
+  for c in [("4", "32", @words.thm("DIMINDEX_32")), ("8", "64", @words.thm("DIMINDEX_64"))] {
     let (sz, bits, dim) = c
     let w = "Word[\{bits}]"
     let _ = lemma(
@@ -544,7 +544,7 @@ fn prove_memdata_ints() -> Unit raise {
           // the first byte: x and y agree modulo 256
           seq([
             @decl.match_mp_tac(thm("integers_eqm_samerepr")),
-            rw([thm("two_power_nat_two_p"), @words.dimindex_8(), thm("two_p_num")]),
+            rw([thm("two_power_nat_two_p"), @words.thm("DIMINDEX_8"), thm("two_p_num")]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             @decl.match_mp_tac(thm("eqmod_divides")),
             @tactics.exists_tac(tm("\{p} * \{i256}")),
@@ -608,12 +608,12 @@ fn prove_memdata_values(size_quantity_pos : @kernel.Thm) -> Unit raise {
   let length_inj = lemma(
     "length_inj_bytes",
     "∀ bl : List[Word[8]], LENGTH(inj_bytes(bl)) == LENGTH(bl)",
-    rw([inj_bytes, @lists.length_map()]),
+    rw([inj_bytes, @lists.thm("LENGTH_MAP")]),
   )
   let _ = lemma(
     "proj_inj_bytes",
     "∀ bl : List[Word[8]], proj_bytes(inj_bytes(bl)) == SOME(bl)",
-    seq([rw([inj_bytes]), @lists.list_induct_tac, asm_rw([@lists.map(), proj_bytes])]),
+    seq([rw([inj_bytes]), @lists.list_induct_tac, asm_rw([@lists.thm("MAP"), proj_bytes])]),
   )
   let _ = lemma(
     "inj_proj_bytes",
@@ -623,7 +623,7 @@ fn prove_memdata_values(size_quantity_pos : @kernel.Thm) -> Unit raise {
       @tactics.thenl(
         @lists.list_induct_tac,
         @list.List([
-          seq([rw([proj_bytes, option_inj]), strip(), subst_vars(), rw([@lists.map()])]),
+          seq([rw([proj_bytes, option_inj]), strip(), subst_vars(), rw([@lists.thm("MAP")])]),
           seq([
             @tactics.pop_assum(th => @tactics.mp_tac(th)),
             cases_on("h", "Memval", "memval"),
@@ -632,7 +632,7 @@ fn prove_memdata_values(size_quantity_pos : @kernel.Thm) -> Unit raise {
             rw([option_inj, option_distinct]),
             strip(),
             subst_vars(),
-            rw([@lists.map(), list_inj]),
+            rw([@lists.thm("MAP"), list_inj]),
             @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
             rw([]),
           ]),
@@ -643,7 +643,7 @@ fn prove_memdata_values(size_quantity_pos : @kernel.Thm) -> Unit raise {
   let rec_length = lemma(
     "inj_value_rec_length",
     "∀ n : Num, ∀ v : Val, ∀ q : Quantity, LENGTH(inj_value_rec(n, v, q)) == n",
-    seq([@nums.induct_tac, asm_rw([inj_value_rec, @lists.length()])]),
+    seq([@nums.induct_tac, asm_rw([inj_value_rec, @lists.thm("LENGTH")])]),
   )
   let _ = lemma(
     "encode_val_length",
@@ -661,7 +661,7 @@ fn prove_memdata_values(size_quantity_pos : @kernel.Thm) -> Unit raise {
         inj_value,
         rec_length,
         thm("size_quantity_nat"),
-        @lists.length_replicate(),
+        @lists.thm("LENGTH_REPLICATE"),
         thm("size_chunk_nat"),
         thm("size_chunk"),
         thm("Nat2Z_id"),
@@ -693,7 +693,7 @@ fn prove_memdata_values(size_quantity_pos : @kernel.Thm) -> Unit raise {
       rw([inj_value]),
       @tactics.spec_tac(tm("size_quantity_nat((q : Quantity))"), tm("(k : Num)")),
       @nums.induct_tac,
-      rw([inj_value_rec, @lists.mem()]),
+      rw([inj_value_rec, @lists.thm("MEM")]),
       meson([]),
     ]),
   )
@@ -738,7 +738,7 @@ fn prove_memdata_decode_encode() -> Unit raise {
     strip(),
     have("(n : Num) == SUC(n - 1)", seq([@tactics.pop_assum(th => @tactics.mp_tac(th)), arith()])),
     @tactics.first_x_assum(th => @decl.once_rewrite_tac(ths([th]))),
-    rw([@lists.replicate(), thm(s)]),
+    rw([@lists.thm("REPLICATE"), thm(s)]),
   ])
   // Coq computes these: a list of Undef holds no bytes and no fragments
   let bytes_undef = lemma(
@@ -877,7 +877,7 @@ fn prove_memdata_decode_encode() -> Unit raise {
           @tactics.ap_term_tac,
           @decl.match_mp_tac(thm("encode_int_\{bits}_mod")),
           @decl.match_mp_tac(thm(eqmod_ext)),
-          rw([@words.dimindex_32()]),
+          rw([@words.thm("DIMINDEX_32")]),
           @tactics.conv_tac(@int.int_reduce_conv),
         ]),
       )
@@ -1073,7 +1073,7 @@ fn prove_memdata_inject() -> Unit raise {
       ])),
     ]),
   )
-  let mem = @lists.mem()
+  let mem = @lists.thm("MEM")
   let back = @tactics.repeat_tac(@tactics.pop_assum(th => @tactics.mp_tac(th)))
   let not_inject = lemma(
     "proj_bytes_not_inject",
@@ -1172,7 +1172,7 @@ fn prove_memdata_inject() -> Unit raise {
     ]),
   )
   // encoding values related by an injection
-  let replicate = @lists.replicate()
+  let replicate = @lists.thm("REPLICATE")
   let inj_bytes_inject = lemma(
     "inj_bytes_inject",
     f + "∀ bl : List[Word[8]], list_forall2(\{mi("f")}, inj_bytes(bl), inj_bytes(bl))",
@@ -1180,7 +1180,7 @@ fn prove_memdata_inject() -> Unit raise {
       @tactics.gen_tac,
       rw([thm("inj_bytes")]),
       @lists.list_induct_tac,
-      rw([@lists.map(), nil_l, cons_l, list_inj] + inj_l),
+      rw([@lists.thm("MAP"), nil_l, cons_l, list_inj] + inj_l),
       meson([]),
     ]),
   )
@@ -1190,7 +1190,7 @@ fn prove_memdata_inject() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @lists.list_induct_tac,
-      rw([@lists.length(), replicate, nil_l, cons_l, list_inj] + inj_l),
+      rw([@lists.thm("LENGTH"), replicate, nil_l, cons_l, list_inj] + inj_l),
       meson([]),
     ]),
   )

@@ -33,7 +33,7 @@ fn prove_op_inject() -> Unit raise {
   let addr = "eval_addressing(ge1, sp1, addr, vl1) == SOME(v1) → (∃ v2 : Val, eval_addressing(ge2, sp2, addr, vl2) == SOME(v2) && val_inject(f, v1, v2))"
   lemma("eval_addressing_inj", envs + "∀ addr : Addressing, " + args + "\{globals("addressing", "addr")} → \{sp} → \{vals} → \{addr}",
     seq([gens, cases_on("addr", "Addressing", "addressing"), lists("vl1"), lists("vl2"),
-      rw(red + [thm("eval_addressing"), thm("eval_addressing_with_symbols"), thm("globals_addressing"), @lists.mem()]),
+      rw(red + [thm("eval_addressing"), thm("eval_addressing_with_symbols"), thm("globals_addressing"), @lists.thm("MEM")]),
       strip, op_subst_vars(), op_meson([thm("offset_ptr_inject")])]))
   let maps = "∀ p : Option[Bool], ∀ q : Option[Bool], (∀ b : Bool, p == SOME(b) → q == SOME(b)) → (∀ b : Bool, option_map((x : Bool) => !x, p) == SOME(b) → option_map((x : Bool) => !x, q) == SOME(b))"
   lemma("eval_condition_negation_inj", maps,
@@ -116,7 +116,7 @@ fn prove_operation_inj() -> Unit raise {
   }
   lemma("eval_operation_opt_inj", env + premises + "val_opt_inject(f, \{r1}, \{r2})",
     seq([gens, cases_on("op", "Operation", "operation"),
-      rw([thm("eval_operation"), thm("eval_operation_with_symbols"), thm("globals_operation"), @lists.mem()]),
+      rw([thm("eval_operation"), thm("eval_operation_with_symbols"), thm("globals_operation"), @lists.thm("MEM")]),
       lists("vl1"), rw(red), lists("vl2"), rw(red + listred + inj), scalar]))
   lemma("eval_operation_inj", env + "∀ v1 : Val, " + premises + "\{r1} == SOME(v1) → (∃ v2 : Val, \{r2} == SOME(v2) && val_inject(f, v1, v2))",
     seq([gens, @tactics.disch_then(c => @tactics.disch_then(gl =>
@@ -131,7 +131,7 @@ fn prove_operation_inj() -> Unit raise {
 fn prove_op_inject_instances() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let zero = [@equal.sym(thm("integers_zero")), thm("integers_add_zero"), thm("integers_add_zero_l"), thm("integers_unsigned_zero"), @int.int_add_rid()]
+  let zero = [@equal.sym(thm("integers_zero")), thm("integers_add_zero"), thm("integers_add_zero_l"), thm("integers_unsigned_zero"), @int.thm("INT_ADD_RID")]
   let f = "∀ f : \{op_injection_type}, "
   let id = "(b : Positive) => SOME((b, int_of_num(0)))"
   let ge = "∀ ge : Genv[F, V], "
@@ -139,9 +139,9 @@ fn prove_op_inject_instances() -> Unit raise {
   let ctx = "mem_valid_pointer(m1), mem_valid_pointer(m2)"
   let weak = @decl.prove(@common.tm("∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, val_weak_valid_ptr(mem_valid_pointer(m), b, ofs) == mem_weak_valid_pointer(m, b, ofs)"),
     rw([thm("val_weak_valid_ptr"), thm("mem_weak_valid_pointer")]))
-  let range = @bool.gen_all(@decl.rewrite_rule(@list.List([@words.dimindex_64()]))(@bool.ispec(@common.tm("(ofs : Word[64])"), thm("integers_unsigned_range_2"))))
+  let range = @bool.gen_all(@decl.rewrite_rule(@list.List([@words.thm("DIMINDEX_64")]))(@bool.ispec(@common.tm("(ofs : Word[64])"), thm("integers_unsigned_range_2"))))
   lemma("op_pointers_extends", mm + "mem_extends(m1, m2) → val_inject_pointers(\{id}, \{ctx})",
-    seq([gens, @tactics.disch_tac, rw([thm("val_inject_pointers"), weak, @ind_types.injectivity("option"), @pair.pair_eq()]),
+    seq([gens, @tactics.disch_tac, rw([thm("val_inject_pointers"), weak, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),
       strip, op_subst_vars(), rw(zero), op_meson([range, thm("mem_valid_pointer_extends"), thm("mem_weak_valid_pointer_extends")])]))
   let injected = "mem_inject(f, m1, m2)"
   lemma("op_pointers_inject", f + mm + "\{injected} → val_inject_pointers(f, \{ctx})",

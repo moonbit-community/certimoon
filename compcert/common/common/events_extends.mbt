@@ -20,7 +20,7 @@ fn prove_event_extends_operations() -> Unit raise {
   let no_undef = lemma(
     "eventval_list_match_defined",
     ge + "∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge, evl, tyl, vl) → !MEM(Vundef, vl)",
-    seq([@decl.match_mp_tac(thm("eventval_list_match_induct")), rw([@lists.mem()]), meson([none])]),
+    seq([@decl.match_mp_tac(thm("eventval_list_match_induct")), rw([@lists.thm("MEM")]), meson([none])]),
   )
   let _ = lemma(
     "eventval_list_match_lessdef",

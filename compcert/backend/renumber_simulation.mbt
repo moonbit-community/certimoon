@@ -61,8 +61,8 @@ fn prove_renumber_state_map() -> Unit raise {
         thm("list_forall2_nil_l"),
         thm("list_forall2_cons_l"),
         thm("renumber_frame_map"),
-        @lists.map(),
-        @lists.all(),
+        @lists.thm("MAP"),
+        @lists.thm("ALL"),
       ]),
       meson([]),
     ]),
@@ -116,7 +116,7 @@ fn prove_renumber_step() -> Unit raise {
       let next = @decl.match_mp(thm("renumber_reach_succ"))(hcode)
       @tactics.assume_tac(
         @decl.rewrite_rule(
-          @list.List([thm("rtl_successors_instr"), @lists.mem()]),
+          @list.List([thm("rtl_successors_instr"), @lists.thm("MEM")]),
         )(next),
       )
     }),
@@ -150,12 +150,12 @@ fn prove_renumber_step() -> Unit raise {
   let valid = [
     thm("renumber_valid_state"),
     thm("renumber_valid_frame"),
-    @lists.all(),
+    @lists.thm("ALL"),
   ]
   let image = [
     thm("renumber_map_state"),
     thm("renumber_map_frame"),
-    @lists.map(),
+    @lists.thm("MAP"),
     projected,
     fundefs,
   ]

@@ -40,7 +40,7 @@ fn prove_example_fact() -> Unit raise {
         "(word(SUC((k : Num))) : \{w}) == (x : \{w})",
         seq([
           @tactics.first_x_assum(th => @decl.rewrite_tac(ths([@equal.gsym(th)]))),
-          @decl.rewrite_tac(ths([@words.word_val()])),
+          @decl.rewrite_tac(ths([@words.thm("WORD_VAL")])),
         ]),
       ),
       @decl.asm_rewrite_tac(ths([fact_w])),
@@ -52,11 +52,11 @@ fn prove_example_fact() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.rule_assum_tac(
-        @decl.rewrite_rule(ths([@equal.gsym(@words.val_eq_0())])),
+        @decl.rewrite_rule(ths([@equal.gsym(@words.thm("VAL_EQ_0"))])),
       ),
       have("1 <= val((x : \{w}))", @int.asm_arith_tac),
       @decl.asm_rewrite_tac(
-        ths([@words.val_word_sub_cases(), @words.val_word_1()]),
+        ths([@words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD_1")]),
       ),
       @decl.match_mp_tac(fact_suc),
       @int.asm_arith_tac,
@@ -91,7 +91,7 @@ fn prove_example_fact() -> Unit raise {
       // the return: 1 is fact_w(val(0))
       seq([
         @tactics.exists_tac(tm("(NIL : List[Value])")),
-        @decl.rewrite_tac(ths([@lists.append()])),
+        @decl.rewrite_tac(ths([@lists.thm("APPEND")])),
       ]),
       // after the call: x * fact_w(val(x) - 1) is fact_w(val(x))
       seq([
@@ -101,7 +101,7 @@ fn prove_example_fact() -> Unit raise {
     ],
     afters=[after_if],
     specs=[spec_call],
-    rws=[fact_w, @words.val_word_0()],
+    rws=[fact_w, @words.thm("VAL_WORD_0")],
     kind="lemma",
   )
   let tf = "Tf([T_num(T_i32)], [T_num(T_i32)])"
@@ -149,7 +149,7 @@ fn prove_example_fact() -> Unit raise {
           ),
           solve(
             @decl.rewrite_tac(
-              ths([@wasm.thm("n_zeros"), @lists.map(), @wasm.thm("those")]),
+              ths([@wasm.thm("n_zeros"), @lists.thm("MAP"), @wasm.thm("those")]),
             ),
           ),
           solve(
@@ -157,7 +157,7 @@ fn prove_example_fact() -> Unit raise {
               @tactics.repeat_tac(@tactics.gen_tac),
               @decl.rewrite_tac(ths([])),
               @tactics.repeat_tac(@tactics.strip_tac),
-              @decl.asm_rewrite_tac(ths([@lists.length()])),
+              @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
             ]),
           ),
         ]),
@@ -271,7 +271,7 @@ fn prove_fact_closed(example : @kernel.Thm, native : String) -> Unit raise {
         @list.List([@decl.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
       ),
       @tactics.mp_tac(adequate),
-      @decl.asm_rewrite_tac(ths([@lists.map()])),
+      @decl.asm_rewrite_tac(ths([@lists.thm("MAP")])),
       @decl.meson_tac(ths([])),
     ]),
   )

@@ -19,7 +19,7 @@ fn prove_external_call_extends() -> Unit raise {
   let al = lemma(
     "extcall_alloc_extends",
     "∀ m : Mem, ∀ u : Mem, ∀ lo : Int, ∀ hi : Int, ∀ m2 : Mem, ∀ b : Positive, mem_extends(m, u) → mem_alloc(m, lo, hi) == (m2, b) → (∃ u2 : Mem, mem_alloc(u, lo, hi) == (u2, b) && mem_extends(m2, u2))",
-    meson([thm("mem_alloc_extends"), @int.int_le_refl()]),
+    meson([thm("mem_alloc_extends"), @int.thm("INT_LE_REFL")]),
   )
   let allocate = lemma(
     "extcall_alloc_store_extends",
@@ -54,7 +54,7 @@ fn prove_external_call_extends() -> Unit raise {
     subst_vars(), @tactics.disch_tac,
   ])
   let fixed_args = @tactics.disch_then(h => seq([
-    @tactics.mp_tac(mp("lessdef_list_inv", h)), rw([@lists.mem(), fixed, @ind_types.distinctness("val"), @equal.gsym(@ind_types.distinctness("val"))]),
+    @tactics.mp_tac(mp("lessdef_list_inv", h)), rw([@lists.thm("MEM"), fixed, @ind_types.distinctness("val"), @equal.gsym(@ind_types.distinctness("val"))]),
     @tactics.disch_then(h => @tactics.subst_all_tac(@equal.sym(h))),
   ]))
   let malloc = lemma("extcall_malloc_sem_extends", extcall_extends_body("extcall_malloc_sem"),

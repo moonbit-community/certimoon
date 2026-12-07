@@ -82,8 +82,8 @@ fn prove_tlsf_start_logic() -> Unit raise {
       rw([
         thm("tlsf_safer_abort"),
         thm("safe_abort"),
-        @lists.length(),
-        @arith.lt(),
+        @lists.thm("LENGTH"),
+        @arith.thm("LT"),
       ]),
       strip,
       startup_meson(ths([])),
@@ -163,7 +163,7 @@ fn prove_tlsf_start_logic() -> Unit raise {
     env +
     ",P,bs,Q,A)",
     seq([
-      rw([thm("tlsf_sl_abort_r"), thm("sl_abort_m"), @lists.map()]),
+      rw([thm("tlsf_sl_abort_r"), thm("sl_abort_m"), @lists.thm("MAP")]),
       strip,
       @decl.match_mp_tac(thm("tlsf_safer_abort_to_abort")),
       @tactics.exists_tac(
@@ -202,7 +202,7 @@ fn prove_tlsf_start_logic() -> Unit raise {
     " → " +
     tr("P", "APPEND(bs1,bs2)", "R"),
     seq([
-      rw([thm("tlsf_sl_abort_r"), @lists.map_append(), @lists.append_assoc()]),
+      rw([thm("tlsf_sl_abort_r"), @lists.thm("MAP_APPEND"), @lists.thm("APPEND_ASSOC")]),
       strip,
       @decl.match_mp_tac(thm("tlsf_safer_abort_seq")),
       @tactics.exists_tac(
@@ -225,7 +225,7 @@ fn prove_tlsf_start_logic() -> Unit raise {
     ", " +
     tr("P", "NIL", "P"),
     seq([
-      rw([thm("tlsf_sl_abort_r"), @lists.map(), @lists.append_nil()]),
+      rw([thm("tlsf_sl_abort_r"), @lists.thm("MAP"), @lists.thm("APPEND_NIL")]),
       strip,
       @decl.match_mp_tac(thm("tlsf_safer_abort_vals")),
       @decl.asm_rewrite_tac(ths([])),

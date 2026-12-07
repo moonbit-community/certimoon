@@ -33,7 +33,7 @@ fn prove_tlsf_split_structure() -> Unit raise {
         @tactics.repeat_tac(@tactics.conj_tac),
         rw([dist, assoc]),
         @tactics.conv_tac(@words.word_reduce_conv),
-        rw([@words.word_and_0(), @words.word_or_0()]),
+        rw([@words.thm("WORD_AND_0"), @words.thm("WORD_OR_0")]),
       ])
     },
   )
@@ -67,7 +67,7 @@ fn prove_tlsf_split_structure() -> Unit raise {
       seq([
         @lists.list_induct_tac,
         rw([
-          @lists.append(),
+          @lists.thm("APPEND"),
           thm("tlsf_regions"),
           thm("tlsf_end"),
           thm("star_emp_hl"),
@@ -84,23 +84,23 @@ fn prove_tlsf_split_structure() -> Unit raise {
       seq([
         @lists.list_induct_tac,
         rw([
-          @lists.append(),
+          @lists.thm("APPEND"),
           thm("tlsf_path"),
           thm("tlsf_end"),
           thm("tlsf_layout"),
-          @lists.not_cons_nil(),
+          @lists.thm("NOT_CONS_NIL"),
         ]),
         gen,
         @decl.asm_rewrite_tac(ths([])),
-        rw([@theorems.left_and_exists_thm(), @theorems.right_and_exists_thm()]),
+        rw([@theorems.thm("LEFT_AND_EXISTS_THM"), @theorems.thm("RIGHT_AND_EXISTS_THM")]),
         @tactics.try_tac(
           @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
         ),
         arw([
-          @lists.append_eq_nil(),
-          @lists.not_cons_nil(),
+          @lists.thm("APPEND_EQ_NIL"),
+          @lists.thm("NOT_CONS_NIL"),
           thm("tlsf_layout"),
-          @theorems.conj_assoc(),
+          @theorems.thm("CONJ_ASSOC"),
         ]),
       ])
     },
@@ -162,7 +162,7 @@ fn prove_tlsf_split_structure() -> Unit raise {
       () => {
         seq([
           @lists.list_induct_tac,
-          rw(tail + [@lists.mem()]),
+          rw(tail + [@lists.thm("MEM")]),
           gen,
           @tactics.disch_tac,
           have(

@@ -44,7 +44,7 @@ fn prove_memdata_shapes() -> Unit raise {
     "inj_value_rec_member",
     "∀ n : Num, ∀ v : Val, ∀ q : Quantity, ∀ mv : Memval, MEM(mv, inj_value_rec(n, v, q)) → (∃ j : Num, mv == Fragment(v, q, j) && j < n)",
     seq([
-      @nums.induct_tac, rw([thm("inj_value_rec"), @lists.mem()]),
+      @nums.induct_tac, rw([thm("inj_value_rec"), @lists.thm("MEM")]),
       meson([arith_rule("∀ n : Num, n < SUC(n)"), arith_rule("∀ j : Num, ∀ n : Num, j < n → j < SUC(n)")]),
     ]),
   )
@@ -75,17 +75,17 @@ fn prove_memdata_shapes() -> Unit raise {
     "shape_encoding_inj_bytes",
     "∀ bl : List[Word[8]], ∀ chunk : Memory_chunk, ∀ v : Val, !(LENGTH(bl) == 0) && \{byte_source} → shape_encoding(chunk, v, inj_bytes(bl))",
     seq([
-      gens, cases_on("bl", "List[Word[8]]", "list"), rw([@lists.length(), thm("inj_bytes"), @lists.map()]),
+      gens, cases_on("bl", "List[Word[8]]", "list"), rw([@lists.thm("LENGTH"), thm("inj_bytes"), @lists.thm("MAP")]),
       @tactics.strip_tac, @decl.match_mp_tac(@bool.conjunct1(@bool.conjunct2(er))),
-      asm_rw([@lists.mem_map()]), meson([]),
+      asm_rw([@lists.thm("MEM_MAP")]), meson([]),
     ]),
   )
   let enc_undef = lemma(
     "shape_encoding_replicate_undef",
     "∀ chunk : Memory_chunk, ∀ v : Val, ∀ n : Num, !(n == 0) → shape_encoding(chunk, v, REPLICATE(n, Undef))",
     seq([
-      gens, cases_on("n", "Num", "num"), rw([@lists.replicate(), @nums.not_suc()]),
-      @decl.match_mp_tac(@bool.conjunct2(@bool.conjunct2(er))), rw([@lists.mem_replicate()]), meson([]),
+      gens, cases_on("n", "Num", "num"), rw([@lists.thm("REPLICATE"), @nums.thm("NOT_SUC")]),
+      @decl.match_mp_tac(@bool.conjunct2(@bool.conjunct2(er))), rw([@lists.thm("MEM_REPLICATE")]), meson([]),
     ]),
   )
   let _ = lemma(
@@ -108,7 +108,7 @@ fn prove_memdata_shapes() -> Unit raise {
       gens, @tactics.disch_tac, @decl.match_mp_tac(@bool.conjunct1(@bool.conjunct2(dr))),
       asm_rw([]),
       @tactics.first_x_assum(h => @tactics.subst1_tac(@decl.match_mp(thm("inj_proj_bytes"))(h))),
-      rw([thm("inj_bytes"), @lists.mem_map()]), meson([]),
+      rw([thm("inj_bytes"), @lists.thm("MEM_MAP")]), meson([]),
     ]),
   )
   let undef = @bool.conjunct2(@bool.conjunct2(dr))

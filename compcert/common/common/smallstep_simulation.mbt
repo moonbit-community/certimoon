@@ -69,7 +69,7 @@ fn prove_smallstep_simulations() -> Unit raise {
   let next = "(∃ s2' : T, (smallstep_plus_run(l2, s2, t, s2') || (smallstep_star_run(l2, s2, t, s2') && order(s1', s1))) && rel(s1', s2'))"
   let source = "(h : \{ss_history}) => FST(HD(h))"
   let surj = @decl.prove(tm("∀ s : S, ∃ h : \{ss_history}, FST(HD(h)) == s"),
-    seq([@tactics.gen_tac, @tactics.exists_tac(tm("[((s : S), (e0, (y : T)))]")), rw([@lists.hd(), @pair.fst()])]))
+    seq([@tactics.gen_tac, @tactics.exists_tac(tm("[((s : S), (e0, (y : T)))]")), rw([@lists.thm("HD"), @pair.thm("FST")])]))
   let wf = lemma(
     "smallstep_forward_simulation_star_wf",
     ss_languages + h + "(∀ order : (S, S) -> Bool, WF(order) → (\{ss_match_step}\{next}))" + finish + ")",
@@ -80,7 +80,7 @@ fn prove_smallstep_simulations() -> Unit raise {
         @tactics.exists_tac(tm("(h : \{ss_history}) => (s : S) => (u : T) => FST(HD(h)) == s && rel(s, u)")),
         rw([thm("smallstep_fsim_properties")]),
         @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
-          @tactics.accept_tac(@decl.rewrite_rule(ths([]))(@decl.match_mp(@bool.ispecl(@list.List([tm("(order : (S, S) -> Bool)"), tm(source)]), @wf.wf_measure_gen()))(ord))),
+          @tactics.accept_tac(@decl.rewrite_rule(ths([]))(@decl.match_mp(@bool.ispecl(@list.List([tm("(order : (S, S) -> Bool)"), tm(source)]), @wf.thm("WF_MEASURE_GEN")))(ord))),
           meson([init, surj]), meson([terminal]), meson([diag, surj]), @tactics.accept_tac(pubh),
         ])),
       ]))),
@@ -98,14 +98,14 @@ fn prove_smallstep_simulations() -> Unit raise {
       @tactics.try_tac(@tactics.gen_tac), @tactics.disch_then(d => {
         let applied = inj_match(@bool.ispecl(@list.List([lang1, lang2, rel]), target), [p, i, f])
         let goal = if param == "" { applied } else { @bool.ispec(tm(param), applied) }
-        seq([@tactics.assume_tac(d), @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.imp_imp()]))(goal)), tac])
+        seq([@tactics.assume_tac(d), @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(goal)), tac])
       }),
     ])))),
   ])
   let quantified = "∀ measure : (S) -> Num, "
   let star = lemma("smallstep_forward_simulation_star",
     ss_languages + h + "(" + quantified + "(\{ss_match_step}\{progress} || \{stutter}))" + finish + ")",
-    diagram(wf, "MEASURE((measure : (S) -> Num))", seq([rw([@wf.wf_measure(), @wf.measure()]), meson([zero])])))
+    diagram(wf, "MEASURE((measure : (S) -> Num))", seq([rw([@wf.thm("WF_MEASURE"), @wf.thm("MEASURE")]), meson([zero])])))
   let plus = lemma("smallstep_forward_simulation_plus", ss_languages + h + "(\{ss_match_step}\{progress}))" + finish,
     diagram(star, "(s : S) => 0", meson([])))
   let _ = lemma("smallstep_forward_simulation_step", ss_languages + h + "(\{ss_match_step}\{one}))" + finish,

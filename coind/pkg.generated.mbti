@@ -2,13 +2,13 @@
 package "moonbit-community/certimoon/coind"
 
 import {
-  "bobzhang/hol_light/kernel",
+  "moonbitlang/hol_light_kernel",
 }
 
 // Values
-pub fn coinductive_def(String, Array[(String, String)], Array[String], params? : Array[(String, String)], doc? : String) -> (@kernel.Thm, @kernel.Thm, @kernel.Thm) raise
+pub fn coinductive_def(String, Array[(String, String)], Array[String], params? : Array[(String, String)], doc? : String) -> (@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Thm) raise
 
-pub fn coinductive_definitions() -> Array[(@kernel.Thm, @kernel.Thm, @kernel.Thm)]
+pub fn coinductive_definitions() -> Array[(@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Thm)]
 
 pub fn listing() -> String
 
@@ -16,11 +16,11 @@ pub fn load() -> Unit
 
 pub fn names() -> Array[String]
 
-pub fn new_coinductive_definition(@kernel.Term) -> (@kernel.Thm, @kernel.Thm, @kernel.Thm) raise
+pub fn new_coinductive_definition(@hol_light_kernel.Term) -> (@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Thm) raise
 
-pub fn thm(String) -> @kernel.Thm
+pub fn thm(String) -> @hol_light_kernel.Thm
 
-pub fn tm(String) -> @kernel.Term raise
+pub fn tm(String) -> @hol_light_kernel.Term raise
 
 // Errors
 

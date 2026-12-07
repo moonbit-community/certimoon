@@ -49,7 +49,7 @@ fn prove_tlsf_block_free_control() -> Unit raise {
     }
     let chosen = if taken { "(bs1 : List[B_e])" } else { "(bs2 : List[B_e])" }
     let cb = "∀ ls2 : List[\{sassn}], sl_triple_g((G : \{gt}),(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst),(rp : \{sassn}),st(NIL,(lc : List[Value]),(R : \{rty})),\{chosen},(Q : \{sassn}),ls2)"
-    let rule = @decl.rewrite_rule(ths([@lists.append()]))(
+    let rule = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
       inst(thm("sl_if_st_g"), [
         "(G : " + gt + ")",
         "(fs : List[Cl])",
@@ -78,7 +78,7 @@ fn prove_tlsf_block_free_control() -> Unit raise {
           @decl.asm_rewrite_tac(ths([])),
           @decl.match_mp_tac(thm("sl_block_st_g")),
           beta_goal(),
-          @decl.rewrite_tac(ths([@lists.append(), @class.eta_ax()])),
+          @decl.rewrite_tac(ths([@lists.thm("APPEND"), @class.thm("ETA_AX")])),
           @tactics.first_x_assum(th => @decl.match_accept_tac(th)),
         ])
       },

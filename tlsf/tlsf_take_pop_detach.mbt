@@ -166,7 +166,7 @@ fn prove_tlsf_take_pop_detach() -> Unit raise {
                 "(vs : \{lw})",
               ]),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           ]),
         ),
         @decl.match_mp_tac(thm("sl_conseq_m")),

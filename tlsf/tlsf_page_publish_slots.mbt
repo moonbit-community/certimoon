@@ -62,7 +62,7 @@ fn prove_tlsf_page_publish_slots() -> Unit raise {
           "))",
           small_meson(ths([])),
         ),
-        rw([thm("tlsf_small_slot_heap"), @lists.mem()]),
+        rw([thm("tlsf_small_slot_heap"), @lists.thm("MEM")]),
         arw([]),
       ])
     },
@@ -128,7 +128,7 @@ fn prove_tlsf_page_publish_slots() -> Unit raise {
             }
             @tactics.subst1_tac(focus)(g)
           },
-          rw([thm("tlsf_small_slot_heap"), @lists.mem()]),
+          rw([thm("tlsf_small_slot_heap"), @lists.thm("MEM")]),
           arw(ac),
         ])
       },

@@ -14,7 +14,7 @@ fn prove_tlsf_split_bin_focus() -> Unit raise {
     () => {
       seq([
         gen,
-        rw([@class.fun_eq_thm()]),
+        rw([@class.thm("FUN_EQ_THM")]),
         gen,
         rw([
           thm("tlsf_push_bl"),
@@ -89,7 +89,7 @@ fn prove_tlsf_split_bin_focus() -> Unit raise {
             "tlsf_slot_of(\{rs})",
           ]),
         ),
-        arw([@lists.mem_append(), @lists.mem()]),
+        arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
         gen,
         @tactics.disch_tac,
         @class.asm_cases_tac(tm("(m' : \{w}) == (m : \{w})")),
@@ -120,7 +120,7 @@ fn prove_tlsf_split_bin_focus() -> Unit raise {
                   thm("tlsf_split_headers"),
                   thm("tlsf_put"),
                 ]),
-                arw([@lists.mem_append(), @lists.mem()]),
+                arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
                 @decl.asm_meson_tac(ths([])),
               ]),
             ),

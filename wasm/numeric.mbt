@@ -112,7 +112,7 @@ fn define_float_ops() -> Unit raise {
         @tactics.exists_tac(
           tm("(x : \{t}) => REPLICATE(\{n}, (word : (Num) -> \{w8})(0))"),
         ),
-        @decl.rewrite_tac(@list.List([@lists.length_replicate()])),
+        @decl.rewrite_tac(@list.List([@lists.thm("LENGTH_REPLICATE")])),
       ),
     )
     let spec = @nums.new_specification(@list.List(["serialise_" + name]))(exists)

@@ -25,11 +25,11 @@ fn taut_hol() -> Taut raise {
   @lib.verbose.val = false
   @tutorial.load()
   let defs = [
-    @lists.mem(),
-    @tutorial.norm(),
-    @tutorial.taut(),
-    @tutorial.tautology(),
-    @tutorial.holds(),
+    @lists.thm("MEM"),
+    @tutorial.thm("norm"),
+    @tutorial.thm("taut"),
+    @tutorial.thm("tautology"),
+    @tutorial.thm("holds"),
   ]
   let ext = @extract.Extraction::new()
   ext.add_datatype("ite")
@@ -41,9 +41,9 @@ fn taut_hol() -> Taut raise {
   let cs = @compute.bool_compset(())
   let ths = defs.copy()
   ths.push(@ind_types.injectivity("ite"))
-  ths.push(@lists.cons_11())
-  ths.push(@pair.pair_eq())
-  for th in [@ind_types.distinctness("ite"), @lists.not_cons_nil()] {
+  ths.push(@lists.thm("CONS_11"))
+  ths.push(@pair.thm("PAIR_EQ"))
+  for th in [@ind_types.distinctness("ite"), @lists.thm("NOT_CONS_NIL")] {
     for c in @bool.conjuncts_rule(th) {
       let ne = @bool.spec_all(c)
       ths.push(@bool.eqf_intro(ne))
@@ -204,7 +204,7 @@ test "the extracted checker decides what TAUTOLOGY says" {
   let _ = taut_hol()
   // TAUTOLOGY is a theorem: tautology(e) == (∀ v, holds(v, e))
   inspect(
-    @term_syntax.print_term(@kernel.concl(@tutorial.tautology_v1())),
+    @term_syntax.print_term(@kernel.concl(@tutorial.thm("TAUTOLOGY"))),
     content=(
       #|∀ e : Ite, tautology(e) == (∀ v : (Num) -> Bool, holds(v, e))
     ),

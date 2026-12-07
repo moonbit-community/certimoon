@@ -308,7 +308,7 @@ fn prove_maps_ptree_map() -> Unit raise {
     seq([strip(), tree("m"), rw([get, thm("ptree_map1"), option_map, gmap1_ne])]),
   )
   let fold_left = thm("fold_left")
-  let pairs = [@pair.fst(), @pair.snd()]
+  let pairs = [@pair.thm("FST"), @pair.thm("SND")]
   // the induction hypotheses, from the elements back to the folds
   let back_ih = @tactics.rule_assum_tac(th => @equal.gsym(th))
   let step = "(a : B) => (p : (Positive, A)) => f(a, FST(p), SND(p))"
@@ -375,7 +375,7 @@ fn prove_maps_pmap() -> Unit raise {
   let t = "(A, Ptree_tree[A])"
   let get = thm("pmap_get")
   let set = thm("pmap_set")
-  let pairs = [@pair.fst(), @pair.snd()]
+  let pairs = [@pair.thm("FST"), @pair.thm("SND")]
   let gss = lemma(
     "pmap_gss",
     "∀ i : Positive, ∀ x : A, ∀ m : \{t}, pmap_get(i, pmap_set(i, x, m)) == x",
@@ -519,11 +519,11 @@ fn prove_maps_zmap() -> Unit raise {
     "∀ z : Int, z == int_of_num(0) || (∃ p : Positive, z == zpos(p)) || (∃ p : Positive, z == zneg(p))",
     seq([
       @tactics.gen_tac,
-      @tactics.mp_tac(@bool.ispec(tm("(z : Int)"), @int.int_image())),
+      @tactics.mp_tac(@bool.ispec(tm("(z : Int)"), @int.thm("INT_IMAGE"))),
       strip(),
       subst_vars(),
-      @tactics.struct_cases_tac(@bool.ispec(tm("(n : Num)"), @nums.num_cases())),
-      rw([zpos, zneg, @int.int_of_num_eq(), @int.int_neg_eq_0(), @int.int_eq_neg2(), @nums.not_suc()]),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(n : Num)"), @nums.thm("num_CASES"))),
+      rw([zpos, zneg, @int.thm("INT_OF_NUM_EQ"), @int.thm("INT_NEG_EQ_0"), @int.thm("INT_EQ_NEG2"), @nums.thm("NOT_SUC")]),
       meson([succ]),
     ]),
   )
@@ -533,7 +533,7 @@ fn prove_maps_zmap() -> Unit raise {
     "∀ p : Positive, zindexed_index(zpos(p)) == XO(p)",
     seq([
       @tactics.gen_tac,
-      rw([index, zpos, @int.int_of_num_eq(), @int.int_of_num_lt(), @int.num_of_int_of_num(), nonzero, back, pos]),
+      rw([index, zpos, @int.thm("INT_OF_NUM_EQ"), @int.thm("INT_OF_NUM_LT"), @int.thm("NUM_OF_INT_OF_NUM"), nonzero, back, pos]),
     ]),
   )
   let ineg = lemma(
@@ -544,11 +544,11 @@ fn prove_maps_zmap() -> Unit raise {
       rw([
         index,
         zneg,
-        @int.int_neg_eq_0(),
-        @int.int_of_num_eq(),
+        @int.thm("INT_NEG_EQ_0"),
+        @int.thm("INT_OF_NUM_EQ"),
         int_arith_rule("∀ n : Num, (int_of_num(0) < -int_of_num(n)) == false"),
-        @int.int_neg_neg(),
-        @int.num_of_int_of_num(),
+        @int.thm("INT_NEG_NEG"),
+        @int.thm("NUM_OF_INT_OF_NUM"),
         nonzero,
         back,
       ]),
@@ -618,16 +618,16 @@ fn prove_maps_ptree_of_list() -> Unit raise {
   let f = "((m : Ptree_tree[A]) => (kv : (Positive, A)) => ptree_set(FST(kv), SND(kv), m))"
   let fold_left = thm("fold_left")
   let of_list = thm("ptree_of_list")
-  let mem = @lists.mem()
-  let map = @lists.map()
-  let pairs = [@pair.fst(), @pair.snd(), @pair.pair_eq()]
+  let mem = @lists.thm("MEM")
+  let map = @lists.thm("MAP")
+  let pairs = [@pair.thm("FST"), @pair.thm("SND"), @pair.thm("PAIR_EQ")]
   let gsspec = thm("ptree_gsspec")
   let gempty = thm("ptree_gempty")
   let option_inj = @ind_types.injectivity("option")
   let option_distinct = @ind_types.distinctness("option")
   // the head of the list is a pair (k1, v1)
   let head_pair = seq([
-    @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, A))"), @pair.pair_surjective())),
+    @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, A))"), @pair.thm("PAIR_SURJECTIVE"))),
     rw([fold_left, mem, map] + pairs),
   ])
   let in_rec = lemma(
@@ -680,7 +680,7 @@ fn prove_maps_ptree_of_list() -> Unit raise {
     seq([
       @lists.list_induct_tac,
       rw([fold_left, mem, map]),
-      seq([head_pair, rw([@class.de_morgan_thm()]), strip(), asm_simp([thm("ptree_gso")])]),
+      seq([head_pair, rw([@class.thm("DE_MORGAN_THM")]), strip(), asm_simp([thm("ptree_gso")])]),
     ]),
   )
   let _ = lemma(

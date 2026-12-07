@@ -105,8 +105,8 @@ fn prove_tlsf_free_merge_ready() -> Unit raise {
             ]),
           ),
           arw([
-            @equal.gsym(@lists.append_assoc()),
-            @lists.append(),
+            @equal.gsym(@lists.thm("APPEND_ASSOC")),
+            @lists.thm("APPEND"),
             thm("tlsf_free_mark_fields"),
           ]),
           strip,

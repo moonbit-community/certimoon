@@ -82,8 +82,8 @@ fn prove_genv_lookup() -> Unit raise {
   )
   let inv = thm("genv_invert_symbol")
   let inv_fold = "((acc : Option[Positive]) => (kv : (Positive, Positive)) => (if b == SND(kv) { SOME(FST(kv)) } else { acc }))"
-  let kv_cases = @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Positive))"), @pair.pair_surjective()))
-  let unfold = [thm("fold_left"), @lists.mem(), @pair.fst(), @pair.snd(), @pair.pair_eq()]
+  let kv_cases = @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Positive))"), @pair.thm("PAIR_SURJECTIVE")))
+  let unfold = [thm("fold_left"), @lists.thm("MEM"), @pair.thm("FST"), @pair.thm("SND"), @pair.thm("PAIR_EQ")]
   let found = lemma(
     "genv_invert_symbol_fold_found",
     "∀ l : List[(Positive, Positive)], ∀ b : Positive, ∀ id : Positive, ∀ acc : Option[Positive], fold_left(\{inv_fold}, l, acc) == SOME(id) → acc == SOME(id) || MEM((id, b), l)",

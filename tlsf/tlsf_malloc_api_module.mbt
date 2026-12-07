@@ -25,7 +25,7 @@ fn malloc_api_post_ent(full : Bool, cold : Bool) -> @tactics.Tactic raise {
   seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     beta_goal(),
-    @decl.rewrite_tac(ths([@lists.append()])),
+    @decl.rewrite_tac(ths([@lists.thm("APPEND")])),
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
     subst_vars(),
     @decl.asm_rewrite_tac(ths([])),
@@ -165,7 +165,7 @@ fn prove_tlsf_malloc_api_modules() -> Unit raise {
                 [
                   thm("tlsf_try_malloc_pre"),
                   thm("tlsf_malloc_ro"),
-                  @lists.append(),
+                  @lists.thm("APPEND"),
                 ],
                 [],
               )

@@ -80,9 +80,9 @@ fn prove_tlsf_small_counts() -> Unit raise {
     () => {
       seq([
         gen,
-        rw([thm("tlsf_count"), @lists.filter(), @lists.length()]),
+        rw([thm("tlsf_count"), @lists.thm("FILTER"), @lists.thm("LENGTH")]),
         @class.cond_cases_tac,
-        rw([@lists.length(), @arith.add_clauses()]),
+        rw([@lists.thm("LENGTH"), @arith.thm("ADD_CLAUSES")]),
         @int.arith_tac,
       ])
     },
@@ -91,7 +91,7 @@ fn prove_tlsf_small_counts() -> Unit raise {
     "tlsf_small_count_append",
     "∀ b : \{w}, ∀ xs : \{lw}, ∀ ys : \{lw}, tlsf_count(b,APPEND(xs,ys)) == tlsf_count(b,xs)+tlsf_count(b,ys)",
     () => {
-      rw([thm("tlsf_count"), @lists.filter_append(), @lists.length_append()])
+      rw([thm("tlsf_count"), @lists.thm("FILTER_APPEND"), @lists.thm("LENGTH_APPEND")])
     },
   )
   let sums = [
@@ -99,8 +99,8 @@ fn prove_tlsf_small_counts() -> Unit raise {
     thm("tlsf_small_used"),
     thm("tlsf_small_count_cons"),
     thm("tlsf_small_count_append"),
-    @lists.length(),
-    @arith.add_clauses(),
+    @lists.thm("LENGTH"),
+    @arith.thm("ADD_CLAUSES"),
   ]
   let _ = lemma(
     "tlsf_small_partition_checkout",
@@ -186,7 +186,7 @@ fn prove_tlsf_small_counts() -> Unit raise {
     () => {
       seq([
         gen,
-        rw([thm("tlsf_small_partition"), @equal.gsym(@lists.length_eq_nil())]),
+        rw([thm("tlsf_small_partition"), @equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]),
         strip,
         @int.asm_arith_tac,
       ])
@@ -197,7 +197,7 @@ fn prove_tlsf_small_counts() -> Unit raise {
     "∀ cached : \{lw}, ∀ live : \{lw}, (tlsf_small_used(cached,live) == 0) == (cached == NIL && live == NIL)",
     () => {
       seq([
-        rw([thm("tlsf_small_used"), @equal.gsym(@lists.length_eq_nil())]),
+        rw([thm("tlsf_small_used"), @equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]),
         @int.arith_tac,
       ])
     },

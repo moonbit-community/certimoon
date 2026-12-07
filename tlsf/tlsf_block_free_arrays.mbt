@@ -84,10 +84,10 @@ fn prove_tlsf_block_free_arrays() -> Unit raise {
     () => {
       rw([
         thm("tlsf_bytes"),
-        @lists.length_eq_nil(),
-        @theorems.unwind_thm2(),
+        @lists.thm("LENGTH_EQ_NIL"),
+        @theorems.thm("UNWIND_THM2"),
         thm("tlsf_initialize_pts_nil"),
-        @class.eta_ax(),
+        @class.thm("ETA_AX"),
       ])
     },
   )
@@ -98,7 +98,7 @@ fn prove_tlsf_block_free_arrays() -> Unit raise {
       @tactics.thenl(
         @nums.induct_tac,
         @list.List([
-          rw([thm("tlsf_istar"), @arith.mult_clauses(), zero]),
+          rw([thm("tlsf_istar"), @arith.thm("MULT_CLAUSES"), zero]),
           seq([
             gen,
             rw([thm("tlsf_istar")]),

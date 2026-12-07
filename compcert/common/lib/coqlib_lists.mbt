@@ -30,7 +30,7 @@
 fn define_coqlib_lists() -> Unit raise {
   let option_distinct = @ind_types.distinctness("option")
   let option_inj = @ind_types.injectivity("option")
-  let mem = @lists.mem()
+  let mem = @lists.thm("MEM")
   let option_map = def(
     "option_map",
     "(option_map : ((A) -> B, Option[A]) -> Option[B])(f, NONE) == NONE && option_map(f, SOME(y)) == SOME(f(y))",
@@ -42,7 +42,7 @@ fn define_coqlib_lists() -> Unit raise {
   let _ = lemma(
     "fold_left_app",
     "∀ f : (B, A) -> B, ∀ l1 : List[A], ∀ l2 : List[A], ∀ a : B, fold_left(f, APPEND(l1, l2), a) == fold_left(f, l2, fold_left(f, l1, a))",
-    seq([@tactics.gen_tac, @lists.list_induct_tac, asm_rw([thm("fold_left"), @lists.append()])]),
+    seq([@tactics.gen_tac, @lists.list_induct_tac, asm_rw([thm("fold_left"), @lists.thm("APPEND")])]),
   )
   let _ = inductive("option_rel", [("option_rel", "((A, B) -> Bool, Option[A], Option[B]) -> Bool")], [
     "option_rel(R, NONE, NONE)",
@@ -75,7 +75,7 @@ fn define_coqlib_lists() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @lists.list_induct_tac,
-      rw([nth_z, @lists.map(), option_map]),
+      rw([nth_z, @lists.thm("MAP"), option_map]),
       @tactics.gen_tac,
       @class.cond_cases_tac,
       asm_rw([option_map]),
@@ -84,17 +84,17 @@ fn define_coqlib_lists() -> Unit raise {
   let _ = lemma(
     "list_in_map_inv",
     "∀ f : (A) -> B, ∀ l : List[A], ∀ y : B, MEM(y, MAP(f, l)) → (∃ x : A, y == f(x) && MEM(x, l))",
-    seq([rw([@lists.mem_map()]), meson([])]),
+    seq([rw([@lists.thm("MEM_MAP")]), meson([])]),
   )
   let _ = lemma(
     "app_ass",
     "∀ l1 : List[A], ∀ l2 : List[A], ∀ l3 : List[A], APPEND(APPEND(l1, l2), l3) == APPEND(l1, APPEND(l2, l3))",
-    rw([@lists.append_assoc()]),
+    rw([@lists.thm("APPEND_ASSOC")]),
   )
   let _ = lemma(
     "in_app",
     "∀ x : A, ∀ l1 : List[A], ∀ l2 : List[A], MEM(x, APPEND(l1, l2)) == (MEM(x, l1) || MEM(x, l2))",
-    rw([@lists.mem_append()]),
+    rw([@lists.thm("MEM_APPEND")]),
   )
   let disjoint = def(
     "list_disjoint",
@@ -128,7 +128,7 @@ fn define_coqlib_lists() -> Unit raise {
     seq([
       rw([disjoint]),
       @lists.list_induct_tac,
-      rw([@lists.append(), norepet_cons, norepet_nil, @lists.mem_append(), mem]),
+      rw([@lists.thm("APPEND"), norepet_cons, norepet_nil, @lists.thm("MEM_APPEND"), mem]),
       meson([]),
     ]),
   )
@@ -140,14 +140,14 @@ fn define_coqlib_lists() -> Unit raise {
   let mem_rev = lemma(
     "mem_reverse",
     "∀ x : A, ∀ l : List[A], MEM(x, REVERSE(l)) == MEM(x, l)",
-    seq([@tactics.gen_tac, @lists.list_induct_tac, asm_rw([@lists.reverse(), @lists.mem_append(), mem]), meson([])]),
+    seq([@tactics.gen_tac, @lists.list_induct_tac, asm_rw([@lists.thm("REVERSE"), @lists.thm("MEM_APPEND"), mem]), meson([])]),
   )
   let _ = lemma(
     "list_norepet_rev",
     "∀ l : List[A], list_norepet(l) → list_norepet(REVERSE(l))",
     seq([
       @lists.list_induct_tac,
-      rw([@lists.reverse(), norepet_cons, norepet_nil]),
+      rw([@lists.thm("REVERSE"), norepet_cons, norepet_nil]),
       strip(),
       @decl.match_mp_tac(norepet_append_conj),
       rw([norepet_cons, norepet_nil, disjoint, mem, mem_rev]),
@@ -161,7 +161,7 @@ fn define_coqlib_lists() -> Unit raise {
   let f2_app = lemma(
     "list_forall2_app_aux",
     "∀ P : (A, B) -> Bool, ∀ a1 : List[A], ∀ b1 : List[B], list_forall2(P, a1, b1) → (∀ a2 : List[A], ∀ b2 : List[B], list_forall2(P, a2, b2) → list_forall2(P, APPEND(a1, a2), APPEND(b1, b2)))",
-    seq([@decl.match_mp_tac(f2_induct), asm_rw([@lists.append()]), meson([f2_rules])]),
+    seq([@decl.match_mp_tac(f2_induct), asm_rw([@lists.thm("APPEND")]), meson([f2_rules])]),
   )
   let _ = lemma(
     "list_forall2_app",
@@ -171,7 +171,7 @@ fn define_coqlib_lists() -> Unit raise {
   let _ = lemma(
     "list_forall2_length",
     "∀ P : (A, B) -> Bool, ∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P, l1, l2) → LENGTH(l1) == LENGTH(l2)",
-    seq([@decl.match_mp_tac(f2_induct), strip(), asm_rw([@lists.length()])]),
+    seq([@decl.match_mp_tac(f2_induct), strip(), asm_rw([@lists.thm("LENGTH")])]),
   )
   let _ = lemma(
     "list_forall2_imply",
@@ -218,18 +218,18 @@ fn define_coqlib_lists() -> Unit raise {
     "∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, lex_ord(ordA, ordB) == (fn { (r1, s1) => fn { (r2, s2) => ordA(r1, r2) || r1 == r2 && ordB(s1, s2) } })",
     seq([
       strip(),
-      rw([@class.fun_eq_thm(), @pair.forall_pair_thm()]),
+      rw([@class.thm("FUN_EQ_THM"), @pair.thm("FORALL_PAIR_THM")]),
       strip(),
       @tactics.eq_tac,
       @tactics.disch_then(th => @tactics.mp_tac(@decl.once_rewrite_rule(ths([lex_cases]))(th))),
-      rw([@pair.pair_eq()]),
+      rw([@pair.thm("PAIR_EQ")]),
       meson([lex_rules]),
     ]),
   )
   let _ = lemma(
     "wf_lex_ord",
     "∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, WF(ordA) → WF(ordB) → WF(lex_ord(ordA, ordB))",
-    seq([rw([lex_eq]), strip(), @decl.match_mp_tac(@wf.wf_lex()), asm_rw([])]),
+    seq([rw([lex_eq]), strip(), @decl.match_mp_tac(@wf.thm("WF_LEX")), asm_rw([])]),
   )
   // nonempty lists
   let _ = datatype("nlist", "enum Nlist { Nbase(A); Ncons(A, Nlist) }")

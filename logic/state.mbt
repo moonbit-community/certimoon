@@ -31,7 +31,7 @@ fn prove_state_rules() -> Unit raise {
     "∀ h : A, ∀ t : List[A], ∀ k : Num, ∀ x : A, list_update(CONS(h, t), k, x) == (if k == 0 { CONS(x, t) } else { CONS(h, list_update(t, k - 1, x)) })",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.num_cases())),
+      @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.thm("num_CASES"))),
       @decl.rewrite_tac(
         ths([
           @wasm.thm("list_update"),
@@ -143,7 +143,7 @@ fn prove_state_rules() -> Unit raise {
   let sum_suc = lemma(
     "sum_to_suc_word",
     "∀ m : Num, (word(sum_to(SUC(m))) : \{w32}) == word_add(word(SUC(m)), word(sum_to(m)))",
-    @decl.rewrite_tac(ths([sum_to, @words.word_add_v1()])),
+    @decl.rewrite_tac(ths([sum_to, @words.thm("WORD_ADD")])),
   )
   let _ = lemma(
     "sum_to_step",
@@ -155,7 +155,7 @@ fn prove_state_rules() -> Unit raise {
         "1 <= val((n : \{w32}))",
         seq([
           @tactics.first_x_assum(th => @tactics.mp_tac(th)),
-          @decl.rewrite_tac(ths([@equal.gsym(@words.val_eq_0())])),
+          @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ_0"))])),
           @decl.meson_tac(ths([arith("∀ x : Num, !(x == 0) → 1 <= x")])),
         ]),
       ),
@@ -163,24 +163,24 @@ fn prove_state_rules() -> Unit raise {
         "SUC(val((n : \{w32})) - 1) == val(n)",
         @decl.asm_meson_tac(ths([arith("∀ x : Num, 1 <= x → SUC(x - 1) == x")])),
       ),
-      @decl.rewrite_tac(ths([@words.val_word_sub_cases(), @words.val_word_1()])),
+      @decl.rewrite_tac(ths([@words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD_1")])),
       @decl.asm_rewrite_tac(ths([])),
       @tactics.mp_tac(@bool.spec(tm("val((n : \{w32})) - 1"), sum_suc)),
-      @decl.asm_rewrite_tac(ths([@words.word_val()])),
+      @decl.asm_rewrite_tac(ths([@words.thm("WORD_VAL")])),
     ]),
   )
   let _ = lemma(
     "sum_to_one_word",
     "word(sum_to(val((word(1) : \{w32})))) == (word(1) : \{w32})",
     seq([
-      @decl.rewrite_tac(ths([@words.val_word_1()])),
-      @decl.rewrite_tac(ths([arith("1 == SUC(0)"), sum_to, @arith.add_clauses()])),
+      @decl.rewrite_tac(ths([@words.thm("VAL_WORD_1")])),
+      @decl.rewrite_tac(ths([arith("1 == SUC(0)"), sum_to, @arith.thm("ADD_CLAUSES")])),
     ]),
   )
   let _ = lemma(
     "sum_to_zero_word",
     "word(sum_to(val((word(0) : \{w32})))) == (word(0) : \{w32})",
-    @decl.rewrite_tac(ths([@words.val_word_0(), sum_to])),
+    @decl.rewrite_tac(ths([@words.thm("VAL_WORD_0"), sum_to])),
   )
 }
 
@@ -188,11 +188,11 @@ fn prove_state_rules() -> Unit raise {
 /// The rewrites `norm` writes states and side conditions out with.
 fn norm_thms() -> Array[@kernel.Thm] raise {
   [
-    @lists.append(),
-    @lists.append_nil(),
-    @equal.gsym(@lists.append_assoc()),
-    @lists.el_cons(),
-    @lists.length(),
+    @lists.thm("APPEND"),
+    @lists.thm("APPEND_NIL"),
+    @equal.gsym(@lists.thm("APPEND_ASSOC")),
+    @lists.thm("EL_CONS"),
+    @lists.thm("LENGTH"),
     thm("list_update_cons"),
     @wasm.thm("app_binop"),
     @wasm.thm("app_binop_i_v"),
@@ -210,7 +210,7 @@ fn norm_thms() -> Array[@kernel.Thm] raise {
     @wasm.thm("int_clz"),
     @wasm.thm("int_ctz"),
     thm("st_snoc_ex"),
-    @class.eta_ax(),
+    @class.thm("ETA_AX"),
   ]
 }
 

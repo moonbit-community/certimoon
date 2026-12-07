@@ -20,7 +20,7 @@ fn prove_tlsf_small_transport() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        rw([thm("tlsf_small_pages_heap"), @lists.mem()]),
+        rw([thm("tlsf_small_pages_heap"), @lists.thm("MEM")]),
         gen,
         strip,
         free_have(

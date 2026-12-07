@@ -90,7 +90,7 @@ fn prove_tlsf_split_bins() -> Unit raise {
         @class.asm_cases_tac(
           tm("(i : Num) == (f : Num) && (k : Num) == (j : Num)"),
         ),
-        arw([@lists.mem()]),
+        arw([@lists.thm("MEM")]),
         @decl.asm_meson_tac(ths([])),
       ])
     },

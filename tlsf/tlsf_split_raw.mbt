@@ -22,10 +22,10 @@ fn prove_tlsf_split_raw() -> Unit raise {
     afters=[after, falsep, falsep],
     rws=[
       thm("tlsf_size"),
-      @lists.el(),
-      @lists.hd(),
-      @lists.tl(),
-      @lists.length(),
+      @lists.thm("EL"),
+      @lists.thm("HD"),
+      @lists.thm("TL"),
+      @lists.thm("LENGTH"),
     ],
   )
 }

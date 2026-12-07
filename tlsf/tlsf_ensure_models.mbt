@@ -96,14 +96,14 @@ fn prove_tlsf_ensure_models() -> Unit raise {
         have(
           "val(\{r}) == (lim : Num)",
           seq([
-            rw([@words.val_word(), @words.dimindex_32()]),
+            rw([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+            @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
           ]),
         ),
         have(
           "!(\{r} == (m : \{w}))",
-          seq([rw([@equal.gsym(@words.val_eq())]), arw([]), @int.asm_arith_tac]),
+          seq([rw([@equal.gsym(@words.thm("VAL_EQ"))]), arw([]), @int.asm_arith_tac]),
         ),
         have(
           "!MEM(\{r},\{xs})",
@@ -148,7 +148,7 @@ fn prove_tlsf_ensure_models() -> Unit raise {
             @tactics.disch_tac,
             have(
               "!((x : \{w}) == (m : \{w})) && !(x == \{r})",
-              @decl.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
+              @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND"), @lists.thm("MEM")])),
             ),
             rw([thm("tlsf_append_headers"), thm("tlsf_put")]),
             arw([]),

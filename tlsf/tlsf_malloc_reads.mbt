@@ -219,7 +219,7 @@ fn prove_tlsf_malloc_reads() -> Unit raise {
           ]),
         ),
         arw([]),
-        rw([@equal.gsym(@words.val_eq_0())]),
+        rw([@equal.gsym(@words.thm("VAL_EQ_0"))]),
         @int.asm_arith_tac,
       ])
     },

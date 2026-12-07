@@ -59,7 +59,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
                 "(m : \{w})",
               ]),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
           ]),
         ),
         @tactics.mp_tac(
@@ -99,7 +99,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
             r,
           ]),
         ),
-        arw([@lists.mem_append(), @lists.mem()]),
+        arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
         @int.asm_arith_tac,
       ])
     },
@@ -130,7 +130,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
           @tactics.disch_tac,
           have(
             "!((x : \{w}) == (m : \{w})) && !(x == \{r})",
-            @decl.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
+            @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND"), @lists.thm("MEM")])),
           ),
           rw([thm("tlsf_split_headers"), thm("tlsf_put")]),
           arw([]),
@@ -143,7 +143,7 @@ fn prove_tlsf_split_focus() -> Unit raise {
           @tactics.disch_tac,
           have(
             "!((x : \{w}) == (m : \{w})) && !(x == \{r})",
-            @decl.asm_meson_tac(ths([@lists.mem_append(), @lists.mem()])),
+            @decl.asm_meson_tac(ths([@lists.thm("MEM_APPEND"), @lists.thm("MEM")])),
           ),
           rw([thm("tlsf_split_headers"), thm("tlsf_put")]),
           arw([]),

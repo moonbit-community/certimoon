@@ -43,7 +43,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
   let postR = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim2 : Num) && star(\{large},(fp : \{rty})(gs,ms),h)"
   let lc = "[\{i("m")},\{i("e")}]"
   let frame = "(gs : List[Value]) => (ms : Num) => \{star(metadata+["tlsf_bytes(val(\{m})+16,val(\{cap})-8)"])}"
-  let raw = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+  let raw = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
     inst(thm("tlsf_ensure_free_tail_raw"), [
       "(fs : List[Cl])",
       "(tabs : List[(Tab_t,List[V_ref])])",
@@ -146,7 +146,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
                 ths([@kernel.assume_rule(tm("(\{nh})(\{m}) == \{rh}"))]),
               )(inst(thm("tlsf_extend_bins"), [xs, hd, nh, "(bl : \{bt})", m])),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
             gen,
             @tactics.disch_tac,
             rw([thm("tlsf_extend_headers"), thm("tlsf_put")]),
@@ -229,7 +229,7 @@ fn prove_tlsf_ensure_resize() -> Unit raise {
                     solve(
                       seq([
                         @decl.match_mp_tac(raw),
-                        arw([@equal.gsym(@words.val_eq_0())]),
+                        arw([@equal.gsym(@words.thm("VAL_EQ_0"))]),
                         @int.asm_arith_tac,
                       ]),
                     ),

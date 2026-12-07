@@ -110,7 +110,7 @@ fn prove_tlsf_malloc_page_body_tail() -> Unit raise {
         arw([]),
       ])
       let core = seq([
-        @logic.match_mp_tac(@decl.rewrite_rule(ths([@class.eta_ax()]))(path)),
+        @logic.match_mp_tac(@decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(path)),
         callback,
       ])
       page_g_conseq(path, same_tac(), seq([gen, beta_goal(), rw([])]), core)(g)
@@ -133,8 +133,8 @@ fn prove_tlsf_malloc_page_body_tail() -> Unit raise {
             @decl.rewrite_conv(
               ths([
                 thm("tlsf_malloc_page_reserved"),
-                @theorems.left_or_distrib(),
-                @theorems.right_or_distrib(),
+                @theorems.thm("LEFT_OR_DISTRIB"),
+                @theorems.thm("RIGHT_OR_DISTRIB"),
               ]),
             ),
           ),

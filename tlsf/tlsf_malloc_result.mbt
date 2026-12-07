@@ -207,9 +207,9 @@ fn prove_tlsf_malloc_result() -> Unit raise {
           "!(" + pb + " == word(0)) && !(" + pb + " == word(4294967295))",
           seq([
             rw([
-              @equal.gsym(@words.val_eq()),
-              @words.val_word(),
-              @words.dimindex_32(),
+              @equal.gsym(@words.thm("VAL_EQ")),
+              @words.thm("VAL_WORD"),
+              @words.thm("DIMINDEX_32"),
             ]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             arw([]),

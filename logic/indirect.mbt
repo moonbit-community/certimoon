@@ -33,7 +33,7 @@ fn prove_call_indirect_steps() -> Unit raise {
   let vars = "∀ s : Wstore, ∀ f : Wframe, ∀ vs0 : List[Value], ∀ c : \{w}, ∀ ti : Num, ∀ j : Num, ∀ a : Num"
   let code = "APPEND(MAP(v_to_e, vs0), [\{c}, \{x}])"
   let refs = [
-    @ind_types.option_inj(),
+    @ind_types.thm("option_INJ"),
     @ind_types.injectivity("v_ref"),
     @wasm.thm("is_some_const_ref_func"),
   ]
@@ -113,7 +113,7 @@ fn prove_call_indirect_g() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @decl.rewrite_tac(ths([thm("sl_triple_g"), @lists.map()])),
+      @decl.rewrite_tac(ths([thm("sl_triple_g"), @lists.thm("MAP")])),
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       // the stack is the arguments' stack with c on top
@@ -131,7 +131,7 @@ fn prove_call_indirect_g() -> Unit raise {
       subst_only("vs"),
       // the code: c's instruction, then call_indirect
       @decl.rewrite_tac(
-        ths([@lists.map_append(), @lists.map(), @wasm.thm("v_to_e"), @equal.gsym(@lists.append_assoc()), @lists.append()]),
+        ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), @wasm.thm("v_to_e"), @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
       ),
       // the module: the instance, functions and tables are inst, fs, tabs
       have(
@@ -200,7 +200,7 @@ fn prove_call_indirect_g() -> Unit raise {
                 @decl.match_mp_tac(thm("lift_mono")),
                 @tactics.exists_tac(tm(pre)),
                 @tactics.exists_tac(tm("APPEND(\{vs1}, [V_num(ConstInt32(\{c_t}))])")),
-                @decl.asm_rewrite_tac(ths([@lists.append_rcancel()])),
+                @decl.asm_rewrite_tac(ths([@lists.thm("APPEND_RCANCEL")])),
                 @tactics.repeat_tac(@tactics.strip_tac),
                 @tactics.exists_tac(tm("(args : List[Value])")),
                 @decl.asm_rewrite_tac(ths([])),
@@ -216,7 +216,7 @@ fn prove_call_indirect_g() -> Unit raise {
   // the code after the call starting from them
   let st = thm("st")
   let cons_append = @equal.gsym(
-    @decl.rewrite_conv(ths([@lists.append()]))(tm("APPEND([Call_indirect((ti : Num), (j : Num))], (rest : List[B_e]))")),
+    @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(tm("APPEND([Call_indirect((ti : Num), (j : Num))], (rest : List[B_e]))")),
   )
   let q = "(res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => res == aout && Rout(gs, ms, h)"
   let after = "st(APPEND(v0, aout), l, Rout)"
@@ -227,7 +227,7 @@ fn prove_call_indirect_g() -> Unit raise {
     @decl.rewrite_tac(ths([st])),
     @tactics.repeat_tac(@tactics.strip_tac),
     @tactics.exists_tac(tm("(ain : List[Value])")),
-    @decl.asm_rewrite_tac(ths([@lists.append_assoc()])),
+    @decl.asm_rewrite_tac(ths([@lists.thm("APPEND_ASSOC")])),
     @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
     @decl.asm_rewrite_tac(ths([])),
   ])

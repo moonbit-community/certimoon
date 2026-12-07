@@ -55,10 +55,10 @@ fn prove_tlsf_ensure_module() -> Unit raise {
   let pre = seq([
     gen,
     beta_goal(),
-    rw([thm("tlsf_ensure_pre"), thm("st"), @lists.append()]),
+    rw([thm("tlsf_ensure_pre"), thm("st"), @lists.thm("APPEND")]),
     strip,
     subst_vars(),
-    arw([@lists.append()]),
+    arw([@lists.thm("APPEND")]),
     @tactics.mp_tac(
       inst(thm("tlsf_large_facts_frame"), [
         "(d : \{w})",
@@ -95,9 +95,9 @@ fn prove_tlsf_ensure_module() -> Unit raise {
               seq([
                 @decl.match_mp_tac(thm("sl_pure_g")),
                 strip,
-                rw([@class.eta_ax()]),
+                rw([@class.thm("ETA_AX")]),
                 @decl.match_mp_tac(
-                  @decl.rewrite_rule(ths([@class.eta_ax()]))(focused),
+                  @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(focused),
                 ),
                 arw([]),
               ]),
@@ -173,7 +173,7 @@ fn prove_tlsf_ensure_module() -> Unit raise {
                   @wasm.thm("bitzero"),
                   @wasm.thm("bitzero_num"),
                   @wasm.thm("map_option"),
-                  @lists.map(),
+                  @lists.thm("MAP"),
                   @wasm.thm("those"),
                 ]),
               ]),
@@ -187,7 +187,7 @@ fn prove_tlsf_ensure_module() -> Unit raise {
                 rw([thm("tlsf_ensure_pre"), thm("tlsf_ensure_post")]),
                 @tactics.repeat_tac(@tactics.strip_tac),
                 subst_vars(),
-                rw([@lists.length()]),
+                rw([@lists.thm("LENGTH")]),
               ]),
             ),
           ]),
@@ -212,9 +212,9 @@ fn prove_tlsf_ensure_module() -> Unit raise {
             seq([@decl.match_mp_tac(specs), arw([])]),
             seq([
               @decl.match_mp_tac(thm("sl_call_g")),
-              rw([@class.eta_ax()]),
+              rw([@class.thm("ETA_AX")]),
               @decl.match_accept_tac(
-                @decl.rewrite_rule(ths([@class.eta_ax()]))(spec_call),
+                @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(spec_call),
               ),
             ]),
           ]),

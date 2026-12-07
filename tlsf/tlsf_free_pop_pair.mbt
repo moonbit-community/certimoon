@@ -53,7 +53,7 @@ fn prove_tlsf_free_pop_pair() -> Unit raise {
       "tlsf_spare(\{other},\{h})",
     ]
     let frame = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (lim : Num) && \{star(ps)}(h)"
-    let raw = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+    let raw = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
       inst(thm("tlsf_free_pop_invoke"), [
         "(fs : List[Cl])",
         "(tabs : List[(Tab_t,List[V_ref])])",

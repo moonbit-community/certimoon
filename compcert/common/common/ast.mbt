@@ -197,7 +197,7 @@ fn define_ast_programs() -> Unit raise {
   let in_function = @lib.coq_string("In function ")
   let in_variable = @lib.coq_string("In variable ")
   let colon = @lib.coq_string(": ")
-  let globdefs_th = @recursion.new_recursive_definition(@ind_types.list_recursion())(
+  let globdefs_th = @recursion.new_recursive_definition(@ind_types.thm("list_RECURSION"))(
     tm(
       "(transf_globdefs : ((Positive, A) -> Res[B], (Positive, V) -> Res[W], List[(Positive, Globdef[A, V])]) -> Res[List[(Positive, Globdef[B, W])]])(transf_fun, transf_var, NIL) == OK(NIL) && transf_globdefs(transf_fun, transf_var, CONS(h, t)) == (match h { (id, Gfun(f)) => (match transf_fun(id, f) { Error(m) => Error(CONS(MSG(\{in_function}), CONS(CTX(id), CONS(MSG(\{colon}), m)))); OK(tf) => bind(transf_globdefs(transf_fun, transf_var, t), (tl : List[(Positive, Globdef[B, W])]) => OK(CONS((id, Gfun(tf)), tl))) }); (id, Gvar(v)) => (match transf_globvar(transf_var, id, v) { Error(m) => Error(CONS(MSG(\{in_variable}), CONS(CTX(id), CONS(MSG(\{colon}), m)))); OK(tv) => bind(transf_globdefs(transf_fun, transf_var, t), (tl : List[(Positive, Globdef[B, W])]) => OK(CONS((id, Gvar(tv)), tl))) }) })",
     ),
@@ -247,8 +247,8 @@ fn prove_ast_programs() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @lists.list_induct_tac,
-      rw([thm("transf_globdefs"), @lists.map()]),
-      @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Globdef[A, V]))"), @pair.pair_surjective())),
+      rw([thm("transf_globdefs"), @lists.thm("MAP")]),
+      @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Globdef[A, V]))"), @pair.thm("PAIR_SURJECTIVE"))),
       @tactics.struct_cases_tac(@bool.ispec(tm("(y : Globdef[A, V])"), @ind_types.cases("globdef"))),
       @tactics.try_tac(@tactics.struct_cases_tac(@bool.ispec(tm("(a : Globvar[V])"), @ind_types.cases("globvar")))),
       asm_rw([
@@ -377,7 +377,7 @@ fn define_ast_external() -> Unit raise {
 
 ///|
 fn prove_ast_external() -> Unit raise {
-  let mem = @lists.mem()
+  let mem = @lists.thm("MEM")
   let rpairs = thm("regs_of_rpairs")
   let _ = lemma(
     "in_regs_of_rpairs",
@@ -387,13 +387,13 @@ fn prove_ast_external() -> Unit raise {
       @tactics.gen_tac,
       @tactics.disch_tac,
       @lists.list_induct_tac,
-      rw([mem, rpairs, @lists.mem_append()]),
+      rw([mem, rpairs, @lists.thm("MEM_APPEND")]),
       meson([]),
     ]),
   )
   let _ = lemma(
     "in_regs_of_rpairs_inv",
     "∀ x : A, ∀ l : List[Rpair[A]], MEM(x, regs_of_rpairs(l)) → (∃ p : Rpair[A], MEM(p, l) && MEM(x, regs_of_rpair(p)))",
-    seq([@tactics.gen_tac, @lists.list_induct_tac, rw([mem, rpairs, @lists.mem_append()]), meson([])]),
+    seq([@tactics.gen_tac, @lists.list_induct_tac, rw([mem, rpairs, @lists.thm("MEM_APPEND")]), meson([])]),
   )
 }

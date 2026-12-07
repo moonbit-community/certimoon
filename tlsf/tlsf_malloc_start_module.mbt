@@ -102,7 +102,7 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
                 "0 < val(" + n + ")",
                 seq([
                   @tactics.undisch_tac(tm("!(" + n + " == word(0))")),
-                  @decl.rewrite_tac(ths([@equal.gsym(@words.val_eq_0())])),
+                  @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ_0"))])),
                   @int.arith_tac,
                 ]),
               ),
@@ -182,7 +182,7 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
     let normalize = [
       thm("tlsf_initialize_abort"),
       thm("tlsf_malloc_start_abort"),
-      @class.eta_ax(),
+      @class.thm("ETA_AX"),
     ]
     let all = startup_lemma(
       "tlsf_" + name + "_malloc_start_all",
@@ -222,7 +222,7 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
                   @wasm.thm("bitzero"),
                   @wasm.thm("bitzero_num"),
                   @wasm.thm("map_option"),
-                  @lists.map(),
+                  @lists.thm("MAP"),
                   @wasm.thm("those"),
                 ]),
               ),

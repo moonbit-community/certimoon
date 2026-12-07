@@ -6,7 +6,7 @@ fn prove_tlsf_split_flags() -> Unit raise {
   let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let alg = [thm("tlsf_and_or"), thm("tlsf_and_assoc")]
-  let zero = [@words.word_and_0(), @words.word_or_0()]
+  let zero = [@words.thm("WORD_AND_0"), @words.thm("WORD_OR_0")]
   let norm = seq([
     rw(alg),
     @tactics.conv_tac(@words.word_reduce_conv),
@@ -33,7 +33,7 @@ fn prove_tlsf_split_flags() -> Unit raise {
   )
   let bit2 = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @bool.spec(tm("1"), @words.bit_word_pow2()),
+    @bool.spec(tm("1"), @words.thm("BIT_WORD_POW2")),
   )
   let flag = lemma(
     "tlsf_last_mask_bit",
@@ -43,11 +43,11 @@ fn prove_tlsf_split_flags() -> Unit raise {
         gen,
         @class.asm_cases_tac(tm("bit(1, (h : \{w}))")),
         arw([
-          @words.word_eq_bits(),
-          @words.bit_word_and(),
-          @words.bit_word_0(),
+          @words.thm("WORD_EQ_BITS"),
+          @words.thm("BIT_WORD_AND"),
+          @words.thm("BIT_WORD_0"),
           bit2,
-          @words.dimindex_32(),
+          @words.thm("DIMINDEX_32"),
         ]),
         gen,
         @class.asm_cases_tac(tm("(i : Num) == 1")),

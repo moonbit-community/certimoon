@@ -53,7 +53,7 @@ fn prove_tlsf_block_free_tail_last() -> Unit raise {
       ea + argv + [prefix, "(nx : " + w + ")", "(tail : " + lw + ")"],
     )
     seq([
-      @tactics.mp_tac(@bool.ispec(tm("(z : " + lw + ")"), @lists.list_cases())),
+      @tactics.mp_tac(@bool.ispec(tm("(z : " + lw + ")"), @lists.thm("list_CASES"))),
       @tactics.thenl(
         @tactics.disch_then(th => @tactics.disj_cases_tac(th)),
         @list.List([

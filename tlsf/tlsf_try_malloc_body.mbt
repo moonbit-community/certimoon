@@ -87,7 +87,7 @@ fn prove_tlsf_try_malloc_body() -> Unit raise {
                 [
                   thm("tlsf_try_malloc_pre"),
                   thm("tlsf_malloc_ro"),
-                  @lists.append(),
+                  @lists.thm("APPEND"),
                 ],
                 [],
               ),

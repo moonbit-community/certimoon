@@ -36,7 +36,7 @@ fn prove_tlsf_ensure_grow_control() -> Unit raise {
   let neg = state("[" + i("word(4294967295)") + "]", old)
   let pos = state("[" + i("word(DIV((lim : Num),65536))") + "]", fresh)
   let cap = "DIV((lim : Num),65536)+val((c : \{w})) <= 65536"
-  let raw = @decl.rewrite_rule(ths([@lists.append()]))(
+  let raw = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
     inst(thm("st_memory_grow"), [
       "(NIL : List[Value])",
       "(lc0 : List[Value])",
@@ -70,7 +70,7 @@ fn prove_tlsf_ensure_grow_control() -> Unit raise {
     ],
   )
   let cap_pos = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => \{cap} && (\{pos})(vs,lc,gs,ms,h)"
-  let or_th = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+  let or_th = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
     inst(
       thm("sl_or_g"),
       args[0:5].to_owned() +
@@ -129,7 +129,7 @@ fn prove_tlsf_ensure_grow_control() -> Unit raise {
                       @tactics.conj_tac,
                       @list.List([
                         seq([
-                          rw([@class.eta_ax()]),
+                          rw([@class.thm("ETA_AX")]),
                           @decl.match_mp_tac(ok),
                           @decl.match_mp_tac(
                             thm("tlsf_page_result_not_failure"),

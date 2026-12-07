@@ -56,9 +56,9 @@ fn define_coqlib_positive() -> Unit raise {
   let measure = lemma(
     "plt_measure",
     "plt == MEASURE(pos_to_num)",
-    rw([@class.fun_eq_thm(), @wf.measure(), plt]),
+    rw([@class.thm("FUN_EQ_THM"), @wf.thm("MEASURE"), plt]),
   )
-  let _ = lemma("Plt_wf", "WF(plt)", rw([measure, @wf.wf_measure()]))
+  let _ = lemma("Plt_wf", "WF(plt)", rw([measure, @wf.thm("WF_MEASURE")]))
   let _ = lemma(
     "Ppred_Plt",
     "∀ x : Positive, !(x == XH) → plt(pos_pred(x), x)",

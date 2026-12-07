@@ -47,12 +47,12 @@ fn define_coqlib_z() -> Unit raise {
   let zmod_pos = lemma(
     "zmod_pos",
     "∀ a : Int, ∀ b : Int, \{z0} < b → zmod(a, b) == rem(a, b)",
-    seq([strip(), asm_simp([zmod, zdiv_pos, @int.int_rem_div()]), int_arith()]),
+    seq([strip(), asm_simp([zmod, zdiv_pos, @int.thm("INT_REM_DIV")]), int_arith()]),
   )
   let tp_num = lemma(
     "two_p_num",
     "∀ n : Num, two_p(int_of_num(n)) == int_of_num(EXP(2, n))",
-    rw([tp, @int.int_of_num_lt(), arith_rule("∀ n : Num, (n < 0) == false"), @int.num_of_int_of_num()]),
+    rw([tp, @int.thm("INT_OF_NUM_LT"), arith_rule("∀ n : Num, (n < 0) == false"), @int.thm("NUM_OF_INT_OF_NUM")]),
   )
   let _ = lemma(
     "two_power_nat_O",
@@ -63,7 +63,7 @@ fn define_coqlib_z() -> Unit raise {
     "two_power_nat_pos",
     "∀ n : Num, two_power_nat(n) > \{z0}",
     seq([
-      rw([tpn, int_arith_rule("∀ x : Int, ∀ y : Int, (x > y) == (y < x)"), @int.int_of_num_lt(), @arith.exp_lt_0()]),
+      rw([tpn, int_arith_rule("∀ x : Int, ∀ y : Int, (x > y) == (y < x)"), @int.thm("INT_OF_NUM_LT"), @arith.thm("EXP_LT_0")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       rw([]),
     ]),
@@ -75,7 +75,7 @@ fn define_coqlib_z() -> Unit raise {
       strip(),
       nonneg("x"),
       nonneg("y"),
-      rw([@int.int_of_num_add(), tp_num, @arith.exp_add(), @int.int_of_num_mul()]),
+      rw([@int.thm("INT_OF_NUM_ADD"), tp_num, @arith.thm("EXP_ADD"), @int.thm("INT_OF_NUM_MUL")]),
     ]),
   )
   let _ = lemma(
@@ -91,7 +91,7 @@ fn define_coqlib_z() -> Unit raise {
       nonneg("x"),
       nonneg("y"),
       @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
-      rw([tp_num, @int.int_of_num_le(), @arith.le_exp()]),
+      rw([tp_num, @int.thm("INT_OF_NUM_LE"), @arith.thm("LE_EXP")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       arith(),
     ]),
@@ -104,7 +104,7 @@ fn define_coqlib_z() -> Unit raise {
       nonneg("x"),
       nonneg("y"),
       @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
-      rw([tp_num, @int.int_of_num_le(), @int.int_of_num_lt(), @arith.lt_exp()]),
+      rw([tp_num, @int.thm("INT_OF_NUM_LE"), @int.thm("INT_OF_NUM_LT"), @arith.thm("LT_EXP")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       arith(),
     ]),
@@ -126,7 +126,7 @@ fn define_coqlib_z() -> Unit raise {
       strip(),
       have("\{z0} < y", asm_int_arith()),
       asm_simp([zmod_pos]),
-      @decl.match_mp_tac(@int.int_rem_uniq()),
+      @decl.match_mp_tac(@int.thm("INT_REM_UNIQ")),
       @tactics.exists_tac(tm("(a : Int)")),
       asm_int_arith(),
     ]),
@@ -138,7 +138,7 @@ fn define_coqlib_z() -> Unit raise {
       strip(),
       have("\{z0} < y", asm_int_arith()),
       asm_simp([zdiv_pos]),
-      @decl.match_mp_tac(@int.int_div_uniq()),
+      @decl.match_mp_tac(@int.thm("INT_DIV_UNIQ")),
       @tactics.exists_tac(tm("(b : Int)")),
       asm_int_arith(),
     ]),
@@ -151,8 +151,8 @@ fn define_coqlib_z() -> Unit raise {
       have("\{z0} < b", asm_int_arith()),
       have("\{z0} < c", asm_int_arith()),
       have("\{z0} <= b", asm_int_arith()),
-      have("\{z0} < b * c", seq([@decl.match_mp_tac(@int.int_lt_mul()), asm_int_arith()])),
-      asm_simp([zdiv_pos, @int.int_div_div()]),
+      have("\{z0} < b * c", seq([@decl.match_mp_tac(@int.thm("INT_LT_MUL")), asm_int_arith()])),
+      asm_simp([zdiv_pos, @int.thm("INT_DIV_DIV")]),
     ]),
   )
   let _ = lemma(
@@ -161,13 +161,13 @@ fn define_coqlib_z() -> Unit raise {
     seq([
       strip(),
       have("\{z0} < b", asm_int_arith()),
-      asm_simp([zdiv_pos, @int.int_le_div_eq(), @int.int_div_lt_eq()]),
+      asm_simp([zdiv_pos, @int.thm("INT_LE_DIV_EQ"), @int.thm("INT_DIV_LT_EQ")]),
       asm_int_arith(),
     ]),
   )
   let _ = lemma(
     "Z_to_nat_neg",
     "∀ n : Int, n <= \{z0} → z_to_nat(n) == 0",
-    seq([strip(), have("max(n, \{z0}) == \{z0}", asm_int_arith()), asm_rw([to_nat, @int.num_of_int_of_num()])]),
+    seq([strip(), have("max(n, \{z0}) == \{z0}", asm_int_arith()), asm_rw([to_nat, @int.thm("NUM_OF_INT_OF_NUM")])]),
   )
 }

@@ -12,10 +12,10 @@ fn prove_tlsf_ensure_pages() -> Unit raise {
       seq([
         gen,
         rw([
-          @words.word_jushr(),
-          @words.val_word_ushr(),
-          @words.val_word(),
-          @words.dimindex_32(),
+          @words.thm("word_jushr"),
+          @words.thm("VAL_WORD_USHR"),
+          @words.thm("VAL_WORD"),
+          @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ])
@@ -27,7 +27,7 @@ fn prove_tlsf_ensure_pages() -> Unit raise {
     () => {
       seq([
         gen,
-        @tactics.mp_tac(inst(@arith.division(), ["(x : Num)+65535", "65536"])),
+        @tactics.mp_tac(inst(@arith.thm("DIVISION"), ["(x : Num)+65535", "65536"])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         @int.arith_tac,
       ])
@@ -84,7 +84,7 @@ fn prove_tlsf_ensure_pages() -> Unit raise {
         have(
           "val(word_sub((e : \{w}),(z : \{w}))) == val(e)-val(z)",
           seq([
-            rw([@words.val_word_sub_cases()]),
+            rw([@words.thm("VAL_WORD_SUB_CASES")]),
             @decl.asm_simp_tac(ths([])),
             @int.asm_arith_tac,
           ]),

@@ -35,7 +35,7 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
       }
       let xs = "APPEND((ys : \{lw}),CONS(\{m},CONS(\{r},\{suffix})))"
       let cond = "\{native} && tlsf_free_geom((d : \{w}),(lim : Num),(top : \{w}),\{xs},\{hd},\{active}) && !tlsf_used(\{hd}(\{m})) && !tlsf_used(\{hd}(\{r})) && tlsf_bins_match(\{xs},tlsf_mark(\{hd},\{active}),(bl : \{bt})) && (bl : \{bt})(tlsf_level_of(\{h}))(tlsf_slot_of(\{h})) == APPEND((us : \{lw}),CONS(\{other},(vs : \{lw})))"
-      let arg = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+      let arg = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
         inst(
           thm(
             if prev {
@@ -65,7 +65,7 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
         ),
       )
       let ap = args_of(@basics.dest_imp(@kernel.concl(arg)).1, "sl_triple", 3).unwrap()
-      let popth = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+      let popth = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
         inst(
           thm(
             if prev {
@@ -102,7 +102,7 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
         "sl_triple_m",
         7,
       ).unwrap()
-      let write = @decl.rewrite_rule(ths([@class.eta_ax()]))(
+      let write = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
         inst(
           thm(
             "tlsf_free_merge_" +
@@ -177,7 +177,7 @@ fn prove_tlsf_free_merge_body() -> Unit raise {
                 "(vs : \{lw})",
               ]),
             ),
-            arw([@lists.mem_append(), @lists.mem()]),
+            arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
             @tactics.disch_tac,
             rw([
               thm(

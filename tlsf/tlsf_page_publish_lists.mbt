@@ -161,7 +161,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
           "DIV((s : Num),8) == (k : Num)",
           seq([
             @logic.match_mp_tac(
-              inst(@arith.div_uniq(), ["(s : Num)", "8", "(k : Num)", "0"]),
+              inst(@arith.thm("DIV_UNIQ"), ["(s : Num)", "8", "(k : Num)", "0"]),
             ),
             @int.asm_arith_tac,
           ]),
@@ -181,7 +181,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                 @list.List([
                   seq([
                     subst_only("q"),
-                    arw([@arith.lt_refl(), thm("tlsf_small_put_class")]),
+                    arw([@arith.thm("LT_REFL"), thm("tlsf_small_put_class")]),
                     @tactics.first_assum(th => @tactics.accept_tac(th)),
                   ]),
                   seq([
@@ -420,7 +420,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                         }),
                         free_have(
                           "!((owner : " + w + ") == (p : " + w + "))",
-                          page_publish_atomic([@lists.mem()]),
+                          page_publish_atomic([@lists.thm("MEM")]),
                         ),
                         free_have(
                           other("(owner : " + w + ")"),

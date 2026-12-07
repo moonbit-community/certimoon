@@ -62,9 +62,9 @@ fn prove_tlsf_ensure_append_grow() -> Unit raise {
         have(
           "val(\{r}) == (lim : Num)",
           seq([
-            rw([@words.val_word(), @words.dimindex_32()]),
+            rw([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @decl.asm_simp_tac(ths([@arith.mod_lt()])),
+            @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
           ]),
         ),
         have("0 < (lim : Num)", @int.asm_arith_tac),

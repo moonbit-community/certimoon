@@ -32,7 +32,7 @@ fn prove_linking_partial() -> Unit raise {
     rw([thm("transf_globdefs")]), result_cases(get_result), asm_rw([rdist]),
     invert_bind, rw([rinj]), strip(), subst_vars(), @decl.match_mp_tac(@bool.conjunct2(thm("list_forall2_rules"))),
     @tactics.thenl(@tactics.conj_tac, @list.List([
-      seq([rw([thm("match_ident_globdef"), @pair.fst(), @pair.snd()]), head]),
+      seq([rw([thm("match_ident_globdef"), @pair.thm("FST"), @pair.thm("SND")]), head]),
       seq([@tactics.first_assum(@decl.match_mp_tac), asm_rw([])]),
     ])),
   ])
@@ -45,7 +45,7 @@ fn prove_linking_partial() -> Unit raise {
         seq([rw([thm("transf_globdefs"), rinj, thm("list_forall2_nil_l")]), meson([])]),
         seq([
           @tactics.gen_tac,
-          @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Globdef[A, V]))"), @pair.pair_surjective())),
+          @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Globdef[A, V]))"), @pair.thm("PAIR_SURJECTIVE"))),
           @tactics.thenl(
             @tactics.struct_cases_tac(@bool.ispec(tm("(y : Globdef[A, V])"), @ind_types.cases("globdef"))),
             @list.List([
@@ -78,7 +78,7 @@ fn prove_linking_partial() -> Unit raise {
   let linkers = "∀ lf : Linker[A], ∀ lv : Linker[V], "
   let eqv = "((x : V) => (y : V) => x == y)"
   let pgv = "∀ p : Program[A, V], ∀ tp : Program[B, V], "
-  let apply_partial = @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.imp_imp()]))(partial))
+  let apply_partial = @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(partial))
   let contextual = lemma(
     "match_transform_partial_program_contextual",
     linkers + "∀ rf : (Program[A, V], A, B) -> Bool, ∀ tr : (A) -> Res[B], " + pgv + "transform_partial_program(tr, p) == OK(tp) → (∀ f : A, ∀ g : B, tr(f) == OK(g) → rf(p, f, g)) → match_program(lf, lv, rf, \{eqv}, p, tp)",
@@ -94,7 +94,7 @@ fn prove_linking_partial() -> Unit raise {
     "match_transform_partial_program",
     linkers + "∀ tr : (A) -> Res[B], " + pgv + "transform_partial_program(tr, p) == OK(tp) → match_program(lf, lv, (cu : Program[A, V]) => (f : A) => (g : B) => tr(f) == OK(g), \{eqv}, p, tp)",
     seq([
-      gens, @tactics.disch_tac, @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.imp_imp()]))(contextual)),
+      gens, @tactics.disch_tac, @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(contextual)),
       @tactics.exists_tac(tm("(tr : (A) -> Res[B])")), asm_rw([]),
     ]),
   )

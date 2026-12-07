@@ -16,15 +16,15 @@ fn prove_loop_rule() -> Unit raise {
       @nums.induct_tac,
       @list.List([
         seq([
-          @decl.rewrite_tac(ths([@arith.le()])),
+          @decl.rewrite_tac(ths([@arith.thm("LE")])),
           @tactics.repeat_tac(@tactics.strip_tac),
           subst_vars(),
           @decl.rewrite_tac(ths([safel])),
         ]),
         seq([
           @tactics.gen_tac,
-          @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.num_cases())),
-          @decl.rewrite_tac(ths([safel, @arith.le_suc()])),
+          @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.thm("num_CASES"))),
+          @decl.rewrite_tac(ths([safel, @arith.thm("LE_SUC")])),
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.first(@list.List([
             solve(seq([@tactics.disj1_tac, @decl.asm_meson_tac(ths([]))])),
@@ -78,14 +78,14 @@ fn prove_loop_rule() -> Unit raise {
     "arity_loop",
     "reduce_base",
     "∀ s : Wstore, ∀ f : Wframe, ∀ suf : List[Einstr], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ e2 : List[Einstr], reduce_base(s, f, APPEND(suf, [\{loop_e}]), s2, f2, e2) && ALL(is_val, suf) → LENGTH(suf) == 0",
-    [simple, tb_tf_tbv, @ind_types.injectivity("tf"), @lists.length_map(), @lists.length()],
+    [simple, tb_tf_tbv, @ind_types.injectivity("tf"), @lists.thm("LENGTH_MAP"), @lists.thm("LENGTH")],
   )
   let prefix = @bool.gen_all(prove_prefix("loop", [], loop_e, arity))
   let s_ = tm("(s : Wstore)")
   let f_ = tm("(f : Wframe)")
   let cases = step_cases_of(s_, f_, "[\{loop_e}]")
   let rb = @bool.conjuncts_rule(@wasm.thm("reduce_base_rules")).to_array()
-  let lists = [@lists.map(), @lists.append(), @lists.append_nil(), @lists.length()]
+  let lists = [@lists.thm("MAP"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL"), @lists.thm("LENGTH")]
   let vs0 = "(vs0 : List[Value])"
   let loop_step = lemma(
     "loop_step",
@@ -96,9 +96,9 @@ fn prove_loop_rule() -> Unit raise {
         "reduce_base((s : Wstore), (f : Wframe), APPEND(MAP(v_to_e, (NIL : List[Value])), [\{loop_e}]), s, f, [Label(0, [\{loop_e}], APPEND(MAP(v_to_e, (NIL : List[Value])), MAP(Basic, (bs : List[B_e]))))])",
         seq([
           @decl.match_mp_tac(rb[37]),
-          @decl.rewrite_tac(ths([tb_tf_tbv, @ind_types.injectivity("tf"), @lists.length()])),
+          @decl.rewrite_tac(ths([tb_tf_tbv, @ind_types.injectivity("tf"), @lists.thm("LENGTH")])),
           @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
-          @decl.rewrite_tac(ths([@lists.length()])),
+          @decl.rewrite_tac(ths([@lists.thm("LENGTH")])),
           @tactics.try_tac(@decl.meson_tac(ths([]))),
         ]),
       ),

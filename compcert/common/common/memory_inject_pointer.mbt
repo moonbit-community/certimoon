@@ -8,9 +8,9 @@ fn prove_memory_inject_pointers() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let repr = @decl.prove(
     tm("∀ x : Int, int_of_num(0) <= x && x <= \{ptr_max} → integers_unsigned((integers_repr(x) : Word[64])) == x"),
-    seq([strip(), @decl.match_mp_tac(thm("integers_unsigned_repr")), asm_rw([@words.dimindex_64()])]),
+    seq([strip(), @decl.match_mp_tac(thm("integers_unsigned_repr")), asm_rw([@words.thm("DIMINDEX_64")])]),
   )
-  let uint = @bool.gen_all(@decl.rewrite_rule(ths([@words.dimindex_64()]))(@bool.ispec(tm("(ofs : Word[64])"), thm("integers_unsigned_range_2"))))
+  let uint = @bool.gen_all(@decl.rewrite_rule(ths([@words.thm("DIMINDEX_64")]))(@bool.ispec(tm("(ofs : Word[64])"), thm("integers_unsigned_range_2"))))
   let inj = "mem_inject(f, m1, m2)"
   let block = "f(b1) == SOME((b2, delta))"
   let ptrs = "∀ b1 : Positive, ∀ ofs1 : Word[64], ∀ b2 : Positive, ∀ delta : Int, "
@@ -25,7 +25,7 @@ fn prove_memory_inject_pointers() -> Unit raise {
     seq([
       gens, @tactics.disch_then(h => @tactics.assume_tac(@decl.match_mp(thm("mem_mi_representable"))(h))),
       @tactics.disch_tac, @tactics.disch_tac,
-      @tactics.first_assum(h => @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.imp_imp()]))(h))),
+      @tactics.first_assum(h => @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(h))),
       @tactics.exists_tac(tm("(b1 : Positive)")), @tactics.exists_tac(tm("(b2 : Positive)")),
       asm_rw([]), meson([thm("mem_perm_cur_max"), thm("mem_perm_implies"), thm("perm_order_rules")]),
     ]),

@@ -53,7 +53,7 @@ fn prove_tlsf_ensure_prefix() -> Unit raise {
               "(v : List[Value])", "(lc : List[Value])", r, a, x, "2", "0",
             ]),
           ),
-          rw([@arith.add_clauses()]),
+          rw([@arith.thm("ADD_CLAUSES")]),
           @tactics.accept_tac(inst(read, args)),
         ])
       },
@@ -95,7 +95,7 @@ fn prove_tlsf_ensure_prefix() -> Unit raise {
     rules~,
     rws~,
   )
-  let size = @decl.rewrite_rule(ths([@lists.append()]))(
+  let size = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
     inst(thm("st_memory_size_at"), ["[\{i(page)}]", locals, "(lim : Num)", r]),
   )
   let _ = lemma(
@@ -118,7 +118,7 @@ fn prove_tlsf_ensure_prefix() -> Unit raise {
             seq([
               @tactics.subst1_tac(
                 @equal.gsym(
-                  @decl.rewrite_conv(ths([@lists.append()]))(
+                  @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(
                     tm(
                       "APPEND([Memory_size],tlsf_ensure_prefix_after_size((d : \{w}),(pop : Num),(push : Num)))",
                     ),

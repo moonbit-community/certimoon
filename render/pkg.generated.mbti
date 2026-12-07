@@ -2,12 +2,12 @@
 package "moonbit-community/certimoon/render"
 
 import {
-  "bobzhang/hol_light/kernel",
   "moonbitlang/core/json",
+  "moonbitlang/hol_light_kernel",
 }
 
 // Values
-pub fn defined_constants(String, @kernel.Thm) -> Array[String]
+pub fn defined_constants(String, @hol_light_kernel.Thm) -> Array[String]
 
 pub fn depends_on(Array[String], Array[(String, String, Array[String], Array[String])]) -> (Array[(String, String)], Array[String])
 
@@ -15,15 +15,15 @@ pub fn export_entry(String, String, String, Array[String], Array[String], String
 
 pub let layout_note : String
 
-pub fn layout_statement(@kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom], curries? : Array[Curry], bind_frees? : Bool) -> String
+pub fn layout_statement(@hol_light_kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom], curries? : Array[Curry], bind_frees? : Bool) -> String
 
 pub fn render_json(String, Array[@json.Json]) -> String
 
 pub fn render_listing(String, String, Array[(String, String, String)], docs? : Array[String]) -> String
 
-pub fn statement(@kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom], curries? : Array[Curry], bind_frees? : Bool) -> Statement
+pub fn statement(@hol_light_kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom], curries? : Array[Curry], bind_frees? : Bool) -> Statement
 
-pub fn term_constants(@kernel.Term) -> Array[String]
+pub fn term_constants(@hol_light_kernel.Term) -> Array[String]
 
 // Errors
 
@@ -38,24 +38,24 @@ pub fn Associativity::equal(Self, Self) -> Bool
 pub fn Associativity::not_equal(Self, Self) -> Bool
 
 pub struct Atom {
-  term : @kernel.Term
+  term : @hol_light_kernel.Term
   text : String
 }
-pub fn Atom::new(@kernel.Term, text~ : String) -> Self raise
+pub fn Atom::new(@hol_light_kernel.Term, text~ : String) -> Self raise
 
 pub struct Curry {
-  constant : @kernel.Term
+  constant : @hol_light_kernel.Term
   groups : Array[Int32]
 }
-pub fn Curry::new(@kernel.Term, groups~ : Array[Int32]) -> Self raise
+pub fn Curry::new(@hol_light_kernel.Term, groups~ : Array[Int32]) -> Self raise
 
 pub struct Infix {
-  constant : @kernel.Term
+  constant : @hol_light_kernel.Term
   symbol : String
   precedence : Int32
   associativity : Associativity
 }
-pub fn Infix::new(@kernel.Term, symbol~ : String, precedence~ : Int32, associativity? : Associativity) -> Self raise
+pub fn Infix::new(@hol_light_kernel.Term, symbol~ : String, precedence~ : Int32, associativity? : Associativity) -> Self raise
 
 pub(all) struct Reference {
   start : Int32

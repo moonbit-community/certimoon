@@ -61,7 +61,7 @@ fn prove_triples() -> Unit raise {
   let lift = thm("lift")
   let sl_triple = thm("sl_triple")
   let num_cases = (v : String) => @tactics.struct_cases_tac(
-    @bool.spec(tm("(\{v} : Num)"), @nums.num_cases()),
+    @bool.spec(tm("(\{v} : Num)"), @nums.thm("num_CASES")),
   )
   let safe_vals = lemma(
     "safe_vals",
@@ -133,7 +133,7 @@ fn prove_triples() -> Unit raise {
   let map_snoc = lemma(
     "map_snoc",
     "∀ vs : List[Value], ∀ v : Value, APPEND(MAP(v_to_e, vs), [v_to_e(v)]) == MAP(v_to_e, APPEND(vs, [v]))",
-    @decl.rewrite_tac(ths([@lists.map_append(), @lists.map()])),
+    @decl.rewrite_tac(ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP")])),
   )
   let _ = lemma(
     "sl_conseq",
@@ -151,7 +151,7 @@ fn prove_triples() -> Unit raise {
       @decl.asm_meson_tac(ths([])),
     ]),
   )
-  let fun_eq = @class.fun_eq_thm()
+  let fun_eq = @class.thm("FUN_EQ_THM")
   let lift_frame = lemma(
     "lift_frame",
     "∀ p : \{sassn}, ∀ fr : \{hprop}, ∀ r : \{hprop}, lift((vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => star(p(vs, ls, gs, ms), fr), r) == lift(p, star(fr, r))",
@@ -173,7 +173,7 @@ fn prove_triples() -> Unit raise {
     seq([
       @decl.rewrite_tac(ths([sl_triple, triple])),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@lists.map(), @equal.gsym(@wasm.thm("v_to_e"))])),
+      @decl.rewrite_tac(ths([@lists.thm("MAP"), @equal.gsym(@wasm.thm("v_to_e"))])),
       @decl.rewrite_tac(ths([map_snoc])),
       @decl.match_mp_tac(safe_vals),
       @decl.match_mp_tac(lift_mono),
