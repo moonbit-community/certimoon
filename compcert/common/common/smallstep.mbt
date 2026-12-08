@@ -26,7 +26,7 @@
 //   forward_simulation_eventually, forward_simulation_eventually_plus,
 //   forward_simulation_eventually_star_wf,
 //   forward_simulation_eventually_star, compose_forward_simulations.
-// - Determinacy: sd_determ_1, sd_determ_2, sd_determ_3, star_determinacy,
+// - Further determinacy lemmas (the record and its fields are ported): sd_determ_1, sd_determ_2, sd_determ_3, star_determinacy,
 //   star_match_eventually, forward_simulation_determ,
 //   forward_simulation_determ_star, forward_simulation_determ_plus,
 //   forward_simulation_determ_one.
@@ -104,4 +104,52 @@ fn prove_smallstep_closures() -> Unit raise {
     seq([@tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.match_mp(inv)(h))), subst_vars(), rw([thm("E0_left")]), meson([p_trans, as_star])]))
   let _ = lemma("smallstep_plus_trans", b + "\{plus}s1, t1, s2) → \{plus}s2, t2, s3) → t == eapp(t1, t2) → \{plus}s1, t, s3)", meson([p_trans, as_star]))
   let _ = lemma("smallstep_plus_right", b + "\{star}s1, t1, s2) → \{step}s2, t2, s3) → t == eapp(t1, t2) → \{plus}s1, t, s3)", meson([sp_trans, p_one]))
+}
+
+///|
+fn define_smallstep_determinate() -> Unit raise {
+  let lang = "∀ l : Semantics[S, G], "
+  let fields = [
+    (
+      "smallstep_sd_determ",
+      (
+        #|∀ s : S, ∀ t1 : List[Event], ∀ s1 : S, ∀ t2 : List[Event], ∀ s2 : S,
+        #|smallstep_run(l, s, t1, s1) → smallstep_run(l, s, t2, s2) →
+        #|match_traces(smallstep_symbolenv(l), t1, t2) && (t1 == t2 → s1 == s2)
+      ),
+    ),
+    ("smallstep_sd_traces", "smallstep_single_events(l)"),
+    (
+      "smallstep_sd_initial_determ",
+      (
+        #|∀ s1 : S, ∀ s2 : S,
+        #|smallstep_initial_state(l, s1) → smallstep_initial_state(l, s2) → s1 == s2
+      ),
+    ),
+    (
+      "smallstep_sd_final_nostep",
+      (
+        #|∀ s : S, ∀ r : Word[32], smallstep_final_state(l, s, r) →
+        #|smallstep_nostep(smallstep_step(l), smallstep_globalenv(l), s)
+      ),
+    ),
+    (
+      "smallstep_sd_final_determ",
+      (
+        #|∀ s : S, ∀ r1 : Word[32], ∀ r2 : Word[32],
+        #|smallstep_final_state(l, s, r1) → smallstep_final_state(l, s, r2) → r1 == r2
+      ),
+    ),
+  ]
+  let _ = def(
+    "smallstep_determinate",
+    lang + "smallstep_determinate(l) == (" + fields.map(f => "(" + f.1 + ")").join(" && ") + ")",
+  )
+  for (name, statement) in fields {
+    let _ = lemma(
+      name,
+      lang + "smallstep_determinate(l) → (" + statement + ")",
+      seq([rw([thm("smallstep_determinate")]), meson([])]),
+    )
+  }
 }

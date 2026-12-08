@@ -28,8 +28,8 @@
 #callsite(autofill(loc))
 fn datatype(name : String, spec : String, loc~ : SourceLoc) -> Unit raise {
   let (induction, recursion) = try {
-    if name == "operation" {
-      large_operation_type(spec)
+    if name == "operation" || name == "asm_instruction" {
+      large_backend_type(name, spec)
     } else {
       @ind_types.define_type(spec)
     }

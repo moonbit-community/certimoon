@@ -261,7 +261,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 | 6.4 | LTL | backend/LTL.v (322) | 6.3 | Done. Includes all 16 transition rules and the kernel-checked run of a closed program with a call, stack-slot accesses and memory accesses. |
 | 6.5 | Linear | backend/Linear.v (267) | 6.4 | Done. Includes all 17 transition rules and the kernel-checked run of a closed program with a call, stack-slot and memory accesses, and label-based control flow. `is_label_correct` waits for Linearize, CleanupLabels and Stacking. |
 | 6.6 | Mach | backend/Mach.v (504) | 6.5 | Done. Includes all 18 transition rules and the kernel-checked run of a closed program with a call, linked stack frames, stack accesses, and label-based control flow. Section `WF_STATES` waits for the passes that use it. |
-| 6.7 | RISC-V Asm | riscV/Asm.v (1197) | 6.3 | Includes `semantics_determinate`. `low_half` and `high_half` as above. |
+| 6.7 | RISC-V Asm | riscV/Asm.v (1197) | 6.3 | Done. Includes all 168 instruction cases, all three transition rules, determinacy, and the kernel-checked run of a closed program with stack accesses, a call and return, and a label jump. Smallstep's `determinate` and Events' builtin argument determinacy are in `compcert/common`. `is_label_correct` waits for Asmgen. |
 
 ### Phase 7: the languages before RTL
 

@@ -1,8 +1,9 @@
 // CompCert's common/Events.v (v3.18), EVAL_BUILTIN_ARG and
 // EVAL_BUILTIN_ARG_PRESERVED. eval_builtin_arg_symbols generalizes the
 // preservation induction to an arbitrary target symbol environment.
-// Renumber preserves this evaluation by preserving symbols. The separate
-// determinism, memory-dependence and lessdef lemmas have no caller in this pass.
+// Renumber preserves this evaluation by preserving symbols. Asm uses the
+// determinacy lemmas and shares the HOL helper list_forall2_right_unique.
+// The memory-dependence and lessdef lemmas wait for a caller.
 
 ///|
 fn define_events_builtin_args() -> Unit raise {
@@ -68,5 +69,73 @@ fn prove_events_builtin_args() -> Unit raise {
         gens, @tactics.disch_tac, @tactics.disch_tac, @decl.match_accept_tac(@decl.match_mp(thm("eval_builtin_arg_preserved"))(h)),
       ])),
     ]),
+  )
+}
+
+///|
+fn prove_events_builtin_args_determ() -> Unit raise {
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let env = "∀ ge : Senv, ∀ e : (A) -> Val, ∀ sp : Val, ∀ m : Mem, "
+  let eval = "eval_builtin_arg(ge, e, sp, m"
+  let cases = thm("eval_builtin_arg_cases")
+  let constructors = [
+    @ind_types.distinctness("builtin_arg"), @ind_types.injectivity("builtin_arg"),
+    @ind_types.injectivity("option"),
+  ]
+  let arg = lemma(
+    "eval_builtin_arg_determ",
+    env + "∀ a : Builtin_arg[A], ∀ v : Val, \{eval}, a, v) → (∀ v' : Val, \{eval}, a, v') → v' == v)",
+    seq([
+      @decl.match_mp_tac(thm("eval_builtin_arg_induct")),
+      @tactics.repeat_tac(@tactics.conj_tac), gens, @tactics.repeat_tac(@tactics.strip_tac),
+      @tactics.first_x_assum(h => {
+        let (head, _) = @basics.strip_comb(@kernel.concl(h))
+        if @kernel.dest_const(head).0 != "eval_builtin_arg" {
+          raise Failure("expected a builtin argument evaluation")
+        }
+        // The competing evaluation is the last assumption introduced.
+        @tactics.strip_assume_tac(
+          @decl.rewrite_rule(ths(constructors))(@decl.once_rewrite_rule(ths([cases]))(h)),
+        )
+      }),
+      subst_vars(),
+      @tactics.try_tac(asm_rw([])),
+      @tactics.try_tac(@tactics.ap_term_tac),
+      meson(constructors),
+    ]),
+  )
+  // Coq uses induction 1 in both Events and Asm. Lift right-uniqueness
+  // through list_forall2 once so both proofs can use the same induction.
+  let lists = lemma(
+    "list_forall2_right_unique",
+    (
+      #|∀ p : (A, B) -> Bool,
+      #|(∀ x : A, ∀ y1 : B, p(x, y1) → (∀ y2 : B, p(x, y2) → y2 == y1)) →
+      #|(∀ xs : List[A], ∀ ys : List[B], list_forall2(p, xs, ys) →
+      #| (∀ zs : List[B], list_forall2(p, xs, zs) → zs == ys))
+    ),
+    seq([
+      @tactics.gen_tac, @tactics.disch_tac,
+      @decl.match_mp_tac(thm("list_forall2_induct_at")),
+      rw([thm("list_forall2_nil_l"), thm("list_forall2_cons_l")]),
+      strip(), subst_vars(), rw([@ind_types.injectivity("list")]),
+      meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "eval_builtin_args_determ",
+    env + "∀ al : List[Builtin_arg[A]], ∀ vl : List[Val], eval_builtin_args(ge, e, sp, m, al, vl) → " +
+      "(∀ vl' : List[Val], eval_builtin_args(ge, e, sp, m, al, vl') → vl' == vl)",
+    g => {
+      let params = [
+        tm("(ge : Senv)"), tm("(e : (A) -> Val)"), tm("(sp : Val)"), tm("(m : Mem)"),
+      ]
+      let at = @bool.ispec(tm("eval_builtin_arg((ge : Senv), (e : (A) -> Val), (sp : Val), (m : Mem))"), lists)
+      seq([
+        seq(params.map(v => @tactics.x_gen_tac(v))),
+        rw([thm("eval_builtin_args")]),
+        @decl.match_accept_tac(@bool.mp(at, @bool.specl(@list.List(params), arg))),
+      ])(g)
+    },
   )
 }
