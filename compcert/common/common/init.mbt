@@ -121,6 +121,7 @@ fn build_common() -> Unit raise {
   define_events_builtin_args()
   prove_events_builtin_args()
   prove_events_builtin_args_determ()
+  prove_events_builtin_args_lessdef()
   define_extcall_contract()
   prove_extcall_contract()
   define_external_calls()

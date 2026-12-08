@@ -16,8 +16,7 @@
 //
 // Not ported (this list covers all of Op.v, whose port spans the op*.mbt
 // files):
-// - is_move_operation_correct and eval_offset_addressing: unused by the
-//   slice.
+// - eval_offset_addressing: unused by the slice.
 // - valid_pointer_extends, weak_valid_pointer_extends,
 //   weak_valid_pointer_no_overflow_extends and
 //   valid_different_pointers_extends, Op.v's restatements of Memory's
@@ -516,6 +515,10 @@ fn define_op_types() -> Unit raise {
 /// Op.v's local type lemmas and the condition and stack operations.
 fn define_op_properties() -> Unit raise {
   def(
+    "is_move_operation",
+    "∀ op : Operation, ∀ args : List[A], is_move_operation(op, args) == (if op == Omove { match args { CONS(a, NIL) => SOME(a); rest => NONE } } else { NONE })",
+  )
+  def(
     "negate_condition",
     (
       #|∀ cond : Condition, negate_condition(cond) == (match cond {
@@ -552,6 +555,34 @@ fn define_op_properties() -> Unit raise {
 fn cases_on(v : String, ty : String, name : String) -> @tactics.Tactic raise {
   @tactics.struct_cases_tac(
     @bool.ispec(@common.tm("(" + v + " : " + ty + ")"), @ind_types.cases(name)),
+  )
+}
+
+///|
+fn prove_op_is_move_operation() -> Unit raise {
+  let term = @common.tm
+  let args = @bool.ispec(term("(args : List[A])"), @ind_types.cases("list"))
+  let option_rules = [@ind_types.injectivity("option"), @ind_types.distinctness("option")]
+  lemma(
+    "is_move_operation_correct",
+    "∀ op : Operation, ∀ args : List[A], ∀ a : A, is_move_operation(op, args) == SOME(a) → op == Omove && args == CONS(a, NIL)",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      rw([thm("is_move_operation")]),
+      @class.cond_cases_tac,
+      rw(option_rules),
+      @tactics.thenl(@tactics.disj_cases_tac(args), @list.List([
+        seq([subst_vars(), rw(option_rules)]),
+        seq([
+          @tactics.first_x_assum(h => @tactics.x_choose_then(term("(arg : A)"))(
+            @tactics.x_choose_then(term("(rest : List[A])"))(eq => @tactics.subst1_tac(eq)),
+          )(h)),
+          cases_on("rest", "List[A]", "list"),
+          @decl.asm_rewrite_tac(@list.List(option_rules)),
+          @tactics.disch_tac, subst_vars(), rw([]),
+        ]),
+      ])),
+    ]),
   )
 }
 

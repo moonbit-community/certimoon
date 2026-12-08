@@ -1,7 +1,7 @@
-// CompCert's common/Memory.v (v3.18): stores, allocation and parallel free
-// under memory extension. The outside-store and unilateral-free extension
-// variants have no callers in the Renumber slice. mem_extends_write_fields
-// shares the permission and nextblock argument between the two kinds of write.
+// CompCert's common/Memory.v (v3.18): stores, allocation and free
+// under memory extension. The outside-store variants await a caller.
+// mem_extends_write_fields shares the permission and nextblock argument
+// between the two kinds of write.
 
 ///|
 fn prove_memory_extends_updates() -> Unit raise {
@@ -122,6 +122,44 @@ fn prove_memory_extends_updates() -> Unit raise {
           ])
         }),
       ]))),
+    ]),
+  )
+  let free = "∀ b : Positive, ∀ lo : Int, ∀ hi : Int, ∀ m' : Mem, mem_extends(m1, m2) → "
+  let _ = lemma(
+    "mem_free_left_extends",
+    mm + free + "mem_free(m1, b, lo, hi) == SOME(m') → mem_extends(m', m2)",
+    seq([
+      gens, @tactics.disch_then(h => @tactics.disch_then(f => {
+        let inj = inj_match(thm("mem_free_left_inj"), [mp("mem_mext_inj", h), f])
+        seq([
+          rw([ext, mp("mem_nextblock_free", f), mp("mem_mext_next", h), inj,
+            mp("mem_free_perm", f)]),
+          meson([mp("mem_mext_perm_inv", h)]),
+        ])
+      })),
+    ]),
+  )
+  let _ = lemma(
+    "mem_free_right_extends",
+    mm + free + "mem_free(m2, b, lo, hi) == SOME(m') → (∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m1, b, ofs, k, p) → lo <= ofs && ofs < hi → false) → mem_extends(m1, m')",
+    seq([
+      gens, @tactics.disch_then(h => @tactics.disch_then(f => {
+        let inj = inj_match(thm("mem_free_right_inj"), [mp("mem_mext_inj", h), f])
+        let outside = @decl.rewrite_rule(ths([
+          thm("inject_id"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ"),
+        ]))(inj)
+        seq([
+          @tactics.disch_tac,
+          rw([ext, mp("mem_nextblock_free", f), mp("mem_mext_next", h)]),
+          @tactics.thenl(@tactics.conj_tac, @list.List([
+            seq([
+              @decl.match_mp_tac(outside), gens, @tactics.strip_tac, subst_vars(),
+              rw([@int.thm("INT_ADD_RID")]), meson([]),
+            ]),
+            seq([rw([mp("mem_free_perm", f)]), meson([mp("mem_mext_perm_inv", h)])]),
+          ])),
+        ])
+      })),
     ]),
   )
 }

@@ -47,8 +47,7 @@
 //     store_int8_zero_ext, store_int8_sign_ext, store_int16_zero_ext,
 //     store_int16_sign_ext;
 //   - byte stores: setN_concat, storebytes_concat, storebytes_split;
-//   - extensions: store_outside_extends, storebytes_outside_extends,
-//     free_left_extends, free_right_extends;
+//   - extensions: store_outside_extends, storebytes_outside_extends;
 //   - injections: free_inject;
 //   - compositions of injections and extensions: mem_inj_compose,
 //     inject_compose, val_lessdef_inject_compose,

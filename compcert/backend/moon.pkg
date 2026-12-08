@@ -7,6 +7,7 @@ import {
   "moonbitlang/hol_light/calc_num",
   "moonbitlang/hol_light/equal",
   "moonbitlang/hol_light/int",
+  "moonbitlang/hol_light/nums",
   "moonbitlang/hol_light_library/words",
   "moonbitlang/hol_light/theory",
   "moonbitlang/hol_light/define",

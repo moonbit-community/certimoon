@@ -72,6 +72,10 @@ fn define_rtl() -> Unit raise {
     "∀ ge : Genv[Fundef[Rtl_function], Unit], ∀ ros : Sum[Positive, Positive], ∀ rs : \{rs}, rtl_find_function(ge, ros, rs) == (match ros { INL(r) => genv_find_funct(ge, pmap_get(r, rs)); INR(symb) => (match genv_find_symbol(ge, symb) { NONE => NONE; SOME(b) => genv_find_funct_ptr(ge, b) }) })",
   )
   def(
+    "rtl_transf_function",
+    "∀ transf : (Positive, Rtl_instruction) -> Rtl_instruction, ∀ f : Rtl_function, rtl_transf_function(transf, f) == Mkfunction(rtl_fn_sig(f), rtl_fn_params(f), rtl_fn_stacksize(f), ptree_map(transf, rtl_fn_code(f)), rtl_fn_entrypoint(f))",
+  )
+  def(
     "rtl_successors_instr",
     (
       #|∀ i : Rtl_instruction, rtl_successors_instr(i) == (match i {

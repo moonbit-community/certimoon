@@ -134,9 +134,10 @@ them; the headers are authoritative.
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax, semantics and let lifting. The binding definitions and lifting proofs wait for Selection. |
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
-| `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions and three addressing modes. The evaluators preserve symbols and respect memory extensions and injections |
-| `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, operational semantics and receptiveness |
+| `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes and move recognition. The evaluators preserve symbols and respect memory extensions and injections |
+| `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
 | `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Transformation of functions and programs and the forward simulation of their RTL semantics |
+| `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
 
 ## Phases
 
@@ -297,9 +298,14 @@ In a new LGPL package, `compcert/common/cfrontend`.
 | 8.6 | Clight | cfrontend/Clight.v (757) | 8.3 | Done. Includes all 25 transition rules, both parameter-binding semantics and `semantics_receptive`. The kernel checks a closed two-function run under `semantics2` with a temporary argument, local reads and writes, integer addition, a conditional and a switch. A separate entry instance binds the callee parameter in memory under `function_entry1`. |
 | 8.7 | Cstrategy's semantics | cfrontend/Cstrategy.v up to line 687, and `semantics` (line 1427) | 8.5 | Done. Includes simple evaluation, left contexts, all 16 expression transitions, and the safety and inversion lemmas. The kernel checks a closed two-function run with a conditional inside a comma expression, a parameter read and integer addition. SIMPLE_EVAL, DECOMPOSITION, `estep_simulation`, `can_estep`, `step_simulation` and `progress` wait for the strategy correctness port. Receptiveness and `strategy_simulation` wait for Smallstep's backward simulations. BIGSTEP is deferred with the coinductive semantics. |
 
-After phase 8 the passes are the open work, each between two languages
-that are done. The first is Tailcall (backend/Tailcall.v and
-Tailcallproof.v, 714 lines), on RTL, using Conventions (6.3).
+After phase 8, [Phase 9](#phase-9-the-passes) tracks the passes between
+languages whose semantics are already ported.
+
+### Phase 9: the passes
+
+| # | Task | Coq source | Needs | Notes |
+|---|---|---|---|---|
+| 9.1 | Tailcall | backend/Tailcall.v (104), backend/Tailcallproof.v (610) | 4.4, 6.3 | Done. Includes bounded recognition of nop, move and return chains, the RTL transformation, and its forward simulation. The kernel checks a call converted across a nop and a move, a function with a nonempty stack frame that stays unchanged, and the simulation theorem instantiated on a closed two-function program. The linking instance `TransfTailcallLink` is omitted, as with Renumber. |
 
 ## Contributing
 

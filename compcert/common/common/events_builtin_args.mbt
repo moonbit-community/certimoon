@@ -3,7 +3,7 @@
 // preservation induction to an arbitrary target symbol environment.
 // Renumber preserves this evaluation by preserving symbols. Asm uses the
 // determinacy lemmas and shares the HOL helper list_forall2_right_unique.
-// The memory-dependence and lessdef lemmas wait for a caller.
+// Tailcall uses the lessdef lemmas. Memory-dependence lemmas await a caller.
 
 ///|
 fn define_events_builtin_args() -> Unit raise {
@@ -137,5 +137,52 @@ fn prove_events_builtin_args_determ() -> Unit raise {
         @decl.match_accept_tac(@bool.mp(at, @bool.specl(@list.List(params), arg))),
       ])(g)
     },
+  )
+}
+
+///|
+fn prove_events_builtin_args_lessdef() -> Unit raise {
+  let env = "∀ ge : Senv, ∀ e1 : (A) -> Val, ∀ e2 : (A) -> Val, ∀ sp : Val, ∀ m1 : Mem, ∀ m2 : Mem, (∀ x : A, val_lessdef(e1(x), e2(x))) → mem_extends(m1, m2) → "
+  let rules = @bool.conjuncts_rule(thm("eval_builtin_arg_rules")).to_array()
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let premises = seq([gens, @tactics.disch_tac, @tactics.disch_tac])
+  let transport = () => @decl.prove(
+    tm("∀ ge : Senv, ∀ e1 : (A) -> Val, ∀ sp : Val, ∀ m1 : Mem, ∀ a : Builtin_arg[A], ∀ v1 : Val, eval_builtin_arg(ge, e1, sp, m1, a, v1) → (∀ e2 : (A) -> Val, ∀ m2 : Mem, (∀ x : A, val_lessdef(e1(x), e2(x))) → mem_extends(m1, m2) → (∃ v2 : Val, eval_builtin_arg(ge, e2, sp, m2, a, v2) && val_lessdef(v1, v2)))"),
+    seq([
+      @decl.match_mp_tac(thm("eval_builtin_arg_induct")),
+      @tactics.thenl(
+        @tactics.repeat_tac(@tactics.conj_tac),
+        @list.List(rules.mapi((i, intro) => {
+          let extra = match i {
+            5 | 7 => [thm("mem_loadv_extends")]
+            9 => [thm("longofwords_lessdef")]
+            10 => [thm("addl_lessdef")]
+            _ => []
+          }
+          let refl = @bool.conjunct1(thm("val_lessdef_rules"))
+          let ptr64 = thm("archi_ptr64")
+          let rule = @decl.rewrite_rule(ths([ptr64]))(intro)
+          seq([rw([ptr64]), strip(), meson([rule, refl] + extra)])
+        })),
+      ),
+    ]),
+  )
+  let arg = lemma(
+    "eval_builtin_arg_lessdef",
+    env + "(∀ a : Builtin_arg[A], ∀ v1 : Val, eval_builtin_arg(ge, e1, sp, m1, a, v1) → (∃ v2 : Val, eval_builtin_arg(ge, e2, sp, m2, a, v2) && val_lessdef(v1, v2)))",
+    g => seq([strip(), meson([transport()])])(g),
+  )
+  let _ = lemma(
+    "eval_builtin_args_lessdef",
+    env + "(∀ al : List[Builtin_arg[A]], ∀ vl1 : List[Val], eval_builtin_args(ge, e1, sp, m1, al, vl1) → (∃ vl2 : List[Val], eval_builtin_args(ge, e2, sp, m2, al, vl2) && val_lessdef_list(vl1, vl2)))",
+    seq([
+      premises,
+      rw([thm("eval_builtin_args")]),
+      @decl.match_mp_tac(thm("list_forall2_induct_at")),
+      @tactics.thenl(@tactics.conj_tac, @list.List([
+        meson([@bool.conjunct1(thm("list_forall2_rules")), @bool.conjunct1(thm("val_lessdef_list_rules"))]),
+        seq([strip(), meson([arg, @bool.conjunct2(thm("list_forall2_rules")), @bool.conjunct2(thm("val_lessdef_list_rules"))])]),
+      ])),
+    ]),
   )
 }
