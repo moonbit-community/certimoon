@@ -48,7 +48,8 @@
 //   from them, are proved directly, through integers_zzero_ext_idem and
 //   integers_zsign_ext_eqmod, not in Coq), shru_shl, shr_shl and the shift/extension lemmas after them;
 //   one_bits; lt_sub_overflow, no_overlap and no_overlap_sound; size and
-//   the bitfield operations. From Int64: the bit-level lemmas (bits_shl'
+//   the bitfield lemmas. The three bitfield operations at lines 3443-3453
+//   are included for Cop.v. From Int64: the bit-level lemmas (bits_shl'
 //   ...), the shift compositions and extensions with primed shifts,
 //   shrx'_carry, shrx'_shr_2, or_ror', one_bits', is_power2' and its
 //   lemmas, bits_hiword, bits_ofwords, ofwords_add'', the decompositions
@@ -186,6 +187,24 @@ fn define_integers() -> Unit raise {
   let _ = def(
     "integers_sign_ext",
     "∀ n : Int, ∀ x : \{w}, (integers_sign_ext : (Int, \{w}) -> \{w})(n, x) == integers_repr(zsign_ext(n, \{u("x")}))",
+  )
+  let fields = "∀ pos : Int, ∀ width : Int, ∀ n : \{w}"
+  let shifted = "integers_shru(n, integers_repr(pos))"
+  let _ = def(
+    "integers_unsigned_bitfield_extract",
+    "\{fields}, integers_unsigned_bitfield_extract(pos, width, n) == integers_zero_ext(width, \{shifted})",
+  )
+  let _ = def(
+    "integers_signed_bitfield_extract",
+    "\{fields}, integers_signed_bitfield_extract(pos, width, n) == integers_sign_ext(width, \{shifted})",
+  )
+  let _ = def(
+    "integers_bitfield_insert",
+    (
+      $|\{fields}, ∀ p : \{w}, integers_bitfield_insert(pos, width, n, p) ==
+      $|  ((mask : \{w}) => integers_or(integers_shl(integers_zero_ext(width, p), integers_repr(pos)),
+      $|    integers_and(n, integers_not(mask))))(integers_shl(integers_repr(two_p(width) - int_of_num(1)), integers_repr(pos)))
+    ),
   )
   let cmp = (name : String, lt : String) => def(
     "integers_" + name,

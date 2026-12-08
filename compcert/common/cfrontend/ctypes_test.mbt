@@ -1,8 +1,43 @@
 // Evaluate Ctypes layout and program construction in the HOL kernel.
+// The char/int struct is also used for Cop pointer arithmetic.
 
 ///|
-test "Ctypes lays out a char followed by an int and builds a program" {
-  @cfrontend.load()
+fn cfrontend_eval(rules : Array[@kernel.Thm]) -> @equal.Conv raise {
+  let rewrite = @decl.rewrite_conv(@list.List(rules))
+  @equal.top_depth_conv(@equal.first_conv(@list.List([
+    @equal.changed_conv(rewrite),
+    @ind_types.match_conv,
+    @equal.beta_conv,
+    @equal.changed_conv(@int.int_reduce_conv),
+    @equal.changed_conv(@calc_num.num_reduce_conv),
+    @equal.changed_conv(@words.word_reduce_conv),
+  ])))
+}
+
+///|
+fn cfrontend_assert_eval(eval : @equal.Conv, call : String, expected : String) -> Unit raise {
+  let tm = @common.tm
+  let result = eval(tm(call))
+  let (lhs, rhs) = @kernel.dest_eq(@kernel.concl(result))
+  let (_, want) = @kernel.dest_eq(@kernel.concl(eval(tm(expected))))
+  assert_true(@basics.aconv(lhs, tm(call)))
+  if !@basics.aconv(rhs, want) {
+    raise Failure(call + " computed " + @common.show(rhs) + ", expected " + @common.show(want))
+  }
+  assert_true(@kernel.hyp(result).is_empty())
+}
+
+///|
+struct CtypesStructFixture {
+  members : String
+  types : String
+  ty : String
+  env : String
+  rules : Array[@kernel.Thm]
+}
+
+///|
+fn ctypes_struct_fixture() -> CtypesStructFixture raise {
   let th = @cfrontend.thm
   let tm = @common.tm
   let rules = [
@@ -21,16 +56,6 @@ test "Ctypes lays out a char followed by an int and builds a program" {
     @ind_types.distinctness("positive"),
     @arith.thm("MAX"),
   ]
-  let eval_with = (extra : Array[@kernel.Thm]) => {
-    let rewrite = @decl.rewrite_conv(@list.List(extra + rules))
-    @equal.top_depth_conv(@equal.first_conv(@list.List([
-      @equal.changed_conv(rewrite),
-      @ind_types.match_conv,
-      @equal.changed_conv(@int.int_reduce_conv),
-      @equal.changed_conv(@calc_num.num_reduce_conv),
-    ])))
-  }
-  let eval = eval_with([])
   // Positive keys for s, c and x.
   let attr = "ctypes_noattr"
   let members =
@@ -43,13 +68,21 @@ test "Ctypes lays out a char followed by an int and builds a program" {
   // Discharge the subtype predicate using the composite construction
   // theorem, then reduce the projections for the concrete record.
   let fields = @equal.conv_rule(
-    eval,
+    cfrontend_eval(rules),
     @bool.specl(
       @list.List([tm(empty), tm("Ctypes_Struct"), tm(members), tm(attr)]),
       th("ctypes_composite_of_def_fields"),
     ),
   )
-  let eval = eval_with([@bool.conjunct1(fields), @bool.conjunct2(fields)])
+  let rules = [@bool.conjunct1(fields), @bool.conjunct2(fields)] + rules
+  { members, types, ty, env, rules }
+}
+
+///|
+test "Ctypes lays out a char followed by an int and builds a program" {
+  @cfrontend.load()
+  let { members, types, ty, env, rules } = ctypes_struct_fixture()
+  let eval = cfrontend_eval(rules)
   let defs = "(NIL : List[(Positive, Globdef[Ctypes_fundef[Num], Ctypes_type])])"
   for (call, expected) in [
     ("ctypes_build_composite_env(\{types})", "OK(\{env})"),
@@ -58,13 +91,6 @@ test "Ctypes lays out a char followed by an int and builds a program" {
     ("ctypes_field_offset(\{env}, XI(XH), \{members})", "OK((int_of_num(4), Ctypes_Full))"),
     ("ctypes_make_program(\{types}, \{defs}, NIL, XH)", "OK(Ctypes_Build_program(\{defs}, NIL, XH, \{types}, \{env}))"),
   ] {
-    let result = eval(tm(call))
-    let (lhs, rhs) = @kernel.dest_eq(@kernel.concl(result))
-    let (_, want) = @kernel.dest_eq(@kernel.concl(eval(tm(expected))))
-    assert_true(@basics.aconv(lhs, tm(call)))
-    if !@basics.aconv(rhs, want) {
-      raise Failure(call + " computed " + @common.show(rhs) + ", expected " + @common.show(want))
-    }
-    assert_true(@kernel.hyp(result).is_empty())
+    cfrontend_assert_eval(eval, call, expected)
   }
 }

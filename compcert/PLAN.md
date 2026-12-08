@@ -126,6 +126,7 @@ them; the headers are authoritative.
 | `common/Switch.v` | 350 | `common/switch.mbt` | Switch tables, targets and arguments. Comparison trees and validation wait for Selection. |
 | `backend/Cminor.v` | 1250 | `cminor/cminor*.mbt` | Small-step syntax and semantics, receptiveness, determinacy and outcomes through line 709. |
 | `cfrontend/Ctypes.v` | 2016 | `cfrontend/ctypes*.mbt` | Type syntax, layout, composite environments and programs through line 1576. Stability and linking wait for the front-end passes. |
+| `cfrontend/Cop.v` | 1857 | `cfrontend/cop*.mbt` | Operators, casts, truth values, switch arguments and bit-field access relations through line 1143. GENERIC_INJECTION and the later properties wait for the front-end passes. |
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax, semantics and let lifting. The binding definitions and lifting proofs wait for Selection. |
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
@@ -286,7 +287,7 @@ In a new LGPL package, `compcert/common/cfrontend`.
 |---|---|---|---|---|
 | 8.1 | Create the package | — | — | Done. The LGPL package loads after Cminor and is included in both CompCert verifiers. |
 | 8.2 | C types, layout and composite environments | cfrontend/Ctypes.v up to line 1576 (of 2016) | 8.1 | Done. Includes C types, struct and union layout, composite environments and program construction. The kernel proves the composite and program invariants and computes the size, alignment and member offset of a closed struct. STABILITY and the linking sections wait for the front-end passes. |
-| 8.3 | C operators | cfrontend/Cop.v up to line 1143 (of 1857) | 8.2 | Casts, operators, `switch` arguments and bit fields. GENERIC_INJECTION and the later properties wait for the front-end passes. |
+| 8.3 | C operators | cfrontend/Cop.v up to line 1143 (of 1857) | 8.2 | Done. Includes casts, operator classification and semantics, `switch` arguments and bit-field loads and stores. The kernel computes an integer cast, integer addition and comparison, a truth value, a switch argument and pointer addition scaled by the size of a struct. GENERIC_INJECTION and the later properties wait for the front-end passes. |
 | 8.4 | CompCert C syntax | cfrontend/Csyntax.v (226) | 8.3 | |
 | 8.5 | CompCert C semantics | cfrontend/Csem.v (865) | 8.4 | Includes `semantics_single_events`. |
 | 8.6 | Clight | cfrontend/Clight.v (757) | 8.3 | Both semantics (`semantics1`, `semantics2`), with `semantics_receptive`. |

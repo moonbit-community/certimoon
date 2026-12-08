@@ -22,6 +22,17 @@ pub fn build() -> Unit raise {
   define_ctypes_ranks_and_signatures()
   define_ctypes_composite_env()
   define_ctypes_program()
+  define_cop_syntax()
+  define_cop_casts()
+  define_cop_unary()
+  define_cop_binarith()
+  define_cop_add_sub()
+  define_cop_numeric()
+  define_cop_shifts()
+  define_cop_comparisons()
+  define_cop_fun_and_switch()
+  define_cop_operations()
+  define_cop_bitfields()
 }
 
 ///|
