@@ -6,7 +6,8 @@
 //   LENGTH and REVERSE; app_ass and in_app are HOL's APPEND_ASSOC and
 //   MEM_APPEND, restated under CompCert's names. Coq's `<->` is `==`.
 //   Coq's List.fold_left, which HOL Light does not have, is fold_left,
-//   with List.fold_left_app.
+//   with List.fold_left_app. list_fold_right uses fold_left both to reverse
+//   the list and to fold it, as in Coq.
 // - Relations parameterised in Coq by a section variable or an implicit
 //   argument (option_rel R, list_forall2 P, lex_ord ordA ordB,
 //   nlist_forall2 R) take it as their first arguments.
@@ -16,10 +17,10 @@
 //   at a given P (list_forall2_induct quantifies over P).
 // - Only what the slice uses is ported (see compcert/PLAN.md). Not yet
 //   ported: option_eq, sum_left_map, nth_error_in, nth_error_nil,
-//   list_length_z's lemmas, list_nth_z_range, the incl lemmas,
+//   list_length_z's lemmas, list_nth_z_range, the incl lemmas beyond incl_cons_inv,
 //   list_map_exten, list_map_compose, list_map_identity, list_map_nth,
 //   list_length_map, list_append_map, list_append_map_inv,
-//   list_append_injective_l/r, list_fold_left/right and their lemmas,
+//   list_append_injective_l/r, list_fold_left and list_fold_right_spec,
 //   in_cns, list_in_insert, the list_disjoint lemmas, list_equiv,
 //   list_norepet_dec, list_map_norepet, list_norepet_app,
 //   list_norepet_append_commut, list_norepet_append_right/left, is_tail
@@ -43,6 +44,31 @@ fn define_coqlib_lists() -> Unit raise {
     "fold_left_app",
     "∀ f : (B, A) -> B, ∀ l1 : List[A], ∀ l2 : List[A], ∀ a : B, fold_left(f, APPEND(l1, l2), a) == fold_left(f, l2, fold_left(f, l1, a))",
     seq([@tactics.gen_tac, @lists.list_induct_tac, asm_rw([thm("fold_left"), @lists.thm("APPEND")])]),
+  )
+  let reverse_step = "((acc : List[A]) => (x : A) => CONS(x, acc))"
+  let right = def(
+    "list_fold_right",
+    "∀ f : (A, B) -> B, ∀ l : List[A], ∀ base : B, list_fold_right(f, l, base) == fold_left((acc : B) => (x : A) => f(x, acc), fold_left(\{reverse_step}, l, NIL), base)",
+  )
+  let _ = lemma(
+    "list_fold_right_eq",
+    (
+      #|(∀ f : (A, B) -> B, ∀ base : B, list_fold_right(f, NIL, base) == base) &&
+      #|(∀ f : (A, B) -> B, ∀ x : A, ∀ l : List[A], ∀ base : B,
+      #|  list_fold_right(f, CONS(x, l), base) == f(x, list_fold_right(f, l, base)))
+    ),
+    g => {
+      let reverse = @decl.prove(
+        tm("∀ l : List[A], ∀ acc : List[A], fold_left(\{reverse_step}, l, acc) == APPEND(REVERSE(l), acc)"),
+        seq([
+          @lists.list_induct_tac,
+          asm_rw([thm("fold_left"), @lists.thm("REVERSE"), @lists.thm("APPEND"),
+            @equal.gsym(@lists.thm("APPEND_ASSOC"))]),
+        ]),
+      )
+      rw([right, reverse, @lists.thm("APPEND_NIL"), @lists.thm("REVERSE"),
+        thm("fold_left_app"), thm("fold_left")])(g)
+    },
   )
   let _ = inductive("option_rel", [("option_rel", "((A, B) -> Bool, Option[A], Option[B]) -> Bool")], [
     "option_rel(R, NONE, NONE)",
@@ -80,6 +106,15 @@ fn define_coqlib_lists() -> Unit raise {
       @class.cond_cases_tac,
       asm_rw([option_map]),
     ]),
+  )
+  let incl = def(
+    "incl",
+    "∀ l : List[A], ∀ m : List[A], incl(l, m) == (∀ x : A, MEM(x, l) → MEM(x, m))",
+  )
+  let _ = lemma(
+    "incl_cons_inv",
+    "∀ a : A, ∀ b : List[A], ∀ c : List[A], incl(CONS(a, b), c) → incl(b, c)",
+    seq([rw([incl, mem]), meson([])]),
   )
   let _ = lemma(
     "list_in_map_inv",

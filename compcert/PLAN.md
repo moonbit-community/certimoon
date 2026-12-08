@@ -106,6 +106,7 @@ them; the headers are authoritative.
 | `lib/Zbits.v` | 1187 | `lib/zbits.mbt` | the part Integers needs |
 | `lib/Integers.v` | 5012 | `lib/integers.mbt` | most of it; the header lists the bit-level lemmas not yet ported |
 | `lib/Maps.v` | 2023 | `lib/maps.mbt` | PTree, its elements/lookup correspondence, PMap, IMap, ZIndexed, ZMap and `of_list_related` |
+| Coq's `FSetAVL.Make(OrderedPositive)` | | `lib/pset.mbt` | Positive sets and the specification lemmas used by CleanupLabels |
 | `lib/Iteration.v` | 466 | `lib/iteration.mbt` | WfIter and PrimIter; GenIter and CountedLoop are not ported |
 | `lib/Postorder.v` | 352 | `lib/postorder.mbt` | done |
 | `lib/Intv.v` | 274 | `lib/intv.mbt` | done, without `elements` and the section FORALL |
@@ -138,6 +139,7 @@ them; the headers are authoritative.
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
 | `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Transformation of functions and programs and the forward simulation of their RTL semantics |
 | `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
+| `backend/CleanupLabels.v`, `backend/CleanupLabelsproof.v` | 429 | `backend/cleanuplabels*.mbt` | Removal of unused labels, transformation of functions and programs, and the forward simulation of their Linear semantics |
 
 ## Phases
 
@@ -306,6 +308,7 @@ languages whose semantics are already ported.
 | # | Task | Coq source | Needs | Notes |
 |---|---|---|---|---|
 | 9.1 | Tailcall | backend/Tailcall.v (104), backend/Tailcallproof.v (610) | 4.4, 6.3 | Done. Includes bounded recognition of nop, move and return chains, the RTL transformation, and its forward simulation. The kernel checks a call converted across a nop and a move, a function with a nonempty stack frame that stays unchanged, and the simulation theorem instantiated on a closed two-function program. The linking instance `TransfTailcallLink` is omitted, as with Renumber. |
+| 9.2 | CleanupLabels | backend/CleanupLabels.v (71), backend/CleanupLabelsproof.v (358) | 1, 6.5 | Done. Includes the Linear transformation and its forward simulation. The kernel checks that a closed function keeps the targets of its goto, conditional branch and jump table and drops two unused labels. It also checks the simulation theorem on a closed program. The linking instance is omitted, as with Tailcall. |
 
 ## Contributing
 
@@ -578,6 +581,9 @@ Memory's getN, setN, load and loadbytes, and their properties".
    use. Coinductive definitions and the proofs about them (Cminor's and
    Cstrategy's big-step semantics, Behaviors.v) wait until the passes
    need them.
+9. **Finite sets of positives.** FSetAVL sets of positives become
+   `pset_*` over `Ptree_tree[Unit]`. Their operations are computable and
+   extractable, with proofs of the FSet specification lemmas the passes use.
 
 ## Fragile assumptions
 

@@ -51,6 +51,27 @@ test "extract PTree" (t : @test.Test) {
 }
 
 ///|
+test "extract positive sets over PTree and Unit" {
+  @lib.load()
+  let ext = @extract.Extraction::new()
+  // Use the same representation of HOL's unit as Renumber extraction.
+  for ty in ["positive", "1", "ptree_tree'", "ptree_tree"] {
+    ext.add_datatype(ty)
+  }
+  ext.rename_type("1", "CoqUnit")
+  for name in ptree_defs + ["pset_empty", "pset_add", "pset_mem", "pset_in"] {
+    ext.add_definition(@lib.thm(name))
+  }
+  let source = ext.to_moonbit()
+  assert_true(source.contains("pub fn pset_empty"))
+  assert_true(source.contains("pub fn pset_add"))
+  assert_true(source.contains("pub fn pset_mem"))
+  assert_true(source.contains("pub fn pset_in"))
+  assert_true(source.contains("[CoqUnit]"))
+  assert_true(source.contains("ptree_set(x, K__one, s)"))
+}
+
+///|
 /// `n` (≥ 1) as a positive: its binary digits after the leading 1, least
 /// significant outermost, as in Coq.
 fn pos_of(n : Int) -> @ptree.Positive {

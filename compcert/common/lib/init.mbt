@@ -76,6 +76,8 @@ fn build_lib() -> Unit raise {
     prove_integers_int64()
     define_maps_ptree()
     prove_maps_ptree()
+    define_pset()
+    prove_pset()
     define_maps_ptree_map()
     prove_maps_ptree_map()
     prove_maps_elements()
