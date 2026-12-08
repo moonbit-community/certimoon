@@ -12,6 +12,9 @@
 //   speed with the same equations, so ptree_remove calls ptree_rem'
 //   directly;
 // - `peq i j` in gsspec and grspec is HOL's `i == j`.
+// - EMap (lines 1419–1473) needs no functor argument. EQUALITY_TYPE.t
+//   and EMap.elt are the type variable K, EMap.t A is K -> A, and
+//   EQUALITY_TYPE.eq and EMap.elt_eq are HOL equality. EMap.x is emap_x.
 
 ///|
 fn define_maps_ptree() -> Unit raise {
@@ -473,6 +476,64 @@ fn prove_maps_imap() -> Unit raise {
     "imap_gmap",
     ix + "∀ f : (A) -> B, ∀ i : K, ∀ m : \{t}, imap_get(index, i, imap_map(f, m)) == f(imap_get(index, i, m))",
     rw(defs + [thm("pmap_gmap")]),
+  )
+}
+
+///|
+fn define_maps_emap() -> Unit raise {
+  let m = "(K) -> A"
+  let _ = def(
+    "emap_init",
+    "∀ x : A, emap_init(x) == ((i : K) => x)",
+  )
+  let _ = def(
+    "emap_get",
+    "∀ i : K, ∀ m : \{m}, emap_get(i, m) == m(i)",
+  )
+  let _ = def(
+    "emap_set",
+    "∀ i : K, ∀ x : A, ∀ m : \{m}, emap_set(i, x, m) == ((j : K) => if j == i { x } else { m(j) })",
+  )
+  let _ = def(
+    "emap_map",
+    "∀ f : (A) -> B, ∀ m : \{m}, emap_map(f, m) == ((i : K) => f(m(i)))",
+  )
+}
+
+///|
+fn prove_maps_emap() -> Unit raise {
+  let m = "(K) -> A"
+  let get = thm("emap_get")
+  let set = thm("emap_set")
+  let _ = lemma(
+    "emap_gi",
+    "∀ i : K, ∀ x : A, emap_init(x, i) == x",
+    rw([thm("emap_init")]),
+  )
+  let _ = lemma(
+    "emap_gss",
+    "∀ i : K, ∀ x : A, ∀ m : \{m}, emap_set(i, x, m, i) == x",
+    rw([set]),
+  )
+  let _ = lemma(
+    "emap_gso",
+    "∀ i : K, ∀ j : K, ∀ x : A, ∀ m : \{m}, !(i == j) → emap_set(j, x, m, i) == m(i)",
+    seq([strip(), asm_rw([set])]),
+  )
+  let _ = lemma(
+    "emap_gsspec",
+    "∀ i : K, ∀ j : K, ∀ x : A, ∀ m : \{m}, emap_get(i, emap_set(j, x, m)) == (if i == j { x } else { emap_get(i, m) })",
+    rw([get, set]),
+  )
+  let _ = lemma(
+    "emap_gsident",
+    "∀ i : K, ∀ j : K, ∀ m : \{m}, emap_get(j, emap_set(i, emap_get(i, m), m)) == emap_get(j, m)",
+    seq([strip(), rw([get, set]), @class.cond_cases_tac, subst_vars(), asm_rw([])]),
+  )
+  let _ = lemma(
+    "emap_gmap",
+    "∀ f : (A) -> B, ∀ i : K, ∀ m : \{m}, emap_get(i, emap_map(f, m)) == f(emap_get(i, m))",
+    rw([get, thm("emap_map")]),
   )
 }
 

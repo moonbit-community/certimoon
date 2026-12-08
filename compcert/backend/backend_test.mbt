@@ -32,3 +32,38 @@ test "RISC-V operations check arity and pass only the condition operands to sele
     ),
   )
 }
+
+///|
+test "RISC-V machine register types, builtin clobbers and indices compute" {
+  @compcert_backend.load()
+  let t = @common.tm
+  let th = @compcert_backend.thm
+  let unfold = @decl.rewrite_conv(@list.List([
+    th("mreg_type"),
+    th("archi_ptr64"),
+    th("destroyed_by_builtin"),
+    th("indexedmreg_index"),
+  ]))
+  let cs = @compute.bool_compset(())
+  let (string_eq, _) = @basics.strip_comb(t("((s : List[Char]) == u)"))
+  @compute.add_conv((string_eq, 2L, @lists.string_eq_conv), cs)
+  @compute.set_skip(cs, t("(COND : (Bool, A, A) -> A)"), Some(1L))
+  let eval = @equal.thenc(unfold, @compute.weak_cbv_conv(cs))
+  let clz = @lib.coq_string("__builtin_clz")
+  for (call, expected) in [
+    ("mreg_type(R5)", "Tany64"),
+    ("mreg_type(F0)", "Tany64"),
+    ("destroyed_by_builtin(EF_memcpy(int_of_num(16), int_of_num(8)))", "[R5, R6, R7, F0]"),
+    ("destroyed_by_builtin(EF_builtin(\{clz}, signature_main))", "[R5, R8, R9]"),
+    ("indexedmreg_index(R5)", "XH"),
+    ("indexedmreg_index(F0)", "XO(XO(XI(XI(XH))))"),
+  ] {
+    let result = eval(t(call))
+    let (lhs, rhs) = @kernel.dest_eq(@kernel.concl(result))
+    assert_true(@basics.aconv(lhs, t(call)))
+    if !@basics.aconv(rhs, t(expected)) {
+      raise Failure(call + " computed " + @common.show(rhs) + ", expected " + expected)
+    }
+    assert_true(@kernel.hyp(result).is_empty())
+  }
+}

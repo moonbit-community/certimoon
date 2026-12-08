@@ -1,5 +1,6 @@
 import {
   "moonbit-community/compcert_common/common",
+  "moonbit-community/compcert_common/lib",
   "moonbit-community/certimoon/decl",
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/calc_num",
@@ -8,6 +9,7 @@ import {
   "moonbitlang/hol_light_library/words",
   "moonbitlang/hol_light/theory",
   "moonbitlang/hol_light/define",
+  "moonbitlang/hol_light/recursion",
   "moonbitlang/hol_light/tactics",
   "moonbitlang/hol_light/bool",
   "moonbitlang/hol_light/class",
@@ -15,6 +17,7 @@ import {
   "moonbitlang/hol_light/lists",
   "moonbitlang/hol_light/testkit",
   "moonbitlang/hol_light/term_syntax",
+  "moonbitlang/hol_light/preterm",
   "moonbitlang/hol_light/basics",
   "moonbitlang/hol_light/pair",
   "moonbitlang/hol_light/ind_defs",
