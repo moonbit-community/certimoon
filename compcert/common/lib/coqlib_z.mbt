@@ -11,8 +11,8 @@
 //   others are listed here and are ported when a file needs them:
 //   two_p_strict, two_p_strict_2, two_p_is_exp_2, Zmin_spec,
 //   Zmax_bound_l, Zmax_bound_r, Zdiv_interval_2, Zmod_recombine,
-//   Zdivide_interval, Z_to_nat_max, the lemmas about align (align_le,
-//   align_divides, align_lt, align_same), and floor with its lemmas.
+//   Zdivide_interval, Z_to_nat_max, align_lt, align_same, floor_divides,
+//   floor_same, and floor_align_interval.
 
 ///|
 let z0 : String = "int_of_num(0)"
@@ -35,7 +35,7 @@ fn define_coqlib_z() -> Unit raise {
   )
   let _ = def("zrem", "∀ a : Int, ∀ b : Int, zrem(a, b) == a - b * zquot(a, b)")
   let to_nat = def("z_to_nat", "∀ z : Int, z_to_nat(z) == num_of_int(max(z, \{z0}))")
-  let _ = def(
+  let align = def(
     "align",
     "∀ n : Int, ∀ amount : Int, align(n, amount) == zdiv(n + amount - int_of_num(1), amount) * amount",
   )
@@ -169,5 +169,42 @@ fn define_coqlib_z() -> Unit raise {
     "Z_to_nat_neg",
     "∀ n : Int, n <= \{z0} → z_to_nat(n) == 0",
     seq([strip(), have("max(n, \{z0}) == \{z0}", asm_int_arith()), asm_rw([to_nat, @int.thm("NUM_OF_INT_OF_NUM")])]),
+  )
+  let floor = def(
+    "floor",
+    "∀ x : Int, ∀ y : Int, floor(x, y) == zdiv(x, y) * y",
+  )
+  let floor_interval = lemma(
+    "floor_interval",
+    "∀ x : Int, ∀ y : Int, y > \{z0} → floor(x, y) <= x && x < floor(x, y) + y",
+    seq([
+      strip(),
+      have("\{z0} < y", asm_int_arith()),
+      have("!(y == \{z0})", asm_int_arith()),
+      have("abs(y) == y", seq([rw([@int.thm("INT_ABS_REFL")]), asm_int_arith()])),
+      @tactics.mp_tac(@bool.specl(@list.List([tm("(x : Int)"), tm("(y : Int)")]), @int.thm("INT_DIVISION"))),
+      asm_simp([floor, zdiv_pos]),
+      asm_int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "align_le",
+    "∀ x : Int, ∀ y : Int, y > \{z0} → x <= align(x, y)",
+    seq([
+      strip(),
+      @tactics.mp_tac(@bool.specl(@list.List([tm("(x : Int) + y - int_of_num(1)"), tm("(y : Int)")]), floor_interval)),
+      asm_rw([floor, align]),
+      asm_int_arith(),
+    ]),
+  )
+  let _ = lemma(
+    "align_divides",
+    "∀ x : Int, ∀ y : Int, y > \{z0} → divides(y, align(x, y))",
+    seq([
+      rw([align, @int.thm("int_divides")]),
+      strip(),
+      @tactics.exists_tac(tm("zdiv((x : Int) + y - int_of_num(1), y)")),
+      int_arith(),
+    ]),
   )
 }

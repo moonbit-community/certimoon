@@ -61,6 +61,10 @@ lemma Zdiv_unique: ∀ x : Int, ∀ y : Int, ∀ a : Int, ∀ b : Int, x == a * 
 lemma Zdiv_Zdiv: ∀ a : Int, ∀ b : Int, ∀ c : Int, b > int_of_num(0) → c > int_of_num(0) → zdiv(zdiv(a, b), c) == zdiv(a, b * c)
 lemma Zdiv_interval_1: ∀ lo : Int, ∀ hi : Int, ∀ a : Int, ∀ b : Int, lo <= int_of_num(0) → hi > int_of_num(0) → b > int_of_num(0) → lo * b <= a && a < hi * b → lo <= zdiv(a, b) && zdiv(a, b) < hi
 lemma Z_to_nat_neg: ∀ n : Int, n <= int_of_num(0) → z_to_nat(n) == 0
+definition floor: ∀ x : Int, ∀ y : Int, floor(x, y) == zdiv(x, y) * y
+lemma floor_interval: ∀ x : Int, ∀ y : Int, y > int_of_num(0) → floor(x, y) <= x && x < floor(x, y) + y
+lemma align_le: ∀ x : Int, ∀ y : Int, y > int_of_num(0) → x <= align(x, y)
+lemma align_divides: ∀ x : Int, ∀ y : Int, y > int_of_num(0) → divides(y, align(x, y))
 definition option_map: option_map((f : (A) -> B), NONE) == NONE && option_map(f, SOME((y : A))) == SOME(f(y))
 definition fold_left: fold_left((f : (B, A) -> B), NIL, (a : B)) == a && fold_left(f, CONS((x : A), (l : List[A])), a) == fold_left(f, l, f(a, x))
 lemma fold_left_app: ∀ f : (B, A) -> B, ∀ l1 : List[A], ∀ l2 : List[A], ∀ a : B, fold_left(f, APPEND(l1, l2), a) == fold_left(f, l2, fold_left(f, l1, a))

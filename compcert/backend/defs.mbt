@@ -34,7 +34,7 @@ pub fn thm(name : String) -> @kernel.Thm {
   }
   match thms.get(name) {
     Some(th) => th
-    None => @cminor.thm(name)
+    None => @cfrontend.thm(name)
   }
 }
 

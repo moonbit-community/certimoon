@@ -105,8 +105,8 @@ HOL and `Library/words` still load normally. The output says
 `CONDITIONAL PASS` and lists the earlier premises used. It does not
 establish those premises. No assumptions enter the normal theorem
 registry, and the kernel's axiom set is unchanged. The checks are package
-`decl`'s, which the CompCert port uses too. The CompCert command checks the LGPL
-`lib`, `common` and `cminor` packages (`moon run
+`decl`'s, which the CompCert port uses too. The CompCert command checks
+the LGPL `lib`, `common`, `cminor` and `cfrontend` packages (`moon run
 compcert/common/cmd/check --target wasm-gc -- check NAME`).
 
 Pass several lemma names to share setup, `check --keep-going NAME1 NAME2` to

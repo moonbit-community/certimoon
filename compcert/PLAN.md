@@ -125,6 +125,7 @@ them; the headers are authoritative.
 | `common/Smallstep.v` | 2185 | `common/smallstep*.mbt` | Finite star/plus closures and forward simulations with well-founded stuttering and arbitrary index types |
 | `common/Switch.v` | 350 | `common/switch.mbt` | Switch tables, targets and arguments. Comparison trees and validation wait for Selection. |
 | `backend/Cminor.v` | 1250 | `cminor/cminor*.mbt` | Small-step syntax and semantics, receptiveness, determinacy and outcomes through line 709. |
+| `cfrontend/Ctypes.v` | 2016 | `cfrontend/ctypes*.mbt` | Type syntax, layout, composite environments and programs through line 1576. Stability and linking wait for the front-end passes. |
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax, semantics and let lifting. The binding definitions and lifting proofs wait for Selection. |
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
@@ -149,7 +150,7 @@ Line counts are Coq lines.
 | 8 | `compcert/common` → `cfrontend` (LGPL) | Ctypes, Cop, Csyntax, Csem, Clight, Cstrategy's semantics | ~6.4k | CompCert C and Clight |
 
 ```
-hol-light kernel ─┬─ compcert/common (LGPL-2.1+)   lib → common → cminor, cfrontend
+hol-light kernel ─┬─ compcert/common (LGPL-2.1+)   lib → common → cminor → cfrontend
                   │        │
                   │        ▼
                   ├─ compcert/backend (INRIA NC)   Op, RTL, Renumber(proof), the other IRs
@@ -283,8 +284,8 @@ In a new LGPL package, `compcert/common/cfrontend`.
 
 | # | Task | Coq source | Needs | Notes |
 |---|---|---|---|---|
-| 8.1 | Create the package | — | — | **Ready.** |
-| 8.2 | C types, layout and composite environments | cfrontend/Ctypes.v up to line 1576 (of 2016) | 8.1 | **The hard one.** `composite` and `program` carry proofs, so they are subtypes, like `Linker`; `composite_of_def` and `make_program` are `Program Definition`s whose obligations become lemmas. Port the layout lemmas those obligations need. STABILITY's lemmas and the linking sections wait for the front-end passes. |
+| 8.1 | Create the package | — | — | Done. The LGPL package loads after Cminor and is included in both CompCert verifiers. |
+| 8.2 | C types, layout and composite environments | cfrontend/Ctypes.v up to line 1576 (of 2016) | 8.1 | Done. Includes C types, struct and union layout, composite environments and program construction. The kernel proves the composite and program invariants and computes the size, alignment and member offset of a closed struct. STABILITY and the linking sections wait for the front-end passes. |
 | 8.3 | C operators | cfrontend/Cop.v up to line 1143 (of 1857) | 8.2 | Casts, operators, `switch` arguments and bit fields. GENERIC_INJECTION and the later properties wait for the front-end passes. |
 | 8.4 | CompCert C syntax | cfrontend/Csyntax.v (226) | 8.3 | |
 | 8.5 | CompCert C semantics | cfrontend/Csem.v (865) | 8.4 | Includes `semantics_single_events`. |
@@ -328,7 +329,11 @@ Tailcallproof.v, 714 lines), on RTL, using Conventions (6.3).
    ```
 
    ```bash
-   ulimit -s 65520 && moon test --target wasm-gc -p moonbit-community/compcert_common/common -p moonbit-community/compcert_common/lib -p moonbit-community/compcert_common/cminor
+   ulimit -s 65520 && moon test --target wasm-gc -j 1 \
+     -p moonbit-community/compcert_common/lib \
+     -p moonbit-community/compcert_common/common \
+     -p moonbit-community/compcert_common/cminor \
+     -p moonbit-community/compcert_common/cfrontend
    ```
 
    `check NAME...` assumes every lemma before each NAME and runs only that

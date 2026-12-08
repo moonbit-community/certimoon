@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/compcert_common/cminor",
+  "moonbit-community/compcert_common/cfrontend",
   "moonbit-community/certimoon/decl",
   "moonbitlang/core/env",
 }

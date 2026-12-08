@@ -18,4 +18,4 @@ keywords = [ "theorem-prover", "hol", "verification", "compcert", "moonbit" ]
 
 preferred_target = "wasm-gc"
 
-description = "CompCert's lib/, common/ and Cminor, ported to HOL Light in moonbitlang/hol_light under the LGPL"
+description = "CompCert's lib, common, cminor and cfrontend packages, ported to HOL Light in moonbitlang/hol_light under the LGPL"

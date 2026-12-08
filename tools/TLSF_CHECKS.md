@@ -332,7 +332,8 @@ lemma (rewrite nets, case splits for the instruction rules), and the HOL
 core and `Library/words`.
 
 The machinery is package `decl`, shared with the CompCert port
-(`compcert/common/cmd/check`). Each package's `lemma`, `record` and `thm`
+(`compcert/common/cmd/check`), which loads `lib`, `common`, `cminor` and
+`cfrontend` in order. Each package's `lemma`, `record` and `thm`
 route through it; outside a session they behave exactly as before.
 
 What a pass establishes is unchanged: the closed implication from the
