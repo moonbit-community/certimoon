@@ -260,7 +260,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 | 6.3 | Calling conventions | riscV/Conventions1.v (443), backend/Conventions.v (223) | 6.2 | Done for RISC-V. Includes register allocation preferences, argument and result locations, tail-call eligibility, and `fe_ofs_arg` for Mach and Asm. The lemmas wait for Tailcall and the later backend passes. The rest of Stacklayout.v needs Bounds and Separation and waits for Stacking. |
 | 6.4 | LTL | backend/LTL.v (322) | 6.3 | Done. Includes all 16 transition rules and the kernel-checked run of a closed program with a call, stack-slot accesses and memory accesses. |
 | 6.5 | Linear | backend/Linear.v (267) | 6.4 | Done. Includes all 17 transition rules and the kernel-checked run of a closed program with a call, stack-slot and memory accesses, and label-based control flow. `is_label_correct` waits for Linearize, CleanupLabels and Stacking. |
-| 6.6 | Mach | backend/Mach.v (504) | 6.5 | Section `WF_STATES` waits for the passes that use it. |
+| 6.6 | Mach | backend/Mach.v (504) | 6.5 | Done. Includes all 18 transition rules and the kernel-checked run of a closed program with a call, linked stack frames, stack accesses, and label-based control flow. Section `WF_STATES` waits for the passes that use it. |
 | 6.7 | RISC-V Asm | riscV/Asm.v (1197) | 6.3 | Includes `semantics_determinate`. `low_half` and `high_half` as above. |
 
 ### Phase 7: the languages before RTL
