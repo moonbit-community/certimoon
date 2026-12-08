@@ -104,3 +104,71 @@ test "stack slot sizes, alignments, overlap and location map updates compute" {
     assert_true(@kernel.hyp(result).is_empty())
   }
 }
+
+///|
+test "RISC-V argument and result locations and tail-call eligibility compute" {
+  @compcert_backend.load()
+  let t = @common.tm
+  let th = @compcert_backend.thm
+  let cs = @compute.basic_compset(())
+  @compute.add_thms(@list.List([
+    th("loc_arguments"),
+    th("loc_arguments_rec"),
+    th("fixed_arguments"),
+    th("int_arg"),
+    th("float_arg"),
+    th("int_param_regs"),
+    th("float_param_regs"),
+    th("list_length_z"),
+    th("list_length_z_aux"),
+    th("list_nth_z"),
+    th("align"),
+    th("zdiv"),
+    th("locations_typesize"),
+    th("archi_ptr64"),
+    th("proj_sig_args"),
+    th("proj_sig_res"),
+    th("proj_xtype"),
+    th("sig_args"),
+    th("sig_res"),
+    th("sig_cc"),
+    th("cc_default"),
+    th("cc_vararg"),
+    th("tailcall_is_possible"),
+    th("regs_of_rpair"),
+    th("regs_of_rpairs"),
+    th("loc_result"),
+    @pair.thm("LET_DEF"),
+    @lists.thm("MAP"),
+    @lists.thm("APPEND"),
+    @lists.thm("ALL"),
+  ]), cs)
+  let eval = @equal.top_depth_conv(
+    @equal.orelsec(@equal.changed_conv(@int.int_red_conv), compute_redex(cs)),
+  )
+  let two_ints = "Mksignature([Xint, Xint], Xvoid, cc_default)"
+  let one_float = "Mksignature([Xfloat], Xvoid, cc_default)"
+  let nine_ints = "Mksignature([Xint, Xint, Xint, Xint, Xint, Xint, Xint, Xint, Xint], Xvoid, cc_default)"
+  let int_result = "Mksignature(NIL, Xint, cc_default)"
+  // In Coq's RV64 convention the ninth integer has no register left.
+  // Its stack offset is align 0 1, and an outgoing slot precludes a tail call.
+  for (call, expected) in [
+    ("loc_arguments(\{two_ints})", "[One(R(R10)), One(R(R11))]"),
+    ("loc_arguments(\{one_float})", "[One(R(F10))]"),
+    (
+      "loc_arguments(\{nine_ints})",
+      "[One(R(R10)), One(R(R11)), One(R(R12)), One(R(R13)), One(R(R14)), One(R(R15)), One(R(R16)), One(R(R17)), One(S(Outgoing, int_of_num(0), Tint))]",
+    ),
+    ("tailcall_is_possible(\{two_ints})", "T"),
+    ("tailcall_is_possible(\{nine_ints})", "F"),
+    ("loc_result(\{int_result})", "One(R10)"),
+  ] {
+    let result = eval(t(call))
+    let (lhs, rhs) = @kernel.dest_eq(@kernel.concl(result))
+    assert_true(@basics.aconv(lhs, t(call)))
+    if !@basics.aconv(rhs, t(expected)) {
+      raise Failure(call + " computed " + @common.show(rhs) + ", expected " + expected)
+    }
+    assert_true(@kernel.hyp(result).is_empty())
+  }
+}

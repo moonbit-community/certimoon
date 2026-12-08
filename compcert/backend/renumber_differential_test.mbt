@@ -169,12 +169,9 @@ fn compute_value(t : @kernel.Term) -> @compute.Fterm[@compute.Db] {
 }
 
 ///|
-/// Run the HOL compute constant reducer one redex at a time. Driving the
-/// traversal separately avoids the Wasm call stack growing with every
-/// recursive PTree operation and every postorder transition.
-fn renumber_compute(
-  cs : @compute.Compset,
-) -> ((@kernel.Term) -> @kernel.Thm raise) raise {
+/// Reduce a single HOL computation redex. A separate traversal avoids
+/// growing the Wasm stack with each call in a recursive computation.
+fn compute_redex(cs : @compute.Compset) -> @equal.Conv {
   let lookup = @compute.assoc_clause(cs)
   let root = (t : @kernel.Term) => {
     let (head, args) = @basics.strip_comb(t)
@@ -202,7 +199,7 @@ fn renumber_compute(
     }
     proof
   }
-  @equal.top_depth_conv(root)
+  @equal.changed_conv(root)
 }
 
 ///|
@@ -217,7 +214,7 @@ test "extracted Renumber agrees with HOL compute on ten complete RTL functions" 
     )
   }
   @compute.set_skip(cs, @kernel.mk_const("NUMERAL", @list.List([])), None)
-  let eval = renumber_compute(cs)
+  let eval = @equal.top_depth_conv(compute_redex(cs))
   let cases : Array[(Int32, Array[(Int32, TestInstruction)])] = [
     (1, []),
     (1, [(1, Return)]),
