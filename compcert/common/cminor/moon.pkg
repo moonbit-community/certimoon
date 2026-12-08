@@ -1,0 +1,27 @@
+import {
+  "moonbit-community/compcert_common/common",
+  "moonbit-community/certimoon/decl",
+  "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/basics",
+  "moonbitlang/hol_light/bool",
+  "moonbitlang/hol_light/equal",
+  "moonbitlang/hol_light/theory",
+  "moonbitlang/hol_light/preterm",
+  "moonbitlang/hol_light/term_syntax",
+  "moonbitlang/hol_light/define",
+  "moonbitlang/hol_light/ind_types",
+  "moonbitlang/hol_light/ind_defs",
+  "moonbitlang/hol_light/tactics",
+  "moonbitlang/hol_light/lists",
+  "moonbitlang/hol_light/calc_num",
+  "moonbitlang/hol_light/nums",
+  "moonbitlang/hol_light/pair",
+  "moonbitlang/hol_light/testkit",
+  "moonbitlang/core/list",
+}
+
+import {
+  "moonbitlang/core/test",
+  "moonbitlang/hol_light/int",
+  "moonbitlang/hol_light_library/words",
+} for "test"

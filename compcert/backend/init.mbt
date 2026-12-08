@@ -10,7 +10,7 @@ pub fn build() -> Unit raise {
     return
   }
   loaded.val = true
-  @common.build()
+  @cminor.build()
   @theory.begin_theory("CompCertBackend")
   define_registers()
   prove_registers()
@@ -88,8 +88,8 @@ pub fn load() -> Unit {
 
 ///|
 pub fn verify() -> Int raise {
-  // common.verify audits lib and common, and rejects conditional sessions.
-  let dependencies = @common.verify()
+  // cminor.verify audits the LGPL packages and rejects conditional sessions.
+  let dependencies = @cminor.verify()
   build()
   for name, th in thms {
     if !@kernel.hyp(th).is_empty() {

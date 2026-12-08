@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/compcert_common/cminor"
+
+import {
+  "moonbitlang/hol_light_kernel",
+}
+
+// Values
+pub fn build() -> Unit raise
+
+pub fn listing() -> String
+
+pub fn load() -> Unit
+
+pub fn thm(String) -> @hol_light_kernel.Thm
+
+pub fn verify() -> Int32 raise
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

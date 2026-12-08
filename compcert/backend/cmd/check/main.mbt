@@ -1,5 +1,5 @@
 // Run the same conditional checks and full replay as compcert/common,
-// including the common and library declarations used by the backend.
+// including the LGPL declarations used by the backend.
 
 ///|
 fn main {
