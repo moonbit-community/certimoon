@@ -51,6 +51,17 @@ pub fn build() -> Unit raise {
   define_csem_sstep()
   define_csem_semantics()
   prove_csem_single_events()
+  define_clight()
+  define_clight_environments()
+  define_clight_locations()
+  define_clight_variables()
+  define_clight_switch()
+  define_clight_eval()
+  define_clight_states()
+  define_clight_labels()
+  define_clight_step()
+  define_clight_semantics()
+  prove_clight_receptive()
 }
 
 ///|
