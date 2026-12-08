@@ -15,8 +15,9 @@
 //   accessibility proof (step_info and iterate_rec are not ported).
 // - PrimIter.iter x counts down from the positive x with Pos.pred; here it
 //   is primiter_iter_n, which counts down from pos_to_num(x) - 1 in num,
-//   with the same number of steps. num_iterations is still the positive
-//   10^12.
+//   with the same number of steps. From num_iterations = 10^12 it takes
+//   at most 999999999999 calls to step. primiter_iter_unfold gives Coq's
+//   stop-at-one and predecessor equation.
 // - Not ported: GenIter (it assumes excluded middle and constructive
 //   definite description, which hold in HOL, but nothing in the slice
 //   uses it) and CountedLoop.
@@ -120,6 +121,23 @@ fn prove_iteration() -> Unit raise {
     ]),
   )
   let iter_n = thm("primiter_iter_n")
+  let _ = lemma(
+    "primiter_iter_unfold",
+    "∀ step : (A) -> Sum[B, A], ∀ x : Positive, ∀ s : A, primiter_iter(step, x, s) == (if x == XH { NONE } else { match step(s) { INL(r) => SOME(r); INR(s1) => primiter_iter(step, pos_pred(x), s1) } })",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @tactics.thenl(@class.cond_cases_tac, @list.List([
+        asm_rw([thm("primiter_iter"), thm("pos_to_num"), arith_rule("(1 : Num) - 1 == 0"), iter_n]),
+        @tactics.pop_assum(h => {
+          let pred = @decl.match_mp(thm("pos_to_num_pred"))(h)
+          let positive = @bool.spec(tm("pos_pred((x : Positive))"), thm("pos_to_num_pos"))
+          let count = arith_rule("∀ k : Num, 0 < k → (k + 1) - 1 == SUC(k - 1)")
+          let remaining = @decl.match_mp(count)(positive)
+          rw([thm("primiter_iter"), @equal.sym(pred), remaining, iter_n])
+        }),
+      ])),
+    ]),
+  )
   let iter_n_prop = lemma(
     "primiter_iter_n_prop",
     "∀ step : (A) -> Sum[B, A], ∀ P : (A) -> Bool, ∀ Q : (B) -> Bool, \{step_prop} → (∀ n : Num, ∀ a : A, ∀ b : B, primiter_iter_n(step, n, a) == SOME(b) → P(a) → Q(b))",

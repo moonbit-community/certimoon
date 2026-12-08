@@ -140,6 +140,7 @@ them; the headers are authoritative.
 | `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Transformation of functions and programs and the forward simulation of their RTL semantics |
 | `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
 | `backend/CleanupLabels.v`, `backend/CleanupLabelsproof.v` | 429 | `backend/cleanuplabels*.mbt` | Removal of unused labels, transformation of functions and programs, and the forward simulation of their Linear semantics |
+| `backend/Debugvar.v`, `backend/Debugvarproof.v` | 929 | `backend/debugvar*.mbt` | Availability analysis, Linear debug live ranges and their forward simulation |
 
 ## Phases
 
@@ -309,6 +310,7 @@ languages whose semantics are already ported.
 |---|---|---|---|---|
 | 9.1 | Tailcall | backend/Tailcall.v (104), backend/Tailcallproof.v (610) | 4.4, 6.3 | Done. Includes bounded recognition of nop, move and return chains, the RTL transformation, and its forward simulation. The kernel checks a call converted across a nop and a move, a function with a nonempty stack frame that stays unchanged, and the simulation theorem instantiated on a closed two-function program. The linking instance `TransfTailcallLink` is omitted, as with Renumber. |
 | 9.2 | CleanupLabels | backend/CleanupLabels.v (71), backend/CleanupLabelsproof.v (358) | 1, 6.5 | Done. Includes the Linear transformation and its forward simulation. The kernel checks that a closed function keeps the targets of its goto, conditional branch and jump table and drops two unused labels. It also checks the simulation theorem on a closed program. The linking instance is omitted, as with Tailcall. |
+| 9.3 | Debugvar | backend/Debugvar.v (369), backend/Debugvarproof.v (560) | 1, 6.5 | Done. Includes bounded availability analysis, insertion of live-range annotations and the Linear forward simulation. The kernel checks the insertion of an end-of-range annotation after a register overwrite and instantiates the simulation on a closed program. The linking instance is omitted, as with Tailcall. |
 
 ## Contributing
 

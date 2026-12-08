@@ -112,6 +112,20 @@ pub fn build() -> Unit raise {
   define_csharpminor_evaluation()
   define_csharpminor_step()
   define_csharpminor_semantics()
+  define_debugvar_arguments()
+  define_debugvar_availability()
+  define_debugvar_analysis()
+  define_debugvar_transform()
+  define_debugvar_relations()
+  prove_debugvar_code()
+  define_debugvar_wf_avail()
+  prove_debugvar_availability()
+  prove_debugvar_globalenvs()
+  define_debugvar_states()
+  prove_debugvar_ranges()
+  prove_debugvar_parent_locset()
+  prove_debugvar_step()
+  prove_debugvar_program_correct()
 }
 
 ///|
