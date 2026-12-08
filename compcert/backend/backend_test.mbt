@@ -67,3 +67,40 @@ test "RISC-V machine register types, builtin clobbers and indices compute" {
     assert_true(@kernel.hyp(result).is_empty())
   }
 }
+
+///|
+test "stack slot sizes, alignments, overlap and location map updates compute" {
+  @compcert_backend.load()
+  let t = @common.tm
+  let th = @compcert_backend.thm
+  let unfold = @decl.rewrite_conv(@list.List([
+    th("locations_typesize"),
+    th("typealign"),
+    th("archi_align_int64"),
+    th("archi_align_float64"),
+    th("loc_diff"),
+    th("locmap_init"),
+    th("locmap_get"),
+    th("locmap_set"),
+    @ind_types.distinctness("loc"),
+    @ind_types.distinctness("mreg"),
+  ]))
+  let eval = @equal.thenc(unfold, @int.int_compute_conv)
+  let value = "Vint(integers_repr(int_of_num(42)))"
+  for (call, expected) in [
+    ("locations_typesize(Tlong)", "int_of_num(2)"),
+    ("typealign(Tany64)", "int_of_num(2)"),
+    ("loc_diff(S(Local, int_of_num(0), Tlong), S(Local, int_of_num(1), Tint))", "F"),
+    ("loc_diff(S(Local, int_of_num(0), Tlong), S(Local, int_of_num(2), Tint))", "T"),
+    ("loc_diff(R(R5), R(R6))", "T"),
+    ("locmap_get(R(R5), locmap_set(S(Local, int_of_num(0), Tint), Vundef, locmap_init(\{value})))", value),
+  ] {
+    let result = eval(t(call))
+    let (lhs, rhs) = @kernel.dest_eq(@kernel.concl(result))
+    assert_true(@basics.aconv(lhs, t(call)))
+    if !@basics.aconv(rhs, t(expected)) {
+      raise Failure(call + " computed " + @common.show(rhs) + ", expected " + expected)
+    }
+    assert_true(@kernel.hyp(result).is_empty())
+  }
+}

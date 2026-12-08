@@ -82,6 +82,46 @@ definition builtin_constraints: ∀ ef : External_function, builtin_constraints(
 lemma all_mregs_complete: ∀ r : Mreg, MEM(r, all_mregs)
 lemma indexedmreg_unindex_index: ∀ r : Mreg, indexedmreg_unindex(indexedmreg_index(r)) == r
 lemma indexedmreg_index_inj: ∀ r1 : Mreg, ∀ r2 : Mreg, indexedmreg_index(r1) == indexedmreg_index(r2) → r1 == r2
+datatype slot_induct: ∀ P : (Slot) -> Bool, P(Local) && P(Incoming) && P(Outgoing) → (∀ x : Slot, P(x))
+definition locations_typesize: ∀ ty : Typ, locations_typesize(ty) == match ty { Tint => int_of_num(1); Tlong => int_of_num(2); Tfloat => int_of_num(2); Tsingle => int_of_num(1); Tany32 => int_of_num(1); Tany64 => int_of_num(2) }
+definition typealign: ∀ ty : Typ, typealign(ty) == match ty { Tint => int_of_num(1); Tlong => div(archi_align_int64, int_of_num(4)); Tfloat => div(archi_align_float64, int_of_num(4)); Tsingle => int_of_num(1); Tany32 => int_of_num(1); Tany64 => div(max(archi_align_int64, archi_align_float64), int_of_num(4)) }
+datatype loc_induct: ∀ P : (Loc) -> Bool, (∀ a : Mreg, P(R(a))) && (∀ a0 : Slot, ∀ a1 : Int, ∀ a2 : Typ, P(S(a0, a1, a2))) → (∀ x : Loc, P(x))
+definition loc_type: loc_type(R((r : Mreg))) == mreg_type(r) && loc_type(S((sl : Slot), (pos : Int), (ty : Typ))) == ty
+definition loc_diff: loc_diff(R((r1 : Mreg)), R((r2 : Mreg))) == !(r1 == r2) && loc_diff(R(r1), S((s2 : Slot), (d2 : Int), (t2 : Typ))) == true && loc_diff(S((s1 : Slot), (d1 : Int), (t1 : Typ)), R(r2)) == true && loc_diff(S(s1, d1, t1), S(s2, d2, t2)) == (!(s1 == s2) || d1 + locations_typesize(t1) <= d2 || d2 + locations_typesize(t2) <= d1)
+definition loc_notin: loc_notin((l : Loc), NIL) == true && loc_notin(l, CONS((hd : Loc), (tl : List[Loc]))) == (loc_diff(l, hd) && loc_notin(l, tl))
+definition loc_disjoint: ∀ l1 : List[Loc], ∀ l2 : List[Loc], loc_disjoint(l1, l2) == (∀ x1 : Loc, ∀ x2 : Loc, MEM(x1, l1) → MEM(x2, l2) → loc_diff(x1, x2))
+relation loc_norepet_rules: loc_norepet(NIL) && (∀ hd : Loc, ∀ tl : List[Loc], loc_notin(hd, tl) && loc_norepet(tl) → loc_norepet(CONS(hd, tl)))
+definition loc_no_overlap: ∀ l1 : List[Loc], ∀ l2 : List[Loc], loc_no_overlap(l1, l2) == (∀ r : Loc, MEM(r, l1) → (∀ s : Loc, MEM(s, l2) → r == s || loc_diff(r, s)))
+lemma locations_typesize_pos: ∀ ty : Typ, locations_typesize(ty) > int_of_num(0)
+lemma typealign_pos: ∀ ty : Typ, typealign(ty) > int_of_num(0)
+lemma typealign_typesize: ∀ ty : Typ, divides(typealign(ty), locations_typesize(ty))
+lemma loc_same_not_diff: ∀ l : Loc, !loc_diff(l, l)
+lemma loc_diff_not_eq: ∀ l1 : Loc, ∀ l2 : Loc, loc_diff(l1, l2) → !(l1 == l2)
+lemma loc_diff_sym: ∀ l1 : Loc, ∀ l2 : Loc, loc_diff(l1, l2) → loc_diff(l2, l1)
+lemma loc_notin_iff: ∀ l : Loc, ∀ ll : List[Loc], loc_notin(l, ll) == (∀ l' : Loc, MEM(l', ll) → loc_diff(l, l'))
+lemma loc_notin_not_in: ∀ l : Loc, ∀ ll : List[Loc], loc_notin(l, ll) → !MEM(l, ll)
+lemma loc_disjoint_cons_left: ∀ a : Loc, ∀ l1 : List[Loc], ∀ l2 : List[Loc], loc_disjoint(CONS(a, l1), l2) → loc_disjoint(l1, l2)
+lemma loc_disjoint_cons_right: ∀ a : Loc, ∀ l1 : List[Loc], ∀ l2 : List[Loc], loc_disjoint(l1, CONS(a, l2)) → loc_disjoint(l1, l2)
+lemma loc_disjoint_sym: ∀ l1 : List[Loc], ∀ l2 : List[Loc], loc_disjoint(l1, l2) → loc_disjoint(l2, l1)
+lemma loc_in_notin_diff: ∀ l1 : Loc, ∀ l2 : Loc, ∀ ll : List[Loc], loc_notin(l1, ll) → MEM(l2, ll) → loc_diff(l1, l2)
+lemma loc_notin_disjoint: ∀ l1 : List[Loc], ∀ l2 : List[Loc], (∀ x : Loc, MEM(x, l1) → loc_notin(x, l2)) → loc_disjoint(l1, l2)
+lemma loc_disjoint_notin: ∀ l1 : List[Loc], ∀ l2 : List[Loc], ∀ x : Loc, loc_disjoint(l1, l2) → MEM(x, l1) → loc_notin(x, l2)
+definition locmap_init: ∀ x : Val, locmap_init(x) == ((l : Loc) => x)
+definition locmap_get: ∀ l : Loc, ∀ m : (Loc) -> Val, locmap_get(l, m) == m(l)
+definition locmap_set: ∀ l : Loc, ∀ v : Val, ∀ m : (Loc) -> Val, locmap_set(l, v, m) == ((p : Loc) => if l == p { match l { R(r) => v; S(sl, ofs, ty) => val_load_result(chunk_of_type(ty), v) } } else { if loc_diff(l, p) { m(p) } else { Vundef } })
+definition locmap_undef: locmap_undef(NIL, (m : (Loc) -> Val)) == m && locmap_undef(CONS((l : Loc), (ll : List[Loc])), m) == locmap_undef(ll, locmap_set(l, Vundef, m))
+definition locmap_getpair: locmap_getpair(One((l : Loc)), (m : (Loc) -> Val)) == m(l) && locmap_getpair(Twolong((l1 : Loc), (l2 : Loc)), m) == val_longofwords(m(l1), m(l2))
+definition locmap_setpair: locmap_setpair(One((r : Mreg)), (v : Val), (m : (Loc) -> Val)) == locmap_set(R(r), v, m) && locmap_setpair(Twolong((hi : Mreg), (lo : Mreg)), v, m) == locmap_set(R(lo), val_loword(v), locmap_set(R(hi), val_hiword(v), m))
+definition locmap_setres: locmap_setres(BR((r : Mreg)), (v : Val), (m : (Loc) -> Val)) == locmap_set(R(r), v, m) && locmap_setres(BR_none, v, m) == m && locmap_setres(BR_splitlong((hi : Builtin_res[Mreg]), (lo : Builtin_res[Mreg])), v, m) == locmap_setres(lo, val_loword(v), locmap_setres(hi, val_hiword(v), m))
+lemma locmap_gss: ∀ l : Loc, ∀ v : Val, ∀ m : (Loc) -> Val, locmap_set(l, v, m, l) == match l { R(r) => v; S(sl, ofs, ty) => val_load_result(chunk_of_type(ty), v) }
+lemma locmap_gss_reg: ∀ r : Mreg, ∀ v : Val, ∀ m : (Loc) -> Val, locmap_set(R(r), v, m, R(r)) == v
+lemma locmap_gss_typed: ∀ l : Loc, ∀ v : Val, ∀ m : (Loc) -> Val, val_has_type(v, loc_type(l)) → locmap_set(l, v, m, l) == v
+lemma locmap_gso: ∀ l : Loc, ∀ v : Val, ∀ m : (Loc) -> Val, ∀ p : Loc, loc_diff(l, p) → locmap_set(l, v, m, p) == m(p)
+lemma locmap_guo: ∀ ll : List[Loc], ∀ l : Loc, ∀ m : (Loc) -> Val, loc_notin(l, ll) → locmap_undef(ll, m, l) == m(l)
+lemma locmap_undef_preserves_vundef: ∀ ll : List[Loc], ∀ l : Loc, ∀ m : (Loc) -> Val, m(l) == Vundef → locmap_undef(ll, m, l) == Vundef
+lemma locmap_gus: ∀ ll : List[Loc], ∀ l : Loc, ∀ m : (Loc) -> Val, MEM(l, ll) → locmap_undef(ll, m, l) == Vundef
+lemma locmap_getpair_exten: ∀ p : Rpair[Loc], ∀ ls1 : (Loc) -> Val, ∀ ls2 : (Loc) -> Val, (∀ l : Loc, MEM(l, regs_of_rpair(p)) → ls2(l) == ls1(l)) → locmap_getpair(p, ls2) == locmap_getpair(p, ls1)
+lemma locmap_gpo: ∀ p : Rpair[Mreg], ∀ v : Val, ∀ m : (Loc) -> Val, ∀ l : Loc, forall_rpair((r : Mreg) => loc_diff(l, R(r)), p) → locmap_setpair(p, v, m, l) == m(l)
 datatype rtl_instruction_induct: ∀ P : (Rtl_instruction) -> Bool, (∀ a : Positive, P(Inop(a))) && (∀ a0 : Operation, ∀ a1 : List[Positive], ∀ a2 : Positive, ∀ a3 : Positive, P(Iop(a0, a1, a2, a3))) && (∀ a0 : Memory_chunk, ∀ a1 : Addressing, ∀ a2 : List[Positive], ∀ a3 : Positive, ∀ a4 : Positive, P(Iload(a0, a1, a2, a3, a4))) && (∀ a0 : Memory_chunk, ∀ a1 : Addressing, ∀ a2 : List[Positive], ∀ a3 : Positive, ∀ a4 : Positive, P(Istore(a0, a1, a2, a3, a4))) && (∀ a0 : Signature, ∀ a1 : Sum[Positive, Positive], ∀ a2 : List[Positive], ∀ a3 : Positive, ∀ a4 : Positive, P(Icall(a0, a1, a2, a3, a4))) && (∀ a0 : Signature, ∀ a1 : Sum[Positive, Positive], ∀ a2 : List[Positive], P(Itailcall(a0, a1, a2))) && (∀ a0 : External_function, ∀ a1 : List[Builtin_arg[Positive]], ∀ a2 : Builtin_res[Positive], ∀ a3 : Positive, P(Ibuiltin(a0, a1, a2, a3))) && (∀ a0 : Condition, ∀ a1 : List[Positive], ∀ a2 : Positive, ∀ a3 : Positive, P(Icond(a0, a1, a2, a3))) && (∀ a0 : Positive, ∀ a1 : List[Positive], P(Ijumptable(a0, a1))) && (∀ a : Option[Positive], P(Ireturn(a))) → (∀ x : Rtl_instruction, P(x))
 datatype rtl_function_induct: ∀ P : (Rtl_function) -> Bool, (∀ a0 : Signature, ∀ a1 : List[Positive], ∀ a2 : Int, ∀ a3 : Ptree_tree[Rtl_instruction], ∀ a4 : Positive, P(Mkfunction(a0, a1, a2, a3, a4))) → (∀ x : Rtl_function, P(x))
 definition rtl_fn_sig: rtl_fn_sig(Mkfunction((sg : Signature), (params : List[Positive]), (sz : Int), (code : Ptree_tree[Rtl_instruction]), (entry : Positive))) == sg

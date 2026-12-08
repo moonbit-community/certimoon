@@ -256,7 +256,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 | # | Task | Coq source | Needs | Notes |
 |---|---|---|---|---|
 | 6.1 | Machine registers | riscV/Machregs.v (274) | — | Done for RISC-V. Includes register names, clobbers, builtin constraints, and the register map using Maps.v's `EMap`. |
-| 6.2 | Locations and location maps | backend/Locations.v (586) | 6.1 | `Loc` and `Locmap`. `OrderedLoc` and the indexed and ordered types after `Locmap` wait for the passes that use them. |
+| 6.2 | Locations and location maps | backend/Locations.v (586) | 6.1 | Done for RISC-V. Includes stack slot sizes and alignments, location overlap, and location map updates. `OrderedLoc` and the indexed and ordered types after `Locmap` wait for Allocation and Stacking. |
 | 6.3 | Calling conventions | riscV/Conventions1.v (443), backend/Conventions.v (223) | 6.2 | `loc_arguments`, `loc_result`, `tailcall_possible`, ... Their lemmas wait for Tailcall and the later backend passes. Also `fe_ofs_arg` (0), the only definition Mach and Asm take from riscV/Stacklayout.v; the rest of that file needs Bounds and Separation and waits for Stacking. |
 | 6.4 | LTL | backend/LTL.v (322) | 6.3 | |
 | 6.5 | Linear | backend/Linear.v (267) | 6.4 | |
