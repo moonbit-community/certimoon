@@ -125,6 +125,7 @@ them; the headers are authoritative.
 | `common/Smallstep.v` | 2185 | `common/smallstep*.mbt` | Finite star/plus closures and forward simulations with well-founded stuttering and arbitrary index types |
 | `common/Switch.v` | 350 | `common/switch.mbt` | Switch tables, targets and arguments. Comparison trees and validation wait for Selection. |
 | `backend/Cminor.v` | 1250 | `cminor/cminor*.mbt` | Small-step syntax and semantics, receptiveness, determinacy and outcomes through line 709. |
+| `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax, semantics and let lifting. The binding definitions and lifting proofs wait for Selection. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions and three addressing modes. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, operational semantics and receptiveness |
@@ -272,7 +273,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 | 7.1 | Create the LGPL package `compcert/common/cminor` | — | — | Done. The LGPL package loads after common and is included in both CompCert verifiers. |
 | 7.2 | Switch | common/Switch.v (350) | — | Done in `common` for switch tables, target lookup and switch arguments. Comparison trees, `validate_switch` and its correctness proof wait for Selection. |
 | 7.3 | Cminor | backend/Cminor.v up to line 709 (of 1250) | 7.1, 7.2 | Done. Includes all 23 transition rules, receptiveness, determinacy, and the kernel-checked run of a closed program with a call, stack accesses, locals and a switch. Section `NATURALSEM` onward is deferred with the coinductive parts. |
-| 7.4 | CminorSel | backend/CminorSel.v (669) | 7.3 | In `compcert/backend`. `eval_lift` and the other lemmas wait for the passes that use them. |
+| 7.4 | CminorSel | backend/CminorSel.v (669) | 7.3 | Done. Includes all 23 transition rules, let lifting, and the kernel-checked run of a closed program with a call, stack accesses, a let binding, a conditional and a jump-table switch. The binding definitions and evaluation lemmas wait for Selection. |
 | 7.5 | Csharpminor | cfrontend/Csharpminor.v (495) | 7.3 | In `compcert/backend`: unlike the rest of cfrontend/, this file is INRIA-only. |
 
 ### Phase 8: CompCert C and Clight

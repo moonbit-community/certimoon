@@ -79,6 +79,13 @@ pub fn build() -> Unit raise {
   prove_renumber_state_map()
   prove_renumber_step()
   prove_renumber_program_correct()
+  define_cminorsel_syntax()
+  define_cminorsel_states()
+  define_cminorsel_evaluation()
+  define_cminorsel_control()
+  define_cminorsel_step()
+  define_cminorsel_semantics()
+  define_cminorsel_lifting()
 }
 
 ///|
