@@ -26,8 +26,9 @@
 //   {m2 | ..} is ∃ m2. Not in Coq: mem_alloc_contents and mem_alloc_access
 //   (the fields alloc changes) and mem_free_perm (the permissions after
 //   free), which the proofs of the section use.
-// - free_list is not ported, nor the lemmas about it (perm_free_list,
-//   free_list_left_inject): the slice does not use it.
+// - free_list is mem_free_list. Its triples (b, lo, hi) are ((b, lo), hi),
+//   as Coq nests them. The lemmas about it (perm_free_list,
+//   free_list_left_inject) are not ported: the slice does not use them.
 // - getN and setN are mem_getN and mem_setN; ZMap.get and ZMap.set are
 //   lib's zmap_get and zmap_set. Ptrofs.unsigned is integers_unsigned at
 //   Word[64], and Ptrofs.modulus is two_power_nat(64), as in values.mbt.
@@ -159,6 +160,10 @@ fn define_memory() -> Unit raise {
   let _ = def(
     "mem_free",
     "∀ m : Mem, ∀ b : Positive, ∀ lo : Int, ∀ hi : Int, mem_free(m, b, lo, hi) == (if mem_range_perm(m, b, lo, hi, Cur, Freeable) { SOME(mem_unchecked_free(m, b, lo, hi)) } else { NONE })",
+  )
+  let _ = def(
+    "mem_free_list",
+    "(mem_free_list : (Mem, List[((Positive, Int), Int)]) -> Option[Mem])(m, NIL) == SOME(m) && mem_free_list(m, CONS(range, rest)) == (match range { ((b, lo), hi) => match mem_free(m, b, lo, hi) { NONE => NONE; SOME(m') => mem_free_list(m', rest) } })",
   )
   // memory reads
   let zm = "(Memval, Ptree_tree[Memval])"

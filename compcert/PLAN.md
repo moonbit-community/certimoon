@@ -126,6 +126,7 @@ them; the headers are authoritative.
 | `common/Switch.v` | 350 | `common/switch.mbt` | Switch tables, targets and arguments. Comparison trees and validation wait for Selection. |
 | `backend/Cminor.v` | 1250 | `cminor/cminor*.mbt` | Small-step syntax and semantics, receptiveness, determinacy and outcomes through line 709. |
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax, semantics and let lifting. The binding definitions and lifting proofs wait for Selection. |
+| `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions and three addressing modes. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, operational semantics and receptiveness |
@@ -274,7 +275,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 | 7.2 | Switch | common/Switch.v (350) | — | Done in `common` for switch tables, target lookup and switch arguments. Comparison trees, `validate_switch` and its correctness proof wait for Selection. |
 | 7.3 | Cminor | backend/Cminor.v up to line 709 (of 1250) | 7.1, 7.2 | Done. Includes all 23 transition rules, receptiveness, determinacy, and the kernel-checked run of a closed program with a call, stack accesses, locals and a switch. Section `NATURALSEM` onward is deferred with the coinductive parts. |
 | 7.4 | CminorSel | backend/CminorSel.v (669) | 7.3 | Done. Includes all 23 transition rules, let lifting, and the kernel-checked run of a closed program with a call, stack accesses, a let binding, a conditional and a jump-table switch. The binding definitions and evaluation lemmas wait for Selection. |
-| 7.5 | Csharpminor | cfrontend/Csharpminor.v (495) | 7.3 | In `compcert/backend`: unlike the rest of cfrontend/, this file is INRIA-only. |
+| 7.5 | Csharpminor | cfrontend/Csharpminor.v (495) | 7.3 | Done in the INRIA-licensed `compcert/backend`. Includes all 22 transition rules and the kernel-checked run of a closed program with a parameterized call, local allocation and memory access, temporaries and a labeled switch. |
 
 ### Phase 8: CompCert C and Clight
 

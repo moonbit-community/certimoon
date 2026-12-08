@@ -86,6 +86,13 @@ pub fn build() -> Unit raise {
   define_cminorsel_step()
   define_cminorsel_semantics()
   define_cminorsel_lifting()
+  define_csharpminor_syntax()
+  define_csharpminor_states()
+  define_csharpminor_control()
+  define_csharpminor_variables()
+  define_csharpminor_evaluation()
+  define_csharpminor_step()
+  define_csharpminor_semantics()
 }
 
 ///|
