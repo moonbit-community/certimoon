@@ -62,6 +62,20 @@ pub fn build() -> Unit raise {
   define_clight_step()
   define_clight_semantics()
   prove_clight_receptive()
+  cstrategy_define_simple()
+  cstrategy_define_simple_eval()
+  cstrategy_define_leftcontexts()
+  cstrategy_prove_contexts()
+  cstrategy_define_estep()
+  cstrategy_define_safe()
+  cstrategy_prove_safe()
+  cstrategy_define_expr_kind()
+  cstrategy_prove_kinds()
+  cstrategy_define_inversion()
+  cstrategy_prove_red_inversion()
+  cstrategy_prove_context_inversion()
+  cstrategy_prove_safe_inversion()
+  cstrategy_define_semantics()
 }
 
 ///|
