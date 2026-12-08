@@ -127,6 +127,8 @@ them; the headers are authoritative.
 | `backend/Cminor.v` | 1250 | `cminor/cminor*.mbt` | Small-step syntax and semantics, receptiveness, determinacy and outcomes through line 709. |
 | `cfrontend/Ctypes.v` | 2016 | `cfrontend/ctypes*.mbt` | Type syntax, layout, composite environments and programs through line 1576. Stability and linking wait for the front-end passes. |
 | `cfrontend/Cop.v` | 1857 | `cfrontend/cop*.mbt` | Operators, casts, truth values, switch arguments and bit-field access relations through line 1143. GENERIC_INJECTION and the later properties wait for the front-end passes. |
+| `cfrontend/Csyntax.v` | 226 | `cfrontend/csyntax.mbt` | All CompCert C syntax, including derived expressions and the Ctypes program specialization. |
+| `cfrontend/Csem.v` | 865 | `cfrontend/csem*.mbt` | All head reductions and transition rules, mutual reduction contexts, and `semantics_single_events`. The derived lemma `red_selection` waits for Cop's cast results. |
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax, semantics and let lifting. The binding definitions and lifting proofs wait for Selection. |
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
@@ -288,8 +290,8 @@ In a new LGPL package, `compcert/common/cfrontend`.
 | 8.1 | Create the package | — | — | Done. The LGPL package loads after Cminor and is included in both CompCert verifiers. |
 | 8.2 | C types, layout and composite environments | cfrontend/Ctypes.v up to line 1576 (of 2016) | 8.1 | Done. Includes C types, struct and union layout, composite environments and program construction. The kernel proves the composite and program invariants and computes the size, alignment and member offset of a closed struct. STABILITY and the linking sections wait for the front-end passes. |
 | 8.3 | C operators | cfrontend/Cop.v up to line 1143 (of 1857) | 8.2 | Done. Includes casts, operator classification and semantics, `switch` arguments and bit-field loads and stores. The kernel computes an integer cast, integer addition and comparison, a truth value, a switch argument and pointer addition scaled by the size of a struct. GENERIC_INJECTION and the later properties wait for the front-end passes. |
-| 8.4 | CompCert C syntax | cfrontend/Csyntax.v (226) | 8.3 | |
-| 8.5 | CompCert C semantics | cfrontend/Csem.v (865) | 8.4 | Includes `semantics_single_events`. |
+| 8.4 | CompCert C syntax | cfrontend/Csyntax.v (226) | 8.3 | Done. Includes mutually recursive expressions and statements, all three derived expression forms, and the specialization of Ctypes functions and programs. |
+| 8.5 | CompCert C semantics | cfrontend/Csem.v (865) | 8.4 | Done. Includes all expression and statement transition rules, the three selection context lemmas, and `semantics_single_events`. The kernel checks a closed two-function run with parameter binding, local reads and writes, integer addition, a conditional and local deallocation. The derived lemma `red_selection` waits for Cop's cast results. |
 | 8.6 | Clight | cfrontend/Clight.v (757) | 8.3 | Both semantics (`semantics1`, `semantics2`), with `semantics_receptive`. |
 | 8.7 | Cstrategy's semantics | cfrontend/Cstrategy.v up to line 687, and `semantics` (line 1427) | 8.5 | The strategy, simple expressions, `estep` and its inversion lemmas. Its correctness, `strategy_simulation`, is a backward simulation and waits for Smallstep's backward simulations; its big-step part is deferred. |
 
