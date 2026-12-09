@@ -13,32 +13,19 @@
 //   find_funct_transf_partial, find_symbol_transf_partial,
 //   senv_transf_partial, init_mem_transf_partial): Renumber is a total
 //   transformation, and the total versions are ported.
-// - Unused by Renumber's proof:
-//   - add_globals: add_globals_preserves, add_globals_ensures,
-//     add_globals_unique_preserves, add_globals_unique_ensures,
-//     in_norepet_unique, add_globals_norepet_ensures;
-//   - lookups: find_symbol_inversion, find_def_inversion,
-//     find_funct_ptr_inversion, find_funct_inversion, find_funct_ptr_prop,
-//     find_funct_prop, find_symbol_not_fresh, find_def_not_fresh,
-//     find_funct_ptr_not_fresh, find_var_info_not_fresh;
-//   - the contents of the initial memory: alloc_global_perm,
-//     alloc_globals_perm, store_zeros_unchanged, store_init_data_unchanged,
-//     store_init_data_list_unchanged, store_zeros_loadbytes,
-//     init_data_size_addrof, store_init_data_loadbytes,
-//     store_init_data_list_loadbytes, read_as_zero_unchanged,
-//     store_zeros_read_as_zero, store_init_data_list_charact,
-//     alloc_global_unchanged, alloc_globals_unchanged,
-//     load_store_init_data_invariant, alloc_global_initialized,
-//     alloc_globals_initialized, init_mem_characterization_gen,
-//     init_mem_characterization, init_mem_characterization_2,
-//     store_init_data_aligned, store_init_data_list_aligned,
-//     store_init_data_list_free_idents, init_mem_inversion;
-//   - its neutrality under injections: store_zeros_neutral,
-//     store_init_data_neutral, store_init_data_list_neutral,
-//     alloc_global_neutral, advance_next_le, alloc_globals_neutral,
-//     initmem_inject;
-//   - its existence: store_zeros_exists, store_init_data_exists,
-//     store_init_data_list_exists, alloc_global_exists, init_mem_exists.
+// - Proof principles unused by the port: add_globals_ensures,
+//   add_globals_unique_preserves, add_globals_unique_ensures,
+//   in_norepet_unique, add_globals_norepet_ensures.
+// - Lookup lemmas unused by the port: find_def_inversion,
+//   find_funct_ptr_inversion, find_funct_inversion, find_funct_ptr_prop,
+//   find_funct_prop.
+//
+// The globalenvs_init*.mbt and globalenvs_initialized.mbt files cover
+// initialization, permissions, readback, neutrality, and existence.
+// The store_zeros_nat lemmas follow the existing natural-number recursion.
+// The allocation helpers expose the successful list folds and individual
+// allocation steps that Coq obtains by inversion. The readback helpers
+// name its zero-byte computations and the regions preserved by the stores.
 
 ///|
 let genv_st : String = "Ptree_tree[Positive]"

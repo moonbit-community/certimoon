@@ -139,3 +139,50 @@ fn prove_genv_lookup() -> Unit raise {
     rw([thm("genv_globalenv"), pub_gl, thm("genv_empty_genv_fields")]),
   )
 }
+
+///|
+/// Globalenvs.v, GLOBALENV_PRINCIPLES and find_symbol_inversion.
+fn prove_genv_symbol_inversion() -> Unit raise {
+  let ge = "∀ ge : Genv[F, V], "
+  let gl = "∀ gl : List[(Positive, Globdef[F, V])], "
+  let pred = "∀ pred : (Genv[F, V]) -> Bool, "
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let pairs = [@pair.thm("FST"), @pair.thm("SND")]
+  let fold = [thm("genv_add_globals"), thm("fold_left"), @lists.thm("MEM")]
+  let preserve = lemma(
+    "genv_add_globals_preserves",
+    pred + gl + ge + "(∀ g0 : Genv[F, V], ∀ id : Positive, ∀ g : Globdef[F, V], pred(g0) → MEM((id, g), gl) → pred(genv_add_global(g0, (id, g)))) → pred(ge) → pred(genv_add_globals(ge, gl))",
+    seq([
+      rw([thm("genv_add_globals")]), @tactics.gen_tac, @lists.list_induct_tac, rw(fold), gens,
+      @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Globdef[F, V]))"), @pair.thm("PAIR_SURJECTIVE"))),
+      @tactics.disch_tac, @tactics.disch_tac, meson([]),
+    ]),
+  )
+  let _ = lemma(
+    "genv_find_symbol_inversion",
+    "∀ p : Program[F, V], ∀ x : Positive, ∀ b : Positive, genv_find_symbol(genv_globalenv(p), x) == SOME(b) → MEM(x, prog_defs_names(p))",
+    seq([
+      gens, rw([thm("genv_globalenv")]),
+      @tactics.mp_tac(@decl.rewrite_rule(ths([]))(@bool.specl(@list.List([
+        tm("(g0 : Genv[F, V]) => genv_find_symbol(g0, (x : Positive)) == SOME((b : Positive)) → MEM(x, prog_defs_names((p : Program[F, V])))"),
+        tm("prog_defs((p : Program[F, V]))"),
+        tm("(genv_empty_genv(prog_public((p : Program[F, V]))) : Genv[F, V])"),
+      ]), preserve))),
+      have("(∀ g0 : Genv[F, V], ∀ id : Positive, ∀ g : Globdef[F, V], (genv_find_symbol(g0, (x : Positive)) == SOME((b : Positive)) → MEM(x, prog_defs_names((p : Program[F, V])))) → MEM((id, g), prog_defs(p)) → genv_find_symbol(genv_add_global(g0, (id, g)), x) == SOME(b) → MEM(x, prog_defs_names(p)))", seq([
+        gens, @tactics.disch_tac, @tactics.disch_tac,
+        rw([thm("genv_find_symbol"), thm("genv_add_global_fields"), thm("ptree_gsspec")] + pairs),
+        @class.cond_cases_tac, strip(), subst_vars(),
+        @tactics.first(@list.List([
+          genv_close(seq([
+            rw([thm("prog_defs_names"), @lists.thm("MEM_MAP")]),
+            @tactics.exists_tac(tm("((id : Positive), (g : Globdef[F, V]))")),
+            asm_rw(pairs),
+          ])),
+          meson([thm("genv_find_symbol")]),
+        ])),
+      ])),
+      @tactics.pop_assum(step => @tactics.disch_then(rule => @tactics.mp_tac(@bool.mp(rule, step)))),
+      rw([thm("genv_find_symbol"), thm("genv_empty_genv_fields"), thm("ptree_gempty"), @ind_types.distinctness("option")]),
+    ]),
+  )
+}

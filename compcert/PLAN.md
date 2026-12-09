@@ -121,7 +121,7 @@ them; the headers are authoritative.
 | `common/Memory.v` | 4665 | `common/memory.mbt` | memory operations, permissions, generic and full injections, extensions, translated pointers and `unchanged_on`. Companion files are named `memory_*.mbt` |
 | `common/Builtins0.v`, `common/Builtins.v`, `riscV/Builtins1.v` | 711 | `common/builtins*.mbt` | All 27 standard constructors and 32 name/signature entries, with result typing and injection laws |
 | `common/Linking.v` | 936 | `common/linking*.mbt` | Linkers, program matching, total and partial transformations |
-| `common/Globalenvs.v` | 1929 | `common/globalenvs*.mbt` | Environments and their invariants, symbol and definition lookup, initial memory and transformation lemmas |
+| `common/Globalenvs.v` | 1929 | `common/globalenvs*.mbt` | Environments and their invariants, symbol and definition lookup, initial-memory contents, permissions, injections and existence, and transformation lemmas |
 | `common/Events.v` | 1816 | `common/events*.mbt` | Finite traces, observable event values, builtin arguments and external calls. The contract covers result typing, symbols, memory, trace length, receptiveness and determinism |
 | `common/Smallstep.v` | 2185 | `common/smallstep*.mbt` | Finite star/plus closures and forward simulations with well-founded stuttering and arbitrary index types |
 | `common/Switch.v` | 350 | `common/switch.mbt` | Switch tables, targets and arguments. Comparison trees and validation wait for Selection. |
@@ -311,6 +311,7 @@ languages whose semantics are already ported.
 | 9.1 | Tailcall | backend/Tailcall.v (104), backend/Tailcallproof.v (610) | 4.4, 6.3 | Done. Includes bounded recognition of nop, move and return chains, the RTL transformation, and its forward simulation. The kernel checks a call converted across a nop and a move, a function with a nonempty stack frame that stays unchanged, and the simulation theorem instantiated on a closed two-function program. The linking instance `TransfTailcallLink` is omitted, as with Renumber. |
 | 9.2 | CleanupLabels | backend/CleanupLabels.v (71), backend/CleanupLabelsproof.v (358) | 1, 6.5 | Done. Includes the Linear transformation and its forward simulation. The kernel checks that a closed function keeps the targets of its goto, conditional branch and jump table and drops two unused labels. It also checks the simulation theorem on a closed program. The linking instance is omitted, as with Tailcall. |
 | 9.3 | Debugvar | backend/Debugvar.v (369), backend/Debugvarproof.v (560) | 1, 6.5 | Done. Includes bounded availability analysis, insertion of live-range annotations and the Linear forward simulation. The kernel checks the insertion of an end-of-range annotation after a register overwrite and instantiates the simulation on a closed program. The linking instance is omitted, as with Tailcall. |
+| 9.4 | Globalenvs' initial memory | common/Globalenvs.v 451–462 and 611–1652 | 3.3 | Done. Needed by Unusedglob. Includes initial-memory contents and permissions, neutral injections, and the necessary and sufficient conditions for initialization. The kernel instantiates existence and reads back a global integer in a closed program. |
 
 ## Contributing
 
