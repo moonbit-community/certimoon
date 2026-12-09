@@ -106,7 +106,7 @@ them; the headers are authoritative.
 | `lib/Zbits.v` | 1187 | `lib/zbits.mbt` | the part Integers needs |
 | `lib/Integers.v` | 5012 | `lib/integers.mbt` | most of it; the header lists the bit-level lemmas not yet ported |
 | `lib/Maps.v` | 2023 | `lib/maps.mbt` | PTree, its elements/lookup correspondence, PMap, IMap, ZIndexed, ZMap and `of_list_related` |
-| Coq's `FSetAVL.Make(OrderedPositive)` | | `lib/pset.mbt` | Positive sets and the specification lemmas used by CleanupLabels |
+| Coq's `FSetAVL.Make(OrderedPositive)` | | `lib/pset.mbt` | Positive sets and the specification lemmas used by CleanupLabels and Unusedglob |
 | `lib/Iteration.v` | 466 | `lib/iteration.mbt` | WfIter and PrimIter; GenIter and CountedLoop are not ported |
 | `lib/Postorder.v` | 352 | `lib/postorder.mbt` | done |
 | `lib/Intv.v` | 274 | `lib/intv.mbt` | done, without `elements` and the section FORALL |
@@ -141,6 +141,7 @@ them; the headers are authoritative.
 | `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
 | `backend/CleanupLabels.v`, `backend/CleanupLabelsproof.v` | 429 | `backend/cleanuplabels*.mbt` | Removal of unused labels, transformation of functions and programs, and the forward simulation of their Linear semantics |
 | `backend/Debugvar.v`, `backend/Debugvarproof.v` | 929 | `backend/debugvar*.mbt` | Availability analysis, Linear debug live ranges and their forward simulation |
+| `backend/Unusedglob.v`, `backend/Unusedglobproof.v` | 1584 | `backend/unusedglob*.mbt` | Whole-program RTL global reachability, filtering, and the forward simulation through `transf_program_correct`. Commutation with linking is deferred. |
 
 ## Phases
 
@@ -312,6 +313,7 @@ languages whose semantics are already ported.
 | 9.2 | CleanupLabels | backend/CleanupLabels.v (71), backend/CleanupLabelsproof.v (358) | 1, 6.5 | Done. Includes the Linear transformation and its forward simulation. The kernel checks that a closed function keeps the targets of its goto, conditional branch and jump table and drops two unused labels. It also checks the simulation theorem on a closed program. The linking instance is omitted, as with Tailcall. |
 | 9.3 | Debugvar | backend/Debugvar.v (369), backend/Debugvarproof.v (560) | 1, 6.5 | Done. Includes bounded availability analysis, insertion of live-range annotations and the Linear forward simulation. The kernel checks the insertion of an end-of-range annotation after a register overwrite and instantiates the simulation on a closed program. The linking instance is omitted, as with Tailcall. |
 | 9.4 | Globalenvs' initial memory | common/Globalenvs.v 451–462 and 611–1652 | 3.3 | Done. Needed by Unusedglob. Includes initial-memory contents and permissions, neutral injections, and the necessary and sufficient conditions for initialization. The kernel instantiates existence and reads back a global integer in a closed program. |
+| 9.5 | Unusedglob | backend/Unusedglob.v (142), backend/Unusedglobproof.v through line 1272 (of 1442) | 4.4, 9.4 | Done. Includes global reachability, filtering, initial-memory injection, and the lockstep RTL forward simulation. The kernel computes a closed program that retains main, its callee, and the global it reads, then instantiates the simulation on that program. Commutation with linking is deferred. |
 
 ## Contributing
 
