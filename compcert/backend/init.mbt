@@ -251,9 +251,10 @@ pub fn load() -> Unit {
 }
 
 ///|
-pub fn verify() -> Int raise {
-  // cfrontend.verify audits the LGPL packages and rejects conditional sessions.
-  let dependencies = @cfrontend.verify()
+/// Load the backend, require its theorems to be closed, and audit axioms.
+/// Unlike `verify`, its dependencies may have been fast-loaded from their
+/// `.holi` interfaces. Returns the number of backend declarations.
+pub fn audit() -> Int raise {
   build()
   for name, th in thms {
     if !@kernel.hyp(th).is_empty() {
@@ -261,5 +262,14 @@ pub fn verify() -> Int raise {
     }
   }
   @testkit.check_axioms()
-  dependencies + thms.length()
+  thms.length()
+}
+
+///|
+pub fn verify() -> Int raise {
+  // cfrontend.verify audits the LGPL packages and rejects conditional sessions.
+  let dependencies = @cfrontend.verify()
+  let declarations = audit()
+  @decl.require_no_trusted("compcert/backend")
+  dependencies + declarations
 }

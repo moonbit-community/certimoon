@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn audit() -> Int32 raise
+
 pub fn build() -> Unit raise
 
 pub fn listing() -> String

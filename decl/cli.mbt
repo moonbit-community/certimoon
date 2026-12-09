@@ -4,7 +4,8 @@
 //   check NAME ...                  check each lemma against the statements
 //   check [--keep-going] --all      before it (a conditional pass)
 //   list                            the lemmas, in order
-//   verify                          full replay: every proof, closed theorems
+//   verify                          full replay: every proof, closed theorems,
+//                                   no theory fast-loaded from its interface
 
 ///|
 fn event(phase : String, ms : Double) -> Unit {
@@ -30,12 +31,15 @@ fn cli(
   if mode == "verify" {
     guard args.length() == 2 else { raise Failure(usage) }
     let start = @bench.monotonic_clock_start()
+    prove_from_scratch()
     let declarations = verify()
+    require_no_trusted("verify")
     event("full_replay", elapsed(start))
     let row : Json = {
       "status": "VERIFIED",
       "declarations": @json.ToJson::to_json(declarations),
       "axioms": @json.ToJson::to_json(@kernel.axioms().length()),
+      "trusted": @json.ToJson::to_json(@kernel.trusted_theories().length()),
     }
     println(row.stringify())
     event("total", elapsed(total))

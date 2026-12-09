@@ -104,6 +104,7 @@ pub fn verify() -> Int raise {
       raise Failure("compcert/cfrontend: full replay left hypotheses: " + name)
     }
   }
+  @decl.require_no_trusted("compcert/cfrontend")
   @testkit.check_axioms()
   dependencies + thms.length()
 }

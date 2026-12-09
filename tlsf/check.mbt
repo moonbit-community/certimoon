@@ -42,12 +42,14 @@ pub fn verify() -> Int raise {
       "certimoon/tlsf: full replay requires a fresh process after conditional setup",
     )
   }
+  @decl.prove_from_scratch()
   load()
   for name in names() {
     if !@kernel.hyp(thm(name)).is_empty() {
       raise Failure("certimoon/tlsf: full replay left hypotheses: " + name)
     }
   }
+  @decl.require_no_trusted("certimoon/tlsf")
   @testkit.check_axioms()
   names().length()
 }

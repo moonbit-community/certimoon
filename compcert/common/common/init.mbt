@@ -40,6 +40,7 @@ pub fn verify() -> Int raise {
       "compcert/common: full replay requires a fresh process after a check session",
     )
   }
+  @decl.prove_from_scratch()
   load()
   for name in @lib.names() {
     if !@kernel.hyp(@lib.thm(name)).is_empty() {
@@ -51,6 +52,7 @@ pub fn verify() -> Int raise {
       raise Failure("compcert/common: full replay left hypotheses: " + name)
     }
   }
+  @decl.require_no_trusted("compcert/common")
   @testkit.check_axioms()
   @lib.names().length() + names().length()
 }

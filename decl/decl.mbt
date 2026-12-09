@@ -112,6 +112,28 @@ pub fn started() -> Bool {
 }
 
 ///|
+/// Start a full replay: every theory loaded from now on is proved from
+/// scratch, none fast-loaded from its `.holi` interface.
+pub fn prove_from_scratch() -> Unit {
+  @theory.fast_load.val = false
+}
+
+///|
+/// The end of a full replay: raise if any theory was fast-loaded from its
+/// `.holi` interface (`@kernel.trusted_theories()`), whose text the replay
+/// would then trust instead of proving.
+pub fn require_no_trusted(who : String) -> Unit raise {
+  let trusted = @kernel.trusted_theories()
+  if !trusted.is_empty() {
+    raise Failure(
+      who +
+      ": full replay fast-loaded theory interfaces: " +
+      trusted.to_array().join(", "),
+    )
+  }
+}
+
+///|
 fn key_of(registry : String, name : String) -> String {
   registry + ":" + name
 }

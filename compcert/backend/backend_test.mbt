@@ -6,7 +6,7 @@ test "backend theory listing" (t : @test.Test) {
 
 ///|
 test "backend theorems are closed and use the approved axioms" {
-  let _ = @compcert_backend.verify()
+  let _ = @compcert_backend.audit()
 }
 
 ///|

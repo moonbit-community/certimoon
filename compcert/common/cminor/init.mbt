@@ -37,6 +37,7 @@ pub fn verify() -> Int raise {
       raise Failure("compcert/cminor: full replay left hypotheses: " + name)
     }
   }
+  @decl.require_no_trusted("compcert/cminor")
   @testkit.check_axioms()
   dependencies + thms.length()
 }
