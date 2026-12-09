@@ -38,21 +38,23 @@
 //   composite_of_def_consistent, build_composite_env_charact,
 //   build_composite_env_domain, rank_type_members, rank_struct_member and
 //   rank_union_member wait for the passes or semantics that use them.
-// - STABILITY waits for the front-end passes: alignof_stable,
-//   sizeof_stable, complete_type_stable, rank_type_stable,
+// - ctypes_stability.mbt ports alignof_stable and sizeof_stable for Cshmgen,
+//   along with the corresponding alignof_blockcopy fact.
+// - Remaining STABILITY results: complete_type_stable, rank_type_stable,
 //   alignof_composite_stable, next_field_stable, bitsizeof_struct_stable,
 //   sizeof_union_stable, sizeof_composite_stable, complete_members_stable,
 //   rank_members_stable, layout_field_stable, field_offset_stable and
 //   union_field_offset_stable. The same applies to the dependent lemmas
 //   composite_consistent_stable and build_composite_env_consistent.
-// - From line 1577, separate compilation waits for the front-end passes.
-//   This includes Linker_types, check_compat_composite, filter_redefs,
+// - ctypes_linking.mbt ports Linker_types, link_fundef, linkorder_fundef,
+//   Linker_fundef and linkorder_program for Cshmgen's match_prog.
+//   The other separate compilation results are deferred. This includes
+//   check_compat_composite, filter_redefs,
 //   link_composite_defs, link_composite_def_inv, Linker_composite_defs,
 //   add_composite_definitions_append, composite_eq, composite_of_def_eq,
 //   composite_consistent_unique, composite_of_def_stable,
-//   link_add_composite_definitions, link_build_composite_env, link_fundef,
-//   linkorder_fundef, Linker_fundef, link_fundef_either, lift_option,
-//   link_program, linkorder_program, Linker_program, and the match_program
+//   link_add_composite_definitions, link_build_composite_env,
+//   link_fundef_either, lift_option, link_program, Linker_program, and the match_program
 //   definitions and proofs in LINK_MATCH_PROGRAM_GEN and LINK_MATCH_PROGRAM.
 
 ///|

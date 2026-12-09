@@ -1,4 +1,5 @@
-// CompCert's cfrontend/Cop.v (v3.18), through line 1143.
+// CompCert's cfrontend/Cop.v (v3.18), through line 1143 and the cast
+// results used by Cshmgenproof.
 //
 // Original: Xavier Leroy, INRIA Paris-Rocquencourt. Copyright Institut
 // National de Recherche en Informatique et en Automatique. Distributed
@@ -17,7 +18,11 @@
 // at their respective widths. Signed bounds are written as powers of two,
 // as in lib/integers.mbt.
 //
-// From line 1146 onward, deferred until the front-end passes:
+// cop_casted.mbt ports val_casted, cast_int_int_idem, cast_val_is_casted
+// and val_casted_has_argtype. The case-split and match-reduction tactics
+// implement the case inversions of Coq's DestructCases.
+//
+// Remaining results from line 1146 onward, deferred:
 // - GENERIC_INJECTION: val_inject_vtrue, val_inject_vfalse,
 //   val_inject_of_bool, val_inject_vptrofs, sem_cast_inj, bool_val_inj,
 //   sem_unary_operation_inj, optval_self_injects, sem_binarith_inject,
@@ -25,9 +30,7 @@
 // - The following injection and Boolean lemmas: sem_cast_inject,
 //   sem_unary_operation_inject, sem_binary_operation_inject, bool_val_inject,
 //   cast_bool_bool_val and notbool_bool_val.
-// - VAL_CASTED and its consequences: val_casted, cast_int_int_idem,
-//   cast_val_is_casted, cast_val_casted, cast_idempotent,
-//   val_casted_has_argtype and val_casted_has_type.
+// - cast_val_casted, cast_idempotent and val_casted_has_type.
 // - Module ArithConv: int_type, arith_type, eq_int_type, is_unsigned,
 //   unsigned_type, int_sizeof, rank, integer_promotion,
 //   usual_arithmetic_conversion, proj_type, typeconv_integer_promotion

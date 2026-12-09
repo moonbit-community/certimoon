@@ -129,14 +129,16 @@ them; the headers are authoritative.
 | `common/Smallstep.v` | 2185 | `common/smallstep*.mbt` | Finite star/plus closures and forward simulations with well-founded stuttering and arbitrary index types |
 | `common/Switch.v` | 350 | `common/switch.mbt` | Switch tables, targets and arguments. Comparison trees and validation wait for Selection. |
 | `backend/Cminor.v` | 1250 | `cminor/cminor*.mbt` | Small-step syntax and semantics, receptiveness, determinacy and outcomes through line 709. |
-| `cfrontend/Ctypes.v` | 2016 | `cfrontend/ctypes*.mbt` | Type syntax, layout, composite environments and programs through line 1576. Stability and linking wait for the front-end passes. |
-| `cfrontend/Cop.v` | 1857 | `cfrontend/cop*.mbt` | Operators, casts, truth values, switch arguments and bit-field access relations through line 1143. GENERIC_INJECTION and the later properties wait for the front-end passes. |
+| `cfrontend/Ctypes.v` | 2016 | `cfrontend/ctypes*.mbt` | Type syntax, layout, composite environments and programs through line 1576, plus the layout stability, type and fundef linkers and program order used by Cshmgen. |
+| `cfrontend/Cop.v` | 1857 | `cfrontend/cop*.mbt` | Operators, casts, truth values, switch arguments and bit-field access relations through line 1143, plus the cast-result properties Cshmgenproof uses. |
+| `cfrontend/Ctyping.v` | 2289 | `cfrontend/ctyping.mbt` | Value typing and its cast and return-type lemmas for Cshmgenproof. The type checker is outside this slice. |
 | `cfrontend/Csyntax.v` | 226 | `cfrontend/csyntax.mbt` | All CompCert C syntax, including derived expressions and the Ctypes program specialization. |
 | `cfrontend/Csem.v` | 865 | `cfrontend/csem*.mbt` | All head reductions and transition rules, mutual reduction contexts, and `semantics_single_events`. The derived lemma `red_selection` waits for Cop's cast results. |
 | `cfrontend/Clight.v` | 757 | `cfrontend/clight*.mbt` | All syntax, expression evaluation and transition rules, both parameter-binding semantics, and `semantics_receptive`. |
 | `cfrontend/Cstrategy.v` | 3054 | `cfrontend/cstrategy*.mbt` | Simple evaluation, left contexts, all expression transitions, safety and inversion through line 687, and `semantics`. The later correctness, receptiveness and big-step sections are deferred. |
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax, semantics and let lifting. The binding definitions and lifting proofs wait for Selection. |
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
+| `cfrontend/Cshmgen.v`, `cfrontend/Cshmgenproof.v` | 2785 | `backend/cshmgen*.mbt` | Translation from Clight to Csharpminor, program matching, signatures, layout, casts, and unary and binary operations. The forward simulation is pending. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes and move recognition. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
@@ -323,6 +325,7 @@ languages whose semantics are already ported.
 | 9.6 | Kildall's forward solver | backend/Kildall.v through line 796 and lines 1525–1645, lib/Lattice.v (parts), lib/Heaps.v (573) | 1 | Done. Needed by Linearize. Includes the Boolean lattice, positive splay heaps, and the forward solver with its entry, node-set and all-node initializations. The kernel computes reachability on a five-node graph. |
 | 9.7 | Linearize | backend/Linearize.v (217), backend/Linearizeproof.v (738) | 6.4, 6.5, 9.6 | Done. Includes reachability analysis, enumeration validation, and the LTL-to-Linear forward simulation. The kernel checks branch fall-through and rejection of an incomplete enumeration, then instantiates the simulation on the closed program. Commutation with linking is omitted. |
 | 9.9 | Tunneling | backend/Tunneling.v (192), backend/Tunnelingproof.v (714), lib/UnionFind.v (715) | 1, 6.4 | Done. Includes the well-founded union-find subtype, path compression, the PTree instance, and the LTL forward simulation. The kernel checks that path compression shortens a chain, computes tunneling on a closed program whose conditional targets coalesce, and instantiates the simulation on that program. Commutation with linking is omitted. |
+| 9.10 | Cshmgen | cfrontend/Cshmgen.v (783), cfrontend/Cshmgenproof.v through line 1972 (of 2002), cfrontend/Ctyping.v (parts) | 7.5, 8.6 | In progress. Includes the Clight-to-Csharpminor translation, the value-typing lemmas, program matching and unary and binary constructor correctness. The kernel computes the translation of a closed program, instantiates program matching, and checks the error for an incomplete local type. The forward simulation is pending. Commutation with linking is omitted. |
 
 ## Contributing
 
