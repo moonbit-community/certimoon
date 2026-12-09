@@ -110,6 +110,7 @@ them; the headers are authoritative.
 | `lib/Iteration.v` | 466 | `lib/iteration.mbt` | WfIter and PrimIter; GenIter and CountedLoop are not ported |
 | `lib/Lattice.v` | 878 | `lib/lattice.mbt` | Semilattice signatures and the Boolean instance. Other lattices wait for the analyses. |
 | `lib/Heaps.v` | 573 | `lib/heaps.mbt` | Positive splay heaps, with the binary-search-tree subtype and its operations. |
+| `lib/UnionFind.v` | 715 | `lib/unionfind.mbt` | Persistent union-find, path compression, the `MAP` and `UNIONFIND` predicates, and the PTree instance. |
 | `lib/Postorder.v` | 352 | `lib/postorder.mbt` | done |
 | `lib/Intv.v` | 274 | `lib/intv.mbt` | done, without `elements` and the section FORALL |
 | `lib/BoolEqual.v` | 183 | `lib/boolequal.mbt` | not ported, on purpose (the header says why) |
@@ -146,6 +147,7 @@ them; the headers are authoritative.
 | `backend/Unusedglob.v`, `backend/Unusedglobproof.v` | 1584 | `backend/unusedglob*.mbt` | Whole-program RTL global reachability, filtering, and the forward simulation through `transf_program_correct`. Commutation with linking is deferred. |
 | `backend/Kildall.v` | 1645 | `backend/kildall*.mbt` | Reachability, the generic forward solver and both heap-based node sets. The predecessor computation, backward solver and extended basic-block solver are deferred. |
 | `backend/Linearize.v`, `backend/Linearizeproof.v` | 955 | `backend/linearize*.mbt` | LTL control-flow graph linearization, validation of the enumeration, and forward simulation |
+| `backend/Tunneling.v`, `backend/Tunnelingproof.v` | 906 | `backend/tunneling*.mbt` | LTL branch tunneling, termination and branch-map correctness, and the forward simulation. |
 
 ## Phases
 
@@ -320,6 +322,7 @@ languages whose semantics are already ported.
 | 9.5 | Unusedglob | backend/Unusedglob.v (142), backend/Unusedglobproof.v through line 1272 (of 1442) | 4.4, 9.4 | Done. Includes global reachability, filtering, initial-memory injection, and the lockstep RTL forward simulation. The kernel computes a closed program that retains main, its callee, and the global it reads, then instantiates the simulation on that program. Commutation with linking is deferred. |
 | 9.6 | Kildall's forward solver | backend/Kildall.v through line 796 and lines 1525–1645, lib/Lattice.v (parts), lib/Heaps.v (573) | 1 | Done. Needed by Linearize. Includes the Boolean lattice, positive splay heaps, and the forward solver with its entry, node-set and all-node initializations. The kernel computes reachability on a five-node graph. |
 | 9.7 | Linearize | backend/Linearize.v (217), backend/Linearizeproof.v (738) | 6.4, 6.5, 9.6 | Done. Includes reachability analysis, enumeration validation, and the LTL-to-Linear forward simulation. The kernel checks branch fall-through and rejection of an incomplete enumeration, then instantiates the simulation on the closed program. Commutation with linking is omitted. |
+| 9.9 | Tunneling | backend/Tunneling.v (192), backend/Tunnelingproof.v (714), lib/UnionFind.v (715) | 1, 6.4 | Done. Includes the well-founded union-find subtype, path compression, the PTree instance, and the LTL forward simulation. The kernel checks that path compression shortens a chain, computes tunneling on a closed program whose conditional targets coalesce, and instantiates the simulation on that program. Commutation with linking is omitted. |
 
 ## Contributing
 

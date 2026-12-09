@@ -171,6 +171,26 @@ pub fn build() -> Unit raise {
   prove_linearize_parent_locset()
   prove_linearize_step()
   prove_linearize_program_correct()
+  define_tunneling_ptree()
+  prove_tunneling_ptree()
+  prove_tunneling_ptree_fold()
+  define_tunneling()
+  prove_tunneling_record_conds()
+  define_tunneling_proof()
+  prove_tunneling_globalenvs()
+  prove_tunneling_measure_update()
+  prove_tunneling_measure_cond_points()
+  prove_tunneling_record_branch()
+  prove_tunneling_cond_at_root()
+  prove_tunneling_record_branches()
+  prove_tunneling_record_cond()
+  prove_tunneling_record_gotos()
+
+  define_tunneling_states()
+  prove_tunneling_locmap()
+  prove_tunneling_simulation_endpoints()
+  prove_tunneling_step()
+  prove_tunneling_program_correct()
 }
 
 ///|

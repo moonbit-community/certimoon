@@ -8,6 +8,7 @@ import {
   "moonbitlang/hol_light/equal",
   "moonbitlang/hol_light/int",
   "moonbitlang/hol_light/nums",
+  "moonbitlang/hol_light/arith",
   "moonbitlang/hol_light_library/words",
   "moonbitlang/hol_light/theory",
   "moonbitlang/hol_light/define",
@@ -25,6 +26,8 @@ import {
   "moonbitlang/hol_light/ind_defs",
   "moonbitlang/hol_light/simp",
   "moonbitlang/hol_light/drule",
+  "moonbitlang/hol_light/wf",
+  "moonbitlang/hol_light/theorems",
   "moonbitlang/core/list",
 }
 
