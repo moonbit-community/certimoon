@@ -105,6 +105,13 @@ fn build_lib() -> Unit raise {
     prove_postorder_correct()
     define_intv()
     prove_intv()
+    define_lattice()
+    prove_lattice()
+    define_heaps_raw()
+    prove_heaps_partition()
+    prove_heaps_extrema()
+    define_heaps()
+    prove_heaps()
     define_floats()
     prove_floats()
   }

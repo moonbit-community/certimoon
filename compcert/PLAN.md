@@ -108,6 +108,8 @@ them; the headers are authoritative.
 | `lib/Maps.v` | 2023 | `lib/maps.mbt` | PTree, its elements/lookup correspondence, PMap, IMap, ZIndexed, ZMap and `of_list_related` |
 | Coq's `FSetAVL.Make(OrderedPositive)` | | `lib/pset.mbt` | Positive sets and the specification lemmas used by CleanupLabels and Unusedglob |
 | `lib/Iteration.v` | 466 | `lib/iteration.mbt` | WfIter and PrimIter; GenIter and CountedLoop are not ported |
+| `lib/Lattice.v` | 878 | `lib/lattice.mbt` | Semilattice signatures and the Boolean instance. Other lattices wait for the analyses. |
+| `lib/Heaps.v` | 573 | `lib/heaps.mbt` | Positive splay heaps, with the binary-search-tree subtype and its operations. |
 | `lib/Postorder.v` | 352 | `lib/postorder.mbt` | done |
 | `lib/Intv.v` | 274 | `lib/intv.mbt` | done, without `elements` and the section FORALL |
 | `lib/BoolEqual.v` | 183 | `lib/boolequal.mbt` | not ported, on purpose (the header says why) |
@@ -142,6 +144,7 @@ them; the headers are authoritative.
 | `backend/CleanupLabels.v`, `backend/CleanupLabelsproof.v` | 429 | `backend/cleanuplabels*.mbt` | Removal of unused labels, transformation of functions and programs, and the forward simulation of their Linear semantics |
 | `backend/Debugvar.v`, `backend/Debugvarproof.v` | 929 | `backend/debugvar*.mbt` | Availability analysis, Linear debug live ranges and their forward simulation |
 | `backend/Unusedglob.v`, `backend/Unusedglobproof.v` | 1584 | `backend/unusedglob*.mbt` | Whole-program RTL global reachability, filtering, and the forward simulation through `transf_program_correct`. Commutation with linking is deferred. |
+| `backend/Kildall.v` | 1645 | `backend/kildall*.mbt` | Reachability, the generic forward solver and both heap-based node sets. The predecessor computation, backward solver and extended basic-block solver are deferred. |
 
 ## Phases
 
@@ -314,6 +317,7 @@ languages whose semantics are already ported.
 | 9.3 | Debugvar | backend/Debugvar.v (369), backend/Debugvarproof.v (560) | 1, 6.5 | Done. Includes bounded availability analysis, insertion of live-range annotations and the Linear forward simulation. The kernel checks the insertion of an end-of-range annotation after a register overwrite and instantiates the simulation on a closed program. The linking instance is omitted, as with Tailcall. |
 | 9.4 | Globalenvs' initial memory | common/Globalenvs.v 451–462 and 611–1652 | 3.3 | Done. Needed by Unusedglob. Includes initial-memory contents and permissions, neutral injections, and the necessary and sufficient conditions for initialization. The kernel instantiates existence and reads back a global integer in a closed program. |
 | 9.5 | Unusedglob | backend/Unusedglob.v (142), backend/Unusedglobproof.v through line 1272 (of 1442) | 4.4, 9.4 | Done. Includes global reachability, filtering, initial-memory injection, and the lockstep RTL forward simulation. The kernel computes a closed program that retains main, its callee, and the global it reads, then instantiates the simulation on that program. Commutation with linking is deferred. |
+| 9.6 | Kildall's forward solver | backend/Kildall.v through line 796 and lines 1525–1645, lib/Lattice.v (parts), lib/Heaps.v (573) | 1 | Done. Needed by Linearize. Includes the Boolean lattice, positive splay heaps, and the forward solver with its entry, node-set and all-node initializations. The kernel computes reachability on a five-node graph. |
 
 ## Contributing
 
@@ -589,6 +593,12 @@ Memory's getN, setN, load and loadbytes, and their properties".
 9. **Finite sets of positives.** FSetAVL sets of positives become
    `pset_*` over `Ptree_tree[Unit]`. Their operations are computable and
    extractable, with proofs of the FSet specification lemmas the passes use.
+10. **Module types and functors.** A carrier becomes a HOL type variable,
+    operations become arguments, and a predicate conjoins the module type's
+    laws. Functor definitions take the operations as leading arguments and
+    their theorems assume the predicates. Implementations prove the laws for
+    concrete operations. A functor application supplies those operations to
+    the generic definitions.
 
 ## Fragile assumptions
 

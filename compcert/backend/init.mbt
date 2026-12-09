@@ -147,6 +147,16 @@ pub fn build() -> Unit raise {
   prove_unusedglob_init_bytes()
   prove_unusedglob_memory_injection()
   prove_unusedglob_correct()
+  define_kildall()
+  prove_kildall_reachable()
+  prove_kildall_optge()
+  prove_kildall_propagation()
+  prove_kildall_steps()
+  prove_kildall_state_invariants()
+  prove_kildall_solutions()
+  prove_kildall_fixpoint_invariant()
+  define_kildall_nodesets()
+  prove_kildall_nodesets()
 }
 
 ///|
