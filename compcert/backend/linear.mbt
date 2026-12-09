@@ -11,9 +11,8 @@
 // environment explicitly and uses NIL for the empty trace. Builtins and
 // external calls use Genv's explicit coercion to Senv. Register and
 // location-set operations shared with LTL use the existing ltl_ definitions.
-// is_label_correct waits for Linearize, CleanupLabels and Stacking, the
-// passes that produce or consume Linear code. Coq proves no receptiveness
-// or determinacy for Linear. There are no additional HOL lemmas.
+// is_label_correct supports the passes that produce or consume Linear code.
+// Coq proves no receptiveness or determinacy for Linear.
 
 ///|
 fn define_linear() -> Unit raise {
@@ -115,4 +114,17 @@ fn define_linear_states() -> Unit raise {
       #|})
     ),
   )
+}
+
+///|
+fn prove_linear_is_label() -> Unit raise {
+  let eqs = [thm("linear_is_label")] + tailcall_constructor_rules(["linear_instruction"])
+  lemma("linear_is_label_correct",
+    "∀ lbl : Positive, ∀ instr : Linear_instruction, (if linear_is_label(lbl, instr) { instr == Linear_Llabel(lbl) } else { !(instr == Linear_Llabel(lbl)) })",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      cases_on("instr", "Linear_instruction", "linear_instruction"),
+      rw(eqs + [@equal.gsym(@ind_types.distinctness("linear_instruction"))]),
+      @class.cond_cases_tac, op_meson([]),
+    ]))
 }

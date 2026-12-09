@@ -106,7 +106,7 @@ them; the headers are authoritative.
 | `lib/Zbits.v` | 1187 | `lib/zbits.mbt` | the part Integers needs |
 | `lib/Integers.v` | 5012 | `lib/integers.mbt` | most of it; the header lists the bit-level lemmas not yet ported |
 | `lib/Maps.v` | 2023 | `lib/maps.mbt` | PTree, its elements/lookup correspondence, PMap, IMap, ZIndexed, ZMap and `of_list_related` |
-| Coq's `FSetAVL.Make(OrderedPositive)` | | `lib/pset.mbt` | Positive sets and the specification lemmas used by CleanupLabels and Unusedglob |
+| Coq's `FSetAVL.Make(OrderedPositive)` | | `lib/pset.mbt` | Positive sets and the specification lemmas used by CleanupLabels, Unusedglob and Linearize |
 | `lib/Iteration.v` | 466 | `lib/iteration.mbt` | WfIter and PrimIter; GenIter and CountedLoop are not ported |
 | `lib/Lattice.v` | 878 | `lib/lattice.mbt` | Semilattice signatures and the Boolean instance. Other lattices wait for the analyses. |
 | `lib/Heaps.v` | 573 | `lib/heaps.mbt` | Positive splay heaps, with the binary-search-tree subtype and its operations. |
@@ -145,6 +145,7 @@ them; the headers are authoritative.
 | `backend/Debugvar.v`, `backend/Debugvarproof.v` | 929 | `backend/debugvar*.mbt` | Availability analysis, Linear debug live ranges and their forward simulation |
 | `backend/Unusedglob.v`, `backend/Unusedglobproof.v` | 1584 | `backend/unusedglob*.mbt` | Whole-program RTL global reachability, filtering, and the forward simulation through `transf_program_correct`. Commutation with linking is deferred. |
 | `backend/Kildall.v` | 1645 | `backend/kildall*.mbt` | Reachability, the generic forward solver and both heap-based node sets. The predecessor computation, backward solver and extended basic-block solver are deferred. |
+| `backend/Linearize.v`, `backend/Linearizeproof.v` | 955 | `backend/linearize*.mbt` | LTL control-flow graph linearization, validation of the enumeration, and forward simulation |
 
 ## Phases
 
@@ -277,7 +278,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 | 6.2 | Locations and location maps | backend/Locations.v (586) | 6.1 | Done for RISC-V. Includes stack slot sizes and alignments, location overlap, and location map updates. `OrderedLoc` and the indexed and ordered types after `Locmap` wait for Allocation and Stacking. |
 | 6.3 | Calling conventions | riscV/Conventions1.v (443), backend/Conventions.v (223) | 6.2 | Done for RISC-V. Includes register allocation preferences, argument and result locations, tail-call eligibility, and `fe_ofs_arg` for Mach and Asm. The lemmas wait for Tailcall and the later backend passes. The rest of Stacklayout.v needs Bounds and Separation and waits for Stacking. |
 | 6.4 | LTL | backend/LTL.v (322) | 6.3 | Done. Includes all 16 transition rules and the kernel-checked run of a closed program with a call, stack-slot accesses and memory accesses. |
-| 6.5 | Linear | backend/Linear.v (267) | 6.4 | Done. Includes all 17 transition rules and the kernel-checked run of a closed program with a call, stack-slot and memory accesses, and label-based control flow. `is_label_correct` waits for Linearize, CleanupLabels and Stacking. |
+| 6.5 | Linear | backend/Linear.v (267) | 6.4 | Done. Includes all 17 transition rules and the kernel-checked run of a closed program with a call, stack-slot and memory accesses, and label-based control flow. `is_label_correct` is used by Linearize. |
 | 6.6 | Mach | backend/Mach.v (504) | 6.5 | Done. Includes all 18 transition rules and the kernel-checked run of a closed program with a call, linked stack frames, stack accesses, and label-based control flow. Section `WF_STATES` waits for the passes that use it. |
 | 6.7 | RISC-V Asm | riscV/Asm.v (1197) | 6.3 | Done. Includes all 168 instruction cases, all three transition rules, determinacy, and the kernel-checked run of a closed program with stack accesses, a call and return, and a label jump. Smallstep's `determinate` and Events' builtin argument determinacy are in `compcert/common`. `is_label_correct` waits for Asmgen. |
 
@@ -318,6 +319,7 @@ languages whose semantics are already ported.
 | 9.4 | Globalenvs' initial memory | common/Globalenvs.v 451–462 and 611–1652 | 3.3 | Done. Needed by Unusedglob. Includes initial-memory contents and permissions, neutral injections, and the necessary and sufficient conditions for initialization. The kernel instantiates existence and reads back a global integer in a closed program. |
 | 9.5 | Unusedglob | backend/Unusedglob.v (142), backend/Unusedglobproof.v through line 1272 (of 1442) | 4.4, 9.4 | Done. Includes global reachability, filtering, initial-memory injection, and the lockstep RTL forward simulation. The kernel computes a closed program that retains main, its callee, and the global it reads, then instantiates the simulation on that program. Commutation with linking is deferred. |
 | 9.6 | Kildall's forward solver | backend/Kildall.v through line 796 and lines 1525–1645, lib/Lattice.v (parts), lib/Heaps.v (573) | 1 | Done. Needed by Linearize. Includes the Boolean lattice, positive splay heaps, and the forward solver with its entry, node-set and all-node initializations. The kernel computes reachability on a five-node graph. |
+| 9.7 | Linearize | backend/Linearize.v (217), backend/Linearizeproof.v (738) | 6.4, 6.5, 9.6 | Done. Includes reachability analysis, enumeration validation, and the LTL-to-Linear forward simulation. The kernel checks branch fall-through and rejection of an incomplete enumeration, then instantiates the simulation on the closed program. Commutation with linking is omitted. |
 
 ## Contributing
 
@@ -599,6 +601,10 @@ Memory's getN, setN, load and loadbytes, and their properties".
     their theorems assume the predicates. Implementations prove the laws for
     concrete operations. A functor application supplies those operations to
     the generic definitions.
+11. **Checked external oracles.** A Coq `Parameter` without an axiom, such as
+    Linearize’s untrusted enumeration oracle, becomes a leading argument
+    of the definitions that use it. The definitions check the oracle’s
+    result and the theorems quantify over all oracles.
 
 ## Fragile assumptions
 

@@ -64,6 +64,7 @@ fn build_lib() -> Unit raise {
     define_coqlib_positive()
     define_coqlib_z()
     define_coqlib_lists()
+    define_coqlib_is_tail()
     define_zbits()
     prove_zbits()
     define_integers()

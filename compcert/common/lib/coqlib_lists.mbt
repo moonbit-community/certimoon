@@ -23,8 +23,7 @@
 //   list_append_injective_l/r, list_fold_left and list_fold_right_spec,
 //   in_cns, list_in_insert, the list_disjoint lemmas, list_equiv,
 //   list_norepet_dec, list_map_norepet, list_norepet_app,
-//   list_norepet_append_commut, list_norepet_append_right/left, is_tail
-//   and its lemmas, list_forall2_in_left/right, list_drop and its lemmas,
+//   list_norepet_append_commut, list_norepet_append_right/left, is_tail_trans, list_forall2_in_left/right, list_drop and its lemmas,
 //   transitive_lex_ord, nlist_forall2_imply.
 
 ///|
@@ -276,4 +275,30 @@ fn define_coqlib_lists() -> Unit raise {
     "R(a, b) && nlist_forall2(R, l, m) → nlist_forall2(R, Ncons(a, l), Ncons(b, m))",
   ])
   ignore(norepet_nil)
+}
+
+// Coqlib's is_tail and the suffix facts used in Linearizeproof.
+///|
+fn define_coqlib_is_tail() -> Unit raise {
+  let (rules, induction, _) = inductive("is_tail", [
+    ("is_tail", "(List[A], List[A]) -> Bool"),
+  ], [
+    "is_tail(c, c)",
+    "is_tail(c1, c2) → is_tail(c1, CONS(i, c2))",
+  ])
+  let _ = lemma("is_tail_incl",
+    "∀ l1 : List[A], ∀ l2 : List[A], is_tail(l1, l2) → incl(l1, l2)",
+    seq([@decl.match_mp_tac(induction), rw([thm("incl"), @lists.thm("MEM")]), meson([])]))
+  let _ = lemma("is_tail_in",
+    "∀ i : A, ∀ c1 : List[A], ∀ c2 : List[A], is_tail(CONS(i, c1), c2) → MEM(i, c2)",
+    seq([rw([]), meson([thm("is_tail_incl"), thm("incl"), @lists.thm("MEM")])]))
+  let _ = lemma("is_tail_cons_left",
+    "∀ i : A, ∀ c1 : List[A], ∀ c2 : List[A], is_tail(CONS(i, c1), c2) → is_tail(c1, c2)",
+    g => {
+      let peel = @decl.prove(
+        tm("∀ l1 : List[A], ∀ l2 : List[A], is_tail(l1, l2) → (∀ i : A, ∀ c1 : List[A], l1 == CONS(i, c1) → is_tail(c1, l2))"),
+        seq([@decl.match_mp_tac(induction), meson([rules])]),
+      )
+      meson([peel])(g)
+    })
 }

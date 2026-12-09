@@ -1,6 +1,6 @@
 // Positive sets for Coq's FSetAVL.Make(OrderedPositive). CompCert's LGPL
 // PTree supplies the representation and lookup laws. Only the operations
-// and specification lemmas needed by CleanupLabels and Unusedglob are included.
+// and specification lemmas needed by CleanupLabels, Unusedglob and Linearize are included.
 // Union folds add over the left trie. for_all checks the enumerated keys.
 // pset_add_iff, pset_remove_iff and pset_union_iff expose the membership
 // equations used by the FSet specification proofs.
@@ -86,6 +86,11 @@ fn prove_pset_membership() -> Unit raise {
     "pset_add_iff",
     "∀ s : \{set}, ∀ x : Positive, ∀ y : Positive, pset_in(y, pset_add(x, s)) == (y == x || pset_in(y, s))",
     seq([gens, split_keys, asm_rw(mem + [thm("pset_add"), thm("ptree_gsspec"), @ind_types.distinctness("option")])]),
+  )
+  let _ = lemma(
+    "pset_not_mem_iff",
+    "∀ s : \{set}, ∀ x : Positive, (pset_mem(x, s) == F) == !pset_in(x, s)",
+    rw([thm("pset_in")]),
   )
   let _ = lemma(
     "pset_empty_1",

@@ -157,6 +157,20 @@ pub fn build() -> Unit raise {
   prove_kildall_fixpoint_invariant()
   define_kildall_nodesets()
   prove_kildall_nodesets()
+  define_linearize()
+  define_linearize_proof()
+  prove_linearize_globalenvs()
+  prove_linearize_reachability()
+  prove_linearize_enumeration()
+  prove_linearize_function()
+  prove_linear_is_label()
+  define_linearize_labels()
+  prove_linearize_label_lookup()
+  prove_linearize_branches()
+  define_linearize_states()
+  prove_linearize_parent_locset()
+  prove_linearize_step()
+  prove_linearize_program_correct()
 }
 
 ///|
