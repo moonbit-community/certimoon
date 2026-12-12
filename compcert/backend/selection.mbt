@@ -29,7 +29,9 @@
 // check the runtime declarations. selection_program*.mbt proves
 // program matching, typing and preservation of symbols, functions and
 // helper declarations. selection_states.mbt relates states and proves
-// initial and final state correspondence. The step simulation remains.
+// initial and final state correspondence. selection_step*.mbt proves
+// the execution diagram. selection_simulation.mbt lifts it to a forward
+// simulation, composed with the Clight fragment in compiler_selection.mbt.
 
 ///|
 fn define_selection_stmt_class() -> Unit raise {

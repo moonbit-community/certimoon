@@ -468,6 +468,10 @@ fn prove_package() -> Unit raise {
   prove_selection_program_properties()
   define_selection_match_states()
   prove_selection_endpoints()
+  define_selection_measure()
+  prove_selection_step()
+  prove_selection_correct()
+  prove_compiler_clight_to_cminorsel()
 }
 
 ///|

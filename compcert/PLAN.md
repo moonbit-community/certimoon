@@ -7,15 +7,16 @@ to port and check a proof.
 
 ## Prioritized roadmap
 
-**Current goal — extend the verified Clight → Cminor translation to RTL.**
-[`compiler_clight_to_cminor_correct`](backend/compiler_clight.mbt) starts
-at Clight `semantics2`, after SimplLocals, and composes Cshmgen with
-Cminorgen. Finish Selection first, then compose RTLgen with that result.
+**Current goal — extend the verified Clight → CminorSel translation to RTL.**
+[`compiler_clight_to_cminorsel_correct`](backend/compiler_selection.mbt)
+starts at Clight `semantics2`, after SimplLocals. It composes Cshmgen,
+Cminorgen and RV64 Selection. Next implement [RTLgen](#rtlgen-tasks)
+and compose its simulation with this result.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
-| 1 | **Selection** · Cminor → CminorSel | Prove the forward simulation for successful instruction selection. Start with [the remaining Selection tasks](#remaining-selection-tasks). |
-| 2 | **RTLgen** · CminorSel → RTL | Prove RTL generation correct and extend the composed theorem to Clight → RTL. Check the [two-function example](backend/compiler_clight_test.mbt) through both new passes. |
+| 1 | **Selection** · Cminor → CminorSel | Done. The kernel checks [`selection_transf_program_correct`](backend/selection_simulation.mbt) for every successful RV64 translation. |
+| 2 | **RTLgen** · CminorSel → RTL | Prove RTL generation correct and extend the composed theorem to Clight → RTL. Add the runtime declarations to the [two-function example](backend/compiler_clight_test.mbt) and check it through RTL. |
 | 3 | **Allocation** · RTL → LTL | Prove the register allocation validator sound and compose the translation with Tunneling, Linearize, CleanupLabels and Debugvar to reach Linear. |
 | 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | Prove stack layout and instruction generation correct, then compose a Clight → Asm simulation. |
 | 5 | **SimplLocals and SimplExpr** · CompCert C → Clight | Connect the two Clight entry conventions with SimplLocals, then prepend SimplExpr from Cstrategy. Prove the composed translation through Asm for this subset of passes. |
@@ -82,10 +83,10 @@ passes that connect them.
 
 ## Status
 
-As of 2026-12-13, nine of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Selection is in progress at task 9.25. The kernel
-verified 5,253 declarations with three HOL axioms and zero trusted interfaces.
-All 41 common and 92 backend tests passed.
+As of 2026-12-13, ten of the 20 distinct passes in CompCert v3.18 have
+forward simulation proofs. RTLgen starts at task 9.26. The kernel
+verified 5,259 declarations with three HOL axioms and zero trusted interfaces.
+All 41 common and 94 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -170,14 +171,14 @@ them; the headers are authoritative.
 | `cfrontend/Cstrategy.v` | 3054 | `cfrontend/cstrategy*.mbt` | Simple evaluation, left contexts, all expression transitions, safety and inversion through line 687, and `semantics`. The later correctness, receptiveness and big-step sections are deferred. |
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax and semantics, de Bruijn lifting, argument binding and evaluation preservation through `cminorsel_eval_bind_exprs`. |
 | `backend/Cminortyping.v` | 803 | `backend/cminortyping*.mbt` | Type inference, completeness for consistent typings, initial-state typing, subject reduction and safe-expression evaluation. |
-| `backend/Selection.v`, `backend/Selectionproof.v` | 2061 | `backend/selection*.mbt` | Recursive expressions and argument lists, all unary and binary operations, conditions, conditional selection, loads and stores, builtin calls, if-conversion, validated switches, all statements, typed functions, continuations, label lookup, runtime helper checks, program translation and initial and final states. |
+| `backend/Selection.v`, `backend/Selectionproof.v` | 2061 | `backend/selection*.mbt` | Recursive expressions and argument lists, all unary and binary operations, conditions, conditional selection, loads and stores, builtin calls, if-conversion, validated switches, all statements, typed functions, continuations, label lookup, runtime helper checks, program translation and the forward simulation through `selection_transf_program_correct`. |
 | `backend/SelectDiv.vp`, `backend/SelectDivproof.v` | 1316 | `backend/selectdiv*.mbt` | Signed and unsigned integer division and remainder at both widths, including folding, shifts, masks, multiplier search, size optimization and fallback. Floating-point division uses the direct instruction by default. |
 | `riscV/SelectOp.vp`, `riscV/SelectOpproof.v` | 1437 | `backend/selectop*.mbt` | Addition, subtraction, ordinary and high products, integer comparisons, bitwise operations, shifts, casts, negation, stack and symbol addresses, base division and remainder, floating-point arithmetic and comparisons, conversions, conditional selection, addressing modes and builtin arguments. |
 | `riscV/SelectLong.vp`, `riscV/SelectLongproof.v` | 984 | `backend/selectlong*.mbt`, `backend/selectop*.mbt` | Native RV64 constants, addition, subtraction, multiplication, integer comparisons, casts, negation, bitwise operations, shifts, high products by constants, floating-point conversions and base division and remainder. |
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `cfrontend/Cshmgen.v`, `cfrontend/Cshmgenproof.v` | 2785 | `backend/cshmgen*.mbt` | Translation from Clight to Csharpminor, program matching, signatures, layout, casts, unary and binary operations, memory accesses, call-result normalization, environment matching, expression evaluation, switch selection, continuation and state matching, label resolution, step preservation, and the forward simulation through `transl_program_correct`. |
 | `cfrontend/Cminorgen.v`, `cfrontend/Cminorgenproof.v` | 2511 | `backend/cminorgen*.mbt` | Csharpminor to Cminor translation and forward simulation through `cminorgen_transf_program_correct`. Includes stack layout and memory injections, switch execution, label lookup and all 23 cases of the simulation diagram. |
-| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt` | The Cshmgen and Cminorgen portion of `transf_clight_program` (lines 160–161), with a forward simulation from Clight `semantics2` to Cminor. |
+| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt` | Cshmgen, Cminorgen and Selection, with composed forward simulations from Clight `semantics2` to Cminor and CminorSel. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
@@ -371,9 +372,9 @@ languages whose semantics are already ported.
 | 9.12 | Compose Cshmgen and Cminorgen | common/Smallstep.v, driver/Compiler.v (parts) | 3.5, 9.10, 9.11 | Done. `compiler_clight_to_cminor_correct` covers both passes for any successful translation. The input uses Clight `semantics2` after SimplLocals. The kernel checks a two-function program and propagation of the function context on an incomplete-type error. |
 | 9.13 | Cminor type inference | backend/Cminortyping.v through line 411 (of 803) | 3.6, 7.3 | Done. The kernel checks both functions emitted by the Cminorgen fixture, a delayed move from a 64-bit parameter, the type of a shift count, call arity and an exact tail-call result mismatch. |
 | 9.14 | Cminor semantic type safety | backend/Cminortyping.v lines 412–803 | 9.13 | Done. Each of the 23 Cminor step rules preserves typing. The kernel checks a two-step execution with a local assignment and tests the safety check on arithmetic, undeclared variables, loads, conversions, division and long comparisons. |
-| 9.15 | Call and statement classification | backend/Selection.v and Selectionproof.v (parts) | 3.7, 7.3, 9.14 | Done for the two classifiers. Includes `classify_call_correct` under linking, `classify_stmt_sound` with a uniform silent step bound, and the typing and label lemmas. The kernel checks zero and nonzero symbol offsets, inline and ordinary calls, debug annotations, self-assignment and branches that cannot be converted. The Cminor-to-CminorSel translation and its full simulation remain open. |
+| 9.15 | Call and statement classification | backend/Selection.v and Selectionproof.v (parts) | 3.7, 7.3, 9.14 | Done for the two classifiers. Includes `classify_call_correct` under linking, `classify_stmt_sound` with a uniform silent step bound, and the typing and label lemmas. The kernel checks zero and nonzero symbol offsets, inline and ordinary calls, debug annotations, self-assignment and branches that cannot be converted. Task 9.25 uses these results in the full simulation. |
 | 9.16 | RISC-V operations and constant selection | riscV/SelectOp.vp, riscV/SelectLong.vp, backend/Selection.v and their proofs (parts) | 4.2, 7.4 | The kernel proves evaluation of 27 SelectOp constructors and the native long constant. `selection_sel_constant_correct` preserves the exact value of all six constant forms under symbol preservation. Tests check which comparisons require swapping the operands and instantiate conditional selection over translated constants. |
-| 9.17 | Memory and builtin selection | riscV/Op.v, riscV/SelectOp.vp, backend/Selection.v and their proofs (parts) | 4.2, 7.4, 9.16 | Includes all RV64 addressing and builtin argument patterns, the load and store proofs, environment preservation and default builtin calls given evaluated target arguments. Tests cover relocation, stack and indexed access, split and folded longs, and constraint fallback. Specialized builtins and the full expression translation remain open. |
+| 9.17 | Memory and builtin selection | riscV/Op.v, riscV/SelectOp.vp, backend/Selection.v and their proofs (parts) | 4.2, 7.4, 9.16 | Includes all RV64 addressing and builtin argument patterns, the load and store proofs, environment preservation and default builtin calls given evaluated target arguments. Tests cover relocation, stack and indexed access, split and folded longs, and constraint fallback. Tasks 9.23 and 9.24 cover recursive expressions and specialized builtins. |
 | 9.18 | RV64 unary operations, bitwise operations and shifts | riscV/SelectOp.vp, riscV/SelectLong.vp, backend/Selection.v and their proofs (parts) | 9.16, 9.17 | All 33 unary operations with `eval_sel_unop` and `eval_unop_lessdef`. Includes folding of masks and casts, XOR cancellation, native long conversions, high products by constants, base long division and remainder, immediate and variable shifts, and signed shifts with rounding. The kernel checks 32-bit and 64-bit shift limits, operand order and wrapping count sums. |
 | 9.19 | RV64 addition, subtraction and comparisons | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs (parts) | 9.17, 9.18 | Covers 32-bit and 64-bit arithmetic on constants and offsets, stack and symbol address folding, signed and unsigned comparisons, and tests of Boolean results. The kernel checks wrapping arithmetic, reassociation, swapped operands and signedness. |
 | 9.20 | Set bits of integer constants | lib/Zbits.v and lib/Integers.v | 1 | Done. The kernel proves that every shift count is in range and the sum of the shifted ones recovers the word. This covers `Int.one_bits` and the 32-bit counts returned by `Int64.one_bits'`. Six examples check zero, the top bit and the order of multiple bits at both widths. |
@@ -381,12 +382,17 @@ languages whose semantics are already ported.
 | 9.22 | Division and remainder | backend/SelectDiv.vp and SelectDivproof.v | 9.21 | The kernel proves all eight RV64 integer selectors for both size settings, including power-of-two cases, signed rounding, literal folding, multiplication and fallback. Tests cover sign bits, zero divisors and failed searches. Both floating-point selectors are proved with direct division. The optional reciprocal optimization still needs the IEEE inverse law (decision 4). |
 | 9.23 | Binary operations and expressions | backend/Selection.v and Selectionproof.v | 9.16–9.22 | Done. The kernel proves evaluation of all 40 binary operations and preservation under memory extension. The recursive expression and argument list proofs cover both size settings and any symbol relocation predicate. Both condition conversions, hardware selection and the branch fallback are proved. |
 | 9.24 | Statements | backend/Selection.v and Selectionproof.v | 7.2, 9.15, 9.17, 9.23 | Done. Covers all 15 statement forms, including inline calls, tail calls, if-conversion and validated switches at both widths. The kernel checks switch execution, matching continuations and label lookup. Tests include rejected trees, error order and a jump inside a loop and block. |
+| 9.25 | Whole-program Selection | backend/Selection.v, Selectionproof.v and driver/Compiler.v | 3.5, 3.7, 9.12–9.14, 9.24 | Done. All 23 Cminor rules are proved in 25 cases, including the extra call and return cases for inline builtins. A decreasing measure handles silent calls and returns. Bounded silent execution handles if-conversion. The kernel checks `compiler_clight_to_cminorsel_correct` on a closed program declaring all 15 runtime helpers and returning 42, and checks error propagation when the declarations are absent. |
 
-#### Remaining Selection tasks
+#### RTLgen tasks
 
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
-| 9.25 | **Next** · Whole-program Selection | backend/Selection.v, Selectionproof.v and driver/Compiler.v | 3.5, 3.7, 9.12–9.14, 9.24 | Program translation, runtime helper checks, program matching and initial and final state correspondence are proved. A closed program with all 15 runtime helpers translates a main function returning 42. Next prove `sel_step_correct`, then lift it to a forward simulation and compose the result from Clight through CminorSel. |
+| 9.26 | **Next** · RTL generation state | backend/RTLgen.v through `new_reg` and RTLgenspec.v (parts) | 4.3, 4.4 | Define the state and error monad. Prove that successful operations preserve well-formedness, earlier instructions and monotonicity of both counters. Reserve and fill a loop node and reject duplicate and out-of-range updates. |
+| 9.27 | Variables and registers | backend/RTLgen.v, RTLgenspec.v and RTLgenproof.v (parts) | 7.4, 9.26 | Prove freshness, validity and environment matching for parameters, locals, let bindings and temporary registers. Check lookup failures and shadowing. |
+| 9.28 | Expressions and exits | backend/RTLgen.v, RTLgenspec.v and RTLgenproof.v (parts) | 9.27 | Prove that generated RTL evaluates expressions, argument lists, conditions and exits correctly. Cover moves, builtin operands, calls, branches and jump tables. |
+| 9.29 | Statements and functions | backend/RTLgen.v and RTLgenspec.v (remaining definitions and specifications) | 9.28 | Generate the control-flow graph, reserve labels, translate functions and prove the relational specifications. Test loops, forward jumps and errors. |
+| 9.30 | Whole-program RTLgen | backend/RTLgenproof.v and driver/Compiler.v | 3.5, 9.25, 9.29 | Prove state and continuation matching, the step diagram and forward simulation. Compose Clight through RTL and check the two-function example with the runtime declarations. |
 
 ## Contributing
 
