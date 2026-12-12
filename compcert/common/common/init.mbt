@@ -175,6 +175,16 @@ fn prove_package() -> Unit raise {
   prove_smallstep_run_induction()
   prove_smallstep_sequences()
   prove_smallstep_composition()
+  define_unityping()
+  prove_unityping_satisf()
+  prove_unityping_set()
+  prove_unityping_set_list()
+  prove_unityping_move()
+  prove_unityping_solve_rec()
+  prove_unityping_progress()
+  prove_unityping_round()
+  prove_unityping_recursion()
+  prove_unityping_solve()
 }
 
 ///|
