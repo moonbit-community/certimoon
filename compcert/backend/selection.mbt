@@ -19,7 +19,9 @@
 // and selection_binary*.mbt cover all unary and binary operations.
 // selection_expr.mbt proves recursive expression and list translation.
 // selection_condition.mbt and selection_select.mbt cover conditions and
-// conditional selection. Statement translation and simulation remain.
+// conditional selection. selection_known.mbt proves builtin dispatch
+// and selection_if*.mbt proves if-conversion, including preservation of
+// label absence. Switches, statement translation and simulation remain.
 
 ///|
 fn define_selection_stmt_class() -> Unit raise {

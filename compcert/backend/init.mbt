@@ -439,6 +439,13 @@ fn prove_package() -> Unit raise {
   prove_selection_condition()
   define_selection_select()
   prove_selection_select()
+  define_selection_known()
+  prove_selection_known()
+  define_selection_if()
+  prove_selection_if_nolabel()
+  prove_selection_if_base_correct()
+  prove_selection_if_branch()
+  prove_selection_if_correct()
 }
 
 ///|
