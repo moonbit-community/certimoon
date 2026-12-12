@@ -18,6 +18,7 @@ pub fn load() -> Unit {
       "tlsf",
       fn() raise { build_tlsf() },
       title="MoonBit's TLSF allocator",
+      meta=interface_meta,
     ) catch {
       e => {
         let message = "certimoon/tlsf: " + e.to_string()
@@ -547,4 +548,14 @@ pub fn listing_json() -> String raise {
 ///|
 pub fn dependencies() -> String raise {
   extension().dependencies()
+}
+
+///|
+/// Prove this package and check its interface and metadata in a fresh process.
+pub fn check_interface() -> Unit raise {
+  if @kernel.trusted_theories().any(t => t == "tlsf") {
+    raise Failure("tlsf: checking an interface requires a fresh process")
+  }
+  @theory.force_prove("tlsf")
+  extension().check_interface(interface_meta)
 }

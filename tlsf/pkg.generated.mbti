@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn check_interface() -> Unit raise
+
 pub fn dependencies() -> String raise
 
 pub fn listing() -> String raise
@@ -15,6 +17,8 @@ pub fn listing_json() -> String raise
 pub fn load() -> Unit
 
 pub fn names() -> Array[String]
+
+pub let theory_interface : String
 
 pub fn thm(String) -> @hol_light_kernel.Thm
 

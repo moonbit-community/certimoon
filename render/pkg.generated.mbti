@@ -2,14 +2,19 @@
 package "moonbit-community/certimoon/render"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "moonbitlang/hol_light_kernel",
 }
 
 // Values
+pub fn decode_meta(String) -> (Array[MetaEntry], Array[CurrySpec]) raise
+
 pub fn defined_constants(String, @hol_light_kernel.Thm) -> Array[String]
 
 pub fn depends_on(Array[String], Array[(String, String, Array[String], Array[String])]) -> (Array[(String, String)], Array[String])
+
+pub fn encode_meta(Array[MetaEntry], curries? : Array[CurrySpec]) -> String
 
 pub fn export_entry(String, String, String, Array[String], Array[String], String, depends? : Array[String], outside? : Array[String], references? : Array[Reference], canonical? : String, doc? : String) -> @json.Json
 
@@ -49,6 +54,12 @@ pub struct Curry {
 }
 pub fn Curry::new(@hol_light_kernel.Term, groups~ : Array[Int32]) -> Self raise
 
+#derive(Eq, @debug.Debug)
+pub(all) struct CurrySpec {
+  thm_name : String
+  groups : Array[Int32]
+}
+
 pub struct Infix {
   constant : @hol_light_kernel.Term
   symbol : String
@@ -56,6 +67,17 @@ pub struct Infix {
   associativity : Associativity
 }
 pub fn Infix::new(@hol_light_kernel.Term, symbol~ : String, precedence~ : Int32, associativity? : Associativity) -> Self raise
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MetaEntry {
+  kind : String
+  name : String
+  thm_name : String
+  text : String
+  defines : Array[String]
+  loc : String
+  doc : String
+}
 
 pub(all) struct Reference {
   start : Int32

@@ -2,7 +2,10 @@
 // a name, read back with `thm`.
 
 ///|
-let thms : Map[String, @kernel.Thm] = Map([])
+let wasm_store : @theory.Store = @theory.store("WasmCert")
+
+///|
+let interface_matches : Ref[Bool?] = Ref::{ val: None }
 
 ///|
 /// Word types in the term syntax, which writes their sizes as numerals.
@@ -39,13 +42,7 @@ let eleminst_ty : String = "(T_ref, List[V_ref])"
 /// relation's `<rel>_rules` / `<rel>_induct` / `<rel>_cases`.
 pub fn thm(name : String) -> @kernel.Thm {
   load()
-  if thms.get(name) is None && !props_loaded.val {
-    // the facts about reduction are proved on first use
-    props() catch {
-      e => abort("certimoon/wasm: " + e.to_string())
-    }
-  }
-  match thms.get(name) {
+  match wasm_store.get_opt(name) {
     Some(th) => th
     None => abort("certimoon/wasm: no theorem " + name)
   }
@@ -55,15 +52,15 @@ pub fn thm(name : String) -> @kernel.Thm {
 /// The names `thm` knows, in no particular order.
 pub fn names() -> Array[String] {
   load()
-  thms.keys().collect()
+  wasm_store.iter().map(e => e.0).collect()
 }
 
 ///|
 fn record(name : String, th : @kernel.Thm) -> Unit {
-  if thms.contains(name) {
+  if wasm_store.get_opt(name) is Some(_) {
     abort("certimoon/wasm: " + name + " recorded twice")
   }
-  thms[name] = th
+  wasm_store.set(name, th)
 }
 
 ///|
@@ -94,7 +91,7 @@ fn def(
   def_thms.push(th)
   if listed {
     if !groups.is_empty() {
-      register_curry(th, groups)
+      register_curry(name, th, groups)
     }
     list_entry("definition", name, th, doc~, loc~)
   }
@@ -138,7 +135,7 @@ fn inductive(
   record(name + "_rules", rules)
   record(name + "_induct", induct)
   record(name + "_cases", cases)
-  list_entry("relation", name, rules, loc~)
+  list_entry("relation", name, rules, thm_name=name + "_rules", loc~)
 }
 
 ///|

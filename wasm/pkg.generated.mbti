@@ -12,6 +12,8 @@ pub fn abbreviate_types(String) -> String
 
 pub fn build() -> Unit raise
 
+pub fn check_interface() -> Unit raise
+
 pub fn code_of_wat(String) -> @hol_light_kernel.Term raise
 
 pub fn compute_conv(Array[@hol_light_kernel.Thm], suc? : Array[(String, Int32, Int32)]) -> ((@hol_light_kernel.Term) -> @hol_light_kernel.Thm raise) raise
@@ -53,6 +55,8 @@ pub fn step_cases(@hol_light_kernel.Term, @hol_light_kernel.Term, @hol_light_ker
 pub fn store(funcs? : Array[Func], types? : Array[(Array[NumType], Array[NumType])], tables? : Array[Array[Int32?]], memory? : Array[Byte], max_pages? : Int32, globals? : Array[Value]) -> (@hol_light_kernel.Term, @hol_light_kernel.Term) raise
 
 pub fn term_constants(@hol_light_kernel.Term) -> Array[String]
+
+pub let theory_interface : String
 
 pub fn thm(String) -> @hol_light_kernel.Thm
 
