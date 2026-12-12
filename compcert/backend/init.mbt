@@ -388,6 +388,20 @@ fn prove_package() -> Unit raise {
   define_selection_builtin_args()
   prove_selection_builtin_args()
   prove_selection_builtin_default()
+  define_selectop_bitwise()
+  prove_selectop_bitwise_immediate()
+  prove_selectop_bitwise()
+  define_selectop_casts()
+  prove_selectop_casts()
+  prove_selectop_unsigned_casts()
+  define_selectlong_direct()
+  prove_selectlong_direct()
+  define_selection_unary()
+  prove_selection_unary()
+  define_selectop_shifts()
+  prove_selectop_shift_composition()
+  prove_selectop_shifts()
+  prove_selectop_shrx()
 }
 
 ///|

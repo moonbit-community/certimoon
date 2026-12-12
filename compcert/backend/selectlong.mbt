@@ -5,8 +5,11 @@
 // with INRIA. See LICENSE.
 //
 // The port targets RV64, where longconst uses one native instruction.
-// Only longconst and eval_longconst are needed by sel_constant. The
-// recognizer, other long operations and their proofs are deferred.
+// selectlong_direct.mbt covers high products by constants, division and
+// remainder primitives and floating-point conversions. selectop_cast.mbt,
+// selectop_bitwise.mbt and selectop_shift*.mbt also cover native long
+// operations. Constant recognition is inlined. Addition, subtraction,
+// multiplication and comparisons are deferred.
 
 ///|
 fn define_selectlong_constant() -> Unit raise {
