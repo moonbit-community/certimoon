@@ -53,7 +53,7 @@ fn prove_memory_inj() -> Unit raise {
       rw([range]), gens, @tactics.disch_tac, @tactics.disch_tac, @tactics.disch_tac,
       @tactics.x_gen_tac(tm("(y : Int)")), @tactics.disch_tac,
       have("mem_perm(m1, b1, (y : Int) - delta, k, p)", seq([
-        @tactics.first_assum(h => @decl.match_mp_tac(h)),
+        @tactics.first_assum(h => @tactics.match_mp_tac(h)),
         @tactics.pop_assum(h => @tactics.mp_tac(h)), int_arith(),
       ])),
       have("mem_perm(m2, b2, ((y : Int) - delta) + delta, k, p)", meson([perm_inj])),
@@ -68,7 +68,7 @@ fn prove_memory_inj() -> Unit raise {
     seq([
       gens, rw([va]), @tactics.disch_tac, @tactics.disch_tac, @tactics.strip_tac,
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        seq([@decl.once_rewrite_tac(ths([commute])), meson([range_inj])]),
+        seq([@simp.once_rewrite_tac(ths([commute])), meson([range_inj])]),
         seq([
           have("mem_range_perm(m1, b1, ofs, ofs + size_chunk(chunk), Max, p)", meson([thm("mem_range_perm_max")])),
           have("divides(min_safe_alignment(size_chunk(chunk)), (delta : Int))", meson([mi_align, thm("size_chunk_pos")])),
@@ -86,15 +86,15 @@ fn prove_memory_inj() -> Unit raise {
     "mem_getN_inj",
     inj_env + block + "mem_mem_inj(f, m1, m2) → \{mapping} → (∀ n : Num, ∀ ofs : Int, mem_range_perm(m1, b1, ofs, ofs + int_of_num(n), Cur, Readable) → list_forall2(\{rel}, \{get("n", "ofs", "m1", "b1")}, \{get("n", "ofs + delta", "m2", "b2")}))",
     seq([
-      gens, @tactics.disch_then(h => @tactics.assume_tac(@decl.match_mp(mi_memval)(h))), @tactics.disch_tac,
+      gens, @tactics.disch_then(h => @tactics.assume_tac(@drule.match_mp(mi_memval)(h))), @tactics.disch_tac,
       @nums.induct_tac, rw([thm("mem_getN"), @bool.conjunct1(thm("list_forall2_rules")), @equal.gsym(@int.thm("INT_OF_NUM_SUC"))]),
       @tactics.gen_tac, @tactics.disch_tac,
-      @decl.match_mp_tac(@bool.conjunct2(thm("list_forall2_rules"))), rw([]),
+      @tactics.match_mp_tac(@bool.conjunct2(thm("list_forall2_rules"))), rw([]),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         meson([range, int_arith_rule("∀ x : Int, ∀ n : Num, x <= x && x < x + (int_of_num(n) + int_of_num(1))")]),
         seq([
-          @decl.once_rewrite_tac(ths([int_arith_rule("∀ x : Int, ∀ d : Int, x + d + int_of_num(1) == x + int_of_num(1) + d")])),
-          @tactics.first_assum(h => @decl.match_mp_tac(h)), rw([range]),
+          @simp.once_rewrite_tac(ths([int_arith_rule("∀ x : Int, ∀ d : Int, x + d + int_of_num(1) == x + int_of_num(1) + d")])),
+          @tactics.first_assum(h => @tactics.match_mp_tac(h)), rw([range]),
           meson([range, int_arith_rule("∀ x : Int, ∀ n : Int, ∀ y : Int, x + int_of_num(1) <= y && y < x + int_of_num(1) + n → x <= y && y < x + (n + int_of_num(1))")]),
         ]),
       ])),
@@ -105,12 +105,12 @@ fn prove_memory_inj() -> Unit raise {
     inj_env + "∀ chunk : Memory_chunk, ∀ b1 : Positive, ∀ ofs : Int, ∀ b2 : Positive, ∀ delta : Int, ∀ v1 : Val, mem_mem_inj(f, m1, m2) → mem_load(chunk, m1, b1, ofs) == SOME(v1) → \{mapping} → (∃ v2 : Val, mem_load(chunk, m2, b2, ofs + delta) == SOME(v2) && val_inject(f, v1, v2))",
     seq([
       gens, @tactics.disch_tac, @tactics.disch_then(h => seq([
-        @tactics.assume_tac(@decl.match_mp(thm("mem_load_valid_access"))(h)),
-        @tactics.subst1_tac(@decl.match_mp(thm("mem_load_result"))(h)),
+        @tactics.assume_tac(@drule.match_mp(thm("mem_load_valid_access"))(h)),
+        @tactics.subst1_tac(@drule.match_mp(thm("mem_load_result"))(h)),
       ])), @tactics.disch_tac,
       @tactics.exists_tac(tm("decode_val(chunk, \{get("size_chunk_nat(chunk)", "ofs + delta", "m2", "b2")})")),
       have("mem_valid_access(m2, chunk, b2, ofs + delta, Readable)", meson([valid_inj])),
-      asm_rw([thm("mem_load")]), @decl.match_mp_tac(thm("decode_val_inject")),
+      asm_rw([thm("mem_load")]), @tactics.match_mp_tac(thm("decode_val_inject")),
       meson([getN, va, thm("size_chunk_conv")]),
     ]),
   )
@@ -122,7 +122,7 @@ fn prove_memory_inj() -> Unit raise {
       @class.asm_cases_tac(tm("mem_range_perm(m1, b1, ofs, ofs + len, Cur, Readable)")),
       asm_rw([@ind_types.distinctness("option"), @ind_types.injectivity("option")]), strip(), subst_vars(),
       have("mem_range_perm(m2, b2, ofs + delta, (ofs + delta) + len, Cur, Readable)",
-        seq([@decl.once_rewrite_tac(ths([commute])), meson([range_inj])])),
+        seq([@simp.once_rewrite_tac(ths([commute])), meson([range_inj])])),
       @tactics.exists_tac(tm(get("z_to_nat(len)", "ofs + delta", "m2", "b2"))), asm_rw([]),
       @tactics.thenl(@class.asm_cases_tac(tm("int_of_num(0) <= (len : Int)")), @list.List([
         seq([

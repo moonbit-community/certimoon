@@ -36,7 +36,7 @@ fn prove_selection_builtin_args() -> Unit raise {
   lemma("selection_sel_builtin_arg_ok", (
     #|∀ a : Cminorsel_expr, ∀ c : Builtin_arg_constraint, builtin_arg_ok(selection_sel_builtin_arg(a, c), c)
   ), seq([
-    gens, rw([arg]), @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([thm("builtin_arg_ok")])),
+    gens, rw([arg]), @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([thm("builtin_arg_ok")])),
   ]))
   lemma("selection_sel_builtin_arg_correct", selectop_ctx + (
     #|∀ a : Cminorsel_expr, ∀ v : Val, ∀ c : Builtin_arg_constraint,
@@ -53,11 +53,11 @@ fn prove_selection_builtin_args() -> Unit raise {
     #|  list_forall2(cminorsel_eval_builtin_arg(ge, sp, e, m), selection_sel_builtin_args(al, cl), vl)
   ), seq([
     @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac,
-    @decl.match_mp_tac(thm("cminorsel_exprlist_induct")),
+    @tactics.match_mp_tac(thm("cminorsel_exprlist_induct")),
     @tactics.thenl(@tactics.conj_tac, @list.List([
       seq([gens, cminorsel_invert_list(), rw([args, nil])]),
       seq([gens, @tactics.disch_tac, gens, cminorsel_invert_list(), rw([args]),
-        @decl.match_mp_tac(cons), @tactics.conj_tac, op_meson([thm("selection_sel_builtin_arg_correct")])]),
+        @tactics.match_mp_tac(cons), @tactics.conj_tac, op_meson([thm("selection_sel_builtin_arg_correct")])]),
     ])),
   ]))
   lemma("selection_sel_builtin_res_correct", (
@@ -101,8 +101,8 @@ fn prove_selection_builtin_default() -> Unit raise {
     @tactics.exists_tac(out), @tactics.exists_tac(target),
     @tactics.thenl(@tactics.conj_tac, @list.List([
       seq([
-        rw([thm("selection_sel_builtin_default")]), @decl.match_mp_tac(thm("smallstep_plus_one")),
-        @decl.match_mp_tac(step), @tactics.exists_tac(tm("(tvl : List[Val])")),
+        rw([thm("selection_sel_builtin_default")]), @tactics.match_mp_tac(thm("smallstep_plus_one")),
+        @tactics.match_mp_tac(step), @tactics.exists_tac(tm("(tvl : List[Val])")),
         @tactics.thenl(@tactics.conj_tac, @list.List([
           op_meson([args]), cshmgen_apply_facts(thm("external_call_symbols_preserved"), 2, h => @tactics.accept_tac(h)),
         ])),

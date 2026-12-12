@@ -905,47 +905,8 @@ pub let theory_interface : String =
   #|state injective "cminor_outcome" (|- (∀ a a' : num, Cminor_Out_exit a = Cminor_Out_exit a' <=> a = a') ∧ (∀ a a' : option(val), Cminor_Out_return a = Cminor_Out_return a' <=> a = a') ∧ (∀ a a' : val, Cminor_Out_tailcall_return a = Cminor_Out_tailcall_return a' <=> a = a'))
 
 ///|
-/// Listing order and type abbreviations are local to CertiMoon.
-let interface_index : String =
-  #|datatype cminor_constant_induct
-  #|datatype cminor_unary_operation_induct
-  #|datatype cminor_binary_operation_induct
-  #|datatype cminor_expr_induct
-  #|datatype cminor_stmt_induct
-  #|datatype cminor_function_induct
-  #|definition cminor_fn_sig
-  #|definition cminor_fn_params
-  #|definition cminor_fn_vars
-  #|definition cminor_fn_stackspace
-  #|definition cminor_fn_body
-  #|definition cminor_funsig
-  #|definition cminor_set_params
-  #|definition cminor_set_locals
-  #|definition cminor_set_optvar
-  #|datatype cminor_cont_induct
-  #|datatype cminor_state_induct
-  #|definition cminor_eval_constant
-  #|definition cminor_eval_unop
-  #|definition cminor_eval_binop
-  #|relation cminor_eval_expr_rules
-  #|relation cminor_eval_exprlist_rules
-  #|definition cminor_call_cont
-  #|definition cminor_is_call_cont
-  #|definition cminor_find_label
-  #|relation cminor_step_rules
-  #|relation cminor_initial_state_rules
-  #|relation cminor_final_state_rules
-  #|definition cminor_semantics
-  #|lemma cminor_step_receptive
-  #|lemma cminor_step_trace_length
-  #|lemma cminor_semantics_receptive
-  #|lemma cminor_eval_expr_determ
-  #|lemma cminor_eval_exprlist_determ
-  #|lemma cminor_semantics_determinate
-  #|datatype cminor_outcome_induct
-  #|definition cminor_outcome_block
-  #|definition cminor_outcome_result_value
-  #|definition cminor_outcome_free_mem
+/// Type abbreviations are local to CertiMoon.
+let interface_aliases : String =
   #|alias cminor_env Ptree_tree[Val]
   #|alias cminor_genv Genv[Fundef[Cminor_function], Unit]
   #|alias cminor_label Positive

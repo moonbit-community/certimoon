@@ -300,7 +300,7 @@ fn define_tlsf_page_allocate_code() -> Unit raise {
 fn define_tlsf_page_allocate_fill() -> Unit raise {
   let code = @equal.rhs(
     @kernel.concl(
-      @decl.rewrite_conv(
+      @simp.rewrite_conv(
         ths([
           thm("tlsf_page_allocate_begin"),
           thm("tlsf_page_allocate_loop"),

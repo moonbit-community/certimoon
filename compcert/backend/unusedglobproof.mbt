@@ -64,8 +64,8 @@ fn prove_unusedglob_workset() -> Unit raise {
   let prog = unusedglob_program
   let gd = unusedglob_gd
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let incl = thm("unusedglob_workset_incl")
   let subset = thm("pset_subset")
   let rules = [incl, subset]
@@ -123,13 +123,13 @@ fn prove_unusedglob_workset() -> Unit raise {
   let fi = "(w : \{w}) => (kv : (Positive, Rtl_instruction)) => unusedglob_add_ref_instruction(w, FST(kv), SND(kv))"
   let init_add = "(w : \{w}) => (id : Positive) => unusedglob_add_workset(id, w)"
   let empty = "Unusedglob_Mkworkset(pset_empty, NIL)"
-  let specialized_fold = (step : String) => @decl.rewrite_rule(@list.List([]))(
+  let specialized_fold = (step : String) => @simp.rewrite_rule(@list.List([]))(
     @bool.ispec(@common.tm(step), fold_incl),
   )
   lemma(
     "unusedglob_instruction_fold_incl",
     "∀ l : List[(Positive, Rtl_instruction)], ∀ w : \{w}, unusedglob_workset_incl(w, fold_left(\{fi}, l, w))",
-    seq([@decl.match_mp_tac(specialized_fold(fi)), rw([ref_i, addlist_incl])]),
+    seq([@tactics.match_mp_tac(specialized_fold(fi)), rw([ref_i, addlist_incl])]),
   )
   lemma(
     "unusedglob_add_ref_function_incl",
@@ -145,7 +145,7 @@ fn prove_unusedglob_workset() -> Unit raise {
   lemma(
     "unusedglob_init_data_fold_incl",
     "∀ l : \{di}, ∀ w : \{w}, unusedglob_workset_incl(w, fold_left(unusedglob_add_ref_init_data, l, w))",
-    seq([@decl.match_mp_tac(specialized_fold("unusedglob_add_ref_init_data")), rw([init_data_incl])]),
+    seq([@tactics.match_mp_tac(specialized_fold("unusedglob_add_ref_init_data")), rw([init_data_incl])]),
   )
   lemma(
     "unusedglob_add_ref_globvar_incl",
@@ -184,7 +184,7 @@ fn prove_unusedglob_workset() -> Unit raise {
     "unusedglob_public_fold_incl",
     "∀ l : List[Positive], ∀ w : \{w}, unusedglob_workset_incl(w, fold_left(\{init_add}, l, w))",
     seq([
-      @decl.match_mp_tac(@decl.rewrite_rule(@list.List([]))(@bool.ispec(@common.tm(init_add), fold_incl))),
+      @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([]))(@bool.ispec(@common.tm(init_add), fold_incl))),
       rw([add_incl]),
     ]),
   )
@@ -221,7 +221,7 @@ fn prove_unusedglob_workset() -> Unit raise {
   )
   let fold_seen = thm("unusedglob_fold_seen")
   let selected_fold_seen = (step : String, refs : String) =>
-    @decl.rewrite_rule(@list.List([]))(
+    @simp.rewrite_rule(@list.List([]))(
       @bool.ispecl(@list.List([@common.tm(step), @common.tm(refs)]), fold_seen),
     )
   let seen_addlist = thm("unusedglob_seen_addlist_workset")
@@ -229,7 +229,7 @@ fn prove_unusedglob_workset() -> Unit raise {
     "unusedglob_fold_elements_seen",
     "∀ l : List[(Positive, Rtl_instruction)], ∀ id : Positive, ∀ w : \{w}, (∃ kv : (Positive, Rtl_instruction), MEM(kv, l) && MEM(id, unusedglob_ref_instruction(SND(kv)))) → pset_in(id, unusedglob_w_seen(fold_left(\{fi}, l, w)))",
     seq([
-      @decl.match_mp_tac(selected_fold_seen(fi, "(kv : (Positive, Rtl_instruction)) => (id : Positive) => MEM(id, unusedglob_ref_instruction(SND(kv)))")),
+      @tactics.match_mp_tac(selected_fold_seen(fi, "(kv : (Positive, Rtl_instruction)) => (id : Positive) => MEM(id, unusedglob_ref_instruction(SND(kv)))")),
       rw([ref_i, addlist_incl, seen_addlist]),
     ]),
   )
@@ -238,7 +238,7 @@ fn prove_unusedglob_workset() -> Unit raise {
     "∀ id : Positive, ∀ f : Rtl_function, ∀ w : \{w}, unusedglob_ref_function(f, id) → pset_in(id, unusedglob_w_seen(unusedglob_add_ref_function(f, w)))",
     seq([
       rw([ref_f, thm("unusedglob_ref_function"), thm("ptree_fold_spec")]), gens,
-      @tactics.disch_then(@tactics.strip_assume_tac), @decl.match_mp_tac(thm("unusedglob_fold_elements_seen")),
+      @tactics.disch_then(@tactics.strip_assume_tac), @tactics.match_mp_tac(thm("unusedglob_fold_elements_seen")),
       meson(pair + [thm("ptree_elements_correct")]),
     ]),
   )
@@ -247,7 +247,7 @@ fn prove_unusedglob_workset() -> Unit raise {
     "unusedglob_fold_init_seen",
     "∀ l : \{di}, ∀ id : Positive, ∀ w : \{w}, (∃ i : Init_data, MEM(i, l) && (∃ ofs : Word[64], i == Init_addrof(id, ofs))) → pset_in(id, unusedglob_w_seen(fold_left(unusedglob_add_ref_init_data, l, w)))",
     seq([
-      @decl.match_mp_tac(selected_fold_seen("unusedglob_add_ref_init_data", init_ref)),
+      @tactics.match_mp_tac(selected_fold_seen("unusedglob_add_ref_init_data", init_ref)),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         rw([init_data_incl]),
         seq([gens, @tactics.disch_then(@tactics.choose_then(h => rw([h, ref_data, seen_add])))]),
@@ -274,7 +274,7 @@ fn prove_unusedglob_workset() -> Unit raise {
     "unusedglob_fold_public_seen",
     "∀ l : List[Positive], ∀ id : Positive, ∀ w : \{w}, (∃ a : Positive, MEM(a, l) && a == id) → pset_in(id, unusedglob_w_seen(fold_left(\{init_add}, l, w)))",
     seq([
-      @decl.match_mp_tac(selected_fold_seen(init_add, "(a : Positive) => (id : Positive) => a == id")),
+      @tactics.match_mp_tac(selected_fold_seen(init_add, "(a : Positive) => (id : Positive) => a == id")),
       rw([add_incl]), meson([seen_add]),
     ]),
   )
@@ -293,7 +293,7 @@ fn prove_unusedglob_analysis() -> Unit raise {
   let term = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let mem = @lists.thm("MEM")
   let seen = thm("unusedglob_w_seen")
   let todo = thm("unusedglob_w_todo")
@@ -338,7 +338,7 @@ fn prove_unusedglob_analysis() -> Unit raise {
     seq([
       gens, @tactics.disch_then(old => @tactics.disj_cases_then2(
         eq => {
-          let complete = @decl.rewrite_rule(@list.List([invariant, eq, mem]))(old)
+          let complete = @simp.rewrite_rule(@list.List([invariant, eq, mem]))(old)
           seq([rw([step, eq, closure]), @tactics.accept_tac(complete)])
         },
         @tactics.x_choose_then(head)(
@@ -349,11 +349,11 @@ fn prove_unusedglob_analysis() -> Unit raise {
                 let this_case = @class.asm_cases_tac(term("(id : Positive) == head"))
                 @tactics.thenl(this_case, @list.List([
                   @tactics.pop_assum(same => {
-                    let binding = @decl.rewrite_rule(@list.List([same]))(definition)
-                    @decl.match_accept_tac(@decl.match_mp(@decl.match_mp(keep)(binding))(reference))
+                    let binding = @simp.rewrite_rule(@list.List([same]))(definition)
+                    @tactics.match_accept_tac(@drule.match_mp(@drule.match_mp(keep)(binding))(reference))
                   }),
                   @tactics.pop_assum(distinct => pop_incl(h => {
-                    let fields = @decl.rewrite_rule(@list.List([incl, subset, seen, todo]))(h)
+                    let fields = @simp.rewrite_rule(@list.List([incl, subset, seen, todo]))(h)
                     let kept_seen = @bool.conjunct1(fields)
                     let kept_todo = @bool.conjunct1(@bool.conjunct2(fields))
                     let track = @bool.conjunct2(@bool.conjunct2(fields))
@@ -363,11 +363,11 @@ fn prove_unusedglob_analysis() -> Unit raise {
                     let impossible_queue = @bool.disj_cases(@kernel.assume_rule(is_queued), same, impossible)
                     let not_todo = @bool.not_intro(@bool.disch(is_queued, impossible_queue))
                     let earlier = @bool.specl(@list.List([id, gd, id_next]),
-                      @decl.rewrite_rule(@list.List([invariant, eq, mem]))(old))
+                      @simp.rewrite_rule(@list.List([invariant, eq, mem]))(old))
                     @tactics.disj_cases_then2(
                       previous => {
                         let closed = @bool.mp(@bool.mp(@bool.mp(@bool.mp(earlier, previous), not_todo), definition), reference)
-                        @decl.match_accept_tac(@decl.match_mp(kept_seen)(closed))
+                        @tactics.match_accept_tac(@drule.match_mp(kept_seen)(closed))
                       },
                       queued => @tactics.contr_tac(@bool.mp(@bool.not_elim(not_queued), queued)),
                     )(@bool.mp(@bool.spec(id, track), found))
@@ -391,8 +391,8 @@ fn prove_unusedglob_analysis() -> Unit raise {
       gens, rw([used]), @tactics.disch_then(h => {
         let iter = iteration("unusedglob_workset_invariant(p)", "unusedglob_used_set_closed(p)")
         seq([
-          @decl.match_mp_tac(@decl.match_mp(
-            @decl.match_mp(iter)(@bool.spec(term("(p : \{prog})"), thm("unusedglob_iter_step_invariant"))),
+          @tactics.match_mp_tac(@drule.match_mp(
+            @drule.match_mp(iter)(@bool.spec(term("(p : \{prog})"), thm("unusedglob_iter_step_invariant"))),
           )(h)),
           @tactics.mp_tac(@bool.spec(term("(p : \{prog})"), thm("unusedglob_initial_workset_incl"))),
           rw([incl, seen, todo, invariant, mem, thm("pset_empty_1")]),
@@ -408,19 +408,19 @@ fn prove_unusedglob_analysis() -> Unit raise {
       gens, rw([used]), @tactics.disch_then(h => {
         let pre = "(w : \{w}) => pset_subset(unusedglob_w_seen(\{initial}), unusedglob_w_seen(w))"
         let post = "(u : \{set}) => pset_subset(unusedglob_w_seen(\{initial}), u)"
-        let iter = @decl.rewrite_rule(@list.List([]))(iteration(pre, post))
-        let pre_step = @decl.prove(
+        let iter = @simp.rewrite_rule(@list.List([]))(iteration(pre, post))
+        let pre_step = @tactics.prove(
           term("∀ w : \{w}, (\{pre})(w) → (match unusedglob_iter_step(\{pm}, w) { INL(u) => (\{post})(u); INR(w') => (\{pre})(w') })"),
           seq([
             gens, todo_case(rw([]), seq([
               rw([subset]), strip,
-              pop_incl(h => meson([@decl.rewrite_rule(@list.List([incl, subset, seen]))(h)])),
+              pop_incl(h => meson([@simp.rewrite_rule(@list.List([incl, subset, seen]))(h)])),
             ])),
           ]),
         )
         seq([
-          @decl.match_mp_tac(@decl.match_mp(
-            @decl.match_mp(iter)(@decl.rewrite_rule(@list.List([]))(pre_step)),
+          @tactics.match_mp_tac(@drule.match_mp(
+            @drule.match_mp(iter)(@simp.rewrite_rule(@list.List([]))(pre_step)),
           )(h)),
           rw([subset]), meson([]),
         ])
@@ -444,9 +444,9 @@ fn prove_unusedglob_analysis() -> Unit raise {
     "∀ p : \{prog}, ∀ u : \{set}, unusedglob_used_globals(p, \{pm}) == SOME(u) → pset_for_all(unusedglob_global_defined(p, \{pm}), u) == T → unusedglob_valid_used_set(p, u)",
     seq([
       gens, @tactics.disch_then(h => @tactics.disch_then(hall => {
-        let closed = @decl.match_mp(thm("unusedglob_used_globals_sound"))(h)
-        let subs = @decl.rewrite_rule(@list.List([subset]))(@decl.match_mp(used_incl)(h))
-        let all = @decl.match_mp(thm("pset_for_all_2"))(hall)
+        let closed = @drule.match_mp(thm("unusedglob_used_globals_sound"))(h)
+        let subs = @simp.rewrite_rule(@list.List([subset]))(@drule.match_mp(used_incl)(h))
+        let all = @drule.match_mp(thm("pset_for_all_2"))(hall)
         seq([
           rw([valid, closed]),
           @tactics.thenl(@tactics.conj_tac, @list.List([
@@ -455,8 +455,8 @@ fn prove_unusedglob_analysis() -> Unit raise {
               meson([subs, thm("unusedglob_seen_public_initial_workset")]),
               seq([
                 gens, @tactics.disch_then(hid => {
-                  let truth = @decl.match_mp(all)(hid)
-                  @tactics.mp_tac(@decl.rewrite_rule(@list.List([defined]))(truth))
+                  let truth = @drule.match_mp(all)(hid)
+                  @tactics.mp_tac(@simp.rewrite_rule(@list.List([defined]))(truth))
                 }),
                 @tactics.disj_cases_tac(@bool.ispec(term("ptree_get((id : Positive), \{pm})"), @ind_types.cases("option"))),
                 @tactics.repeat_tac(@tactics.first_assum(h => @tactics.changed_tac(rw([h])))),

@@ -15,8 +15,8 @@ fn prove_ctypes_stability() -> Unit raise {
   let ind = specialize(thm("ctypes_type_induct"), [
     "(P : (Ctypes_type) -> Bool)", "(ts : List[Ctypes_type]) => T",
   ])
-  let ind = @bool.gen_all(@decl.rewrite_rule(@list.List([]))(ind))
-  let ty_ind = @decl.match_mp_tac(ind)
+  let ind = @bool.gen_all(@simp.rewrite_rule(@list.List([]))(ind))
+  let ty_ind = @tactics.match_mp_tac(ind)
   for name in ["alignof", "sizeof", "alignof_blockcopy"] {
     let rule = "ctypes_" + name
     let prop = "\{rule}(env', t) == \{rule}(env, t)"
@@ -26,7 +26,7 @@ fn prove_ctypes_stability() -> Unit raise {
       @tactics.thenl(@tactics.strip_assume_tac(@bool.ispec(tm(gp), opts)), @list.List([
         seq([asm_rw([]), reduce, rw([])]),
         seq([
-          @tactics.first_assum(h => @tactics.first_assum(g => @tactics.assume_tac(@decl.match_mp(h)(g)))),
+          @tactics.first_assum(h => @tactics.first_assum(g => @tactics.assume_tac(@drule.match_mp(h)(g)))),
           asm_rw([]), reduce, rw([]),
         ]),
       ])),

@@ -13,7 +13,7 @@ fn prove_postorder_sort_permutation() -> Unit raise {
     seq([rw([thm("positiveord_leb"), thm("plt")]), arith()]),
   )
   let count = @morelist.thm("COUNT")
-  let count_cons = @decl.prove(
+  let count_cons = @tactics.prove(
     tm("∀ x : A, ∀ h : A, ∀ t : List[A], COUNT(x, CONS(h, t)) == (if x == h { 1 } else { 0 }) + COUNT(x, t)"),
     seq([gens, rw([count]), @class.cond_cases_tac, arith()]),
   )
@@ -38,7 +38,7 @@ fn prove_postorder_sort_permutation() -> Unit raise {
     "sort_merge_list_to_stack_count",
     "∀ s : \{stack}, ∀ l : \{ps}, ∀ x : Positive, COUNT(x, sort_merge_stack(sort_merge_list_to_stack(s, l))) == COUNT(x, sort_merge_stack(s)) + COUNT(x, l)",
     seq([
-      @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+      @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")),
       rw([@ind_types.thm("FORALL_OPTION_THM")]),
       strip(),
       asm_rw([merge_list_to_stack, merge_stack, merge_count, count, add_zero]),

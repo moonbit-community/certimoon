@@ -57,7 +57,7 @@ fn define_coqlib_lists() -> Unit raise {
       #|  list_fold_right(f, CONS(x, l), base) == f(x, list_fold_right(f, l, base)))
     ),
     g => {
-      let reverse = @decl.prove(
+      let reverse = @tactics.prove(
         tm("∀ l : List[A], ∀ acc : List[A], fold_left(\{reverse_step}, l, acc) == APPEND(REVERSE(l), acc)"),
         seq([
           @lists.list_induct_tac,
@@ -151,7 +151,7 @@ fn define_coqlib_lists() -> Unit raise {
     seq([
       strip(),
       @tactics.eq_tac,
-      @tactics.disch_then(th => @tactics.mp_tac(@decl.once_rewrite_rule(ths([norepet_cases]))(th))),
+      @tactics.disch_then(th => @tactics.mp_tac(@simp.once_rewrite_rule(ths([norepet_cases]))(th))),
       rw([list_distinct, list_inj]),
       meson([norepet_rules]),
     ]),
@@ -183,7 +183,7 @@ fn define_coqlib_lists() -> Unit raise {
       @lists.list_induct_tac,
       rw([@lists.thm("REVERSE"), norepet_cons, norepet_nil]),
       strip(),
-      @decl.match_mp_tac(norepet_append_conj),
+      @tactics.match_mp_tac(norepet_append_conj),
       rw([norepet_cons, norepet_nil, disjoint, mem, mem_rev]),
       meson([]),
     ]),
@@ -195,7 +195,7 @@ fn define_coqlib_lists() -> Unit raise {
   let f2_app = lemma(
     "list_forall2_app_aux",
     "∀ P : (A, B) -> Bool, ∀ a1 : List[A], ∀ b1 : List[B], list_forall2(P, a1, b1) → (∀ a2 : List[A], ∀ b2 : List[B], list_forall2(P, a2, b2) → list_forall2(P, APPEND(a1, a2), APPEND(b1, b2)))",
-    seq([@decl.match_mp_tac(f2_induct), asm_rw([@lists.thm("APPEND")]), meson([f2_rules])]),
+    seq([@tactics.match_mp_tac(f2_induct), asm_rw([@lists.thm("APPEND")]), meson([f2_rules])]),
   )
   let _ = lemma(
     "list_forall2_app",
@@ -205,26 +205,26 @@ fn define_coqlib_lists() -> Unit raise {
   let _ = lemma(
     "list_forall2_length",
     "∀ P : (A, B) -> Bool, ∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P, l1, l2) → LENGTH(l1) == LENGTH(l2)",
-    seq([@decl.match_mp_tac(f2_induct), strip(), asm_rw([@lists.thm("LENGTH")])]),
+    seq([@tactics.match_mp_tac(f2_induct), strip(), asm_rw([@lists.thm("LENGTH")])]),
   )
   let _ = lemma(
     "list_forall2_imply",
     "∀ P1 : (A, B) -> Bool, ∀ l1 : List[A], ∀ l2 : List[B], list_forall2(P1, l1, l2) → (∀ P2 : (A, B) -> Bool, (∀ v1 : A, ∀ v2 : B, MEM(v1, l1) → MEM(v2, l2) → P1(v1, v2) → P2(v1, v2)) → list_forall2(P2, l1, l2))",
-    seq([@decl.match_mp_tac(f2_induct), rw([mem]), meson([f2_rules])]),
+    seq([@tactics.match_mp_tac(f2_induct), rw([mem]), meson([f2_rules])]),
   )
   // Coq inverts list_forall2 on its left list
   let f2_cases = thm("list_forall2_cases")
   let nil_l = lemma(
     "list_forall2_nil_l",
     "∀ P : (A, B) -> Bool, ∀ l2 : List[B], list_forall2(P, NIL, l2) == (l2 == NIL)",
-    seq([strip(), @decl.once_rewrite_tac(ths([f2_cases])), rw([list_distinct]), meson([])]),
+    seq([strip(), @simp.once_rewrite_tac(ths([f2_cases])), rw([list_distinct]), meson([])]),
   )
   let cons_l = lemma(
     "list_forall2_cons_l",
     "∀ P : (A, B) -> Bool, ∀ a : A, ∀ al : List[A], ∀ l2 : List[B], list_forall2(P, CONS(a, al), l2) == (∃ b : B, ∃ bl : List[B], l2 == CONS(b, bl) && P(a, b) && list_forall2(P, al, bl))",
     seq([
       strip(),
-      @tactics.conv_tac(@equal.land_conv(@decl.once_rewrite_conv(ths([f2_cases])))),
+      @tactics.conv_tac(@equal.land_conv(@simp.once_rewrite_conv(ths([f2_cases])))),
       rw([list_distinct, list_inj]),
       meson([]),
     ]),
@@ -255,7 +255,7 @@ fn define_coqlib_lists() -> Unit raise {
       rw([@class.thm("FUN_EQ_THM"), @pair.thm("FORALL_PAIR_THM")]),
       strip(),
       @tactics.eq_tac,
-      @tactics.disch_then(th => @tactics.mp_tac(@decl.once_rewrite_rule(ths([lex_cases]))(th))),
+      @tactics.disch_then(th => @tactics.mp_tac(@simp.once_rewrite_rule(ths([lex_cases]))(th))),
       rw([@pair.thm("PAIR_EQ")]),
       meson([lex_rules]),
     ]),
@@ -263,7 +263,7 @@ fn define_coqlib_lists() -> Unit raise {
   let _ = lemma(
     "wf_lex_ord",
     "∀ ordA : (A, A) -> Bool, ∀ ordB : (B, B) -> Bool, WF(ordA) → WF(ordB) → WF(lex_ord(ordA, ordB))",
-    seq([rw([lex_eq]), strip(), @decl.match_mp_tac(@wf.thm("WF_LEX")), asm_rw([])]),
+    seq([rw([lex_eq]), strip(), @tactics.match_mp_tac(@wf.thm("WF_LEX")), asm_rw([])]),
   )
   // nonempty lists
   let _ = datatype("nlist", "enum Nlist { Nbase(A); Ncons(A, Nlist) }")
@@ -288,16 +288,16 @@ fn define_coqlib_is_tail() -> Unit raise {
   ])
   let _ = lemma("is_tail_incl",
     "∀ l1 : List[A], ∀ l2 : List[A], is_tail(l1, l2) → incl(l1, l2)",
-    seq([@decl.match_mp_tac(induction), rw([thm("incl"), @lists.thm("MEM")]), meson([])]))
+    seq([@tactics.match_mp_tac(induction), rw([thm("incl"), @lists.thm("MEM")]), meson([])]))
   let _ = lemma("is_tail_in",
     "∀ i : A, ∀ c1 : List[A], ∀ c2 : List[A], is_tail(CONS(i, c1), c2) → MEM(i, c2)",
     seq([rw([]), meson([thm("is_tail_incl"), thm("incl"), @lists.thm("MEM")])]))
   let _ = lemma("is_tail_cons_left",
     "∀ i : A, ∀ c1 : List[A], ∀ c2 : List[A], is_tail(CONS(i, c1), c2) → is_tail(c1, c2)",
     g => {
-      let peel = @decl.prove(
+      let peel = @tactics.prove(
         tm("∀ l1 : List[A], ∀ l2 : List[A], is_tail(l1, l2) → (∀ i : A, ∀ c1 : List[A], l1 == CONS(i, c1) → is_tail(c1, l2))"),
-        seq([@decl.match_mp_tac(induction), meson([rules])]),
+        seq([@tactics.match_mp_tac(induction), meson([rules])]),
       )
       meson([peel])(g)
     })

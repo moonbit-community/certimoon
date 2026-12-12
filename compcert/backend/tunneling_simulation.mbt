@@ -62,7 +62,7 @@ fn prove_tunneling_locmap() -> Unit raise {
     seq([
       @lists.list_induct_tac,
       rw([thm("ltl_reglist"), @lists.thm("MAP"), ld]),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("ltl_reglist"), ld]))),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("ltl_reglist"), ld]))),
       meson([val_list]),
     ]))
   let set = thm("locmap_set")
@@ -121,7 +121,7 @@ fn prove_tunneling_locmap() -> Unit raise {
       $| tunneling_locmap_lessdef(ls1, ls2) → val_lessdef(v1, v2) →
       $| tunneling_locmap_lessdef(locmap_setres(res, v1, ls1), locmap_setres(res, v2, ls2))
     ),
-    seq([@decl.match_mp_tac(thm("builtin_res_induct")), strip, rw([thm("locmap_setres")]), meson(words)]))
+    seq([@tactics.match_mp_tac(thm("builtin_res_induct")), strip, rw([thm("locmap_setres")]), meson(words)]))
   for (name, expression, params, hypotheses) in [
     ("locmap_undef_caller_save_regs", "ltl_undef_caller_save_regs", "", ""),
     ("call_regs", "ltl_call_regs", "", ""),
@@ -161,21 +161,21 @@ fn prove_tunneling_simulation_endpoints() -> Unit raise {
     ),
     seq([
       gen, @tactics.disch_then(matched => {
-        let symbols = @decl.match_mp(thm("tunneling_symbols_preserved"))(matched)
-        let functions = @decl.match_mp(thm("tunneling_functions_translated"))(matched)
-        let pointers = @decl.match_mp(thm("tunneling_function_ptr_translated"))(matched)
+        let symbols = @drule.match_mp(thm("tunneling_symbols_preserved"))(matched)
+        let functions = @drule.match_mp(thm("tunneling_functions_translated"))(matched)
+        let pointers = @drule.match_mp(thm("tunneling_function_ptr_translated"))(matched)
         seq([
           gen, @tactics.thenl(cases_on("ros", "Sum[Mreg, Positive]", "sum"), @list.List([
             seq([
               rw([thm("ltl_find_function")]),
               @tactics.disch_then(locmap => @tactics.disch_then(found => {
                 let reg = @kernel.rand(@equal.lhand(@kernel.concl(found)))
-                let eq = @decl.match_mp(thm("genv_find_funct_inv"))(found)
+                let eq = @drule.match_mp(thm("genv_find_funct_inv"))(found)
                 @tactics.choose_then(ptr => {
                   let loc = @kernel.rand(reg)
-                  let same_value = @bool.spec(loc, @decl.rewrite_rule(@list.List([locs]))(locmap))
-                  let same_value = @decl.rewrite_rule(@list.List([ptr, lessdef, values]))(same_value)
-                  let target = @decl.rewrite_rule(@list.List([ptr]))(@decl.match_mp(functions)(found))
+                  let same_value = @bool.spec(loc, @simp.rewrite_rule(@list.List([locs]))(locmap))
+                  let same_value = @simp.rewrite_rule(@list.List([ptr, lessdef, values]))(same_value)
+                  let target = @simp.rewrite_rule(@list.List([ptr]))(@drule.match_mp(functions)(found))
                   rw([@equal.sym(same_value), target])
                 })(eq)
               })),
@@ -184,7 +184,7 @@ fn prove_tunneling_simulation_endpoints() -> Unit raise {
               rw([thm("ltl_find_function"), symbols]),
               kildall_split("genv_find_symbol(genv_globalenv((p : Ltl_program)), (a : Positive))", "option"),
               asm_rw([@ind_types.distinctness("option")]), @tactics.disch_tac,
-              @tactics.disch_then(found => @tactics.accept_tac(@decl.match_mp(pointers)(found))),
+              @tactics.disch_then(found => @tactics.accept_tac(@drule.match_mp(pointers)(found))),
             ]),
           ])),
         ])
@@ -212,15 +212,15 @@ fn prove_tunneling_simulation_endpoints() -> Unit raise {
     ),
     seq([
       gen, @tactics.disch_then(h => {
-        let matched = @decl.rewrite_rule(@list.List([thm("tunneling_match_prog")]))(h)
-        let main = @decl.match_mp(thm("match_program_main"))(matched)
-        let inits = @decl.match_mp(thm("genv_init_mem_transf"))(matched)
-        let symbols = @decl.match_mp(thm("tunneling_symbols_preserved"))(h)
-        let ptrs = @decl.match_mp(thm("tunneling_function_ptr_translated"))(h)
+        let matched = @simp.rewrite_rule(@list.List([thm("tunneling_match_prog")]))(h)
+        let main = @drule.match_mp(thm("match_program_main"))(matched)
+        let inits = @drule.match_mp(thm("genv_init_mem_transf"))(matched)
+        let symbols = @drule.match_mp(thm("tunneling_symbols_preserved"))(h)
+        let ptrs = @drule.match_mp(thm("tunneling_function_ptr_translated"))(h)
         seq([
           gen, @tactics.disch_then(tailcall_inversion("ltl_initial_state", [])),
           linearize_equation("genv_find_funct_ptr", ptr => {
-            let translated = @decl.match_mp(ptrs)(ptr)
+            let translated = @drule.match_mp(ptrs)(ptr)
             let fd = @kernel.rand(@kernel.rand(@kernel.concl(translated)))
             let sig_rule = @bool.ispec(@kernel.rand(@kernel.rand(@kernel.concl(ptr))), thm("tunneling_sig_preserved"))
             linearize_equation("genv_init_mem", mem => {
@@ -231,11 +231,11 @@ fn prove_tunneling_simulation_endpoints() -> Unit raise {
                 @tactics.exists_tac(ts),
                 @tactics.thenl(@tactics.conj_tac, @list.List([
                   seq([
-                    @decl.match_mp_tac(thm("ltl_initial_state_rules")),
+                    @tactics.match_mp_tac(thm("ltl_initial_state_rules")),
                     @tactics.exists_tac(@kernel.rand(@equal.lhand(@kernel.concl(ptr)))),
-                    asm_rw([main, symbols, translated, @decl.match_mp(inits)(mem), sig_rule]),
+                    asm_rw([main, symbols, translated, @drule.match_mp(inits)(mem), sig_rule]),
                   ]),
-                  seq([@decl.match_mp_tac(match_rules[4]),
+                  seq([@tactics.match_mp_tac(match_rules[4]),
                     asm_rw([nil_rule, locs, lessdef, thm("mem_extends_refl")])]),
                 ])),
               ])
@@ -254,13 +254,13 @@ fn prove_tunneling_simulation_endpoints() -> Unit raise {
       @tactics.disch_then(tailcall_inversion("ltl_final_state", [])),
       tailcall_assume_head("tunneling_match_states", tailcall_inversion("tunneling_match_states", constructors)),
       tailcall_assume_head("list_forall2", h => seq([
-        @tactics.subst1_tac(@decl.rewrite_rule(@list.List([nil]))(h)),
-        @decl.match_mp_tac(thm("ltl_final_state_rules")),
+        @tactics.subst1_tac(@simp.rewrite_rule(@list.List([nil]))(h)),
+        @tactics.match_mp_tac(thm("ltl_final_state_rules")),
         tailcall_assume_head("tunneling_locmap_lessdef", ld => seq([
           @tactics.mp_tac(@bool.ispec(tm("map_rpair(R, loc_result(signature_main))"),
-            @decl.match_mp(thm("tunneling_locmap_getpair_lessdef"))(ld))),
+            @drule.match_mp(thm("tunneling_locmap_getpair_lessdef"))(ld))),
           asm_rw([lessdef, values]),
-          @decl.asm_meson_tac(@list.List([])),
+          @meson.asm_meson_tac(@list.List([])),
         ])),
       ])),
     ]))
@@ -274,7 +274,7 @@ fn prove_tunneling_step() -> Unit raise {
   let spec = (terms : Array[@kernel.Term], theorem : @kernel.Thm) =>
     @bool.ispecl(@list.List(terms), theorem)
   let rewrite = (rules : Array[@kernel.Thm], theorem : @kernel.Thm) =>
-    @decl.rewrite_rule(@list.List(rules))(theorem)
+    @simp.rewrite_rule(@list.List(rules))(theorem)
   let steps = @bool.conjuncts_rule(thm("ltl_step_rules")).to_array()
   let state_rules = @bool.conjuncts_rule(thm("tunneling_match_states_rules")).to_array()
   let match_frame = thm("tunneling_match_stackframes_rules")
@@ -326,9 +326,9 @@ fn prove_tunneling_step() -> Unit raise {
         let match_args = args(@kernel.concl(matched))
         let ge = mk("genv_globalenv", [match_args[0]])
         let tge = mk("genv_globalenv", [match_args[1]])
-        let symbols = @decl.match_mp(thm("tunneling_symbols_preserved"))(matched)
-        let senv = @decl.match_mp(thm("tunneling_senv_preserved"))(matched)
-        let find_function = @decl.match_mp(thm("tunneling_find_function_translated"))(matched)
+        let symbols = @drule.match_mp(thm("tunneling_symbols_preserved"))(matched)
+        let senv = @drule.match_mp(thm("tunneling_senv_preserved"))(matched)
+        let find_function = @drule.match_mp(thm("tunneling_find_function_translated"))(matched)
         let transport_call = (call : @kernel.Thm) => {
           let a = args(@kernel.concl(call))
           let rule = spec([a[0]] + args(@kernel.concl(senv)), thm("external_call_symbols_preserved"))
@@ -367,7 +367,7 @@ fn prove_tunneling_step() -> Unit raise {
               let related = @bool.mp(rule, premises)
               return seq([rw(rewrites), exact("matching states", rewrite(rewrites, related))])(g)
             }
-            seq([rw(rewrites), @decl.match_mp_tac(rewrite(rewrites, state_rules[index])),
+            seq([rw(rewrites), @tactics.match_mp_tac(rewrite(rewrites, state_rules[index])),
               exact("matching premises", rewrite(rewrites, premises))])(g)
           }
         let apply_step = (index : Int, params : Array[@kernel.Term], facts : Array[@kernel.Thm]) => {
@@ -435,7 +435,7 @@ fn prove_tunneling_step() -> Unit raise {
         }
         let project_eval = (name : String, evaluation : @kernel.Thm) => {
           let operands = args(@equal.lhand(@kernel.concl(evaluation)))
-          let law = @decl.match_mp(thm(name + "_preserved"))(symbols)
+          let law = @drule.match_mp(thm(name + "_preserved"))(symbols)
           rewrite([@equal.sym(spec(operands[1:].to_owned(), law))], evaluation)
         }
         let operand = (fact : @kernel.Thm) => @kernel.rand(@kernel.rand(@kernel.concl(fact)))
@@ -532,7 +532,7 @@ fn prove_tunneling_step() -> Unit raise {
             @tactics.subgoal_then(stack, th => @tactics.assume_tac(th)),
           ])
           @tactics.thenl(push_frame, @list.List([
-            seq([@decl.match_mp_tac(cons_stack), @tactics.accept_tac(@bool.conj(head, c[0]))]),
+            seq([@tactics.match_mp_tac(cons_stack), @tactics.accept_tac(@bool.conj(head, c[0]))]),
             g => run(push, 4, [tunneling_fact(g, stack), c[1], c[2]], [])(g),
           ]))(g)
         })
@@ -550,7 +550,7 @@ fn prove_tunneling_step() -> Unit raise {
             let expected = @basics.mk_eq(
               mk("mem_free", [target[5], stack, tm("int_of_num(0)"), mk("ltl_fn_stacksize", [target[1]])]),
               mk("SOME", [operand(freed)]))
-            let freestep = @kernel.eq_mp(@equal.sym(@decl.rewrite_conv(@list.List(function_rules))(expected)), freed)
+            let freestep = @kernel.eq_mp(@equal.sym(@simp.rewrite_conv(@list.List(function_rules))(expected)), freed)
             if is_tail {
               let func = find(g, ld)
               let fd = operand(func)
@@ -579,7 +579,7 @@ fn prove_tunneling_step() -> Unit raise {
             let extended = extend_call(call, target[5], operands, facts[2], @bool.conjunct2(values))
             @tactics.choose_then(@tactics.choose_then(answer => {
               let derived = @bool.conjuncts_rule(answer).to_array()
-              let eval_rule = @decl.match_mp(thm("eval_builtin_args_preserved"))(symbols)
+              let eval_rule = @drule.match_mp(thm("eval_builtin_args_preserved"))(symbols)
               let target_eval = @bool.mp(spec(args(@kernel.concl(va))[1:].to_owned(), eval_rule), va)
               let prepared = undef(mk("destroyed_by_builtin", [instr[0]]), facts[1], true)
               let new_loc = tunneling_apply("tunneling_locmap_setres_lessdef",
@@ -605,7 +605,7 @@ fn prove_tunneling_step() -> Unit raise {
             let fcode = mk("ltl_fn_code", [target[1]])
             let expected = @basics.mk_eq(mk("ptree_get", [pc, fcode]), mk("SOME", [block(f, bb)]))
             let rules = function_rules + code_rules + [thm("ptree_gmap1"), code, thm("option_map")]
-            let equality = @decl.rewrite_conv(@list.List(rules))(expected)
+            let equality = @simp.rewrite_conv(@list.List(rules))(expected)
             let target_code = @kernel.eq_mp(@equal.sym(equality), @bool.thm("TRUTH"))
             run(apply_step(0, target[:3].to_owned() + [pc, target[4], target[5], block(f, bb)],
               [target_code]), 1, facts, [direct, rewrite(code_rules, direct)])
@@ -675,7 +675,7 @@ fn prove_tunneling_step() -> Unit raise {
                 [reglist(instr[1], before[4], target[4], facts[1]), facts[2], eval])
               let ld = undef(destroy, facts[1], true)
               let if_node = @class.mk_cond(flag, b1, b2)
-              let choose = @kernel.eq_mp(@equal.sym(@decl.rewrite_conv(@list.List([condition]))(
+              let choose = @kernel.eq_mp(@equal.sym(@simp.rewrite_conv(@list.List([condition]))(
                 @basics.mk_eq(node, if_node))), @bool.thm("TRUTH"))
               run(apply_step(10, target[:3].to_owned() + instr[:2].to_owned() + [b1, b2, tail,
                 target[4], flag, node, target_map(ld), target[5]],
@@ -707,7 +707,7 @@ fn prove_tunneling_step() -> Unit raise {
           let mapped = mk("MAP", [mapper, instr[1]])
           let node = @basics.mk_icomb(mapper, after[3])
           let expected = @basics.mk_eq(mk("list_nth_z", [mapped, index]), mk("SOME", [node]))
-          let lookup = @kernel.eq_mp(@equal.sym(@decl.rewrite_conv(@list.List(
+          let lookup = @kernel.eq_mp(@equal.sym(@simp.rewrite_conv(@list.List(
             [thm("list_nth_z_map"), table, thm("option_map")]))(expected)), @bool.thm("TRUTH"))
           let ld = undef(tm("destroyed_by_jumptable"), facts[1], true)
           run(apply_step(11, target[:3].to_owned() + [instr[0], mapped, tail, target[4], target[5], n, node,
@@ -727,7 +727,7 @@ fn prove_tunneling_step() -> Unit raise {
             let target_memory = args(@kernel.rand(@kernel.concl(mem_eq)))[0]
             let expected = @basics.mk_eq(mk("mem_alloc", [target[3], input[1], mk("ltl_fn_stacksize", [tfn])]),
               @kernel.rand(@kernel.concl(mem_eq)))
-            let allocation = @kernel.eq_mp(@equal.sym(@decl.rewrite_conv(@list.List(function_rules))(expected)), mem_eq)
+            let allocation = @kernel.eq_mp(@equal.sym(@simp.rewrite_conv(@list.List(function_rules))(expected)), mem_eq)
             let passed = tunneling_apply("tunneling_call_regs_lessdef", [before[2], target[2]], [facts[1]])
             let ld = undef(tm("destroyed_at_function_entry"), passed, true)
             run(apply_step(13, [target[0], tfn, target[2], target[3], target_memory, output[1], target_map(ld)],
@@ -815,17 +815,17 @@ fn prove_tunneling_program_correct() -> Unit raise {
     tunneling_context + "smallstep_forward_simulation(ltl_semantics(p), ltl_semantics(tp))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_then(h => {
-        let senv = @decl.rewrite_rule(@list.List([thm("senv_equiv")]))(
-          @decl.match_mp(thm("tunneling_senv_preserved"))(h))
+        let senv = @simp.rewrite_rule(@list.List([thm("senv_equiv")]))(
+          @drule.match_mp(thm("tunneling_senv_preserved"))(h))
         let public_symbols = @bool.conjunct1(@bool.conjunct2(senv))
-        let initial = @decl.match_mp(thm("tunneling_transf_initial_states"))(h)
-        let steps = @decl.match_mp(thm("tunneling_tunnel_step_correct"))(h)
-        let mut applied = @decl.rewrite_rule(@list.List(unfold))(diagram)
+        let initial = @drule.match_mp(thm("tunneling_transf_initial_states"))(h)
+        let steps = @drule.match_mp(thm("tunneling_tunnel_step_correct"))(h)
+        let mut applied = @simp.rewrite_rule(@list.List(unfold))(diagram)
         for premise in [public_symbols, initial, thm("tunneling_transf_final_states")] {
-          applied = @decl.match_mp(applied)(premise)
+          applied = @drule.match_mp(applied)(premise)
         }
         let measured = @bool.ispec(tm("tunneling_measure"), applied)
-        seq([rw(unfold), @tactics.accept_tac(@decl.match_mp(measured)(steps))])
+        seq([rw(unfold), @tactics.accept_tac(@drule.match_mp(measured)(steps))])
       }),
     ]))
 }

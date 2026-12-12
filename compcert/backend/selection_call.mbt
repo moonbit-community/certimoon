@@ -17,16 +17,16 @@ fn prove_selection_inline() -> Unit raise {
     rw([none]), @class.cond_cases_tac, rw([none, some]), @tactics.strip_tac, subst_vars(), rw([]),
   ]))
   let order = "linkorder_program(linker_fundef, linker_unit, src, p)"
-  let exact = @decl.prove(@common.tm((
+  let exact = @tactics.prove(@common.tm((
     #|∀ ef : External_function, ∀ gd : Globdef[Cminor_fundef, Unit],
     #|ef_inline(ef) → linkorder_def(linker_fundef, linker_unit, Gfun(External(ef)), gd) → gd == Gfun(External(ef))
   )), seq([
-    gens, @tactics.disch_tac, @decl.once_rewrite_tac(@list.List([thm("linkorder_def_cases")])),
+    gens, @tactics.disch_tac, @simp.once_rewrite_tac(@list.List([thm("linkorder_def_cases")])),
     rw([@ind_types.injectivity("globdef"), @ind_types.distinctness("globdef"), thm("linker_fundef_fields"),
       thm("linkorder_fundef_cases"), @ind_types.injectivity("fundef"), @ind_types.distinctness("fundef")]),
     @tactics.repeat_tac(@tactics.strip_tac), subst_vars(), rw([]),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([@ind_types.injectivity("fundef")]))),
-    subst_vars(), @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("ef_inline")]))), op_meson([]),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([@ind_types.injectivity("fundef")]))),
+    subst_vars(), @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("ef_inline")]))), op_meson([]),
   ]))
   lemma("selection_inline_preserved", (
     #|∀ p : Cminor_program, ∀ src : Cminor_program, ∀ id : Positive, ∀ ef : External_function,
@@ -50,9 +50,9 @@ fn prove_selection_symbol_call() -> Unit raise {
     #|    genv_find_funct_ptr(ge, b) == SOME(fd))
   ), seq([
     gens, @tactics.disch_then(eval => @tactics.disch_then(call => @tactics.disch_then(addr => {
-      let eq = @decl.match_mp(thm("selection_expr_is_addrof_ident_correct"))(addr)
-      let cases = @decl.once_rewrite_rule(@list.List([thm("cminor_eval_expr_cases")]))(
-        @decl.rewrite_rule(@list.List([eq]))(eval))
+      let eq = @drule.match_mp(thm("selection_expr_is_addrof_ident_correct"))(addr)
+      let cases = @simp.once_rewrite_rule(@list.List([thm("cminor_eval_expr_cases")]))(
+        @simp.rewrite_rule(@list.List([eq]))(eval))
       seq([
         @tactics.mp_tac(call), @tactics.mp_tac(cases),
         rw([@ind_types.injectivity("cminor_expr"), @ind_types.distinctness("cminor_expr"),
@@ -63,10 +63,10 @@ fn prove_selection_symbol_call() -> Unit raise {
         @tactics.first_assum(h => {
           let (head, _) = @basics.strip_comb(@equal.lhs(@kernel.concl(h)))
           guard head is Const("genv_find_symbol", _) else { raise Failure("expected symbol") }
-          seq([@tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([h, some, none]))),
+          seq([@tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([h, some, none]))),
             @tactics.assume_tac(h)])
         }),
-        subst_vars(), @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("genv_find_funct"), none]))),
+        subst_vars(), @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("genv_find_funct"), none]))),
         op_meson([]),
       ])
     }))),
@@ -80,7 +80,7 @@ fn prove_selection_symbol_call() -> Unit raise {
     $|genv_find_symbol(\{ge}, id) == SOME(b) → genv_find_funct_ptr(\{ge}, b) == SOME(fd) → fd == External(ef)
   ), seq([gens, @tactics.disch_then(link => @tactics.disch_then(get => @tactics.disch_then(inline => {
     let found = cminorgen_apply("selection_inline_preserved", [link, get, inline])
-    let witness = @decl.rewrite_rule(@list.List([thm("genv_find_def_symbol"),
+    let witness = @simp.rewrite_rule(@list.List([thm("genv_find_def_symbol"),
       @equal.gsym(thm("genv_find_funct_ptr_iff"))]))(found)
     @tactics.choose_then(h => seq([@tactics.mp_tac(h), op_meson([some])]))(witness)
   })))]))
@@ -115,7 +115,7 @@ fn prove_selection_call_correct() -> Unit raise {
   ), seq([
     gens, @tactics.disch_then(link => @tactics.disch_then(eval => @tactics.disch_then(call => {
       let direct = cminorgen_apply("selection_symbol_call", [eval, call])
-      let inline = @decl.match_mp(thm("selection_inline_target"))(link)
+      let inline = @drule.match_mp(thm("selection_inline_target"))(link)
       @tactics.disj_cases_then2(
         absent => rw([classify, absent]),
         @tactics.x_choose_then(id)(address => @tactics.choose_then(resolved => seq([
@@ -123,11 +123,11 @@ fn prove_selection_call_correct() -> Unit raise {
           @tactics.disj_cases_then2(
             missing => seq([rw([missing]), op_meson([resolved])]),
             @tactics.x_choose_then(gd)(found => seq([
-              @tactics.mp_tac(found), definition, @tactics.disch_tac, @decl.asm_rewrite_tac(@list.List([])),
+              @tactics.mp_tac(found), definition, @tactics.disch_tac, @simp.asm_rewrite_tac(@list.List([])),
               @tactics.try_tac(@class.cond_cases_tac), rw([]), op_meson([resolved, inline]),
             ])),
           )(@bool.ispec(lookup, option)),
-        ]))(@decl.match_mp(direct)(address))),
+        ]))(@drule.match_mp(direct)(address))),
       )(@bool.ispec(addr, option))
     }))),
   ]))

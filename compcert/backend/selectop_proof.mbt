@@ -33,8 +33,8 @@ fn selectop_eop(result : String, args : String, extra : Array[@kernel.Thm]) -> @
   let (nil, cons) = @bool.conj_pair(thm("cminorsel_eval_exprlist_rules"))
   seq([
     @tactics.exists_tac(@common.tm(result)), rw([thm("val_lessdef_iff")]),
-    @decl.match_mp_tac(operation), @tactics.exists_tac(@common.tm(args)),
-    @decl.asm_rewrite_tac(@list.List([thm("eval_operation"), thm("eval_operation_with_symbols")] + extra)),
+    @tactics.match_mp_tac(operation), @tactics.exists_tac(@common.tm(args)),
+    @simp.asm_rewrite_tac(@list.List([thm("eval_operation"), thm("eval_operation_with_symbols")] + extra)),
     op_meson([nil, cons]),
   ])
 }
@@ -95,12 +95,12 @@ fn prove_selectop_direct() -> Unit raise {
 ///|
 fn prove_selectop_select() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let swap = @decl.prove(@common.tm((
+  let swap = @tactics.prove(@common.tm((
     #|∀ ob : Option[Bool], ∀ x : Val, ∀ y : Val, ∀ ty : Typ,
     #|val_select(option_map((b : Bool) => !b, ob), y, x, ty) == val_select(ob, x, y, ty)
   )), seq([
     gens, cases_on("ob", "Option[Bool]", "option"), rw([thm("val_select"), thm("option_map")]),
-    @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([])),
+    @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([])),
   ]))
   let eval = selectop_eval
   let value = "val_select(eval_condition(cond, vl, m), v1, v2, ty)"

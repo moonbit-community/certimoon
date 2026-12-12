@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/certimoon/decl",
+  "moonbitlang/hol_light/meson",
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/basics",
   "moonbitlang/hol_light/equal",

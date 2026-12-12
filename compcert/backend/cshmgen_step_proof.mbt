@@ -6,7 +6,7 @@ fn prove_cshmgen_store_target() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(ts))
+  let asm_rw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(ts))
   let store = "cshmgen_make_store(ce, tb, ty, bf, rhs)"
   let prefix = (
     #|∀ ce : Ctypes_composite_env, ∀ tb : Csharpminor_expr, ∀ ty : Ctypes_type,
@@ -23,20 +23,20 @@ fn prove_cshmgen_store_target() -> Unit raise {
           @tactics.disj_cases_then(h => @tactics.strip_assume_tac(h))(mode),
           asm_rw(defs), cshmgen_match_conv(), rw(defs + inject), strip, subst_vars(),
           @tactics.try_tac(cshmgen_invert_bind("bind")),
-          @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(inject))), subst_vars(),
+          @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(inject))), subst_vars(),
           rw([@ind_types.distinctness("csharpminor_stmt")]),
-          @tactics.try_tac(@tactics.disch_then(h => @tactics.contr_tac(@decl.rewrite_rule(@list.List([@ind_types.distinctness("csharpminor_stmt")]))(@equal.sym(h))))),
+          @tactics.try_tac(@tactics.disch_then(h => @tactics.contr_tac(@simp.rewrite_rule(@list.List([@ind_types.distinctness("csharpminor_stmt")]))(@equal.sym(h))))),
           @tactics.first_assum(h => @tactics.contr_tac(
-            @decl.rewrite_rule(@list.List([@ind_types.distinctness("csharpminor_stmt")]))(h),
+            @simp.rewrite_rule(@list.List([@ind_types.distinctness("csharpminor_stmt")]))(h),
           )),
         ]),
         seq([
           rw(defs), cshmgen_match_conv(),
           @class.cond_cases_tac, asm_rw(inject), strip, subst_vars(),
           rw([@ind_types.distinctness("csharpminor_stmt")]),
-          @tactics.try_tac(@tactics.disch_then(h => @tactics.contr_tac(@decl.rewrite_rule(@list.List([@ind_types.distinctness("csharpminor_stmt")]))(@equal.sym(h))))),
+          @tactics.try_tac(@tactics.disch_then(h => @tactics.contr_tac(@simp.rewrite_rule(@list.List([@ind_types.distinctness("csharpminor_stmt")]))(@equal.sym(h))))),
           @tactics.first_assum(h => @tactics.contr_tac(
-            @decl.rewrite_rule(@list.List([@ind_types.distinctness("csharpminor_stmt")]))(h),
+            @simp.rewrite_rule(@list.List([@ind_types.distinctness("csharpminor_stmt")]))(h),
           )),
         ]),
       ])),
@@ -70,13 +70,13 @@ fn prove_cshmgen_unwrapped_statement() -> Unit raise {
 fn prove_cshmgen_steps() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let source = "clight_step2(clight_globalenv(prog), s1, t, s2)"
   let target = "smallstep_plus(csharpminor_step, genv_globalenv(tp), t1, t, t2)"
   let invert = (name : String, reductions : Array[@kernel.Thm]) => @tactics.first_x_assum(h => {
     let (head, _) = @basics.strip_comb(@kernel.concl(h))
     guard head is Const(id, _) && name == id else { raise Failure("expected " + name) }
-    let cases = @decl.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h)
+    let cases = @simp.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h)
     seq([
       @tactics.assume_tac(h), @tactics.mp_tac(cases),
       asm_rw(reductions), @tactics.strip_tac, subst_vars(),
@@ -89,24 +89,24 @@ fn prove_cshmgen_steps() -> Unit raise {
     @ind_types.injectivity("res"), @ind_types.distinctness("res"),
   ]
   let reduced = [thm("cshmgen_transl_statement"), @ind_types.injectivity("res")]
-  let normalize_translation = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(reduced)))
+  let normalize_translation = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(reduced)))
   let bind = cshmgen_invert_bind("bind")
   let bind2 = cshmgen_invert_bind("bind2")
   let tm = @common.tm
   let finish = (name : String, count : Int) =>
-    cshmgen_apply_facts(thm(name), count, h => @decl.match_accept_tac(h))
+    cshmgen_apply_facts(thm(name), count, h => @tactics.match_accept_tac(h))
   let establish = (name : String, count : Int) =>
     cshmgen_apply_facts(thm(name), count, h => @tactics.assume_tac(h))
-  let unfold_ge = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([
+  let unfold_ge = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([
     thm("clight_globalenv"), thm("clight_genv_cenv"), thm("clight_genv_genv"),
   ])))
   let lvalue_semantics = cshmgen_apply_facts(thm("cshmgen_transl_lvalue_correct"), 3, h =>
-    cshmgen_apply_facts(@decl.rewrite_rule(@list.List([]))(h), 2, derivation =>
+    cshmgen_apply_facts(@simp.rewrite_rule(@list.List([]))(h), 2, derivation =>
       @tactics.strip_assume_tac(derivation),
     ),
   )
   let expression_semantics = cshmgen_apply_facts(thm("cshmgen_transl_expr_correct"), 3, h =>
-    cshmgen_apply_facts(@decl.rewrite_rule(@list.List([]))(h), 2, derivation =>
+    cshmgen_apply_facts(@simp.rewrite_rule(@list.List([]))(h), 2, derivation =>
       @tactics.assume_tac(derivation),
     ),
   )
@@ -118,7 +118,7 @@ fn prove_cshmgen_steps() -> Unit raise {
   let skip_state = (temps : String) =>
     @tactics.exists_tac(tm("Csharpminor_State((tf : Csharpminor_function), Csharpminor_Sskip, (tk : Csharpminor_cont), (te : Csharpminor_env), \{temps}, (m' : Mem))"))
   let plus_skip = (step : @tactics.Tactic) => @tactics.thenl(@tactics.conj_tac, @list.List([
-    seq([@decl.match_mp_tac(thm("smallstep_plus_one")), step]),
+    seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), step]),
     finish("cshmgen_match_states_skip", 4),
   ]))
   // Direct translations of assignment, calls and sequence.
@@ -131,27 +131,27 @@ fn prove_cshmgen_steps() -> Unit raise {
   ])
   let set = seq([
     normalize_translation, bind,
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([@ind_types.injectivity("res")]))), subst_vars(),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([@ind_types.injectivity("res")]))), subst_vars(),
     cshmgen_have(
       "∀ q : Csharpminor_stmt, !(Csharpminor_Sset((id : Positive), (x : Csharpminor_expr)) == Csharpminor_Sblock(q))",
       rw([@ind_types.distinctness("csharpminor_stmt")]),
     ),
     unwrapped, expression_semantics, skip_state("ptree_set((id : Positive), (v : Val), (le' : Clight_temp_env))"),
     plus_skip(seq([
-      @decl.match_mp_tac(steps[3]), asm_rw([]),
+      @tactics.match_mp_tac(steps[3]), asm_rw([]),
     ])),
   ])
   let recognize_call = @tactics.first_assum(h => {
     let (l, _) = @kernel.dest_eq(@kernel.concl(h))
     let (hd, _) = @basics.strip_comb(l)
     guard hd is Const("cop_classify_fun", _) else { raise Failure("expected a callable type") }
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([h])))
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([h])))
   })
   let recover_callee = cshmgen_apply_facts(thm("cshmgen_functions_translated"), 2,
     h => @tactics.strip_assume_tac(h),
   )
   let argument_semantics = cshmgen_apply_facts(thm("cshmgen_transl_arglist_correct"), 3, h =>
-    cshmgen_apply_facts(@decl.rewrite_rule(@list.List([]))(h), 2, v => @tactics.assume_tac(v)),
+    cshmgen_apply_facts(@simp.rewrite_rule(@list.List([]))(h), 2, v => @tactics.assume_tac(v)),
   )
   let cont_rules = @bool.conjuncts_rule(thm("cshmgen_match_cont_rules")).to_array()
   let match_rules = @bool.conjuncts_rule(thm("cshmgen_match_states_rules")).to_array()
@@ -177,7 +177,7 @@ fn prove_cshmgen_steps() -> Unit raise {
     normalize_translation, recognize_call,
     @tactics.rule_assum_tac(h => @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), h)),
     bind, bind,
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([@ind_types.injectivity("res"), thm("cshmgen_make_funcall_call")]))), subst_vars(),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([@ind_types.injectivity("res"), thm("cshmgen_make_funcall_call")]))), subst_vars(),
     no_outer_block, unwrapped,
     expression_semantics, argument_semantics,
     establish("cshmgen_typlist_of_arglist_eq", 1), establish("cshmgen_transl_arglist_typed", 1),
@@ -188,26 +188,26 @@ fn prove_cshmgen_steps() -> Unit raise {
     establish("cshmgen_transl_fundef_sig1", 2), enter_call,
     @tactics.thenl(@tactics.conj_tac, @list.List([
       seq([
-        @decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_mp_tac(steps[5]),
+        @tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_mp_tac(steps[5]),
         @tactics.exists_tac(tm("(vf : Val)")),
         asm_rw([thm("ctypes_signature_of_type")]),
       ]),
       seq([
-        @decl.match_mp_tac(match_rules[1]),
+        @tactics.match_mp_tac(match_rules[1]),
         @tactics.exists_tac(tm("(cu' : Clight_program)")),
         @tactics.exists_tac(tm("ctypes_prog_comp_env((cu' : Clight_program))")),
         @tactics.exists_tac(tm("(tyargs : List[Ctypes_type])")),
         @tactics.exists_tac(tm("(tyres : Ctypes_type)")),
         @tactics.exists_tac(tm("(cconv : Calling_convention)")),
         rw([thm("clight_is_call_cont")]), cshmgen_match_conv(), asm_rw([]),
-        @decl.match_mp_tac(cont_rules[5]),
+        @tactics.match_mp_tac(cont_rules[5]),
         @tactics.exists_tac(tm("(nbrk : Num)")), @tactics.exists_tac(tm("(ncnt : Num)")),
         @tactics.exists_tac(tm("(cu : Clight_program)")),
         asm_rw([]),
       ]),
     ])),
   ])
-  let opttemp = @decl.prove(tm(
+  let opttemp = @tactics.prove(tm(
     (
       #|∀ id : Option[Positive], ∀ v : Val, ∀ le : Clight_temp_env,
       #|cminor_set_optvar(id, v, le) == clight_set_opttemp(id, v, le)
@@ -218,13 +218,13 @@ fn prove_cshmgen_steps() -> Unit raise {
   ]))
   let builtin = seq([
     normalize_translation, bind,
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([@ind_types.injectivity("res")]))), subst_vars(),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([@ind_types.injectivity("res")]))), subst_vars(),
     no_outer_block, unwrapped, argument_semantics, unfold_ge,
     establish("cshmgen_senv_preserved", 1), establish("external_call_symbols_preserved", 2),
     skip_state("cminor_set_optvar((optid : Option[Positive]), (vres : Val), (le' : Clight_temp_env))"),
     @tactics.thenl(@tactics.conj_tac, @list.List([
       seq([
-        @decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_mp_tac(steps[6]),
+        @tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_mp_tac(steps[6]),
         @tactics.exists_tac(tm("(vargs : List[Val])")), asm_rw([]),
       ]),
       seq([rw([opttemp]), finish("cshmgen_match_states_skip", 4)]),
@@ -234,27 +234,27 @@ fn prove_cshmgen_steps() -> Unit raise {
   let result_seq = "Csharpminor_State((tf : Csharpminor_function), (x : Csharpminor_stmt), \{seq_cont}, (te : Csharpminor_env), (le' : Clight_temp_env), (m' : Mem))"
   let sequence = seq([
     normalize_translation, bind, bind,
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([@ind_types.injectivity("res")]))), subst_vars(),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([@ind_types.injectivity("res")]))), subst_vars(),
     no_outer_block, unwrapped, @tactics.exists_tac(tm(result_seq)),
     @tactics.thenl(@tactics.conj_tac, @list.List([
-      seq([@decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_accept_tac(steps[7])]),
+      seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_accept_tac(steps[7])]),
       seq([
-        @decl.match_mp_tac(match_rules[0]),
+        @tactics.match_mp_tac(match_rules[0]),
         @tactics.exists_tac(tm("(cu : Clight_program)")), @tactics.exists_tac(tm(seq_cont)),
         @tactics.exists_tac(tm("(nbrk : Num)")), @tactics.exists_tac(tm("(ncnt : Num)")),
         @tactics.exists_tac(tm("(x : Csharpminor_stmt)")),
         asm_rw([thm("cshmgen_match_transl_rules")]),
-        @decl.match_mp_tac(cont_rules[1]), asm_rw([]),
+        @tactics.match_mp_tac(cont_rules[1]), asm_rw([]),
       ]),
     ])),
   ])
-  let inject_result = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([
+  let inject_result = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([
     @ind_types.injectivity("res"),
   ])))
   let state = (stmt : String, cont : String) =>
     "Csharpminor_State((tf : Csharpminor_function), \{stmt}, \{cont}, (te : Csharpminor_env), (le' : Clight_temp_env), (m' : Mem))"
   let running_match = (stmt : String, cont : String) => seq([
-    @decl.match_mp_tac(match_rules[0]),
+    @tactics.match_mp_tac(match_rules[0]),
     @tactics.exists_tac(tm("(cu : Clight_program)")), @tactics.exists_tac(tm(cont)),
     @tactics.exists_tac(tm("(nbrk : Num)")), @tactics.exists_tac(tm("(ncnt : Num)")),
     @tactics.exists_tac(tm(stmt)),
@@ -273,7 +273,7 @@ fn prove_cshmgen_steps() -> Unit raise {
       seq([
         @tactics.exists_tac(tm(state(stmt, tail))),
         @tactics.thenl(@tactics.conj_tac, @list.List([
-          seq([@decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_accept_tac(steps[step_rule])]),
+          seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_accept_tac(steps[step_rule])]),
           running_match(stmt, tail),
         ])),
       ])
@@ -286,7 +286,7 @@ fn prove_cshmgen_steps() -> Unit raise {
     @tactics.exists_tac(tm(state("if (b : Bool) { (x' : Csharpminor_stmt) } else { (x'' : Csharpminor_stmt) }", "(tk : Csharpminor_cont)"))),
     @tactics.thenl(@tactics.conj_tac, @list.List([
       seq([
-        @decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_mp_tac(steps[8]),
+        @tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_mp_tac(steps[8]),
         @tactics.exists_tac(tm("(vb : Val)")), asm_rw([]),
       ]),
       seq([
@@ -299,7 +299,7 @@ fn prove_cshmgen_steps() -> Unit raise {
   ])
   let reduce_matches = @tactics.rule_assum_tac(h => @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), h))
   let translate_free = cshmgen_apply_facts(
-    @decl.rewrite_rule(@list.List([thm("clight_globalenv"), thm("clight_genv_cenv")]))(
+    @simp.rewrite_rule(@list.List([thm("clight_globalenv"), thm("clight_genv_cenv")]))(
       @bool.spec(tm("clight_globalenv((prog : Clight_program))"), thm("cshmgen_match_env_free_blocks"))),
     2, h => @tactics.assume_tac(h),
   )
@@ -314,11 +314,11 @@ fn prove_cshmgen_steps() -> Unit raise {
       @tactics.strip_assume_tac(full)
     })
     let match_return = seq([
-      @decl.match_mp_tac(match_rules[2]), @tactics.exists_tac(tm(ce)), @tactics.exists_tac(tm(rt)),
+      @tactics.match_mp_tac(match_rules[2]), @tactics.exists_tac(tm(ce)), @tactics.exists_tac(tm(rt)),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         if is_skip { asm_rw([]) } else { finish("cshmgen_match_cont_call_cont", 1) },
-        if value == "Vundef" { @decl.match_accept_tac(undef_typed) } else {
-          seq([@decl.match_mp_tac(thm("ctyping_wt_val_casted")), finish("cop_cast_val_is_casted", 1)])
+        if value == "Vundef" { @tactics.match_accept_tac(undef_typed) } else {
+          seq([@tactics.match_mp_tac(thm("ctyping_wt_val_casted")), finish("cop_cast_val_is_casted", 1)])
         },
       ])),
     ])
@@ -327,7 +327,7 @@ fn prove_cshmgen_steps() -> Unit raise {
       if is_skip { is_call } else { @tactics.all_tac },
       @tactics.exists_tac(tm("Csharpminor_Returnstate(\{value}, \{cont}, (m' : Mem))")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        seq([@decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_mp_tac(steps[step_rule]), asm_rw([])]),
+        seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_mp_tac(steps[step_rule]), asm_rw([])]),
         match_return,
       ])),
     ])
@@ -349,7 +349,7 @@ fn prove_cshmgen_steps() -> Unit raise {
   let ge = "genv_globalenv((tp : Csharpminor_program))"
   // Sequence silent steps with their intermediate state fixed explicitly.
   let compose_silent = (composition : String, mid : String, first : @tactics.Tactic, second : @tactics.Tactic) => {
-    let silent = @decl.prove(tm("(NIL : List[Event]) == eapp(NIL, NIL)"), rw([thm("eapp"), @lists.thm("APPEND")]))
+    let silent = @tactics.prove(tm("(NIL : List[Event]) == eapp(NIL, NIL)"), rw([thm("eapp"), @lists.thm("APPEND")]))
     (g : @tactics.Goal) => {
       let (_, args) = @basics.strip_comb(g.1)
       let rule = @bool.ispecl(@list.List([
@@ -361,7 +361,7 @@ fn prove_cshmgen_steps() -> Unit raise {
       let both = @kernel.assume_rule(premises)
       let composed = @bool.mp(@bool.mp(@bool.mp(rule, @bool.conjunct1(both)), @bool.conjunct2(both)), silent)
       let combine = @bool.disch(premises, composed)
-      @tactics.thenl(seq([@decl.match_mp_tac(combine), @tactics.conj_tac]), @list.List([first, second]))(g)
+      @tactics.thenl(seq([@tactics.match_mp_tac(combine), @tactics.conj_tac]), @list.List([first, second]))(g)
     }
   }
   // The target loop wraps each phase in the corresponding block or sequence.
@@ -382,18 +382,18 @@ fn prove_cshmgen_steps() -> Unit raise {
       @tactics.thenl(@tactics.conj_tac, @list.List([
         compose_silent("smallstep_star_plus_trans", state(loop_stmt, kblock(tk)),
           seq([rw([@equal.sym(thm("e0"))]), finish("cshmgen_match_transl_step", 1)]),
-          compose_silent("smallstep_plus_left", state(body, tail), @decl.match_accept_tac(steps[9]),
-            compose_silent("smallstep_star_left", state(block(ts1), seqk(ts2, tail)), @decl.match_accept_tac(steps[7]),
-              seq([@decl.match_mp_tac(thm("smallstep_star_one")), @decl.match_accept_tac(steps[10])]),
+          compose_silent("smallstep_plus_left", state(body, tail), @tactics.match_accept_tac(steps[9]),
+            compose_silent("smallstep_star_left", state(block(ts1), seqk(ts2, tail)), @tactics.match_accept_tac(steps[7]),
+              seq([@tactics.match_mp_tac(thm("smallstep_star_one")), @tactics.match_accept_tac(steps[10])]),
             ),
           ),
         ),
         seq([
-          @decl.match_mp_tac(match_rules[0]),
+          @tactics.match_mp_tac(match_rules[0]),
           @tactics.exists_tac(tm("(cu : Clight_program)")), @tactics.exists_tac(tm(cont)),
           @tactics.exists_tac(tm("1")), @tactics.exists_tac(tm("0")), @tactics.exists_tac(tm(ts1)),
           asm_rw([thm("cshmgen_match_transl_rules")]),
-          @decl.match_mp_tac(cont_rules[2]),
+          @tactics.match_mp_tac(cont_rules[2]),
           @tactics.exists_tac(tm("(nbrk : Num)")), @tactics.exists_tac(tm("(ncnt : Num)")), asm_rw([]),
         ]),
       ])),
@@ -405,17 +405,17 @@ fn prove_cshmgen_steps() -> Unit raise {
   let sexit = (n : String) => "Csharpminor_Sexit(\{n})"
   let skip = "Csharpminor_Sskip"
   let run_match_at = (original : String, cont : String, br : String, cn : String, extra : @tactics.Tactic) => seq([
-    @decl.match_mp_tac(match_rules[0]),
+    @tactics.match_mp_tac(match_rules[0]),
     @tactics.exists_tac(tm("(cu : Clight_program)")), @tactics.exists_tac(tm(cont)),
     @tactics.exists_tac(tm(br)), @tactics.exists_tac(tm(cn)), @tactics.exists_tac(tm(original)),
     asm_rw([thm("cshmgen_match_transl_rules"), thm("cshmgen_transl_statement"), thm("bind")]),
     extra,
   ])
   let pop_cont = invert("cshmgen_match_cont", [@ind_types.distinctness("clight_cont"), @ind_types.injectivity("clight_cont")])
-  let one = @decl.prove(tm("SUC(0) == 1"), @tactics.conv_tac(@calc_num.num_reduce_conv))
-  let plain_step = (i : Int) => @decl.match_accept_tac(@decl.rewrite_rule(@list.List([one]))(steps[i]))
-  let star_step = (i : Int) => seq([@decl.match_mp_tac(thm("smallstep_star_one")), plain_step(i)])
-  let plus_step = (i : Int) => seq([@decl.match_mp_tac(thm("smallstep_plus_one")), plain_step(i)])
+  let one = @tactics.prove(tm("SUC(0) == 1"), @tactics.conv_tac(@calc_num.num_reduce_conv))
+  let plain_step = (i : Int) => @tactics.match_accept_tac(@simp.rewrite_rule(@list.List([one]))(steps[i]))
+  let star_step = (i : Int) => seq([@tactics.match_mp_tac(thm("smallstep_star_one")), plain_step(i)])
+  let plus_step = (i : Int) => seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), plain_step(i)])
   let inspect_cont = (ctor : String, continue_with : (@list.List[@kernel.Term]) -> @tactics.Tactic raise) =>
     @tactics.first_assum(h => {
       let (h0, args) = @basics.strip_comb(@kernel.concl(h))
@@ -441,7 +441,7 @@ fn prove_cshmgen_steps() -> Unit raise {
         seq([
           @tactics.exists_tac(tm(state(skip, tail))),
           @tactics.thenl(@tactics.conj_tac, @list.List([
-            compose_silent("smallstep_plus_left", state(sexit("0"), inner), seq([rw([@equal.sym(one)]), @decl.match_accept_tac(steps[13])]),
+            compose_silent("smallstep_plus_left", state(sexit("0"), inner), seq([rw([@equal.sym(one)]), @tactics.match_accept_tac(steps[13])]),
               compose_silent("smallstep_star_left", state(sexit("0"), kseq(head, scoped)), plain_step(11),
                 compose_silent("smallstep_star_left", state(sexit("0"), scoped), plain_step(11), star_step(12)))),
             finish("cshmgen_match_states_skip", 4),
@@ -454,7 +454,7 @@ fn prove_cshmgen_steps() -> Unit raise {
           @tactics.thenl(@tactics.conj_tac, @list.List([
             compose_silent("smallstep_plus_left", state(skip, inner), plain_step(step_rule), star_step(0)),
             run_match_at(stmt2, cont, "0", "SUC(\{num("ncnt'")})", seq([
-              @decl.match_mp_tac(cont_rules[3]), @tactics.exists_tac(tm(num("nbrk'"))), asm_rw([]),
+              @tactics.match_mp_tac(cont_rules[3]), @tactics.exists_tac(tm(num("nbrk'"))), asm_rw([]),
             ])),
           ])),
         ])
@@ -487,9 +487,9 @@ fn prove_cshmgen_steps() -> Unit raise {
       }
     }),
   ])
-  let unfold_sem_switch = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("cop_sem_switch_arg")])))
+  let unfold_sem_switch = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("cop_sem_switch_arg")])))
   let reduce_with = (h : @kernel.Thm) => @tactics.rule_assum_tac(fact =>
-    @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), @decl.rewrite_rule(@list.List([h]))(fact)))
+    @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), @simp.rewrite_rule(@list.List([h]))(fact)))
   let classify_switch = tm("cop_classify_switch(clight_typeof((a : Clight_expr)))")
   let switch_case = (is_long : Bool) => {
     let branch = if is_long { "T" } else { "F" }
@@ -508,15 +508,15 @@ fn prove_cshmgen_steps() -> Unit raise {
       "(sl : Clight_labeled_statements)", labs, n,
     ].map(tm)), thm("cshmgen_transl_lbl_stmt_1"))
     let selected_statement = cshmgen_apply_facts(select, 1, h =>
-      @tactics.assume_tac(@decl.match_mp(thm("cshmgen_transl_lbl_stmt_2"))(h)),
+      @tactics.assume_tac(@drule.match_mp(thm("cshmgen_transl_lbl_stmt_2"))(h)),
     )
     let valid_arg = g => {
       let eqs = [@ind_types.distinctness("option"), @equal.gsym(@ind_types.distinctness("option")), @ind_types.injectivity("option")]
-      let transfer = @decl.prove(tm(
+      let transfer = @tactics.prove(tm(
         "∀ v : Val, ∀ n : Int, (match v { \{ctor}(i) => SOME(integers_unsigned(i)); other => NONE }) == SOME(n) → switch_argument(\{branch}, v, n)",
       ), seq([
         gens, cases_on("v", "Val", "val"), cshmgen_match_conv(), rw(eqs), strip, subst_vars(),
-        @decl.match_accept_tac(accepts),
+        @tactics.match_accept_tac(accepts),
       ]))
       let normalized = @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), transfer)
       cshmgen_apply_facts(normalized, 1, h => @tactics.assume_tac(h))(g)
@@ -531,19 +531,19 @@ fn prove_cshmgen_steps() -> Unit raise {
         stage("take the translated switch", compose_silent("smallstep_star_plus_trans", state(switch_stmt, cont),
           seq([rw([@equal.sym(thm("e0"))]), finish("cshmgen_match_transl_step", 1)]),
           seq([
-            @decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_mp_tac(steps[14]),
+            @tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_mp_tac(steps[14]),
             stage("switch discriminator", @tactics.exists_tac(tm(v))), asm_rw([]),
           ]),
         )),
         stage("match the selected case", run_match_at(next, cont, "0", "SUC(\{num("ncnt")})", seq([
-          @decl.match_mp_tac(cont_rules[4]), stage("switch break index", @tactics.exists_tac(tm(num("nbrk")))), asm_rw([]),
+          @tactics.match_mp_tac(cont_rules[4]), stage("switch break index", @tactics.exists_tac(tm(num("nbrk")))), asm_rw([]),
         ]))),
       ])),
     ])
   }
   let classify_branch : (@tactics.Tactic) -> @tactics.ThmTactic = tac => h => seq([reduce_with(h), tac])
   let invalid_switch = @tactics.first_assum(h => @tactics.contr_tac(
-    @decl.rewrite_rule(@list.List([@ind_types.distinctness("option"), @equal.gsym(@ind_types.distinctness("option"))]))(h),
+    @simp.rewrite_rule(@list.List([@ind_types.distinctness("option"), @equal.gsym(@ind_types.distinctness("option"))]))(h),
   ))
   let switch_enter = seq([
     normalize_translation, unfold_sem_switch,
@@ -588,7 +588,7 @@ fn prove_cshmgen_steps() -> Unit raise {
       let (l, _) = @kernel.dest_eq(@kernel.concl(h))
       let (hd, _) = @basics.strip_comb(l)
       guard hd is Const("cshmgen_transl_function", _) else { raise Failure("expected the translated function") }
-      @tactics.assume_tac(@decl.rewrite_rule(@list.List([thm("cshmgen_transl_function")]))(h))
+      @tactics.assume_tac(@simp.rewrite_rule(@list.List([thm("cshmgen_transl_function")]))(h))
     })
     let stmt = "(qt : Csharpminor_stmt)"
     let cont = "(kt : Csharpminor_cont)"
@@ -602,7 +602,7 @@ fn prove_cshmgen_steps() -> Unit raise {
       ]))),
       @tactics.exists_tac(tm("Csharpminor_State(Csharpminor_Mkfunction(cshmgen_signature_of_function((f' : Clight_function)), MAP(FST, clight_fn_params(f')), (x' : List[(Positive, Int)]), MAP(FST, clight_fn_temps(f')), (x : Csharpminor_stmt)), \{stmt}, \{cont}, (te : Csharpminor_env), (le' : Clight_temp_env), (m' : Mem))")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        stage("target goto step", seq([@decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_mp_tac(steps[18]), asm_rw([thm("csharpminor_fn_body")])])),
+        stage("target goto step", seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_mp_tac(steps[18]), asm_rw([thm("csharpminor_fn_body")])])),
         stage("match the resolved label", run_match_at(stmt, cont, num("br'"), num("cn'"), @tactics.all_tac)),
       ])),
     ])
@@ -612,7 +612,7 @@ fn prove_cshmgen_steps() -> Unit raise {
   let open_fundef = invert("cshmgen_match_fundef", [
     @ind_types.distinctness("ctypes_fundef"), @ind_types.injectivity("ctypes_fundef"),
   ])
-  let open_fundef_type = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([
+  let open_fundef_type = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([
     thm("clight_type_of_fundef"), thm("clight_type_of_function"), thm("ctypes_type_of_params"),
     @ind_types.injectivity("ctypes_type"),
   ])))
@@ -623,7 +623,7 @@ fn prove_cshmgen_steps() -> Unit raise {
     let (l, _) = @kernel.dest_eq(@kernel.concl(h))
     let (hd, _) = @basics.strip_comb(l)
     guard hd is Const("cshmgen_transl_function", _) else { raise Failure("expected the translated function") }
-    @tactics.assume_tac(@decl.rewrite_rule(@list.List([thm("cshmgen_transl_function")]))(h))
+    @tactics.assume_tac(@simp.rewrite_rule(@list.List([thm("cshmgen_transl_function")]))(h))
   })
   let csharpminor_fields = ["sig", "params", "vars", "temps", "body"].map(s => thm("csharpminor_fn_" + s))
   let internal_call = {
@@ -642,10 +642,10 @@ fn prove_cshmgen_steps() -> Unit raise {
       stage("internal function translation", seq([develop_fn, bind, bind, inject_result, subst_vars()])),
       @tactics.assume_tac(empty), stage("allocate target locals", alloc_temps),
       establish("cshmgen_transl_vars_names", 1), establish("cshmgen_bind_parameter_temps_match", 1),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("clight_var_names")]))),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("clight_var_names")]))),
       @tactics.exists_tac(tm(target)),
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        stage("target function entry", seq([@decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_mp_tac(steps[19]), asm_rw(fields)])),
+        stage("target function entry", seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_mp_tac(steps[19]), asm_rw(fields)])),
         stage("match the internal entry", seq([rw([thm("csharpminor_fn_body")]), run_match_at(tbody, "(tk : Csharpminor_cont)", "1", "0", @tactics.all_tac)])),
       ])),
     ])
@@ -661,30 +661,30 @@ fn prove_cshmgen_steps() -> Unit raise {
     unfold_ge, establish("cshmgen_senv_preserved", 1), establish("external_call_symbols_preserved", 2),
     establish("external_call_well_typed_gen", 1), @tactics.exists_tac(tm(result_return("(vres : Val)"))),
     @tactics.thenl(@tactics.conj_tac, @list.List([
-      stage("target external call", seq([@decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_mp_tac(steps[20]), asm_rw([])])),
+      stage("target external call", seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_mp_tac(steps[20]), asm_rw([])])),
       stage("match external return", seq([
-        @decl.match_mp_tac(match_rules[2]), @tactics.exists_tac(tm("(ce : Ctypes_composite_env)")),
+        @tactics.match_mp_tac(match_rules[2]), @tactics.exists_tac(tm("(ce : Ctypes_composite_env)")),
         @tactics.first_assum(h => {
           let (hd, terms) = @basics.strip_comb(@kernel.concl(h))
           guard hd is Const("cshmgen_match_cont", _) else { raise Failure("expected a matching external call continuation") }
           @tactics.exists_tac(terms.unsafe_nth(3))
         }), asm_rw([]),
-        @decl.match_mp_tac(thm("ctyping_has_rettype_wt_val")),
+        @tactics.match_mp_tac(thm("ctyping_has_rettype_wt_val")),
         @tactics.first_assum(h => {
           let (l, _) = @kernel.dest_eq(@kernel.concl(h))
           let (hd, _) = @basics.strip_comb(l)
           guard hd is Const("ef_sig", _) else { raise Failure("expected the external signature equality") }
-          @tactics.first_assum(typed => @decl.match_accept_tac(@decl.rewrite_rule(@list.List([h,
+          @tactics.first_assum(typed => @tactics.match_accept_tac(@simp.rewrite_rule(@list.List([h,
             thm("ctypes_signature_of_type"), thm("sig_res"),
           ]))(typed)))
         }),
       ])),
     ])),
   ])
-  let set_twice = @decl.prove(tm(
+  let set_twice = @tactics.prove(tm(
     "∀ id : Positive, ∀ v : Val, ∀ le : Clight_temp_env, ptree_set(id, v, ptree_set(id, v, le)) == ptree_set(id, v, le)",
   ), seq([
-    gens, @decl.match_mp_tac(thm("ptree_extensionality")), gens, rw([thm("ptree_gsspec")]),
+    gens, @tactics.match_mp_tac(thm("ptree_extensionality")), gens, rw([thm("ptree_gsspec")]),
     @class.cond_cases_tac, asm_rw([]),
   ]))
   let restore_caller = seq([
@@ -713,7 +713,7 @@ fn prove_cshmgen_steps() -> Unit raise {
           @tactics.thenl(@tactics.conj_tac, @list.List([
             stage("target normalized return", compose_silent("smallstep_plus_left", state_at(skip, cont, temps), plain_step(21),
               compose_silent("smallstep_star_left", state_at(set, tail, temps), plain_step(0), seq([
-                @decl.match_mp_tac(thm("smallstep_star_one")), @decl.match_mp_tac(steps[3]),
+                @tactics.match_mp_tac(thm("smallstep_star_one")), @tactics.match_mp_tac(steps[3]),
                 rw([thm("cminor_set_optvar")]), cshmgen_match_conv(), rw([]),
                 @tactics.first_assum(eval => {
                   let (bs, _) = @basics.strip_forall(@kernel.concl(eval))
@@ -721,8 +721,8 @@ fn prove_cshmgen_steps() -> Unit raise {
                   let expr = @bool.specl(@list.List([v, te, "ptree_set(\{temp_id}, \{v}, \{le})", "(m' : Mem)"].map(tm)), eval)
                   @tactics.first_assum(wt => {
                     let need = @bool.mp(expr, wt)
-                    let loaded = @decl.prove(@basics.dest_imp(@kernel.concl(need)).0, rw([thm("ptree_gss")]))
-                    @decl.match_accept_tac(@bool.mp(need, loaded))
+                    let loaded = @tactics.prove(@basics.dest_imp(@kernel.concl(need)).0, rw([thm("ptree_gss")]))
+                    @tactics.match_accept_tac(@bool.mp(need, loaded))
                   })
                 }),
               ])))),

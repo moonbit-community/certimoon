@@ -47,16 +47,16 @@ fn prove_cminorgen_remove() -> Unit raise {
     args + "\{get} == (if \{in_vars} { NONE } else { ptree_get(id, ce) })",
     seq([
       @lists.list_induct_tac, gens,
-      @decl.asm_rewrite_tac(@list.List([thm("cminorgen_cenv_remove"), thm("ptree_grspec"),
+      @simp.asm_rewrite_tac(@list.List([thm("cminorgen_cenv_remove"), thm("ptree_grspec"),
         @lists.thm("MAP"), @lists.thm("MEM")])),
-      @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([])),
+      @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([])),
     ]))
   for (name, clause) in [
     ("gso", "!\{in_vars} → \{get} == ptree_get(id, ce)"),
     ("gss", "\{in_vars} → \{get} == NONE"),
   ] {
     lemma("cminorgen_cenv_remove_" + name, args + clause,
-      seq([strip, @decl.asm_rewrite_tac(@list.List([thm("cminorgen_cenv_remove_get")]))]))
+      seq([strip, @simp.asm_rewrite_tac(@list.List([thm("cminorgen_cenv_remove_get")]))]))
   }
   lemma("cminorgen_cenv_remove_all",
     (
@@ -92,7 +92,7 @@ fn prove_cminorgen_remove() -> Unit raise {
         let within = cminorgen_apply("mem_perm_alloc_3", [alloc])
         let order = @bool.conjuncts_rule(thm("perm_order_rules")).to_array()[1]
         seq([
-          @tactics.disch_tac, @decl.asm_rewrite_tac(@list.List([thm("cminorgen_stack_block"), valid])),
+          @tactics.disch_tac, @simp.asm_rewrite_tac(@list.List([thm("cminorgen_stack_block"), valid])),
           gens, @tactics.eq_tac, strip, op_meson([within, access, order, thm("mem_perm_implies")]),
         ])
       }),
@@ -130,9 +130,9 @@ fn prove_cminorgen_alloc_local() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(h => {
-        let split = @decl.rewrite_rule(@list.List([thm("cminorgen_cenv_mem_separated")]))(h)
+        let split = @simp.rewrite_rule(@list.List([thm("cminorgen_cenv_mem_separated")]))(h)
         let head = @bool.spec(tm("((id : Positive), (sz : Int))"), split)
-        let rule = @decl.rewrite_rule(@list.List([@lists.thm("MEM"), @pair.thm("FST"), @pair.thm("SND")]))(head)
+        let rule = @simp.rewrite_rule(@list.List([@lists.thm("MEM"), @pair.thm("FST"), @pair.thm("SND")]))(head)
         seq([rw([@int.thm("INT_ADD_LID")]), strip, op_meson([rule])])
       }),
     ]))
@@ -153,16 +153,16 @@ fn prove_cminorgen_alloc_local() -> Unit raise {
         let rest = @bool.mp(@bool.mp(rule, inject), alloc)
         @tactics.disch_then(stack => {
           let facts = @bool.conjuncts_rule(
-            @decl.rewrite_rule(@list.List([thm("cminorgen_stack_block")]))(stack)).to_array()
+            @simp.rewrite_rule(@list.List([thm("cminorgen_stack_block")]))(stack)).to_array()
           let perms = rw([facts[2]])
           seq([
             @tactics.assume_tac(facts[1]), strip,
             @tactics.thenl(cminorgen_premises(@bool.mp(rest, facts[0])), @list.List([
               arith, @int.int_arith_tac, seq([perms, strip, arith]), seq([perms, strip, arith]),
-              @decl.asm_rewrite_tac(@list.List([@int.thm("INT_SUB_RZERO")])),
+              @simp.asm_rewrite_tac(@list.List([@int.thm("INT_SUB_RZERO")])),
               @tactics.first_assum(h => {
                 let disjoint = apply("cminorgen_alloc_local_disjoint", [h])
-                @tactics.first_assum(found => @tactics.accept_tac(@decl.match_mp(disjoint)(found)))
+                @tactics.first_assum(found => @tactics.accept_tac(@drule.match_mp(disjoint)(found)))
               }),
             ])),
           ])
@@ -191,15 +191,15 @@ fn prove_cminorgen_alloc_separation() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_tac, @tactics.disch_then(h => {
-        let sep = @decl.rewrite_rule(@list.List([thm("cminorgen_cenv_separated")]))(h)
+        let sep = @simp.rewrite_rule(@list.List([thm("cminorgen_cenv_separated")]))(h)
         let slots = @bool.specl(@list.List([tm("((id : Positive), (sz : Int))"), tm("(v : (Positive, Int))")]), sep)
-        let rule = @decl.rewrite_rule(@list.List([@lists.thm("MEM"), thm("cminorgen_slots_separated"),
+        let rule = @simp.rewrite_rule(@list.List([@lists.thm("MEM"), thm("cminorgen_slots_separated"),
           @pair.thm("FST"), @pair.thm("SND")]))(slots)
-        let in_map = @decl.prove(tm(
+        let in_map = @tactics.prove(tm(
           "∀ l : \{vars}, ∀ w : (Positive, Int), MEM(w, l) → MEM(FST(w), MAP(FST, l))"),
           seq([rw([@lists.thm("MEM_MAP")]), op_meson([])]))
         seq([@tactics.disch_tac, @tactics.disch_then(present => {
-          seq([@tactics.disch_tac, op_meson([rule, present, @decl.match_mp(in_map)(present)])])
+          seq([@tactics.disch_tac, op_meson([rule, present, @drule.match_mp(in_map)(present)])])
         })])
       }),
     ]))
@@ -237,7 +237,7 @@ fn prove_cminorgen_alloc_separation() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(h => @tactics.disch_then(alloc => {
-        let tail = @decl.rewrite_rule(@list.List([thm(pred)]))(cminorgen_apply("cminorgen_mem_separated_tail", [h]))
+        let tail = @simp.rewrite_rule(@list.List([thm(pred)]))(cminorgen_apply("cminorgen_mem_separated_tail", [h]))
         let old = cminorgen_apply("mem_perm_alloc_4", [alloc])
         seq([strip, op_meson([tail, old])])
       })),
@@ -257,7 +257,7 @@ fn prove_cminorgen_alloc_separation() -> Unit raise {
           rw([thm(pred)]), @tactics.gen_tac, @tactics.gen_tac, @tactics.x_gen_tac(tm("(y : Positive)")), gens,
           @tactics.thenl(@class.asm_cases_tac(tm("(y : Positive) == (b : Positive)")), @list.List([
             seq([
-              @decl.asm_rewrite_tac(@list.List([@ind_types.injectivity("option"), @pair.thm("PAIR_EQ")])),
+              @simp.asm_rewrite_tac(@list.List([@ind_types.injectivity("option"), @pair.thm("PAIR_EQ")])),
               @tactics.assume_tac(fresh), strip, subst_vars(), op_meson([thm("cminorgen_fresh_separated")]),
             ]),
             op_meson([thm("cminorgen_alloc_old_separated")]),

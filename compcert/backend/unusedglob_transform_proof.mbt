@@ -10,11 +10,11 @@ fn prove_unusedglob_transformation() -> Unit raise {
   let prog = unusedglob_program
   let term = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let filter = thm("unusedglob_filter_globdefs")
   let append = @lists.thm("APPEND")
-  let asm_simp = (facts : Array[@kernel.Thm]) => @decl.asm_simp_tac(@list.List(facts))
+  let asm_simp = (facts : Array[@kernel.Thm]) => @simp.asm_simp_tac(@list.List(facts))
   let preserve_accu = "∀ l : \{defs}, ∀ accu1 : \{defs}, ∀ accu2 : \{defs}, ∀ u : \{set}, unusedglob_filter_globdefs(u, APPEND(accu1, accu2), l) == APPEND(unusedglob_filter_globdefs(u, accu1, l), accu2)"
   lemma(
     "unusedglob_filter_globdefs_accu",
@@ -26,7 +26,7 @@ fn prove_unusedglob_transformation() -> Unit raise {
           gens, rw([filter]),
           @tactics.thenl(@class.cond_cases_tac, @list.List([
             seq([
-              @decl.once_rewrite_tac(@list.List([
+              @simp.once_rewrite_tac(@list.List([
                 @equal.gsym(@bool.ispecl(@list.List([
                   term("(h : (Positive, \{gd}))"), term("(accu1 : \{defs})"), term("(accu2 : \{defs})"),
                 ]), @bool.conjunct2(append))),
@@ -64,17 +64,17 @@ fn prove_unusedglob_transformation() -> Unit raise {
   let fold_app = thm("fold_left_app")
   let rev = @lists.thm("REVERSE")
   let gsspec = thm("ptree_gsspec")
-  let remove = @decl.rewrite_rule(@list.List([thm("pset_in")]))(thm("pset_remove_iff"))
+  let remove = @simp.rewrite_rule(@list.List([thm("pset_in")]))(thm("pset_remove_iff"))
   let splitting = seq([gens, rw([filter]), @class.cond_cases_tac, rw([nil_at_cons, fold_app, fold, gsspec])])
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let merge_premises = @decl.prove(
+  let merge_premises = @tactics.prove(
     term("∀ a : Bool, ∀ b : Bool, ∀ c : Bool, (a → b → c) == (a && b → c)"),
     meson([]),
   )
   let conclude_map = seq([
     asm_rw([]), strip, subst_vars(),
-    @tactics.first_assum(ih => @decl.match_mp_tac(
-      @decl.rewrite_rule(@list.List([merge_premises]))(ih),
+    @tactics.first_assum(ih => @tactics.match_mp_tac(
+      @simp.rewrite_rule(@list.List([merge_premises]))(ih),
     )),
     asm_rw([remove]), asm_simp([]),
   ])
@@ -114,7 +114,7 @@ fn prove_unusedglob_transformation() -> Unit raise {
           ]), thm("unusedglob_filter_globdefs_map_2"))),
           asm_rw([@lists.thm("REVERSE_REVERSE")]),
         ]),
-        @decl.asm_meson_tac(@list.List([thm("unusedglob_filter_globdefs_map_1"), thm("ptree_gempty")])),
+        @meson.asm_meson_tac(@list.List([thm("unusedglob_filter_globdefs_map_1"), thm("ptree_gempty")])),
       ])),
     ]),
   )
@@ -150,7 +150,7 @@ fn prove_unusedglob_transformation() -> Unit raise {
           @tactics.thenl(@class.cond_cases_tac, @list.List([
             seq([
               rw([nil_at_cons, map_app, keys]),
-              @decl.match_mp_tac(thm("list_norepet_append_conj")),
+              @tactics.match_mp_tac(thm("list_norepet_append_conj")),
               rw([nr, mem, thm("list_norepet_nil_iff"), thm("list_disjoint")]),
               meson([thm("unusedglob_filter_globdefs_domain"), thm("pset_remove_iff")]),
             ]),
@@ -184,7 +184,7 @@ fn prove_unusedglob_transformation() -> Unit raise {
                 thm("prog_public"), thm("prog_main"), thm("prog_defmap"),
                 thm("unusedglob_filter_globdefs_map"), thm("unusedglob_filter_globdefs_unique_names"),
               ]),
-              meson([@decl.match_mp(success)(found)]),
+              meson([@drule.match_mp(success)(found)]),
             ]),
             rw(error),
           ])),

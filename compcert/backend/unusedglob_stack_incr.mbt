@@ -14,7 +14,7 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
   let tge = unusedglob_tge
   let stack = "List[Rtl_stackframe]"
   let tm = @common.tm
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let apply = unusedglob_apply
@@ -24,7 +24,7 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
   let ple_trans = thm("Ple_trans")
   let strict = thm("Plt_strict")
   let inj_option = @ind_types.injectivity("option")
-  let rw_rule = (facts : Array[@kernel.Thm], h : @kernel.Thm) => @decl.rewrite_rule(@list.List(facts))(h)
+  let rw_rule = (facts : Array[@kernel.Thm], h : @kernel.Thm) => @simp.rewrite_rule(@list.List(facts))(h)
   let above = unusedglob_above("j", "j'", "bound", "tbound")
   let old = tm("(j : \{inj})")
   let nb = tm("(b : Positive)")
@@ -60,7 +60,7 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
               @tactics.choose_then(shape => @tactics.choose_then(parts => {
                 let entry = rw_rule([parts], old_entry)
                 // Use the common target lookup to equate the options.
-                let new_entry = @decl.match_mp(rw_rule([incr], extension))(entry)
+                let new_entry = @drule.match_mp(rw_rule([incr], extension))(entry)
                 let pair_eq = rw_rule([inj_option], @kernel.trans(@equal.sym(new_entry), mapped))
                 @tactics.accept_tac(rw_rule([pair_eq], entry))
               })(shape))(@bool.ispec(tm("(pair : (Positive, Int))"), @pair.thm("PAIR_SURJECTIVE")))
@@ -89,8 +89,8 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
           let fields = @bool.conjuncts_rule(rw_rule([preserve] + global_fields, old_globals)).to_array()
           let hold = (i : Int, range : String, lookup : String) => seq([
             gens, @tactics.disch_then(mapping => @tactics.disch_then(found => {
-              let lt = @decl.match_mp(thm(range))(rw_rule([thm(lookup)], found))
-              let guarded = @decl.match_mp(below_mapping)(mapping)
+              let lt = @drule.match_mp(thm(range))(rw_rule([thm(lookup)], found))
+              let guarded = @drule.match_mp(below_mapping)(mapping)
               let side = if i == 4 { @bool.disj2(tm("plt((b : Positive), genv_next(\{ge}))"), lt) }
                 else { @bool.disj1(lt, tm("plt((b' : Positive), genv_next(\{tge}))")) }
               let remains = @bool.mp(guarded, side)
@@ -100,7 +100,7 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
           let grows = (exists : @kernel.Thm, varname : String) =>
             @tactics.x_choose_then(tm(varname))(h => {
               let (lookup, mapping) = @bool.conj_pair(h)
-              let kept = @decl.match_mp(rw_rule([incr], ext))(mapping)
+              let kept = @drule.match_mp(rw_rule([incr], ext))(mapping)
               seq([@tactics.exists_tac(tm(varname)), @tactics.accept_tac(@bool.conj(lookup, kept))])
             })(exists)
           seq([
@@ -113,7 +113,7 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
                 ), sym)
                 grows(exists, "(b' : Positive)")
               }))]),
-              seq([gens, @tactics.disch_then(sym => grows(@decl.match_mp(fields[2])(sym), "(b : Positive)"))]),
+              seq([gens, @tactics.disch_then(sym => grows(@drule.match_mp(fields[2])(sym), "(b : Positive)"))]),
               hold(3, "genv_defs_range", "genv_find_def"),
               hold(4, "genv_defs_range", "genv_find_def"),
             ])),
@@ -121,7 +121,7 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
         })))),
     ]),
   )
-  let weaken_above = @decl.prove(tm(
+  let weaken_above = @tactics.prove(tm(
     "∀ j : \{inj}, ∀ j' : \{inj}, ∀ bound : Positive, ∀ tbound : Positive, ∀ sp : Positive, ∀ tsp : Positive, plt(sp, bound) → plt(tsp, tbound) → \{above} → \{unusedglob_above("j", "j'", "sp", "tsp")}",
   ), seq([strip, meson([ple_trans, thm("Plt_Ple")])]))
   let stack_args = "∀ j : \{inj}, ∀ s : \{stack}, ∀ ts : \{stack}, ∀ bound : Positive, ∀ tbound : Positive, "
@@ -134,31 +134,31 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
     prefix + "∀ j : \{inj}, ∀ j' : \{inj}, inject_incr(j, j') → (∀ s : \{stack}, ∀ ts : \{stack}, ∀ bound : Positive, ∀ tbound : Positive, \{premise} → \{above} → \{conclude})",
     g => {
       let induction_goal = tm(prefix + stack_args + "\{premise} → (∀ j' : \{inj}, inject_incr(j, j') → \{above} → \{conclude})")
-      let safe = @decl.prove(induction_goal, seq([
-        @decl.match_mp_tac(induction),
+      let safe = @tactics.prove(induction_goal, seq([
+        @tactics.match_mp_tac(induction),
         @tactics.thenl(@tactics.conj_tac, @list.List([
           seq([
-            strip, @decl.match_mp_tac(@bool.conjunct1(rules)),
+            strip, @tactics.match_mp_tac(@bool.conjunct1(rules)),
             @tactics.thenl(@tactics.conj_tac, @list.List([
               tailcall_apply_facts(thm("unusedglob_preserves_globals_incr"), 2, with_bounds =>
                 @tactics.first_assum(left => @tactics.first_assum(right =>
-                  tailcall_apply_facts(@decl.match_mp(with_bounds)(@bool.conj(left, right)), 1,
-                    h => @decl.match_accept_tac(h)),
+                  tailcall_apply_facts(@drule.match_mp(with_bounds)(@bool.conj(left, right)), 1,
+                    h => @tactics.match_accept_tac(h)),
                 )),
               ),
               meson([]),
             ])),
           ]),
           seq([
-            strip, @decl.match_mp_tac(@bool.conjunct2(rules)),
+            strip, @tactics.match_mp_tac(@bool.conjunct2(rules)),
             @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
               @tactics.first_assum(ih => tailcall_apply_facts(ih, 1, extends => seq([
-                @decl.match_mp_tac(extends),
-                tailcall_apply_facts(weaken_above, 3, h => @decl.match_accept_tac(h)),
+                @tactics.match_mp_tac(extends),
+                tailcall_apply_facts(weaken_above, 3, h => @tactics.match_accept_tac(h)),
               ]))),
               meson([]),
               meson([incr]),
-              tailcall_apply_facts(thm("unusedglob_regset_inject_incr"), 2, h => @decl.match_accept_tac(h)),
+              tailcall_apply_facts(thm("unusedglob_regset_inject_incr"), 2, h => @tactics.match_accept_tac(h)),
               meson([]),
               meson([]),
             ])),
@@ -169,8 +169,8 @@ fn prove_unusedglob_stack_incr() -> Unit raise {
         gens, @tactics.disch_then(ext => seq([
           gens, @tactics.disch_then(hstack => {
             let new_inj = @kernel.rand(@kernel.concl(ext))
-            let derived = @decl.match_mp(safe)(hstack)
-            @decl.match_accept_tac(@bool.mp(@bool.spec(new_inj, derived), ext))
+            let derived = @drule.match_mp(safe)(hstack)
+            @tactics.match_accept_tac(@bool.mp(@bool.spec(new_inj, derived), ext))
           }),
         ])),
       ])(g)

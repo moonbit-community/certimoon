@@ -31,8 +31,8 @@ fn prove_cminorgen_padding_change() -> Unit raise {
       rw([thm("loc_out_of_reach"), thm("cminorgen_match_bounds"), thm("cminorgen_is_reachable_from_env")]),
       strip,
       @tactics.first_assum(h => {
-        let inv = @decl.match_mp(thm("cminorgen_me_inv"))(h)
-        @tactics.first_assum(mapped => @tactics.strip_assume_tac(@decl.match_mp(inv)(mapped)))
+        let inv = @drule.match_mp(thm("cminorgen_me_inv"))(h)
+        @tactics.first_assum(mapped => @tactics.strip_assume_tac(@drule.match_mp(inv)(mapped)))
       }),
       op_meson([thm("cminorgen_reachable_offset")]),
     ]))
@@ -62,7 +62,7 @@ fn prove_cminorgen_padding_change() -> Unit raise {
         @list.List([
           seq([@tactics.disj2_tac, op_meson([thm("cminorgen_reachable_incr")])]),
           seq([@tactics.disj1_tac, @tactics.first_assum(h =>
-            op_meson([@decl.match_mp(thm("cminorgen_padding_out_of_reach"))(h)]))]),
+            op_meson([@drule.match_mp(thm("cminorgen_padding_out_of_reach"))(h)]))]),
         ])),
     ]))
 }
@@ -89,8 +89,8 @@ fn prove_cminorgen_stack_change() -> Unit raise {
     seq([
       rw([change]), strip,
       @tactics.first_assum(h => {
-        let rule = @decl.match_mp(thm("cminorgen_match_globalenvs_invariant"))(h)
-        @tactics.first_assum(inc => seq([@decl.match_mp_tac(@decl.match_mp(rule)(inc)), strip, op_meson([trans])]))
+        let rule = @drule.match_mp(thm("cminorgen_match_globalenvs_invariant"))(h)
+        @tactics.first_assum(inc => seq([@tactics.match_mp_tac(@drule.match_mp(rule)(inc)), strip, op_meson([trans])]))
       }),
     ]))
   lemma("cminorgen_stack_change_env",
@@ -98,11 +98,11 @@ fn prove_cminorgen_stack_change() -> Unit raise {
     seq([
       rw([change]), strip,
       @tactics.first_assum(h => {
-        let low = @decl.match_mp(thm("cminorgen_me_low_high"))(h)
-        let rule = @decl.match_mp(thm("cminorgen_match_env_invariant"))(h)
+        let low = @drule.match_mp(thm("cminorgen_me_low_high"))(h)
+        let rule = @drule.match_mp(thm("cminorgen_match_env_invariant"))(h)
         @tactics.first_assum(inc => {
-          let step = @decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(@decl.match_mp(rule)(inc))
-          seq([@decl.match_mp_tac(step), strip, op_meson([low, trans])])
+          let step = @simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(@drule.match_mp(rule)(inc))
+          seq([@tactics.match_mp_tac(step), strip, op_meson([low, trans])])
         })
       }),
     ]))
@@ -110,7 +110,7 @@ fn prove_cminorgen_stack_change() -> Unit raise {
     pre + "cminorgen_match_bounds(e, m) → cminorgen_match_bounds(e, m')",
     seq([
       rw([change, thm("cminorgen_match_bounds")]), strip,
-      @tactics.first_assum(h => op_meson([@decl.match_mp(thm("cminorgen_me_bounded"))(h), trans])),
+      @tactics.first_assum(h => op_meson([@drule.match_mp(thm("cminorgen_me_bounded"))(h), trans])),
     ]))
 }
 
@@ -130,15 +130,15 @@ fn prove_cminorgen_callstack_invariant() -> Unit raise {
   lemma("cminorgen_match_callstack_change",
     args + old + " → " + cminorgen_change + " → " + new_stack,
     seq([
-      @decl.match_mp_tac(thm("cminorgen_callstack_induct")), rw([nil, cons]),
+      @tactics.match_mp_tac(thm("cminorgen_callstack_induct")), rw([nil, cons]),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([strip, op_meson([thm("cminorgen_stack_change_globals")])]),
         seq([
           strip, @tactics.first_assum(h => {
-            let rule = (name : String) => @decl.match_mp(thm("cminorgen_" + name))(h)
+            let rule = (name : String) => @drule.match_mp(thm("cminorgen_" + name))(h)
             let incr = rule("stack_change_incr")
             @tactics.first_assum(env => {
-              let low = @decl.match_mp(thm("cminorgen_me_low_high"))(env)
+              let low = @drule.match_mp(thm("cminorgen_me_low_high"))(env)
               op_meson([
                 thm("cminorgen_match_temps_invariant"),
                 incr, rule("stack_change_env"), rule("stack_change_bounds"), rule("padding_change"),
@@ -150,8 +150,8 @@ fn prove_cminorgen_callstack_invariant() -> Unit raise {
       ])),
     ]))
   let apply = @tactics.first_assum(h => {
-    let rule = @decl.match_mp(thm("cminorgen_match_callstack_change"))(h)
-    @decl.match_mp_tac(rule)
+    let rule = @drule.match_mp(thm("cminorgen_match_callstack_change"))(h)
+    @tactics.match_mp_tac(rule)
   })
   lemma("cminorgen_match_callstack_invariant",
     args + old + (
@@ -178,8 +178,8 @@ fn prove_cminorgen_callstack_invariant() -> Unit raise {
     seq([
       rw([change]), strip,
       @tactics.first_assum(h => {
-        let same = @decl.match_mp(thm("cminorgen_inject_incr_separated_same"))(h)
-        let same2 = @decl.match_mp(thm("cminorgen_inject_incr_separated_same'"))(h)
+        let same = @drule.match_mp(thm("cminorgen_inject_incr_separated_same"))(h)
+        let same2 = @drule.match_mp(thm("cminorgen_inject_incr_separated_same'"))(h)
         op_meson([same, same2, thm("mem_perm_unchanged_on"), thm("mem_valid_block")])
       }),
     ]))

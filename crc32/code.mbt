@@ -106,10 +106,10 @@ fn prove_crc32_code() -> Unit raise {
     "crc32_code_correct",
     "∀ vs0 : List[Value], ∀ p : \{w}, ∀ n : \{w}, ∀ t : \{w}, ∀ bs : \{lb}, ∀ fp : \{rty}, LENGTH(bs) == val(n) && val(p) + LENGTH(bs) <= 4294967296 && val(t) + 4096 <= 4294967296 → sl_triple(st(vs0, [\{i("p")}, \{i("n")}, \{i("t")}, \{i("word(0)")}], \{region}), \{code}, st(APPEND(vs0, [\{i("crc32(bs)")}]), [\{i("word_add(p, n)")}, \{i("word(0)")}, \{i("t")}, \{i("crc_upd(word_not(word(0)), bs)")}], \{region}))",
     () => seq([
-      @decl.rewrite_tac(ths([@logic.thm("crc32")])),
+      @simp.rewrite_tac(ths([@logic.thm("crc32")])),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.match_mp_tac(@logic.thm("crc32_code_spec")),
-      @decl.asm_rewrite_tac(ths([])),
+      @tactics.match_mp_tac(@logic.thm("crc32_code_spec")),
+      @simp.asm_rewrite_tac(ths([])),
     ]),
   )
 }

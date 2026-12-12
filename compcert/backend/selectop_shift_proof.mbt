@@ -14,21 +14,21 @@ fn prove_selectop_shift_composition() -> Unit raise {
   ])
   // RV64 operations still take 32-bit shift counts. Widening the count
   // preserves its unsigned value, including for out-of-range counts.
-  let widen = @decl.prove(tm((
+  let widen = @tactics.prove(tm((
     #|∀ k : Word[32], integers_unsigned((integers_repr(integers_unsigned(k)) : Word[64])) == integers_unsigned(k)
   )), seq([
-    gens, @decl.match_mp_tac(thm("integers_unsigned_repr")),
+    gens, @tactics.match_mp_tac(thm("integers_unsigned_repr")),
     @tactics.mp_tac(@bool.ispec(tm("(k : Word[32])"), thm("integers_unsigned_range"))),
     reduce, @int.int_arith_tac,
   ]))
-  let wide = @decl.prove(tm("integers_unsigned(int64_iwordsize') == int_of_num(64)"),
-    seq([rw([thm("int64_iwordsize'")]), @decl.match_mp_tac(thm("integers_unsigned_repr")), reduce]))
+  let wide = @tactics.prove(tm("integers_unsigned(int64_iwordsize') == int_of_num(64)"),
+    seq([rw([thm("int64_iwordsize'")]), @tactics.match_mp_tac(thm("integers_unsigned_repr")), reduce]))
   let add = [thm("integers_add_word"), @words.thm("VAL_WORD_ADD_CASES")]
   for long in [false, true] {
     let (prefix, _, word, _, _) = selectop_width(long)
     let limit = if long { "int64_iwordsize'" } else { "integers_iwordsize" }
     let small = "integers_ltu(k, \{limit}) → integers_ltu(n, \{limit}) → "
-    let sum = @decl.prove(tm(counts + small + "val(integers_add(n, k)) == val(k) + val(n)"), seq([
+    let sum = @tactics.prove(tm(counts + small + "val(integers_add(n, k)) == val(k) + val(n)"), seq([
       gens, rw([thm("integers_ltu"), wide, thm("integers_unsigned_repr_wordsize")] + add),
       rw([thm("integers_unsigned"), @int.thm("INT_OF_NUM_LT"), @words.thm("DIMINDEX_32")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv), @class.cond_cases_tac,
@@ -38,17 +38,17 @@ fn prove_selectop_shift_composition() -> Unit raise {
       let (name, shift, _) = selectop_shift_ops(long, narrow, wide_name)
       let bridge = thm("integers_" + narrow + "_word")
       let word_shift = if long {
-        let same = @decl.prove(tm((
+        let same = @tactics.prove(tm((
           $|∀ x : Word[64], ∀ k : Word[32], \{shift}(x, k) ==
           $|  integers_\{narrow}(x, integers_repr(integers_unsigned(k)))
         )), rw([thm(shift), thm("integers_" + narrow), widen]))
-        let val_widen = @decl.rewrite_rule(@list.List([thm("integers_unsigned"), @int.thm("INT_OF_NUM_EQ")]))(widen)
-        @decl.rewrite_rule(@list.List([bridge, thm("integers_unsigned"), val_widen]))(same)
+        let val_widen = @simp.rewrite_rule(@list.List([thm("integers_unsigned"), @int.thm("INT_OF_NUM_EQ")]))(widen)
+        @simp.rewrite_rule(@list.List([bridge, thm("integers_unsigned"), val_widen]))(same)
       } else { bridge }
-      let compose = @decl.prove(tm("∀ x : \{word}, " + counts + small +
+      let compose = @tactics.prove(tm("∀ x : \{word}, " + counts + small +
         "\{shift}(\{shift}(x, k), n) == \{shift}(x, integers_add(n, k))"), seq([
         gens, @tactics.disch_tac, @tactics.disch_tac,
-        @decl.asm_simp_tac(@list.List([word_shift, @words.thm("WORD_" + word_op + "_COMPOSE"), sum])),
+        @simp.asm_simp_tac(@list.List([word_shift, @words.thm("WORD_" + word_op + "_COMPOSE"), sum])),
       ]))
       let sem = "val_" + name
       // The inner count might itself be out of range. In that case
@@ -58,9 +58,9 @@ fn prove_selectop_shift_composition() -> Unit raise {
         $|  val_lessdef(\{sem}(\{sem}(x, Vint(k)), Vint(n)), \{sem}(x, Vint(integers_add(n, k))))
       ), seq([
         gens, @tactics.disch_tac, cases_on("x", "Val", "val"),
-        @decl.asm_rewrite_tac(@list.List([thm(sem), thm("val_lessdef_iff")])),
+        @simp.asm_rewrite_tac(@list.List([thm(sem), thm("val_lessdef_iff")])),
         @tactics.repeat_tac(@class.cond_cases_tac),
-        @decl.asm_simp_tac(@list.List([thm(sem), compose])), @class.cond_cases_tac, rw([]),
+        @simp.asm_simp_tac(@list.List([thm(sem), compose])), @class.cond_cases_tac, rw([]),
       ]))
     }
   }
@@ -73,7 +73,7 @@ fn prove_selectop_shifts() -> Unit raise {
   let unary = thm("selectop_unary_constructor_sound")
   let binary = thm("selectop_binary_constructor_sound")
   let eval = selectop_eval_rules()
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let direct = seq([@tactics.disch_tac, selectop_exact(), rw(eval), op_meson([])])
   for long in [false, true] {
     let (prefix, _, _, _, _) = selectop_width(long)
@@ -96,7 +96,7 @@ fn prove_selectop_shifts() -> Unit raise {
         rw(eval), @tactics.strip_tac, subst_vars(),
         @tactics.exists_tac(tm("\{value}((x' : Val), Vint(integers_add(n, k)))")),
         @tactics.thenl(@tactics.conj_tac, @list.List([
-          op_meson([]), seq([@decl.match_mp_tac(thm(prefix + name + "_combine")), asm_rw([])]),
+          op_meson([]), seq([@tactics.match_mp_tac(thm(prefix + name + "_combine")), asm_rw([])]),
         ])),
       ])
       let nested = @tactics.thenl(@class.cond_cases_tac, @list.List([combine, plain]))
@@ -109,12 +109,12 @@ fn prove_selectop_shifts() -> Unit raise {
           zero, @tactics.thenl(@class.cond_cases_tac, @list.List([small, direct])),
         ])),
       ]))
-      let immediate = @decl.rewrite_rule(@list.List([unary]))(thm(prefix + "eval_" + name + "imm"))
+      let immediate = @simp.rewrite_rule(@list.List([unary]))(thm(prefix + "eval_" + name + "imm"))
       lemma(prefix + "eval_" + name, selectop_ctx +
         "selectop_binary_constructor_sound(ge, sp, e, m, \{prefix}\{name}, \{value})", seq([
         rw([binary, thm(prefix + name)]), gens, selectop_match([
           seq([rw(eval), @tactics.disch_tac, @tactics.disch_tac, subst_vars(),
-            @decl.match_mp_tac(immediate), asm_rw([])]),
+            @tactics.match_mp_tac(immediate), asm_rw([])]),
           seq([@tactics.disch_tac, direct]),
         ]),
       ]))
@@ -126,13 +126,13 @@ fn prove_selectop_shifts() -> Unit raise {
 fn prove_selectop_shrx() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let eval = selectop_eval
-  let width = @decl.prove(@common.tm("int_of_num(dimindex((UNIV : (32) -> Bool))) > int_of_num(1)"),
+  let width = @tactics.prove(@common.tm("int_of_num(dimindex((UNIV : (32) -> Bool))) > int_of_num(1)"),
     seq([rw([@words.thm("DIMINDEX_32")]), @int.int_arith_tac]))
   for (prefix, op, shift) in [
-    ("selectop_", "shrx", @decl.match_mp(thm("integers_shrx_zero"))(width)),
+    ("selectop_", "shrx", @drule.match_mp(thm("integers_shrx_zero"))(width)),
     ("selectlong_", "shrxl", thm("int64_shrx'_zero")),
   ] {
-    let zero = @decl.prove(@common.tm((
+    let zero = @tactics.prove(@common.tm((
       $|∀ x : Val, ∀ z : Val, val_\{op}(x, Vint(integers_zero)) == SOME(z) → x == z
     )), seq([
       gens, cases_on("x", "Val", "val"),

@@ -4,8 +4,8 @@ fn prove_tlsf_split_physical() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ground = @tactics.then_tac(
     @tactics.pop_assum_list(all => {
@@ -16,7 +16,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
         .map(@tactics.assume_tac),
       )
     }),
-    @decl.asm_meson_tac(ths([])),
+    @meson.asm_meson_tac(ths([])),
   )
   let _ = lemma(
     "tlsf_mem_hd",
@@ -41,7 +41,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
         gen,
         strip,
         @tactics.first_x_assum(th => {
-          @decl.match_mp_tac(inst(th, ["(xs : \{lw})", "(hd : \{ht})"]))
+          @tactics.match_mp_tac(inst(th, ["(xs : \{lw})", "(hd : \{ht})"]))
         }),
         arw([]),
       ])
@@ -77,7 +77,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
               ),
             ),
             rw([thm("tlsf_layout"), thm("tlsf_block_ok")]),
-            @decl.meson_tac(ths([])),
+            @meson.meson_tac(ths([])),
           ]),
         ),
         subst_vars(),
@@ -104,7 +104,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
             "(nh : \{ht})",
           ]),
         ),
-        @decl.asm_simp_tac(ths([])),
+        @simp.asm_simp_tac(ths([])),
       ])
     },
   )
@@ -143,7 +143,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
         have(
           "tlsf_layout(tlsf_end((word(0) : \{w}), (ys : \{lw})), val((m : \{w})), (lim : Num), \{newtop}, CONS(m, CONS((r : \{w}), (zs : \{lw}))), (nh : \{ht}))",
           seq([
-            @decl.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(thm("tlsf_layout_split_head"), [
                 "(zs : \{lw})",
                 "tlsf_end((word(0) : \{w}), (ys : \{lw}))",
@@ -162,7 +162,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
         have(
           "tlsf_layout((word(0) : \{w}), tlsf_origin((d : \{w})), (lim : Num), \{newtop}, \{newxs}, (nh : \{ht}))",
           seq([
-            @decl.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(glue, [
                 "(ys : \{lw})",
                 "CONS((r : \{w}), (zs : \{lw}))",
@@ -182,7 +182,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
         have(
           "tlsf_coalesced(\{oldxs}, (nh : \{ht}))",
           seq([
-            @decl.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(thm("tlsf_coalesced_mono"), [
                 oldxs,
                 "(hd : \{ht})",
@@ -193,13 +193,13 @@ fn prove_tlsf_split_physical() -> Unit raise {
             gen,
             rw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
             strip,
-            @decl.asm_meson_tac(ths([])),
+            @meson.asm_meson_tac(ths([])),
           ]),
         ),
         have(
           "tlsf_coalesced(CONS((m : \{w}), (zs : \{lw})), (hd : \{ht}))",
           seq([
-            @decl.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(thm("tlsf_coalesced_suffix"), [
                 "(ys : \{lw})",
                 "CONS((m : \{w}), (zs : \{lw}))",
@@ -217,7 +217,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
             ),
             rw([thm("tlsf_coalesced")]),
             arw([]),
-            @decl.meson_tac(ths([])),
+            @meson.meson_tac(ths([])),
           ]),
         ),
         have(
@@ -231,7 +231,7 @@ fn prove_tlsf_split_physical() -> Unit raise {
           ]),
         ),
         arw([@lists.thm("APPEND_EQ_NIL"), @lists.thm("NOT_CONS_NIL")]),
-        @decl.match_mp_tac(
+        @tactics.match_mp_tac(
           inst(thm("tlsf_coalesced_splice"), [
             "(ys : \{lw})",
             "(m : \{w})",

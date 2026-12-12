@@ -44,8 +44,8 @@ fn define_cminorgen_pending() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(h => {
-        let head = @bool.spec(@common.tm("((id : Positive), (sz : Int))"), @decl.rewrite_rule(@list.List(ranges))(h))
-        @tactics.accept_tac(@decl.rewrite_rule(@list.List([
+        let head = @bool.spec(@common.tm("((id : Positive), (sz : Int))"), @simp.rewrite_rule(@list.List(ranges))(h))
+        @tactics.accept_tac(@simp.rewrite_rule(@list.List([
           thm("cminorgen_slot"), @pair.thm("FST"), @pair.thm("SND"),
         ]))(head))
       }),
@@ -64,7 +64,7 @@ fn prove_cminorgen_pending_step() -> Unit raise {
   let pending = cminorgen_pending_prefix
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let apply = cminorgen_apply
-  let bindings = @decl.rewrite_rule(@list.List([
+  let bindings = @simp.rewrite_rule(@list.List([
     thm("cminorgen_pending"), @lists.thm("MAP"), @pair.thm("FST"),
     thm("list_norepet_cons_iff"), thm("cminorgen_unbound_cons"), thm("cminorgen_cenv_remove"),
   ]))
@@ -133,15 +133,15 @@ fn prove_cminorgen_alloc_variables() -> Unit raise {
   lemma("cminorgen_match_callstack_alloc_variables_rec",
     args + "\{allocation} → (\{pre} \{rest} → (\{result}))",
     seq([
-      @decl.match_mp_tac(thm("csharpminor_alloc_variables_induct")),
+      @tactics.match_mp_tac(thm("csharpminor_alloc_variables_induct")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        seq([gens, @tactics.disch_tac, @tactics.exists_tac(tm("(f : \{inj})")), @decl.asm_rewrite_tac(@list.List([]))]),
+        seq([gens, @tactics.disch_tac, @tactics.exists_tac(tm("(f : \{inj})")), @simp.asm_rewrite_tac(@list.List([]))]),
         seq([
           gens, @tactics.disch_then(h => {
             let (alloc, ih) = @bool.conj_pair(h)
             seq([gens, @tactics.disch_then(start => {
               let stepped = apply("cminorgen_pending_step", [alloc, start])
-              @tactics.choose_then(next => @tactics.accept_tac(@decl.match_mp(ih)(next)))(stepped)
+              @tactics.choose_then(next => @tactics.accept_tac(@drule.match_mp(ih)(next)))(stepped)
             })])
           }),
         ]),
@@ -213,8 +213,8 @@ fn prove_cminorgen_alloc_variables() -> Unit raise {
         ]), thm("cminorgen_pending_initial"))
         seq([
           strip, @tactics.thenl(@tactics.subgoal_then(tm(start), h => {
-            let complete = @decl.match_mp(run)(h)
-            let facts = @decl.rewrite_rule(@list.List([thm("cminorgen_pending"), thm("cminorgen_cenv_remove")]))(complete)
+            let complete = @drule.match_mp(run)(h)
+            let facts = @simp.rewrite_rule(@list.List([thm("cminorgen_pending"), thm("cminorgen_cenv_remove")]))(complete)
             @tactics.choose_then(done => {
               let parts = @bool.conjuncts_rule(done).to_array()
               let inject = parts[parts.length() - 1]

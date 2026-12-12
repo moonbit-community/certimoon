@@ -14,7 +14,7 @@ fn define_abort() -> Unit raise {
 fn prove_abort_basics() -> Unit raise {
   let at = "(Wstore,Wframe) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let sa = thm("safe_abort")
   let vars = "∀ s : Wstore, ∀ f : Wframe, ∀ es : List[Einstr], ∀ q : \{assn}, ∀ a : \{at}"
@@ -26,7 +26,7 @@ fn prove_abort_basics() -> Unit raise {
       rw([sa, thm("safe")]),
       gen,
       strip,
-      @decl.asm_meson_tac(ths([])),
+      @meson.asm_meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -35,9 +35,9 @@ fn prove_abort_basics() -> Unit raise {
     seq([
       gen,
       strip,
-      @decl.match_mp_tac(thm("safe_abort_of_safe")),
-      @decl.match_mp_tac(thm("safe_vals")),
-      @decl.asm_rewrite_tac(ths([])),
+      @tactics.match_mp_tac(thm("safe_abort_of_safe")),
+      @tactics.match_mp_tac(thm("safe_vals")),
+      @simp.asm_rewrite_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -48,20 +48,20 @@ fn prove_abort_basics() -> Unit raise {
       strip,
       @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
       rw([sa]),
-      @decl.asm_meson_tac(ths([])),
+      @meson.asm_meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
     "safe_abort_step",
     "∀ n : Num, \{vars}, (∃ s2 : Wstore, ∃ f2 : Wframe, ∃ es2 : List[Einstr], reduce(s,f,es,s2,f2,es2)) && (∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], reduce(s,f,es,s2,f2,es2) → safe_abort(n,s2,f2,es2,q,a)) → safe_abort(SUC(n),s,f,es,q,a)",
-    seq([rw([sa]), @decl.meson_tac(ths([]))]),
+    seq([rw([sa]), @meson.meson_tac(ths([]))]),
   )
   let _ = lemma(
     "safe_abort_after_step",
     "∀ n : Num, \{vars}, ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], safe_abort(SUC(n),s,f,es,q,a) && reduce(s,f,es,s2,f2,es2) → safe_abort(n,s2,f2,es2,q,a)",
     seq([
       rw([sa]),
-      @decl.meson_tac(
+      @meson.meson_tac(
         ths([@wasm.thm("reduce_not_vals"), @wasm.thm("reduce_not_trap")]),
       ),
     ]),
@@ -71,11 +71,11 @@ fn prove_abort_basics() -> Unit raise {
     "safe_abort_run",
     "∀ c : \{cfg}, ∀ c2 : \{cfg}, reduce_trans(c,c2) → (∀ q : \{assn}, ∀ a : \{at}, (∀ n : Num, safe_abort(n,FST(c),FST(SND(c)),SND(SND(c)),q,a)) → (∀ n : Num, safe_abort(n,FST(c2),FST(SND(c2)),SND(SND(c2)),q,a)))",
     seq([
-      @decl.match_mp_tac(@wasm.thm("reduce_trans_induct")),
+      @tactics.match_mp_tac(@wasm.thm("reduce_trans_induct")),
       beta_goal(),
       rw([@pair.thm("FST"), @pair.thm("SND")]),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.asm_meson_tac(ths([thm("safe_abort_after_step")])),
+      @meson.asm_meson_tac(ths([thm("safe_abort_after_step")])),
     ]),
   )
   let _ = lemma(
@@ -85,7 +85,7 @@ fn prove_abort_basics() -> Unit raise {
       gen,
       @tactics.disch_then(th => @tactics.mp_tac(@bool.spec(tm("SUC(0)"), th))),
       rw([sa]),
-      @decl.meson_tac(ths([])),
+      @meson.meson_tac(ths([])),
     ]),
   )
 }

@@ -58,10 +58,10 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
   let nv = vs.map(v => (v.0 + "2", v.1))
   let na = nv.map(v => "(" + v.0 + " : " + v.1 + ")")
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
   let arw = (ts : Array[@kernel.Thm]) => {
     (g : @tactics.Goal) => {
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths(
           g.0
           .to_array()
@@ -160,7 +160,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
         free_have(
           "DIV((s : Num),8) == (k : Num)",
           seq([
-            @logic.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(@arith.thm("DIV_UNIQ"), ["(s : Num)", "8", "(k : Num)", "0"]),
             ),
             @int.asm_arith_tac,
@@ -188,7 +188,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                     free_have(
                       other("(q : " + w + ")"),
                       seq([
-                        @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                        @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                         arw([]),
                       ]),
                     ),
@@ -235,7 +235,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                               ")),8))) == 1",
                               seq([
                                 @tactics.first_assum(th => {
-                                  @logic.match_mp_tac(th)
+                                  @tactics.match_mp_tac(th)
                                 }),
                                 arw([]),
                               ]),
@@ -304,7 +304,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                               ")),8) < 33",
                               seq([
                                 @tactics.first_assum(th => {
-                                  @logic.match_mp_tac(th)
+                                  @tactics.match_mp_tac(th)
                                 }),
                                 arw([]),
                               ]),
@@ -323,13 +323,13 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                               ")(DIV(sz(q),8)))",
                               seq([
                                 @tactics.first_assum(th => {
-                                  @logic.match_mp_tac(th)
+                                  @tactics.match_mp_tac(th)
                                 }),
                                 arw([]),
                               ]),
                             ),
                             arw([thm("tlsf_small_remove_count")]),
-                            @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                            @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                             arw([]),
                           ]),
                         ),
@@ -405,7 +405,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                           lw +
                           ")(owner))",
                           seq([
-                            @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                            @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                             arw([]),
                           ]),
                         ),
@@ -425,7 +425,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                         free_have(
                           other("(owner : " + w + ")"),
                           seq([
-                            @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                            @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                             arw([]),
                           ]),
                         ),
@@ -449,7 +449,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                     lw +
                     ")(j))",
                     seq([
-                      @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                      @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                       arw([]),
                     ]),
                   ),
@@ -477,7 +477,7 @@ fn prove_tlsf_page_publish_lists() -> Unit raise {
                   free_have(
                     other("(q : " + w + ")"),
                     seq([
-                      @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                      @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                       arw([]),
                     ]),
                   ),

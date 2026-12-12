@@ -9,9 +9,9 @@ test "Clight to Cminor composes both simulations on a two-function program" {
   let second = cminorgen_test_eq("cminorgen_transl_program(\{middle})", "OK(\{target})")
   let th = @compcert_backend.thm
   let tm = @common.tm
-  let translation = @decl.prove(
+  let translation = @tactics.prove(
     tm("compiler_clight_to_cminor(\{source}) == OK(\{target})"),
-    @decl.rewrite_tac(@list.List([th("compiler_clight_to_cminor"), th("bind"), first, second])),
+    @simp.rewrite_tac(@list.List([th("compiler_clight_to_cminor"), th("bind"), first, second])),
   )
   let theorem = @bool.specl(@list.List([tm(source), tm(target)]), th("compiler_clight_to_cminor_correct"))
   let simulation = @bool.mp(theorem, translation)
@@ -30,9 +30,9 @@ test "Clight to Cminor propagates the Cshmgen error with its function context" {
   let error = "Error([MSG(\{prefix}), CTX(XH), MSG(\{separator}), MSG(\{reason})])"
   let first = cshmgen_test_translation(source, "(\{error} : Res[Csharpminor_program])")
   let th = @compcert_backend.thm
-  let result = @decl.prove(
+  let result = @tactics.prove(
     @common.tm("compiler_clight_to_cminor(\{source}) == \{error}"),
-    @decl.rewrite_tac(@list.List([th("compiler_clight_to_cminor"), th("bind"), first])),
+    @simp.rewrite_tac(@list.List([th("compiler_clight_to_cminor"), th("bind"), first])),
   )
   assert_true(@kernel.hyp(result).is_empty())
   assert_true(@kernel.frees(@kernel.concl(result)).is_empty())

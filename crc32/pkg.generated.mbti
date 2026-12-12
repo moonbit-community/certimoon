@@ -6,8 +6,6 @@ import {
 }
 
 // Values
-pub fn build() -> Unit raise
-
 pub fn dependencies() -> String raise
 
 pub fn listing() -> String raise

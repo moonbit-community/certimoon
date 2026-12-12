@@ -27,11 +27,11 @@ fn unusedglob_compute_program(source : String, expected : String) -> @kernel.Thm
   let tm = @common.tm
   let budget = 1000000000000UL
   let limit = debugvar_test_positive(budget)
-  let binary = @decl.prove(
+  let binary = @tactics.prove(
     tm("primiter_num_iterations == \{limit}"),
     @tactics.every(@list.List([
-      @decl.match_mp_tac(th("pos_to_num_inj")),
-      @decl.rewrite_tac(@list.List([
+      @tactics.match_mp_tac(th("pos_to_num_inj")),
+      @simp.rewrite_tac(@list.List([
         th("primiter_num_iterations"), th("pos_to_num_of_succ_nat"), th("pos_to_num"),
       ])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
@@ -40,7 +40,7 @@ fn unusedglob_compute_program(source : String, expected : String) -> @kernel.Thm
   // Three identifiers are processed before the empty-worklist step.
   let unfold = []
   for n = 0UL; n < 4UL; n = n + 1UL {
-    unfold.push(@decl.rewrite_rule(@list.List([
+    unfold.push(@simp.rewrite_rule(@list.List([
       th("positive_distinct"), @equal.gsym(th("positive_distinct")),
       th("pos_pred"), th("pos_pred_double"),
     ]))(@bool.ispecl(@list.List([
@@ -61,7 +61,7 @@ fn unusedglob_compute_program(source : String, expected : String) -> @kernel.Thm
   ].map(th)
   let cs = @compute.bool_compset(())
   @compute.add_thms(@list.List(equations + unfold + [
-    @decl.rewrite_rule(@list.List([binary]))(th("primiter_iterate")),
+    @simp.rewrite_rule(@list.List([binary]))(th("primiter_iterate")),
     @pair.thm("FST"), @pair.thm("SND"), @lists.thm("REVERSE"),
     @lists.thm("APPEND"), @lists.thm("MAP"), @lists.thm("ALL"),
     @ind_types.distinctness("option"), @equal.gsym(@ind_types.distinctness("option")),
@@ -79,7 +79,7 @@ fn unusedglob_compute_program(source : String, expected : String) -> @kernel.Thm
   ]
   let eval = @equal.top_depth_conv(@equal.orelsec(
     compute_redex(cs),
-    @equal.changed_conv(@decl.once_rewrite_conv(@list.List(simplifications))),
+    @equal.changed_conv(@simp.once_rewrite_conv(@list.List(simplifications))),
   ))
   let result = eval(tm("unusedglob_transform_program(\{source})"))
   let target = eval(tm("OK(\{expected})"))
@@ -103,8 +103,8 @@ test "Unusedglob has a forward simulation on the closed RTL fixture" {
   @compcert_backend.load()
   let (source, target) = unusedglob_test_programs()
   let transform = unusedglob_compute_program(source, target)
-  let matching = @decl.match_mp(@compcert_backend.thm("unusedglob_transf_program_match"))(transform)
-  let correct = @decl.match_mp(@compcert_backend.thm("unusedglob_transf_program_correct"))(matching)
+  let matching = @drule.match_mp(@compcert_backend.thm("unusedglob_transf_program_match"))(transform)
+  let correct = @drule.match_mp(@compcert_backend.thm("unusedglob_transf_program_correct"))(matching)
   let expected = @common.tm("smallstep_forward_simulation(rtl_semantics(\{source}), rtl_semantics(\{target}))")
   assert_true(@kernel.hyp(correct).is_empty())
   assert_true(@kernel.frees(@kernel.concl(correct)).is_empty())

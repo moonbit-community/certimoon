@@ -10,7 +10,7 @@ test "initial memory exists and contains the initialized global integer" {
   let prog = "(Mkprogram([(XH, Gfun(XH)), (XO(XH), Gvar(\{gv}))], [XH], XH) : Program[Positive, Positive])"
   let block = "pos_succ(XH)"
   let exists = @bool.ispec(tm(prog), thm("genv_init_mem_exists"))
-  let found = @decl.prove(
+  let found = @tactics.prove(
     tm("genv_find_var_info(genv_globalenv(\{prog}), \{block}) == SOME(\{gv})"),
     rw([
       thm("genv_find_var_info_iff"), thm("genv_find_def"), thm("genv_globalenv"),
@@ -19,11 +19,11 @@ test "initial memory exists and contains the initialized global integer" {
       @pair.thm("SND"), thm("ptree_gss"),
     ]),
   )
-  let result = @decl.prove(
+  let result = @tactics.prove(
     tm("∃ m : Mem, genv_init_mem(\{prog}) == SOME(m) && mem_load(Mint32, m, \{block}, \{zero}) == SOME(Vint(\{value}))"),
     seq([
       have("∃ m : Mem, genv_init_mem(\{prog}) == SOME(m)", seq([
-        @decl.match_mp_tac(exists),
+        @tactics.match_mp_tac(exists),
         rw([
           thm("prog_defs"), @lists.thm("MEM"), @pair.thm("PAIR_EQ"),
           @ind_types.injectivity("globdef"), @ind_types.distinctness("globdef"),
@@ -39,7 +39,7 @@ test "initial memory exists and contains the initialized global integer" {
       ])),
       @tactics.pop_assum(@tactics.x_choose_then(tm("(m : Mem)"))(h => seq([
         @tactics.exists_tac(tm("(m : Mem)")), rw([h]),
-        @tactics.mp_tac(@decl.match_mp(@decl.match_mp(thm("genv_init_mem_characterization"))(found))(h)),
+        @tactics.mp_tac(@drule.match_mp(@drule.match_mp(thm("genv_init_mem_characterization"))(found))(h)),
         rw([thm("gvar_volatile"), thm("gvar_init"), thm("genv_load_store_init_data")]),
         meson([]),
       ]))),

@@ -92,8 +92,8 @@ fn prove_cleanuplabels_step() -> Unit raise {
   let states = @bool.conjuncts_rule(thm("cleanuplabels_match_states_rules")).to_array()
   let frame = thm("cleanuplabels_match_stackframes_rules")
   let stacks = @bool.conjunct2(thm("list_forall2_rules"))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let simplify_code = rw([thm("cleanuplabels_remove_unused_labels_cons")])
   let tail = thm("incl_cons_inv")
   let incl = thm("incl")
@@ -110,21 +110,21 @@ fn prove_cleanuplabels_step() -> Unit raise {
     "(∀ s1 : Linear_state, ∀ t : List[Event], ∀ s2 : Linear_state, \{source} → (∀ u1 : Linear_state, cleanuplabels_match_states(s1, u1) → ((∃ u2 : Linear_state, \{target} && cleanuplabels_match_states(s2, u2)) || (cleanuplabels_measure(s2) < cleanuplabels_measure(s1) && t == NIL && cleanuplabels_match_states(s2, u1)))))",
     seq([
       gens, @tactics.disch_then(h => {
-        let sym = @decl.match_mp(thm("cleanuplabels_symbols_preserved"))(h)
-        let eval_op = @decl.match_mp(thm("eval_operation_preserved"))(sym)
-        let eval_addr = @decl.match_mp(thm("eval_addressing_preserved"))(sym)
-        let builtins = @decl.match_mp(thm("eval_builtin_args_preserved"))(sym)
-        let senv = @decl.match_mp(thm("cleanuplabels_senv_preserved"))(h)
-        let find_fn = @decl.match_mp(thm("cleanuplabels_find_function_translated"))(h)
+        let sym = @drule.match_mp(thm("cleanuplabels_symbols_preserved"))(h)
+        let eval_op = @drule.match_mp(thm("eval_operation_preserved"))(sym)
+        let eval_addr = @drule.match_mp(thm("eval_addressing_preserved"))(sym)
+        let builtins = @drule.match_mp(thm("eval_builtin_args_preserved"))(sym)
+        let senv = @drule.match_mp(thm("cleanuplabels_senv_preserved"))(h)
+        let find_fn = @drule.match_mp(thm("cleanuplabels_find_function_translated"))(h)
         let external = tailcall_assume_head("external_call", call => {
           let (_, args) = @basics.strip_comb(@kernel.concl(call))
           let (_, envs) = @basics.strip_comb(@kernel.concl(senv))
           let rule = @bool.ispecl(@list.List([args.to_array()[0]] + envs.to_array()),
             thm("external_call_symbols_preserved"))
-          @tactics.assume_tac(@decl.match_mp(@decl.match_mp(rule)(senv))(call))
+          @tactics.assume_tac(@drule.match_mp(@drule.match_mp(rule)(senv))(call))
         })
         let parent = tailcall_assume_head("list_forall2", hs => {
-          @tactics.assume_tac(@decl.match_mp(thm("cleanuplabels_match_parent_locset"))(hs))
+          @tactics.assume_tac(@drule.match_mp(thm("cleanuplabels_match_parent_locset"))(hs))
         })
         let branch = tailcall_assume_head("incl", hi => {
           let (_, args) = @basics.strip_comb(@kernel.concl(hi))
@@ -145,16 +145,16 @@ fn prove_cleanuplabels_step() -> Unit raise {
                 @tactics.all_tac,
               ])),
               tailcall_assume_head("cleanuplabels_instr_branches_to", hb => {
-                let translated = @decl.match_mp(@decl.match_mp(@decl.match_mp(find_label)(hi))(hf))(hb)
+                let translated = @drule.match_mp(@drule.match_mp(@drule.match_mp(find_label)(hi))(hf))(hb)
                 seq([
                   @tactics.assume_tac(translated),
-                  @tactics.assume_tac(@decl.match_mp(find_incl)(hf)),
+                  @tactics.assume_tac(@drule.match_mp(find_incl)(hf)),
                 ])
               }),
             ])
           })
         })
-        let projections = @decl.prove(
+        let projections = @tactics.prove(
           @common.tm(
             "∀ f : Linear_function, linear_fn_stacksize(cleanuplabels_transf_function(f)) == linear_fn_stacksize(f) && linear_fn_code(cleanuplabels_transf_function(f)) == cleanuplabels_remove_unused_labels(cleanuplabels_labels_branched_to(linear_fn_code(f)), linear_fn_code(f))",
           ),
@@ -164,7 +164,7 @@ fn prove_cleanuplabels_step() -> Unit raise {
         // Reuse a Linear rule at the transformed function, then
         // reduce its stack-size and code projections.
         let at_transformed_function = (rule : @kernel.Thm) => @bool.gen_all(
-          @decl.rewrite_rule(@list.List([projections]))(
+          @simp.rewrite_rule(@list.List([projections]))(
             @kernel.inst_rule(@list.List([
               (@common.tm("cleanuplabels_transf_function((f : Linear_function))"), @common.tm("(f : Linear_function)")),
             ]), @bool.spec_all(rule)),
@@ -181,11 +181,11 @@ fn prove_cleanuplabels_step() -> Unit raise {
             @tactics.thenl(@tactics.conj_tac, @list.List([
               seq([
                 rw(rewrite),
-                if i == 8 || i == 16 { @decl.match_accept_tac(rule) } else { @decl.match_mp_tac(rule) },
+                if i == 8 || i == 16 { @tactics.match_accept_tac(rule) } else { @tactics.match_mp_tac(rule) },
                 asm_rw(rewrite), meson(premises),
               ]),
               seq([
-                @decl.match_mp_tac(states[related]),
+                @tactics.match_mp_tac(states[related]),
                 asm_rw([]), meson(matching),
               ]),
             ])),
@@ -196,19 +196,19 @@ fn prove_cleanuplabels_step() -> Unit raise {
         let dropped = seq([
           @tactics.disj2_tac,
           rw([thm("cleanuplabels_measure"), @lists.thm("LENGTH"), shorter]),
-          @decl.match_mp_tac(states[0]), meson([tail]),
+          @tactics.match_mp_tac(states[0]), meson([tail]),
         ])
         let label = @tactics.thenl(@class.cond_cases_tac, @list.List([kept, dropped]))
         let call = simulate(5, 1, [], [sig, find_fn], [tail, frame, stacks])
         let tailcall = seq([parent, simulate(6, 1, [], [sig, find_fn], [])])
         let ret = tailcall_assume_head("list_forall2", hs => {
-          let caller_locations = @decl.match_mp(thm("cleanuplabels_match_parent_locset"))(hs)
+          let caller_locations = @drule.match_mp(thm("cleanuplabels_match_parent_locset"))(hs)
           simulate(13, 2, [@equal.sym(caller_locations)], [], [])
         })
         let resume_call = seq([
           @tactics.first_assum(hs => {
             guard tailcall_head("list_forall2", @kernel.concl(hs)) else { raise Failure("expected matching stacks") }
-            @tactics.strip_assume_tac(@decl.rewrite_rule(@list.List([thm("list_forall2_cons_l")]))(hs))
+            @tactics.strip_assume_tac(@simp.rewrite_rule(@list.List([thm("list_forall2_cons_l")]))(hs))
           }),
           tailcall_assume_head("cleanuplabels_match_stackframes",
             tailcall_inversion("cleanuplabels_match_stackframes", [@ind_types.injectivity("linear_stackframe")]),
@@ -246,7 +246,7 @@ fn prove_cleanuplabels_step() -> Unit raise {
 ///|
 fn prove_cleanuplabels_program_correct() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let call = @bool.conjunct1(@bool.conjunct2(thm("cleanuplabels_match_states_rules")))
   let nil_frames = @bool.conjunct1(thm("list_forall2_rules"))
   lemma(
@@ -255,11 +255,11 @@ fn prove_cleanuplabels_program_correct() -> Unit raise {
     "(∀ s1 : Linear_state, linear_initial_state(p, s1) → (∃ s2 : Linear_state, linear_initial_state(tp, s2) && cleanuplabels_match_states(s1, s2)))",
     seq([
       gens, @tactics.disch_then(h => {
-        let matched = @decl.rewrite_rule(@list.List([thm("cleanuplabels_match_prog")]))(h)
-        let main = @decl.match_mp(thm("match_program_main"))(matched)
-        let inits = @decl.match_mp(thm("genv_init_mem_transf"))(matched)
-        let symbols = @decl.match_mp(thm("cleanuplabels_symbols_preserved"))(h)
-        let ptrs = @decl.match_mp(thm("cleanuplabels_function_ptr_translated"))(h)
+        let matched = @simp.rewrite_rule(@list.List([thm("cleanuplabels_match_prog")]))(h)
+        let main = @drule.match_mp(thm("match_program_main"))(matched)
+        let inits = @drule.match_mp(thm("genv_init_mem_transf"))(matched)
+        let symbols = @drule.match_mp(thm("cleanuplabels_symbols_preserved"))(h)
+        let ptrs = @drule.match_mp(thm("cleanuplabels_function_ptr_translated"))(h)
         seq([
           gens, @tactics.disch_then(tailcall_inversion("linear_initial_state", [])),
           @tactics.first_assum(hptr => {
@@ -267,7 +267,7 @@ fn prove_cleanuplabels_program_correct() -> Unit raise {
             guard tailcall_head("genv_find_funct_ptr", lookup) else {
               raise Failure("expected the initial function pointer")
             }
-            let target_pointer = @decl.match_mp(ptrs)(hptr)
+            let target_pointer = @drule.match_mp(ptrs)(hptr)
             let translated = @kernel.rand(@kernel.rand(@kernel.concl(target_pointer)))
             let signature = @bool.ispec(@kernel.rand(fd), thm("cleanuplabels_sig_function_translated"))
             @tactics.first_assum(hmem => {
@@ -279,17 +279,17 @@ fn prove_cleanuplabels_program_correct() -> Unit raise {
                 @common.tm("(NIL : List[Linear_stackframe])"), translated,
                 @common.tm("locmap_init(Vundef)"), @kernel.rand(memory),
               ]))
-              let target_mem = @decl.match_mp(inits)(hmem)
-              let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+              let target_mem = @drule.match_mp(inits)(hmem)
+              let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
               seq([
                 @tactics.exists_tac(witness),
                 @tactics.thenl(@tactics.conj_tac, @list.List([
                   seq([
-                    @decl.match_mp_tac(thm("linear_initial_state_rules")),
+                    @tactics.match_mp_tac(thm("linear_initial_state_rules")),
                     @tactics.exists_tac(@kernel.rand(lookup)),
                     asm_rw([main, symbols, target_pointer, target_mem, signature]),
                   ]),
-                  seq([@decl.match_mp_tac(call), rw([nil_frames])]),
+                  seq([@tactics.match_mp_tac(call), rw([nil_frames])]),
                 ])),
               ])
             })
@@ -307,10 +307,10 @@ fn prove_cleanuplabels_program_correct() -> Unit raise {
       tailcall_assume_head("cleanuplabels_match_states",
         tailcall_inversion("cleanuplabels_match_states", tailcall_constructor_rules(["linear_state"])),
       ),
-      @decl.asm_rewrite_tac(@list.List([thm("list_forall2_nil_l")])),
+      @simp.asm_rewrite_tac(@list.List([thm("list_forall2_nil_l")])),
       @tactics.first_assum(h => {
-        let nil = @decl.rewrite_rule(@list.List([thm("list_forall2_nil_l")]))(h)
-        seq([@tactics.subst1_tac(nil), @decl.match_mp_tac(thm("linear_final_state_rules")), meson([])])
+        let nil = @simp.rewrite_rule(@list.List([thm("list_forall2_nil_l")]))(h)
+        seq([@tactics.subst1_tac(nil), @tactics.match_mp_tac(thm("linear_final_state_rules")), meson([])])
       }),
     ]),
   )
@@ -330,18 +330,18 @@ fn prove_cleanuplabels_program_correct() -> Unit raise {
     cleanuplabels_context + "smallstep_forward_simulation(linear_semantics(p), linear_semantics(tp))",
     seq([
       gens, @tactics.disch_then(h => {
-        let senv = @decl.rewrite_rule(@list.List([thm("senv_equiv")]))(
-          @decl.match_mp(thm("cleanuplabels_senv_preserved"))(h),
+        let senv = @simp.rewrite_rule(@list.List([thm("senv_equiv")]))(
+          @drule.match_mp(thm("cleanuplabels_senv_preserved"))(h),
         )
         let public_symbols = @bool.conjunct1(@bool.conjunct2(senv))
-        let initial = @decl.match_mp(thm("cleanuplabels_transf_initial_states"))(h)
-        let steps = @decl.match_mp(thm("cleanuplabels_transf_step_correct"))(h)
-        let mut applied = @decl.rewrite_rule(@list.List(unfold))(diagram)
+        let initial = @drule.match_mp(thm("cleanuplabels_transf_initial_states"))(h)
+        let steps = @drule.match_mp(thm("cleanuplabels_transf_step_correct"))(h)
+        let mut applied = @simp.rewrite_rule(@list.List(unfold))(diagram)
         for premise in [public_symbols, initial, thm("cleanuplabels_transf_final_states")] {
-          applied = @decl.match_mp(applied)(premise)
+          applied = @drule.match_mp(applied)(premise)
         }
         let measured = @bool.ispec(@common.tm("cleanuplabels_measure"), applied)
-        seq([rw(unfold), @tactics.accept_tac(@decl.match_mp(measured)(steps))])
+        seq([rw(unfold), @tactics.accept_tac(@drule.match_mp(measured)(steps))])
       }),
     ]),
   )

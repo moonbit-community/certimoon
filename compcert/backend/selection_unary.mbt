@@ -31,7 +31,7 @@ fn prove_selection_unary() -> Unit raise {
   let ops = cases_on("op", "Cminor_unary_operation", "cminor_unary_operation")
   let some = @ind_types.injectivity("option")
   let eval = thm("cminor_eval_unop")
-  let expand = @decl.rewrite_rule(@list.List([thm("selectop_unary_constructor_sound")]))
+  let expand = @simp.rewrite_rule(@list.List([thm("selectop_unary_constructor_sound")]))
   let proofs = selection_unops.map(name => {
     let rule = expand(thm(selection_unop_prefix(name) + "eval_" + name))
     seq([
@@ -59,7 +59,7 @@ fn prove_selection_unary() -> Unit raise {
     gens, @tactics.disch_tac, rw([less]),
     @tactics.disch_then(@tactics.disj_cases_then2(
       h => seq([@tactics.subst1_tac(@equal.sym(h)), @tactics.exists_tac(@common.tm("(v : Val)")),
-        @decl.asm_rewrite_tac(@list.List([]))]),
+        @simp.asm_rewrite_tac(@list.List([]))]),
       h => seq([
         @tactics.subst_all_tac(h), @tactics.pop_assum(p => @tactics.mp_tac(p)), ops,
         rw([eval, some, @ind_types.distinctness("option")] + values),

@@ -55,11 +55,11 @@ fn prove_tlsf_malloc_cached_member() -> Unit raise {
     () => {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
-        @decl.rewrite_tac(ths([thm("tlsf_small_put")])),
+        @simp.rewrite_tac(ths([thm("tlsf_small_put")])),
         @class.cond_cases_tac,
         subst_vars(),
-        @decl.asm_rewrite_tac(ths([thm("tlsf_small_remove_member")])),
-        @decl.meson_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([thm("tlsf_small_remove_member")])),
+        @meson.meson_tac(ths([])),
       ])
     },
   )
@@ -125,8 +125,8 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
     other +
     ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let cachedCount = (q : String, x : String) => {
     "tlsf_count(" + x + "," + a[13] + "(DIV(" + a[9] + "(" + q + "),8))) == 1"
@@ -165,7 +165,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
         free_have(
           "DIV(" + a[9] + "(" + p + "),8) == " + k,
           seq([
-            @logic.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(@arith.thm("DIV_UNIQ"), [a[9] + "(" + p + ")", "8", k, "0"]),
             ),
             @int.asm_arith_tac,
@@ -177,7 +177,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
         page_publish_old_page_facts(p),
         free_have(
           cachedCount(p, b),
-          seq([@tactics.first_assum(th => @logic.match_mp_tac(th)), arw([])]),
+          seq([@tactics.first_assum(th => @tactics.match_mp_tac(th)), arw([])]),
         ),
         free_have(
           "!MEM(" + b + "," + bs + ")",
@@ -209,7 +209,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
                       solve(
                         seq([
                           strip,
-                          @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                          @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                           arw([]),
                         ]),
                       ),
@@ -252,7 +252,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
                           free_have(
                             cachedCount("(q : " + w + ")", "(a : " + w + ")"),
                             seq([
-                              @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                              @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                               arw([]),
                             ]),
                           ),
@@ -302,7 +302,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
                                               ")))",
                                               seq([
                                                 @tactics.first_assum(th => {
-                                                  @logic.match_mp_tac(th)
+                                                  @tactics.match_mp_tac(th)
                                                 }),
                                                 arw([]),
                                               ]),
@@ -359,7 +359,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
                       free_have(
                         oldOwner("(j : Num)", "(a : " + w + ")"),
                         seq([
-                          @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                          @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                           arw([]),
                         ]),
                       ),
@@ -437,7 +437,7 @@ fn prove_tlsf_malloc_cached_lists() -> Unit raise {
                         w +
                         ")))",
                         seq([
-                          @tactics.first_assum(th => @logic.match_mp_tac(th)),
+                          @tactics.first_assum(th => @tactics.match_mp_tac(th)),
                           arw([]),
                         ]),
                       ),

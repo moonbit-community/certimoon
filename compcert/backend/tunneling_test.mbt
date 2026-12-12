@@ -39,16 +39,16 @@ test "Tunneling collapses two conditional targets through a branch chain" {
   let cs = @compute.bool_compset(())
   @compute.add_thms(@list.List(rules), cs)
   let rewrite = @equal.orelsec(
-    compute_redex(cs), @equal.changed_conv(@decl.once_rewrite_conv(@list.List(rules))),
+    compute_redex(cs), @equal.changed_conv(@simp.once_rewrite_conv(@list.List(rules))),
   )
   let reduce = @equal.top_depth_conv(rewrite)
-  let unroll = @decl.rewr_conv(th("tunneling_record_conds_unroll"))
+  let unroll = @simp.rewr_conv(th("tunneling_record_conds_unroll"))
   let eval_conds = (t : @kernel.Term) => {
     let eq = unroll(t)
     // Evaluate the flag before reducing the recursive branch.
     let test_flag = @equal.rator_conv(@equal.rator_conv(@equal.rand_conv(reduce)))
     let first = test_flag(@kernel.rand(@kernel.concl(eq)))
-    let branch = @equal.changed_conv(@decl.rewrite_conv(@list.List([@class.thm("COND_CLAUSES")])))(
+    let branch = @equal.changed_conv(@simp.rewrite_conv(@list.List([@class.thm("COND_CLAUSES")])))(
       @kernel.rand(@kernel.concl(first)))
     @kernel.trans(eq, @kernel.trans(first, branch))
   }
@@ -59,7 +59,7 @@ test "Tunneling collapses two conditional targets through a branch chain" {
     raise Failure("unexpected Tunneling result: " + @common.show(@kernel.rand(@kernel.concl(actual))))
   }
   let result = @kernel.trans(actual, @equal.sym(expected))
-  let matched = @decl.rewrite_rule(@list.List([result]))(
+  let matched = @simp.rewrite_rule(@list.List([result]))(
     @bool.ispec(tm(source), th("tunneling_transf_program_match")))
   assert_true(@basics.aconv(@kernel.concl(matched), tm("tunneling_match_prog(\{source}, \{target})")))
   assert_true(@kernel.hyp(matched).is_empty())

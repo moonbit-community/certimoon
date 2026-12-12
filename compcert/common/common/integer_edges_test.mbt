@@ -12,36 +12,36 @@ test "CompCert integer and pointer boundaries compute with the v3.18 results" {
   let th = @common.thm
   // Use the port's certified word equations as the computation rules.
   // This keeps word-sized operands in binary throughout normalization.
-  let all_ones = @decl.prove(t("(integers_mone : Word[32]) == word(4294967295)"),
-    @tactics.then_tac(@decl.rewrite_tac(@list.List([th("integers_mone_word")])), @tactics.conv_tac(@words.word_reduce_conv)))
-  let divide_by_minus_one = @decl.rewrite_rule(@list.List([all_ones, th("integers_neg_word")]))(
+  let all_ones = @tactics.prove(t("(integers_mone : Word[32]) == word(4294967295)"),
+    @tactics.then_tac(@simp.rewrite_tac(@list.List([th("integers_mone_word")])), @tactics.conv_tac(@words.word_reduce_conv)))
+  let divide_by_minus_one = @simp.rewrite_rule(@list.List([all_ones, th("integers_neg_word")]))(
     @bool.ispec(t("(x : Word[32])"), th("integers_divs_mone")))
-  let minimum = @decl.prove(
+  let minimum = @tactics.prove(
     t("(integers_repr(-zdiv(two_power_nat(32), int_of_num(2))) : Word[32]) == word(2147483648)"),
     @tactics.every(@list.List([
-      @decl.rewrite_tac(@list.List([th("integers_repr"), th("zdiv"), th("two_power_nat")])),
+      @simp.rewrite_tac(@list.List([th("integers_repr"), th("zdiv"), th("two_power_nat")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv), @tactics.conv_tac(@int.int_reduce_conv),
       @tactics.conv_tac(@words.word_reduce_conv),
     ])),
   )
-  let eq = @decl.prove(t("∀ x : Word[32], ∀ y : Word[32], integers_eq(x, y) == (x == y)"),
-    @decl.rewrite_tac(@list.List([th("integers_eq"), th("integers_unsigned"), @int.thm("INT_OF_NUM_EQ"), @words.thm("VAL_EQ")])))
-  let lt = @decl.prove(t("∀ x : Word[32], ∀ y : Word[32], integers_ltu(x, y) == word_ult(x, y)"),
-    @decl.rewrite_tac(@list.List([th("integers_ltu"), th("integers_unsigned"), @int.thm("INT_OF_NUM_LT"), @words.thm("WORD_ULT")])))
-  let signed_div = @decl.prove(
+  let eq = @tactics.prove(t("∀ x : Word[32], ∀ y : Word[32], integers_eq(x, y) == (x == y)"),
+    @simp.rewrite_tac(@list.List([th("integers_eq"), th("integers_unsigned"), @int.thm("INT_OF_NUM_EQ"), @words.thm("VAL_EQ")])))
+  let lt = @tactics.prove(t("∀ x : Word[32], ∀ y : Word[32], integers_ltu(x, y) == word_ult(x, y)"),
+    @simp.rewrite_tac(@list.List([th("integers_ltu"), th("integers_unsigned"), @int.thm("INT_OF_NUM_LT"), @words.thm("WORD_ULT")])))
+  let signed_div = @tactics.prove(
     t("∀ x : Word[32], ∀ y : Word[32], val_divs(Vint(x), Vint(y)) == (if integers_eq(y, integers_zero) || (integers_eq(x, integers_repr(-zdiv(two_power_nat(32), int_of_num(2)))) && integers_eq(y, integers_mone)) { NONE } else { SOME(Vint(integers_divs(x, y))) })"),
-    @decl.rewrite_tac(@list.List([th("val_divs")])),
+    @simp.rewrite_tac(@list.List([th("val_divs")])),
   )
-  let shift = @decl.prove(
+  let shift = @tactics.prove(
     t("∀ x : Word[32], ∀ y : Word[32], val_shl(Vint(x), Vint(y)) == (if integers_ltu(y, integers_iwordsize) { Vint(integers_shl(x, y)) } else { Vundef })"),
-    @decl.rewrite_tac(@list.List([th("val_shl")])),
+    @simp.rewrite_tac(@list.List([th("val_shl")])),
   )
-  let offset = @decl.prove(
+  let offset = @tactics.prove(
     t("∀ b : Positive, ∀ x : Word[64], ∀ y : Word[64], val_offset_ptr(Vptr(b, x), y) == Vptr(b, integers_add(x, y))"),
-    @decl.rewrite_tac(@list.List([th("val_offset_ptr")])),
+    @simp.rewrite_tac(@list.List([th("val_offset_ptr")])),
   )
   let equations = [
-    @decl.rewrite_rule(@list.List([minimum, eq, all_ones, th("integers_zero_word")]))(signed_div),
+    @simp.rewrite_rule(@list.List([minimum, eq, all_ones, th("integers_zero_word")]))(signed_div),
     shift, offset, divide_by_minus_one, lt, @words.thm("DIMINDEX_32"), @words.thm("DIMINDEX_64"),
   ]
   for name in [

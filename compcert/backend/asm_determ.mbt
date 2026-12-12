@@ -7,8 +7,8 @@
 fn asm_invert(name : String, rules : Array[@kernel.Thm]) -> @tactics.Tactic {
   @tactics.disch_then(h => seq([
     @tactics.strip_assume_tac(
-      @decl.rewrite_rule(@list.List(rules))(
-        @decl.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h),
+      @simp.rewrite_rule(@list.List(rules))(
+        @simp.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h),
       ),
     ),
     subst_vars(),
@@ -25,7 +25,7 @@ fn asm_align_equalities(rules : Array[@kernel.Thm]) -> @tactics.Tactic {
     }
     seq([
       @tactics.strip_assume_tac(
-        @decl.rewrite_rule(@list.List(rules))(@kernel.trans(@equal.sym(h1), h2)),
+        @simp.rewrite_rule(@list.List(rules))(@kernel.trans(@equal.sym(h1), h2)),
       ),
       subst_vars(),
     ])
@@ -39,12 +39,12 @@ fn asm_compare_derivations(
   consume : (@kernel.Thm) -> @tactics.Tactic raise,
 ) -> @tactics.Tactic {
   @tactics.first_assum(h1 => {
-    let other = @decl.match_mp(rule)(h1)
+    let other = @drule.match_mp(rule)(h1)
     @tactics.first_assum(h2 => {
       if @basics.aconv(@kernel.concl(h1), @kernel.concl(h2)) {
         return @tactics.no_tac
       }
-      consume(@decl.match_mp(other)(h2))
+      consume(@drule.match_mp(other)(h2))
     })
   })
 }
@@ -54,7 +54,7 @@ fn prove_asm_extcall_arguments() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let env = "∀ rs : Asm_regset, ∀ m : Mem, "
   let loc = [@ind_types.distinctness("loc"), @ind_types.injectivity("loc")]
-  let arg = @decl.prove(
+  let arg = @tactics.prove(
     @common.tm(env + "∀ l : Loc, ∀ v1 : Val, ∀ v2 : Val, asm_extcall_arg(rs, m, l, v1) → asm_extcall_arg(rs, m, l, v2) → v2 == v1"),
     seq([
       gens, asm_invert("asm_extcall_arg", loc), asm_invert("asm_extcall_arg", loc),
@@ -62,11 +62,11 @@ fn prove_asm_extcall_arguments() -> Unit raise {
     ]),
   )
   let rpair = [@ind_types.distinctness("rpair"), @ind_types.injectivity("rpair")]
-  let pair = @decl.prove(
+  let pair = @tactics.prove(
     @common.tm(env + "∀ p : Rpair[Loc], ∀ v1 : Val, asm_extcall_arg_pair(rs, m, p, v1) → (∀ v2 : Val, asm_extcall_arg_pair(rs, m, p, v2) → v2 == v1)"),
     seq([
       gens, asm_invert("asm_extcall_arg_pair", rpair), gens, asm_invert("asm_extcall_arg_pair", rpair),
-      @decl.asm_meson_tac(@list.List([arg])),
+      @meson.asm_meson_tac(@list.List([arg])),
     ]),
   )
   lemma(
@@ -82,7 +82,7 @@ fn prove_asm_extcall_arguments() -> Unit raise {
       seq([
         @tactics.x_gen_tac(params[0]), @tactics.x_gen_tac(params[1]),
         rw([thm("asm_extcall_arguments")]),
-        @decl.meson_tac(@list.List([@bool.mp(at, @bool.specl(@list.List(params), pair))])),
+        @meson.meson_tac(@list.List([@bool.mp(at, @bool.specl(@list.List(params), pair))])),
       ])(g)
     },
   )
@@ -99,7 +99,7 @@ fn prove_asm_semantics() -> Unit raise {
     @ind_types.injectivity("asm_outcome"), @ind_types.distinctness("asm_outcome"),
   ])
   let step = asm_invert("asm_step", states)
-  let stuck = @decl.prove(
+  let stuck = @tactics.prove(
     @common.tm((
       #|∀ ge : Asm_genv, ∀ f : Asm_function, ∀ rs : Asm_regset, ∀ m : Mem,
       #|∀ ef : External_function, ∀ args : List[Builtin_arg[Asm_preg]], ∀ res : Builtin_res[Asm_preg],
@@ -120,7 +120,7 @@ fn prove_asm_semantics() -> Unit raise {
     if @kernel.dest_const(instr).0 != "Asm_Pbuiltin" {
       return @tactics.no_tac
     }
-    @tactics.strip_assume_tac(@decl.rewrite_rule(@list.List([
+    @tactics.strip_assume_tac(@simp.rewrite_rule(@list.List([
       stuck, @ind_types.distinctness("asm_outcome"),
     ]))(h))
   })
@@ -162,13 +162,13 @@ fn prove_asm_semantics() -> Unit raise {
         ]),
         seq([
           gens, step, rw([@lists.thm("LENGTH"), @calc_num.num_reduce_conv(@common.tm("0 <= 1"))]),
-          @tactics.first_assum(h => @tactics.accept_tac(@decl.match_mp(thm("external_call_trace_length"))(h))),
+          @tactics.first_assum(h => @tactics.accept_tac(@drule.match_mp(thm("external_call_trace_length"))(h))),
         ]),
         seq([gens, initial, initial, align, rw([])]),
         seq([
           gens, final_state, gens, step, align,
           @tactics.first_assum(h => @tactics.accept_tac(
-            @decl.rewrite_rule(@list.List([
+            @simp.rewrite_rule(@list.List([
               thm("vnullptr"), thm("archi_ptr64"), @ind_types.distinctness("val"),
             ]))(@equal.sym(h)),
           )),

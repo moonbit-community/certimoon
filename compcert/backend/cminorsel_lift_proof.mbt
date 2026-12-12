@@ -5,7 +5,7 @@
 ///|
 fn prove_cminorsel_insert_lenv() -> Unit raise {
   let tm = @common.tm
-  let nth_suc = @decl.prove(
+  let nth_suc = @tactics.prove(
     tm("∀ a : Val, ∀ le : List[Val], ∀ n : Num, list_nth_z(CONS(a, le), int_of_num(SUC(n))) == list_nth_z(le, int_of_num(n))"),
     seq([
       rw([thm("list_nth_z"), @int.thm("INT_OF_NUM_EQ"), @nums.thm("NOT_SUC")]),
@@ -15,7 +15,7 @@ fn prove_cminorsel_insert_lenv() -> Unit raise {
   let head = "∀ le : List[Val], ∀ p : Num, ∀ w : Val, ∀ le' : List[Val], cminorsel_insert_lenv(le, p, w, le') → " +
     "(∀ n : Num, ∀ v : Val, list_nth_z(le, int_of_num(n)) == SOME(v) → "
   let prove_lookup = seq([
-    @decl.match_mp_tac(thm("cminorsel_insert_lenv_induct")),
+    @tactics.match_mp_tac(thm("cminorsel_insert_lenv_induct")),
     @tactics.conj_tac,
     rw([nth_suc, @arith.thm("LE_0")]),
     @tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_tac,
@@ -61,14 +61,14 @@ fn prove_cminorsel_lift() -> Unit raise {
   let choice = (rule : @kernel.Thm) => seq([rw([@class.thm("COND_RAND")]), strip, op_meson([rule])])
   let variable = seq([
     strip, @class.cond_cases_tac, rw([]),
-    @decl.match_mp_tac(ev[5]),
+    @tactics.match_mp_tac(ev[5]),
     op_meson([thm("cminorsel_insert_lenv_lookup1"), thm("cminorsel_insert_lenv_lookup2")]),
   ])
   lemma(
     "cminorsel_eval_lift_mutual",
     "(\{expr}) && (\{exprlist}) && (\{condexpr})",
     seq([
-      @decl.match_mp_tac(thm("cminorsel_eval_expr_induct")),
+      @tactics.match_mp_tac(thm("cminorsel_eval_expr_induct")),
       rw([thm("cminorsel_lift_expr"), thm("cminorsel_lift_exprlist"), thm("cminorsel_lift_condexpr")]),
       @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
         regular(ev[0]), regular(ev[1]), regular(ev[2]), choice(ev[3]), binder(ev[4]), variable,

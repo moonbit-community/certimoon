@@ -41,7 +41,7 @@ fn define_cminorgen_match_label() -> Unit raise {
       $|  cminorgen_match_label(ce, cs, \{first("x", "y")}, \{first("tx", "ty")}))
     ),
     seq([
-      @decl.match_mp_tac(thm("cminorgen_match_label_induct")), match_conv, rw([]),
+      @tactics.match_mp_tac(thm("cminorgen_match_label_induct")), match_conv, rw([]),
       @tactics.repeat_tac(@tactics.strip_tac), op_meson([hit]),
     ]))
   lemma("cminorgen_label_choice_assoc",
@@ -52,7 +52,7 @@ fn define_cminorgen_match_label() -> Unit raise {
 
 ///|
 fn cminorgen_find_child(ih : @kernel.Thm, tr : @kernel.Thm, cont : @kernel.Thm) -> @kernel.Thm raise {
-  @decl.match_mp(@decl.match_mp(ih)(tr))(cont)
+  @drule.match_mp(@drule.match_mp(ih)(tr))(cont)
 }
 
 ///|
@@ -84,7 +84,7 @@ fn prove_cminorgen_find_label() -> Unit raise {
   let (miss, hit) = @bool.conj_pair(thm("cminorgen_match_label_rules"))
   let choose = (a : @kernel.Thm, b : @kernel.Thm) => cminorgen_apply("cminorgen_match_label_choice", [a, b])
   let match_conv = @tactics.conv_tac(@equal.depth_conv(@ind_types.match_conv))
-  let output = (result : @kernel.Thm) => @equal.sym(@decl.rewrite_rule(@list.List([ok]))(result))
+  let output = (result : @kernel.Thm) => @equal.sym(@simp.rewrite_rule(@list.List([ok]))(result))
   fn leaf(n : Int) -> @tactics.Tactic raise {
     seq([
       gens, rw([tr]), @tactics.disch_then(h => cminorgen_binds(n, h, (_, res) =>
@@ -94,7 +94,7 @@ fn prove_cminorgen_find_label() -> Unit raise {
   let ret = seq([
     gens, cases_on("a", "Option[Csharpminor_expr]", "option"), rw([tr]), match_conv,
     @tactics.disch_then(h => {
-      let res = @decl.rewrite_rule(@list.List([ok]))(h)
+      let res = @simp.rewrite_rule(@list.List([ok]))(h)
       if @kernel.concl(res) == @kernel.concl(h) {
         cminorgen_binds(1, h, (_, eq) => rw([output(eq), src, dst, miss]))
       } else {
@@ -107,9 +107,9 @@ fn prove_cminorgen_find_label() -> Unit raise {
       gens, @tactics.disch_then(h => {
         let (left, right) = @bool.conj_pair(h)
         seq([gens, cminorgen_intros(2, pre => {
-          let translated = @decl.rewrite_rule(@list.List([tr]))(pre[0])
+          let translated = @simp.rewrite_rule(@list.List([tr]))(pre[0])
           cminorgen_binds(n, translated, (xs, result) => {
-            let mk = if n == 2 { @decl.match_mp(cont[1])(@bool.conj(xs[1], pre[1])) } else { pre[1] }
+            let mk = if n == 2 { @drule.match_mp(cont[1])(@bool.conj(xs[1], pre[1])) } else { pre[1] }
             let first = cminorgen_find_child(left, xs[n - 2], mk)
             let second = cminorgen_find_child(right, xs[n - 1], pre[1])
             seq([rw([output(result), src, dst]), @tactics.accept_tac(choose(first, second))])
@@ -122,7 +122,7 @@ fn prove_cminorgen_find_label() -> Unit raise {
     seq([
       gens, @tactics.disch_then(ih => seq([
         gens, cminorgen_intros(2, pre => {
-          let translated = @decl.rewrite_rule(@list.List([tr]))(pre[0])
+          let translated = @simp.rewrite_rule(@list.List([tr]))(pre[0])
           cminorgen_binds(1, translated, (xs, result) => {
             if kind == "switch" {
               return @tactics.choose_then(h => @tactics.choose_then(pair => {
@@ -134,10 +134,10 @@ fn prove_cminorgen_find_label() -> Unit raise {
             let child = (mk : @kernel.Thm) => @tactics.accept_tac(cminorgen_find_child(ih, xs[0], mk))
             let reduce = rw([eq, src, dst])
             match kind {
-              "loop" => seq([reduce, child(@decl.match_mp(cont[1])(@bool.conj(@decl.rewrite_rule(@list.List([eq]))(pre[0]), pre[1])))])
-              "block" => seq([reduce, child(@decl.match_mp(cont[3])(pre[1]))])
-              _ => seq([reduce, @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([])),
-                stage("after label comparison", op_meson([@decl.match_mp(hit)(@bool.conj(xs[0], pre[1])),
+              "loop" => seq([reduce, child(@drule.match_mp(cont[1])(@bool.conj(@simp.rewrite_rule(@list.List([eq]))(pre[0]), pre[1])))])
+              "block" => seq([reduce, child(@drule.match_mp(cont[3])(pre[1]))])
+              _ => seq([reduce, @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([])),
+                stage("after label comparison", op_meson([@drule.match_mp(hit)(@bool.conj(xs[0], pre[1])),
                   cminorgen_find_child(ih, xs[0], pre[1])])),
               ])
             }
@@ -168,8 +168,8 @@ fn prove_cminorgen_find_label() -> Unit raise {
             let mk = cminorgen_apply("cminorgen_switch_match_cont", [facts[0], pre[1]])
             let head = cminorgen_find_child(left, xs[0], mk)
             let result = choose(head, facts[1])
-            let rule = @decl.rewrite_rule(@list.List([env]))(cons)
-            let built = @decl.match_mp(rule)(@bool.conj(xs[0], facts[0]))
+            let rule = @simp.rewrite_rule(@list.List([env]))(cons)
+            let built = @drule.match_mp(rule)(@bool.conj(xs[0], facts[0]))
             let wrap = @bool.ispec(@common.tm("(a0 : Option[Int])"), built)
             seq([
               @tactics.exists_tac(@kernel.rand(@kernel.concl(wrap))),
@@ -184,7 +184,7 @@ fn prove_cminorgen_find_label() -> Unit raise {
   lemma("cminorgen_transl_find_label_mutual",
     cminorgen_lookup_args + "(" + stmts + ") && (" + labels + ")",
     seq([
-      gens, @decl.match_mp_tac(thm("csharpminor_stmt_induct")),
+      gens, @tactics.match_mp_tac(thm("csharpminor_stmt_induct")),
       @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
         leaf(0), leaf(1), leaf(2), leaf(2), leaf(1),
         stage("seq", branch(2)), stage("if", branch(3)), stage("loop", nested("loop")),
@@ -220,10 +220,10 @@ fn prove_cminorgen_find_label_body() -> Unit raise {
     seq([
       gens, rw([thm("cminorgen_transl_funbody")]), cminorgen_intros(3, h =>
         cminorgen_binds(1, h[0], (xs, res) => {
-          let eq = @decl.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(res)
+          let eq = @simp.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(res)
           let cont = cminorgen_apply("cminorgen_match_call_cont", [h[1]])
           let matched = cminorgen_find_child(find, xs[0], cont)
-          let hit = @decl.rewrite_rule(@list.List([h[2], thm("cminorgen_match_label_cases")]))(matched)
+          let hit = @simp.rewrite_rule(@list.List([h[2], thm("cminorgen_match_label_cases")]))(matched)
           seq([
             rw([@equal.sym(eq), thm("cminor_fn_body")]), @tactics.mp_tac(hit),
             rw([@ind_types.distinctness("option"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),

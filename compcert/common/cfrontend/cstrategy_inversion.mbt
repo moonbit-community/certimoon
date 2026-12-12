@@ -92,7 +92,7 @@ fn cstrategy_prove_red_inversion() -> Unit raise {
   let call = "∀ fd : Csyntax_fundef, ∀ args : List[Val], ∀ ty : Ctypes_type"
   let inv = "cstrategy_invert_expr_prop(ge, e, a, m)"
   let invert = (name : String) => seq([
-    @decl.match_mp_tac(thm("csem_\{name}_induct")),
+    @tactics.match_mp_tac(thm("csem_\{name}_induct")),
     strip(),
     rw([thm("cstrategy_invert_expr_prop")]),
     cstrategy_reduce_matches(),
@@ -148,9 +148,9 @@ fn cstrategy_prove_context_inversion() -> Unit raise {
     }),
   ]))
   let impossible_expr = @tactics.use_then("hole", h => {
-    let unfold = @decl.rewrite_rule(@list.List(defs))(h)
+    let unfold = @simp.rewrite_rule(@list.List(defs))(h)
     let reduce = @equal.conv_rule(@equal.top_depth_conv(@ind_types.match_conv), unfold)
-    @tactics.contr_tac(@decl.rewrite_rule(@list.List([]))(reduce))
+    @tactics.contr_tac(@simp.rewrite_rule(@list.List([]))(reduce))
   })
   let solved : @tactics.Tactic = g => raise Failure("unreduced context case: " + @common.show(g.1))
   // Introduce the induction hypothesis and the hole's inversion fact.
@@ -248,7 +248,7 @@ fn cstrategy_prove_safe_inversion() -> Unit raise {
     "cstrategy_imm_safe_inv",
     "\{env}, ∀ k : Csem_kind, ∀ a : Csyntax_expr, ∀ m : Mem, csem_imm_safe(ge, e, k, a, m) → (\{shape})",
     seq([
-      @decl.match_mp_tac(thm("csem_imm_safe_induct")),
+      @tactics.match_mp_tac(thm("csem_imm_safe_induct")),
       @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
         seq([strip(), reduce]), seq([strip(), reduce]),
         branch("lred"), branch("rred"), branch("callred"),
@@ -262,6 +262,6 @@ fn cstrategy_prove_safe_inversion() -> Unit raise {
       $|∀ a : Csyntax_expr, ∀ K : Csem_cont, ∀ m : Mem,
       $|cstrategy_safe(ge, Csem_ExprState(f, C(a), K, e, m)) → csem_context(k, Csem_RV, C) → (\{shape})
     ),
-    seq([strip(), @decl.match_mp_tac(thm("cstrategy_imm_safe_inv")), meson([thm("cstrategy_safe_imm_safe")])]),
+    seq([strip(), @tactics.match_mp_tac(thm("cstrategy_imm_safe_inv")), meson([thm("cstrategy_safe_imm_safe")])]),
   )
 }

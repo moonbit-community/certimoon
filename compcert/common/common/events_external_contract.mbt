@@ -47,7 +47,7 @@ fn define_extcall_contract() -> Unit raise {
   let props = def("extcall_properties", "∀ sem : \{extcall_sem_type}, ∀ sg : Signature, extcall_properties(sem, sg) == (\{fields})")
   let family = "(List[Char], Signature) -> (\{extcall_sem_type})"
   let wf = def("extcall_family_wf", "∀ calls : \{family}, extcall_family_wf(calls) == (∀ name : List[Char], ∀ sg : Signature, extcall_properties(calls(name, sg), sg))")
-  let exists = @decl.prove(tm("∃ calls : \{family}, extcall_family_wf(calls)"), seq([
+  let exists = @tactics.prove(tm("∃ calls : \{family}, extcall_family_wf(calls)"), seq([
     @tactics.exists_tac(tm("(name : List[Char]) => (sg : Signature) => (ge : Senv) => (args : List[Val]) => (m1 : Mem) => (t : List[Event]) => (v : Val) => (m2 : Mem) => F")),
     rw([wf, props]),
   ]))
@@ -55,9 +55,6 @@ fn define_extcall_contract() -> Unit raise {
   for name in ["external_functions", "inline_assembly"] {
     let c = name + "_family"
     @kernel.new_constant(c, @term_syntax.parse_type("Extcall_family"))
-    if in_load.val {
-      port.list_entry("constant", c)
-    }
     let _ = def(name + "_sem", "∀ name : List[Char], ∀ sg : Signature, \{name}_sem(name, sg) == dest_extcall_family(\{c}, name, sg)")
   }
 }

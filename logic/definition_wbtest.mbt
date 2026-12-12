@@ -84,7 +84,7 @@ test "recursive pattern definitions retain the general processor" {
   assert_false(is_direct_definition(goal))
   let th = define_equation(goal)
   assert_true(@kernel.hyp(th).is_empty())
-  let result = prove(
+  let result = @tactics.prove(
     tm("fallback_length([4, 5]) == 2"),
     seq([
       @simp.rewrite_tac(@list.List([th])),

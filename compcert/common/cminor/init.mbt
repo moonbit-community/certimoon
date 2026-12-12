@@ -1,4 +1,4 @@
-// Replay common before the Cminor declarations.
+// Load common before the Cminor declarations.
 
 ///|
 let loaded : Ref[Bool] = Ref::{ val: false }
@@ -10,7 +10,7 @@ pub fn build() -> Unit raise {
   }
   loaded.val = true
   @common.build()
-  port.load(interface_index, prove_package)
+  port.load(interface_aliases, prove_package)
 }
 
 ///|
@@ -39,16 +39,16 @@ pub fn verify() -> Int raise {
   for entry in port.store.iter() {
     let (name, th) = entry
     if !@kernel.hyp(th).is_empty() {
-      raise Failure("compcert/cminor: full replay left hypotheses: " + name)
+      raise Failure("compcert/cminor: verification left hypotheses: " + name)
     }
   }
-  @decl.require_no_trusted("compcert/cminor")
+  @holi.require_no_trusted("compcert/cminor")
   @testkit.check_axioms()
   dependencies + port.store.len()
 }
 
 ///|
-/// Prove this package and check its interface and index in a fresh process.
+/// Prove this package and check its interface and aliases in a fresh process.
 pub fn check_interface() -> Unit raise {
-  port.check(interface_index, load)
+  port.check(interface_aliases, load)
 }

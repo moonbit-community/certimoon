@@ -33,7 +33,7 @@ fn prove_tlsf_malloc_request_setup() -> Unit raise {
   let c = "word_jushr(word_add(" + n + ",word(7)),word(3))"
   let k = "val(" + c + ")"
   let q = "DIV(val(" + n + ")+7,8)"
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_malloc_request_setup",
     "∀ n : " +
@@ -88,14 +88,14 @@ fn prove_tlsf_malloc_request_setup() -> Unit raise {
           seq([
             arw([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @logic.match_mp_tac(@arith.thm("MOD_LT")),
+            @tactics.match_mp_tac(@arith.thm("MOD_LT")),
             @int.asm_arith_tac,
           ]),
         ),
         free_have(
           "DIV(8*" + k + ",8) == " + k,
           seq([
-            @logic.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(@arith.thm("DIV_UNIQ"), ["8*" + k, "8", k, "0"]),
             ),
             @int.asm_arith_tac,
@@ -108,11 +108,11 @@ fn prove_tlsf_malloc_request_setup() -> Unit raise {
             solve(@int.asm_arith_tac),
             solve(
               seq([
-                @decl.rewrite_tac(
+                @simp.rewrite_tac(
                   ths([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
                 ),
                 @tactics.conv_tac(@calc_num.num_reduce_conv),
-                @logic.match_mp_tac(@arith.thm("MOD_LT")),
+                @tactics.match_mp_tac(@arith.thm("MOD_LT")),
                 @int.asm_arith_tac,
               ]),
             ),
@@ -152,7 +152,7 @@ fn prove_tlsf_malloc_lookup_cases() -> Unit raise {
     (a + ["(before : " + heap + ")", "(fp : " + rty + ")"]).join(",") +
     ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   for v in malloc_variant_names() {
     for fast in [true, false] {
       let word = if fast { cls } else { kw }
@@ -263,7 +263,7 @@ fn prove_tlsf_malloc_lookup_cases() -> Unit raise {
               } else {
                 g => {
                   @tactics.assume_tac(
-                    @decl.rewrite_rule(ths([@words.thm("WORD_VAL")]))(
+                    @simp.rewrite_rule(ths([@words.thm("WORD_VAL")]))(
                       block_under(
                         inst(thm("tlsf_malloc_small_shift"), ["val(" + kw + ")"]),
                         g,
@@ -274,7 +274,7 @@ fn prove_tlsf_malloc_lookup_cases() -> Unit raise {
               },
               g => {
                 free_apply(
-                  @decl.rewrite_rule(
+                  @simp.rewrite_rule(
                     g.0.map(x => x.1) +
                     ths([
                       thm("tlsf_small_head"),

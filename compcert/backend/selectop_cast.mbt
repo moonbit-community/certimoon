@@ -82,20 +82,20 @@ fn prove_selectop_casts() -> Unit raise {
 fn prove_selectop_unsigned_casts() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let unary = thm("selectop_unary_constructor_sound")
-  let imm = @decl.rewrite_rule(@list.List([unary]))(thm("selectop_eval_andimm"))
+  let imm = @simp.rewrite_rule(@list.List([unary]))(thm("selectop_eval_andimm"))
   for (bits, mask) in [(8, 255), (16, 65535)] {
     let name = "cast\{bits}unsigned"
     let n = "int_of_num(\{bits})"
     let positive = @int.int_arith(@common.tm("int_of_num(0) <= \{n}"))
-    let reduce = @decl.prove(@common.tm("two_p(\{n}) - int_of_num(1) == int_of_num(\{mask})"), seq([
+    let reduce = @tactics.prove(@common.tm("two_p(\{n}) - int_of_num(1) == int_of_num(\{mask})"), seq([
       rw([thm("two_p_num")]), @tactics.conv_tac(@calc_num.num_reduce_conv), @tactics.conv_tac(@int.int_reduce_conv),
     ]))
-    let law = @decl.prove(@common.tm((
+    let law = @tactics.prove(@common.tm((
       $|∀ x : Val, val_zero_ext(\{n}, x) == val_and(x, Vint(integers_repr(int_of_num(\{mask}))))
     )), seq([gens, cases_on("x", "Val", "val"),
-      rw([thm("val_zero_ext"), thm("val_and"), @decl.match_mp(thm("integers_zero_ext_and"))(positive), reduce])]))
+      rw([thm("val_zero_ext"), thm("val_and"), @drule.match_mp(thm("integers_zero_ext_and"))(positive), reduce])]))
     lemma("selectop_eval_" + name, selectop_ctx +
       "selectop_unary_constructor_sound(ge, sp, e, m, selectop_\{name}, val_zero_ext(\{n}))",
-      seq([rw([unary, thm("selectop_" + name), law]), gens, @decl.match_accept_tac(imm)]))
+      seq([rw([unary, thm("selectop_" + name), law]), gens, @tactics.match_accept_tac(imm)]))
   }
 }

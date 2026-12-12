@@ -48,7 +48,7 @@ fn prove_unityping_satisf() -> Unit raise {
     $|∀ e : \{env}, ∀ x : Positive, ∀ y : Positive, unityping_satisf(te, unityping_defer(e, x, y)) ==
     #|  (unityping_satisf(te, e) && te(x) == te(y))
   ), seq([rw([sat, lookup, thm("unityping_defer"), typ, equ, more, @pair.thm("FST"), @pair.thm("SND")]), meson([])]))
-  let split = @decl.prove(tm((
+  let split = @tactics.prove(tm((
     #|∀ p : Bool, ∀ a : A, ∀ b : A, ∀ c : A,
     #|((if p { a } else { b }) == c) == (p && a == c || !p && b == c)
   )), seq([gens, @class.cond_cases_tac, rw([])]))
@@ -81,7 +81,7 @@ fn prove_unityping_set() -> Unit raise {
       rw([thm("unityping_accept_ok"), thm("unityping_accept_error")]),
       meson([thm("unityping_satisf_add"), thm("unityping_satisf_lookup")]),
     ]))
-  let expanded = @decl.rewrite_rule(ths([valid]))(spec)
+  let expanded = @simp.rewrite_rule(ths([valid]))(spec)
   let antecedent = te + xy + "∀ e' : \{env}, unityping_set(e, x, t) == OK(e') → unityping_satisf(te, e') → "
   let _ = lemma("unityping_set_incr", antecedent + "unityping_satisf(te, e)", meson([expanded]))
   let _ = lemma("unityping_set_sound", antecedent + "te(x) == t", meson([expanded]))
@@ -119,7 +119,7 @@ fn prove_unityping_set_list() -> Unit raise {
         bind, step, thm("unityping_set_spec")]),
       meson([]),
     ]))
-  let expanded = @decl.rewrite_rule(ths([valid]))(spec)
+  let expanded = @simp.rewrite_rule(ths([valid]))(spec)
   let antecedent = ctx + "∀ e' : \{env}, unityping_set_list(e, xs, ts) == OK(e') → unityping_satisf(te, e') → "
   let _ = lemma("unityping_set_list_incr", antecedent + "unityping_satisf(te, e)", meson([expanded]))
   let _ = lemma("unityping_set_list_sound", antecedent + "MAP(te, xs) == ts", meson([expanded]))
@@ -161,7 +161,7 @@ fn prove_unityping_move() -> Unit raise {
       uni_move_cases(), rw([ok, err, thm("unityping_satisf_defer")]),
       meson([thm("unityping_satisf_lookup"), thm("unityping_satisf_add")]),
     ]))
-  let expanded = @decl.rewrite_rule(ths([valid]))(spec)
+  let expanded = @simp.rewrite_rule(ths([valid]))(spec)
   let premise = "∀ e' : \{env}, ∀ ch : Bool, unityping_move(e, x, y) == OK((ch, e')) → "
   let before = te + ctx + premise + "unityping_satisf(te, e') → "
   let _ = lemma("unityping_move_incr", before + "unityping_satisf(te, e)", meson([expanded]))

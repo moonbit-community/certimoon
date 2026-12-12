@@ -62,7 +62,7 @@ fn prove_cminorgen_slots() -> Unit raise {
           let ofs = @kernel.rand(@kernel.rand(@kernel.concl(first)))
           seq([
             @tactics.exists_tac(ofs), @tactics.strip_assume_tac(facts),
-            @decl.asm_rewrite_tac(@list.List([])), @int.asm_int_arith_tac,
+            @simp.asm_rewrite_tac(@list.List([])), @int.asm_int_arith_tac,
           ])
         })),
       ]))
@@ -73,7 +73,7 @@ fn prove_cminorgen_slots() -> Unit raise {
   lemma("cminorgen_slots_sym",
     "∀ ce : Cminorgen_compilenv, " + pair +
     "cminorgen_slots_separated(ce, a, b) → cminorgen_slots_separated(ce, b, a)",
-    seq([rw([sep]), @decl.meson_tac(@list.List([]))]))
+    seq([rw([sep]), @meson.meson_tac(@list.List([]))]))
   lemma("cminorgen_slots_ordered",
     arg + pair + (
       #|cminorgen_slot(ce, lo, mid, a) → cminorgen_slot(ce, mid, hi, b) →
@@ -82,7 +82,7 @@ fn prove_cminorgen_slots() -> Unit raise {
     seq([
       rw([slot, sep]), gens, @tactics.disch_then(@tactics.choose_then(@tactics.strip_assume_tac)),
       @tactics.disch_then(@tactics.choose_then(@tactics.strip_assume_tac)),
-      @decl.asm_rewrite_tac(@list.List([@ind_types.injectivity("option")])),
+      @simp.asm_rewrite_tac(@list.List([@ind_types.injectivity("option")])),
       strip, subst_vars(), @tactics.disj1_tac, @int.asm_int_arith_tac,
     ]))
 }
@@ -107,10 +107,10 @@ fn prove_cminorgen_stack_step() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_tac, rw([slot]), @tactics.exists_tac(ofs),
-      @decl.asm_simp_tac(@list.List([thm("cminorgen_assign_variables_other")])),
+      @simp.asm_simp_tac(@list.List([thm("cminorgen_assign_variables_other")])),
       rw([thm("cminorgen_assign_variable"), @pair.thm("FST"), @pair.thm("SND"), thm("ptree_gss"),
           thm("cminorgen_inj_offset_aligned_block"), @int.thm("INT_LE_REFL")]),
-      @decl.match_mp_tac(thm("align_le")), @decl.match_accept_tac(thm("min_safe_alignment_pos")),
+      @tactics.match_mp_tac(thm("align_le")), @tactics.match_accept_tac(thm("min_safe_alignment_pos")),
     ]))
   let arg = (
     $|∀ ce : Cminorgen_compilenv, ∀ lo : Int, ∀ mid : Int, ∀ hi : Int,
@@ -124,7 +124,7 @@ fn prove_cminorgen_stack_step() -> Unit raise {
     ),
     seq([
       rw([region, @lists.thm("MEM")]), strip, subst_vars(),
-      @decl.asm_meson_tac(@list.List([thm("cminorgen_slot_lower"), thm("cminorgen_slot_upper")])),
+      @meson.asm_meson_tac(@list.List([thm("cminorgen_slot_lower"), thm("cminorgen_slot_upper")])),
     ]))
   lemma("cminorgen_separated_cons",
     arg + (
@@ -134,7 +134,7 @@ fn prove_cminorgen_stack_step() -> Unit raise {
     seq([
       rw([region, sep, @lists.thm("MEM")]), strip, subst_vars(),
       rw([thm("cminorgen_slots_self")]),
-      @decl.asm_meson_tac(@list.List([thm("cminorgen_slots_ordered"), thm("cminorgen_slots_sym")])),
+      @meson.asm_meson_tac(@list.List([thm("cminorgen_slots_ordered"), thm("cminorgen_slots_sym")])),
     ]))
 }
 
@@ -164,7 +164,7 @@ fn prove_cminorgen_stack_sound() -> Unit raise {
       $|  cminorgen_cenv_separated(FST(\{result}), vars)
     ),
     seq([
-      @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+      @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         rw([thm("cminorgen_cenv_range"), thm("cminorgen_cenv_separated"), @lists.thm("MEM")]),
         seq([
@@ -181,7 +181,7 @@ fn prove_cminorgen_stack_sound() -> Unit raise {
               let apply = (name : String, args : Array[@kernel.Thm]) => {
                 let mut proof = thm(name)
                 for h in args {
-                  proof = @decl.match_mp(proof)(h)
+                  proof = @drule.match_mp(proof)(h)
                 }
                 proof
               }

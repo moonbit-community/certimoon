@@ -84,9 +84,8 @@ fn define_memory() -> Unit raise {
     "mem_wf",
     "∀ c : \{mem_c}, ∀ a : \{mem_a}, ∀ nb : Positive, mem_wf(c, a, nb) == ((∀ b : Positive, ∀ ofs : Int, mem_perm_order''(pmap_get(b, a)(ofs, Max), pmap_get(b, a)(ofs, Cur))) && (∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, !plt(b, nb) → pmap_get(b, a)(ofs, k) == NONE) && (∀ b : Positive, FST(pmap_get(b, c)) == Undef))",
   )
-  // the witness is Coq's empty; its proof uses definitions alone, so that
-  // a check session (where lemmas are assumptions) can define the type
-  let exists = @decl.prove(
+  // the witness is Coq's empty; its proof uses definitions alone
+  let exists = @tactics.prove(
     tm(
       "∃ r : (\{mem_c}, \{mem_a}, Positive), mem_wf(FST(r), FST(SND(r)), SND(SND(r)))",
     ),
@@ -239,7 +238,7 @@ fn prove_memory() -> Unit raise {
     "∀ m : Mem, mem_wf(mem_contents(m), mem_access(m), mem_nextblock(m))",
     seq([rw(fields), meson([tybij])]),
   )
-  let wf_th = @decl.rewrite_rule(ths([wf]))(wf_fields)
+  let wf_th = @simp.rewrite_rule(ths([wf]))(wf_fields)
   let access_max = lemma(
     "mem_access_max",
     "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, mem_perm_order''(pmap_get(b, mem_access(m))(ofs, Max), pmap_get(b, mem_access(m))(ofs, Cur))",
@@ -276,7 +275,7 @@ fn prove_memory() -> Unit raise {
         "∀ m : Mem, dest_mem(m) == (mem_contents(m), mem_access(m), mem_nextblock(m))",
         rw(fields + [@pair.thm("PAIR")]),
       ),
-      @decl.once_rewrite_tac(ths([@equal.gsym(@bool.conjunct1(tybij))])),
+      @simp.once_rewrite_tac(ths([@equal.gsym(@bool.conjunct1(tybij))])),
       @tactics.ap_term_tac,
       asm_rw([@pair.thm("PAIR_EQ")]),
     ]),
@@ -318,7 +317,7 @@ fn prove_memory() -> Unit raise {
         ]),
       ),
       rw([perm]),
-      @decl.asm_meson_tac(ths([access_max])),
+      @meson.asm_meson_tac(ths([access_max])),
     ]),
   )
   let cur = lemma(
@@ -340,7 +339,7 @@ fn prove_memory() -> Unit raise {
     ]),
   )
   // perm_order' at NONE is false
-  let none = @decl.rewrite_rule(ths([]))(@bool.conjunct2(po1))
+  let none = @simp.rewrite_rule(ths([]))(@bool.conjunct2(po1))
   let perm_valid_block = lemma(
     "mem_perm_valid_block",
     "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, mem_perm(m, b, ofs, k, p) → mem_valid_block(m, b)",
@@ -373,7 +372,7 @@ fn prove_memory() -> Unit raise {
     meson([va_implies, po_rules]),
   )
   // the first byte of an access is in its range
-  let first = @decl.match_mp(int_arith_rule("∀ s : Int, ∀ x : Int, s > int_of_num(0) → x <= x && x < x + s"))(
+  let first = @drule.match_mp(int_arith_rule("∀ s : Int, ∀ x : Int, s > int_of_num(0) → x <= x && x < x + s"))(
     @bool.spec_all(thm("size_chunk_pos")),
   )
   let _ = lemma(
@@ -390,7 +389,7 @@ fn prove_memory() -> Unit raise {
   let _ = lemma(
     "mem_valid_access_compat",
     "∀ m : Mem, ∀ chunk1 : Memory_chunk, ∀ chunk2 : Memory_chunk, ∀ b : Positive, ∀ ofs : Int, ∀ p : Permission, size_chunk(chunk1) == size_chunk(chunk2) → align_chunk(chunk2) <= align_chunk(chunk1) → mem_valid_access(m, chunk1, b, ofs, p) → mem_valid_access(m, chunk2, b, ofs, p)",
-    seq([rw([valid_access]), strip(), @decl.asm_meson_tac(ths([thm("align_le_divides"), dtrans]))]),
+    seq([rw([valid_access]), strip(), @meson.asm_meson_tac(ths([thm("align_le_divides"), dtrans]))]),
   )
   // valid pointers
   let vp_perm = lemma(
@@ -485,7 +484,7 @@ fn prove_memory_ops(
     @tactics.disch_then(h => {
       let tacs = []
       for f in facts {
-        tacs.push(@tactics.assume_tac(@decl.match_mp(f)(h)))
+        tacs.push(@tactics.assume_tac(@drule.match_mp(f)(h)))
       }
       seq(tacs)
     }),
@@ -526,9 +525,9 @@ fn prove_memory_ops(
       meson([noaccess]),
     ]),
   )
-  let empty_fields = @decl.match_mp(mkmem_fields)(empty_wf)
-  let alloc_fields = @decl.match_mp(mkmem_fields)(@bool.spec_all(alloc_wf))
-  let free_fields = @decl.match_mp(mkmem_fields)(@bool.spec_all(free_wf))
+  let empty_fields = @drule.match_mp(mkmem_fields)(empty_wf)
+  let alloc_fields = @drule.match_mp(mkmem_fields)(@bool.spec_all(alloc_wf))
+  let free_fields = @drule.match_mp(mkmem_fields)(@bool.spec_all(free_wf))
   // the empty memory state
   let _ = lemma("mem_nextblock_empty", "mem_nextblock(mem_empty) == XH", rw([empty, empty_fields]))
   let perm_empty = lemma(
@@ -639,7 +638,7 @@ fn prove_memory_ops(
       ]),
     ]),
   )
-  let last = @decl.match_mp(
+  let last = @drule.match_mp(
     int_arith_rule("∀ s : Int, ∀ x : Int, s > int_of_num(0) → x <= x + s - int_of_num(1) && x + s - int_of_num(1) < x + s"),
   )(size_pos)
   let _ = lemma(
@@ -648,8 +647,8 @@ fn prove_memory_ops(
     seq([
       gens,
       @tactics.disch_then(h => {
-        let same = @decl.match_mp(perm_alloc_3)(h)
-        let other = @decl.match_mp(perm_alloc_4)(h)
+        let same = @drule.match_mp(perm_alloc_3)(h)
+        let other = @drule.match_mp(perm_alloc_4)(h)
         seq([
           rw([valid_access, range_perm]),
           gens,
@@ -696,7 +695,7 @@ fn prove_memory_ops(
   )
   let free_tac = seq([
     gens,
-    @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(free_result)(h))),
+    @tactics.disch_then(h => @tactics.subst_all_tac(@drule.match_mp(free_result)(h))),
     rw([unchecked_free, free_fields]),
   ])
   let _ = lemma("mem_nextblock_free", fr + "mem_nextblock(m2) == mem_nextblock(m1)", free_tac)
@@ -724,7 +723,7 @@ fn prove_memory_ops(
   )
   let by_free_perm = (rules : Array[@kernel.Thm]) => seq([
     gens,
-    @tactics.disch_then(h => rw([@decl.match_mp(free_perm_th)(h)])),
+    @tactics.disch_then(h => rw([@drule.match_mp(free_perm_th)(h)])),
     meson(rules),
   ])
   let lt_le = int_arith_rule("∀ x : Int, ∀ y : Int, (x < y) == !(y <= x)")
@@ -733,7 +732,7 @@ fn prove_memory_ops(
     fr + "(∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, !(b == bf) || ofs < lo || hi <= ofs → mem_perm(m1, b, ofs, k, p) → mem_perm(m2, b, ofs, k, p))",
     seq([
       gens,
-      @tactics.disch_then(h => rw([@decl.match_mp(free_perm_th)(h), lt_le])),
+      @tactics.disch_then(h => rw([@drule.match_mp(free_perm_th)(h), lt_le])),
       meson([]),
     ]),
   )
@@ -758,7 +757,7 @@ fn prove_memory_ops(
     seq([
       gens,
       rw([valid_access, range_perm]),
-      @tactics.disch_then(h => rw([@decl.match_mp(free_perm_th)(h)])),
+      @tactics.disch_then(h => rw([@drule.match_mp(free_perm_th)(h)])),
       gens,
       // MESON does better without the equation
       @tactics.spec_tac(tm("(b : Positive) == bf"), tm("(e : Bool)")),
@@ -771,7 +770,7 @@ fn prove_memory_ops(
     ]),
   )
   // an access that overlaps [lo, hi) has a byte in it
-  let byte_in = @decl.prove(
+  let byte_in = @tactics.prove(
     tm(
       "∀ lo : Int, ∀ hi : Int, ∀ ofs : Int, ∀ s : Int, s > int_of_num(0) → lo < hi → ofs + s > lo → ofs < hi → (∃ x : Int, ofs <= x && x < ofs + s && lo <= x && x < hi)",
     ),
@@ -787,10 +786,10 @@ fn prove_memory_ops(
     fr + "(∀ chunk : Memory_chunk, ∀ ofs : Int, ∀ p : Permission, lo < hi → ofs + size_chunk(chunk) > lo → ofs < hi → !mem_valid_access(m2, chunk, bf, ofs, p))",
     seq([
       gens,
-      @tactics.disch_then(h => @tactics.assume_tac(@decl.match_mp(perm_free_2)(h))),
+      @tactics.disch_then(h => @tactics.assume_tac(@drule.match_mp(perm_free_2)(h))),
       rw([valid_access, range_perm]),
       strip(),
-      meson([@decl.match_mp(byte_in)(size_pos)]),
+      meson([@drule.match_mp(byte_in)(size_pos)]),
     ]),
   )
   let _ = lemma(
@@ -836,7 +835,7 @@ fn prove_memory_loads() -> Unit raise {
       strip(),
       have("max(n, int_of_num(0)) == n", asm_int_arith()),
       asm_rw([@lib.thm("z_to_nat")]),
-      @decl.match_mp_tac(@int.thm("INT_OF_NUM_OF_INT")),
+      @tactics.match_mp_tac(@int.thm("INT_OF_NUM_OF_INT")),
       asm_int_arith(),
     ]),
   )
@@ -846,7 +845,7 @@ fn prove_memory_loads() -> Unit raise {
     seq([
       strip(),
       have("int_of_num(0) <= (a : Int) + b", asm_int_arith()),
-      @decl.once_rewrite_tac(ths([@equal.gsym(@int.thm("INT_OF_NUM_EQ"))])),
+      @simp.once_rewrite_tac(ths([@equal.gsym(@int.thm("INT_OF_NUM_EQ"))])),
       rw([@equal.gsym(@int.thm("INT_OF_NUM_ADD"))]),
       asm_simp([z2nat_id]),
     ]),
@@ -877,7 +876,7 @@ fn prove_memory_loads() -> Unit raise {
   let setN_outside = lemma(
     "mem_setN_outside",
     "∀ vl : List[Memval], ∀ c : \{zm}, ∀ p : Int, ∀ q : Int, q < p || q >= p + int_of_num(LENGTH(vl)) → zmap_get(q, mem_setN(vl, p, c)) == zmap_get(q, c)",
-    seq([strip(), @decl.match_mp_tac(setN_other), strip(), asm_int_arith()]),
+    seq([strip(), @tactics.match_mp_tac(setN_other), strip(), asm_int_arith()]),
   )
   let _ = lemma(
     "mem_getN_setN_same",
@@ -906,10 +905,10 @@ fn prove_memory_loads() -> Unit raise {
       @nums.induct_tac,
       rw([getN, @ind_types.injectivity("list")]),
       strip(),
-      @tactics.first_assum(th => @decl.match_mp_tac(th)),
+      @tactics.first_assum(th => @tactics.match_mp_tac(th)),
       @tactics.try_tac(last_arith(0)),
       strip(),
-      @tactics.first_assum(th => @decl.match_mp_tac(th)),
+      @tactics.first_assum(th => @tactics.match_mp_tac(th)),
       last_arith(2),
     ]),
   )
@@ -920,9 +919,9 @@ fn prove_memory_loads() -> Unit raise {
     seq([
       rw(intv),
       strip(),
-      @decl.match_mp_tac(getN_exten),
+      @tactics.match_mp_tac(getN_exten),
       strip(),
-      @decl.match_mp_tac(setN_other),
+      @tactics.match_mp_tac(setN_other),
       strip(),
       subst_vars(),
       meson([]),
@@ -933,8 +932,8 @@ fn prove_memory_loads() -> Unit raise {
     "∀ vl : List[Memval], ∀ q : Int, ∀ c : \{zm}, ∀ n : Num, ∀ p : Int, p + int_of_num(n) <= q || q + int_of_num(LENGTH(vl)) <= p → mem_getN(n, p, mem_setN(vl, q, c)) == mem_getN(n, p, c)",
     seq([
       strip(),
-      @decl.match_mp_tac(getN_setN_disjoint),
-      @decl.match_mp_tac(@lib.thm("intv_disjoint_range")),
+      @tactics.match_mp_tac(getN_setN_disjoint),
+      @tactics.match_mp_tac(@lib.thm("intv_disjoint_range")),
       asm_rw([@pair.thm("FST"), @pair.thm("SND")]),
     ]),
   )
@@ -965,7 +964,7 @@ fn prove_memory_loads() -> Unit raise {
   )
   let from_load = (facts : Array[@kernel.Thm]) => seq([
     gens,
-    @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(load_result)(h))),
+    @tactics.disch_then(h => @tactics.subst_all_tac(@drule.match_mp(load_result)(h))),
     rw(facts),
   ])
   let _ = lemma(
@@ -1045,7 +1044,7 @@ fn prove_memory_loads() -> Unit raise {
     seq([gens, rw([loadbytes]), @class.cond_cases_tac, asm_rw([option_distinct])]),
   )
   // the bytes loadbytes reads (not in Coq, which unfolds loadbytes)
-  let lb_result = @decl.prove(
+  let lb_result = @tactics.prove(
     tm(
       lb + "∀ n : Int, ∀ bytes : List[Memval], mem_loadbytes(m, b, ofs, n) == SOME(bytes) → bytes == mem_getN(z_to_nat(n), ofs, pmap_get(b, mem_contents(m)))",
     ),
@@ -1082,7 +1081,7 @@ fn prove_memory_loads() -> Unit raise {
   let _ = lemma(
     "mem_loadbytes_length",
     lb + "∀ n : Int, ∀ bytes : List[Memval], mem_loadbytes(m, b, ofs, n) == SOME(bytes) → LENGTH(bytes) == z_to_nat(n)",
-    seq([gens, @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(lb_result)(h))), rw([getN_length])]),
+    seq([gens, @tactics.disch_then(h => @tactics.subst_all_tac(@drule.match_mp(lb_result)(h))), rw([getN_length])]),
   )
   let _ = lemma(
     "mem_loadbytes_empty",
@@ -1122,10 +1121,10 @@ fn prove_memory_loads() -> Unit raise {
     seq([
       gens,
       @tactics.disch_then(h1 => @tactics.disch_then(h2 => seq([
-        @tactics.assume_tac(@decl.match_mp(lb_range_perm)(h1)),
-        @tactics.assume_tac(@decl.match_mp(lb_range_perm)(h2)),
-        @tactics.subst_all_tac(@decl.match_mp(lb_result)(h1)),
-        @tactics.subst_all_tac(@decl.match_mp(lb_result)(h2)),
+        @tactics.assume_tac(@drule.match_mp(lb_range_perm)(h1)),
+        @tactics.assume_tac(@drule.match_mp(lb_range_perm)(h2)),
+        @tactics.subst_all_tac(@drule.match_mp(lb_result)(h1)),
+        @tactics.subst_all_tac(@drule.match_mp(lb_result)(h2)),
       ]))),
       rw([int_ge]),
       strip(),
@@ -1147,8 +1146,8 @@ fn prove_memory_loads() -> Unit raise {
     seq([
       gens,
       @tactics.disch_then(h => seq([
-        @tactics.assume_tac(@decl.match_mp(lb_range_perm)(h)),
-        @tactics.subst_all_tac(@decl.match_mp(lb_result)(h)),
+        @tactics.assume_tac(@drule.match_mp(lb_range_perm)(h)),
+        @tactics.subst_all_tac(@drule.match_mp(lb_result)(h)),
       ])),
       rw([int_ge]),
       strip(),
@@ -1181,18 +1180,18 @@ fn prove_memory_loads() -> Unit raise {
       gens,
       @tactics.disch_then(hz => @tactics.disch_then(h1 => @tactics.disch_then(h2 => seq([
         @tactics.assume_tac(hz),
-        @tactics.subst_all_tac(@decl.match_mp(load_result)(h1)),
-        @tactics.subst_all_tac(@decl.match_mp(load_result)(h2)),
+        @tactics.subst_all_tac(@drule.match_mp(load_result)(h1)),
+        @tactics.subst_all_tac(@drule.match_mp(load_result)(h2)),
       ])))),
       @tactics.ap_term_tac,
-      @decl.match_mp_tac(getN_exten),
+      @tactics.match_mp_tac(getN_exten),
       strip(),
       have(
         "int_of_num(0) <= (i : Int) - ofs && i - ofs < int_of_num(size_chunk_nat(ch))",
         last_arith(2),
       ),
       @tactics.first_x_assum(th => @tactics.mp_tac(
-        @decl.rewrite_rule(ths([thm("size_chunk_conv")]))(@bool.ispec(tm("(i : Int) - ofs"), th)),
+        @simp.rewrite_rule(ths([thm("size_chunk_conv")]))(@bool.ispec(tm("(i : Int) - ofs"), th)),
       )),
       rw([int_arith_rule("∀ a : Int, ∀ b : Int, a + (b - a) == b")]),
       asm_rw([]),
@@ -1232,7 +1231,7 @@ fn prove_memory_alloc_free_loads(
       seq(tacs)
     }),
   ])
-  let mp = (th : @kernel.Thm) => (h : @kernel.Thm) => @decl.match_mp(th)(h)
+  let mp = (th : @kernel.Thm) => (h : @kernel.Thm) => @drule.match_mp(th)(h)
   // b' is not the block alloc returns, when it is valid before
   let not_new = have(
     "!((b' : Positive) == b)",
@@ -1265,7 +1264,7 @@ fn prove_memory_alloc_free_loads(
     seq([
       from_hyp([mp(thm("mem_alloc_contents"))]),
       gens,
-      @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(load_result)(h))),
+      @tactics.disch_then(h => @tactics.subst_all_tac(@drule.match_mp(load_result)(h))),
       @tactics.strip_assume_tac(@bool.ispec(tm("(chunk : Memory_chunk)"), thm("size_chunk_nat_pos"))),
       asm_rw([pmap_gss, thm("mem_getN"), @lib.thm("zmap_gi"), thm("decode_val_undef")]),
     ]),
@@ -1302,7 +1301,7 @@ fn prove_memory_alloc_free_loads(
       ),
       asm_rw([option_inj]),
       // chunk and ofs are not in the conclusion v == Vundef
-      @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+      @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
       meson([]),
     ]),
   )
@@ -1331,7 +1330,7 @@ fn prove_memory_alloc_free_loads(
     seq([
       from_hyp([mp(thm("mem_alloc_contents"))]),
       gens,
-      @tactics.disch_then(h => @tactics.subst_all_tac(@decl.match_mp(lb_result)(h))),
+      @tactics.disch_then(h => @tactics.subst_all_tac(@drule.match_mp(lb_result)(h))),
       asm_rw([pmap_gss]),
       @tactics.spec_tac(tm("(ofs : Int)"), tm("(p : Int)")),
       @tactics.spec_tac(tm("z_to_nat(n)"), tm("(k : Num)")),
@@ -1343,9 +1342,9 @@ fn prove_memory_alloc_free_loads(
   // free
   let fr = "∀ m1 : Mem, ∀ bf : Positive, ∀ lo : Int, ∀ hi : Int, ∀ m2 : Mem, mem_free(m1, bf, lo, hi) == SOME(m2) → "
   // free leaves the contents
-  let free_fields = @decl.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_unchecked_free_wf")))
-  let contents_free = (h : @kernel.Thm) => @decl.rewrite_rule(ths([thm("mem_unchecked_free"), free_fields]))(
-    @equal.ap_term(tm("mem_contents"), @decl.match_mp(thm("mem_free_result"))(h)),
+  let free_fields = @drule.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_unchecked_free_wf")))
+  let contents_free = (h : @kernel.Thm) => @simp.rewrite_rule(ths([thm("mem_unchecked_free"), free_fields]))(
+    @equal.ap_term(tm("mem_contents"), @drule.match_mp(thm("mem_free_result"))(h)),
   )
   let _ = lemma(
     "mem_load_free",
@@ -1368,8 +1367,8 @@ fn prove_memory_alloc_free_loads(
       from_hyp([mp(thm("mem_valid_access_free_inv_1")), contents_free]),
       gens,
       @tactics.disch_then(h => seq([
-        @tactics.assume_tac(@decl.match_mp(load_valid_access)(h)),
-        @tactics.subst_all_tac(@decl.match_mp(load_result)(h)),
+        @tactics.assume_tac(@drule.match_mp(load_valid_access)(h)),
+        @tactics.subst_all_tac(@drule.match_mp(load_result)(h)),
       ])),
       have("mem_valid_access(m1, chunk, b, ofs, Readable)", meson([])),
       asm_simp([load]),
@@ -1382,7 +1381,7 @@ fn prove_memory_alloc_free_loads(
       gens,
       rw([loadbytes, range_perm]),
       @tactics.disch_then(h => seq([
-        rw([@decl.match_mp(thm("mem_free_perm"))(h)]),
+        rw([@drule.match_mp(thm("mem_free_perm"))(h)]),
         @tactics.assume_tac(contents_free(h)),
       ])),
       gens,
@@ -1408,8 +1407,8 @@ fn prove_memory_alloc_free_loads(
       from_hyp([mp(thm("mem_perm_free_3")), contents_free]),
       gens,
       @tactics.disch_then(h => seq([
-        @tactics.assume_tac(@decl.match_mp(lb_range_perm)(h)),
-        @tactics.subst_all_tac(@decl.match_mp(lb_result)(h)),
+        @tactics.assume_tac(@drule.match_mp(lb_range_perm)(h)),
+        @tactics.subst_all_tac(@drule.match_mp(lb_result)(h)),
       ])),
       have("mem_range_perm(m1, b, ofs, ofs + n, Cur, Readable)", meson([range_perm])),
       asm_simp([loadbytes]),

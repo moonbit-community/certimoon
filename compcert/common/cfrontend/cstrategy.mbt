@@ -154,7 +154,7 @@ fn cstrategy_define_simple_eval() -> Unit raise {
   record("cstrategy_eval_simple_rvalue_rules", csem_conjoin(clauses[:rrules.length()]), "relation")
   record("cstrategy_eval_simple_lvalue_rules", csem_conjoin(clauses[rrules.length():]), "relation")
   record("cstrategy_eval_simple_rvalue_lvalue_ind", induct, "relation")
-  record("cstrategy_eval_simple_rvalue_lvalue_cases", cases, "relation", listed=false)
+  record("cstrategy_eval_simple_rvalue_lvalue_cases", cases, "relation")
   csem_relation("cstrategy_eval_simple_list", "(\{common}, Csyntax_exprlist, List[Ctypes_type], List[Val]) -> Bool", [
     // esrl_nil
     "\{args}, \{list}Csyntax_Enil, NIL, NIL)",

@@ -4,8 +4,8 @@
 fn prove_tlsf_ensure_prefix() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let cell = (a : String, v : String) => {
     "pts(val((\{a} : \{w})),serialise_i32((\{v} : \{w})))"
@@ -48,7 +48,7 @@ fn prove_tlsf_ensure_prefix() -> Unit raise {
       () => {
         seq([
           gen,
-          @decl.match_mp_tac(
+          @tactics.match_mp_tac(
             inst(thm("st_load_read"), [
               "(v : List[Value])", "(lc : List[Value])", r, a, x, "2", "0",
             ]),
@@ -95,7 +95,7 @@ fn prove_tlsf_ensure_prefix() -> Unit raise {
     rules~,
     rws~,
   )
-  let size = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
+  let size = @simp.rewrite_rule(ths([@lists.thm("APPEND")]))(
     inst(thm("st_memory_size_at"), ["[\{i(page)}]", locals, "(lim : Num)", r]),
   )
   let _ = lemma(
@@ -106,38 +106,38 @@ fn prove_tlsf_ensure_prefix() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_ensure_prefix_parts")]),
-        @decl.match_mp_tac(thm("sl_seq")),
+        @tactics.match_mp_tac(thm("sl_seq")),
         @tactics.exists_tac(tm(middle)),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
-              @decl.match_mp_tac(thm("tlsf_ensure_prefix_before_size_raw")),
+              @tactics.match_mp_tac(thm("tlsf_ensure_prefix_before_size_raw")),
               arw([]),
             ]),
             seq([
               @tactics.subst1_tac(
                 @equal.gsym(
-                  @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(
+                  @simp.rewrite_conv(ths([@lists.thm("APPEND")]))(
                     tm(
                       "APPEND([Memory_size],tlsf_ensure_prefix_after_size((d : \{w}),(pop : Num),(push : Num)))",
                     ),
                   ),
                 ),
               ),
-              @decl.match_mp_tac(thm("sl_seq")),
+              @tactics.match_mp_tac(thm("sl_seq")),
               @tactics.exists_tac(tm(p2)),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
                   seq([
-                    @decl.match_mp_tac(size),
+                    @tactics.match_mp_tac(size),
                     gen,
                     rw([thm("tlsf_ensure_ro")]),
-                    @decl.meson_tac(ths([])),
+                    @meson.meson_tac(ths([])),
                   ]),
                   seq([
-                    @decl.match_mp_tac(
+                    @tactics.match_mp_tac(
                       thm("tlsf_ensure_prefix_after_size_raw"),
                     ),
                     arw([]),

@@ -43,7 +43,7 @@ fn prove_pset() -> Unit raise {
     seq([
       gens, @tactics.thenl(@class.asm_cases_tac(tm("(y : Positive) == x")), @list.List([
         meson([thm("pset_add_1")]),
-        @tactics.first_assum(h => rw(membership + [@decl.match_mp(thm("ptree_gso"))(h)])),
+        @tactics.first_assum(h => rw(membership + [@drule.match_mp(thm("ptree_gso"))(h)])),
       ])),
     ]),
   )

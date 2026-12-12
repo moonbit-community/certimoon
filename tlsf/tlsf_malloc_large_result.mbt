@@ -30,8 +30,8 @@ fn prove_tlsf_malloc_large_result() -> Unit raise {
     h +
     ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vs = page_model_variables() +
     [
@@ -149,7 +149,7 @@ fn prove_tlsf_malloc_large_result() -> Unit raise {
         split_conjs(),
         free_have(
           "val(" + ptr + ") == val(" + m + ")+8",
-          seq([@logic.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         free_have(
           "!(" + ptr + " == word(0)) && !(" + ptr + " == word(4294967295))",

@@ -28,8 +28,8 @@ fn prove_selection_constant() -> Unit raise {
     cases_on("c", "Cminor_constant", "cminor_constant"), rw([thm("selection_sel_constant"),
       thm("cminor_eval_constant"), @ind_types.injectivity("option"), thm("selectop_addrsymbol"), thm("selectop_addrstack")]),
     @tactics.disch_then(h => @tactics.subst1_tac(@equal.sym(h))), rw([thm("selectlong_eval_longconst")]),
-    @decl.match_mp_tac(op), @tactics.exists_tac(@common.tm("(NIL : List[Val])")),
-    @decl.asm_rewrite_tac(@list.List([nil, thm("eval_operation"), thm("eval_operation_with_symbols"),
+    @tactics.match_mp_tac(op), @tactics.exists_tac(@common.tm("(NIL : List[Val])")),
+    @simp.asm_rewrite_tac(@list.List([nil, thm("eval_operation"), thm("eval_operation_with_symbols"),
       thm("genv_symbol_address")])),
   ]))
 }

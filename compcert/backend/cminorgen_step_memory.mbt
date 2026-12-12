@@ -5,7 +5,7 @@
 fn prove_cminorgen_store_stack() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let store = @decl.prove(@common.tm((
+  let store = @tactics.prove(@common.tm((
     #|∀ chunk : Memory_chunk, ∀ m : Mem, ∀ a : Val, ∀ v : Val, ∀ m' : Mem,
     #|mem_storev(chunk, m, a, v) == SOME(m') →
     #|  (∃ b : Positive, ∃ ofs : Int, mem_store(chunk, m, b, ofs, v) == SOME(m'))
@@ -16,7 +16,7 @@ fn prove_cminorgen_store_stack() -> Unit raise {
     strip, op_meson([]),
   ]))
   let unpack = (h : @kernel.Thm, f : @tactics.ThmTactic) =>
-    @tactics.choose_then(b => @tactics.choose_then(f)(b))(@decl.match_mp(store)(h))
+    @tactics.choose_then(b => @tactics.choose_then(f)(b))(@drule.match_mp(store)(h))
   lemma("cminorgen_match_callstack_storev",
     cminorgen_stack_args + (
       #|∀ cs : Cminorgen_callstack, ∀ chunk : Memory_chunk, ∀ a : Val, ∀ ta : Val, ∀ v : Val, ∀ tv : Val,

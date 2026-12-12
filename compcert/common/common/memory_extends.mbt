@@ -22,7 +22,7 @@ fn identity_injection(th : @kernel.Thm) -> @kernel.Thm raise {
     (tm("inject_id"), tm("(f : \{injection_type})")),
     (tm("int_of_num(0)"), tm("(delta : Int)")),
   ]), @bool.spec_all(th))
-  @bool.gen_all(@decl.rewrite_rule(ths([thm("inject_id"), @int.thm("INT_ADD_RID"), thm("val_inject_id")]))(specialized))
+  @bool.gen_all(@simp.rewrite_rule(ths([thm("inject_id"), @int.thm("INT_ADD_RID"), thm("val_inject_id")]))(specialized))
 }
 
 ///|
@@ -62,22 +62,22 @@ fn prove_memory_extends() -> Unit raise {
       rw([loadv, thm("val_lessdef_iff"), @ind_types.distinctness("option"), @equal.gsym(@ind_types.distinctness("val"))]),
       @class.cond_cases_tac, rw([@ind_types.distinctness("option")]),
       @tactics.disch_tac, @tactics.disch_then(q => @tactics.subst1_tac(@equal.sym(q))),
-      asm_rw([]), meson([@decl.rewrite_rule(ths([thm("val_lessdef_iff")]))(load)]),
+      asm_rw([]), meson([@simp.rewrite_rule(ths([thm("val_lessdef_iff")]))(load)]),
     ]),
   )
-  let bytes_id = @decl.prove(
+  let bytes_id = @tactics.prove(
     tm("((x : Memval) => (y : Memval) => memval_inject(inject_id, x, y)) == memval_lessdef"),
     rw([@class.thm("FUN_EQ_THM"), thm("memval_lessdef")]),
   )
   let _ = lemma(
     "mem_loadbytes_extends",
     mm + "∀ b : Positive, ∀ ofs : Int, ∀ len : Int, ∀ bytes1 : List[Memval], " + h + "mem_loadbytes(m1, b, ofs, len) == SOME(bytes1) → (∃ bytes2 : List[Memval], mem_loadbytes(m2, b, ofs, len) == SOME(bytes2) && list_forall2(memval_lessdef, bytes1, bytes2))",
-    meson([inj, @decl.rewrite_rule(ths([bytes_id]))(identity_injection(thm("mem_loadbytes_inj")))]),
+    meson([inj, @simp.rewrite_rule(ths([bytes_id]))(identity_injection(thm("mem_loadbytes_inj")))]),
   )
   let _ = lemma(
     "mem_valid_block_extends",
     mm + "∀ b : Positive, " + h + "mem_valid_block(m1, b) == mem_valid_block(m2, b)",
-    seq([gens, @tactics.disch_then(q => rw([thm("mem_valid_block"), @decl.match_mp(next)(q)]))]),
+    seq([gens, @tactics.disch_then(q => rw([thm("mem_valid_block"), @drule.match_mp(next)(q)]))]),
   )
   let perm = lemma(
     "mem_perm_extends",

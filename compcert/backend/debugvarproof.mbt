@@ -34,8 +34,8 @@ fn define_debugvar_relations() -> Unit raise {
 ///|
 fn prove_debugvar_code() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let a = "Debugvar_avail"
   let lm = "Debugvar_labelmap"
   let bij = thm("debugvar_debuginfo_tybij")
@@ -60,7 +60,7 @@ fn prove_debugvar_code() -> Unit raise {
     "∀ p : Linear_program, ∀ tp : Linear_program, debugvar_transf_program(p) == OK(tp) → debugvar_match_prog(p, tp)",
     seq([
       rw([thm("debugvar_match_prog"), thm("debugvar_transf_program")]),
-      @decl.match_accept_tac(thm("match_transform_partial_program")),
+      @tactics.match_accept_tac(thm("match_transform_partial_program")),
     ]),
   )
   lemma(
@@ -79,7 +79,7 @@ fn prove_debugvar_code() -> Unit raise {
       rw([thm("debugvar_delta_state"), thm("debugvar_diff_same")]),
     ]),
   )
-  let add_same = () => @decl.prove(
+  let add_same = () => @tactics.prove(
     @common.tm("∀ s : Option[\{a}], ∀ c : Linear_code, debugvar_add_delta_ranges(s, s, c) == c"),
     rw([add, thm("debugvar_delta_state_same"), folds] + pair),
   )
@@ -87,20 +87,20 @@ fn prove_debugvar_code() -> Unit raise {
     "debugvar_transf_code_match",
     "∀ lm : \{lm}, ∀ c : Linear_code, ∀ before : Option[\{a}], debugvar_match_code(c, debugvar_transf_code(lm, before, c))",
     g => {
-      let plain_cons = @decl.rewrite_rule(@list.List([add_same()]))(
+      let plain_cons = @simp.rewrite_rule(@list.List([add_same()]))(
         @kernel.inst_rule(@list.List([
           (@common.tm("(before : Option[\{a}])"), @common.tm("(after : Option[\{a}])")),
         ]), @bool.spec_all(rules[1])),
       )
-      let stronger = @decl.prove(
+      let stronger = @tactics.prove(
         @common.tm("∀ lm : \{lm}, ∀ c : Linear_code, ∀ before : Option[\{a}], ∀ flag : Bool, debugvar_match_code(c, debugvar_transf_code_rec(c, lm, before, flag))"),
         seq([
           @tactics.gen_tac, @lists.list_induct_tac,
           rw([thm("debugvar_transf_code_rec"), @pair.thm("LET_DEF"), rules[0]]),
           gens, @class.cond_cases_tac,
           @tactics.first(@list.List([
-            seq([@decl.match_mp_tac(@bool.gen_all(plain_cons)), @tactics.first_assum(h => @decl.match_accept_tac(h))]),
-            seq([@decl.match_mp_tac(rules[1]), @tactics.first_assum(h => @decl.match_accept_tac(h))]),
+            seq([@tactics.match_mp_tac(@bool.gen_all(plain_cons)), @tactics.first_assum(h => @tactics.match_accept_tac(h))]),
+            seq([@tactics.match_mp_tac(rules[1]), @tactics.first_assum(h => @tactics.match_accept_tac(h))]),
           ])),
         ]),
       )
@@ -117,7 +117,7 @@ fn prove_debugvar_code() -> Unit raise {
       )),
       rw(tailcall_constructor_rules(["res"])),
       @tactics.disch_then(h => @tactics.subst1_tac(@equal.sym(h))),
-      @decl.match_mp_tac(thm("debugvar_match_function_rules")),
+      @tactics.match_mp_tac(thm("debugvar_match_function_rules")),
       rw([thm("debugvar_transf_code_match")]),
     ]),
   )
@@ -137,7 +137,7 @@ fn prove_debugvar_code() -> Unit raise {
     g => {
       let lemmas = ["start", "end"].map(kind => {
         let name = "debugvar_add_" + kind + "_range"
-        @decl.prove(
+        @tactics.prove(
           @common.tm("∀ lbl : Positive, ∀ c : Linear_code, ∀ ranges : \{a}, linear_find_label(lbl, ITLIST(\{name}, ranges, c)) == linear_find_label(lbl, c)"),
           seq([@tactics.gen_tac, @tactics.gen_tac, @lists.list_induct_tac,
             asm_rw([folds, thm(name), find, no_label])]),
@@ -154,21 +154,21 @@ fn prove_debugvar_code() -> Unit raise {
     "∀ lbl : Positive, ∀ c' : Linear_code, ∀ c : Linear_code, ∀ tc : Linear_code, debugvar_match_code(c, tc) → " +
       match_label("c", "tc", "c'"),
     g => {
-      let stronger = @decl.prove(
+      let stronger = @tactics.prove(
         @common.tm(
           "∀ lbl : Positive, ∀ c' : Linear_code, ∀ c : Linear_code, ∀ tc : Linear_code, debugvar_match_code(c, tc) → debugvar_match_code(c, tc) && (" +
           match_label("c", "tc", "c'") + ")",
         ),
         seq([
           @tactics.gen_tac, @tactics.gen_tac,
-          @decl.match_mp_tac(thm("debugvar_match_code_induct")),
+          @tactics.match_mp_tac(thm("debugvar_match_code_induct")),
           rw([find, rules[0]] + opt),
           gens, @tactics.disch_then(@tactics.strip_assume_tac),
           @tactics.thenl(@tactics.conj_tac, @list.List([
-            seq([@decl.match_mp_tac(rules[1]), asm_rw([])]),
+            seq([@tactics.match_mp_tac(rules[1]), asm_rw([])]),
             @tactics.thenl(@class.cond_cases_tac, @list.List([
               seq([rw(opt), @tactics.disch_then(h => @tactics.subst_all_tac(h)), meson([])]),
-              seq([asm_rw([label_commutes]), @tactics.first_assum(h => @decl.match_accept_tac(h))]),
+              seq([asm_rw([label_commutes]), @tactics.first_assum(h => @tactics.match_accept_tac(h))]),
             ])),
           ])),
         ]),
@@ -182,7 +182,7 @@ fn prove_debugvar_code() -> Unit raise {
       match_label("linear_fn_code(f)", "linear_fn_code(tf)", "c"),
     seq([
       gens, @tactics.disch_then(h => @tactics.assume_tac(
-        @bool.conjunct2(@bool.conjunct2(@decl.match_mp(thm("debugvar_match_function_fields"))(h))),
+        @bool.conjunct2(@bool.conjunct2(@drule.match_mp(thm("debugvar_match_function_fields"))(h))),
       )),
       meson([thm("debugvar_find_label_match_rec")]),
     ]),
@@ -192,11 +192,11 @@ fn prove_debugvar_code() -> Unit raise {
 ///|
 fn prove_debugvar_globalenvs() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let ctx = debugvar_context
-  let match_gen = @decl.rewrite_rule(@list.List([thm("debugvar_match_prog"), thm("match_program")]))
+  let match_gen = @simp.rewrite_rule(@list.List([thm("debugvar_match_prog"), thm("match_program")]))
   let from_match = (name : String, tac : @tactics.ThmTactic) => seq([
-    gens, @tactics.disch_then(h => tac(@decl.match_mp(thm(name))(match_gen(h)))),
+    gens, @tactics.disch_then(h => tac(@drule.match_mp(thm(name))(match_gen(h)))),
   ])
   let translated = (arguments : String, lookup : (String) -> String) =>
     ctx + "(\{arguments}∀ f : Linear_fundef, \{lookup("p")} == SOME(f) → (∃ tf : Linear_fundef, \{lookup("tp")} == SOME(tf) && debugvar_transf_fundef(f) == OK(tf)))"
@@ -232,10 +232,10 @@ fn prove_debugvar_globalenvs() -> Unit raise {
         @tactics.disch_tac,
       ]), @list.List([
         seq([
-          @tactics.first_assum(h => @tactics.strip_assume_tac(@decl.match_mp(thm("bind_inversion"))(h))),
+          @tactics.first_assum(h => @tactics.strip_assume_tac(@drule.match_mp(thm("bind_inversion"))(h))),
           @tactics.first_assum(h => {
-            let matched = @decl.match_mp(thm("debugvar_transf_function_match"))(h)
-            @tactics.assume_tac(@bool.conjunct1(@decl.match_mp(thm("debugvar_match_function_fields"))(matched)))
+            let matched = @drule.match_mp(thm("debugvar_transf_function_match"))(h)
+            @tactics.assume_tac(@bool.conjunct1(@drule.match_mp(thm("debugvar_match_function_fields"))(matched)))
           }),
           meson([thm("linear_funsig"), @ind_types.injectivity("res")]),
         ]),
@@ -248,21 +248,21 @@ fn prove_debugvar_globalenvs() -> Unit raise {
     translated("∀ ros : Sum[Mreg, Positive], ∀ rs : Linear_locset, ", p => "linear_find_function(genv_globalenv(\{p}), ros, rs)"),
     seq([
       gens, @tactics.disch_then(h => {
-        let sym = @decl.match_mp(thm("debugvar_symbols_preserved"))(h)
-        let fn_lookup = @decl.match_mp(thm("debugvar_functions_translated"))(h)
-        let ptr_lookup = @decl.match_mp(thm("debugvar_function_ptr_translated"))(h)
+        let sym = @drule.match_mp(thm("debugvar_symbols_preserved"))(h)
+        let fn_lookup = @drule.match_mp(thm("debugvar_functions_translated"))(h)
+        let ptr_lookup = @drule.match_mp(thm("debugvar_function_ptr_translated"))(h)
         seq([
           gens, cases_on("ros", "Sum[Mreg, Positive]", "sum"),
           rw([thm("linear_find_function"), sym]),
           @tactics.first(@list.List([
-            @decl.match_accept_tac(fn_lookup),
+            @tactics.match_accept_tac(fn_lookup),
             seq([
               @tactics.struct_cases_tac(@bool.ispec(
                 @common.tm("genv_find_symbol(genv_globalenv((p : Linear_program)), (a : Positive))"),
                 @ind_types.cases("option"),
               )),
               rw([@ind_types.distinctness("option")]),
-              @decl.match_accept_tac(ptr_lookup),
+              @tactics.match_accept_tac(ptr_lookup),
             ]),
           ])),
         ])

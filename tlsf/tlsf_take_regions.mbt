@@ -4,8 +4,8 @@ fn prove_tlsf_take_regions() -> Unit raise {
   let lw = "List[\{w}]"
   let ht = "(\{w}) -> \{w}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let bytes4 = "star(pts((a : Num), serialise_i32((pf : \{w}))), star(pts(a + 4, serialise_i32((nf : \{w}))), tlsf_bytes(a + 8, (z : Num) - 8)))"
   let _ = lemma(
@@ -45,7 +45,7 @@ fn prove_tlsf_take_regions() -> Unit raise {
         rw([thm("tlsf_physical_ok")]),
         strip,
         arw([]),
-        @decl.match_mp_tac(
+        @tactics.match_mp_tac(
           inst(thm("tlsf_layout_members"), [
             oldxs,
             "(word(0) : \{w})",
@@ -88,7 +88,7 @@ fn prove_tlsf_take_regions() -> Unit raise {
           ),
         ),
         rw([thm("tlsf_layout")]),
-        @decl.meson_tac(ths([])),
+        @meson.meson_tac(ths([])),
       ])
     },
   )
@@ -128,13 +128,13 @@ fn prove_tlsf_take_regions() -> Unit raise {
         have(
           "val(word_add((m : \{w}), \{sz})) == val(m) + val(\{sz})",
           seq([
-            @decl.match_mp_tac(thm("tlsf_val_add_exact")),
+            @tactics.match_mp_tac(thm("tlsf_val_add_exact")),
             @int.asm_arith_tac,
           ]),
         ),
         have(
           "val(\{next}) == val(word_add((m : \{w}), \{sz})) + 8",
-          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         arw([@equal.gsym(@words.thm("VAL_EQ"))]),
         @int.asm_arith_tac,

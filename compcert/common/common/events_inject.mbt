@@ -45,16 +45,16 @@ fn prove_event_inject_operations() -> Unit raise {
   let pi = "val_inject(f, Vptr(b, ofs), Vptr(b', ofs'))"
   let init = (name : String, after : (@kernel.Thm, @kernel.Thm) -> @tactics.Tactic raise) => seq([
     gens, @tactics.disch_then(h => {
-      let fields = @bool.conjuncts_rule(@decl.rewrite_rule(ths([thm("symbols_inject")]))(h)).to_array()
-      seq([@tactics.assume_tac(h), @tactics.disch_then(hv => event_cases(@decl.rewrite_rule(ths([thm(name + "_cases")]))(hv))),
-        subst_vars(), @tactics.disch_then(hp => seq([@tactics.assume_tac(hp), event_fields(@decl.rewrite_rule(ths([parsed]))(hp))])),
+      let fields = @bool.conjuncts_rule(@simp.rewrite_rule(ths([thm("symbols_inject")]))(h)).to_array()
+      seq([@tactics.assume_tac(h), @tactics.disch_then(hv => event_cases(@simp.rewrite_rule(ths([thm(name + "_cases")]))(hv))),
+        subst_vars(), @tactics.disch_then(hp => seq([@tactics.assume_tac(hp), event_fields(@simp.rewrite_rule(ths([parsed]))(hp))])),
         @tactics.repeat_tac(@tactics.disch_tac), subst_vars(), event_forward(fields[3], 1), after(h, fields[1])])
     }),
   ])
   let load = lemma(
     "volatile_load_inject", src + "∀ t : List[Event], ∀ v : Val, " + dst + "\{sy} → volatile_load(ge1, chunk, m, b, ofs, t, v) → \{pi} → mem_inject(f, m, u) → (∃ v' : Val, volatile_load(ge2, chunk, u, b', ofs', t, v') && val_inject(f, v, v'))",
     init("volatile_load", (h, lookup) => @tactics.first(@list.List([
-      seq([event_forward(lookup, 2), subst_vars(), rw([zero]), event_forward(@decl.match_mp(thm("eventval_match_inject_2"))(h), 1),
+      seq([event_forward(lookup, 2), subst_vars(), rw([zero]), event_forward(@drule.match_mp(thm("eventval_match_inject_2"))(h), 1),
         meson([thm("volatile_load_rules"), thm("load_result_inject")])]),
       seq([event_forward(thm("mem_loadv_inject"), 3), meson([thm("volatile_load_rules")])]),
     ]))),
@@ -68,16 +68,16 @@ fn prove_event_inject_operations() -> Unit raise {
     f + mems + block + "∀ ofs : Word[64], ∀ chunk : Memory_chunk, ∀ v : Val, ∀ v' : Val, \{meminject} → \{mapping} → mem_storev(chunk, m, Vptr(b, ofs), v) == SOME(n) → mem_storev(chunk, u, Vptr(b', \{sh}), v') == SOME(u2) → \{uc}",
     seq([
       gens, @tactics.disch_then(inj => @tactics.disch_then(map => @tactics.disch_then(before => @tactics.disch_then(after => {
-        let simple = @decl.match_mp(thm("mem_storev_store"))(before)
-        let writable = @decl.match_mp(thm("mem_store_valid_access_3"))(simple)
+        let simple = @drule.match_mp(thm("mem_storev_store"))(before)
+        let writable = @drule.match_mp(thm("mem_store_valid_access_3"))(simple)
         let nonempty = @bool.ispec(tm("Writable"), @bool.conjuncts_rule(thm("perm_order_rules")).to_array()[3])
         let valid = inj_match(thm("mem_valid_access_implies"), [writable, nonempty])
         let addr = inj_match(thm("mem_address_inject'"), [inj, valid, map])
-        let covered = inj_match(interval, [map, @decl.match_mp(thm("extcall_store_in_bounds"))(simple)])
+        let covered = inj_match(interval, [map, @drule.match_mp(thm("extcall_store_in_bounds"))(simple)])
         @tactics.thenl(@tactics.conj_tac, @list.List([
-          seq([@decl.match_mp_tac(@decl.match_mp(thm("mem_storev_unchanged_on"))(before)), meson([@decl.match_mp(unmapped)(map)])]),
-          seq([@decl.match_mp_tac(@decl.match_mp(thm("mem_storev_unchanged_on"))(after)),
-            rw([addr]), @tactics.gen_tac, @tactics.disch_tac, @decl.match_mp_tac(covered), asm_int_arith()]),
+          seq([@tactics.match_mp_tac(@drule.match_mp(thm("mem_storev_unchanged_on"))(before)), meson([@drule.match_mp(unmapped)(map)])]),
+          seq([@tactics.match_mp_tac(@drule.match_mp(thm("mem_storev_unchanged_on"))(after)),
+            rw([addr]), @tactics.gen_tac, @tactics.disch_tac, @tactics.match_mp_tac(covered), asm_int_arith()]),
         ]))
       })))),
     ]),
@@ -87,7 +87,7 @@ fn prove_event_inject_operations() -> Unit raise {
     "volatile_store_inject", src + "∀ v : Val, ∀ t : List[Event], ∀ n : Mem, " + dst + "∀ v' : Val, \{sy} → volatile_store(ge1, chunk, m, b, ofs, v, t, n) → \{pi} → val_inject(f, v, v') → mem_inject(f, m, u) → (∃ u2 : Mem, volatile_store(ge2, chunk, u, b', ofs', v', t, u2) && mem_inject(f, n, u2) && \{uc2})",
     init("volatile_store", (h, lookup) => @tactics.first(@list.List([
       seq([event_forward(lookup, 2), subst_vars(), rw([zero]),
-        meson([@decl.match_mp(thm("eventval_match_inject"))(h), thm("load_result_inject"), thm("volatile_store_rules"), thm("mem_unchanged_on_refl")])]),
+        meson([@drule.match_mp(thm("eventval_match_inject"))(h), thm("load_result_inject"), thm("volatile_store_rules"), thm("mem_unchanged_on_refl")])]),
       seq([event_forward(thm("mem_storev_mapped_inject"), 4), event_forward(st, 4), meson([thm("volatile_store_rules")])]),
     ]))),
   )
@@ -96,7 +96,7 @@ fn prove_event_inject_operations() -> Unit raise {
     let rules = thm(item.0 + "_rules")
     let _ = lemma(item.0 + "_inject", "∀ chunk : Memory_chunk, " + event_inject_body(item.0 + "(chunk)", false),
       seq([
-        gens, @tactics.disch_tac, @tactics.disch_then(h => event_cases(@decl.rewrite_rule(ths([thm(item.0 + "_cases")]))(h))),
+        gens, @tactics.disch_tac, @tactics.disch_then(h => event_cases(@simp.rewrite_rule(ths([thm(item.0 + "_cases")]))(h))),
         subst_vars(), @tactics.disch_tac, rw(inv), strip(), subst_vars(),
         have("val_inject((f : \{injection_type}), Vptr(b, ofs), Vptr(b2, integers_add(ofs, integers_repr(delta))))", seq([rw([parsed]), meson([])])),
         meson([item.1, rules, thm("mem_unchanged_on_refl"), thm("val_inject_undef_l")]),

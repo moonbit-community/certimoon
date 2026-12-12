@@ -35,13 +35,12 @@ fn machregs_positive(n : Int) -> String {
 }
 
 ///|
-#callsite(autofill(loc))
-fn define_mreg_cases(name : String, equations : Array[String], loc~ : SourceLoc) -> Unit raise {
+fn define_mreg_cases(name : String, equations : Array[String]) -> Unit raise {
   let recursion = thm("mreg_recursion")
   let th = @recursion.new_recursive_definition(recursion)(
     @common.tm(equations.join(" && ")),
   )
-  record(name, th, "definition", loc~)
+  record(name, th, "definition")
 }
 
 ///|
@@ -193,7 +192,7 @@ fn define_machregs_constraints() -> Unit raise {
 fn prove_machregs() -> Unit raise {
   // All constructors are nullary, so induction gives one goal per register.
   let cases = seq([
-    @decl.match_mp_tac(thm("mreg_induct")),
+    @tactics.match_mp_tac(thm("mreg_induct")),
     @tactics.repeat_tac(@tactics.conj_tac),
   ])
   lemma(
@@ -222,7 +221,7 @@ fn prove_machregs() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(h => @tactics.accept_tac(
-        @decl.rewrite_rule(@list.List([thm("indexedmreg_unindex_index")]))(
+        @simp.rewrite_rule(@list.List([thm("indexedmreg_unindex_index")]))(
           @equal.ap_term(@common.tm("indexedmreg_unindex"), h),
         ),
       )),

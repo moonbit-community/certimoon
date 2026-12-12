@@ -25,9 +25,9 @@ fn prove_tlsf_start_labels() -> Unit raise {
           @wasm.thm("decomp_reduce"),
         ),
       ),
-      @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
-      @tactics.disch_then(th => @decl.match_mp_tac(th)),
-      @decl.match_mp_tac(rb_lift),
+      @simp.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
+      @tactics.disch_then(th => @tactics.match_mp_tac(th)),
+      @tactics.match_mp_tac(rb_lift),
       rule,
     ])
   }
@@ -39,7 +39,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
       @tactics.disch_tac,
       @tactics.thenl(
         @tactics.first_x_assum(th => {
-          @tactics.strip_assume_tac(@decl.match_mp(thm("label_steps"))(th))
+          @tactics.strip_assume_tac(@drule.match_mp(thm("label_steps"))(th))
         }),
         @list.List(cases),
       ),
@@ -49,7 +49,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
   let le_n_suc = arith("∀ n : Num, n <= SUC(n)")
   let inside = seq([
     subst_vars(),
-    @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+    @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
     @tactics.exists_tac(tm("(qb : \{a})")),
     @tactics.exists_tac(tm("(lb : \{a})")),
     startup_meson(ths([le_suc])),
@@ -75,14 +75,14 @@ fn prove_tlsf_start_labels() -> Unit raise {
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
-        @decl.rewrite_tac(ths([safer])),
+        @simp.rewrite_tac(ths([safer])),
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
           @tactics.conv_tac(
             @equal.rator_conv(
               @equal.rand_conv(
                 @equal.rator_conv(
-                  @equal.rand_conv(@decl.pure_once_rewrite_conv(ths([safer]))),
+                  @equal.rand_conv(@simp.pure_once_rewrite_conv(ths([safer]))),
                 ),
               ),
             ),
@@ -93,7 +93,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
               // the body has ended with values vs: they leave the label
               seq([
                 subst_vars(),
-                @decl.rewrite_tac(ths([safer])),
+                @simp.rewrite_tac(ths([safer])),
                 step3,
                 @tactics.thenl(
                   @tactics.conj_tac,
@@ -101,30 +101,30 @@ fn prove_tlsf_start_labels() -> Unit raise {
                     base_step(
                       "[Label((m : Num), (e0 : List[Einstr]), MAP(v_to_e, (vs : List[Value])))]",
                       "MAP(v_to_e, (vs : List[Value]))",
-                      @decl.match_accept_tac(rs[27]),
+                      @tactics.match_accept_tac(rs[27]),
                     ),
                     steps([
                       startup_meson(ths([@wasm.thm("reduce_not_vals")])),
                       seq([
                         @tactics.rule_assum_tac(
-                          @decl.rewrite_rule(ths([thm("map_v_to_e_inj")])),
+                          @simp.rewrite_rule(ths([thm("map_v_to_e_inj")])),
                         ),
                         subst_vars(),
-                        @decl.rewrite_tac(
+                        @simp.rewrite_tac(
                           ths([@equal.gsym(@lists.thm("MAP_APPEND"))]),
                         ),
-                        @decl.match_mp_tac(thm("tlsf_safer_abort_vals")),
+                        @tactics.match_mp_tac(thm("tlsf_safer_abort_vals")),
                         startup_meson(ths([])),
                       ]),
                       seq([
                         @tactics.rule_assum_tac(
-                          @decl.rewrite_rule(ths(map_trap)),
+                          @simp.rewrite_rule(ths(map_trap)),
                         ),
                         startup_meson(ths([])),
                       ]),
                       seq([
                         @tactics.rule_assum_tac(
-                          @decl.rewrite_rule(ths([lfilled_eq])),
+                          @simp.rewrite_rule(ths([lfilled_eq])),
                         ),
                         startup_meson(
                           ths([thm("br_not_vals"), @wasm.thm("all_vals_map")]),
@@ -144,11 +144,11 @@ fn prove_tlsf_start_labels() -> Unit raise {
                   seq([
                     subst_vars(),
                     @tactics.rule_assum_tac(
-                      @decl.rewrite_rule(
+                      @simp.rewrite_rule(
                         ths([@lists.thm("EL"), @lists.thm("HD"), @arith.thm("ADD_CLAUSES")]),
                       ),
                     ),
-                    @decl.rewrite_tac(ths([safer, @arith.thm("ADD_CLAUSES")])),
+                    @simp.rewrite_tac(ths([safer, @arith.thm("ADD_CLAUSES")])),
                     step3,
                     have(
                       "LENGTH((vs : List[Value])) == (m : Num)",
@@ -161,10 +161,10 @@ fn prove_tlsf_start_labels() -> Unit raise {
                           "[Label((m : Num), (e0 : List[Einstr]), lfill((lh : Lholed), APPEND(MAP(v_to_e, (vs : List[Value])), [Basic(Br(lh_depth(lh)))])))]",
                           "APPEND(MAP(v_to_e, (vs : List[Value])), (e0 : List[Einstr]))",
                           seq([
-                            @decl.match_mp_tac(rs[29]),
+                            @tactics.match_mp_tac(rs[29]),
                             @tactics.exists_tac(tm("(lh : Lholed)")),
                             @tactics.exists_tac(tm("lh_depth((lh : Lholed))")),
-                            @decl.asm_rewrite_tac(
+                            @simp.asm_rewrite_tac(
                               ths([@wasm.thm("lfilled_lfill")]),
                             ),
                           ]),
@@ -175,7 +175,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                           not_trap,
                           seq([
                             @tactics.rule_assum_tac(
-                              @decl.rewrite_rule(ths([lfilled_eq])),
+                              @simp.rewrite_rule(ths([lfilled_eq])),
                             ),
                             split_conjs(),
                             subst_vars(),
@@ -196,7 +196,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                       @tactics.x_choose_tac(tm("(i1 : Num)"), th)
                     }),
                     subst_vars(),
-                    @decl.rewrite_tac(ths([safer])),
+                    @simp.rewrite_tac(ths([safer])),
                     @tactics.disj2_tac,
                     @tactics.disj1_tac,
                     @tactics.exists_tac(tm("(i1 : Num)")),
@@ -207,7 +207,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                       ),
                     ),
                     @tactics.rule_assum_tac(
-                      @decl.rewrite_rule(
+                      @simp.rewrite_rule(
                         ths([
                           @lists.thm("EL"),
                           @lists.thm("TL"),
@@ -220,7 +220,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                     @tactics.first(
                       @list.List([
                         solve(
-                          @decl.asm_rewrite_tac(ths([lfill, depth, arith_suc])),
+                          @simp.asm_rewrite_tac(ths([lfill, depth, arith_suc])),
                         ),
                         steps([
                           inside,
@@ -228,7 +228,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                           not_trap,
                           seq([
                             @tactics.rule_assum_tac(
-                              @decl.rewrite_rule(ths([lfilled_eq])),
+                              @simp.rewrite_rule(ths([lfilled_eq])),
                             ),
                             split_conjs(),
                             subst_vars(),
@@ -238,7 +238,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                                 seq([
                                   @tactics.first_assum(th => {
                                     @tactics.strip_assume_tac(
-                                      @decl.match_mp(thm("br_unique"))(th),
+                                      @drule.match_mp(thm("br_unique"))(th),
                                     )
                                   }),
                                   @int.asm_arith_tac,
@@ -256,7 +256,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
               // the body stopped at a return: so does the labelled configuration
               seq([
                 subst_vars(),
-                @decl.rewrite_tac(ths([safer])),
+                @simp.rewrite_tac(ths([safer])),
                 @tactics.disj2_tac,
                 @tactics.disj2_tac,
                 @tactics.disj1_tac,
@@ -266,12 +266,12 @@ fn prove_tlsf_start_labels() -> Unit raise {
                     "LRec(\{vs0}, (m : Num), (e0 : List[Einstr]), (lh : Lholed), NIL)",
                   ),
                 ),
-                @decl.asm_rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
+                @simp.asm_rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
               ]),
               // A trap in the body propagates without executing the continuation.
               seq([
                 subst_vars(),
-                @decl.rewrite_tac(ths([safer])),
+                @simp.rewrite_tac(ths([safer])),
                 step3,
                 @tactics.thenl(
                   @tactics.conj_tac,
@@ -279,14 +279,14 @@ fn prove_tlsf_start_labels() -> Unit raise {
                     base_step(
                       "[Label((m : Num),(e0 : List[Einstr]),[Trap])]",
                       "[Trap]",
-                      @decl.match_accept_tac(rs[28]),
+                      @tactics.match_accept_tac(rs[28]),
                     ),
                     steps([
                       startup_meson(ths([@wasm.thm("reduce_not_trap")])),
                       startup_meson(ths([thm("vals_not_trap")])),
                       seq([
                         subst_vars(),
-                        @decl.match_mp_tac(thm("tlsf_safer_abort_top_trap")),
+                        @tactics.match_mp_tac(thm("tlsf_safer_abort_top_trap")),
                         startup_meson(
                           ths([
                             thm("abort_trap_drop_values"),
@@ -296,7 +296,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                       ]),
                       seq([
                         @tactics.rule_assum_tac(
-                          @decl.rewrite_rule(ths([lfilled_eq])),
+                          @simp.rewrite_rule(ths([lfilled_eq])),
                         ),
                         split_conjs(),
                         subst_vars(),
@@ -308,7 +308,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
               ]),
               // the body steps
               seq([
-                @decl.rewrite_tac(ths([safer])),
+                @simp.rewrite_tac(ths([safer])),
                 step3,
                 @tactics.thenl(
                   @tactics.conj_tac,
@@ -326,7 +326,7 @@ fn prove_tlsf_start_labels() -> Unit raise {
                       ]),
                       seq([
                         @tactics.rule_assum_tac(
-                          @decl.rewrite_rule(ths([lfilled_eq])),
+                          @simp.rewrite_rule(ths([lfilled_eq])),
                         ),
                         subst_vars(),
                         startup_meson(ths([thm("br_stuck"), @arith.thm("LE_REFL")])),
@@ -368,18 +368,18 @@ fn prove_tlsf_start_labels() -> Unit raise {
           thm("tlsf_safer_abort_label"),
         ),
       ),
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths([@lists.thm("MAP"), @lists.thm("APPEND"), @lists.thm("APPEND_NIL")]),
       ),
-      @tactics.disch_then(th => @decl.match_mp_tac(th)),
-      @decl.asm_rewrite_tac(ths([])),
+      @tactics.disch_then(th => @tactics.match_mp_tac(th)),
+      @simp.asm_rewrite_tac(ths([])),
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first(
         @list.List([
           solve(startup_meson(ths([]))),
           solve(
             seq([
-              @decl.match_mp_tac(thm("tlsf_safer_abort_vals")),
+              @tactics.match_mp_tac(thm("tlsf_safer_abort_vals")),
               @tactics.first_assum(th => @tactics.accept_tac(th)),
             ]),
           ),

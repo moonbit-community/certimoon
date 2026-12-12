@@ -6,7 +6,7 @@ let op_injection_type : String = "(Positive) -> Option[(Positive, Int)]"
 
 ///|
 fn op_meson(rules : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.asm_meson_tac(@list.List(rules))
+  @meson.asm_meson_tac(@list.List(rules))
 }
 
 ///|
@@ -43,14 +43,14 @@ fn prove_op_inject() -> Unit raise {
       strip, op_meson(["cmp_bool_inject", "cmpu_bool_inject", "cmpl_bool_inject", "cmplu_bool_inject", "cmpf_bool_inject", "cmpfs_bool_inject", "val_inject_int_l", "val_inject_long_l", "eval_condition_negation_inj"].map(thm))]))
   lemma("op_mapped_pointer_inject", f + "∀ a : Positive, ∀ ofs : Word[64], ∀ b : Positive, ∀ d : Int, f(a) == SOME((b, d)) → val_inject(f, Vptr(a, ofs), Vptr(b, integers_add(ofs, integers_repr(d))))",
     seq([gens, @tactics.disch_tac, rw([thm("val_inject_ptr_l"), @ind_types.injectivity("val")]),
-      @tactics.exists_tac(@common.tm("(b : Positive)")), @tactics.exists_tac(@common.tm("(d : Int)")), @decl.asm_rewrite_tac(@list.List([]))]))
+      @tactics.exists_tac(@common.tm("(b : Positive)")), @tactics.exists_tac(@common.tm("(d : Int)")), @simp.asm_rewrite_tac(@list.List([]))]))
   let gl = "meminj_preserves_globals(ge, f)"
-  let fixed = @bool.gen_all(@decl.rewrite_rule(@list.List([@equal.sym(thm("integers_zero")), thm("integers_add_zero")]))(
+  let fixed = @bool.gen_all(@simp.rewrite_rule(@list.List([@equal.sym(thm("integers_zero")), thm("integers_add_zero")]))(
     @bool.ispecl(@list.List(["(f : \{op_injection_type})", "(b : Positive)", "(ofs : Word[64])", "(b : Positive)", "int_of_num(0)"].map(@common.tm)), thm("op_mapped_pointer_inject"))))
   lemma("symbol_address_inject", ge + f + "∀ id : Positive, ∀ ofs : Word[64], \{gl} → val_inject(f, genv_symbol_address(ge, id, ofs), genv_symbol_address(ge, id, ofs))",
     seq([gens, rw([thm("meminj_preserves_globals"), thm("genv_symbol_address")]), strip,
       @tactics.disj_cases_then(@tactics.strip_assume_tac)(@bool.ispec(@common.tm("genv_find_symbol((ge : Genv[F, V]), id)"), @ind_types.cases("option"))),
-      @decl.asm_rewrite_tac(@list.List([thm("val_inject_undef_l")])), op_meson([fixed])]))
+      @simp.asm_rewrite_tac(@list.List([thm("val_inject_undef_l")])), op_meson([fixed])]))
 }
 
 ///|
@@ -66,14 +66,14 @@ fn prove_operation_inj() -> Unit raise {
   let none = @ind_types.distinctness("option")
   let inj = ["undef", "int", "long", "float", "single", "ptr"].map(k => thm("val_inject_" + k + "_l"))
   let listred = [thm("val_inject_list_nil"), thm("val_inject_list_cons"), @ind_types.distinctness("list")]
-  let nil_result = @decl.prove(@common.tm(f + "∀ r : Option[Val], val_opt_inject(f, NONE, r)"),
+  let nil_result = @tactics.prove(@common.tm(f + "∀ r : Option[Val], val_opt_inject(f, NONE, r)"),
     seq([gens, cases_on("r", "Option[Val]", "option"), rw([opts])]))
-  let both_some = @decl.prove(@common.tm(f + "∀ x : Val, ∀ y : Val, val_opt_inject(f, SOME(x), SOME(y)) == val_inject(f, x, y)"), rw([opts]))
+  let both_some = @tactics.prove(@common.tm(f + "∀ x : Val, ∀ y : Val, val_opt_inject(f, SOME(x), SOME(y)) == val_inject(f, x, y)"), rw([opts]))
   let red = [nil_result, both_some, none, some]
   let lifts : Array[@kernel.Thm] = []
   for conv in [("Vint", "Word[32]"), ("Vlong", "Word[64]")] {
     let (ctor, ty) = conv
-    lifts.push(@decl.prove(@common.tm(f + "∀ r : Option[\{ty}], val_opt_inject(f, option_map(\{ctor}, r), option_map(\{ctor}, r))"),
+    lifts.push(@tactics.prove(@common.tm(f + "∀ r : Option[\{ty}], val_opt_inject(f, option_map(\{ctor}, r), option_map(\{ctor}, r))"),
       seq([gens, cases_on("r", "Option[\{ty}]", "option"), rw(red + inj + [thm("option_map")])])))
   }
   let cond = "∀ c : Condition, ∀ vl1 : List[Val], ∀ vl2 : List[Val], "
@@ -81,7 +81,7 @@ fn prove_operation_inj() -> Unit raise {
   let q = "eval_condition(c, vl2, m2)"
   lemma("eval_condition_inj_result", f + mm + cond + "\{ctx} → \{ins} → \{p} == NONE || \{p} == \{q}",
     seq([gens, @tactics.disj_cases_then(@tactics.strip_assume_tac)(@bool.ispec(@common.tm("eval_condition((c : Condition), vl1, m1)"), @ind_types.cases("option"))),
-      @decl.asm_rewrite_tac(@list.List([none])), op_meson([thm("eval_condition_inj")])]))
+      @simp.asm_rewrite_tac(@list.List([none])), op_meson([thm("eval_condition_inj")])]))
   lemma("op_of_optbool_inject", f + "∀ p : Option[Bool], ∀ q : Option[Bool], p == NONE || p == q → val_inject(f, val_of_optbool(p), val_of_optbool(q))",
     seq([gens, cases_on("p", "Option[Bool]", "option"), rw([none]), strip, op_subst_vars(), rw([thm("val_of_optbool"), thm("vtrue"), thm("vfalse")] + inj),
       @tactics.try_tac(@class.cond_cases_tac), rw(inj)]))
@@ -112,7 +112,7 @@ fn prove_operation_inj() -> Unit raise {
     let ops = op_scalar_rules(src)
     let rules = red + inj + ops + [thm("archi_ptr64")]
     seq(split + [rw(inj), strip, op_subst_vars(), rw(rules + lifts),
-      @tactics.repeat_tac(@class.cond_cases_tac), @decl.asm_rewrite_tac(@list.List(rules + lifts))])(g)
+      @tactics.repeat_tac(@class.cond_cases_tac), @simp.asm_rewrite_tac(@list.List(rules + lifts))])(g)
   }
   lemma("eval_operation_opt_inj", env + premises + "val_opt_inject(f, \{r1}, \{r2})",
     seq([gens, cases_on("op", "Operation", "operation"),
@@ -122,7 +122,7 @@ fn prove_operation_inj() -> Unit raise {
     seq([gens, @tactics.disch_then(c => @tactics.disch_then(gl =>
       @tactics.disch_then(stack => @tactics.disch_then(vl => {
         let success = @bool.mp(@bool.mp(@bool.mp(@bool.mp(@bool.spec_all(thm("eval_operation_opt_inj")), c), gl), stack), vl)
-        let results = @decl.rewrite_rule(@list.List([thm("val_opt_inject_result")]))(success)
+        let results = @simp.rewrite_rule(@list.List([thm("val_opt_inject_result")]))(success)
         @tactics.accept_tac(@bool.ispec(@common.tm("(v1 : Val)"), results))
       }))))]))
 }
@@ -137,9 +137,9 @@ fn prove_op_inject_instances() -> Unit raise {
   let ge = "∀ ge : Genv[F, V], "
   let mm = "∀ m1 : Mem, ∀ m2 : Mem, "
   let ctx = "mem_valid_pointer(m1), mem_valid_pointer(m2)"
-  let weak = @decl.prove(@common.tm("∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, val_weak_valid_ptr(mem_valid_pointer(m), b, ofs) == mem_weak_valid_pointer(m, b, ofs)"),
+  let weak = @tactics.prove(@common.tm("∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, val_weak_valid_ptr(mem_valid_pointer(m), b, ofs) == mem_weak_valid_pointer(m, b, ofs)"),
     rw([thm("val_weak_valid_ptr"), thm("mem_weak_valid_pointer")]))
-  let range = @bool.gen_all(@decl.rewrite_rule(@list.List([@words.thm("DIMINDEX_64")]))(@bool.ispec(@common.tm("(ofs : Word[64])"), thm("integers_unsigned_range_2"))))
+  let range = @bool.gen_all(@simp.rewrite_rule(@list.List([@words.thm("DIMINDEX_64")]))(@bool.ispec(@common.tm("(ofs : Word[64])"), thm("integers_unsigned_range_2"))))
   lemma("op_pointers_extends", mm + "mem_extends(m1, m2) → val_inject_pointers(\{id}, \{ctx})",
     seq([gens, @tactics.disch_tac, rw([thm("val_inject_pointers"), weak, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),
       strip, op_subst_vars(), rw(zero), op_meson([range, thm("mem_valid_pointer_extends"), thm("mem_weak_valid_pointer_extends")])]))
@@ -156,7 +156,7 @@ fn prove_op_inject_instances() -> Unit raise {
   lemma("eval_condition_lessdef", mm + ca + "\{ld} → \{ext} → \{condition_result}",
     seq([rw([thm("val_inject_list_lessdef")]), op_meson([lift("eval_condition_inj"), thm("op_pointers_extends")])]))
   lemma("eval_condition_inject", f + mm + ca + "\{vals} → \{injected} → \{condition_result}", op_meson([thm("eval_condition_inj"), thm("op_pointers_inject")]))
-  let reflexive = @bool.gen_all(@decl.rewrite_rule(@list.List([thm("val_inject_lessdef")]))(@decl.prove(@common.tm("∀ v : Val, val_lessdef(v, v)"), rw([thm("val_lessdef_iff")]))))
+  let reflexive = @bool.gen_all(@simp.rewrite_rule(@list.List([thm("val_inject_lessdef")]))(@tactics.prove(@common.tm("∀ v : Val, val_lessdef(v, v)"), rw([thm("val_lessdef_iff")]))))
   let gl = "meminj_preserves_globals(ge, f)"
   let frames = "∀ sp1 : Positive, ∀ sp2 : Positive, ∀ delta : Int, "
   let source = "Vptr(sp1, integers_zero)"
@@ -197,7 +197,7 @@ fn prove_op_inject_instances() -> Unit raise {
           @tactics.accept_tac(@bool.mp(@bool.mp(@bool.mp(evaluator, reflexive_globals), reflexive_stack), vl))
         }))]))
     let symbol_rule = @bool.ispecl(@list.List([g, fterm, "(id : Positive)", "(ofs : Word[64])"].map(@common.tm)), thm("symbol_address_inject"))
-    let shifted = @decl.rewrite_rule(@list.List([thm("integers_add_zero_l")]))(@bool.ispecl(@list.List([fterm, "(sp1 : Positive)", "(integers_zero : Word[64])", "(sp2 : Positive)", "(delta : Int)"].map(@common.tm)), thm("op_mapped_pointer_inject")))
+    let shifted = @simp.rewrite_rule(@list.List([thm("integers_add_zero_l")]))(@bool.ispecl(@list.List([fterm, "(sp1 : Positive)", "(integers_zero : Word[64])", "(sp2 : Positive)", "(delta : Int)"].map(@common.tm)), thm("op_mapped_pointer_inject")))
     let inject_rule = @bool.ispecl(@list.List([fterm, "(m1 : Mem)", "(m2 : Mem)"].map(@common.tm)), thm("op_pointers_inject"))
     let transfer = generic(fterm, "Vptr((sp1 : Positive), integers_zero)", "Vptr((sp2 : Positive), integers_repr((delta : Int)))")
     lemma(op + "_inject", ge + f + frames + ms + args + "\{gl} → \{frame} → \{vals} → " + inj + success(source) + result(dest, "shift_stack_\{kind}(delta, \{name})", "val_inject(f, v1, v2)"),

@@ -10,7 +10,7 @@ fn cminorgen_pop_direct(kind : Int, clause : Int) -> @tactics.Tactic {
     let tr = if kind == 0 {
       fact("cminorgen_transl_stmt")
     } else if kind == 12 || kind == 14 {
-      let exit = @decl.prove(@common.tm(cminorgen_label_args + (
+      let exit = @tactics.prove(@common.tm(cminorgen_label_args + (
         #|∀ n : Num, cminorgen_transl_stmt(ce, xe, Csharpminor_Sexit(n)) == OK(Cminor_Sexit(cminorgen_shift_exit(xe, n)))
       )), rw([thm("cminorgen_transl_stmt")]))
       let args = @basics.strip_comb(@kernel.concl(mk)).1
@@ -26,8 +26,8 @@ fn cminorgen_pop_direct(kind : Int, clause : Int) -> @tactics.Tactic {
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([
           rw([thm("cminorgen_shift_exit"), @nums.thm("NOT_SUC"), @arith.thm("PRE")]),
-          @decl.match_mp_tac(thm("smallstep_plus_one")),
-          @decl.match_accept_tac(cminorgen_constructor("cminor_step", kind, [])),
+          @tactics.match_mp_tac(thm("smallstep_plus_one")),
+          @tactics.match_accept_tac(cminorgen_constructor("cminor_step", kind, [])),
         ]),
         @tactics.accept_tac(matched),
       ])),
@@ -45,9 +45,9 @@ fn cminorgen_pop_extra(rule : Int) -> @tactics.Tactic {
     guard ih is [(_, hypothesis)] else { raise Failure("missing continuation induction hypothesis") }
     let (_, body) = @basics.strip_forall(@kernel.concl(hypothesis))
     let (eq, _) = @basics.dest_imp(body)
-    let mut path = @decl.match_mp(hypothesis)(@kernel.refl(@kernel.dest_eq(eq).0))
+    let mut path = @drule.match_mp(hypothesis)(@kernel.refl(@kernel.dest_eq(eq).0))
     for name in ["cminorgen_transl_funbody", "mem_inject", "cminorgen_match_callstack"] {
-      path = @decl.match_mp(path)(fact(name))
+      path = @drule.match_mp(path)(fact(name))
     }
     @tactics.choose_then(post => {
       let (run, matched) = @bool.conj_pair(post)
@@ -62,7 +62,7 @@ fn cminorgen_pop_extra(rule : Int) -> @tactics.Tactic {
       seq([
         @tactics.exists_tac(args.unsafe_nth(4)), rw([matched]),
         @tactics.thenl(cminorgen_premises(left), @list.List([
-          seq([rw([thm("cminorgen_shift_exit")]), @decl.match_accept_tac(cminorgen_constructor("cminor_step", rule, []))]),
+          seq([rw([thm("cminorgen_shift_exit")]), @tactics.match_accept_tac(cminorgen_constructor("cminor_step", rule, []))]),
           @tactics.accept_tac(tail), rw([thm("eapp"), @lists.thm("APPEND")]),
         ])),
       ])
@@ -83,7 +83,7 @@ fn prove_cminorgen_pop() -> Unit raise {
     guard head is Const(name, _) && (name == "Csharpminor_Kseq" || name == "Csharpminor_Kblock") else {
       raise Failure("expected a continuation equality")
     }
-    @tactics.strip_assume_tac(@decl.rewrite_rule(@list.List([inject]))(h))
+    @tactics.strip_assume_tac(@simp.rewrite_rule(@list.List([inject]))(h))
   })
   for (kind, name, src, dest) in [
     (0, "skip_seq", "Cminor_Sskip", "next"),
@@ -120,7 +120,7 @@ fn prove_cminorgen_pop() -> Unit raise {
       ),
       seq([
         @tactics.replicate_tac(if with_n { 2 } else { 1 }, @tactics.gen_tac),
-        @decl.match_mp_tac(induct), @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List(case_tacs)),
+        @tactics.match_mp_tac(induct), @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List(case_tacs)),
       ]))
   }
 }
@@ -135,7 +135,7 @@ fn cminorgen_pop_step(name : String, numbered : Bool) -> @tactics.Tactic {
     let mut result = @bool.specl(@list.List(args), thm("cminorgen_" + name))
     for h in [mk, @kernel.refl(k), cminorgen_fact(g, "cminorgen_transl_funbody"),
       cminorgen_fact(g, "mem_inject"), cminorgen_fact(g, "cminorgen_match_callstack")] {
-      result = @decl.match_mp(result)(h)
+      result = @drule.match_mp(result)(h)
     }
     cminorgen_translation(cminorgen_fact(g, "cminorgen_transl_stmt"), 0, (_, _) =>
       seq([@tactics.disj1_tac, @tactics.accept_tac(result)]))(g)

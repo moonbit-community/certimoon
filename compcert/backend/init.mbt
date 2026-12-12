@@ -1,5 +1,5 @@
-// Replay dependencies before the backend declarations. A conditional
-// session and a full kernel replay each require a fresh process.
+// Load dependencies before the backend declarations. Full verification
+// (`verify`) requires a fresh process.
 
 ///|
 let loaded : Ref[Bool] = Ref::{ val: false }
@@ -11,7 +11,7 @@ pub fn build() -> Unit raise {
   }
   loaded.val = true
   @cfrontend.build()
-  port.load(interface_index, prove_package)
+  port.load(interface_aliases, prove_package)
 }
 
 ///|
@@ -418,7 +418,7 @@ pub fn audit() -> Int raise {
   for entry in port.store.iter() {
     let (name, th) = entry
     if !@kernel.hyp(th).is_empty() {
-      raise Failure("compcert/backend: full replay left hypotheses: " + name)
+      raise Failure("compcert/backend: verification left hypotheses: " + name)
     }
   }
   @testkit.check_axioms()
@@ -427,15 +427,15 @@ pub fn audit() -> Int raise {
 
 ///|
 pub fn verify() -> Int raise {
-  // cfrontend.verify audits the LGPL packages and rejects conditional sessions.
+  // cfrontend.verify turns fast-loading off and audits the LGPL packages.
   let dependencies = @cfrontend.verify()
   let declarations = audit()
-  @decl.require_no_trusted("compcert/backend")
+  @holi.require_no_trusted("compcert/backend")
   dependencies + declarations
 }
 
 ///|
-/// Prove this package and check its interface and index in a fresh process.
+/// Prove this package and check its interface and aliases in a fresh process.
 pub fn check_interface() -> Unit raise {
-  port.check(interface_index, load)
+  port.check(interface_aliases, load)
 }

@@ -21,7 +21,7 @@ fn prove_memory_unchanged() -> Unit raise {
   let pair = pred + "∀ m : Mem, ∀ m' : Mem, "
   let prop = "mem_unchanged_on(pred, m, m')"
   let perm_args = "∀ b : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, "
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let project = seq([rw([unc]), meson([])])
   let _ = lemma("mem_unchanged_on_nextblock", pair + prop + " → ple(mem_nextblock(m), mem_nextblock(m'))", project)
   let _ = lemma("mem_unchanged_on_perm", pair + prop + " → (\{perm_args}pred(b, ofs) → mem_valid_block(m, b) → mem_perm(m, b, ofs, k, p) == mem_perm(m', b, ofs, k, p))", project)
@@ -51,8 +51,8 @@ fn prove_memory_unchanged() -> Unit raise {
         @tactics.thenl(@tactics.conj_tac, @list.List([
           meson([mp("mem_unchanged_on_nextblock", h12), mp("mem_unchanged_on_nextblock", h23), @lib.thm("Ple_trans")]),
           @tactics.thenl(@tactics.conj_tac, @list.List([
-            meson([mp("mem_unchanged_on_perm", h12), mp("mem_unchanged_on_perm", h23), @decl.match_mp(vb)(h12)]),
-            meson([mp("mem_unchanged_on_contents", h12), mp("mem_unchanged_on_contents", h23), @decl.match_mp(perm1)(h12)]),
+            meson([mp("mem_unchanged_on_perm", h12), mp("mem_unchanged_on_perm", h23), @drule.match_mp(vb)(h12)]),
+            meson([mp("mem_unchanged_on_contents", h12), mp("mem_unchanged_on_contents", h23), @drule.match_mp(perm1)(h12)]),
           ])),
         ])),
       ]))),
@@ -95,13 +95,13 @@ fn prove_unchanged_reads() -> Unit raise {
         @tactics.disch_tac, @tactics.disch_tac, @class.asm_cases_tac(tm("(n : Int) <= \{zero}")),
         asm_simp([thm("mem_loadbytes_empty")]),
         have("int_of_num(z_to_nat((n : Int))) == n", seq([
-          @decl.match_mp_tac(thm("Z2Nat_id")), meson([int_arith_rule("∀ n : Int, !(n <= \{zero}) → \{zero} <= n")]),
+          @tactics.match_mp_tac(thm("Z2Nat_id")), meson([int_arith_rule("∀ n : Int, !(n <= \{zero}) → \{zero} <= n")]),
         ])),
         have("\{range_at("m'")} == \{range_at("m")}",
-          seq([rw([range]), meson([@decl.match_mp(thm("mem_unchanged_on_perm"))(h)])])),
+          seq([rw([range]), meson([@drule.match_mp(thm("mem_unchanged_on_perm"))(h)])])),
         asm_rw([loadbytes]), @class.cond_cases_tac, rw([@ind_types.injectivity("option")]),
-        @decl.match_mp_tac(thm("mem_getN_exten")), asm_rw([]),
-        meson([@decl.match_mp(thm("mem_unchanged_on_contents"))(h), range]),
+        @tactics.match_mp_tac(thm("mem_getN_exten")), asm_rw([]),
+        meson([@drule.match_mp(thm("mem_unchanged_on_contents"))(h), range]),
       ])),
     ]),
   )
@@ -116,7 +116,7 @@ fn prove_unchanged_reads() -> Unit raise {
           thm("mem_loadbytes_range_perm"), range, thm("mem_perm_valid_block"),
           int_arith_rule("∀ n : Int, ∀ ofs : Int, !(n <= \{zero}) → ofs <= ofs && ofs < ofs + n"),
         ])),
-        asm_simp([@decl.match_mp(lb1)(h)]),
+        asm_simp([@drule.match_mp(lb1)(h)]),
       ])),
     ]),
   )
@@ -132,7 +132,7 @@ fn prove_unchanged_reads() -> Unit raise {
     "mem_load_unchanged_on_1",
     pair + typed + "\{prop} → mem_valid_block(m, b) → \{covered("size_chunk(chunk)")} → mem_load(chunk, m', b, ofs) == mem_load(chunk, m, b, ofs)",
     seq([
-      gens, @tactics.disch_then(h => seq([@tactics.disch_tac, @tactics.disch_tac, asm_simp([load_as_bytes, @decl.match_mp(lb1)(h)])])),
+      gens, @tactics.disch_then(h => seq([@tactics.disch_tac, @tactics.disch_tac, asm_simp([load_as_bytes, @drule.match_mp(lb1)(h)])])),
     ]),
   )
   let _ = lemma(
@@ -142,7 +142,7 @@ fn prove_unchanged_reads() -> Unit raise {
       gens, @tactics.disch_then(h => seq([
         @tactics.disch_tac, @tactics.disch_tac,
         have("mem_valid_block(m, b)", meson([thm("mem_load_valid_access"), thm("mem_valid_access_implies"), thm("perm_order_rules"), thm("mem_valid_access_valid_block")])),
-        asm_simp([@decl.match_mp(load1)(h)]),
+        asm_simp([@drule.match_mp(load1)(h)]),
       ])),
     ]),
   )
@@ -156,7 +156,7 @@ fn prove_unchanged_operations() -> Unit raise {
   let result = "mem_unchanged_on(pred, m, m')"
   let excludes = (lo : String, hi : String) => "(∀ i : Int, \{lo} <= i && i < \{hi} → !pred(b, i))"
   let excluded_range = excludes("lo", "hi")
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let sb = lemma(
     "mem_storebytes_unchanged_on",
     pred + "∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ bytes : List[Memval], ∀ m' : Mem, mem_storebytes(m, b, ofs, bytes) == SOME(m') → \{excludes("ofs", "ofs + int_of_num(LENGTH(bytes))")} → \{result}",
@@ -168,7 +168,7 @@ fn prove_unchanged_operations() -> Unit raise {
           meson([mp("mem_perm_storebytes_1", h), mp("mem_perm_storebytes_2", h)]),
           seq([
             strip(), @class.asm_cases_tac(tm("(b' : Positive) == b")), asm_simp([@lib.thm("pmap_gss"), @lib.thm("pmap_gso")]),
-            @decl.match_mp_tac(thm("mem_setN_other")), strip(), subst_vars(), meson([]),
+            @tactics.match_mp_tac(thm("mem_setN_other")), strip(), subst_vars(), meson([]),
           ]),
         ])),
       ])),
@@ -178,14 +178,14 @@ fn prove_unchanged_operations() -> Unit raise {
     "mem_store_unchanged_on",
     pred + "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ v : Val, ∀ m' : Mem, mem_store(chunk, m, b, ofs, v) == SOME(m') → \{excludes("ofs", "ofs + size_chunk(chunk)")} → \{result}",
     seq([
-      gens, @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(sb)(mp("mem_store_storebytes", h)))),
+      gens, @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(sb)(mp("mem_store_storebytes", h)))),
       rw([thm("encode_val_length"), @equal.gsym(thm("size_chunk_conv"))]), meson([]),
     ]),
   )
   let _ = lemma(
     "mem_storev_unchanged_on",
     pred + "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Word[64], ∀ v : Val, ∀ m' : Mem, mem_storev(chunk, m, Vptr(b, ofs), v) == SOME(m') → \{excludes("integers_unsigned(ofs)", "integers_unsigned(ofs) + size_chunk(chunk)")} → \{result}",
-    seq([gens, @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(st)(mp("mem_storev_store", h)))), meson([])]),
+    seq([gens, @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(st)(mp("mem_storev_store", h)))), meson([])]),
   )
   let _ = lemma(
     "mem_alloc_unchanged_on",
@@ -204,14 +204,14 @@ fn prove_unchanged_operations() -> Unit raise {
       ])),
     ]),
   )
-  let disjoint = @decl.prove(
+  let disjoint = @tactics.prove(
     tm(pred + "∀ b : Positive, ∀ lo : Int, ∀ hi : Int, \{excluded_range} → (∀ b' : Positive, ∀ x : Int, pred(b', x) → !(b' == b) || x < lo || hi <= x)"),
     seq([
       gens, @tactics.disch_tac, gens, @class.asm_cases_tac(tm("(b' : Positive) == b")), asm_rw([]),
       meson([int_arith_rule("∀ x : Int, ∀ lo : Int, ∀ hi : Int, !(lo <= x && x < hi) → x < lo || hi <= x")]),
     ]),
   )
-  let free_fields = @decl.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_unchecked_free_wf")))
+  let free_fields = @drule.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_unchecked_free_wf")))
   for op in ["free", "drop_perm"] {
     let is_free = op == "free"
     let permission = if is_free { "" } else { "∀ p : Permission, " }
@@ -230,7 +230,7 @@ fn prove_unchanged_operations() -> Unit raise {
             rw([mp("mem_drop_contents", h)])
           }),
           asm_rw([unc, mp(next, h), @lib.thm("Ple_refl")]),
-          meson([mp(forwards, h), mp(backwards, h), @decl.match_mp(disjoint)(excluded)]),
+          meson([mp(forwards, h), mp(backwards, h), @drule.match_mp(disjoint)(excluded)]),
         ]))),
       ]),
     )

@@ -1,31 +1,17 @@
-// The Cminor theory uses common's declaration and check-session protocol.
-// The listing contains the declarations made in this package.
+// The Cminor theory uses common's declaration protocol.
 
 ///|
 let port : @holi.Theory = @holi.Theory::new("CompCert/cminor")
 
 ///|
-#callsite(autofill(loc))
-fn record(name : String, th : @kernel.Thm, kind : String, listed? : Bool = true, loc~ : SourceLoc) -> Unit {
-  if @decl.record("compcert/cminor", name, th, kind~, loc~) &&
-    (@decl.checking() || kind == "lemma") {
-    return
-  }
+fn record(name : String, th : @kernel.Thm, kind : String) -> Unit {
+  ignore(kind)
   port.store.set(name, th)
-  if listed {
-    port.list_entry(kind, name)
-  }
 }
 
 ///|
 pub fn thm(name : String) -> @kernel.Thm {
   load()
-  let session = @decl.lookup("compcert/cminor", name) catch {
-    e => abort(e.to_string())
-  }
-  if session is Some(th) {
-    return th
-  }
   match port.store.get_opt(name) {
     Some(th) => th
     None => @common.thm(name)
@@ -33,33 +19,22 @@ pub fn thm(name : String) -> @kernel.Thm {
 }
 
 ///|
-#callsite(autofill(loc))
-fn def(name : String, statement : String, loc~ : SourceLoc) -> Unit raise {
+fn def(name : String, statement : String) -> Unit raise {
   let th = @define.define_(tm(statement)) catch {
     e => raise Failure("compcert/cminor: defining " + name + ": " + e.to_string())
   }
-  record(name, th, "definition", loc~)
+  record(name, th, "definition")
 }
 
 ///|
-#callsite(autofill(loc))
-fn lemma(name : String, statement : String, tac : @tactics.Tactic, loc~ : SourceLoc) -> Unit raise {
+fn lemma(name : String, statement : String, tac : @tactics.Tactic) -> Unit raise {
   let goal = tm(statement) catch {
     e => raise Failure("compcert/cminor: stating " + name + ": " + e.to_string())
   }
-  let _ = @decl.lemma("compcert/cminor", name, goal, () => {
-    let th = @decl.prove(goal, tac) catch {
-      e => raise Failure("compcert/cminor: proving " + name + ": " + e.to_string())
-    }
-    record(name, th, "lemma", loc~)
-    th
-  }, loc~)
-}
-
-///|
-pub fn listing() -> String {
-  load()
-  port.listing(@common.show)
+  let th = @tactics.prove(goal, tac) catch {
+    e => raise Failure("compcert/cminor: proving " + name + ": " + e.to_string())
+  }
+  record(name, th, "lemma")
 }
 
 ///|
@@ -69,7 +44,7 @@ fn seq(tactics : Array[@tactics.Tactic]) -> @tactics.Tactic {
 
 ///|
 fn rw(rules : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.rewrite_tac(@list.List(rules))
+  @simp.rewrite_tac(@list.List(rules))
 }
 
 ///|
@@ -99,18 +74,16 @@ fn type_alias(name : String, expansion : String) -> Unit raise {
 }
 
 ///|
-#callsite(autofill(loc))
-fn datatype(name : String, spec : String, loc~ : SourceLoc) -> Unit raise {
+fn datatype(name : String, spec : String) -> Unit raise {
   let (induct, recursion) = @ind_types.define_type(spec) catch {
     e => raise Failure("compcert/cminor: datatype " + name + ": " + e.to_string())
   }
-  record(name + "_induct", induct, "datatype", loc~)
-  record(name + "_recursion", recursion, "datatype", listed=false, loc~)
+  record(name + "_induct", induct, "datatype")
+  record(name + "_recursion", recursion, "datatype")
 }
 
 ///|
-#callsite(autofill(loc))
-fn relation(name : String, ty : String, clauses : Array[String], loc~ : SourceLoc) -> Unit raise {
+fn relation(name : String, ty : String, clauses : Array[String]) -> Unit raise {
   let spec = clauses.map(clause => {
     let (rel, body) = @kernel.dest_abs(tm("(\{name} : \{ty}) => (\{clause})"))
     @bool.list_mk_forall(@kernel.frees(body).filter(v => v != rel), body)
@@ -120,7 +93,7 @@ fn relation(name : String, ty : String, clauses : Array[String], loc~ : SourceLo
   ) catch {
     e => raise Failure("compcert/cminor: defining " + name + ": " + e.to_string())
   }
-  record(name + "_rules", rules, "relation", loc~)
-  record(name + "_induct", induct, "relation", listed=false, loc~)
-  record(name + "_cases", cases, "relation", listed=false, loc~)
+  record(name + "_rules", rules, "relation")
+  record(name + "_induct", induct, "relation")
+  record(name + "_cases", cases, "relation")
 }

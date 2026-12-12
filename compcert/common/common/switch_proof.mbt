@@ -42,11 +42,11 @@ fn prove_switch_splits() -> Unit raise {
 fn prove_switch_jumptable() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let aux = thm("list_length_z_aux")
-  let shift = @decl.prove(tm((
+  let shift = @tactics.prove(tm((
     #|∀ tbl : List[Num], ∀ n : Int,
     #|list_length_z_aux(tbl, n + int_of_num(1)) == list_length_z_aux(tbl, n) + int_of_num(1)
   )), seq([@lists.list_induct_tac, asm_rw([aux])]))
-  let length = @decl.prove(tm((
+  let length = @tactics.prove(tm((
     #|list_length_z((NIL : List[Num])) == int_of_num(0) &&
     #| (∀ h : Num, ∀ t : List[Num], list_length_z(CONS(h, t)) == list_length_z(t) + int_of_num(1))
   )), rw([thm("list_length_z"), aux, shift]))
@@ -58,20 +58,20 @@ fn prove_switch_jumptable() -> Unit raise {
     #|int_of_num(0) <= v && v < list_length_z(tbl) →
     #|list_nth_z(tbl, v) == SOME(zmap_get(base + v, inside))
   ), seq([
-    @tactics.gen_tac, @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+    @tactics.gen_tac, @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")),
     @tactics.thenl(@tactics.conj_tac, @list.List([
       seq([rw(rules), int_arith()]),
       seq([gens, @tactics.disch_then(ih => seq([
         gens, rw(rules), @tactics.disch_then(h => {
           let (head, tail) = @bool.conj_pair(h)
-          let rest = @decl.match_mp(ih)(tail)
+          let rest = @drule.match_mp(ih)(tail)
           seq([
             @tactics.disch_tac,
             @tactics.thenl(@class.cond_cases_tac, @list.List([
               seq([subst_vars(), rw([head, @int.thm("INT_ADD_RID")])]),
               seq([
-                @decl.once_rewrite_tac(ths([@bool.specl(@list.List([tm("(base : Int)"), tm("(v : Int)")]), next)])),
-                @decl.match_mp_tac(rest), asm_int_arith(),
+                @simp.once_rewrite_tac(ths([@bool.specl(@list.List([tm("(base : Int)"), tm("(v : Int)")]), next)])),
+                @tactics.match_mp_tac(rest), asm_int_arith(),
               ]),
             ])),
           ])
@@ -103,10 +103,10 @@ fn prove_switch_jumptable() -> Unit raise {
       #| → sz <= list_length_z(tbl) → list_nth_z(tbl, zmod(v - ofs, md)) == SOME(zmap_get(v, inside))
     ), seq([
       gens, @tactics.disch_then(valid => @tactics.disch_then(b => {
-        let ix = @decl.match_mp(index)(b)
-        let inst = @bool.spec(tm("(v : Int) - (ofs : Int)"), @decl.match_mp(rec_rule)(valid))
+        let ix = @drule.match_mp(index)(b)
+        let inst = @bool.spec(tm("(v : Int) - (ofs : Int)"), @drule.match_mp(rec_rule)(valid))
         seq([
-          @tactics.disch_tac, rw([@bool.conjunct1(ix)]), @decl.match_mp_tac(@decl.rewrite_rule(ths([add]))(inst)),
+          @tactics.disch_tac, rw([@bool.conjunct1(ix)]), @tactics.match_mp_tac(@simp.rewrite_rule(ths([add]))(inst)),
           @tactics.mp_tac(@bool.conjunct2(ix)), asm_int_arith(),
         ])
       })),
@@ -131,10 +131,10 @@ fn prove_switch_validate() -> Unit raise {
     gens, @tactics.disch_then(ih => seq([
       gens, rw([run, validate]), @tactics.subst1_tac(eq), @tactics.disch_then(h => {
         let facts = @bool.conjuncts_rule(h).to_array()
-        let child = @decl.match_mp(ih)(facts[3])
+        let child = @drule.match_mp(ih)(facts[3])
         seq([
           rw([facts[2], thm("switch_action_default")]), @tactics.disch_tac, @class.cond_cases_tac,
-          rw([]), @decl.match_mp_tac(child), @tactics.conj_tac,
+          rw([]), @tactics.match_mp_tac(child), @tactics.conj_tac,
           rw([thm("switch_refine_low_bound"), thm("switch_refine_high_bound")]),
           @class.cond_cases_tac, asm_int_arith(),
         ])
@@ -149,8 +149,8 @@ fn prove_switch_validate() -> Unit raise {
         let (l, r) = @bool.conj_pair(ih)
         seq([
           @tactics.disch_tac, @tactics.thenl(@class.cond_cases_tac, @list.List([
-            seq([rw([]), @decl.match_mp_tac(@decl.match_mp(l)(facts[2]))]),
-            seq([rw([]), @decl.match_mp_tac(@decl.match_mp(r)(facts[3]))]),
+            seq([rw([]), @tactics.match_mp_tac(@drule.match_mp(l)(facts[2]))]),
+            seq([rw([]), @tactics.match_mp_tac(@drule.match_mp(r)(facts[3]))]),
           ])), asm_int_arith(),
         ])
       }),
@@ -159,7 +159,7 @@ fn prove_switch_validate() -> Unit raise {
   let split = @bool.specl(@list.List([
     params[0], params[1], tm("(md : Int)"), params[2], tm("(a1 : Int)"), params[3],
   ]), thm("switch_split_between_prop"))
-  let small = @decl.prove(tm((
+  let small = @tactics.prove(tm((
     #|∀ x : Int, int_of_num(0) <= x && x < two_power_nat(32) → zmod(x, two_power_nat(32)) == x
   )), seq([
     gens, @tactics.disch_tac, @tactics.mp_tac(@bool.specl(@list.List([
@@ -170,23 +170,23 @@ fn prove_switch_validate() -> Unit raise {
     gens, @tactics.disch_then(ih => seq([
       gens, rw([run, validate]), @tactics.subst1_tac(split), @tactics.disch_then(h => {
         let facts = @bool.conjuncts_rule(h).to_array()
-        let miss = @decl.match_mp(ih)(facts[8])
-        let hit = @decl.match_mp(thm("switch_validate_jumptable_correct"))(facts[7])
+        let miss = @drule.match_mp(ih)(facts[8])
+        let hit = @drule.match_mp(thm("switch_validate_jumptable_correct"))(facts[7])
         let table = @bool.specl(@list.List([tm("(md : Int)"), tm("(v : Int)"), tm("(a1 : Int)")]), hit)
-        let lookup = @decl.rewrite_rule(ths([facts[5]]))(table)
+        let lookup = @simp.rewrite_rule(ths([facts[5]]))(table)
         let checks = [facts[0], facts[2], facts[4], facts[6]].map(@tactics.assume_tac)
         seq([
           @tactics.disch_tac, @tactics.thenl(@class.cond_cases_tac, @list.List([
             seq(checks + [
               have("int_of_num(0) <= zmod(v - a0, md)", seq([
                 have("int_of_num(0) < md", asm_int_arith()), asm_simp([thm("zmod_pos")]),
-                @decl.match_mp_tac(@int.thm("INT_REM_POS")), asm_int_arith(),
+                @tactics.match_mp_tac(@int.thm("INT_REM_POS")), asm_int_arith(),
               ])),
               have("zmod(zmod(v - a0, md), two_power_nat(32)) == zmod(v - a0, md)",
-                seq([@decl.match_mp_tac(small), asm_int_arith()])),
-              asm_rw([]), @decl.match_mp_tac(lookup), asm_int_arith(),
+                seq([@tactics.match_mp_tac(small), asm_int_arith()])),
+              asm_rw([]), @tactics.match_mp_tac(lookup), asm_int_arith(),
             ]),
-            seq([rw([]), @decl.match_mp_tac(miss), asm_rw([])]),
+            seq([rw([]), @tactics.match_mp_tac(miss), asm_rw([])]),
           ])),
         ])
       }),
@@ -198,7 +198,7 @@ fn prove_switch_validate() -> Unit raise {
       #|switch_validate(md, dfl, cases, t, lo, hi) → lo <= v && v <= hi →
       #|switch_comptree_match(md, v, t) == SOME(switch_target(v, dfl, cases)))
     ), seq([
-      gens, @tactics.disch_tac, @decl.match_mp_tac(thm("switch_comptree_induct")),
+      gens, @tactics.disch_tac, @tactics.match_mp_tac(thm("switch_comptree_induct")),
       @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([leaf, equal, less, jump])),
     ]))
   let _ = lemma("switch_validate_switch_correct",
@@ -208,9 +208,9 @@ fn prove_switch_validate() -> Unit raise {
     ), seq([
       gens, rw([thm("switch_validate_switch"), thm("switch_table_tree_agree")]),
       @tactics.disch_then(valid => @tactics.thenl(@tactics.conj_tac, @list.List([
-        @tactics.accept_tac(@decl.match_mp(thm("switch_validate_wf"))(valid)),
+        @tactics.accept_tac(@drule.match_mp(thm("switch_validate_wf"))(valid)),
         seq([gens, @tactics.disch_then(b => seq([
-          @decl.match_mp_tac(@decl.match_mp(@decl.match_mp(correct)(b))(valid)), @tactics.mp_tac(b), int_arith(),
+          @tactics.match_mp_tac(@drule.match_mp(@drule.match_mp(correct)(b))(valid)), @tactics.mp_tac(b), int_arith(),
         ]))]),
       ]))),
     ]))

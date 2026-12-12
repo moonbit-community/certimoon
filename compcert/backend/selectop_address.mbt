@@ -22,7 +22,7 @@ fn define_selectop_addressing() -> Unit raise {
 ///|
 fn prove_selectop_addressing() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let pointer = (name : String, bits : Int, ctor : String, offset : String) => @decl.prove(@common.tm((
+  let pointer = (name : String, bits : Int, ctor : String, offset : String) => @tactics.prove(@common.tm((
     $|∀ x : Val, ∀ i : Word[\{bits}], ∀ b : Positive, ∀ ofs : Word[64],
     $|val_\{name}(x, \{ctor}(i)) == Vptr(b, ofs) →
     $|  val_offset_ptr(x, \{offset}(i)) == Vptr(b, ofs)

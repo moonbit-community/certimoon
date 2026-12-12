@@ -29,23 +29,23 @@ fn prove_list_facts() -> Unit raise {
       @lists.list_induct_tac,
       @tactics.gen_tac,
       @tactics.struct_cases_tac(@bool.spec(tm("(k : Num)"), @nums.thm("num_CASES"))),
-      @decl.rewrite_tac(ths(list)),
+      @simp.rewrite_tac(ths(list)),
       @tactics.first(@list.List([
         // the first element: vi is empty
         solve(seq([
           @tactics.exists_tac(tm("(NIL : List[A])")),
           @tactics.exists_tac(tm("(t : List[A])")),
-          @decl.rewrite_tac(ths(list)),
+          @simp.rewrite_tac(ths(list)),
         ])),
         // a later one: split the tail, and put the head on vi
         solve(seq([
           @tactics.disch_tac,
-          @tactics.first_x_assum(ih => @tactics.first_assum(lt => @tactics.mp_tac(@decl.match_mp(ih)(lt)))),
+          @tactics.first_x_assum(ih => @tactics.first_assum(lt => @tactics.mp_tac(@drule.match_mp(ih)(lt)))),
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.exists_tac(tm("CONS((h : A), (vi : List[A]))")),
           @tactics.exists_tac(tm("(vs : List[A])")),
-          @decl.rewrite_tac(ths(list + [@lists.thm("CONS_11")])),
-          @decl.asm_meson_tac(ths([])),
+          @simp.rewrite_tac(ths(list + [@lists.thm("CONS_11")])),
+          @meson.asm_meson_tac(ths([])),
         ])),
       ])),
     ]),
@@ -53,23 +53,23 @@ fn prove_list_facts() -> Unit raise {
   let el_split = lemma(
     "el_split",
     "∀ vi : List[A], ∀ v : A, ∀ vs : List[A], EL(LENGTH(vi), APPEND(vi, CONS(v, vs))) == v",
-    seq([@lists.list_induct_tac, @decl.asm_rewrite_tac(ths(list))]),
+    seq([@lists.list_induct_tac, @simp.asm_rewrite_tac(ths(list))]),
   )
   let update_split = lemma(
     "list_update_split",
     "∀ vi : List[A], ∀ v : A, ∀ vs : List[A], ∀ x : A, list_update(APPEND(vi, CONS(v, vs)), LENGTH(vi), x) == APPEND(vi, CONS(x, vs))",
-    seq([@lists.list_induct_tac, @decl.asm_rewrite_tac(ths(list))]),
+    seq([@lists.list_induct_tac, @simp.asm_rewrite_tac(ths(list))]),
   )
   // the same, for a list written as such a split
   let _ = lemma(
     "el_at",
     "∀ l : List[A], ∀ vi : List[A], ∀ v : A, ∀ vs : List[A], ∀ k : Num, l == APPEND(vi, CONS(v, vs)) && LENGTH(vi) == k → EL(k, l) == v",
-    seq([@tactics.repeat_tac(@tactics.strip_tac), subst_vars(), @decl.match_accept_tac(el_split)]),
+    seq([@tactics.repeat_tac(@tactics.strip_tac), subst_vars(), @tactics.match_accept_tac(el_split)]),
   )
   let _ = lemma(
     "update_at",
     "∀ l : List[A], ∀ vi : List[A], ∀ v : A, ∀ vs : List[A], ∀ k : Num, ∀ x : A, l == APPEND(vi, CONS(v, vs)) && LENGTH(vi) == k → list_update(l, k, x) == APPEND(vi, CONS(x, vs))",
-    seq([@tactics.repeat_tac(@tactics.strip_tac), subst_vars(), @decl.match_accept_tac(update_split)]),
+    seq([@tactics.repeat_tac(@tactics.strip_tac), subst_vars(), @tactics.match_accept_tac(update_split)]),
   )
   let _ = lemma(
     "nonempty_cons",
@@ -77,8 +77,8 @@ fn prove_list_facts() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @tactics.struct_cases_tac(@bool.ispec(tm("(l0 : List[A])"), @lists.thm("list_CASES"))),
-      @decl.rewrite_tac(ths([@lists.thm("LENGTH"), @lists.thm("CONS_11")])),
-      @decl.meson_tac(ths([])),
+      @simp.rewrite_tac(ths([@lists.thm("LENGTH"), @lists.thm("CONS_11")])),
+      @meson.meson_tac(ths([])),
     ]),
   )
   // a list ending in x
@@ -88,7 +88,7 @@ fn prove_list_facts() -> Unit raise {
     then_split(@tactics.repeat_tac(@tactics.gen_tac), @tactics.eq_tac, [
       seq([
         @tactics.disch_then(th => @tactics.subst1_tac(@equal.gsym(th))),
-        @decl.rewrite_tac(
+        @simp.rewrite_tac(
           ths([
             @lists.thm("LAST_APPEND"),
             @lists.thm("BUTLAST_APPEND"),
@@ -103,38 +103,38 @@ fn prove_list_facts() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.strip_tac),
         subst_vars(),
-        @decl.match_mp_tac(@lists.thm("APPEND_BUTLAST_LAST")),
-        @decl.asm_rewrite_tac(ths([])),
+        @tactics.match_mp_tac(@lists.thm("APPEND_BUTLAST_LAST")),
+        @simp.asm_rewrite_tac(ths([])),
       ]),
     ]),
   )
   let _ = lemma(
     "snoc_eq_sym",
     "∀ suf : List[A], ∀ x : A, ∀ l : List[A], l == APPEND(suf, [x]) == (!(l == NIL) && LAST(l) == x && suf == BUTLAST(l))",
-    @decl.meson_tac(ths([thm("snoc_eq")])),
+    @meson.meson_tac(ths([thm("snoc_eq")])),
   )
   // to rewrite NIL == l before substituting: subst_var_tac would read it
   // as a definition of the constant NIL
   let _ = lemma(
     "nil_eq_sym",
     "∀ l : List[A], (NIL == l) == (l == NIL)",
-    @decl.meson_tac(ths([])),
+    @meson.meson_tac(ths([])),
   )
   let _ = lemma(
     "snoc_cases",
     "∀ l : List[A], l == NIL || (∃ l2 : List[A], ∃ e : A, l == APPEND(l2, [e]))",
-    @decl.meson_tac(ths([@lists.thm("APPEND_BUTLAST_LAST")])),
+    @meson.meson_tac(ths([@lists.thm("APPEND_BUTLAST_LAST")])),
   )
   // two splits of one list, with suffixes of the same length
   let _ = lemma(
     "append_len_eq",
     "∀ a : List[A], ∀ b : List[A], ∀ c : List[A], ∀ d : List[A], APPEND(a, b) == APPEND(c, d) && LENGTH(b) == LENGTH(d) → a == c && b == d",
     seq([
-      @decl.rewrite_tac(ths([@wasm.thm("append_split")])),
+      @simp.rewrite_tac(ths([@wasm.thm("append_split")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @tactics.rule_assum_tac(
-        @decl.rewrite_rule(
+        @simp.rewrite_rule(
           ths([
             @lists.thm("LENGTH_APPEND"),
             arith("∀ x : Num, ∀ y : Num, (x == y + x) == (y == 0)"),
@@ -144,7 +144,7 @@ fn prove_list_facts() -> Unit raise {
         ),
       ),
       subst_vars(),
-      @decl.rewrite_tac(ths([@lists.thm("APPEND"), @lists.thm("APPEND_NIL")])),
+      @simp.rewrite_tac(ths([@lists.thm("APPEND"), @lists.thm("APPEND_NIL")])),
     ]),
   )
   let _ = lemma(
@@ -156,7 +156,7 @@ fn prove_list_facts() -> Unit raise {
         @tactics.mp_tac(@bool.conjunct2(th)),
         @tactics.subst1_tac(@bool.conjunct1(th)),
       )),
-      @decl.rewrite_tac(ths([@lists.thm("ALL_APPEND")])),
+      @simp.rewrite_tac(ths([@lists.thm("ALL_APPEND")])),
       @tactics.disch_then(th => @tactics.accept_tac(@bool.conjunct2(th))),
     ]),
   )
@@ -165,7 +165,7 @@ fn prove_list_facts() -> Unit raise {
     "∀ k : Num, ∀ x : A, ∀ l : List[A], APPEND(REPLICATE(k, x), CONS(x, l)) == APPEND(REPLICATE(SUC(k), x), l)",
     seq([
       @nums.induct_tac,
-      @decl.asm_rewrite_tac(ths([@lists.thm("REPLICATE"), @lists.thm("APPEND")])),
+      @simp.asm_rewrite_tac(ths([@lists.thm("REPLICATE"), @lists.thm("APPEND")])),
     ]),
   )
 }
@@ -180,10 +180,10 @@ fn prove_word_facts() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      @decl.rewrite_tac(ths(val_add)),
+      @simp.rewrite_tac(ths(val_add)),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       have("(k : Num) < 4294967296", @int.asm_arith_tac),
-      @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
+      @simp.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
     ]),
   )
   let _ = lemma(
@@ -192,9 +192,9 @@ fn prove_word_facts() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      @decl.match_mp_tac(thm("val_add_small")),
+      @tactics.match_mp_tac(thm("val_add_small")),
       @tactics.mp_tac(@bool.ispec(tm("(n : \{w})"), @words.thm("VAL_BOUND"))),
-      @decl.rewrite_tac(ths([@words.thm("DIMINDEX_32")])),
+      @simp.rewrite_tac(ths([@words.thm("DIMINDEX_32")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       @int.asm_arith_tac,
     ]),
@@ -204,10 +204,10 @@ fn prove_word_facts() -> Unit raise {
     "∀ c : \{w}, !(c == word(0)) → val(word_sub(c, word(1))) == val(c) - 1",
     seq([
       @tactics.gen_tac,
-      @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ_0")), @words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD_1")])),
+      @simp.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ_0")), @words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD_1")])),
       @tactics.disch_tac,
       have("1 <= val((c : \{w}))", @int.asm_arith_tac),
-      @decl.asm_rewrite_tac(ths([])),
+      @simp.asm_rewrite_tac(ths([])),
     ]),
   )
 }

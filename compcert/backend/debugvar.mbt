@@ -26,7 +26,7 @@ fn define_debugvar_arguments() -> Unit raise {
       $|  (debugvar_safe_builtin_arg(hi) && debugvar_safe_builtin_arg(lo)) &&
       $|debugvar_safe_builtin_arg(BA_addptr(a, b)) == false
     ))
-  let inhabited = @decl.prove(
+  let inhabited = @tactics.prove(
     @common.tm("∃ a : \{arg}, debugvar_safe_builtin_arg(a)"),
     seq([
       @tactics.exists_tac(@common.tm("BA(R(R10))")),

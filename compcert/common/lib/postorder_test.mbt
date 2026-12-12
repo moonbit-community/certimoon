@@ -21,14 +21,14 @@ test "Postorder numbers a branch and join in increasing successor order" {
     "ptree_get", "ptree_get'", "ptree_remove", "ptree_rem'", "ptree_node",
   ].map(thm) + [@pair.thm("FST"), @pair.thm("SND")]
   let reduce = @equal.repeatc(@equal.changed_conv(@equal.thenc(
-    @decl.rewrite_conv(@list.List(rules)),
+    @simp.rewrite_conv(@list.List(rules)),
     @calc_num.num_reduce_conv,
   )))
-  let unroll = @decl.match_mp(thm("wfiter_unroll_iterate"))(
+  let unroll = @drule.match_mp(thm("wfiter_unroll_iterate"))(
     @bool.conj(thm("postorder_lt_state_wf"), thm("postorder_transition_decreases")),
   )
   // Reduce each transition before unfolding the next call.
-  let step = @equal.thenc(@decl.rewr_conv(unroll), reduce)
+  let step = @equal.thenc(@simp.rewr_conv(unroll), reduce)
   let eval = @equal.thenc(reduce, @equal.repeatc(step))
   let result = eval(@lib.tm("postorder_postorder(\{graph}, XH)"))
   let expected = reduce(@lib.tm(numbering))

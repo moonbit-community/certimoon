@@ -6,7 +6,7 @@ fn prove_rtl_receptive() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let meson = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_meson_tac(@list.List(facts))
+    @meson.asm_meson_tac(@list.List(facts))
   }
   let intro = @bool.conjuncts_rule(thm("rtl_step_rules")).to_array()
   let genv = "∀ ge : Genv[Fundef[Rtl_function], Unit], "
@@ -44,11 +44,11 @@ fn prove_rtl_receptive() -> Unit raise {
     seq([
       @tactics.assume_tac(h),
       @tactics.strip_assume_tac(
-        @decl.rewrite_rule(@list.List([thm("rtl_step_cases")]))(h),
+        @simp.rewrite_rule(@list.List([thm("rtl_step_cases")]))(h),
       ),
     ])
   })
-  let silent = @decl.rewrite_rule(@list.List([thm("e0")]))(
+  let silent = @simp.rewrite_rule(@list.List([thm("e0")]))(
     thm("match_traces_e0"),
   )
   let receptive = thm("external_call_receptive")
@@ -60,7 +60,7 @@ fn prove_rtl_receptive() -> Unit raise {
         @tactics.first_assum(call => {
           @tactics.first_assum(matches => {
             @tactics.strip_assume_tac(
-              @decl.match_mp(@decl.match_mp(receptive)(call))(matches),
+              @drule.match_mp(@drule.match_mp(receptive)(call))(matches),
             )
           })
         }),

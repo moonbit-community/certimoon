@@ -52,13 +52,13 @@ fn malloc_abort_vc(a : Array[String]) -> @tactics.Tactic raise {
       )
       seq([
         free_apply(rule),
-        @decl.asm_rewrite_tac(ths(malloc_ac() + [@arith.thm("LE_REFL")])),
+        @simp.asm_rewrite_tac(ths(malloc_ac() + [@arith.thm("LE_REFL")])),
       ])
     })(g)
   }
   seq([
     gen,
-    @decl.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
+    @simp.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
     strip,
     beta_goal(),
     transport,

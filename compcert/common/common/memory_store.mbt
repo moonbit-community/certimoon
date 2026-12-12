@@ -29,7 +29,7 @@ fn define_memory_store() -> Unit raise {
 /// CompCert's two directions for permission, valid access and valid block.
 fn prove_write_fields(op : String, section : String, bytes : String) -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let fields = @decl.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_write_wf")))
+  let fields = @drule.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_write_wf")))
   let project = seq([
     gens, rw([thm("mem_" + op)]), @class.cond_cases_tac,
     asm_rw([@ind_types.distinctness("option"), @ind_types.injectivity("option")]),
@@ -40,9 +40,9 @@ fn prove_write_fields(op : String, section : String, bytes : String) -> Unit rai
   let next = lemma("mem_nextblock_\{op}", section + "mem_nextblock(m2) == mem_nextblock(m1)", project)
   let project_access = seq([
     gens,
-    @tactics.disch_then(h => rw([thm("mem_valid_access"), thm("mem_range_perm"), thm("mem_perm"), @decl.match_mp(access)(h)])),
+    @tactics.disch_then(h => rw([thm("mem_valid_access"), thm("mem_range_perm"), thm("mem_perm"), @drule.match_mp(access)(h)])),
   ])
-  let project_block = seq([gens, @tactics.disch_then(h => rw([thm("mem_valid_block"), @decl.match_mp(next)(h)]))])
+  let project_block = seq([gens, @tactics.disch_then(h => rw([thm("mem_valid_block"), @drule.match_mp(next)(h)]))])
   for direction in [("1", "m1", "m2"), ("2", "m2", "m1")] {
     let (suffix, before, after) = direction
     let perm = (m : String) => "mem_perm(\{m}, b', ofs', k, p)"
@@ -98,8 +98,8 @@ fn prove_memory_store() -> Unit raise {
   )
   let from_store = seq([
     gens, @tactics.disch_then(h => seq([
-      @tactics.assume_tac(@decl.match_mp(thm("mem_store_mem_contents"))(h)),
-      @tactics.assume_tac(@decl.match_mp(@decl.match_mp(thm("mem_store_valid_access_1"))(h))(@decl.match_mp(writable)(h))),
+      @tactics.assume_tac(@drule.match_mp(thm("mem_store_mem_contents"))(h)),
+      @tactics.assume_tac(@drule.match_mp(@drule.match_mp(thm("mem_store_valid_access_1"))(h))(@drule.match_mp(writable)(h))),
     ])),
   ])
   let readable = have(
@@ -111,9 +111,9 @@ fn prove_memory_store() -> Unit raise {
     st + "mem_loadbytes(m2, b, ofs, size_chunk(chunk)) == SOME(encode_val(chunk, v))",
     seq([
       from_store, readable,
-      @tactics.first_x_assum(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("mem_valid_access")]))(h))),
+      @tactics.first_x_assum(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("mem_valid_access")]))(h))),
       asm_rw([thm("mem_loadbytes"), @lib.thm("pmap_gss"), @equal.gsym(thm("size_chunk_nat"))]),
-      @decl.once_rewrite_tac(ths([@equal.sym(@bool.ispecl(@list.List([tm("(chunk : Memory_chunk)"), tm("(v : Val)")]), thm("encode_val_length")))])),
+      @simp.once_rewrite_tac(ths([@equal.sym(@bool.ispecl(@list.List([tm("(chunk : Memory_chunk)"), tm("(v : Val)")]), thm("encode_val_length")))])),
       rw([thm("mem_getN_setN_same")]),
     ]),
   )
@@ -122,25 +122,25 @@ fn prove_memory_store() -> Unit raise {
     st + "(∀ chunk' : Memory_chunk, size_chunk(chunk') == size_chunk(chunk) → align_chunk(chunk') <= align_chunk(chunk) → (∃ v' : Val, mem_load(chunk', m2, b, ofs) == SOME(v') && decode_encode_val(v, chunk, chunk', v')))",
     seq([
       gens, @tactics.disch_then(h => seq([
-        @tactics.assume_tac(@decl.match_mp(same_bytes)(h)),
-        @tactics.assume_tac(@decl.match_mp(@decl.match_mp(thm("mem_store_valid_access_1"))(h))(@decl.match_mp(writable)(h))),
+        @tactics.assume_tac(@drule.match_mp(same_bytes)(h)),
+        @tactics.assume_tac(@drule.match_mp(@drule.match_mp(thm("mem_store_valid_access_1"))(h))(@drule.match_mp(writable)(h))),
       ])),
       readable, strip(),
       have("mem_valid_access(m2, chunk', b, ofs, Readable)", meson([thm("mem_valid_access_compat")])),
-      @tactics.first_x_assum(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("mem_valid_access")]))(h))),
+      @tactics.first_x_assum(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("mem_valid_access")]))(h))),
       @tactics.exists_tac(tm("decode_val(chunk', encode_val(chunk, v))")),
       rw([thm("decode_encode_val_general")]),
-      @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(thm("mem_loadbytes_load"))), asm_rw([]),
+      @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(thm("mem_loadbytes_load"))), asm_rw([]),
     ]),
   )
   let similar2 = lemma(
     "mem_load_store_similar_2",
     st + "(∀ chunk' : Memory_chunk, size_chunk(chunk') == size_chunk(chunk) → align_chunk(chunk') <= align_chunk(chunk) → type_of_chunk(chunk') == type_of_chunk(chunk) → mem_load(chunk', m2, b, ofs) == SOME(val_load_result(chunk', v)))",
-    seq([gens, @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(similar)(h))), meson([thm("decode_encode_val_similar")])]),
+    seq([gens, @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(similar)(h))), meson([thm("decode_encode_val_similar")])]),
   )
   let _ = lemma(
     "mem_load_store_same",
     st + "mem_load(chunk, m2, b, ofs) == SOME(val_load_result(chunk, v))",
-    seq([gens, @tactics.disch_then(h => @tactics.mp_tac(@bool.ispec(tm("(chunk : Memory_chunk)"), @decl.match_mp(similar2)(h)))), rw([@int.thm("INT_LE_REFL")])]),
+    seq([gens, @tactics.disch_then(h => @tactics.mp_tac(@bool.ispec(tm("(chunk : Memory_chunk)"), @drule.match_mp(similar2)(h)))), rw([@int.thm("INT_LE_REFL")])]),
   )
 }

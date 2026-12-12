@@ -45,23 +45,23 @@ fn prove_conditional(
         @wasm.thm("decomp_reduce"),
       ),
     ),
-    @decl.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
-    @tactics.disch_then(th => @decl.match_mp_tac(th)),
-    @decl.match_mp_tac(rb_lift),
-    @decl.match_mp_tac(rule),
-    @decl.asm_rewrite_tac(ths([])),
+    @simp.rewrite_tac(ths([lfill, @lists.thm("APPEND_NIL")])),
+    @tactics.disch_then(th => @tactics.match_mp_tac(th)),
+    @tactics.match_mp_tac(rb_lift),
+    @tactics.match_mp_tac(rule),
+    @simp.asm_rewrite_tac(ths([])),
   ])
   // every step is to `out`; then `finish`
   let steps = (finish : @tactics.Tactic) => seq([
     @tactics.repeat_tac(@tactics.strip_tac),
-    @tactics.first_x_assum(th => @tactics.strip_assume_tac(@decl.match_mp(prefix)(th))),
+    @tactics.first_x_assum(th => @tactics.strip_assume_tac(@drule.match_mp(prefix)(th))),
     subst_vars(),
-    @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(cases)(th))),
-    @decl.asm_rewrite_tac(ths([])),
+    @tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(cases)(th))),
+    @simp.asm_rewrite_tac(ths([])),
     @tactics.conv_tac(@equal.top_depth_conv(@ind_types.unwind_conv)),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @decl.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
+    @simp.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
     finish,
   ])
   lemma(
@@ -69,28 +69,28 @@ fn prove_conditional(
     stmt,
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("sl_triple_l"), thm("triple_l"), @lists.thm("MAP")])),
+      @simp.rewrite_tac(ths([thm("sl_triple_l"), thm("triple_l"), @lists.thm("MAP")])),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       @tactics.x_gen_tac(tm("(r : \{hprop})")),
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.mp_tac(th)),
-      @decl.rewrite_tac(ths(lift_facts())),
+      @simp.rewrite_tac(ths(lift_facts())),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       // p holds of vs0, below the condition
       have(
         "lift((p : \{sassn}), (r : \{hprop}), (s : Wstore), (f : Wframe), \{vs0})",
         seq([
-          @decl.rewrite_tac(ths([thm("lift")])),
+          @simp.rewrite_tac(ths([thm("lift")])),
           @tactics.exists_tac(tm("(j : Num)")),
-          @decl.asm_rewrite_tac(ths([])),
+          @simp.asm_rewrite_tac(ths([])),
         ]),
       ),
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths([@lists.thm("MAP_APPEND"), @lists.thm("MAP"), @wasm.thm("v_to_e"), @equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]),
       ),
       @tactics.struct_cases_tac(@bool.spec(tm("(n : Num)"), @nums.thm("num_CASES"))),
-      @decl.rewrite_tac(ths([thm("safel")])),
+      @simp.rewrite_tac(ths([thm("safel")])),
       @tactics.disj2_tac,
       @tactics.disj2_tac,
       @tactics.thenl(
@@ -110,7 +110,7 @@ fn prove_conditional_rules() -> Unit raise {
   let sa = sassn
   let pre = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], vs == APPEND(vs0, [V_num(ConstInt32(c))]) && p(vs0, lc, gs, ms, h))"
   // the continuation is safe by the hypothesis for its case
-  let by_hypothesis = @decl.asm_meson_tac(ths([]))
+  let by_hypothesis = @meson.asm_meson_tac(ths([]))
   let _ = prove_conditional(
     "sl_br_if",
     "∀ p : \{sa}, ∀ q : \{sa}, ∀ ls : List[\{sa}], ∀ i : Num, ∀ c : \{w32}, (!(c == word(0)) → sl_triple_l(p, [Br(i)], q, ls)) && (c == word(0) → (∀ vs : List[Value], ∀ lc : List[Value], ∀ gs : List[Value], ∀ ms : Num, ∀ h : \{heap}, p(vs, lc, gs, ms, h) → q(vs, lc, gs, ms, h))) → sl_triple_l(\{pre}, [Br_if(i)], q, ls)",
@@ -121,11 +121,11 @@ fn prove_conditional_rules() -> Unit raise {
     rs[31],
     // c = 0: vs0 is the result, and p entails q
     seq([
-      @decl.match_mp_tac(thm("safel_vals")),
-      @decl.match_mp_tac(thm("lift_mono")),
+      @tactics.match_mp_tac(thm("safel_vals")),
+      @tactics.match_mp_tac(thm("lift_mono")),
       @tactics.exists_tac(tm("(p : \{sa})")),
       @tactics.exists_tac(tm("(vs0 : List[Value])")),
-      @decl.asm_meson_tac(ths([])),
+      @meson.asm_meson_tac(ths([])),
     ]),
     by_hypothesis,
   )

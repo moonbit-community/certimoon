@@ -14,7 +14,7 @@ fn unityping_check(formula : String) -> @kernel.Thm raise {
     @ind_types.distinctness("positive"), @ind_types.injectivity("positive"),
     @ind_types.distinctness("typ"),
   ]
-  let proof = @decl.prove(@common.tm(formula), @decl.rewrite_tac(@list.List(rules)))
+  let proof = @tactics.prove(@common.tm(formula), @simp.rewrite_tac(@list.List(rules)))
   assert_true(@kernel.hyp(proof).is_empty())
   assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
   proof
@@ -30,7 +30,7 @@ test "Unityping revisits an equality after the type becomes known" {
   let final_env = "Unityping_Mk(ptree_set(XI(XH), Tlong, \{map1}), NIL)"
   let sol = "unityping_makeassign(Tint, \{final_env})"
   let result = unityping_check("unityping_solve(Tint, \{e}) == OK(\{sol})")
-  let valid = @decl.match_mp(@common.thm("unityping_solve_sound"))(result)
+  let valid = @drule.match_mp(@common.thm("unityping_solve_sound"))(result)
   assert_true(@basics.aconv(@kernel.concl(valid), @common.tm("unityping_satisf(\{sol}, \{e})")))
   assert_true(@kernel.hyp(valid).is_empty())
   ignore(unityping_check("\{sol}(XI(XH)) == Tlong"))

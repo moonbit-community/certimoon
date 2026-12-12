@@ -252,8 +252,8 @@ fn define_csem_contexts() -> Unit raise {
   let clauses = @bool.conjuncts_rule(rules).to_array()
   record("csem_context_rules", csem_conjoin(clauses[:contexts.length()]), "relation")
   record("csem_contextlist_rules", csem_conjoin(clauses[contexts.length():]), "relation")
-  record("csem_context_induct", induct, "relation", listed=false)
-  record("csem_context_cases", cases, "relation", listed=false)
+  record("csem_context_induct", induct, "relation")
+  record("csem_context_cases", cases, "relation")
 }
 
 ///|
@@ -312,9 +312,9 @@ fn prove_csem_selection_contexts() -> Unit raise {
       seq([
         strip(),
         rw([thm("csyntax_eselection")]),
-        @decl.match_mp_tac(expr_rules[19]),
-        @tactics.repeat_tac(@decl.match_mp_tac(list_rules[1])),
-        @decl.match_mp_tac(list_rules[0]),
+        @tactics.match_mp_tac(expr_rules[19]),
+        @tactics.repeat_tac(@tactics.match_mp_tac(list_rules[1])),
+        @tactics.match_mp_tac(list_rules[0]),
         @tactics.first_assum(th => @tactics.accept_tac(th)),
       ]),
     )

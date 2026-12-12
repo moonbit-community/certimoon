@@ -14,20 +14,20 @@ fn prove_cminorgen_set_locals() -> Unit raise {
   lemma("cminorgen_set_locals_get",
     args + "\{get} == (if MEM(id, temps) { SOME(Vundef) } else { ptree_get(id, te) })",
     seq([
-      @lists.list_induct_tac, gens, @decl.asm_rewrite_tac(@list.List(defs)),
-      @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([])),
+      @lists.list_induct_tac, gens, @simp.asm_rewrite_tac(@list.List(defs)),
+      @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([])),
     ]))
   for (name, clause) in [
     ("inside", "MEM(id, temps) → \{get} == SOME(Vundef)"),
     ("outside", "!MEM(id, temps) → \{get} == ptree_get(id, te)"),
   ] {
     lemma("cminorgen_set_locals_" + name, args + clause, seq([
-      gens, @tactics.disch_tac, @decl.asm_rewrite_tac(@list.List([thm("cminorgen_set_locals_get")])),
+      gens, @tactics.disch_tac, @simp.asm_rewrite_tac(@list.List([thm("cminorgen_set_locals_get")])),
     ]))
   }
   lemma("cminorgen_create_undef_temps",
     vars + "csharpminor_create_undef_temps(temps) == cminor_set_locals(temps, ptree_empty)",
-    seq([@lists.list_induct_tac, @decl.asm_rewrite_tac(@list.List([
+    seq([@lists.list_induct_tac, @simp.asm_rewrite_tac(@list.List([
       thm("csharpminor_create_undef_temps"), thm("cminor_set_locals"),
     ]))]))
   lemma("cminorgen_create_undef_temps_val",
@@ -37,7 +37,7 @@ fn prove_cminorgen_set_locals() -> Unit raise {
     ),
     seq([
       gens, rw([thm("cminorgen_create_undef_temps"), thm("cminorgen_set_locals_get"), thm("ptree_gempty")]),
-      @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([
+      @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([
         @ind_types.injectivity("option"), @ind_types.distinctness("option"),
       ])), op_meson([]),
     ]))
@@ -71,7 +71,7 @@ fn prove_cminorgen_params_present() -> Unit raise {
       #|∀ temps : List[Positive], list_disjoint(params, temps) →
       #|cminorgen_params_present(params, vs, cminor_set_locals(temps, cminor_set_params(vs, params)))
     ),
-    seq([rw([thm(pred), thm("list_disjoint")]), strip, @decl.match_mp_tac(thm("cminorgen_set_locals_outside")), op_meson([])]))
+    seq([rw([thm(pred), thm("list_disjoint")]), strip, @tactics.match_mp_tac(thm("cminorgen_set_locals_outside")), op_meson([])]))
   let head = "∀ id : Positive, ∀ v : Val, ∀ te : Cminor_env, "
   let cons = "\{pred}(CONS(id, params), CONS(v, vs), te)"
   let unfold = seq([
@@ -83,7 +83,7 @@ fn prove_cminorgen_params_present() -> Unit raise {
     seq([
       unfold, gens, @tactics.disch_then(h => {
         let value = @bool.spec(@common.tm("(id : Positive)"), h)
-        @tactics.accept_tac(@decl.rewrite_rule(@list.List([thm("ptree_gss")]))(value))
+        @tactics.accept_tac(@simp.rewrite_rule(@list.List([thm("ptree_gss")]))(value))
       }),
     ]))
   lemma("cminorgen_params_present_tail",
@@ -98,7 +98,7 @@ fn prove_cminorgen_params_present() -> Unit raise {
     seq([
       rw([thm("cminorgen_match_temps"), thm("ptree_gsspec")]), gens,
       @tactics.disch_tac, @tactics.disch_tac, @tactics.disch_tac, gens, @class.cond_cases_tac,
-      @decl.asm_rewrite_tac(@list.List([])), op_meson([@ind_types.injectivity("option")]),
+      @simp.asm_rewrite_tac(@list.List([])), op_meson([@ind_types.injectivity("option")]),
     ]))
 }
 
@@ -122,7 +122,7 @@ fn prove_cminorgen_bind_parameters() -> Unit raise {
       rw([thm("csharpminor_bind_parameters"), thm("list_norepet_cons_iff")]),
       @tactics.conv_tac(@equal.depth_conv(@ind_types.match_conv)),
       rw([@ind_types.distinctness("option"), @ind_types.injectivity("option"), thm("val_inject_list_cons_l")]),
-      strip, subst_vars(), @decl.asm_rewrite_tac(@list.List([])),
+      strip, subst_vars(), @simp.asm_rewrite_tac(@list.List([])),
       op_meson([thm("cminorgen_params_present_head"), thm("cminorgen_params_present_tail"),
         thm("cminorgen_match_temps_bound")]),
     ]))
@@ -160,7 +160,7 @@ fn prove_cminorgen_function_entry() -> Unit raise {
     seq([
       gens, @tactics.disch_then(h => {
         let dom = @bool.spec(@common.tm("(src : Csharpminor_function)"), thm("cminorgen_build_compilenv_domain"))
-        let rule = @decl.rewrite_rule(@list.List([h] + fields))(dom)
+        let rule = @simp.rewrite_rule(@list.List([h] + fields))(dom)
         rw([rule])
       }),
     ]))
@@ -183,7 +183,7 @@ fn prove_cminorgen_function_entry() -> Unit raise {
       gens, cminorgen_intros(11, h => {
         let built = h[0]
         let sound = apply("cminorgen_build_compilenv_sound", [h[2]])
-        let (compat, sep) = @bool.conj_pair(@decl.rewrite_rule(@list.List([built] + fields))(sound))
+        let (compat, sep) = @bool.conj_pair(@simp.rewrite_rule(@list.List([built] + fields))(sound))
         let dom = apply("cminorgen_function_entry_domain", [built])
         let temps = apply("cminorgen_bind_parameters_agree", [h[6], h[7], h[3], h[4]])
         @tactics.accept_tac(apply("cminorgen_match_callstack_alloc_variables",

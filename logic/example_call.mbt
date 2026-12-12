@@ -44,48 +44,48 @@ fn prove_example_call() -> Unit raise {
       thm("sl_call"),
     ),
   )
-  let call_free_body = @decl.prove(
+  let call_free_body = @tactics.prove(
     tm("call_free_b(\{body})"),
     seq([
-      @decl.pure_rewrite_tac(ths(programs)),
-      @decl.rewrite_tac(ths([thm("call_free_b"), @lists.thm("ALL")])),
+      @simp.pure_rewrite_tac(ths(programs)),
+      @simp.rewrite_tac(ths([thm("call_free_b"), @lists.thm("ALL")])),
       @tactics.conv_tac(@equal.top_depth_conv(has_call_conv())),
-      @decl.rewrite_tac(ths([])),
+      @simp.rewrite_tac(ths([])),
     ]),
   )
   let ent = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @decl.rewrite_tac(ths([])),
+    @simp.rewrite_tac(ths([])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
-    @decl.asm_rewrite_tac(ths([@lists.thm("APPEND"), @lists.thm("APPEND_NIL"), @lists.thm("LENGTH")])),
-    @tactics.try_tac(@decl.asm_meson_tac(ths([]))),
+    @simp.asm_rewrite_tac(ths([@lists.thm("APPEND"), @lists.thm("APPEND_NIL"), @lists.thm("LENGTH")])),
+    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
   ])
   let native = "EL(sfunc_ind(\{inst}, 0), \{fs}) == Func_native(\{inst}, Tf(\{i32}, \{i32}), NIL, \{body})"
-  let th = @decl.prove(
+  let th = @tactics.prove(
     tm(
       "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ x : \{w}, ∀ R : \{rty}, ∀ vs0 : List[Value], ∀ lc0 : List[Value], \{native} → sl_triple_m(fs, tabs, inst, (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => vs == APPEND(vs0, [\{i("x")}]) && lc == lc0 && R(gs, ms, h), [Call(0)], (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => vs == APPEND(vs0, [\{i("word_add(x, x)")}]) && lc == lc0 && R(gs, ms, h), NIL)",
     ),
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
-      @decl.match_mp_tac(thm("sl_conseq_m")),
+      @tactics.match_mp_tac(thm("sl_conseq_m")),
       @tactics.exists_tac(triple_m_pre(@kernel.concl(call))),
       @tactics.exists_tac(triple_m_post(@kernel.concl(call))),
       @tactics.thenl(
         @tactics.repeat_tac(@tactics.conj_tac),
         @list.List([
           // the caller's state gives the function its argument
-          seq([ent, @tactics.exists_tac(tm("[\{i(x)}]")), @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH")]))]),
+          seq([ent, @tactics.exists_tac(tm("[\{i(x)}]")), @simp.asm_rewrite_tac(ths([@lists.thm("LENGTH")]))]),
           // the call
           seq([
-            @decl.match_mp_tac(call),
-            @decl.asm_rewrite_tac(ths([@wasm.thm("n_zeros"), @lists.thm("MAP"), @wasm.thm("those"), @lists.thm("LENGTH")])),
+            @tactics.match_mp_tac(call),
+            @simp.asm_rewrite_tac(ths([@wasm.thm("n_zeros"), @lists.thm("MAP"), @wasm.thm("those"), @lists.thm("LENGTH")])),
             @tactics.repeat_tac(@tactics.strip_tac),
             // the body, from its sym_prove proof
             @tactics.first(@list.List([
               solve(seq([
-                @decl.match_mp_tac(thm("sl_conseq_m")),
+                @tactics.match_mp_tac(thm("sl_conseq_m")),
                 @tactics.exists_tac(tm(body_pre)),
                 @tactics.exists_tac(tm(body_post)),
                 @tactics.thenl(
@@ -93,12 +93,12 @@ fn prove_example_call() -> Unit raise {
                   @list.List([
                     ent,
                     seq([
-                      @decl.match_mp_tac(thm("sl_triple_m_of")),
+                      @tactics.match_mp_tac(thm("sl_triple_m_of")),
                       @tactics.thenl(
                         @tactics.conj_tac,
                         @list.List([
                           @tactics.accept_tac(call_free_body),
-                          seq([@decl.match_mp_tac(thm("sl_triple_l_of")), @decl.match_accept_tac(double)]),
+                          seq([@tactics.match_mp_tac(thm("sl_triple_l_of")), @tactics.match_accept_tac(double)]),
                         ]),
                       ),
                     ]),

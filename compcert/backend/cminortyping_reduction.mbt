@@ -24,10 +24,10 @@ fn prove_cminortyping_frame() -> Unit raise {
   ), seq([
     rw([thm("cminortyping_wt_function")]), gens, @tactics.strip_tac, @tactics.disch_tac,
     @tactics.thenl(@tactics.conj_tac, @list.List([
-      seq([@decl.match_mp_tac(thm("cminortyping_wt_env_set_locals")),
-        @decl.match_mp_tac(thm("cminortyping_wt_env_set_params")), @decl.asm_rewrite_tac(@list.List([]))]),
+      seq([@tactics.match_mp_tac(thm("cminortyping_wt_env_set_locals")),
+        @tactics.match_mp_tac(thm("cminortyping_wt_env_set_params")), @simp.asm_rewrite_tac(@list.List([]))]),
       seq([rw([thm("cminortyping_def_env")]), gens, @tactics.disch_tac,
-        @decl.match_mp_tac(thm("cminortyping_def_set_locals")), op_meson([thm("cminortyping_def_set_params")])]),
+        @tactics.match_mp_tac(thm("cminortyping_def_set_locals")), op_meson([thm("cminortyping_def_set_params")])]),
     ])),
   ]))
   lemma("cminortyping_wt_goto", te + (
@@ -37,10 +37,10 @@ fn prove_cminortyping_frame() -> Unit raise {
     #|  cminortyping_wt_stmt(env, sig_res(cminor_fn_sig(f)), s') && cminortyping_wt_cont(env, sig_res(cminor_fn_sig(f)), k')
   ), seq([
     gens, @tactics.disch_then(fn_wt => @tactics.disch_then(cont => {
-      let body = @bool.conjuncts_rule(@decl.rewrite_rule(@list.List([thm("cminortyping_wt_function")]))(fn_wt)).to_array()[2]
+      let body = @bool.conjuncts_rule(@simp.rewrite_rule(@list.List([thm("cminortyping_wt_function")]))(fn_wt)).to_array()[2]
       let call = cminorgen_apply("cminortyping_call_cont_wt", [cont])
       let other = @bool.ispec(@common.tm("(env : \{cmty_te})"), thm("cminortyping_wt_cont_other"))
-      let valid = @decl.match_mp(other)(call)
+      let valid = @drule.match_mp(other)(call)
       op_meson([cminorgen_apply("cminortyping_wt_find_label", [body, valid])])
     })),
   ]))
@@ -64,16 +64,16 @@ fn prove_cminortyping_step() -> Unit raise {
     thm("cminortyping_wt_stmt"), thm("cminortyping_wt_fundef"), thm("cminor_funsig"),
   ]
   let setup = seq([rw(rules), @tactics.repeat_tac(@tactics.strip_tac), subst_vars()])
-  let clear = @decl.asm_rewrite_tac(@list.List([]))
+  let clear = @simp.asm_rewrite_tac(@list.List([]))
   let plain = seq([setup, cmty_frame_env, clear])
   // Cases follow cminor_step_rules. Pure control-flow steps and stores
   // only reassemble the current frame, keeping its variable environment.
   let cases = Array::make(23, plain)
-  let undef = @decl.prove(@common.tm("∀ t : Typ, val_has_type(Vundef, t)"), rw([thm("val_has_type")]))
+  let undef = @tactics.prove(@common.tm("∀ t : Typ, val_has_type(Vundef, t)"), rw([thm("val_has_type")]))
   let expr = thm("cminortyping_wt_eval_expr")
   let args = thm("cminortyping_wt_eval_exprlist")
   let call = thm("cminortyping_call_cont_wt")
-  let external = @decl.rewrite_rule(@list.List([thm("proj_sig_res")]))(thm("external_call_well_typed"))
+  let external = @simp.rewrite_rule(@list.List([thm("proj_sig_res")]))(thm("external_call_well_typed"))
   let assign = [thm("cminortyping_wt_set_optvar"), thm("cminortyping_def_set_optvar")]
   let ret = @tactics.exists_tac(@common.tm("sig_res(cminor_fn_sig(f))"))
   cases[2] = seq([setup, ret, rw([undef]), op_meson([thm("cminortyping_wt_is_call_cont")])])
@@ -100,7 +100,7 @@ fn prove_cminortyping_step() -> Unit raise {
   lemma("cminortyping_subject_reduction_gen", (
     #|∀ ge : Cminor_genv, ∀ s : Cminor_state, ∀ t : List[Event], ∀ s' : Cminor_state, cminor_step(ge, s, t, s') →
     $|  \{lookup} → cminortyping_wt_state(s) → cminortyping_wt_state(s')
-  ), seq([@decl.match_mp_tac(thm("cminor_step_induct")),
+  ), seq([@tactics.match_mp_tac(thm("cminor_step_induct")),
     @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List(checked))]))
 }
 
@@ -115,26 +115,26 @@ fn prove_cminortyping_reduction() -> Unit raise {
       @tactics.gen_tac, @tactics.disch_then(wt => seq([
         gens, @tactics.disch_then(step =>
           @tactics.accept_tac(cminorgen_apply("cminortyping_subject_reduction_gen", [
-            step, @decl.match_mp(thm("cminortyping_wt_find_funct"))(wt),
+            step, @drule.match_mp(thm("cminortyping_wt_find_funct"))(wt),
           ]))),
       ])),
     ]))
   lemma("cminortyping_subject_reduction_star", ctx + "(" + states +
     "smallstep_star(cminor_step, genv_globalenv(p), s, t, s')" + preserves + ")", seq([
       @tactics.gen_tac, @tactics.disch_then(wt => seq([
-        @decl.match_mp_tac(thm("smallstep_star_induct_fixed")),
-        op_meson([@decl.match_mp(thm("cminortyping_subject_reduction"))(wt)]),
+        @tactics.match_mp_tac(thm("smallstep_star_induct_fixed")),
+        op_meson([@drule.match_mp(thm("cminortyping_subject_reduction"))(wt)]),
       ])),
     ]))
   lemma("cminortyping_wt_initial_state", ctx +
     "(∀ s : Cminor_state, cminor_initial_state(p, s) → cminortyping_wt_state(s))", seq([
       @tactics.gen_tac, @tactics.disch_then(wt => seq([
         @tactics.gen_tac, @tactics.disch_then(h => @tactics.strip_assume_tac(
-          @decl.once_rewrite_rule(@list.List([thm("cminor_initial_state_cases")]))(h))),
-        subst_vars(), @decl.asm_rewrite_tac(@list.List([thm("cminortyping_wt_state"),
+          @simp.once_rewrite_rule(@list.List([thm("cminor_initial_state_cases")]))(h))),
+        subst_vars(), @simp.asm_rewrite_tac(@list.List([thm("cminortyping_wt_state"),
           thm("cminortyping_wt_cont_call"), thm("signature_main"), thm("sig_res"),
           thm("proj_sig_args"), thm("sig_args"), @lists.thm("MAP"), thm("val_has_type_list")])),
-        op_meson([@decl.match_mp(thm("cminortyping_wt_find_funct_ptr"))(wt)]),
+        op_meson([@drule.match_mp(thm("cminortyping_wt_find_funct_ptr"))(wt)]),
       ])),
     ]))
 }

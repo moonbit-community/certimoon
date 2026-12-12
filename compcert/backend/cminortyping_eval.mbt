@@ -20,7 +20,7 @@ fn prove_cminortyping_operations() -> Unit raise {
     rw([thm("cminor_eval_unop"), thm("cminortyping_type_unop"), snd, some]), scalar]))
   // Long comparisons are partial. Successful comparison results are
   // integer booleans regardless of which pointers were comparable.
-  let comparison = @decl.prove(@common.tm((
+  let comparison = @tactics.prove(@common.tm((
     #|∀ ob : Option[Bool], ∀ v : Val,
     #|option_map(val_of_bool, ob) == SOME(v) → val_has_type(v, Tint)
   )), seq([
@@ -43,7 +43,7 @@ fn prove_cminortyping_operations() -> Unit raise {
 fn prove_cminortyping_eval() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let load_type = @decl.prove(@common.tm((
+  let load_type = @tactics.prove(@common.tm((
     #|∀ chunk : Memory_chunk, ∀ m : Mem, ∀ addr : Val, ∀ v : Val,
     #|mem_loadv(chunk, m, addr) == SOME(v) → val_has_type(v, type_of_chunk(chunk))
   )), seq([gens, cases_on("addr", "Val", "val"), rw([thm("mem_loadv"), @ind_types.distinctness("option")]),
@@ -58,7 +58,7 @@ fn prove_cminortyping_eval() -> Unit raise {
     #|∀ a : Cminor_expr, ∀ v : Val, cminor_eval_expr(ge, sp, e, m, a, v) →
     #|  (∀ t : Typ, cminortyping_wt_expr(env, a, t) → cminortyping_wt_env(env, e) → val_has_type(v, t))
   ), seq([
-    @tactics.gen_tac, @decl.match_mp_tac(thm("cminor_eval_expr_induct")),
+    @tactics.gen_tac, @tactics.match_mp_tac(thm("cminor_eval_expr_induct")),
     @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac),
       @list.List(cases.map(rule => seq([rw([wt]), strip, subst_vars(), op_meson([rule])])))),
   ]))
@@ -67,7 +67,7 @@ fn prove_cminortyping_eval() -> Unit raise {
     #|  (∀ tl : List[Typ], list_forall2(cminortyping_wt_expr(env), al, tl) →
     #|    cminortyping_wt_env(env, e) → val_has_type_list(vl, tl))
   ), seq([
-    @tactics.gen_tac, @decl.match_mp_tac(thm("cminor_eval_exprlist_induct")),
+    @tactics.gen_tac, @tactics.match_mp_tac(thm("cminor_eval_exprlist_induct")),
     @tactics.conj_tac, rw([thm("list_forall2_nil_l"), thm("list_forall2_cons_l")]),
     strip, subst_vars(), rw([thm("val_has_type_list")]), op_meson([thm("cminortyping_wt_eval_expr")]),
   ]))
@@ -80,15 +80,15 @@ fn prove_cminortyping_lookup() -> Unit raise {
     #|(ge : Cminor_genv) => (∀ b : Positive, ∀ fd : Cminor_fundef,
     #|  genv_find_def(ge, b) == SOME(Gfun(fd)) → cminortyping_wt_fundef(fd))
   ))
-  let preserve = @decl.rewrite_rule(@list.List([]))(@bool.ispec(pred,
-    @decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("genv_add_globals_preserves"))))
+  let preserve = @simp.rewrite_rule(@list.List([]))(@bool.ispec(pred,
+    @simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("genv_add_globals_preserves"))))
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   lemma("cminortyping_wt_find_funct_ptr", ctx + (
     #|(∀ b : Positive, ∀ fd : Cminor_fundef,
     #|  genv_find_funct_ptr(genv_globalenv(p), b) == SOME(fd) → cminortyping_wt_fundef(fd))
   ), seq([
     @tactics.gen_tac, rw([thm("cminortyping_wt_program"), thm("genv_find_funct_ptr_iff"), thm("genv_globalenv")]),
-    @tactics.disch_tac, @decl.match_mp_tac(preserve),
+    @tactics.disch_tac, @tactics.match_mp_tac(preserve),
     rw([thm("genv_find_def"), thm("genv_add_global_fields"), thm("genv_empty_genv_fields"),
       thm("ptree_gsspec"), @pair.thm("SND"), thm("ptree_gempty"), @ind_types.distinctness("option")]),
     gens, @tactics.strip_tac, gens, @class.cond_cases_tac,
@@ -102,6 +102,6 @@ fn prove_cminortyping_lookup() -> Unit raise {
       @tactics.choose_then(eq => seq([
         @tactics.mp_tac(h), rw([eq, thm("genv_find_funct_find_funct_ptr")]),
         op_meson([thm("cminortyping_wt_find_funct_ptr")]),
-      ]))(@decl.match_mp(thm("genv_find_funct_inv"))(h))),
+      ]))(@drule.match_mp(thm("genv_find_funct_inv"))(h))),
   ]))
 }

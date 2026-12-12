@@ -21,7 +21,7 @@ fn prove_cminorgen_memory() -> Unit raise {
     seq([
       gens, cases_on("addr", "Val", "val"), rw([thm("mem_storev")]), match_conv,
       rw([dis]), @class.cond_cases_tac, rw([dis]),
-      @tactics.disch_then(h => @tactics.accept_tac(@decl.match_mp(thm("mem_nextblock_store"))(h))),
+      @tactics.disch_then(h => @tactics.accept_tac(@drule.match_mp(thm("mem_nextblock_store"))(h))),
     ]))
   lemma("cminorgen_free_list_cons",
     "∀ l : \{blocks}, " + m + block_args + (
@@ -33,9 +33,9 @@ fn prove_cminorgen_memory() -> Unit raise {
       @tactics.struct_cases_tac(@bool.ispec(
         @common.tm("mem_free((m : Mem), (b : Positive), (lo : Int), (hi : Int))"),
         @ind_types.cases("option"))),
-      match_conv, rw([dis, inj]), @decl.meson_tac(@list.List([])),
+      match_conv, rw([dis, inj]), @meson.meson_tac(@list.List([])),
     ]))
-  let induction = @decl.match_mp_tac(@ind_types.thm("list_INDUCT"))
+  let induction = @tactics.match_mp_tac(@ind_types.thm("list_INDUCT"))
   let unfold = rw([@pair.thm("FORALL_PAIR_THM"), @bool.conjunct1(free),
     thm("cminorgen_free_list_cons"), inj, @lists.thm("MEM")])
   let args = "∀ l : \{blocks}, " + m + "\{freed} → "
@@ -43,8 +43,8 @@ fn prove_cminorgen_memory() -> Unit raise {
     args + "mem_nextblock(m') == mem_nextblock(m)",
     seq([
       induction, unfold, strip, subst_vars(), rw([]),
-      @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(thm("mem_nextblock_free"))(h))),
-      @decl.asm_meson_tac(@list.List([])),
+      @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(thm("mem_nextblock_free"))(h))),
+      @meson.asm_meson_tac(@list.List([])),
     ]))
   lemma("cminorgen_perm_freelist",
     args + (
@@ -52,9 +52,9 @@ fn prove_cminorgen_memory() -> Unit raise {
       #|  mem_perm(m', b, ofs, k, p) → mem_perm(m, b, ofs, k, p))
     ),
     seq([
-      induction, unfold, strip, subst_vars(), @decl.asm_rewrite_tac(@list.List([])),
-      @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(thm("mem_perm_free_3"))(h))),
-      @decl.asm_meson_tac(@list.List([])),
+      induction, unfold, strip, subst_vars(), @simp.asm_rewrite_tac(@list.List([])),
+      @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(thm("mem_perm_free_3"))(h))),
+      @meson.asm_meson_tac(@list.List([])),
     ]))
   lemma("cminorgen_range_perm_free",
     (
@@ -65,10 +65,10 @@ fn prove_cminorgen_memory() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(h => {
-        let perm = @decl.match_mp(thm("mem_perm_free_3"))(h)
+        let perm = @drule.match_mp(thm("mem_perm_free_3"))(h)
         seq([
-          rw([thm("mem_range_perm")]), strip, @decl.match_mp_tac(perm),
-          @decl.asm_meson_tac(@list.List([])),
+          rw([thm("mem_range_perm")]), strip, @tactics.match_mp_tac(perm),
+          @meson.asm_meson_tac(@list.List([])),
         ])
       }),
     ]))
@@ -76,10 +76,10 @@ fn prove_cminorgen_memory() -> Unit raise {
     args + "(" + block_args + "MEM(((b, lo), hi), l) → mem_range_perm(m, b, lo, hi, Cur, Freeable))",
     seq([
       induction, unfold, rw([@pair.thm("PAIR_EQ")]), strip, subst_vars(),
-      @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(thm("mem_free_range_perm"))(h))),
-      @decl.asm_rewrite_tac(@list.List([])),
-      @tactics.first_assum(h => @decl.match_mp_tac(@decl.match_mp(thm("cminorgen_range_perm_free"))(h))),
-      @decl.asm_meson_tac(@list.List([])),
+      @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(thm("mem_free_range_perm"))(h))),
+      @simp.asm_rewrite_tac(@list.List([])),
+      @tactics.first_assum(h => @tactics.match_mp_tac(@drule.match_mp(thm("cminorgen_range_perm_free"))(h))),
+      @meson.asm_meson_tac(@list.List([])),
     ]))
   lemma("cminorgen_load_free_other",
     (
@@ -90,8 +90,8 @@ fn prove_cminorgen_memory() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(h => seq([
-        strip, @decl.match_mp_tac(@decl.match_mp(thm("mem_load_free"))(h)),
-        @decl.asm_rewrite_tac(@list.List([])),
+        strip, @tactics.match_mp_tac(@drule.match_mp(thm("mem_load_free"))(h)),
+        @simp.asm_rewrite_tac(@list.List([])),
       ])),
     ]))
   lemma("cminorgen_load_freelist",
@@ -102,7 +102,7 @@ fn prove_cminorgen_memory() -> Unit raise {
     ),
     seq([
       induction, unfold, strip, subst_vars(), rw([]),
-      @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(thm("cminorgen_load_free_other"))(h))),
-      @decl.asm_meson_tac(@list.List([])),
+      @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(thm("cminorgen_load_free_other"))(h))),
+      @meson.asm_meson_tac(@list.List([])),
     ]))
 }

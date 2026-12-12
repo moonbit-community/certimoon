@@ -79,7 +79,7 @@ fn prove_linearize_step() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let asm_rw = kildall_asm_rw
   let rewrite = (rules : Array[@kernel.Thm], fact : @kernel.Thm) =>
-    @decl.rewrite_rule(@list.List(rules))(fact)
+    @simp.rewrite_rule(@list.List(rules))(fact)
   let steps = @bool.conjuncts_rule(thm("linear_step_rules")).to_array()
   let states = @bool.conjuncts_rule(thm("linearize_match_states_rules")).to_array()
   let frame = thm("linearize_match_stackframes_rules")
@@ -113,24 +113,24 @@ fn prove_linearize_step() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(hprog => {
-        let preserve = (name : String) => @decl.match_mp(thm("linearize_" + name))(hprog)
+        let preserve = (name : String) => @drule.match_mp(thm("linearize_" + name))(hprog)
         let sym = preserve("symbols_preserved")
-        let eval_op = @decl.match_mp(thm("eval_operation_preserved"))(sym)
-        let eval_addr = @decl.match_mp(thm("eval_addressing_preserved"))(sym)
-        let builtins = @decl.match_mp(thm("eval_builtin_args_preserved"))(sym)
+        let eval_op = @drule.match_mp(thm("eval_operation_preserved"))(sym)
+        let eval_addr = @drule.match_mp(thm("eval_addressing_preserved"))(sym)
+        let builtins = @drule.match_mp(thm("eval_builtin_args_preserved"))(sym)
         let senv = preserve("senv_preserved")
         let find_fn = preserve("find_function_translated")
         let ext = tailcall_assume_head("external_call", call => {
           let rule = @bool.ispecl(@list.List([args(@kernel.concl(call))[0]] + args(@kernel.concl(senv))),
             thm("external_call_symbols_preserved"))
-          @tactics.assume_tac(@decl.match_mp(@decl.match_mp(rule)(senv))(call))
+          @tactics.assume_tac(@drule.match_mp(@drule.match_mp(rule)(senv))(call))
         })
         let tp = args(@kernel.concl(hprog))[2]
         let tge = mk("genv_globalenv", [tp])
         let target_step = (rule : Int, rules : Array[@kernel.Thm], facts : Array[@kernel.Thm]) =>
           seq([
-            @decl.match_mp_tac(plus_one), rw(rules),
-            @tactics.orelse_tac(@decl.match_accept_tac(steps[rule]), g => @decl.match_mp_tac(steps[rule])(g)),
+            @tactics.match_mp_tac(plus_one), rw(rules),
+            @tactics.orelse_tac(@tactics.match_accept_tac(steps[rule]), g => @tactics.match_mp_tac(steps[rule])(g)),
             asm_rw(rules), op_meson(facts),
           ])
         let drop_states = seq([
@@ -145,9 +145,9 @@ fn prove_linearize_step() -> Unit raise {
         let match_rule = (i : Int, facts : Array[@kernel.Thm]) =>
           seq([
             if i == 1 {
-              seq([rw(transfers), @decl.match_mp_tac(rewrite(transfers, states[i]))])
+              seq([rw(transfers), @tactics.match_mp_tac(rewrite(transfers, states[i]))])
             } else {
-              @decl.match_mp_tac(states[i])
+              @tactics.match_mp_tac(states[i])
             },
             asm_rw([successors, mem] + transfers), op_meson(facts),
           ])
@@ -171,14 +171,14 @@ fn prove_linearize_step() -> Unit raise {
         let start = (kind : Int) => with_states((before, after, target) => {
           let pc = before[3]
           linearize_equation("linearize_transf_function", ht => {
-            let lookup = @decl.match_mp(thm("linearize_find_label_lin"))(ht)
+            let lookup = @drule.match_mp(thm("linearize_find_label_lin"))(ht)
             let hf = args(@equal.lhand(@kernel.concl(ht)))
             let reach = mk("pmap_get", [pc, mk("linearize_reachable", [hf[1]])])
             let reach = @basics.mk_eq(reach, tm("T"))
             @tactics.thenl(@tactics.subgoal_then(reach, h => @tactics.label_tac("reached", h)), @list.List([
               asm_rw([]),
               linearize_equation("ptree_get", hcode => @tactics.use_then("reached", hr => {
-                let found = @decl.match_mp(@decl.match_mp(lookup)(hcode))(hr)
+                let found = @drule.match_mp(@drule.match_mp(lookup)(hcode))(hr)
                 @tactics.choose_then(hlabel => {
                   let code = @kernel.rand(@kernel.rand(@kernel.concl(hlabel)))
                   let witness = mk("Linear_State", [target[0], target[1], target[2], code, after[4], after[5]])
@@ -197,7 +197,7 @@ fn prove_linearize_step() -> Unit raise {
                     linearize_equation("list_nth_z", nth => {
                       let n = @kernel.rand(@kernel.rand(@equal.lhand(@kernel.concl(nth))))
                       seq([
-                        @decl.match_mp_tac(plus_one), @decl.match_mp_tac(steps[12]),
+                        @tactics.match_mp_tac(plus_one), @tactics.match_mp_tac(steps[12]),
                         @tactics.exists_tac(n), @tactics.exists_tac(pc), asm_rw([hlabel]),
                       ])
                     })
@@ -210,10 +210,10 @@ fn prove_linearize_step() -> Unit raise {
                   let member_of_block = @basics.dest_imp(@kernel.concl(successor)).0
                   let successor = @bool.mp(@bool.mp(successor, @kernel.assume_rule(member_of_block)), hr)
                   let all_successors = @bool.gen(next, @bool.disch(member_of_block, successor))
-                  let suffix = @decl.match_mp(block_tail)(@decl.match_mp(find_tail)(hlabel))
+                  let suffix = @drule.match_mp(block_tail)(@drule.match_mp(find_tail)(hlabel))
                   let related = tailcall_assume_head("list_forall2", hstack =>
                     seq([
-                      @decl.match_mp_tac(states[3]),
+                      @tactics.match_mp_tac(states[3]),
                       @tactics.accept_tac(@bool.conj(hstack, @bool.conj(ht, @bool.conj(all_successors, suffix)))),
                     ]),
                   )
@@ -228,24 +228,24 @@ fn prove_linearize_step() -> Unit raise {
             let (lookup, transf) = @bool.conj_pair(pair)
             let callee = @kernel.rand(@kernel.rand(@kernel.concl(lookup)))
             next(callee, lookup, transf)
-          })(@decl.match_mp(find_fn)(h)))
+          })(@drule.match_mp(find_fn)(h)))
         let call = with_callee((callee, lookup, transf) => with_states((before, after, target) => {
           let rest = @kernel.rand(before[3])
           let code = mk("linearize_linearize_block", [rest, @kernel.rand(target[3])])
           let save = mk("Linear_Stackframe", [target[1], target[2], target[4], code])
           let stack = @lists.mk_cons(save, target[0])
           let next = mk("Linear_Callstate", [stack, callee, after[2], after[3]])
-          let sig = @decl.match_mp(signature)(transf)
+          let sig = @drule.match_mp(signature)(transf)
           progress(next, target_step(5, [lookup, sig], []), match_rule(4, [frame, stacks, transf]))
         }))
         let ret_or_tail = (tailcall : Bool) => tailcall_assume_head("list_forall2", hs => {
-          let locations = @decl.match_mp(parent)(hs)
+          let locations = @drule.match_mp(parent)(hs)
           linearize_equation("linearize_transf_function", hfun => {
-            let stacksize = @decl.match_mp(size)(hfun)
+            let stacksize = @drule.match_mp(size)(hfun)
             if tailcall {
               with_callee((callee, lookup, transf) => with_states((_, after, target) => {
                 let next = mk("Linear_Callstate", [target[0], callee, after[2], after[3]])
-                let sig = @decl.match_mp(signature)(transf)
+                let sig = @drule.match_mp(signature)(transf)
                 progress(next, target_step(6, [locations, stacksize, sig, lookup], []),
                   match_rule(4, [transf]))
               }))
@@ -306,18 +306,18 @@ fn prove_linearize_step() -> Unit raise {
                 let code = mk("linearize_linearize_body", [after[1], b])
                 let c = mk("linearize_add_branch", [after[3], code])
                 let next = mk("Linear_State", [before[0], tf, after[2], c, after[4], after[5]])
-                let stacksize = @decl.match_mp(size)(hf)
+                let stacksize = @drule.match_mp(size)(hf)
                 let projection = rewrite([thm("linear_fn_code")], @equal.ap_term(tm("linear_fn_code"), shape))
                 let entry = @bool.ispecl(@list.List([
                   tge, before[0], tf, before[2], before[3], after[4], after[5], @equal.lhand(after[2]),
                 ]), steps[14])
                 let entry = rewrite([projection, stacksize], entry)
                 progress(next,
-                  seq([@decl.match_mp_tac(plus_one), @decl.match_mp_tac(entry), asm_rw([])]),
+                  seq([@tactics.match_mp_tac(plus_one), @tactics.match_mp_tac(entry), asm_rw([])]),
                   match_rule(0, [thm("linearize_reachable_entrypoint"), add_tail, tails[0], projection]))
-              }))(@decl.match_mp(inversion)(hf)),
+              }))(@drule.match_mp(inversion)(hf)),
             ])
-          })(@decl.match_mp(thm("bind_inversion"))(internal))
+          })(@drule.match_mp(thm("bind_inversion"))(internal))
         })
         let external = linearize_equation("linearize_transf_fundef", hd => {
           let fd = rewrite(fundef_rules + [res_inj], hd)
@@ -392,39 +392,39 @@ fn prove_linearize_program_correct() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(h => {
-        let matched = @decl.rewrite_rule(@list.List([thm("linearize_match_prog")]))(h)
-        let main = @decl.match_mp(thm("match_program_main"))(matched)
-        let matching = @decl.rewrite_rule(@list.List([thm("match_program")]))(matched)
-        let init = @decl.match_mp(thm("genv_init_mem_match"))(matching)
-        let symbols = @decl.match_mp(thm("linearize_symbols_preserved"))(h)
-        let ptrs = @decl.match_mp(thm("linearize_function_ptr_translated"))(h)
+        let matched = @simp.rewrite_rule(@list.List([thm("linearize_match_prog")]))(h)
+        let main = @drule.match_mp(thm("match_program_main"))(matched)
+        let matching = @simp.rewrite_rule(@list.List([thm("match_program")]))(matched)
+        let init = @drule.match_mp(thm("genv_init_mem_match"))(matching)
+        let symbols = @drule.match_mp(thm("linearize_symbols_preserved"))(h)
+        let ptrs = @drule.match_mp(thm("linearize_function_ptr_translated"))(h)
         seq([
           gens, @tactics.disch_then(tailcall_inversion("ltl_initial_state", [])),
           linearize_equation("genv_find_funct_ptr", hptr =>
             @tactics.choose_then(found => {
               let (target_pointer, transformed) = @bool.conj_pair(found)
               let tf = @kernel.rand(@kernel.rand(@kernel.concl(target_pointer)))
-              let signature = @decl.match_mp(thm("linearize_sig_preserved"))(transformed)
+              let signature = @drule.match_mp(thm("linearize_sig_preserved"))(transformed)
               let b = @kernel.rand(@equal.lhand(@kernel.concl(hptr)))
               linearize_equation("genv_init_mem", hmem => {
                 let memory = @kernel.rand(@kernel.rand(@kernel.concl(hmem)))
                 let witness = mk("Linear_Callstate", [
                   tm("(NIL : List[Linear_stackframe])"), tf, tm("locmap_init(Vundef)"), memory,
                 ])
-                let target_mem = @decl.match_mp(init)(hmem)
+                let target_mem = @drule.match_mp(init)(hmem)
                 seq([
                   @tactics.exists_tac(witness),
                   @tactics.thenl(@tactics.conj_tac, @list.List([
                     seq([
-                      @decl.match_mp_tac(thm("linear_initial_state_rules")),
+                      @tactics.match_mp_tac(thm("linear_initial_state_rules")),
                       @tactics.exists_tac(b),
                       asm_rw([main, symbols, target_pointer, target_mem, signature]),
                     ]),
-                    seq([@decl.match_mp_tac(states[4]), rw([nil_frames, transformed])]),
+                    seq([@tactics.match_mp_tac(states[4]), rw([nil_frames, transformed])]),
                   ])),
                 ])
               })
-            })(@decl.match_mp(ptrs)(hptr)),
+            })(@drule.match_mp(ptrs)(hptr)),
           ),
         ])
       }),
@@ -440,8 +440,8 @@ fn prove_linearize_program_correct() -> Unit raise {
       tailcall_assume_head("linearize_match_states",
         tailcall_inversion("linearize_match_states", tailcall_constructor_rules(["ltl_state"]))),
       tailcall_assume_head("list_forall2", h => seq([
-        @tactics.subst1_tac(@decl.rewrite_rule(@list.List([thm("list_forall2_nil_l")]))(h)),
-        @decl.match_mp_tac(thm("linear_final_state_rules")), asm_rw([]),
+        @tactics.subst1_tac(@simp.rewrite_rule(@list.List([thm("list_forall2_nil_l")]))(h)),
+        @tactics.match_mp_tac(thm("linear_final_state_rules")), asm_rw([]),
       ])),
     ]))
   let unfold = [
@@ -460,18 +460,18 @@ fn prove_linearize_program_correct() -> Unit raise {
     linearize_context + "smallstep_forward_simulation(ltl_semantics(p), linear_semantics(tp))",
     seq([
       gens, @tactics.disch_then(h => {
-        let preserved = @decl.match_mp(thm("linearize_senv_preserved"))(h)
-        let senv = @decl.rewrite_rule(@list.List([thm("senv_equiv")]))(preserved)
+        let preserved = @drule.match_mp(thm("linearize_senv_preserved"))(h)
+        let senv = @simp.rewrite_rule(@list.List([thm("senv_equiv")]))(preserved)
         let public_symbols = @bool.conjunct1(@bool.conjunct2(senv))
-        let initial = @decl.match_mp(thm("linearize_transf_initial_states"))(h)
+        let initial = @drule.match_mp(thm("linearize_transf_initial_states"))(h)
         let final_states = @bool.ispec(oracle, thm("linearize_transf_final_states"))
-        let steps = @decl.match_mp(thm("linearize_transf_step_correct"))(h)
-        let mut applied = @decl.rewrite_rule(@list.List(unfold))(diagram)
+        let steps = @drule.match_mp(thm("linearize_transf_step_correct"))(h)
+        let mut applied = @simp.rewrite_rule(@list.List(unfold))(diagram)
         for premise in [public_symbols, initial, final_states] {
-          applied = @decl.match_mp(applied)(premise)
+          applied = @drule.match_mp(applied)(premise)
         }
         let measured = @bool.ispec(tm("linearize_measure"), applied)
-        seq([rw(unfold), @tactics.accept_tac(@decl.match_mp(measured)(steps))])
+        seq([rw(unfold), @tactics.accept_tac(@drule.match_mp(measured)(steps))])
       }),
     ]))
 }

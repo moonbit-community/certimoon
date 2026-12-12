@@ -29,7 +29,7 @@ fn cminorgen_test_eval() -> @equal.Conv raise {
     @ind_types.injectivity("positive"), @ind_types.distinctness("positive"),
   ]
   @equal.top_depth_conv(@equal.first_conv(@list.List([
-    @equal.changed_conv(@decl.rewrite_conv(@list.List(rules))),
+    @equal.changed_conv(@simp.rewrite_conv(@list.List(rules))),
     @ind_types.match_conv,
     @equal.changed_conv(@ind_types.unwind_conv),
     @equal.beta_conv,
@@ -85,7 +85,7 @@ fn cminorgen_test_fixture() -> (String, String) {
 test "Cminorgen translates the Cshmgen example with a stack local and a global call" {
   let (source, target) = cminorgen_test_fixture()
   let translated = cminorgen_test_eq("cminorgen_transl_program(\{source})", "OK(\{target})")
-  let matched = @decl.match_mp(@compcert_backend.thm("cminorgen_transf_program_match"))(translated)
+  let matched = @drule.match_mp(@compcert_backend.thm("cminorgen_transf_program_match"))(translated)
   assert_true(@basics.aconv(@kernel.concl(matched), @common.tm("cminorgen_match_prog(\{source}, \{target})")))
   assert_true(@kernel.hyp(matched).is_empty())
   assert_true(@kernel.frees(@kernel.concl(matched)).is_empty())
@@ -174,14 +174,14 @@ test "Cminorgen selects a case after default and falls back on a miss" {
     }
     assert_true(@kernel.hyp(proof).is_empty())
     assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
-    let jump = @decl.match_mp(ascend)(proof)
-    let result = @decl.prove(tm((
+    let jump = @drule.match_mp(ascend)(proof)
+    let result = @tactics.prove(tm((
       $|∃ k1 : Cminor_cont, cminorgen_transl_lblstmt_cont(\{ce}, \{xe}, \{labels}, Cminor_Kstop, k1) &&
       $| (∃ k2 : Cminor_cont, smallstep_star(cminor_step, \{ge}, \{exit_state(index, "k1")}, e0,
       $|    \{exit_state(0, "k2")}) && cminorgen_transl_lblstmt_cont(\{ce}, \{xe}, \{rest}, Cminor_Kstop, k2))
     )), @tactics.choose_then(h => {
       let cont = @bool.conjunct1(h)
-      let path = @decl.match_mp(jump)(cont)
+      let path = @drule.match_mp(jump)(cont)
       @tactics.every(@list.List([
         @tactics.exists_tac(@kernel.rand(@kernel.concl(cont))), @tactics.accept_tac(@bool.conj(cont, path)),
       ]))
@@ -216,8 +216,8 @@ test "Cminorgen preserves a jump into a switch default inside a block" {
   let target = cminorgen_test_eq("cminor_find_label(\{label}, \{dst}, Cminor_Kstop)", translated)
   let cont = @bool.specl(@list.List([tm(ce), tm(xe)]), @bool.conjunct1(th("cminorgen_match_cont_rules")))
   let rule = @bool.specl(@list.List([tm(label), tm(ce), tm(cs)]), th("cminorgen_transl_find_label"))
-  let matched = @decl.match_mp(@decl.match_mp(rule)(tr))(cont)
-  let proof = @decl.rewrite_rule(@list.List([lookup, target]))(matched)
+  let matched = @drule.match_mp(@drule.match_mp(rule)(tr))(cont)
+  let proof = @simp.rewrite_rule(@list.List([lookup, target]))(matched)
   let expected = tm("cminorgen_match_label(\{ce}, \{cs}, \{hit}, \{translated})")
   assert_true(@basics.aconv(@kernel.concl(proof), expected))
   assert_true(@kernel.hyp(proof).is_empty())

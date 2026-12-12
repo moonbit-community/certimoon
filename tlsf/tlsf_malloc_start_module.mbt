@@ -91,8 +91,8 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
                     },
                   )
                   seq([
-                    @decl.pure_rewrite_tac(rw),
-                    startup_lift_g(@decl.pure_rewrite_rule(rw)(source)),
+                    @simp.pure_rewrite_tac(rw),
+                    startup_lift_g(@simp.pure_rewrite_rule(rw)(source)),
                   ])(g)
                 },
               ]),
@@ -102,7 +102,7 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
                 "0 < val(" + n + ")",
                 seq([
                   @tactics.undisch_tac(tm("!(" + n + " == word(0))")),
-                  @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ_0"))])),
+                  @simp.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ_0"))])),
                   @int.arith_tac,
                 ]),
               ),
@@ -139,8 +139,8 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
                   },
                 )
                 seq([
-                  @decl.pure_rewrite_tac(rw),
-                  free_apply(@decl.pure_rewrite_rule(rw)(source)),
+                  @simp.pure_rewrite_tac(rw),
+                  free_apply(@simp.pure_rewrite_rule(rw)(source)),
                 ])(g)
               },
             ]),
@@ -206,17 +206,17 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @decl.pure_rewrite_tac(ths(normalize)),
+        @simp.pure_rewrite_tac(ths(normalize)),
         beta_goal(),
-        @decl.match_mp_tac(
-          @equal.beta_rule(@decl.pure_rewrite_rule(ths(normalize))(rule)),
+        @tactics.match_mp_tac(
+          @equal.beta_rule(@simp.pure_rewrite_rule(ths(normalize))(rule)),
         ),
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(
           @list.List([
-            solve(@decl.asm_rewrite_tac(ths([]))),
+            solve(@simp.asm_rewrite_tac(ths([]))),
             solve(
-              @decl.rewrite_tac(
+              @simp.rewrite_tac(
                 ths([
                   @wasm.thm("n_zeros"),
                   @wasm.thm("bitzero"),
@@ -236,7 +236,7 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
             solve(
               free_apply(
                 @equal.beta_rule(
-                  @decl.pure_rewrite_rule(ths(normalize))(
+                  @simp.pure_rewrite_rule(ths(normalize))(
                     inst(body, basevars.map(x => "(" + x.0 + " : " + x.1 + ")")),
                   ),
                 ),
@@ -272,8 +272,8 @@ fn prove_tlsf_malloc_start_modules() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @decl.match_mp_tac(adequate),
-        @decl.asm_rewrite_tac(ths([])),
+        @tactics.match_mp_tac(adequate),
+        @simp.asm_rewrite_tac(ths([])),
         free_apply(source),
       ]),
     )

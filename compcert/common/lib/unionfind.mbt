@@ -29,7 +29,7 @@ let unionfind_rep_type = "(\{unionfind_get_type}, M)"
 
 ///|
 fn unionfind_unroll(th : @kernel.Thm) -> @tactics.Tactic raise {
-  @tactics.conv_tac(@equal.land_conv(@decl.once_rewrite_conv(ths([th]))))
+  @tactics.conv_tac(@equal.land_conv(@simp.once_rewrite_conv(ths([th]))))
 }
 
 ///|
@@ -51,7 +51,7 @@ fn define_unionfind_base() -> Unit raise {
     "∀ get : \{get}, ∀ m : M, unionfind_order(get, m) == ((a : E) => (a' : E) => get(a', m) == SOME(a))")
   let _ = def("unionfind_valid",
     "∀ r : \{rep}, unionfind_valid(r) == WF(unionfind_order(FST(r), SND(r)))")
-  let inhabited = @decl.prove(tm("∃ r : \{rep}, unionfind_valid(r)"), seq([
+  let inhabited = @tactics.prove(tm("∃ r : \{rep}, unionfind_valid(r)"), seq([
     @tactics.exists_tac(tm("(((x : E) => (m : M) => (NONE : Option[E])), select((m : M) => T))")),
     rw([thm("unionfind_valid"), @pair.thm("FST"), @pair.thm("SND"),
       @wf.thm("WF_IND"), thm("unionfind_order"), @ind_types.distinctness("option")]),
@@ -115,10 +115,10 @@ fn prove_unionfind_base() -> Unit raise {
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(h => {
         let functional = tm("(f : (E) -> B) => (x : E) => \{body("f")}")
-        let rec = @bool.ispec(functional, @decl.match_mp(@wf.thm("WF_REC"))(h))
+        let rec = @bool.ispec(functional, @drule.match_mp(@wf.thm("WF_REC"))(h))
         @tactics.thenl(@tactics.subgoal_then(
           tm("∃ f : (E) -> B, ∀ x : E, f(x) == \{body("f")}"),
-          ex => seq([rw([thm("unionfind_fix")]), @decl.match_accept_tac(@class.select_rule(ex))]),
+          ex => seq([rw([thm("unionfind_fix")]), @tactics.match_accept_tac(@class.select_rule(ex))]),
         ), ths_tactics([
           seq([@tactics.mp_tac(rec), rw([]),
             @tactics.thenl(@tactics.ants_tac, ths_tactics([
@@ -141,7 +141,7 @@ fn prove_unionfind_base() -> Unit raise {
     seq([
       @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac,
       have("WF((y : E) => (x : E) => unionfind_getlink((uf : \{uf}), x) == SOME(y))",
-        rw([getlink, @decl.rewrite_rule(ths([path, order]))(thm("unionfind_path_ord_wellfounded"))])),
+        rw([getlink, @simp.rewrite_rule(ths([path, order]))(thm("unionfind_path_ord_wellfounded"))])),
       @tactics.pop_assum(wf => {
         let equation = @bool.ispecl(@list.List([
           tm("unionfind_getlink((uf : \{uf}))"),
@@ -180,7 +180,7 @@ fn prove_unionfind_base() -> Unit raise {
   let repr_facts = [thm("unionfind_repr_none"), thm("unionfind_repr_some"), thm("unionfind_repr_res_none"), distinct]
   let _ = lemma("unionfind_repr_canonical",
     "∀ uf : \{uf}, ∀ a : E, unionfind_repr(uf, unionfind_repr(uf, a)) == unionfind_repr(uf, a)",
-    seq([strip(), @decl.match_mp_tac(thm("unionfind_repr_none")), rw([thm("unionfind_repr_res_none")])]))
+    seq([strip(), @tactics.match_mp_tac(thm("unionfind_repr_none")), rw([thm("unionfind_repr_res_none")])]))
   let _ = lemma("unionfind_repr_some_diff",
     "∀ uf : \{uf}, ∀ a : E, ∀ b : E, unionfind_getlink(uf, a) == SOME(b) → !(a == unionfind_repr(uf, b))",
     meson(repr_facts))
@@ -211,11 +211,11 @@ fn prove_unionfind_base() -> Unit raise {
     seq([@tactics.gen_tac, @tactics.gen_tac, @tactics.disch_tac, asm_rw([@wf.thm("WF_IND"), order, distinct])]))
   let _ = lemma("unionfind_empty_rep",
     "∀ get : \{get}, ∀ empty : M, \{empty_law} → unionfind_rep(unionfind_empty(get, empty)) == (get, empty)",
-    seq([rw([thm("unionfind_empty")]), strip(), @decl.match_mp_tac(thm("unionfind_rep_abs")),
+    seq([rw([thm("unionfind_empty")]), strip(), @tactics.match_mp_tac(thm("unionfind_rep_abs")),
       asm_simp([valid, thm("unionfind_wf_empty")] + pair)]))
   let _ = lemma("unionfind_repr_empty",
     "∀ get : \{get}, ∀ empty : M, \{empty_law} → (∀ a : E, unionfind_repr(unionfind_empty(get, empty), a) == a)",
-    seq([strip(), @decl.match_mp_tac(thm("unionfind_repr_none")),
+    seq([strip(), @tactics.match_mp_tac(thm("unionfind_repr_none")),
       asm_simp([getlink, thm("unionfind_lookup"), thm("unionfind_m"), thm("unionfind_empty_rep")] + pair)]))
   let _ = lemma("unionfind_sameclass_empty",
     "∀ get : \{get}, ∀ empty : M, \{empty_law} → (∀ a : E, ∀ b : E, unionfind_sameclass(unionfind_empty(get, empty), a, b) → a == b)",
@@ -231,10 +231,10 @@ fn ths_tactics(tactics : Array[@tactics.Tactic]) -> @list.List[@tactics.Tactic] 
 fn unionfind_induct(uf : String) -> @tactics.Tactic raise {
   let wf = @bool.ispec(tm("(\{uf} : \{unionfind_t})"), thm("unionfind_path_ord_wellfounded"))
   seq([
-    @decl.match_mp_tac(@decl.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
+    @tactics.match_mp_tac(@simp.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
     @tactics.x_gen_tac(tm("(x : E)")),
     @tactics.disch_tac,
-    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("unionfind_path_ord_get")]))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("unionfind_path_ord_get")]))),
   ])
 }
 
@@ -283,7 +283,7 @@ fn unionfind_root_from_repr() -> @tactics.Tactic raise {
   let uf = unionfind_t
   @tactics.find_assum(eq => {
     let root = @bool.ispecl(@list.List([tm("(uf : \{uf})"), tm("(a : E)")]), thm("unionfind_repr_res_none"))
-    @tactics.accept_tac(@decl.rewrite_rule(ths([eq]))(root))
+    @tactics.accept_tac(@simp.rewrite_rule(ths([eq]))(root))
   }, tm("unionfind_repr((uf : \{uf}), (a : E)) == (b : E)"))
 }
 
@@ -312,10 +312,10 @@ fn prove_unionfind_update_wf() -> Unit raise {
         @tactics.repeat_tac(@tactics.disch_tac),
         rw([@wf.thm("WF_IND")]), @tactics.gen_tac, @tactics.disch_tac,
         have("∀ x : E, safe(x) → P(x)", seq([
-          @decl.match_mp_tac(@decl.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
+          @tactics.match_mp_tac(@simp.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
           meson([]),
         ])),
-        @decl.match_mp_tac(@decl.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
+        @tactics.match_mp_tac(@simp.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
         meson([]),
       ])),
     ]))
@@ -373,7 +373,7 @@ fn prove_unionfind_update_wf() -> Unit raise {
           seq([
             rw([path_get]), @tactics.gen_tac, @tactics.gen_tac, @tactics.disch_tac,
             @tactics.disch_then(link => {
-              let eq = @decl.match_mp(thm("unionfind_repr_some"))(link)
+              let eq = @drule.match_mp(thm("unionfind_repr_some"))(link)
               asm_rw([@equal.gsym(eq)])
             }),
           ])
@@ -396,25 +396,25 @@ fn prove_unionfind_update_wf() -> Unit raise {
     let _ = lemma("unionfind_" + name + "_rep",
       assumptions + "unionfind_rep(\{updated}) == (\{get}, set(a, b, \{m}))",
       seq([rw([thm("unionfind_" + name)]), strip(),
-        @decl.match_mp_tac(thm("unionfind_rep_abs")),
+        @tactics.match_mp_tac(thm("unionfind_rep_abs")),
         asm_simp([thm("unionfind_valid"), thm("unionfind_" + name + "_wf"), @pair.thm("FST"), @pair.thm("SND")])]))
     let projected = "unionfind_rep(\{updated}) == (\{get}, set(a, b, \{m}))"
     let project = have(projected, asm_simp([thm("unionfind_" + name + "_rep")]))
     let _ = lemma("unionfind_" + name + "_lookup",
       assumptions + "unionfind_lookup(\{updated}) == \{get}",
       seq([strip(), project, rw([thm("unionfind_lookup")]),
-        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("unionfind_lookup")]))),
+        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("unionfind_lookup")]))),
         asm_rw([@pair.thm("FST")])]))
     let _ = lemma("unionfind_" + name + "_get",
       assumptions + "(∀ x : E, unionfind_getlink(\{updated}, x) == (if x == a { SOME(b) } else { unionfind_getlink(uf, x) }))",
       seq([strip(), project,
         have("∀ x : E, \{get}(x, set(a, b, \{m})) == (if x == a { SOME(b) } else { \{get}(x, \{m}) })",
           seq([@tactics.first_x_assum(h => {
-            let law = @decl.rewrite_rule(ths([thm("unionfind_set_ok")]))(h)
-            @decl.match_accept_tac(law)
+            let law = @simp.rewrite_rule(ths([thm("unionfind_set_ok")]))(h)
+            @tactics.match_accept_tac(law)
           })])),
         rw([thm("unionfind_getlink"), thm("unionfind_lookup"), thm("unionfind_m")]),
-        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("unionfind_lookup"), thm("unionfind_m")]))),
+        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("unionfind_lookup"), thm("unionfind_m")]))),
         asm_rw([@pair.thm("FST"), @pair.thm("SND")])]))
   }
 }
@@ -435,9 +435,9 @@ fn prove_unionfind_union() -> Unit raise {
   let current = "unionfind_getlink((uf : \{uf}), (x : E)) == SOME((a' : E))"
   let linked = "unionfind_getlink(\{updated}, (x : E)) == SOME((a' : E))"
   let repr_step = have("unionfind_repr((uf : \{uf}), (x : E)) == unionfind_repr(uf, (a' : E))",
-    @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(repr_some)(edge)), tm(current)))
+    @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(repr_some)(edge)), tm(current)))
   let repr_update = have("unionfind_repr(\{updated}, (x : E)) == unionfind_repr(\{updated}, (a' : E))",
-    @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(repr_some)(edge)), tm(linked)))
+    @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(repr_some)(edge)), tm(linked)))
   let _ = lemma("unionfind_repr_identify_1",
     assumptions + "(∀ x : E, !(unionfind_repr(uf, x) == a) → unionfind_repr(\{updated}, x) == unionfind_repr(uf, x))",
     seq([
@@ -463,7 +463,7 @@ fn prove_unionfind_union() -> Unit raise {
           subst_vars(),
           have("unionfind_getlink(\{updated}, a) == SOME(b)", asm_simp([identify_get])),
           have("unionfind_repr(\{updated}, a) == unionfind_repr(\{updated}, (b : E))",
-            @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(repr_some)(edge)),
+            @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(repr_some)(edge)),
               tm("unionfind_getlink(\{updated}, a) == SOME((b : E))"))),
           asm_rw([]),
           @tactics.find_assum(map_law => @tactics.find_assum(root => @tactics.find_assum(neq => {
@@ -481,7 +481,7 @@ fn prove_unionfind_union() -> Unit raise {
           unionfind_option_cases("unionfind_getlink((uf : \{uf}), x)"),
           @tactics.try_tac(seq([
             have("unionfind_repr((uf : \{uf}), (x : E)) == x",
-              @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(repr_none)(edge)),
+              @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(repr_none)(edge)),
                 tm("unionfind_getlink((uf : \{uf}), (x : E)) == NONE"))),
             meson([]),
           ])),
@@ -609,13 +609,13 @@ fn prove_unionfind_paths() -> Unit raise {
           asm_simp([none, some, path_none, path_some]),
           have("unionfind_getlink(\{updated}, (x : E)) == SOME((a' : E))", asm_rw([])),
           have("unionfind_repr((uf : \{uf}), (x : E)) == unionfind_repr(uf, (a' : E))",
-            @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(some)(edge)),
+            @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(some)(edge)),
               tm("unionfind_getlink((uf : \{uf}), (x : E)) == SOME((a' : E))"))),
           have("\{length("x")} == SUC(\{length("a'")})",
-            @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(path_some)(edge)),
+            @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(path_some)(edge)),
               tm("unionfind_getlink((uf : \{uf}), (x : E)) == SOME((a' : E))"))),
           have("unionfind_pathlen(\{updated}, x) == SUC(unionfind_pathlen(\{updated}, (a' : E)))",
-            @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(path_some)(edge)),
+            @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(path_some)(edge)),
               tm("unionfind_getlink(\{updated}, (x : E)) == SOME((a' : E))"))),
           unionfind_specialize_ih("(a' : E)", "unionfind_getlink(\{updated}, (x : E)) == SOME((a' : E))",
             rule => seq([
@@ -664,10 +664,10 @@ fn prove_unionfind_paths() -> Unit raise {
           asm_simp([none, some]),
           have("unionfind_getlink(\{compressed}, (x : E)) == SOME((a' : E))", asm_rw([])),
           have("\{repr("x")} == \{repr("a'")}",
-            @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(some)(edge)),
+            @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(some)(edge)),
               tm("unionfind_getlink((uf : \{uf}), (x : E)) == SOME((a' : E))"))),
           have("unionfind_repr(\{compressed}, x) == unionfind_repr(\{compressed}, (a' : E))",
-            @tactics.find_assum(edge => @tactics.accept_tac(@decl.match_mp(some)(edge)),
+            @tactics.find_assum(edge => @tactics.accept_tac(@drule.match_mp(some)(edge)),
               tm("unionfind_getlink(\{compressed}, (x : E)) == SOME((a' : E))"))),
           unionfind_specialize_ih("(a' : E)", "unionfind_getlink(\{compressed}, (x : E)) == SOME((a' : E))",
             h => asm_rw([h])),
@@ -722,11 +722,11 @@ fn prove_unionfind_find() -> Unit raise {
           raise Failure("expected the outgoing link")
         }
         @tactics.first_x_assum(ih => {
-          let facts = @decl.match_mp(@bool.spec(child, ih))(edge)
+          let facts = @drule.match_mp(@bool.spec(child, ih))(edge)
           let find_eq = @bool.mp(@bool.ispecl(@list.List([
             tm("(set : \{set})"), tm("(uf : \{uf})"), tm("(x : E)"), child,
           ]), thm("unionfind_find_some")), edge)
-          let repr_eq = @decl.match_mp(thm("unionfind_repr_some"))(edge)
+          let repr_eq = @drule.match_mp(thm("unionfind_repr_some"))(edge)
           seq([
             @tactics.strip_assume_tac(edge),
             @tactics.strip_assume_tac(facts),
@@ -835,10 +835,10 @@ fn define_unionfind_ptree() -> Unit raise {
   let uf = "Unionfind_unionfind[Positive, \{tree}]"
   let _ = def("unionfind_ptree_valid",
     "∀ m : \{tree}, unionfind_ptree_valid(m) == WF(unionfind_order(ptree_get, m))")
-  let empty_wf = @decl.prove(tm("WF(unionfind_order(ptree_get, (ptree_empty : \{tree})))"),
+  let empty_wf = @tactics.prove(tm("WF(unionfind_order(ptree_get, (ptree_empty : \{tree})))"),
     rw([@wf.thm("WF_IND"), thm("unionfind_order"), thm("ptree_empty"), thm("ptree_get"),
       @ind_types.distinctness("option")]))
-  let inhabited = @decl.prove(tm("∃ m : \{tree}, unionfind_ptree_valid(m)"),
+  let inhabited = @tactics.prove(tm("∃ m : \{tree}, unionfind_ptree_valid(m)"),
     seq([@tactics.exists_tac(tm("(ptree_empty : \{tree})")), rw([thm("unionfind_ptree_valid"), empty_wf])]))
   let bij = @class.new_type_definition("unionfind_ptree", ("unionfind_ptree_abs", "unionfind_ptree_rep"), inhabited)
   record("unionfind_ptree_tybij", bij, kind="datatype")
@@ -884,7 +884,7 @@ fn prove_unionfind_ptree() -> Unit raise {
     rw([set_ok, thm("ptree_gsspec")]))
   let _ = lemma("unionfind_ptree_lower_rep",
     "∀ u : Unionfind_ptree, unionfind_rep(unionfind_ptree_lower(u)) == (ptree_get, unionfind_ptree_rep(u))",
-    seq([rw([lt]), strip(), @decl.match_mp_tac(thm("unionfind_rep_abs")),
+    seq([rw([lt]), strip(), @tactics.match_mp_tac(thm("unionfind_rep_abs")),
       rw([thm("unionfind_valid"), @equal.gsym(pvalid)] + pair), meson([bij])]))
   let _ = lemma("unionfind_ptree_lower_lookup",
     "∀ u : Unionfind_ptree, unionfind_lookup(unionfind_ptree_lower(u)) == (ptree_get : (Positive, \{tree}) -> Option[Positive])",
@@ -895,9 +895,9 @@ fn prove_unionfind_ptree() -> Unit raise {
       @tactics.gen_tac, @tactics.disch_then(get_eq => {
         let u = tm("(u : \{uf})")
         let data = tm("unionfind_m((u : \{uf}))")
-        let wf = @decl.rewrite_rule(ths([thm("unionfind_path_ord"), get_eq]))(
+        let wf = @simp.rewrite_rule(ths([thm("unionfind_path_ord"), get_eq]))(
           @bool.ispec(u, thm("unionfind_path_ord_wellfounded")))
-        let valid_m = @decl.rewrite_rule(ths([@equal.gsym(pvalid)]))(wf)
+        let valid_m = @simp.rewrite_rule(ths([@equal.gsym(pvalid)]))(wf)
         let abs_rep = @kernel.eq_mp(@bool.spec(data, @bool.conjunct2(bij)), valid_m)
         let pairs = @bool.ispec(tm("unionfind_rep((u : \{uf}))"), @pair.thm("PAIR"))
         let pair = @basics.strip_comb(@equal.lhand(@kernel.concl(pairs))).0
@@ -913,11 +913,11 @@ fn prove_unionfind_ptree() -> Unit raise {
   let uf_set = thm("unionfind_ptree_set_ok")
   let _ = lemma("unionfind_ptree_lower_empty",
     "unionfind_ptree_lower(unionfind_ptree_empty) == unionfind_empty(ptree_get, (ptree_empty : \{tree}))",
-    seq([rw([thm("unionfind_ptree_empty")]), @decl.match_mp_tac(lower_lift),
+    seq([rw([thm("unionfind_ptree_empty")]), @tactics.match_mp_tac(lower_lift),
       @tactics.subgoal_then(
         tm("unionfind_rep(unionfind_empty(ptree_get, (ptree_empty : \{tree}))) == (ptree_get, ptree_empty)"),
         h => rw([lookup, h] + pair)),
-      @decl.match_mp_tac(thm("unionfind_empty_rep")), rw([thm("ptree_gempty")]),
+      @tactics.match_mp_tac(thm("unionfind_empty_rep")), rw([thm("ptree_gempty")]),
     ]))
   for (name, extra) in [("union", ", (b : Positive)"), ("merge", ", (b : Positive)"), ("find", "")] {
     let generic = "unionfind_\{name}(ptree_set, unionfind_ptree_lower(u), (a : Positive)\{extra})"
@@ -929,7 +929,7 @@ fn prove_unionfind_ptree() -> Unit raise {
       "unionfind_ptree_lower(\{project(concrete)}) == \{project(generic)}",
       seq([
         rw([thm("unionfind_ptree_" + name), @pair.thm("LET_DEF")] + pair), strip(),
-        @decl.match_mp_tac(lower_lift),
+        @tactics.match_mp_tac(lower_lift),
         rw([lower_get, thm("unionfind_" + name + "_lookup"), uf_set]),
         asm_simp([lower_get, thm("unionfind_" + name + "_lookup"), uf_set]),
       ]))
@@ -938,7 +938,7 @@ fn prove_unionfind_ptree() -> Unit raise {
   let _ = lemma("unionfind_ptree_repr_empty",
     "∀ a : Positive, unionfind_ptree_repr(unionfind_ptree_empty, a) == a",
     seq([rw([repr, thm("unionfind_ptree_lower_empty")]),
-      @decl.match_accept_tac(@bool.mp(
+      @tactics.match_accept_tac(@bool.mp(
         @bool.ispecl(@list.List([tm("(ptree_get : (Positive, \{tree}) -> Option[Positive])"),
           tm("(ptree_empty : \{tree})")]), thm("unionfind_repr_empty")),
         @kernel.inst_type(@list.List([(@term_syntax.parse_type("Positive"), @kernel.mk_vartype("A"))]), thm("ptree_gempty")),
@@ -969,7 +969,7 @@ fn prove_unionfind_ptree_signature() -> Unit raise {
     ),
     @tactics.thenl(
       seq([
-        @decl.once_rewrite_tac(ths([thm("unionfind_signature")])),
+        @simp.once_rewrite_tac(ths([thm("unionfind_signature")])),
         @tactics.repeat_tac(@tactics.conj_tac),
       ]),
       @list.List([
@@ -981,7 +981,7 @@ fn prove_unionfind_ptree_signature() -> Unit raise {
         "path_ord_wellfounded", "path_ord_canonical", "path_ord_merge_1", "path_ord_merge_2",
         "pathlen_zero", "pathlen_merge", "pathlen_gt_merge",
       ].map(name => {
-        let law = @decl.rewrite_rule(ths([same]))(thm("unionfind_" + name))
+        let law = @simp.rewrite_rule(ths([same]))(thm("unionfind_" + name))
         seq([
           rw([thm("unionfind_ptree_find_fst"), thm("unionfind_ptree_repr_empty"), thm("unionfind_ptree_repr"),
             thm("unionfind_ptree_path_ord"), thm("unionfind_ptree_pathlen"), thm("unionfind_ptree_lower_empty"),

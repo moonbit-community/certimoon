@@ -5,7 +5,7 @@
 
 ///|
 fn cmty_constraints(rules : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.asm_rewrite_tac(@list.List(rules + [
+  @simp.asm_rewrite_tac(@list.List(rules + [
     thm("unityping_accept_bind"), thm("unityping_accept_then"),
     thm("unityping_accept_ok"), thm("unityping_accept_error"),
     thm("unityping_set_spec"), @equal.gsym(@theorems.thm("CONJ_ASSOC")),
@@ -24,7 +24,7 @@ fn cmty_inference(
   let ctx = "∀ te : \{cmty_te}, " + args + "∀ e : \{env}, "
   let prefix = "cminortyping_" + name
   lemma(prefix + "_spec", ctx + "unityping_accept(te, \{check}) == (unityping_satisf(te, e) && \{judgment})", tac)
-  let spec = @decl.rewrite_rule(@list.List([thm("unityping_accept")]))(thm(prefix + "_spec"))
+  let spec = @simp.rewrite_rule(@list.List([thm("unityping_accept")]))(thm(prefix + "_spec"))
   let success = ctx + "∀ e' : \{env}, \{check} == OK(e') → unityping_satisf(te, e') → "
   lemma(prefix + "_incr", success + "unityping_satisf(te, e)", op_meson([spec]))
   lemma(prefix + "_sound", success + judgment, op_meson([spec]))
@@ -49,7 +49,7 @@ fn prove_cminortyping_expr() -> Unit raise {
     seq([gens, rw([expect]), @class.cond_cases_tac, rw([@ind_types.distinctness("res")]), op_meson([])]))
   cmty_inference("type_expr", "∀ a : Cminor_expr, ∀ t : Typ, ",
     "cminortyping_type_expr(e, a, t)", "cminortyping_wt_expr(te, a, t)", seq([
-      @tactics.gen_tac, @decl.match_mp_tac(thm("cminor_expr_induct")),
+      @tactics.gen_tac, @tactics.match_mp_tac(thm("cminor_expr_induct")),
       @tactics.repeat_tac(@tactics.conj_tac), @tactics.repeat_tac(@tactics.strip_tac),
       cmty_constraints([thm("cminortyping_type_expr"), thm("cminortyping_wt_expr"),
         thm("cminortyping_expect_spec")]),
@@ -61,7 +61,7 @@ fn prove_cminortyping_assign() -> Unit raise {
   let env = cmty_env
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let nil = @lists.thm("NOT_CONS_NIL")
-  let cons = @decl.prove(@common.tm((
+  let cons = @tactics.prove(@common.tm((
     #|∀ p : (A, B) -> Bool, ∀ a : A, ∀ al : List[A], ∀ b : B, ∀ bl : List[B],
     #|list_forall2(p, CONS(a, al), CONS(b, bl)) == (p(a, b) && list_forall2(p, al, bl))
   )), seq([rw([thm("list_forall2_cons_l"), @lists.thm("CONS_11")]), op_meson([])]))
@@ -73,11 +73,11 @@ fn prove_cminortyping_assign() -> Unit raise {
       rw([thm("list_forall2_cons_l"), @equal.gsym(nil)]),
     ]))
   // A variable assignment discards the change flag of Unityping.move.
-  let discard = @decl.prove(@common.tm((
+  let discard = @tactics.prove(@common.tm((
     $|∀ te : \{cmty_te}, ∀ r : Res[(Bool, \{env})],
     $|unityping_accept(te, bind2(r, (ch : Bool) => (e : \{env}) => OK(e))) == unityping_move_accept(te, r)
   )), seq([
-    gens, @tactics.struct_cases_tac(@decl.rewrite_rule(@list.List([@pair.thm("EXISTS_PAIR_THM")]))(
+    gens, @tactics.struct_cases_tac(@simp.rewrite_rule(@list.List([@pair.thm("EXISTS_PAIR_THM")]))(
       @bool.ispec(@common.tm("(r : Res[(Bool, \{env})])"), @ind_types.cases("res")))),
     rw([thm("bind2"), @pair.thm("FST"), @pair.thm("SND"),
       thm("unityping_accept_ok"), thm("unityping_accept_error"), thm("unityping_move_ok"), thm("unityping_move_error")]),
@@ -107,7 +107,7 @@ fn prove_cminortyping_stmt() -> Unit raise {
   let judgment = "cminortyping_wt_opt_assign(te, dst, sig_res(sg))"
   lemma("cminortyping_opt_set_spec", sig_ctx + "unityping_accept(te, \{check}) == (unityping_satisf(te, e) && \{judgment})",
     seq([gens, cases, cmty_constraints([opt, thm("proj_sig_res"), thm("cminortyping_wt_opt_assign")]), op_meson([])]))
-  let spec = @decl.rewrite_rule(@list.List([thm("unityping_accept")]))(thm("cminortyping_opt_set_spec"))
+  let spec = @simp.rewrite_rule(@list.List([thm("unityping_accept")]))(thm("cminortyping_opt_set_spec"))
   lemma("cminortyping_opt_set_sound", sig_ctx + "∀ e' : \{env}, \{check} == OK(e') → unityping_satisf(te, e') → \{judgment}",
     op_meson([spec]))
   let branches = Array::make(15, @tactics.all_tac)
@@ -115,7 +115,7 @@ fn prove_cminortyping_stmt() -> Unit raise {
   branches[12] = cases_on("a", "Option[Cminor_expr]", "option")
   cmty_inference("type_stmt", "∀ ret : Xtype, ∀ s : Cminor_stmt, ",
     "cminortyping_type_stmt(ret, e, s)", "cminortyping_wt_stmt(te, ret, s)", seq([
-      @tactics.gen_tac, @tactics.gen_tac, @decl.match_mp_tac(thm("cminor_stmt_induct")),
+      @tactics.gen_tac, @tactics.gen_tac, @tactics.match_mp_tac(thm("cminor_stmt_induct")),
       @tactics.thenl(seq([@tactics.repeat_tac(@tactics.conj_tac),
         @tactics.repeat_tac(@tactics.strip_tac)]), @list.List(branches)),
       cmty_constraints([thm("cminortyping_type_stmt"), thm("cminortyping_wt_stmt"),
@@ -135,7 +135,7 @@ fn prove_cminortyping_function() -> Unit raise {
     #|cminortyping_type_function(f) == OK(te) → cminortyping_wt_function(te, f)
   ), seq([
     gens, @tactics.disch_then(h => {
-      let eq = @decl.rewrite_rule(@list.List([typing]))(h)
+      let eq = @simp.rewrite_rule(@list.List([typing]))(h)
       cminorgen_binds(2, eq, (steps, solved) => {
         let sat = cminorgen_apply("unityping_solve_sound", [solved])
         let initial = cminorgen_apply("cminortyping_type_stmt_incr", [steps[1], sat])
@@ -147,14 +147,14 @@ fn prove_cminortyping_function() -> Unit raise {
   ]))
   // A consistent assignment need not be the one returned by the solver.
   // In particular an unconstrained variable gets the default type Tint.
-  let solved = @decl.prove(@common.tm((
+  let solved = @tactics.prove(@common.tm((
     $|∀ te : \{te}, ∀ r : Res[\{env}], ∀ k : (\{env}) -> Res[\{env}],
     #|unityping_accept(te, bind(r, k)) →
     $|  (∃ sol : \{te}, bind(r, (e : \{env}) => bind(k(e), (e2 : \{env}) => unityping_solve(Tint, e2))) == OK(sol))
   )), seq([
     gens, cases_on("r", "Res[\{env}]", "res"), rw([thm("bind"), thm("unityping_accept_error")]),
     rw([thm("unityping_accept")]), @tactics.repeat_tac(@tactics.strip_tac),
-    @decl.asm_rewrite_tac(@list.List([thm("bind")])), op_meson([thm("unityping_solve_complete")]),
+    @simp.asm_rewrite_tac(@list.List([thm("bind")])), op_meson([thm("unityping_solve_complete")]),
   ]))
   lemma("cminortyping_type_function_complete", (
     $|∀ f : Cminor_function, ∀ te : \{te},
@@ -163,7 +163,7 @@ fn prove_cminortyping_function() -> Unit raise {
     $|  (∃ sol : \{te}, cminortyping_type_function(f) == OK(sol))
   ), seq([
     gens, @tactics.disch_tac, @tactics.disch_tac, rw([typing]),
-    @decl.match_mp_tac(@bool.ispec(@common.tm("(te : \{te})"), solved)),
+    @tactics.match_mp_tac(@bool.ispec(@common.tm("(te : \{te})"), solved)),
     rw([thm("unityping_accept_bind"), thm("cminortyping_type_stmt_spec"), thm("unityping_accept_then"),
       thm("unityping_set_list_spec"), thm("unityping_satisf_initial")]),
     op_meson([]),

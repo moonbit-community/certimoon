@@ -3,7 +3,7 @@ fn prove_tlsf_split_module() -> Unit raise {
   let w = w32
   let sa = sassn
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let z = "V_num(ConstInt32((word(0) : \{w})))"
   let zs = "[\{z}, \{z}, \{z}]"
@@ -31,7 +31,7 @@ fn prove_tlsf_split_module() -> Unit raise {
   ])
   let holds = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @decl.rewrite_rule(ths([@lists.thm("LENGTH")]))(holds),
+    @simp.rewrite_rule(ths([@lists.thm("LENGTH")]))(holds),
   )
   let _ = lemma(
     "tlsf_split_in_module",
@@ -40,13 +40,13 @@ fn prove_tlsf_split_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @decl.match_mp_tac(thm("sl_triple_m_of_g")),
+        @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
         @tactics.exists_tac(tm(g)),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
-              @decl.match_mp_tac(holds),
+              @tactics.match_mp_tac(holds),
               arw([
                 free,
                 @wasm.thm("n_zeros"),

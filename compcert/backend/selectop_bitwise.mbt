@@ -82,18 +82,18 @@ fn prove_selectop_bitwise_immediate() -> Unit raise {
       let op = "integers_" + kind
       let sem = thm(valop)
       let comm = thm(op + "_commut")
-      let assoc = @decl.prove(@common.tm((
+      let assoc = @tactics.prove(@common.tm((
         $|∀ x : Val, ∀ k : \{word}, ∀ n : \{word},
         $|\{valop}(\{valop}(x, \{ctor}(k)), \{ctor}(n)) == \{valop}(x, \{ctor}(\{op}(n, k)))
       )), seq([gens, values, rw([sem, thm(op + "_assoc"), comm])]))
       let boundary = (mask : String, identity : Bool) => {
         let value = "\{ctor}(integers_\{mask})"
         let result = if identity { "x" } else { value }
-        let law = @decl.prove(@common.tm("∀ x : Val, val_lessdef(\{valop}(x, \{value}), \{result})"),
+        let law = @tactics.prove(@common.tm("∀ x : Val, val_lessdef(\{valop}(x, \{value}), \{result})"),
           seq([gens, values, rw([sem, thm(op + "_" + mask), less])]))
         seq([
           subst_vars(), @tactics.disch_tac, @tactics.exists_tac(@common.tm("(\{result} : Val)")),
-          @decl.asm_rewrite_tac(@list.List([law] + eval)),
+          @simp.asm_rewrite_tac(@list.List([law] + eval)),
         ])
       }
       let fold = seq([
@@ -104,8 +104,8 @@ fn prove_selectop_bitwise_immediate() -> Unit raise {
         rw(eval), @tactics.strip_tac, subst_vars(), rw([assoc]),
         if kind == "xor" {
           @tactics.thenl(@class.cond_cases_tac, @list.List([
-            seq([@decl.asm_rewrite_tac(@list.List([])),
-              @tactics.exists_tac(@common.tm("(x' : Val)")), @decl.asm_rewrite_tac(@list.List([])),
+            seq([@simp.asm_rewrite_tac(@list.List([])),
+              @tactics.exists_tac(@common.tm("(x' : Val)")), @simp.asm_rewrite_tac(@list.List([])),
               cases_on("x'", "Val", "val"), rw([sem, less, thm("integers_xor_zero")])]),
             seq([selectop_exact(), rw(eval), op_meson([])]),
           ]))
@@ -130,7 +130,7 @@ fn prove_selectop_bitwise() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let unary = thm("selectop_unary_constructor_sound")
   let binary = thm("selectop_binary_constructor_sound")
-  let expand = @decl.rewrite_rule(@list.List([unary]))
+  let expand = @simp.rewrite_rule(@list.List([unary]))
   let eval = selectop_eval_rules()
   let direct = seq([@tactics.disch_tac, @tactics.disch_tac, selectop_exact(), rw(eval), op_meson([])])
   for long in [false, true] {
@@ -139,13 +139,13 @@ fn prove_selectop_bitwise() -> Unit raise {
       let name = kind + suffix
       let sem = "val_" + name
       let imm = expand(thm(prefix + "eval_" + name + "imm"))
-      let comm = @decl.prove(@common.tm((
+      let comm = @tactics.prove(@common.tm((
         $|∀ n : \{word}, ∀ x : Val, \{sem}(\{ctor}(n), x) == \{sem}(x, \{ctor}(n))
       )), seq([gens, cases_on("x", "Val", "val"), rw([thm(sem), thm("integers_" + kind + "_commut")])]))
       let constant = (left : Bool) => seq([
         rw(eval), @tactics.disch_tac, @tactics.disch_tac, subst_vars(),
         if left { rw([comm]) } else { @tactics.all_tac },
-        @decl.match_mp_tac(imm), @decl.asm_rewrite_tac(@list.List([])),
+        @tactics.match_mp_tac(imm), @simp.asm_rewrite_tac(@list.List([])),
       ])
       lemma(prefix + "eval_" + name, selectop_ctx +
         "selectop_binary_constructor_sound(ge, sp, e, m, \{prefix}\{name}, \{sem})", seq([
@@ -155,12 +155,12 @@ fn prove_selectop_bitwise() -> Unit raise {
     }
     let neg = if long { "notl" } else { "notint" }
     let sem = "val_" + neg
-    let not_xor = @decl.prove(@common.tm(
+    let not_xor = @tactics.prove(@common.tm(
       "∀ x : Val, \{sem}(x) == val_xor\{suffix}(x, \{ctor}(integers_mone))"),
       seq([gens, cases_on("x", "Val", "val"), rw([thm(sem), thm("val_xor" + suffix), thm("integers_not")])]))
     let xor = expand(thm(prefix + "eval_xor" + suffix + "imm"))
     lemma(prefix + "eval_" + neg, selectop_ctx +
       "selectop_unary_constructor_sound(ge, sp, e, m, \{prefix}\{neg}, \{sem})",
-      seq([rw([unary, thm(prefix + neg), not_xor]), gens, @decl.match_accept_tac(xor)]))
+      seq([rw([unary, thm(prefix + neg), not_xor]), gens, @tactics.match_accept_tac(xor)]))
   }
 }

@@ -7,9 +7,9 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
-  let rewrite = (rules : Array[@kernel.Thm], fact : @kernel.Thm) => @decl.rewrite_rule(@list.List(rules))(fact)
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
+  let rewrite = (rules : Array[@kernel.Thm], fact : @kernel.Thm) => @simp.rewrite_rule(@list.List(rules))(fact)
   let list_rules = thm("list_forall2_rules")
   let ge = unusedglob_ge
   let tge = unusedglob_tge
@@ -28,7 +28,7 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
   let tp = tm("(tp : \{prog})")
   let used = tm("(used : \{unusedglob_set})")
   let apply = unusedglob_apply
-  let replicate_byte = @decl.prove(
+  let replicate_byte = @tactics.prove(
     tm("∀ f : \{unusedglob_inj}, ∀ n : Num, list_forall2((a : Memval) => (b : Memval) => memval_inject(f, a, b), REPLICATE(n, Byte(integers_zero)), REPLICATE(n, Byte(integers_zero)))"),
     seq([
       @tactics.gen_tac, @tactics.thenl(@nums.induct_tac, @list.List([
@@ -41,7 +41,7 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
             let (_, args) = @basics.strip_comb(@kernel.concl(ih))
             let a = args.to_array()
             let rule = @bool.ispecl(@list.List([a[0], byte, a[1], byte, a[2]]), @bool.conjunct2(list_rules))
-            let rule = @decl.rewrite_rule(@list.List([]))(rule)
+            let rule = @simp.rewrite_rule(@list.List([]))(rule)
             let byte_inj = @bool.specl(@list.List([f, tm("(integers_zero : Word[8])")]),
               @bool.conjunct1(thm("memval_inject_rules")))
             @tactics.accept_tac(@bool.mp(rule, @bool.conj(byte_inj, ih)))
@@ -68,7 +68,7 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
               absent => @tactics.disj_cases_then2(
                 missing => rw([absent, missing] + rules),
                 @tactics.x_choose_then(tb)(found => {
-                  let exists = @decl.match_mp(sources)(found)
+                  let exists = @drule.match_mp(sources)(found)
                   @tactics.x_choose_then(b)(old => {
                     let falsehood = rewrite([absent, distinct, @equal.gsym(distinct)], @bool.conjunct1(old))
                     @tactics.contr_tac(falsehood)
@@ -81,7 +81,7 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
                   let (lookup, mapping) = @bool.conj_pair(target)
                   seq([
                     rw([found, lookup] + rules),
-                    @decl.match_mp_tac(thm("inj_value_inject")),
+                    @tactics.match_mp_tac(thm("inj_value_inject")),
                     rw([thm("val_inject_ptr_l")]), @tactics.exists_tac(tb), @tactics.exists_tac(tm(z)),
                     rw([mapping, @equal.gsym(thm("integers_zero")), thm("integers_add_zero")]),
                   ])
@@ -106,7 +106,7 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
             rw([reduce_list, @bool.conjunct1(list_rules)]),
             @tactics.disch_then(kept => {
               let prove_ref = (known : @kernel.Thm, id : @kernel.Term, offset : @kernel.Term, in_list : @tactics.Tactic) => seq([
-                @decl.match_mp_tac(@bool.spec(id, known)), rw([ref_init]), @tactics.exists_tac(offset),
+                @tactics.match_mp_tac(@bool.spec(id, known)), rw([ref_init]), @tactics.exists_tac(offset),
                 rw([mem]), in_list,
               ])
               let relevant = @tactics.struct_cases_then(shape => seq([
@@ -118,19 +118,19 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
                     if !tailcall_head("Init_addrof", data) { raise Failure("expected Init_addrof") }
                     let id = @kernel.rand(@kernel.rator(data))
                     let offset = @kernel.rand(data)
-                    seq([@decl.match_mp_tac(address), prove_ref(rewrite([shape], kept), id, offset, rw([]))])(g)
+                    seq([@tactics.match_mp_tac(address), prove_ref(rewrite([shape], kept), id, offset, rw([]))])(g)
                   },
                   seq([
                     rw([init_bytes, thm("archi_ptr64")]),
                     @tactics.first(@list.List([
-                      @decl.match_accept_tac(thm("inj_bytes_inject")),
-                      @decl.match_accept_tac(replicate_byte),
+                      @tactics.match_accept_tac(thm("inj_bytes_inject")),
+                      @tactics.match_accept_tac(replicate_byte),
                     ])),
                   ]),
                 ])),
               ]))(@bool.ispec(tm("(h : Init_data)"), @ind_types.cases("init_data")))
               let induction = @tactics.first_assum(ih => seq([
-                @decl.match_mp_tac(ih), @tactics.gen_tac,
+                @tactics.match_mp_tac(ih), @tactics.gen_tac,
                 @tactics.disch_then(reference => {
                   let refs = rewrite([ref_init], reference)
                   @tactics.choose_then(member_tail => {
@@ -145,8 +145,8 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
                 rw([reduce_list]),
                 @tactics.thenl(@tactics.subgoal_then(tm(bytes("(h : Init_data)")), first =>
                   {
-                    let cons = @decl.match_mp(cons_append)(first)
-                    seq([@decl.match_mp_tac(cons), induction])
+                    let cons = @drule.match_mp(cons_append)(first)
+                    seq([@tactics.match_mp_tac(cons), induction])
                   },
                 ), @list.List([relevant])),
               ])
@@ -161,7 +161,7 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
   let pairwise = thm("list_forall2_cons_l")
   let list_inj = @ind_types.injectivity("list")
   let suc = @equal.gsym(@int.thm("INT_OF_NUM_SUC"))
-  let arith = (s : String) => @decl.prove(tm(s), @int.arith_tac)
+  let arith = (s : String) => @tactics.prove(tm(s), @int.arith_tac)
   let impossible = arith("∀ p : Int, ∀ i : Int, p <= i → i < p + \{z} → F")
   let finish = arith("∀ p : Int, ∀ i : Int, ∀ n : Num, !(i == p) → p <= i → i < p + (int_of_num(n) + int_of_num(1)) → p + int_of_num(1) <= i && i < (p + int_of_num(1)) + int_of_num(n)")
   lemma(
@@ -195,8 +195,8 @@ fn prove_unusedglob_init_bytes() -> Unit raise {
 fn prove_unusedglob_memory_injection() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let rw_rule = (facts : Array[@kernel.Thm], h : @kernel.Thm) => @decl.rewrite_rule(@list.List(facts))(h)
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let rw_rule = (facts : Array[@kernel.Thm], h : @kernel.Thm) => @simp.rewrite_rule(@list.List(facts))(h)
   let apply = unusedglob_apply
   let strong = thm("unusedglob_init_meminj_invert_strong")
   let simple = thm("unusedglob_init_meminj_invert")
@@ -221,7 +221,7 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
   let definition_type = tm("(gd : \{gd})")
   let gv = tm("(v : \{variable_type})")
   let zero = tm(z)
-  let arith = (s : String) => @decl.prove(tm(s), @int.arith_tac)
+  let arith = (s : String) => @tactics.prove(tm(s), @int.arith_tac)
   let add_zero = arith("∀ x : Int, x + \{z} == x")
   let zero_add = arith("∀ x : Int, \{z} + x == x")
   let ge_zero = arith("\{z} >= \{z}")
@@ -235,7 +235,7 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
       ]))),
     ])
   let with_symbols = (whose : String, h : @kernel.Thm, next : (@kernel.Thm, @kernel.Thm, @kernel.Thm, @kernel.Term) -> @tactics.Tactic raise) => {
-    let (zero, exists) = @bool.conj_pair(@decl.match_mp(simple)(h))
+    let (zero, exists) = @bool.conj_pair(@drule.match_mp(simple)(h))
     let id = tm("(\{whose} : Positive)")
     @tactics.x_choose_then(id)(pair => {
       let (left, right) = @bool.conj_pair(pair)
@@ -244,13 +244,13 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
   }
   let with_blocks = (strong : @kernel.Thm, source : @kernel.Thm, target : @kernel.Thm, mapping : @kernel.Thm,
     run : (@kernel.Thm, @kernel.Thm, @kernel.Thm, @kernel.Thm) -> @tactics.Tactic raise) => {
-    let (offset, names) = @bool.conj_pair(@decl.match_mp(strong)(mapping))
+    let (offset, names) = @bool.conj_pair(@drule.match_mp(strong)(mapping))
     @tactics.choose_then(body =>
       @tactics.x_choose_then(definition_type)(related => {
         let facts = @bool.conjuncts_rule(related).to_array()
-        let source_init = rw_rule([initialized], @decl.match_mp(characterized)(source))
-        let target_init = rw_rule([initialized], @decl.match_mp(characterized)(target))
-        run(offset, @decl.match_mp(source_init)(facts[2]), @decl.match_mp(target_init)(facts[3]), facts[4])
+        let source_init = rw_rule([initialized], @drule.match_mp(characterized)(source))
+        let target_init = rw_rule([initialized], @drule.match_mp(characterized)(target))
+        run(offset, @drule.match_mp(source_init)(facts[2]), @drule.match_mp(target_init)(facts[3]), facts[4])
       })(body)
     )(names)
   }
@@ -277,18 +277,18 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
   let var_perm = thm("genv_perm_globvar")
   let perm_cases = thm("perm_order_cases")
   let vol = tm("gvar_volatile((v : \{variable_type}))")
-  let nonvolatile = @decl.prove(
+  let nonvolatile = @tactics.prove(
     tm("∀ v : \{variable_type}, perm_order(genv_perm_globvar(v), Readable) → !gvar_volatile(v)"),
     seq([
       gens, @class.asm_cases_tac(vol),
-      @decl.asm_rewrite_tac(@list.List([var_perm])),
+      @simp.asm_rewrite_tac(@list.List([var_perm])),
       rw([perm_cases]), meson([@ind_types.distinctness("permission")]),
     ]),
   )
   let size = "init_data_list_size(gvar_init((v : \{variable_type})))"
   let data = "(Memval, Ptree_tree[Memval])"
   let read_contents = (h : @kernel.Thm) => {
-    let permit = @decl.match_mp(thm("mem_loadbytes_range_perm"))(h)
+    let permit = @drule.match_mp(thm("mem_loadbytes_range_perm"))(h)
     rw_rule([load, permit, option_inj], h)
   }
   lemma(
@@ -298,11 +298,11 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
       let safe = under_context(strong, valid, transf)
       let permission = apply(under_context(permission, valid, transf), [source, target])
       let bytes = under_context(thm("unusedglob_bytes_of_init_inject"), valid, transf)
-      let offset = (h : @kernel.Thm) => @bool.conjunct1(@decl.match_mp(simple)(h))
+      let offset = (h : @kernel.Thm) => @bool.conjunct1(@drule.match_mp(simple)(h))
       let translate = seq([
         gens, @tactics.disch_then(mapped => {
           let zero = offset(mapped)
-          let available = @decl.match_mp(permission)(rw_rule([zero], mapped)) catch {
+          let available = @drule.match_mp(permission)(rw_rule([zero], mapped)) catch {
             e => raise Failure("initial permission transfer: " + e.to_string())
           }
           rw([zero, add_zero, available])
@@ -315,7 +315,7 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
             cases_definition(
               shape => {
                 let range = @bool.conjunct2(rw_rule([shape], left))
-                let perm = @decl.match_mp(range)(readable)
+                let perm = @drule.match_mp(range)(readable)
                 let bad = rw_rule([@ind_types.distinctness("permission")], @bool.conjunct2(perm))
                 @tactics.contr_tac(bad)
               },
@@ -324,11 +324,11 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
                 let right = @bool.conjuncts_rule(rw_rule([shape], right)).to_array()
                 let keep_vars = rw_rule([shape, thm("unusedglob_ref_def")], kept)
                 let size_fact = @bool.spec(tm("gvar_init((v : \{variable_type}))"), thm("init_data_list_size_pos"))
-                let length = @decl.match_mp(thm("Z2Nat_id"))(rw_rule([@int.thm("INT_GE")], size_fact)) catch {
+                let length = @drule.match_mp(thm("Z2Nat_id"))(rw_rule([@int.thm("INT_GE")], size_fact)) catch {
                   e => raise Failure("initializer length: " + e.to_string())
                 }
-                let limits = @bool.conjuncts_rule(@decl.match_mp(left[1])(readable)).to_array()
-                let no_vol = @decl.match_mp(nonvolatile)(limits[2]) catch { e => raise Failure("nonvolatile initializer: " + e.to_string()) }
+                let limits = @bool.conjuncts_rule(@drule.match_mp(left[1])(readable)).to_array()
+                let no_vol = @drule.match_mp(nonvolatile)(limits[2]) catch { e => raise Failure("nonvolatile initializer: " + e.to_string()) }
                 let load_src = read_contents(@bool.mp(left[3], no_vol))
                 let load_dst = read_contents(@bool.mp(right[3], no_vol))
                 let cs = tm("(pmap_get((b1 : Positive), mem_contents((m : Mem))) : \{data})")
@@ -336,7 +336,7 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
                 let count = tm("z_to_nat(\{size})")
                 let theorem = @bool.ispecl(@list.List([tm(contents), cs, ct, tm("(ofs : Int)"), count, zero]), thm("unusedglob_mem_getN_forall2"))
                 let point = rw_rule([zero_add, length, load_src, load_dst], theorem)
-                let injected_bytes = @decl.match_mp(bytes)(keep_vars) catch { e => raise Failure("initializer bytes: " + e.to_string()) }
+                let injected_bytes = @drule.match_mp(bytes)(keep_vars) catch { e => raise Failure("initializer bytes: " + e.to_string()) }
                 let injected_cell = apply(point, [injected_bytes, limits[0], limits[1]]) catch {
                   e => raise Failure("initializer cell: " + e.to_string() + "\n" + @common.show(@kernel.concl(point)) + "\n" + @common.show(@kernel.concl(injected_bytes)))
                 }
@@ -363,9 +363,9 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
     at_initial_mem((valid, transf, source, target) => {
       let mem_inj = apply(under_context(thm("unusedglob_init_mem_inj_1"), valid, transf), [source, target])
       let same_perm = apply(under_context(permission, valid, transf), [source, target])
-      let zero_delta = (h : @kernel.Thm) => @bool.conjunct1(@decl.match_mp(simple)(h))
-      let source_valid = @decl.match_mp(fresh)(source)
-      let target_valid = @decl.match_mp(fresh)(target)
+      let zero_delta = (h : @kernel.Thm) => @bool.conjunct1(@drule.match_mp(simple)(h))
+      let source_valid = @drule.match_mp(fresh)(source)
+      let target_valid = @drule.match_mp(fresh)(target)
       let missing = seq([
         gens, @tactics.disch_then(invalid => {
           let entry = tm("unusedglob_init_meminj(p, tp, (b : Positive))")
@@ -375,7 +375,7 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
               @tactics.choose_then(first => @tactics.choose_then(pair => {
                 let lookup = rw_rule([pair], mapped)
                 with_symbols("src_name", lookup, (_, left, _, _) => @tactics.contr_tac(
-                  @bool.mp(@bool.not_elim(invalid), @decl.match_mp(source_valid)(left)),
+                  @bool.mp(@bool.not_elim(invalid), @drule.match_mp(source_valid)(left)),
                 ))
               })(first))(@bool.ispec(tm("(pair : (Positive, Int))"), @pair.thm("PAIR_SURJECTIVE")))
             ),
@@ -408,7 +408,7 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
       let representable = seq([
         gens, @tactics.disch_then(h => rw([
           zero_delta(h), add_zero, ge_zero,
-          @decl.rewrite_rule(@list.List([@words.thm("DIMINDEX_64")]))(
+          @simp.rewrite_rule(@list.List([@words.thm("DIMINDEX_64")]))(
             @bool.ispec(tm("(ofs : Word[64])"), thm("integers_unsigned_range_2")),
           ),
         ])),
@@ -416,7 +416,7 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
       let reverse_perm = seq([
         gens, @tactics.disch_then(h => {
           let eq = zero_delta(h)
-          let available = @decl.match_mp(same_perm)(rw_rule([eq], h))
+          let available = @drule.match_mp(same_perm)(rw_rule([eq], h))
           seq([
             rw([eq, add_zero]),
             @tactics.disch_then(target => {
@@ -434,7 +434,7 @@ fn prove_unusedglob_memory_injection() -> Unit raise {
           inspect("unmapped initial blocks", missing),
           inspect("target block", seq([
             gens, @tactics.disch_then(h => with_symbols("target_name", h, (_, _, right, _) =>
-              @tactics.accept_tac(@decl.match_mp(target_valid)(right)),
+              @tactics.accept_tac(@drule.match_mp(target_valid)(right)),
             )),
           ])),
           inspect("no overlap", no_overlap),

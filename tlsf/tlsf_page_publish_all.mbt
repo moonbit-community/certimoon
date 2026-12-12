@@ -16,8 +16,8 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
   let cap = "val(tlsf_size(" + a[4] + "(" + p + ")))"
   let k = "DIV(" + s + ",8)"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let ac = [
     thm("star_assoc"),
     thm("star_comm"),
@@ -139,7 +139,7 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
       free_have(
         "val(" + a[0] + ") <= 4294965088",
         seq([
-          @logic.match_mp_tac(
+          @tactics.match_mp_tac(
             inst(
               thm("tlsf_block_free_large_bound"),
               a +
@@ -272,7 +272,7 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
           ),
           g,
         )
-        let model = @decl.rewrite_rule(g.0.map(t => t.1))(model)
+        let model = @simp.rewrite_rule(g.0.map(t => t.1))(model)
         @tactics.strip_assume_tac(model)(g)
       },
       arw([]),
@@ -298,7 +298,7 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
       () => {
         seq([
           gen,
-          @logic.match_mp_tac(thm("sl_conseq")),
+          @tactics.match_mp_tac(thm("sl_conseq")),
           @tactics.exists_tac(tm(mid)),
           @tactics.exists_tac(tm(post)),
           @tactics.thenl(
@@ -311,12 +311,12 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
                   free_at(
                     "publication body",
                     seq([
-                      @logic.match_mp_tac(thm("sl_ex")),
+                      @tactics.match_mp_tac(thm("sl_ex")),
                       beta_goal(),
                       @tactics.x_gen_tac(tm("(i : Num)")),
-                      @logic.match_mp_tac(thm("sl_pure")),
+                      @tactics.match_mp_tac(thm("sl_pure")),
                       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-                      @logic.match_mp_tac(thm("sl_conseq")),
+                      @tactics.match_mp_tac(thm("sl_conseq")),
                       @tactics.exists_tac(parts[0]),
                       @tactics.exists_tac(parts[2]),
                       @tactics.thenl(
@@ -356,14 +356,14 @@ fn prove_tlsf_page_publish_all() -> Unit raise {
       () => {
         seq([
           gen,
-          @logic.match_mp_tac(thm("sl_triple_m_of")),
+          @tactics.match_mp_tac(thm("sl_triple_m_of")),
           @tactics.thenl(
             @tactics.conj_tac,
             @list.List([
               call_free_tac(),
               seq([
-                @logic.match_mp_tac(thm("sl_triple_l_of")),
-                @decl.match_accept_tac(ordinary),
+                @tactics.match_mp_tac(thm("sl_triple_l_of")),
+                @tactics.match_accept_tac(ordinary),
               ]),
             ]),
           ),

@@ -24,6 +24,6 @@ fn prove_selectlong_constant() -> Unit raise {
   lemma("selectlong_eval_longconst", cminorsel_eval_context +
     "∀ n : Word[64], cminorsel_eval_expr(ge, sp, e, m, le, selectlong_longconst(n), Vlong(n))",
     seq([@tactics.repeat_tac(@tactics.gen_tac), rw([thm("selectlong_longconst")]),
-      @decl.match_mp_tac(op), @tactics.exists_tac(@common.tm("(NIL : List[Val])")),
+      @tactics.match_mp_tac(op), @tactics.exists_tac(@common.tm("(NIL : List[Val])")),
       rw([nil, thm("eval_operation"), thm("eval_operation_with_symbols")])]))
 }

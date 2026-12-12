@@ -60,32 +60,32 @@ fn prove_smallstep_history() -> Unit raise {
   let _ = lemma("smallstep_forward_simulation_intro",
     ss_languages + "∀ order : \{fsim_order}, ∀ states : \{fsim_states}, smallstep_fsim_properties(l1, l2, order, states) → smallstep_forward_simulation(l1, l2)",
     seq([gens, @tactics.disch_then(prop => {
-      let q = @decl.rewrite_rule(ths([thm("smallstep_fsim_properties")]))(prop)
+      let q = @simp.rewrite_rule(ths([thm("smallstep_fsim_properties")]))(prop)
       let fields = @bool.conjuncts_rule(q).to_array()
       let order = tm("(order : \{fsim_order})")
       let get = "(smallstep_history_index((l2 : Semantics[T, H]), (order : \{fsim_order}), (states : \{fsim_states})) : (\{hty}) -> I)"
       let index = tm(get)
       let prior = tm("(h : \{hty}) => (k : \{hty}) => (order : \{fsim_order})(\{get}(h), \{get}(k))")
       let match_hist = tm("(smallstep_history_match((l2 : Semantics[T, H]), (order : \{fsim_order}), (states : \{fsim_states})) : (\{hty}, S, T) -> Bool)")
-      let old_match = @decl.prove(
+      let old_match = @tactics.prove(
         tm(fsim_context + "∀ h : \{hty}, ∀ s : S, ∀ u : T, \{hm}h, s, u) → states(\{idx}h), s, u)"),
         seq([rw([thm("smallstep_history_match")]), meson([])]),
       )
       let context = @list.List([tm("(l2 : Semantics[T, H])"), order, tm("(states : \{fsim_states})")])
       let initial = @bool.ispecl(context, init)
       let matched = @bool.ispecl(context, old_match)
-      let updated = @decl.rewrite_rule(ths([thm("smallstep_index_advance")]))(@bool.ispecl(context, advance))
+      let updated = @simp.rewrite_rule(ths([thm("smallstep_index_advance")]))(@bool.ispecl(context, advance))
       return seq([
         rw([thm("smallstep_forward_simulation")]), @tactics.exists_tac(prior), @tactics.exists_tac(match_hist),
         rw([thm("smallstep_fsim_properties")]),
         @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
-          @tactics.accept_tac(@decl.rewrite_rule(ths([]))(@decl.match_mp(@bool.ispecl(@list.List([order, index]), @wf.thm("WF_MEASURE_GEN")))(fields[0]))),
+          @tactics.accept_tac(@simp.rewrite_rule(ths([]))(@drule.match_mp(@bool.ispecl(@list.List([order, index]), @wf.thm("WF_MEASURE_GEN")))(fields[0]))),
           meson([fields[1], initial]), meson([fields[2], matched]),
           seq([gens, @tactics.disch_then(run => seq([gens, @tactics.disch_then(hist => {
-            let simulation = inj_match(fields[3], [run, @decl.match_mp(matched)(hist)])
+            let simulation = inj_match(fields[3], [run, @drule.match_mp(matched)(hist)])
             return @tactics.choose_then(first => @tactics.choose_then(chosen => {
               let args = @basics.strip_comb(@kernel.concl(@bool.conjunct2(chosen))).1.to_array()
-              let update = @bool.ispecl(@list.List([args[1], tm("(t : List[Event])"), args[2]]), @decl.match_mp(updated)(hist))
+              let update = @bool.ispecl(@list.List([args[1], tm("(t : List[Event])"), args[2]]), @drule.match_mp(updated)(hist))
               let (premise, _) = @basics.dest_imp(@kernel.concl(update))
               let after = @bool.mp(update, @bool.exists_rule(premise, args[0], chosen))
               return @tactics.choose_then(result => {

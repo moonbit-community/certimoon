@@ -4,16 +4,16 @@ fn prove_tlsf_split_bytes() -> Unit raise {
   let lb = "List[\{b}]"
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let bbound = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @decl.rewrite_rule(ths([@words.thm("DIMINDEX_8")]))(
+    @simp.rewrite_rule(ths([@words.thm("DIMINDEX_8")]))(
       @bool.ispec(tm("(h : \{b})"), @words.thm("VAL_BOUND")),
     ),
   )
-  let div_add = @decl.rewrite_rule(ths([]))(
+  let div_add = @simp.rewrite_rule(ths([]))(
     @equal.conv_rule(
       @calc_num.num_reduce_conv,
       inst(@bool.conjuncts_rule(@arith.thm("DIV_MULT_ADD")).to_array()[3], [
@@ -33,7 +33,7 @@ fn prove_tlsf_split_bytes() -> Unit raise {
         @tactics.disch_tac,
         have(
           "DIV(val((h : \{b})), 256) == 0",
-          seq([@decl.match_mp_tac(@arith.thm("DIV_LT")), arw([])]),
+          seq([@tactics.match_mp_tac(@arith.thm("DIV_LT")), arw([])]),
         ),
         rw([div_add]),
         arw([@arith.thm("ADD_CLAUSES")]),
@@ -49,14 +49,14 @@ fn prove_tlsf_split_bytes() -> Unit raise {
         rw([@lists.thm("LENGTH"), @wasm.thm("le_bytes"), @wasm.thm("num_of_bytes")]),
         rw([div256]),
         @tactics.conv_tac(
-          @decl.pure_once_rewrite_conv(
+          @simp.pure_once_rewrite_conv(
             ths([@equal.gsym(@words.thm("WORD_MOD_SIZE"))]),
           ),
         ),
         rw([@words.thm("DIMINDEX_8")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         rw([@arith.thm("MOD_MULT_ADD")]),
-        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT"), bbound, @words.thm("WORD_VAL")])),
+        @simp.asm_simp_tac(ths([@arith.thm("MOD_LT"), bbound, @words.thm("WORD_VAL")])),
         arw([]),
       ])
     },
@@ -120,7 +120,7 @@ fn prove_tlsf_split_bytes() -> Unit raise {
             seq([
               strip,
               @tactics.exists_tac(tm("deserialise_i32((bs : \{lb}))")),
-              @decl.asm_simp_tac(ths([roundtrip])),
+              @simp.asm_simp_tac(ths([roundtrip])),
             ]),
             seq([
               strip,
@@ -160,7 +160,7 @@ fn prove_tlsf_split_bytes() -> Unit raise {
               have("(n : Num) <= LENGTH((bs : \{lb}))", @int.asm_arith_tac),
               @tactics.exists_tac(tm("take((n : Num), (bs : \{lb}))")),
               @tactics.exists_tac(tm("drop((n : Num), (bs : \{lb}))")),
-              @decl.asm_simp_tac(
+              @simp.asm_simp_tac(
                 ths([
                   thm("length_take"),
                   thm("length_drop"),
@@ -174,7 +174,7 @@ fn prove_tlsf_split_bytes() -> Unit raise {
                   "drop((n : Num), (bs : \{lb}))",
                 ]),
               ),
-              @decl.asm_simp_tac(ths([td, thm("length_take")])),
+              @simp.asm_simp_tac(ths([td, thm("length_take")])),
               @tactics.disch_then(th => {
                 @tactics.mp_tac(@equal.ap_thm(th, tm("(h : \{heap})")))
               }),

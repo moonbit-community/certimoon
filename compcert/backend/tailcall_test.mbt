@@ -29,9 +29,9 @@ test "Tailcall recognizes a nop and a move after a call in an empty stack frame"
   ].map(th)
   let numerals = @int.arith_rule(@common.tm("(5 : Num) == SUC(SUC(SUC(SUC(SUC(0)))))"))
   let nonzero = @int.int_arith(@common.tm("!(int_of_num(8) == int_of_num(0))"))
-  let _ = @decl.prove(
+  let _ = @tactics.prove(
     goal,
-    @decl.rewrite_tac(@list.List(rules + [numerals, nonzero, @lists.thm("ALL"), @lists.thm("MAP")])),
+    @simp.rewrite_tac(@list.List(rules + [numerals, nonzero, @lists.thm("ALL"), @lists.thm("MAP")])),
   )
 }
 
@@ -44,7 +44,7 @@ test "a closed RTL program with a tail call has a forward simulation" {
   let program = "(Mkprogram([(XH, Gfun(Internal(\{main}))), (XO(XH), Gfun(Internal(\{callee})))], [XH], XH) : Program[Fundef[Rtl_function], Unit])"
   let source = @common.tm(program)
   let matched = @bool.ispec(source, th("tailcall_transf_program_match"))
-  let correct = @decl.match_mp(th("tailcall_transf_program_correct"))(matched)
+  let correct = @drule.match_mp(th("tailcall_transf_program_correct"))(matched)
   let expected = @common.tm(
     "smallstep_forward_simulation(rtl_semantics(\{program}), rtl_semantics(tailcall_transf_program(\{program})))",
   )

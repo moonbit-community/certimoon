@@ -63,7 +63,7 @@ fn prove_cminortyping_cont() -> Unit raise {
   lemma("cminortyping_call_cont_wt", ctx + (
     #|∀ k : Cminor_cont, cminortyping_wt_cont(env, ret, k) → cminortyping_wt_cont_call(cminor_call_cont(k), ret)
   ), seq([
-    @tactics.gen_tac, @tactics.gen_tac, @decl.match_mp_tac(thm("cminor_cont_induct")),
+    @tactics.gen_tac, @tactics.gen_tac, @tactics.match_mp_tac(thm("cminor_cont_induct")),
     rw(rules), op_meson([]),
   ]))
 }
@@ -93,7 +93,7 @@ fn prove_cminortyping_env() -> Unit raise {
   let params = thm("cminor_set_params")
   let mem = @lists.thm("MEM")
   let lists = seq([@tactics.gen_tac, @lists.list_induct_tac, gens, cases_on("vl", "List[Val]", "list")])
-  let empty = @decl.prove(@common.tm(te + "cminortyping_wt_env(env, ptree_empty)"),
+  let empty = @tactics.prove(@common.tm(te + "cminortyping_wt_env(env, ptree_empty)"),
     rw([wt, thm("ptree_gempty"), @ind_types.distinctness("option")]))
   lemma("cminortyping_wt_env_set_params", te + (
     #|∀ il : List[Positive], ∀ vl : List[Val],
@@ -105,7 +105,7 @@ fn prove_cminortyping_env() -> Unit raise {
     #|  (∃ v : Val, ptree_get(id, cminor_set_params(vl, il)) == SOME(v))
   ), seq([lists, rw([mem, params, store]), @class.cond_cases_tac, op_meson([])]))
   let locals = thm("cminor_set_locals")
-  let undef = @decl.prove(@common.tm("∀ t : Typ, val_has_type(Vundef, t)"), rw([thm("val_has_type")]))
+  let undef = @tactics.prove(@common.tm("∀ t : Typ, val_has_type(Vundef, t)"), rw([thm("val_has_type")]))
   lemma("cminortyping_wt_env_set_locals", te + (
     #|∀ il : List[Positive], ∀ e : Cminor_env,
     #|cminortyping_wt_env(env, e) → cminortyping_wt_env(env, cminor_set_locals(il, e))
@@ -123,7 +123,7 @@ fn prove_cminortyping_env() -> Unit raise {
 /// State the successful branch of find_label's option match explicitly.
 fn prove_cminortyping_find_label() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let found = @decl.prove(@common.tm((
+  let found = @tactics.prove(@common.tm((
     #|∀ x : Option[A], ∀ y : Option[A], ∀ z : A,
     #|((match x { SOME(p) => SOME(p); NONE => y }) == SOME(z)) ==
     #|  (x == SOME(z) || (x == NONE && y == SOME(z)))
@@ -137,7 +137,7 @@ fn prove_cminortyping_find_label() -> Unit raise {
     #|    cminor_find_label(lbl, s, k) == SOME((s', k')) →
     #|      cminortyping_wt_stmt(env, ret, s') && cminortyping_wt_cont(env, ret, k'))
   ), seq([
-    @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac, @decl.match_mp_tac(thm("cminor_stmt_induct")),
+    @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac, @tactics.match_mp_tac(thm("cminor_stmt_induct")),
     rw([thm("cminor_find_label"), found, stmt, @ind_types.distinctness("option")]),
     @tactics.repeat_tac(@tactics.conj_tac), gens, @tactics.strip_tac, gens,
     @tactics.try_tac(@class.cond_cases_tac), rw([@ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),

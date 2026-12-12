@@ -28,14 +28,14 @@ fn prove_selectop_builtin_arg() -> Unit raise {
   ])
   let load = seq([
     rw([thm("selectop_eval_load"), thm("selectop_eval_nil")]), @tactics.strip_tac, subst_vars(),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([
       thm("eval_addressing_Ainstack"), @ind_types.injectivity("option")]))),
     subst_vars(), op_meson([rules[5]]),
   ])
-  let add = @decl.rewrite_rule(@list.List([thm("archi_ptr64")]))(rules[10])
+  let add = @simp.rewrite_rule(@list.List([thm("archi_ptr64")]))(rules[10])
   let offset = seq([
     rw(selectop_eval_rules()), @tactics.strip_tac, subst_vars(),
-    @decl.match_mp_tac(add), op_meson([rules[0], rules[2]]),
+    @tactics.match_mp_tac(add), op_meson([rules[0], rules[2]]),
   ])
   lemma("selectop_eval_builtin_arg", selectop_ctx + (
     #|∀ a : Cminorsel_expr, ∀ v : Val, cminorsel_eval_expr(ge, sp, e, m, NIL, a, v) →

@@ -19,7 +19,7 @@ fn selection_induct(
     cases_on("a1", "External_function", "external_function"), debug,
   ])
   branches[6] = seq([gens, @tactics.strip_tac, sequence])
-  seq([@decl.match_mp_tac(thm("cminor_stmt_induct")),
+  seq([@tactics.match_mp_tac(thm("cminor_stmt_induct")),
     @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List(branches))])
 }
 
@@ -41,7 +41,7 @@ fn prove_selection_classify_properties() -> Unit raise {
     rw([classify, diff]), seq([rw([inj, diff, wt]), op_meson([])]),
     rw([classify, diff]), seq([sequence, rw([wt, diff]), op_meson([])]),
   )]))
-  let none = @decl.prove(@common.tm((
+  let none = @tactics.prove(@common.tm((
     #|∀ x : Option[A], ∀ y : Option[A],
     #|((match x { SOME(a) => SOME(a); NONE => y }) == NONE) == (x == NONE && y == NONE)
   )), seq([gens, cases_on("x", "Option[A]", "option"), rw([@ind_types.distinctness("option")])]))
@@ -49,7 +49,7 @@ fn prove_selection_classify_properties() -> Unit raise {
   lemma("selection_classify_stmt_nolabel", (
     #|∀ s : Cminor_stmt, !(selection_classify_stmt(s) == Selection_SCother) → selection_nolabel(s)
   ), selection_induct(rw(labels), rw(labels), rw(labels), seq([
-    sequence, @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(labels))),
+    sequence, @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(labels))),
     rw(labels), op_meson([diff]),
   ])))
 }
@@ -80,8 +80,8 @@ fn selection_invert_step() -> @tactics.Tactic raise {
   let types = ["cminor_state", "cminor_stmt", "cminor_cont"]
   let constructors = types.map(@ind_types.distinctness) + types.map(@ind_types.injectivity)
   @tactics.disch_then(h => seq([
-    @tactics.strip_assume_tac(@decl.rewrite_rule(@list.List(constructors))(
-      @decl.once_rewrite_rule(@list.List([thm("cminor_step_cases")]))(h))),
+    @tactics.strip_assume_tac(@simp.rewrite_rule(@list.List(constructors))(
+      @simp.once_rewrite_rule(@list.List([thm("cminor_step_cases")]))(h))),
     // In the cases theorem, the source variables are on the left.
     // Substitute the fresh witnesses, retaining the two subderivations.
     @tactics.rule_assum_tac(h => {
@@ -104,7 +104,7 @@ fn prove_selection_eventually() -> Unit raise {
     #|   t == e0 && selection_eventually(ge, n, u, p)) →
     #|selection_eventually(ge, SUC(n), Cminor_State(f, s, k, sp, e, m), p)
   ), rw([ev, thm("smallstep_eventually"), thm("cminor_final_state_cases"), @ind_types.distinctness("cminor_state")]))
-  let next = @decl.match_mp_tac(thm("selection_eventually_step"))
+  let next = @tactics.match_mp_tac(thm("selection_eventually_step"))
   let invert = selection_invert_step()
   let trans = @bool.ispecl(@list.List([@common.tm("cminor_step"), @common.tm("cminor_final_state")]),
     thm("smallstep_eventually_trans"))
@@ -116,13 +116,13 @@ fn prove_selection_eventually() -> Unit raise {
   ), seq([
     rw([exec]), gens, @tactics.disch_then(first => @tactics.disch_then(second => {
       let start = @bool.ispec(@common.tm("Cminor_Kseq(s2, k)"), first)
-      let tail = @decl.rewrite_rule(@list.List([]))(@decl.match_mp(trans)(@decl.rewrite_rule(@list.List([ev]))(start)))
+      let tail = @simp.rewrite_rule(@list.List([]))(@drule.match_mp(trans)(@simp.rewrite_rule(@list.List([ev]))(start)))
       seq([
         @tactics.assume_tac(first), @tactics.assume_tac(second),
         @tactics.x_gen_tac(@common.tm("(k : Cminor_cont)")), next, gens, invert,
-        rw([ev]), @decl.match_mp_tac(tail), @tactics.gen_tac, @tactics.disch_then(h => @tactics.subst1_tac(h)),
+        rw([ev]), @tactics.match_mp_tac(tail), @tactics.gen_tac, @tactics.disch_then(h => @tactics.subst1_tac(h)),
         rw([@equal.gsym(ev)]), next, gens, invert,
-        @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("cminor_is_call_cont")]))),
+        @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("cminor_is_call_cont")]))),
         op_meson([second]),
       ])
     })),
@@ -135,18 +135,18 @@ fn prove_selection_exec() -> Unit raise {
   let ctx = "∀ ge : Cminor_genv, ∀ f : Cminor_function, ∀ sp : Val, ∀ e : Cminor_env, ∀ m : Mem, "
   let exec = thm("selection_exec")
   let zero = [thm("selection_eventually"), thm("smallstep_eventually")]
-  let one = seq([rw([exec]), @tactics.gen_tac, @decl.match_mp_tac(thm("selection_eventually_step")),
+  let one = seq([rw([exec]), @tactics.gen_tac, @tactics.match_mp_tac(thm("selection_eventually_step")),
     gens, selection_invert_step(), rw(zero + [@ind_types.injectivity("cminor_state")])])
-  let same = @decl.prove(@common.tm((
+  let same = @tactics.prove(@common.tm((
     #|∀ id : Positive, ∀ v : Val, ∀ e : Cminor_env, ptree_get(id, e) == SOME(v) → ptree_set(id, v, e) == e
-  )), seq([gens, @tactics.disch_tac, @decl.match_mp_tac(thm("ptree_extensionality")), @tactics.gen_tac,
+  )), seq([gens, @tactics.disch_tac, @tactics.match_mp_tac(thm("ptree_extensionality")), @tactics.gen_tac,
     rw([thm("ptree_gsspec")]), @class.cond_cases_tac, op_meson([])]))
   lemma("selection_exec_self", ctx + (
     #|∀ id : Positive, selection_exec(ge, SUC(0), f, Cminor_Sassign(id, Cminor_Evar(id)), sp, e, m, e)
   ), seq([
     gens, one, @tactics.first_x_assum(h => {
-      let cases = @decl.once_rewrite_rule(@list.List([thm("cminor_eval_expr_cases")]))(h)
-      let lookup = @decl.rewrite_rule(@list.List([@ind_types.injectivity("cminor_expr"),
+      let cases = @simp.once_rewrite_rule(@list.List([thm("cminor_eval_expr_cases")]))(h)
+      let lookup = @simp.rewrite_rule(@list.List([@ind_types.injectivity("cminor_expr"),
         @ind_types.distinctness("cminor_expr")]))(cases)
       @tactics.strip_assume_tac(lookup)
     }), subst_vars(), op_meson([same]),
@@ -156,14 +156,14 @@ fn prove_selection_exec() -> Unit raise {
     #|selection_exec(ge, SUC(0), f, Cminor_Sassign(id, a), sp, e, m, ptree_set(id, v, e))
   ), seq([
     gens, @tactics.disch_then(eval => seq([
-      one, op_meson([@decl.match_mp(thm("cminor_eval_expr_determ"))(eval)]),
+      one, op_meson([@drule.match_mp(thm("cminor_eval_expr_determ"))(eval)]),
     ])),
   ]))
   lemma("selection_exec_debug", ctx + (
     #|∀ kind : Positive, ∀ text : Positive, ∀ ts : List[Typ], ∀ al : List[Cminor_expr],
     #|selection_exec(ge, SUC(0), f, Cminor_Sbuiltin(NONE, EF_debug(kind, text, ts), al), sp, e, m, e)
   ), seq([
-    gens, one, @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("external_call"),
+    gens, one, @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("external_call"),
       thm("extcall_debug_sem_cases"), thm("e0")]))), rw([thm("cminor_set_optvar")]), op_meson([]),
   ]))
 }

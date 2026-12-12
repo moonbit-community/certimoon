@@ -26,7 +26,7 @@ fn prove_cshmgen_binarith() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let opts = @ind_types.cases("option")
   let results = @ind_types.cases("res")
   let classes = @ind_types.cases("cop_binarith_cases")
@@ -48,7 +48,7 @@ fn prove_cshmgen_binarith() -> Unit raise {
     @ind_types.distinctness("ctypes_signedness"),
     @theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
   ]
-  let rewrites = @decl.rewrite_conv(@list.List(inversions))
+  let rewrites = @simp.rewrite_conv(@list.List(inversions))
   let reduce = @tactics.conv_tac(@equal.top_depth_conv(@equal.first_conv(@list.List([
     @equal.changed_conv(rewrites),
     @equal.changed_conv(@ind_types.unwind_conv),
@@ -89,10 +89,10 @@ fn prove_cshmgen_binarith() -> Unit raise {
         guard result is Comb(Const("OK", _), target) && @basics.aconv(target, expression) else {
           raise Failure("not this operand's translation")
         }
-        let rule = @decl.match_mp(cast)(make)
+        let rule = @drule.match_mp(cast)(make)
         @tactics.first_assum(source => {
-          let rule = @decl.match_mp(rule)(source)
-          @tactics.first_assum(sem => @tactics.assume_tac(@decl.match_mp(rule)(sem)))
+          let rule = @drule.match_mp(rule)(source)
+          @tactics.first_assum(sem => @tactics.assume_tac(@drule.match_mp(rule)(sem)))
         })
       })
     seq([
@@ -146,7 +146,7 @@ fn prove_cshmgen_binarith() -> Unit raise {
 ///|
 fn prove_cshmgen_numeric_constructors() -> Unit raise {
   let expand = [thm("cshmgen_binary_constructor_correct"), @theorems.thm("IMP_IMP")]
-  let saturate = @decl.rewrite_rule(@list.List(expand))
+  let saturate = @simp.rewrite_rule(@list.List(expand))
   let intermediate = @tactics.conv_tac(@equal.depth_conv(@ind_types.match_conv))
   let reductions = [
     "cminor_eval_binop", "val_mul", "val_mull", "val_mulf", "val_mulfs",
@@ -163,7 +163,7 @@ fn prove_cshmgen_numeric_constructors() -> Unit raise {
       "∀ ge : Csharpminor_genv, cshmgen_binary_constructor_correct(ge, \{make}, \{sem})",
       seq([
         rw(expand + [thm(make), thm(sem)]), @tactics.gen_tac,
-        @decl.match_mp_tac(saturate(rule)),
+        @tactics.match_mp_tac(saturate(rule)),
         @tactics.repeat_tac(@tactics.conj_tac), @tactics.repeat_tac(@tactics.gen_tac),
         rw(reductions), intermediate, rw(reductions), intermediate, rw([]),
       ]))
@@ -175,7 +175,7 @@ fn prove_cshmgen_cmp() -> Unit raise {
   let tm = @common.tm
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(ts))
+  let asm_rw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(ts))
   let ctx = "∀ ge : Csharpminor_genv, ∀ e : Csharpminor_env, ∀ le : Csharpminor_temp_env, ∀ m : Mem,"
   let cmp_args = "∀ cmp : Comparison, ∀ a : Csharpminor_expr, ∀ va : Val, ∀ b : Csharpminor_expr, ∀ vb : Val, ∀ v : Val,"
   let eval = "csharpminor_eval_expr(ge, e, le, m,"
@@ -189,7 +189,7 @@ fn prove_cshmgen_cmp() -> Unit raise {
     ),
     seq([
       gen, rw([thm("cshmgen_make_cmp_ptr"), arch, cmp_ptr]), strip,
-      @decl.match_mp_tac(eval_binop),
+      @tactics.match_mp_tac(eval_binop),
       @tactics.exists_tac(tm("(va : Val)")), @tactics.exists_tac(tm("(vb : Val)")),
       asm_rw([thm("cminor_eval_binop"), thm("val_cmplu")]),
     ]))
@@ -236,20 +236,20 @@ fn prove_cshmgen_cmp() -> Unit raise {
     for _ in 0..<6 {
       let (law, _) = @basics.dest_imp(@kernel.concl(contract))
       let reductions = facts + [thm("val_of_bool")]
-      let proved = @decl.prove(law, seq([
+      let proved = @tactics.prove(law, seq([
         gen, rw(reductions), conv, rw(reductions), conv, rw([]),
       ]))
       contract = @bool.mp(contract, proved)
     }
-    let arith = @equal.conv_rule(match_conv, @decl.rewrite_rule(@list.List([bin]))(contract))
-    let arith = @decl.rewrite_rule(@list.List([]))(arith)
+    let arith = @equal.conv_rule(match_conv, @simp.rewrite_rule(@list.List([bin]))(contract))
+    let arith = @simp.rewrite_rule(@list.List([]))(arith)
     @tactics.first_assum(sem => {
-      let rule = @decl.match_mp(arith)(sem)
+      let rule = @drule.match_mp(arith)(sem)
       @tactics.first_assum(make => {
-        let rule = @decl.match_mp(rule)(make)
+        let rule = @drule.match_mp(rule)(make)
         @tactics.first_assum(left => {
-          let rule = @decl.match_mp(rule)(left)
-          @tactics.first_assum(right => @tactics.accept_tac(@decl.match_mp(rule)(right)))
+          let rule = @drule.match_mp(rule)(left)
+          @tactics.first_assum(right => @tactics.accept_tac(@drule.match_mp(rule)(right)))
         })
       })
     })(goal)
@@ -281,7 +281,7 @@ fn prove_cshmgen_cmp() -> Unit raise {
       None => @tactics.all_tac
     },
     @tactics.conv_tac(@equal.top_depth_conv(@equal.first_conv(@list.List([
-      @equal.changed_conv(@decl.rewrite_conv(@list.List(reduce_pointer + inj))),
+      @equal.changed_conv(@simp.rewrite_conv(@list.List(reduce_pointer + inj))),
       @equal.changed_conv(@ind_types.unwind_conv), @ind_types.match_conv, @equal.beta_conv,
     ])))),
     rw(inj),
@@ -315,14 +315,14 @@ fn prove_cshmgen_binop() -> Unit raise {
   let cunit = tm("(cunit : Clight_program)")
   let prog = tm("(prog : Clight_program)")
   let apply = (rule : @kernel.Thm) => {
-    let rule = @decl.rewrite_rule(@list.List(bin))(rule)
+    let rule = @simp.rewrite_rule(@list.List(bin))(rule)
     @tactics.first_assum(sem => {
-      let rule = @decl.match_mp(rule)(sem)
+      let rule = @drule.match_mp(rule)(sem)
       @tactics.first_assum(make => {
-        let rule = @decl.match_mp(rule)(make)
+        let rule = @drule.match_mp(rule)(make)
         @tactics.first_assum(left => {
-          let rule = @decl.match_mp(rule)(left)
-          @tactics.first_assum(right => @tactics.accept_tac(@decl.match_mp(rule)(right)))
+          let rule = @drule.match_mp(rule)(left)
+          @tactics.first_assum(right => @tactics.accept_tac(@drule.match_mp(rule)(right)))
         })
       })
     })

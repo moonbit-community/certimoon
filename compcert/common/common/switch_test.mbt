@@ -14,7 +14,7 @@ fn switch_eval() -> @equal.Conv raise {
     @pair.thm("FST"), @pair.thm("SND"), @ind_types.injectivity("option"), @ind_types.distinctness("option"),
   ]
   @equal.top_depth_conv(@equal.first_conv(@list.List([
-    @equal.changed_conv(@decl.rewrite_conv(@list.List(equations))),
+    @equal.changed_conv(@simp.rewrite_conv(@list.List(equations))),
     @int.int_red_conv, @calc_num.num_red_conv,
   ])))
 }
@@ -28,8 +28,8 @@ test "Switch validates a 64-bit tree with a duplicate key and a hole" {
   let low = "Switch_CTifeq(int_of_num(1), 10, Switch_CTaction(7))"
   let high = "Switch_CTjumptable(int_of_num(8), int_of_num(3), [20, 7, 30], Switch_CTaction(7))"
   let tree = "Switch_CTiflt(int_of_num(5), \{low}, \{high})"
-  let checked = @decl.prove(tm("switch_validate_switch(\{md}, 7, \{cases}, \{tree})"), @tactics.conv_tac(eval))
-  let correct = @decl.match_mp(@common.thm("switch_validate_switch_correct"))(checked)
+  let checked = @tactics.prove(tm("switch_validate_switch(\{md}, 7, \{cases}, \{tree})"), @tactics.conv_tac(eval))
+  let correct = @drule.match_mp(@common.thm("switch_validate_switch_correct"))(checked)
   let expected = tm("switch_wf_comptree(\{md}, \{tree}) && switch_table_tree_agree(\{md}, 7, \{cases}, \{tree})")
   assert_true(@basics.aconv(@kernel.concl(correct), expected))
   assert_true(@kernel.hyp(correct).is_empty())
@@ -53,7 +53,7 @@ test "Switch accepts a singleton interval and rejects invalid comparison trees" 
   let check = (md : String, table : String, tree : String) =>
     "switch_validate_switch(\{md}, 7, \{table}, \{tree})"
   let small = "int_of_num(2)"
-  let result = @decl.prove(@common.tm(check(small, cases, valid)), @tactics.conv_tac(eval))
+  let result = @tactics.prove(@common.tm(check(small, cases, valid)), @tactics.conv_tac(eval))
   assert_true(@kernel.hyp(result).is_empty())
   let jt = (ofs : String, entries : String) =>
     "Switch_CTjumptable(\{ofs}, int_of_num(2), \{entries}, Switch_CTaction(7))"
@@ -65,7 +65,7 @@ test "Switch accepts a singleton interval and rejects invalid comparison trees" 
     check("two_power_nat(32)", "NIL", jt("int_of_num(4294967295)", "[7, 7]")),
     check(small, "NIL", "Switch_CTiflt(int_of_num(2), Switch_CTaction(7), Switch_CTaction(7))"),
   ] {
-    let reject = @decl.prove(@common.tm("!(\{bad})"), @tactics.conv_tac(eval))
+    let reject = @tactics.prove(@common.tm("!(\{bad})"), @tactics.conv_tac(eval))
     assert_true(@kernel.hyp(reject).is_empty())
   }
 }

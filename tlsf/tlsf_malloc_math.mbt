@@ -4,8 +4,8 @@
 fn prove_tlsf_malloc_math() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let k = "DIV((n : Num)+7,8)"
   let _ = lemma(
@@ -60,7 +60,7 @@ fn prove_tlsf_malloc_math() -> Unit raise {
         free_have("DIV(val(" + n + ")+7,8) < 4294967296", @int.asm_arith_tac),
         free_have(
           "val(word_add(" + n + ",word(7))) == val(n)+7",
-          seq([@logic.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         free_have(
           cls + " == word(DIV(val(" + n + ")+7,8))",
@@ -74,7 +74,7 @@ fn prove_tlsf_malloc_math() -> Unit raise {
             ]),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
             arw([]),
-            @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
+            @simp.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
           ]),
         ),
         arw([
@@ -84,7 +84,7 @@ fn prove_tlsf_malloc_math() -> Unit raise {
           @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT"), @arith.thm("MULT_SYM")])),
+        @simp.asm_simp_tac(ths([@arith.thm("MOD_LT"), @arith.thm("MULT_SYM")])),
       ])
     },
   )
@@ -99,8 +99,8 @@ fn prove_tlsf_malloc_cached_partition() -> Unit raise {
   let c = "(cached : " + lw + ")"
   let l = "(live : " + lw + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let vars = "∀ p : " +
     w +

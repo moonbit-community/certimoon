@@ -2,8 +2,8 @@
 fn prove_tlsf_initialize_grow() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let d = "(d : \{w})"
   let lim = "(lim : Num)"
@@ -48,7 +48,7 @@ fn prove_tlsf_initialize_grow() -> Unit raise {
     thm("tlsf_initialize_guard_continue"),
     envs + [d, "(push : Num)", lc, fresh, good, abortp, old],
   )
-  let orrule = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
+  let orrule = @simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(
     inst(thm("sl_abort_or_m"), envs + [bad, ok, guard_code, good, abortp]),
   )
   let _ = lemma(
@@ -63,25 +63,25 @@ fn prove_tlsf_initialize_grow() -> Unit raise {
           seq([
             @tactics.undisch_tac(tm(valid)),
             rw([thm("tlsf_initialize_valid")]),
-            @decl.meson_tac(ths([])),
+            @meson.meson_tac(ths([])),
           ]),
         ),
         free_have(
           "!(\{old} == word(4294967295))",
           seq([
-            @decl.match_mp_tac(thm("tlsf_page_result_not_failure")),
+            @tactics.match_mp_tac(thm("tlsf_page_result_not_failure")),
             arw([]),
           ]),
         ),
         rw([thm("tlsf_initialize_grow_yes_parts")]),
-        @decl.match_mp_tac(thm("sl_abort_seq_m")),
+        @tactics.match_mp_tac(thm("sl_abort_seq_m")),
         @tactics.exists_tac(gp[3]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             initialize_abort_conseq(amount, same_tac(), same_tac()),
             seq([
-              @decl.match_mp_tac(thm("sl_abort_seq_m")),
+              @tactics.match_mp_tac(thm("sl_abort_seq_m")),
               @tactics.exists_tac(gp[5]),
               @tactics.thenl(
                 @tactics.conj_tac,
@@ -89,18 +89,18 @@ fn prove_tlsf_initialize_grow() -> Unit raise {
                   initialize_abort_conseq(grow, same_tac(), same_tac()),
                   seq([
                     rw([@class.thm("ETA_AX")]),
-                    @decl.match_mp_tac(orrule),
+                    @tactics.match_mp_tac(orrule),
                     @tactics.thenl(
                       @tactics.conj_tac,
                       @list.List([
                         seq([
-                          @decl.match_mp_tac(failure),
+                          @tactics.match_mp_tac(failure),
                           rw([
                             thm("st"),
                             thm("tlsf_initialize_saved"),
                             thm("tlsf_initialize_abort"),
                           ]),
-                          @decl.meson_tac(ths([])),
+                          @meson.meson_tac(ths([])),
                         ]),
                         free_apply(success),
                       ]),
@@ -152,24 +152,24 @@ fn prove_tlsf_initialize_grow() -> Unit raise {
         gen,
         @tactics.disch_tac,
         rw([thm("tlsf_initialize_grow_parts")]),
-        @decl.match_mp_tac(thm("sl_abort_seq_m")),
+        @tactics.match_mp_tac(thm("sl_abort_seq_m")),
         @tactics.exists_tac(gt[2]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             initialize_abort_conseq(grow_test, same_tac(), same_tac()),
             seq([
-              @decl.match_mp_tac(thm("sl_abort_if_st_m")),
+              @tactics.match_mp_tac(thm("sl_abort_if_st_m")),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
                   seq([
                     @tactics.disch_tac,
                     @tactics.rule_assum_tac(
-                      @decl.rewrite_rule(ths([thm("wasm_bool_zero")])),
+                      @simp.rewrite_rule(ths([thm("wasm_bool_zero")])),
                     ),
                     seq([
-                      @decl.match_mp_tac(
+                      @tactics.match_mp_tac(
                         thm("tlsf_initialize_grow_yes_saved"),
                       ),
                       arw([]),
@@ -178,7 +178,7 @@ fn prove_tlsf_initialize_grow() -> Unit raise {
                   seq([
                     @tactics.disch_tac,
                     @tactics.rule_assum_tac(
-                      @decl.rewrite_rule(ths([thm("wasm_bool_zero")])),
+                      @simp.rewrite_rule(ths([thm("wasm_bool_zero")])),
                     ),
                     initialize_abort_conseq(
                       nil,

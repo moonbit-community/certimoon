@@ -23,7 +23,7 @@ fn define_senv() -> Unit raise {
   let proj = ["FST(d)", "FST(SND(d))", "FST(SND(SND(d)))", "FST(SND(SND(SND(d))))", "SND(SND(SND(SND(d))))"]
   let none = "((i : Positive) => (NONE : Option[Positive]))"
   let ff = "((i : Positive) => F)"
-  let exists = @decl.prove(
+  let exists = @tactics.prove(
     tm("∃ d : \{rep}, senv_wf(\{proj.join(", ")})"),
     seq([@tactics.exists_tac(tm("(\{none}, \{ff}, \{none}, \{ff}, XH)")), rw([wf, @pair.thm("FST"), @pair.thm("SND"), @ind_types.distinctness("option")])]),
   )
@@ -47,7 +47,7 @@ fn prove_senv() -> Unit raise {
     "∀ ge : Senv, senv_wf(senv_find_symbol(ge), senv_public_symbol(ge), senv_invert_symbol(ge), senv_block_is_volatile(ge), senv_nextblock(ge))",
     seq([rw(fields), meson([tybij])]),
   )
-  let facts = @decl.rewrite_rule(ths([thm("senv_wf")]))(wf)
+  let facts = @simp.rewrite_rule(ths([thm("senv_wf")]))(wf)
   let field_goals = [
     ("senv_find_symbol_injective", "∀ id1 : Positive, ∀ id2 : Positive, ∀ b : Positive, senv_find_symbol(ge, id1) == SOME(b) → senv_find_symbol(ge, id2) == SOME(b) → id1 == id2"),
     ("senv_invert_find_symbol", "∀ id : Positive, ∀ b : Positive, senv_invert_symbol(ge, b) == SOME(id) → senv_find_symbol(ge, id) == SOME(b)"),
@@ -91,7 +91,7 @@ fn prove_senv() -> Unit raise {
   let to_wf = lemma(
     "genv_to_senv_wf",
     "∀ ge : Genv[F, V], senv_wf(genv_find_symbol(ge), genv_public_symbol(ge), genv_invert_symbol(ge), genv_block_is_volatile(ge), genv_next(ge))",
-    rw([thm("senv_wf"), @decl.rewrite_rule(ths([s]))(thm("genv_vars_inj")), thm("genv_invert_find_symbol"), thm("genv_find_invert_symbol"), thm("genv_public_symbol_exists"), @decl.rewrite_rule(ths([s]))(thm("genv_symb_range")), thm("genv_block_is_volatile_below")]),
+    rw([thm("senv_wf"), @simp.rewrite_rule(ths([s]))(thm("genv_vars_inj")), thm("genv_invert_find_symbol"), thm("genv_find_invert_symbol"), thm("genv_public_symbol_exists"), @simp.rewrite_rule(ths([s]))(thm("genv_symb_range")), thm("genv_block_is_volatile_below")]),
   )
   let _ = lemma(
     "genv_to_senv_fields",

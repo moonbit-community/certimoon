@@ -45,11 +45,11 @@ fn define_cminortyping_safe() -> Unit raise {
 ///|
 fn prove_cminortyping_known_id() -> Unit raise {
   let add = cmty_add_id
-  let fold = @decl.prove(@common.tm((
+  let fold = @tactics.prove(@common.tm((
     #|∀ l : List[Positive], ∀ ki : Ptree_tree[Unit], ∀ x : Positive,
     $|pset_in(x, fold_left(\{add}, l, ki)) == (MEM(x, l) || pset_in(x, ki))
   )), seq([@lists.list_induct_tac,
-    @decl.asm_rewrite_tac(@list.List([thm("fold_left"), @lists.thm("MEM"), thm("pset_add_iff")])), op_meson([])]))
+    @simp.asm_rewrite_tac(@list.List([thm("fold_left"), @lists.thm("MEM"), thm("pset_add_iff")])), op_meson([])]))
   let ctx = "∀ f : Cminor_function, ∀ id : Positive, "
   let known = "cminortyping_is_known(cminortyping_known_id(f), id)"
   let declared = "MEM(id, cminor_fn_params(f)) || MEM(id, cminor_fn_vars(f))"
@@ -67,17 +67,17 @@ fn prove_cminortyping_known_id() -> Unit raise {
 fn prove_cminortyping_eval_safe() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let some = @ind_types.injectivity("option")
-  let constant = @decl.prove(@common.tm((
+  let constant = @tactics.prove(@common.tm((
     #|∀ ge : Cminor_genv, ∀ sp : Val, ∀ c : Cminor_constant,
     #|∃ v : Val, cminor_eval_constant(ge, sp, c) == SOME(v)
   )), seq([gens, cases_on("c", "Cminor_constant", "cminor_constant"),
     rw([thm("cminor_eval_constant"), some]), op_meson([])]))
-  let unary = @decl.prove(@common.tm((
+  let unary = @tactics.prove(@common.tm((
     #|∀ op : Cminor_unary_operation, ∀ x : Val, cminortyping_safe_unop(op) →
     #|  (∃ v : Val, cminor_eval_unop(op, x) == SOME(v))
   )), seq([gens, cases_on("op", "Cminor_unary_operation", "cminor_unary_operation"),
     rw([thm("cminortyping_safe_unop"), thm("cminor_eval_unop"), some]), op_meson([])]))
-  let binary = @decl.prove(@common.tm((
+  let binary = @tactics.prove(@common.tm((
     #|∀ op : Cminor_binary_operation, ∀ x : Val, ∀ y : Val, ∀ m : Mem, cminortyping_safe_binop(op) →
     #|  (∃ v : Val, cminor_eval_binop(op, x, y, m) == SOME(v))
   )), seq([gens, cases_on("op", "Cminor_binary_operation", "cminor_binary_operation"),
@@ -90,7 +90,7 @@ fn prove_cminortyping_eval_safe() -> Unit raise {
     #|  (∃ v : Val, cminor_eval_expr(ge, sp, e, m, a, v))
   ), seq([
     @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac,
-    @decl.match_mp_tac(thm("cminor_expr_induct")),
+    @tactics.match_mp_tac(thm("cminor_expr_induct")),
     @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
       seq([base, op_meson([rules[0], thm("cminortyping_def_env"), thm("cminortyping_known_id_sound_2")])]),
       seq([base, op_meson([rules[1], constant])]),

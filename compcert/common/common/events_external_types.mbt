@@ -16,13 +16,13 @@ fn prove_external_call_types() -> Unit raise {
     ]),
   )
   let abstract_rules = ["external_functions", "inline_assembly"].map(name =>
-    @bool.gen_all(@decl.match_mp(thm("ec_well_typed"))(@bool.spec_all(thm(name + "_properties")))))
+    @bool.gen_all(@drule.match_mp(thm("ec_well_typed"))(@bool.spec_all(thm(name + "_properties")))))
   let typed = lemma(
     "external_call_well_typed_gen", all + "\{run} → val_has_rettype(vres, sig_res(ef_sig(ef)))",
     seq([
       gens, split_external_call(), rw(external_sem_cases() + [thm("ef_sig"), thm("sig_res")]),
       strip(), subst_vars(),
-      @tactics.try_tac(seq([@tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(thm("lookup_builtin_function_sig"))(h))), asm_rw([])])),
+      @tactics.try_tac(seq([@tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(thm("lookup_builtin_function_sig"))(h))), asm_rw([])])),
       @tactics.first(@list.List([
         meson([thm("builtin_function_sem_type"), read, thm("eventval_match_type"), thm("has_inj_type")] + abstract_rules),
         rw([thm("val_has_rettype"), thm("archi_ptr64")]),

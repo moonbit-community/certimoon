@@ -57,7 +57,7 @@ fn prove_ctypes_linkorder() -> Unit raise {
   let rdis = @ind_types.distinctness("option")
   let inj = @ind_types.injectivity("ctypes_fundef")
   let dis = @ind_types.distinctness("ctypes_fundef")
-  let split_rule = @decl.once_rewrite_rule(@list.List([thm("ctypes_linkorder_fundef_cases")]))
+  let split_rule = @simp.once_rewrite_rule(@list.List([thm("ctypes_linkorder_fundef_cases")]))
   let subst = @tactics.repeat_tac(@tactics.first_x_assum(h => {
     let (l, r) = @kernel.dest_eq(@kernel.concl(h))
     if @kernel.is_var(l) && !@kernel.vfree_in(l, r) {

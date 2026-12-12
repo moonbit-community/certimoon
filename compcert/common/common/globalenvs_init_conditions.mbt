@@ -37,7 +37,7 @@ fn prove_genv_init_conditions() -> Unit raise {
     seq([
       gens, cases_i, rw([store, alignment, divides_one]),
       @tactics.try_tac(seq([genv_init_cases("genv_find_symbol", opt), asm_rw([dist])])),
-      @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(thm("mem_store_valid_access_3"))(h))),
+      @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(thm("mem_store_valid_access_3"))(h))),
       rw([thm("mem_valid_access"), thm("align_chunk"), thm("align_chunk_Mptr")]), meson([]),
     ]),
   )
@@ -62,7 +62,7 @@ fn prove_genv_init_conditions() -> Unit raise {
           @tactics.first(@list.List([
             seq([
               subst_vars(),
-              genv_result("genv_store_init_data", h => @tactics.mp_tac(@decl.rewrite_rule(ths([store]))(h))),
+              genv_result("genv_store_init_data", h => @tactics.mp_tac(@simp.rewrite_rule(ths([store]))(h))),
               genv_init_cases("genv_find_symbol", opt), asm_rw([dist]), meson([]),
             ]),
             meson([]),
@@ -93,7 +93,7 @@ fn prove_genv_init_exists() -> Unit raise {
   let range = thm("mem_range_perm")
   let access_store = thm("mem_valid_access_store")
   let access = thm("mem_valid_access")
-  let valid_store = @decl.rewrite_rule(ths([access]))(access_store)
+  let valid_store = @simp.rewrite_rule(ths([access]))(access_store)
   let witness_mem = seq([@tactics.exists_tac(tm("(m : Mem)")), rw([])])
   let storeperm = thm("genv_store_init_data_perm")
   let writable = "Cur, Writable"
@@ -111,11 +111,11 @@ fn prove_genv_init_exists() -> Unit raise {
       seq([
         gens, rw([zeros_nat, suc]), @tactics.disch_tac,
         have("∃ m1 : Mem, mem_store(Mint8unsigned, (m : Mem), (b : Positive), (p : Int), vzero) == SOME(m1)", seq([
-          @decl.match_mp_tac(valid_store), rw([thm("align_chunk"), divides_one, thm("size_chunk"), range]),
+          @tactics.match_mp_tac(valid_store), rw([thm("align_chunk"), divides_one, thm("size_chunk"), range]),
           meson([range, int_arith_rule("∀ p : Int, ∀ x : Int, ∀ n : Num, p <= x && x < p + \{one} → p <= x && x < p + (int_of_num(n) + \{one})")]),
         ])),
         @tactics.pop_assum(@tactics.strip_assume_tac), asm_rw([]),
-        @tactics.first_assum(ih => @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(ih))), rw([range]),
+        @tactics.first_assum(ih => @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(ih))), rw([range]),
         meson([range, thm("mem_perm_store_1"), int_arith_rule("∀ p : Int, ∀ x : Int, ∀ n : Num, p + \{one} <= x && x < p + \{one} + int_of_num(n) → p <= x && x < p + (int_of_num(n) + \{one})")]),
       ]),
     ])),
@@ -128,7 +128,7 @@ fn prove_genv_init_exists() -> Unit raise {
         seq([asm_simp([thm("store_zeros"), thm("Z_to_nat_neg"), zeros_nat]), @tactics.disch_tac, witness_mem]),
         seq([
           have("\{zero} <= (n : Int)", asm_int_arith()), rw([thm("store_zeros")]),
-          @tactics.disch_tac, @decl.match_mp_tac(zeros_exists_nat), asm_simp([thm("Z2Nat_id")]),
+          @tactics.disch_tac, @tactics.match_mp_tac(zeros_exists_nat), asm_simp([thm("Z2Nat_id")]),
         ]),
       ])),
     ]),
@@ -144,7 +144,7 @@ fn prove_genv_init_exists() -> Unit raise {
         genv_init_cases("genv_find_symbol", @ind_types.cases("option")), asm_rw([]),
       ])),
       @tactics.first(@list.List([
-        seq([@decl.match_mp_tac(valid_store),
+        seq([@tactics.match_mp_tac(valid_store),
           asm_rw([thm("size_chunk"), thm("align_chunk"), thm("size_chunk_Mptr"), thm("align_chunk_Mptr")])]),
         genv_close(witness_mem),
         meson([@ind_types.distinctness("option"), @equal.gsym(@ind_types.distinctness("option"))]),
@@ -165,11 +165,11 @@ fn prove_genv_init_exists() -> Unit raise {
         gens, rw([stores, aligned, list_size, @lists.thm("MEM")]), strip(),
         have("∃ m1 : Mem, genv_store_init_data((ge : Genv[F, V]), (m : Mem), (b : Positive), (p : Int), (h : Init_data)) == SOME(m1)",
           seq([
-            @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(exists_one)), rw([range]),
+            @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(exists_one)), rw([range]),
             meson([range, thm("init_data_list_size_pos"), @int.thm("INT_GE"), subrange(true)]),
           ])),
         @tactics.pop_assum(@tactics.strip_assume_tac), asm_rw([]),
-        @tactics.first_assum(ih => @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(ih))), rw([range]),
+        @tactics.first_assum(ih => @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(ih))), rw([range]),
         meson([range, storeperm, thm("init_data_size_pos"), @int.thm("INT_GE"), subrange(false)]),
       ]),
     ]))]),
@@ -188,11 +188,11 @@ fn prove_genv_init_exists() -> Unit raise {
     seq([
       gens,
       @tactics.thenl(@tactics.strip_assume_tac(@bool.ispec(tm("SND((ig : (Positive, Globdef[F, V])))"), @ind_types.cases("globdef"))), @list.List([
-        seq([asm_rw([]), allocate(one), @decl.match_mp_tac(thm("mem_range_perm_drop_2")), asm_rw([])]),
+        seq([asm_rw([]), allocate(one), @tactics.match_mp_tac(thm("mem_range_perm_drop_2")), asm_rw([])]),
         seq([
           asm_rw([]), @tactics.strip_tac, allocate(sz),
           have("∃ m2 : Mem, store_zeros((x : Mem), (y : Positive), \{zero}, \{sz}) == SOME(m2)", seq([
-            @decl.match_mp_tac(zeros_exists), rw([@int.thm("INT_ADD_LID")]), weakening,
+            @tactics.match_mp_tac(zeros_exists), rw([@int.thm("INT_ADD_LID")]), weakening,
           ])),
           @tactics.pop_assum(@tactics.strip_assume_tac), asm_rw([]),
           have("∃ m3 : Mem, genv_store_init_data_list((ge : Genv[F, V]), (m2 : Mem), (y : Positive), \{zero}, gvar_init((a : Globvar[V]))) == SOME(m3)", seq([
@@ -200,7 +200,7 @@ fn prove_genv_init_exists() -> Unit raise {
             meson([range, thm("genv_store_zeros_perm"), thm("mem_perm_implies"), thm("perm_order_rules")]),
           ])),
           @tactics.pop_assum(@tactics.strip_assume_tac), asm_rw([]),
-          @decl.match_mp_tac(thm("mem_range_perm_drop_2")), rw([range]),
+          @tactics.match_mp_tac(thm("mem_range_perm_drop_2")), rw([range]),
           meson([range, thm("genv_store_zeros_perm"), thm("genv_store_init_data_list_perm")]),
         ]),
       ])),
@@ -216,7 +216,7 @@ fn prove_genv_init_exists() -> Unit raise {
       seq([
         gens, rw([allocs, @lists.thm("MEM")]), @tactics.disch_tac,
         have("∃ m1 : Mem, genv_alloc_global((ge : Genv[F, V]), (m : Mem), (h : (Positive, Globdef[F, V]))) == SOME(m1)", seq([
-          @decl.match_mp_tac(thm("genv_alloc_global_exists")),
+          @tactics.match_mp_tac(thm("genv_alloc_global_exists")),
           @tactics.strip_assume_tac(@bool.ispec(tm("(h : (Positive, Globdef[F, V]))"), @pair.thm("PAIR_SURJECTIVE"))),
           asm_rw([@pair.thm("SND")]),
           @tactics.strip_assume_tac(@bool.ispec(tm("(y : Globdef[F, V])"), @ind_types.cases("globdef"))),
@@ -225,7 +225,7 @@ fn prove_genv_init_exists() -> Unit raise {
           asm_rw([@pair.thm("PAIR_EQ")]),
         ])),
         @tactics.pop_assum(@tactics.strip_assume_tac), asm_rw([]),
-        @tactics.first_assum(@decl.match_mp_tac), meson([]),
+        @tactics.first_assum(@tactics.match_mp_tac), meson([]),
       ]),
     ]))]),
   )
@@ -248,7 +248,7 @@ fn prove_genv_init_inversion() -> Unit raise {
     "(genv_init_data_list_aligned(\{zero}, gvar_init(v)) && (∀ i : Positive, ∀ o : Word[64], MEM(Init_addrof(i, o), gvar_init(v)) → (∃ b : Positive, genv_find_symbol(\{env}, i) == SOME(b))))"
   let opt = @ind_types.cases("option")
   let dist = @ind_types.distinctness("option")
-  let from_store = (rule : String, h : @kernel.Thm) => @decl.match_mp(thm(rule))(h)
+  let from_store = (rule : String, h : @kernel.Thm) => @drule.match_mp(thm(rule))(h)
   let one = lemma(
     "genv_alloc_global_var_inversion",
     ge + m + globvar + "genv_alloc_global(ge, m, (id, Gvar(v))) == SOME(m') → " + cond("ge"),

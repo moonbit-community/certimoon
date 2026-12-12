@@ -66,7 +66,7 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @logic.match_mp_tac(
+      @tactics.match_mp_tac(
         inst(thm("st_load_read"), [
           "(v : List[Value])",
           "(lc : List[Value])",
@@ -78,13 +78,13 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
         ]),
       ),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths([thm("tlsf_initialize_saved"), @arith.thm("ADD_CLAUSES")]),
       ),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @decl.asm_rewrite_tac(ths([])),
+      @simp.asm_rewrite_tac(ths([])),
       g => {
-        let view = @decl.rewrite_rule(ths([thm("tlsf_base")]))(
+        let view = @simp.rewrite_rule(ths([thm("tlsf_base")]))(
           inst(thm("tlsf_malloc_start_zero_top"), [
             d,
             lim,
@@ -92,7 +92,7 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
             "(h : " + heap + ")",
           ]),
         )
-        free_apply(@decl.rewrite_rule(g.0.map(x => x.1))(view))(g)
+        free_apply(@simp.rewrite_rule(g.0.map(x => x.1))(view))(g)
       },
     ]),
   )
@@ -108,7 +108,7 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
     "))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @logic.match_mp_tac(
+      @tactics.match_mp_tac(
         inst(thm("st_memory_size_at"), [
           "(v : List[Value])", "(lc : List[Value])", lim, r,
         ]),
@@ -133,7 +133,7 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.repeat_tac(@tactics.strip_tac),
     @tactics.rule_assum_tac(
-      @decl.rewrite_rule(
+      @simp.rewrite_rule(
         ths([
           thm("tlsf_initialize_valid"),
           thm("tlsf_initialize_saved"),
@@ -143,7 +143,7 @@ fn prove_tlsf_malloc_start_lookup() -> Unit raise {
     ),
     split_conjs(),
     @tactics.repeat_tac(@tactics.strip_tac),
-    @decl.asm_rewrite_tac(
+    @simp.asm_rewrite_tac(
       ths([
         thm("tlsf_initialize_saved"),
         thm("tlsf_base"),

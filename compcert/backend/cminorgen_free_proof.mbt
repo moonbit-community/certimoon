@@ -24,7 +24,7 @@ fn prove_cminorgen_free_blocks() -> Unit raise {
     seq([rw([thm("cminorgen_in_blocks_of_env_iff")]), op_meson([])]))
   let blocks = "List[((Positive, Int), Int)]"
   let l = "∀ l : \{blocks}, ∀ m : Mem, ∀ m' : Mem, "
-  let induction = @decl.match_mp_tac(@ind_types.thm("list_INDUCT"))
+  let induction = @tactics.match_mp_tac(@ind_types.thm("list_INDUCT"))
   let unfold = rw([@pair.thm("FORALL_PAIR_THM"), @bool.conjunct1(thm("mem_free_list")),
     thm("cminorgen_free_list_cons"), @ind_types.injectivity("option"), @lists.thm("MEM")])
   lemma("cminorgen_free_list_inject_left",
@@ -54,7 +54,7 @@ fn prove_cminorgen_freeable_frame() -> Unit raise {
   let mapped = "f(b) == SOME((sp, d))"
   let range = "mem_range_perm(m, b, int_of_num(0), sz, Cur, Freeable)"
   let offset = tm("(ofs : Int) - (d : Int)")
-  let add_back = @decl.prove(tm("∀ x : Int, ∀ y : Int, x - y + y == x"), @int.int_arith_tac)
+  let add_back = @tactics.prove(tm("∀ x : Int, ∀ y : Int, x - y + y == x"), @int.int_arith_tac)
   lemma("cminorgen_mapped_freeable",
     c + (
       $|∀ b : Positive, ∀ d : Int, ∀ sz : Int, ∀ ofs : Int,
@@ -64,12 +64,12 @@ fn prove_cminorgen_freeable_frame() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(map => @tactics.disch_then(inj_th => {
-        let rule = @decl.match_mp(@decl.match_mp(thm("mem_perm_inject"))(map))(inj_th)
+        let rule = @drule.match_mp(@drule.match_mp(thm("mem_perm_inject"))(map))(inj_th)
         let instance = @bool.specl(@list.List([offset, tm("Cur"), tm("Freeable")]), rule)
-        let perm = @decl.rewrite_rule(@list.List([add_back]))(instance)
+        let perm = @simp.rewrite_rule(@list.List([add_back]))(instance)
         @tactics.disch_then(r => {
-          let fields = @decl.rewrite_rule(@list.List([thm("mem_range_perm")]))(r)
-          seq([strip, @decl.match_mp_tac(perm), @decl.match_mp_tac(@bool.spec(offset, fields)),
+          let fields = @simp.rewrite_rule(@list.List([thm("mem_range_perm")]))(r)
+          seq([strip, @tactics.match_mp_tac(perm), @tactics.match_mp_tac(@bool.spec(offset, fields)),
             @int.asm_int_arith_tac])
         })
       })),
@@ -84,10 +84,10 @@ fn prove_cminorgen_freeable_frame() -> Unit raise {
     seq([
       rw([thm("cminorgen_is_reachable_from_env")]), strip,
       @tactics.first_assum(h => {
-        let all = @decl.match_mp(thm("cminorgen_free_list_freeable"))(h)
+        let all = @drule.match_mp(thm("cminorgen_free_list_freeable"))(h)
         @tactics.first_assum(entry => {
-          let present = @decl.match_mp(thm("cminorgen_in_blocks_of_env"))(entry)
-          let freeable = @decl.match_mp(all)(present)
+          let present = @drule.match_mp(thm("cminorgen_in_blocks_of_env"))(entry)
+          let freeable = @drule.match_mp(all)(present)
           op_meson([freeable, thm("cminorgen_mapped_freeable")])
         })
       }),
@@ -99,7 +99,7 @@ fn prove_cminorgen_freeable_frame() -> Unit raise {
     ),
     seq([
       rw([thm("cminorgen_padding_freeable")]), strip,
-      @decl.match_mp_tac(thm("mem_range_perm_free")), rw([thm("mem_range_perm")]),
+      @tactics.match_mp_tac(thm("mem_range_perm_free")), rw([thm("mem_range_perm")]),
       strip, op_meson([thm("cminorgen_reachable_freeable")]),
     ]))
   let env = "∀ ce : Cminorgen_compilenv, ∀ lo : Positive, ∀ hi : Positive, "
@@ -112,11 +112,11 @@ fn prove_cminorgen_freeable_frame() -> Unit raise {
     seq([
       rw([thm("cminorgen_match_bounds")]), strip,
       @tactics.first_assum(h => {
-        let removed = @decl.match_mp(thm("cminorgen_free_list_no_perm"))(h)
-        let before = @decl.match_mp(thm("cminorgen_perm_freelist"))(h)
+        let removed = @drule.match_mp(thm("cminorgen_free_list_no_perm"))(h)
+        let before = @drule.match_mp(thm("cminorgen_perm_freelist"))(h)
         @tactics.first_assum(entry => {
-          let present = @decl.match_mp(thm("cminorgen_in_blocks_of_env"))(entry)
-          op_meson([@decl.match_mp(removed)(present), before, thm("mem_perm_max")])
+          let present = @drule.match_mp(thm("cminorgen_in_blocks_of_env"))(entry)
+          op_meson([@drule.match_mp(removed)(present), before, thm("mem_perm_max")])
         })
       }),
     ]))
@@ -129,12 +129,12 @@ fn prove_cminorgen_freeable_frame() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(inject => @tactics.disch_then(freed => @tactics.disch_then(target => {
-        let interim = @decl.match_mp(@decl.match_mp(thm("cminorgen_free_list_inject_left"))(freed))(inject)
-        let final_step = @decl.match_mp(@decl.match_mp(thm("mem_free_right_inject"))(interim))(target)
-        let removed = @decl.match_mp(thm("cminorgen_no_perm_after_free"))(freed)
+        let interim = @drule.match_mp(@drule.match_mp(thm("cminorgen_free_list_inject_left"))(freed))(inject)
+        let final_step = @drule.match_mp(@drule.match_mp(thm("mem_free_right_inject"))(interim))(target)
+        let removed = @drule.match_mp(thm("cminorgen_no_perm_after_free"))(freed)
         @tactics.disch_then(h => {
-          let inv = @decl.match_mp(thm("cminorgen_me_inv"))(h)
-          seq([@tactics.disch_tac, @decl.match_mp_tac(final_step), strip, op_meson([inv, removed])])
+          let inv = @drule.match_mp(thm("cminorgen_me_inv"))(h)
+          seq([@tactics.disch_tac, @tactics.match_mp_tac(final_step), strip, op_meson([inv, removed])])
         })
       }))),
     ]))
@@ -188,7 +188,7 @@ fn prove_cminorgen_callstack_freelist() -> Unit raise {
             @common.tm("(f : \{op_injection_type})"), @common.tm("(lo : Positive)"),
           ]), apply("cminorgen_stack_change_free", [source, dest]))
           let enlarged = apply("cminorgen_match_callstack_incr_bound",
-            [@decl.match_mp(stack)(change), bound, tbound])
+            [@drule.match_mp(stack)(change), bound, tbound])
           seq([@tactics.exists_tac(next), rw(nextblock + [dest, result, enlarged])])
         })(freeable)
       }))),

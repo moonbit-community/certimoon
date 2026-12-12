@@ -12,7 +12,7 @@ fn prove_genv_init_freshness() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let fresh = (lookup : String, bound : String) => seq([
     gens,
-    @tactics.disch_then(h => rw([thm("mem_valid_block"), @equal.gsym(@decl.match_mp(thm("genv_init_mem_genv_next"))(h)), thm(lookup)])),
+    @tactics.disch_then(h => rw([thm("mem_valid_block"), @equal.gsym(@drule.match_mp(thm("genv_init_mem_genv_next"))(h)), thm(lookup)])),
     meson([thm(bound)]),
   ])
   let _ = lemma(
@@ -66,7 +66,7 @@ fn prove_genv_init_inject() -> Unit raise {
         @tactics.disch_tac, @tactics.disch_tac,
         @tactics.disch_then(h => seq([
           @tactics.assume_tac(h),
-          genv_result("mem_store", step => meson([@decl.match_mp(store)(step), thm("vzero"), v_inj])),
+          genv_result("mem_store", step => meson([@drule.match_mp(store)(step), thm("vzero"), v_inj])),
         ])),
       ]),
     ]))]),
@@ -88,7 +88,7 @@ fn prove_genv_init_inject() -> Unit raise {
       @tactics.disch_tac, @tactics.disch_tac,
       @tactics.first(@list.List([
         @tactics.disch_then(h => seq([
-          @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(@decl.match_mp(store)(h))), asm_rw([v_inj]),
+          @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(@drule.match_mp(store)(h))), asm_rw([v_inj]),
           rw([thm("val_inject_ptr_l")]),
           @tactics.exists_tac(tm("(a : Positive)")), @tactics.exists_tac(tm("int_of_num(0)")),
           rw([@equal.gsym(thm("integers_zero")), thm("integers_add_zero"), thm("mem_flat_inj")]),
@@ -117,12 +117,12 @@ fn prove_genv_init_inject() -> Unit raise {
       gens, @tactics.disch_tac, gens, genv_alloc_steps(),
       @tactics.disch_then(drop => genv_result("mem_alloc", alloc => seq([
         @tactics.disch_tac, @tactics.disch_tac,
-        have("plt((y : Positive), (thr : Positive))", asm_rw([@decl.match_mp(thm("mem_alloc_result"))(alloc)])),
-        @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(@decl.match_mp(thm("mem_drop_inject_neutral"))(drop))),
+        have("plt((y : Positive), (thr : Positive))", asm_rw([@drule.match_mp(thm("mem_alloc_result"))(alloc)])),
+        @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(@drule.match_mp(thm("mem_drop_inject_neutral"))(drop))),
         asm_rw([]),
         @tactics.try_tac(genv_result("genv_store_init_data_list", data =>
-          genv_result("store_zeros", z => meson([many, zeros, data, z, @decl.match_mp(thm("mem_alloc_inject_neutral"))(alloc)])))),
-        meson([@decl.match_mp(thm("mem_alloc_inject_neutral"))(alloc)]),
+          genv_result("store_zeros", z => meson([many, zeros, data, z, @drule.match_mp(thm("mem_alloc_inject_neutral"))(alloc)])))),
+        meson([@drule.match_mp(thm("mem_alloc_inject_neutral"))(alloc)]),
       ]))),
     ]),
   )
@@ -135,7 +135,7 @@ fn prove_genv_init_inject() -> Unit raise {
     ]),
   )
   let allocs = thm("genv_alloc_globals")
-  let fold = @decl.rewrite_rule(ths([thm("genv_advance_next"), thm("fold_left")]))(advance)
+  let fold = @simp.rewrite_rule(ths([thm("genv_advance_next"), thm("fold_left")]))(advance)
   let all = lemma(
     "genv_alloc_globals_neutral",
     section + "(" + gl + mems + "genv_alloc_globals(ge, m, gl) == SOME(m') → mem_inject_neutral(thr, m) → ple(mem_nextblock(m'), thr) → " + result + ")",
@@ -144,8 +144,8 @@ fn prove_genv_init_inject() -> Unit raise {
       seq([
         gens, rw([allocs]), genv_init_cases("genv_alloc_global", opt), asm_rw([dist]),
         @tactics.disch_then(h => seq([
-          @tactics.first_assum(ih => @tactics.assume_tac(@decl.match_mp(ih)(h))),
-          @tactics.assume_tac(@decl.match_mp(thm("genv_alloc_globals_nextblock"))(h)),
+          @tactics.first_assum(ih => @tactics.assume_tac(@drule.match_mp(ih)(h))),
+          @tactics.assume_tac(@drule.match_mp(thm("genv_alloc_globals_nextblock"))(h)),
         ])),
         genv_result("genv_alloc_global", h => seq([
           @tactics.disch_tac, @tactics.disch_tac,
@@ -153,7 +153,7 @@ fn prove_genv_init_inject() -> Unit raise {
             asm_rw([thm("genv_advance_next")]), meson([fold]),
           ])),
           have("plt(mem_nextblock((m : Mem)), (thr : Positive))", meson([
-            @decl.match_mp(thm("genv_alloc_global_nextblock"))(h), thm("Plt_succ"), thm("Plt_Ple_trans"), thm("Ple_trans"),
+            @drule.match_mp(thm("genv_alloc_global_nextblock"))(h), thm("Plt_succ"), thm("Plt_Ple_trans"), thm("Ple_trans"),
           ])),
           meson([single]),
         ])),
@@ -164,9 +164,9 @@ fn prove_genv_init_inject() -> Unit raise {
     "genv_initmem_inject",
     "∀ p : Program[F, V], ∀ m : Mem, genv_init_mem(p) == SOME(m) → mem_inject(mem_flat_inj(mem_nextblock(m)), m, m)",
     seq([
-      gens, @tactics.disch_tac, @decl.match_mp_tac(thm("mem_neutral_inject")),
+      gens, @tactics.disch_tac, @tactics.match_mp_tac(thm("mem_neutral_inject")),
       have("∀ id : Positive, ∀ b : Positive, genv_find_symbol(genv_globalenv((p : Program[F, V])), id) == SOME(b) → plt(b, mem_nextblock((m : Mem)))",
-        meson([@decl.rewrite_rule(ths([thm("mem_valid_block")]))(thm("genv_find_symbol_not_fresh"))])),
+        meson([@simp.rewrite_rule(ths([thm("mem_valid_block")]))(thm("genv_find_symbol_not_fresh"))])),
       meson([all, thm("genv_init_mem"), thm("mem_empty_inject_neutral"), thm("Ple_refl")]),
     ]),
   )

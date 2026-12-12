@@ -131,12 +131,10 @@ fn define_cminorsel_states() -> Unit raise {
 
 ///|
 /// Register the clauses of a mutual definition under their individual names.
-#callsite(autofill(loc))
 fn record_cminorsel_clauses(
   combined : @kernel.Thm,
   groups : Array[(String, Int)],
   kind : String,
-  loc~ : SourceLoc,
 ) -> Unit raise {
   let clauses = @bool.conjuncts_rule(combined).to_array()
   let mut offset = 0
@@ -146,7 +144,7 @@ fn record_cminorsel_clauses(
     for i = end - 2; i >= offset; i = i - 1 {
       group = @bool.conj(clauses[i], group)
     }
-    record(name, group, kind, loc~)
+    record(name, group, kind)
     offset = end
   }
 }
@@ -215,8 +213,8 @@ fn define_cminorsel_mutual_evaluation() -> Unit raise {
     ("cminorsel_eval_exprlist_rules", list_rules.length()),
     ("cminorsel_eval_condexpr_rules", cond_rules.length()),
   ], "relation")
-  record("cminorsel_eval_expr_induct", induction, "relation", listed=false)
-  record("cminorsel_eval_expr_cases", cases, "relation", listed=false)
+  record("cminorsel_eval_expr_induct", induction, "relation")
+  record("cminorsel_eval_expr_cases", cases, "relation")
 }
 
 ///|

@@ -69,16 +69,16 @@ fn prove_ctyping() -> Unit raise {
   let wt_rules = @bool.conjuncts_rule(thm("ctyping_wt_val_rules")).to_array()
   let introduce = @tactics.first(@list.List(wt_rules.mapi((i, rule) =>
     if [0, 1, 3, 7, 8].contains(i) {
-      @decl.match_mp_tac(rule)
+      @tactics.match_mp_tac(rule)
     } else {
-      @decl.match_accept_tac(rule)
+      @tactics.match_accept_tac(rule)
     }
   )))
   lemma(
     "ctyping_wt_val_casted",
     "∀ v : Val, ∀ ty : Ctypes_type, cop_val_casted(v, ty) → ctyping_wt_val(v, ty)",
     seq([
-      @decl.match_mp_tac(thm("cop_val_casted_induct")),
+      @tactics.match_mp_tac(thm("cop_val_casted_induct")),
       @tactics.repeat_tac(@tactics.conj_tac),
       gens,
       @tactics.try_tac(@tactics.disch_tac),
@@ -87,7 +87,7 @@ fn prove_ctyping() -> Unit raise {
         @tactics.first_assum(h => @tactics.accept_tac(h)),
         seq([
           @tactics.first_x_assum(h => @tactics.subst1_tac(@equal.gsym(h))),
-          @decl.match_accept_tac(thm("ctyping_pres_cast_int_int")),
+          @tactics.match_accept_tac(thm("ctyping_pres_cast_int_int")),
         ]),
       ])),
     ]),

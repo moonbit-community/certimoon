@@ -10,7 +10,7 @@ test "eventually requires silence on every branch and rules out early terminatio
   let ev = (step : String, n : String, s : String, target : String) =>
     "smallstep_eventually((\{step}), (\{terminal}), one, \{n}, \{s}, (u : Num) => u == \{target})"
   let check = (s : String) => {
-    let result = @decl.prove(tm(s), seq([
+    let result = @tactics.prove(tm(s), seq([
       rw([thm("smallstep_eventually"), thm("e0"), @lists.thm("NOT_CONS_NIL")]),
       @tactics.conv_tac(@calc_num.num_reduce_conv), rw([]), meson([@lists.thm("NOT_CONS_NIL")]),
     ]))

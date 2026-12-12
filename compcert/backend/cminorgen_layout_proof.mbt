@@ -7,12 +7,12 @@ fn prove_cminorgen_varsort() -> Unit raise {
   let ps = "List[(Positive, Int)]"
   let stack = "List[Option[\{ps}]]"
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   lemma("cminorgen_varorder_leb_total",
     "∀ x : (Positive, Int), ∀ y : (Positive, Int), cminorgen_varorder_leb(x, y) || cminorgen_varorder_leb(y, x)",
     seq([rw([thm("cminorgen_varorder_leb")]), @int.int_arith_tac]))
   let count = @morelist.thm("COUNT")
-  let count_cons = @decl.prove(
+  let count_cons = @tactics.prove(
     @common.tm("∀ x : A, ∀ h : A, ∀ t : List[A], COUNT(x, CONS(h, t)) == (if x == h { 1 } else { 0 }) + COUNT(x, t)"),
     seq([gens, rw([count]), @class.cond_cases_tac, @int.arith_tac]),
   )
@@ -38,7 +38,7 @@ fn prove_cminorgen_varsort() -> Unit raise {
     "cminorgen_varsort_merge_list_to_stack_count",
     "∀ s : \{stack}, ∀ l : \{ps}, ∀ x : (Positive, Int), COUNT(x, cminorgen_varsort_merge_stack(cminorgen_varsort_merge_list_to_stack(s, l))) == COUNT(x, cminorgen_varsort_merge_stack(s)) + COUNT(x, l)",
     seq([
-      @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+      @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")),
       rw([@ind_types.thm("FORALL_OPTION_THM")]),
       @tactics.repeat_tac(@tactics.strip_tac),
       asm_rw([merge_list_to_stack, merge_stack, merge_count, count, add_zero]),
@@ -71,28 +71,28 @@ fn prove_cminorgen_permutation() -> Unit raise {
   let sorted = thm("cminorgen_varsort_permuted_sort")
   let v = @common.tm("(vars : \{ps})")
   let sv = @bool.spec(v, sorted)
-  let map_perm = @decl.match_mp(@bool.ispec(fst, @permuted.thm("PERMUTED_MAP")))(sv)
+  let map_perm = @drule.match_mp(@bool.ispec(fst, @permuted.thm("PERMUTED_MAP")))(sv)
   let mem = @permuted.thm("PERMUTED_MEM")
   lemma("cminorgen_varsort_mem",
     "∀ vars : \{ps}, ∀ v : (Positive, Int), MEM(v, cminorgen_varsort_sort(vars)) == MEM(v, vars)",
-    seq([gens, rw([@equal.gsym(@decl.match_mp(mem)(sv))])]))
+    seq([gens, rw([@equal.gsym(@drule.match_mp(mem)(sv))])]))
   lemma("cminorgen_varsort_mem_id",
     "∀ vars : \{ps}, ∀ id : Positive, MEM(id, MAP(FST, cminorgen_varsort_sort(vars))) == MEM(id, MAP(FST, vars))",
-    seq([gens, rw([@equal.gsym(@decl.match_mp(mem)(map_perm))])]))
+    seq([gens, rw([@equal.gsym(@drule.match_mp(mem)(map_perm))])]))
   lemma("cminorgen_list_norepet_uniq",
     "∀ l : List[A], list_norepet(l) == LIST_UNIQ(l)",
     seq([
       @lists.list_induct_tac,
-      @decl.asm_rewrite_tac(@list.List([
+      @simp.asm_rewrite_tac(@list.List([
         thm("list_norepet_nil_iff"), thm("list_norepet_cons_iff"), @morelist.thm("LIST_UNIQ"),
       ])),
     ]))
   lemma("cminorgen_permutation_norepet",
     "∀ l : List[A], ∀ l' : List[A], PERMUTED(l, l') → list_norepet(l) == list_norepet(l')",
-    seq([rw([thm("cminorgen_list_norepet_uniq")]), @decl.match_accept_tac(@permuted.thm("PERMUTED_LIST_UNIQ"))]))
+    seq([rw([thm("cminorgen_list_norepet_uniq")]), @tactics.match_accept_tac(@permuted.thm("PERMUTED_LIST_UNIQ"))]))
   lemma("cminorgen_varsort_norepet",
     "∀ vars : \{ps}, list_norepet(MAP(FST, vars)) == list_norepet(MAP(FST, cminorgen_varsort_sort(vars)))",
-    @tactics.accept_tac(@bool.gen(v, @decl.match_mp(thm("cminorgen_permutation_norepet"))(map_perm))))
+    @tactics.accept_tac(@bool.gen(v, @drule.match_mp(thm("cminorgen_permutation_norepet"))(map_perm))))
 }
 
 ///|
@@ -105,12 +105,12 @@ fn prove_cminorgen_assign_bounds() -> Unit raise {
   let snd = @pair.thm("SND")
   let arith = @int.int_arith_tac
   let pos = @bool.spec(tm("SND((v : (Positive, Int)))"), thm("min_safe_alignment_pos"))
-  let bound = @decl.match_mp(@bool.spec(tm("SND((st : \{st}))"), thm("align_le")))(pos)
+  let bound = @drule.match_mp(@bool.spec(tm("SND((st : \{st}))"), thm("align_le")))(pos)
   lemma("cminorgen_inj_offset_aligned_block",
     "∀ n : Int, ∀ sz : Int, mem_inj_offset_aligned(align(n, min_safe_alignment(sz)), sz)",
     seq([
       rw([thm("mem_inj_offset_aligned")]),
-      gens, @decl.match_mp_tac(thm("align_divides")), @decl.match_accept_tac(thm("min_safe_alignment_pos")),
+      gens, @tactics.match_mp_tac(thm("align_divides")), @tactics.match_accept_tac(thm("min_safe_alignment_pos")),
     ]))
   lemma("cminorgen_assign_variable_incr",
     "∀ st : \{st}, ∀ v : (Positive, Int), SND(st) <= SND(cminorgen_assign_variable(st, v))",
@@ -123,7 +123,7 @@ fn prove_cminorgen_assign_bounds() -> Unit raise {
     "∀ vars : \{vars}, ∀ st : \{st}, SND(st) <= SND(cminorgen_assign_variables(st, vars))",
     seq([
       rw([thm("cminorgen_assign_variables")]),
-      @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+      @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")),
       rw([thm("fold_left")]),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         arith,
@@ -159,15 +159,15 @@ fn prove_cminorgen_assign_domain() -> Unit raise {
     arg + "(\{lookup} == NONE) == (ptree_get(id, FST(st)) == NONE && !MEM(id, MAP(FST, vars)))",
     seq([
       rw([thm("cminorgen_assign_variables")]), @lists.list_induct_tac,
-      gens, @decl.asm_rewrite_tac(@list.List(defs)), @class.cond_cases_tac,
-      @decl.asm_rewrite_tac(@list.List([dis])),
+      gens, @simp.asm_rewrite_tac(@list.List(defs)), @class.cond_cases_tac,
+      @simp.asm_rewrite_tac(@list.List([dis])),
     ]))
   lemma("cminorgen_assign_variables_other",
     arg + "!MEM(id, MAP(FST, vars)) → \{lookup} == ptree_get(id, FST(st))",
     seq([
       rw([thm("cminorgen_assign_variables")]), @lists.list_induct_tac,
       rw(defs + [@class.thm("DE_MORGAN_THM")]), @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.asm_simp_tac(@list.List(defs)),
+      @simp.asm_simp_tac(@list.List(defs)),
     ]))
   lemma("cminorgen_build_compilenv_domain",
     (

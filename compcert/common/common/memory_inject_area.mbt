@@ -49,8 +49,8 @@ fn prove_memory_inject_areas() -> Unit raise {
                   @class.asm_cases_tac(tm("(ofs2 : Int) + delta2 + sz <= ofs1 + delta1")), asm_rw([]),
                   have("((ofs1 : Int) <= \{x} - delta1 && \{x} - delta1 < ofs1 + sz) && ((ofs2 : Int) <= \{x} - delta2 && \{x} - delta2 < ofs2 + sz)", meson([overlap])),
                   @tactics.pop_assum(inter => {
-                    let p1 = @decl.match_mp(@decl.rewrite_rule(ths([thm("mem_range_perm")]))(r1))(@bool.conjunct1(inter))
-                    let p2 = @decl.match_mp(@decl.rewrite_rule(ths([thm("mem_range_perm")]))(r2))(@bool.conjunct2(inter))
+                    let p1 = @drule.match_mp(@simp.rewrite_rule(ths([thm("mem_range_perm")]))(r1))(@bool.conjunct1(inter))
+                    let p2 = @drule.match_mp(@simp.rewrite_rule(ths([thm("mem_range_perm")]))(r2))(@bool.conjunct2(inter))
                     return @tactics.first_assum(diff => {
                       let disjoint = inj_match(thm("mem_inject_no_overlap"), [h, diff, first, second, p1, p2])
                       seq([@tactics.mp_tac(disjoint), asm_rw([cancel])])
@@ -66,20 +66,20 @@ fn prove_memory_inject_areas() -> Unit raise {
     ]),
   )
   let allowed = "al == int_of_num(1) || al == int_of_num(2) || al == int_of_num(4) || al == int_of_num(8)"
-  let fixed = @decl.prove(
+  let fixed = @tactics.prove(
     tm("∀ al : Int, (\{allowed}) → min_safe_alignment(al) == al"),
     seq([strip(), subst_vars(), rw([thm("min_safe_alignment")]), @tactics.conv_tac(@int.int_reduce_conv)]),
   )
   let positive = int_arith_rule("∀ al : Int, (\{allowed}) → int_of_num(0) < al")
-  let div_le = @decl.prove(
+  let div_le = @tactics.prove(
     tm("∀ a : Int, ∀ b : Int, int_of_num(0) < a → b > int_of_num(0) → divides(a, b) → a <= b"),
-    seq([gens, @tactics.disch_tac, @tactics.disch_tac, @tactics.disch_then(d => @tactics.mp_tac(@decl.match_mp(@int.thm("INT_DIVIDES_LE"))(d))), asm_int_arith()]),
+    seq([gens, @tactics.disch_tac, @tactics.disch_tac, @tactics.disch_then(d => @tactics.mp_tac(@drule.match_mp(@int.thm("INT_DIVIDES_LE"))(d))), asm_int_arith()]),
   )
   let _ = lemma(
     "mem_aligned_area_inject",
     inj_env + "∀ b : Positive, ∀ ofs : Int, ∀ al : Int, ∀ sz : Int, ∀ b' : Positive, ∀ delta : Int, \{inj} → (\{allowed}) → sz > int_of_num(0) → divides(al, sz) → mem_range_perm(m1, b, ofs, ofs + sz, Cur, Nonempty) → divides(al, ofs) → f(b) == SOME((b', delta)) → divides(al, ofs + delta)",
     seq([
-      gens, @tactics.disch_then(h => @tactics.assume_tac(inj_match(thm("mem_mi_align"), [@decl.match_mp(thm("mem_mi_inj"))(h)]))),
+      gens, @tactics.disch_then(h => @tactics.assume_tac(inj_match(thm("mem_mi_align"), [@drule.match_mp(thm("mem_mi_inj"))(h)]))),
       @tactics.repeat_tac(@tactics.disch_tac),
       have("(al : Int) <= sz", meson([div_le, positive])),
       have("divides((al : Int), min_safe_alignment(sz))", meson([thm("min_safe_alignment_mono"), fixed])),

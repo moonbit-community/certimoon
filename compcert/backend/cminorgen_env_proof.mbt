@@ -16,7 +16,7 @@ fn prove_cminorgen_match_temps() -> Unit raise {
   let temps = thm("cminorgen_match_temps")
   lemma("cminorgen_match_temps_invariant",
     args + "∀ g : \{inj}, cminorgen_match_temps(f, le, te) → inject_incr(f, g) → cminorgen_match_temps(g, le, te)",
-    seq([rw([temps]), @decl.meson_tac(@list.List([thm("val_inject_incr")]))]))
+    seq([rw([temps]), @meson.meson_tac(@list.List([thm("val_inject_incr")]))]))
   lemma("cminorgen_match_temps_assign",
     args + (
       #|∀ id : Positive, ∀ v : Val, ∀ tv : Val,
@@ -25,8 +25,8 @@ fn prove_cminorgen_match_temps() -> Unit raise {
     ),
     seq([
       rw([temps, thm("ptree_gsspec")]), @tactics.repeat_tac(@tactics.strip_tac),
-      @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([])),
-      @decl.asm_meson_tac(@list.List([@ind_types.injectivity("option")])),
+      @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([])),
+      @meson.asm_meson_tac(@list.List([@ind_types.injectivity("option")])),
     ]))
 }
 
@@ -56,7 +56,7 @@ fn define_cminorgen_match_env() -> Unit raise {
   let matched = "cminorgen_match_env(f, ce, e, sp, lo, hi)"
   let body = fields.map(pair => "(" + pair.1 + ")").join(" && ")
   def("cminorgen_match_env", args + matched + " == (" + body + ")")
-  let unfold = @decl.rewrite_rule(@list.List([thm("cminorgen_match_env")]))
+  let unfold = @simp.rewrite_rule(@list.List([thm("cminorgen_match_env")]))
   for i, field in fields {
     lemma("cminorgen_me_" + field.0, args + matched + " → (" + field.1 + ")",
       seq([
@@ -92,7 +92,7 @@ fn prove_cminorgen_env_invariant() -> Unit raise {
   let pre = prefix + "inject_incr(f, g) → inject_separated(f, g, m, tm) → "
   let split = (name : String) => {
     let cases = @bool.ispec(@common.tm("(\{name} : \{inj})((b : Positive))"), @ind_types.cases("option"))
-    @tactics.strip_assume_tac(@decl.rewrite_rule(@list.List([@pair.thm("EXISTS_PAIR_THM")]))(cases))
+    @tactics.strip_assume_tac(@simp.rewrite_rule(@list.List([@pair.thm("EXISTS_PAIR_THM")]))(cases))
   }
   let unfold = rw([thm("inject_incr"), thm("inject_separated")])
   lemma("cminorgen_inject_incr_separated_same",
@@ -114,18 +114,18 @@ fn prove_cminorgen_env_invariant() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(env => {
-        let next = @decl.match_mp(thm("cminorgen_match_env_invariant"))(env)
-        let bounds = @decl.match_mp(thm("cminorgen_me_low_high"))(env)
+        let next = @drule.match_mp(thm("cminorgen_match_env_invariant"))(env)
+        let bounds = @drule.match_mp(thm("cminorgen_me_low_high"))(env)
         @tactics.disch_then(inc => @tactics.disch_then(sep => {
-          let same = (name : String) => @decl.match_mp(@decl.match_mp(thm(name))(inc))(sep)
+          let same = (name : String) => @drule.match_mp(@drule.match_mp(thm(name))(inc))(sep)
           let same1 = same("cminorgen_inject_incr_separated_same")
           let same2 = same("cminorgen_inject_incr_separated_same'")
-          let step = @decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(@decl.match_mp(next)(inc))
+          let step = @simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(@drule.match_mp(next)(inc))
           seq([
-            strip, @tactics.assume_tac(bounds), @decl.match_mp_tac(step),
+            strip, @tactics.assume_tac(bounds), @tactics.match_mp_tac(step),
             @tactics.thenl(@tactics.conj_tac, @list.List([
               seq([strip, op_meson([same2, thm("mem_valid_block")])]),
-              seq([strip, @decl.match_mp_tac(same1), rw([thm("mem_valid_block")]), op_meson([thm("Plt_Ple_trans")])]),
+              seq([strip, @tactics.match_mp_tac(same1), rw([thm("mem_valid_block")]), op_meson([thm("Plt_Ple_trans")])]),
             ])),
           ])
         }))
@@ -139,7 +139,7 @@ fn prove_cminorgen_env_alloc() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(xs))
+  let asm_rw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(xs))
   let opt = [@ind_types.injectivity("option"), @ind_types.distinctness("option"), @pair.thm("PAIR_EQ")]
   lemma("cminorgen_match_var_local",
     (
@@ -153,13 +153,13 @@ fn prove_cminorgen_env_alloc() -> Unit raise {
       @tactics.exists_tac(tm("(sp : Positive)")), @tactics.exists_tac(tm("(ofs : Int)")),
       asm_rw([thm("integers_add_zero_l")]),
     ]))
-  let below = @decl.prove(tm(
+  let below = @tactics.prove(tm(
     "∀ b : Positive, ∀ lo : Positive, ∀ hi : Positive, ple(lo, hi) → plt(b, lo) → !(b == hi)"),
     op_meson([thm("Plt_Ple_trans"), thm("Plt_ne")]))
   let vars = thm("cminorgen_me_vars")
   let bounded = thm("cminorgen_me_bounded")
   let inv = thm("cminorgen_me_inv")
-  let keep = @decl.prove(tm((
+  let keep = @tactics.prove(tm((
     #|∀ e : Csharpminor_env, ∀ id : Positive, ∀ v : (Positive, Int), ∀ x : Positive, ∀ w : (Positive, Int),
     #|ptree_get(id, e) == NONE → ptree_get(x, e) == SOME(w) →
     #|  ptree_get(x, ptree_set(id, v, e)) == SOME(w)
@@ -188,10 +188,10 @@ fn prove_cminorgen_env_alloc() -> Unit raise {
           @tactics.thenl(@class.asm_cases_tac(tm("(x : Positive) == (id : Positive)")), @list.List([
             seq([subst_vars(), asm_rw([same]), op_meson([thm("cminorgen_match_var_local")])]),
             seq([
-              @decl.asm_simp_tac(@list.List([other])),
+              @simp.asm_simp_tac(@list.List([other])),
               @tactics.first_assum(h => {
-                let match_x = @bool.spec(tm("(x : Positive)"), @decl.match_mp(vars)(h))
-                seq([@tactics.mp_tac(match_x), @decl.asm_simp_tac(@list.List([thm("ptree_gro")])),
+                let match_x = @bool.spec(tm("(x : Positive)"), @drule.match_mp(vars)(h))
+                seq([@tactics.mp_tac(match_x), @simp.asm_simp_tac(@list.List([thm("ptree_gro")])),
                   op_meson([thm("cminorgen_match_var_invariant")])])
               }),
             ]),
@@ -210,13 +210,13 @@ fn prove_cminorgen_env_alloc() -> Unit raise {
               @tactics.exists_tac(tm("(sz : Int)")), rw([same]),
             ]),
             seq([
-              @decl.asm_simp_tac(@list.List([])), @tactics.disch_tac,
-              @tactics.first_assum(h => op_meson([@decl.match_mp(inv)(h), keep])),
+              @simp.asm_simp_tac(@list.List([])), @tactics.disch_tac,
+              @tactics.first_assum(h => op_meson([@drule.match_mp(inv)(h), keep])),
             ]),
           ])),
         ]),
         seq([
-          strip, @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(low)(h))),
+          strip, @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(low)(h))),
           op_meson([below, incr]),
         ]),
       ])),
@@ -231,7 +231,7 @@ fn prove_cminorgen_env_alloc() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_tac, @tactics.disch_then(h => seq([
-        rw([@decl.match_mp(thm("mem_nextblock_alloc"))(h), @decl.match_mp(thm("mem_alloc_result"))(h)]),
+        rw([@drule.match_mp(thm("mem_nextblock_alloc"))(h), @drule.match_mp(thm("mem_alloc_result"))(h)]),
         op_meson([thm("cminorgen_match_env_fresh")]),
       ])),
     ]))
@@ -275,9 +275,9 @@ fn prove_cminorgen_padding() -> Unit raise {
     seq([
       rw([thm("cminorgen_is_reachable_from_env")]), strip,
       @tactics.first_assum(h => {
-        let bound = @decl.match_mp(thm("cminorgen_me_bounded"))(h)
+        let bound = @drule.match_mp(thm("cminorgen_me_bounded"))(h)
         @tactics.first_assum(lookup => {
-          let valid = @bool.conjunct2(@decl.match_mp(bound)(lookup))
+          let valid = @bool.conjunct2(@drule.match_mp(bound)(lookup))
           seq([@tactics.assume_tac(valid), op_meson([])])
         })
       }),
@@ -291,7 +291,7 @@ fn prove_cminorgen_padding() -> Unit raise {
     ),
     seq([
       rw([thm("cminorgen_padding_freeable")]), strip,
-      @tactics.first_assum(h => op_meson([@decl.match_mp(thm("cminorgen_reachable_invariant"))(h)])),
+      @tactics.first_assum(h => op_meson([@drule.match_mp(thm("cminorgen_reachable_invariant"))(h)])),
     ]))
 }
 

@@ -52,7 +52,7 @@ fn prove_genv_init_reads() -> Unit raise {
   let z0 = "int_of_num(0)"
   let z1 = "int_of_num(1)"
   let byte = "Byte((integers_zero : Word[8]))"
-  let suc_left = @decl.prove(tm("∀ n : Num, int_of_num(SUC(n)) == \{z1} + int_of_num(n)"),
+  let suc_left = @tactics.prove(tm("∀ n : Num, int_of_num(SUC(n)) == \{z1} + int_of_num(n)"),
     seq([rw([@equal.gsym(@int.thm("INT_OF_NUM_SUC"))]), int_arith()]))
   let read = thm("genv_readbytes_as_zero")
   let size = thm("init_data_size")
@@ -92,7 +92,7 @@ fn prove_genv_init_reads() -> Unit raise {
               @tactics.first_x_assum(h => @tactics.mp_tac(h)), rw([suc_left]), int_arith(),
             ])),
             @tactics.pop_assum(rest => seq([
-              @tactics.mp_tac(@decl.match_mp(@decl.match_mp(thm("mem_loadbytes_concat"))(first))(rest)),
+              @tactics.mp_tac(@drule.match_mp(@drule.match_mp(thm("mem_loadbytes_concat"))(first))(rest)),
               rw([@lists.thm("APPEND"), int_arith_rule("\{z0} <= \{z1}"), int_arith_rule("∀ k : Num, \{z0} <= int_of_num(k)"), @int.thm("INT_GE")]),
             ])),
           ]),
@@ -121,7 +121,7 @@ fn prove_genv_init_reads() -> Unit raise {
         gens, rw([zeros_nat, suc_left]),
         genv_init_cases("mem_store", @ind_types.cases("option")), asm_rw([@ind_types.distinctness("option")]),
         @tactics.disch_then(h => seq([
-          @tactics.first_assum(ih => @tactics.assume_tac(@decl.match_mp(ih)(h))),
+          @tactics.first_assum(ih => @tactics.assume_tac(@drule.match_mp(ih)(h))),
           genv_apply(step),
           @tactics.thenl(@tactics.conj_tac, @list.List([
             genv_result("mem_store", write => seq([
@@ -130,9 +130,9 @@ fn prove_genv_init_reads() -> Unit raise {
               @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(write)))),
               rw([]), @tactics.repeat_tac(@tactics.conj_tac),
               @tactics.first(@list.List([
-                seq([@decl.match_mp_tac(@decl.match_mp(thm("genv_store_zeros_nat_unchanged"))(h)), rw([]), int_arith()]),
+                seq([@tactics.match_mp_tac(@drule.match_mp(thm("genv_store_zeros_nat_unchanged"))(h)), rw([]), int_arith()]),
                 int_arith(),
-                rw([@decl.rewrite_rule(ths([thm("size_chunk"), encode_zero]))(@decl.match_mp(thm("mem_loadbytes_store_same"))(write))]),
+                rw([@simp.rewrite_rule(ths([thm("size_chunk"), encode_zero]))(@drule.match_mp(thm("mem_loadbytes_store_same"))(write))]),
               ])),
             ])),
             asm_rw([]),
@@ -149,7 +149,7 @@ fn prove_genv_init_reads() -> Unit raise {
         asm_simp([empty_read]),
         seq([
           have("\{z0} <= (n : Int)", asm_int_arith()), rw([thm("store_zeros")]),
-          @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(zero_nat)(h))),
+          @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(zero_nat)(h))),
           asm_simp([thm("Z2Nat_id")]),
         ]),
       ])),
@@ -164,14 +164,14 @@ fn prove_genv_init_reads() -> Unit raise {
       @tactics.try_tac(seq([genv_init_cases("genv_find_symbol", @ind_types.cases("option")), asm_rw([@ind_types.distinctness("option")])])),
       @tactics.first(@list.List([
         @tactics.disch_then(h => rw([
-          @decl.rewrite_rule(ths([thm("encode_val"), thm("mptr"), thm("archi_ptr64"), thm("size_chunk")]))(
-            @decl.match_mp(thm("mem_loadbytes_store_same"))(h),
+          @simp.rewrite_rule(ths([thm("encode_val"), thm("mptr"), thm("archi_ptr64"), thm("size_chunk")]))(
+            @drule.match_mp(thm("mem_loadbytes_store_same"))(h),
           ), thm("mptr"), thm("archi_ptr64"), thm("size_chunk"),
         ])),
         seq([
           @tactics.disch_tac, subst_vars(), rw([read, thm("z_to_nat")]),
           have("int_of_num(num_of_int(max((a : Int), \{z0}))) == max(a, \{z0})",
-            seq([@decl.match_mp_tac(@int.thm("INT_OF_NUM_OF_INT")), int_arith()])),
+            seq([@tactics.match_mp_tac(@int.thm("INT_OF_NUM_OF_INT")), int_arith()])),
           @tactics.disch_then(h => @tactics.mp_tac(@bool.spec(tm("num_of_int(max((a : Int), \{z0}))"), @bool.spec(tm("(p : Int)"), h)))),
           asm_rw([]), meson([int_arith_rule("∀ p : Int, p <= p")]),
         ]),
@@ -195,9 +195,9 @@ fn prove_genv_init_typed_reads() -> Unit raise {
   let size_addrof = thm("genv_init_data_size_addrof")
   let unc = thm("genv_store_init_data_unchanged")
   let unc_list = thm("genv_store_init_data_list_unchanged")
-  let list_pos = @decl.rewrite_rule(ths([@int.thm("INT_GE")]))(thm("init_data_list_size_pos"))
-  let datum_pos = @decl.rewrite_rule(ths([@int.thm("INT_GE")]))(thm("init_data_size_pos"))
-  let mp = (rule : @kernel.Thm, step : @kernel.Thm) => @decl.match_mp(rule)(step)
+  let list_pos = @simp.rewrite_rule(ths([@int.thm("INT_GE")]))(thm("init_data_list_size_pos"))
+  let datum_pos = @simp.rewrite_rule(ths([@int.thm("INT_GE")]))(thm("init_data_size_pos"))
+  let mp = (rule : @kernel.Thm, step : @kernel.Thm) => @drule.match_mp(rule)(step)
   let case_store = seq([
     gens, rw([stores]), genv_init_cases("genv_store_init_data", @ind_types.cases("option")),
     asm_rw([@ind_types.distinctness("option")]),
@@ -213,8 +213,8 @@ fn prove_genv_init_typed_reads() -> Unit raise {
     ge + loc + "∀ h : Init_data, ∀ a : Mem, ∀ t : List[Init_data], ∀ m' : Mem, genv_store_init_data(ge, m, b, p, h) == SOME(a) → genv_store_init_data_list(ge, a, b, p + init_data_size(h), t) == SOME(m') → (mem_unchanged_on(\{pre}, a, m') && mem_unchanged_on(\{post}, m, a))",
     seq([gens, @tactics.disch_then(head => @tactics.disch_then(tail =>
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        seq([@decl.match_mp_tac(mp(unc_list, tail)), rw([]), int_arith()]),
-        seq([@decl.match_mp_tac(mp(unc, head)), rw([]), int_arith()]),
+        seq([@tactics.match_mp_tac(mp(unc_list, tail)), rw([]), int_arith()]),
+        seq([@tactics.match_mp_tac(mp(unc, head)), rw([]), int_arith()]),
       ])),
     ))]),
   )
@@ -272,15 +272,15 @@ fn prove_genv_init_typed_reads() -> Unit raise {
               @tactics.mp_tac(@bool.spec(tm("(t : List[Init_data])"), list_pos)), int_arith(),
             ])),
             have("mem_loadbytes((a : Mem), (b : Positive), (p : Int), \{hs}) == SOME(genv_bytes_of_init_data((ge : Genv[F, V]), (h : Init_data)))",
-              seq([@decl.match_mp_tac(mp(thm("genv_store_init_data_loadbytes"), head)), asm_rw([])])),
+              seq([@tactics.match_mp_tac(mp(thm("genv_store_init_data_loadbytes"), head)), asm_rw([])])),
             sub_suffix("genv_readbytes_as_zero", bytes_subrange, init),
             carry_suffix("genv_readbytes_as_zero", bytes_keep, unc_head(unch)),
             genv_apply(thm("mem_loadbytes_concat")),
             @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
               seq([genv_apply(mp(thm("mem_loadbytes_unchanged_on"), unc_tail(unch))), asm_rw([]), int_arith()]),
-              seq([@tactics.first_assum(ih => @decl.match_mp_tac(mp(ih, tail))), asm_rw([])]),
-              @decl.match_accept_tac(thm("init_data_size_pos")),
-              @decl.match_accept_tac(thm("init_data_list_size_pos")),
+              seq([@tactics.first_assum(ih => @tactics.match_mp_tac(mp(ih, tail))), asm_rw([])]),
+              @tactics.match_accept_tac(thm("init_data_size_pos")),
+              @tactics.match_accept_tac(thm("init_data_list_size_pos")),
             ])),
           ]))
         })),
@@ -354,9 +354,9 @@ fn prove_genv_init_typed_reads() -> Unit raise {
         @tactics.exists_tac(tm("((b0 : Positive) => (i : Int) => i < (p : Int) + size_chunk((chunk : Memory_chunk)))")),
         @tactics.exists_tac(tm("(m1 : Mem)")), rw([]), @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(@list.List([
-          genv_close(seq([@decl.match_mp_tac(mp(unc_list, tail)), rw([]), int_arith()])),
+          genv_close(seq([@tactics.match_mp_tac(mp(unc_list, tail)), rw([]), int_arith()])),
           int_arith(),
-          @decl.match_accept_tac(mp(thm("mem_load_store_same"), head)),
+          @tactics.match_accept_tac(mp(thm("mem_load_store_same"), head)),
         ])),
       ]))),
     ]),
@@ -404,8 +404,8 @@ fn prove_genv_init_typed_reads() -> Unit raise {
                 @tactics.disch_then(rest => @tactics.first(@list.List([
                   @tactics.disch_then(write => {
                     let reductions = [thm("size_chunk"), thm("size_chunk_Mptr"), thm("val_load_result"), thm("archi_ptr64"), thm("mptr")]
-                    let result = @decl.match_mp(@decl.rewrite_rule(ths(reductions))(mp(load_tail, write)))(
-                      @decl.rewrite_rule(ths(reductions))(rest),
+                    let result = @drule.match_mp(@simp.rewrite_rule(ths(reductions))(mp(load_tail, write)))(
+                      @simp.rewrite_rule(ths(reductions))(rest),
                     )
                     seq([
                       rw(reductions),
@@ -424,7 +424,7 @@ fn prove_genv_init_typed_reads() -> Unit raise {
                   ]),
                 ]))),
               ]),
-              seq([@tactics.first_assum(ih => @decl.match_mp_tac(mp(ih, tail))), asm_rw([])]),
+              seq([@tactics.first_assum(ih => @tactics.match_mp_tac(mp(ih, tail))), asm_rw([])]),
             ])),
           ]))
         })),

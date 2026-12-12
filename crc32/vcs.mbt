@@ -12,9 +12,9 @@ fn prove_crc_vc_facts() -> Unit raise {
     "∀ m : Num, m < 4294967296 → val((word(m) : \{w})) == m",
     () => seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths(val_word)),
+      @simp.rewrite_tac(ths(val_word)),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.match_mp_tac(@arith.thm("MOD_LT")),
+      @tactics.match_mp_tac(@arith.thm("MOD_LT")),
       @tactics.first_assum(th => @tactics.accept_tac(th)),
     ]),
   )
@@ -28,12 +28,12 @@ fn prove_crc_vc_facts() -> Unit raise {
   let _ = lemma(
     "el_len0",
     "∀ ys : \{lb}, ∀ zs : \{lb}, EL(LENGTH(ys), APPEND(ys, zs)) == EL(0, zs)",
-    () => @decl.rewrite_tac(ths(el_append)),
+    () => @simp.rewrite_tac(ths(el_append)),
   )
   let _ = lemma(
     "el_len_add",
     "∀ ys : \{lb}, ∀ zs : \{lb}, ∀ k : Num, EL(LENGTH(ys) + k, APPEND(ys, zs)) == EL(k, zs)",
-    () => @decl.rewrite_tac(ths(el_append)),
+    () => @simp.rewrite_tac(ths(el_append)),
   )
   let _ = lemma(
     "length4",
@@ -43,10 +43,10 @@ fn prove_crc_vc_facts() -> Unit raise {
       @tactics.disch_tac,
       have("LENGTH((zs : \{lb})) == SUC(SUC(SUC(SUC(LENGTH(zs) - 4))))", @int.asm_arith_tac),
       @tactics.pop_assum(th => @tactics.mp_tac(th)),
-      @decl.rewrite_tac(ths([@lists.thm("LENGTH_EQ_CONS")])),
+      @simp.rewrite_tac(ths([@lists.thm("LENGTH_EQ_CONS")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @decl.meson_tac(ths([])),
+      @meson.meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -54,14 +54,14 @@ fn prove_crc_vc_facts() -> Unit raise {
     "∀ m : Num, ∀ k : Num, word_sub((word(m + k) : \{w}), word(k)) == word(m)",
     () => seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([@words.thm("WORD_ADD")])),
+      @simp.rewrite_tac(ths([@words.thm("WORD_ADD")])),
       g => @tactics.accept_tac(@words.word_rule(g.1))(g),
     ]),
   )
   let _ = lemma(
     "word_sub_suc",
     "∀ m : Num, word_sub((word(SUC(m)) : \{w}), word(1)) == word(m)",
-    () => seq([@tactics.gen_tac, @decl.rewrite_tac(ths([@arith.thm("ADD1"), @logic.thm("word_sub_add")]))]),
+    () => seq([@tactics.gen_tac, @simp.rewrite_tac(ths([@arith.thm("ADD1"), @logic.thm("word_sub_add")]))]),
   )
   let _ = lemma(
     "val_and255",
@@ -69,7 +69,7 @@ fn prove_crc_vc_facts() -> Unit raise {
     () => seq([
       @tactics.gen_tac,
       @tactics.mp_tac(@bool.ispecl(@list.List([tm("(x : \{w})"), tm("(word(255) : \{w})")]), @bool.conjunct2(@words.thm("VAL_WORD_AND_LE")))),
-      @decl.rewrite_tac(ths(val_word)),
+      @simp.rewrite_tac(ths(val_word)),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       @int.arith_tac,
     ]),
@@ -79,14 +79,14 @@ fn prove_crc_vc_facts() -> Unit raise {
     "∀ x : \{w}, val(word_jushr(x, word(24))) < 256",
     () => seq([
       @tactics.gen_tac,
-      @decl.rewrite_tac(ths([@words.thm("word_jushr"), @words.thm("VAL_WORD_USHR")] + val_word)),
+      @simp.rewrite_tac(ths([@words.thm("word_jushr"), @words.thm("VAL_WORD_USHR")] + val_word)),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.simp_tac(ths([@arith.thm("RDIV_LT_EQ"), @int.arith_rule(tm("!(16777216 == 0)"))])),
+      @simp.simp_tac(ths([@arith.thm("RDIV_LT_EQ"), @int.arith_rule(tm("!(16777216 == 0)"))])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
       @tactics.mp_tac(@bool.ispec(tm("(x : \{w})"), @words.thm("VAL_BOUND"))),
-      @decl.rewrite_tac(ths([@words.thm("DIMINDEX_32")])),
+      @simp.rewrite_tac(ths([@words.thm("DIMINDEX_32")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.rewrite_tac(ths([])),
+      @simp.rewrite_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -115,7 +115,7 @@ fn prove_crc_vc_facts() -> Unit raise {
       @tactics.gen_tac,
       @tactics.mp_tac(@bool.ispecl(@list.List([tm(k.to_string()), tm(j)]), @logic.thm("crc_tables_el"))),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.rewrite_tac(ths([@logic.thm(bound)])),
+      @simp.rewrite_tac(ths([@logic.thm(bound)])),
     ]),
   )
   let and_ = (s : String) => "word_and(\{s}, word(255))"
@@ -129,8 +129,8 @@ fn prove_crc_vc_facts() -> Unit raise {
     "∀ c : \{w}, ∀ b0 : \{w8}, ∀ b1 : \{w8}, ∀ b2 : \{w8}, ∀ b3 : \{w8}, crc_upd(c, [b0, b1, b2, b3]) == crc_bits(32, word_xor(c, deserialise_i32([b0, b1, b2, b3])))",
     () => seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.simp_tac(ths([@logic.thm("crc_upd_word"), @lists.thm("LENGTH"), @int.arith_rule(tm("SUC(SUC(SUC(SUC(0)))) <= 4"))])),
-      @decl.rewrite_tac(ths([@wasm.thm("deserialise_i32")])),
+      @simp.simp_tac(ths([@logic.thm("crc_upd_word"), @lists.thm("LENGTH"), @int.arith_rule(tm("SUC(SUC(SUC(SUC(0)))) <= 4"))])),
+      @simp.rewrite_tac(ths([@wasm.thm("deserialise_i32")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
     ]),
   )
@@ -176,7 +176,7 @@ fn val_words_tac() -> @tactics.Tactic {
       @tactics.try_tac(
         have_tm(
           @basics.mk_eq(vw, m),
-          seq([@decl.match_mp_tac(@logic.thm("val_word_small")), @int.asm_arith_tac]),
+          seq([@tactics.match_mp_tac(@logic.thm("val_word_small")), @int.asm_arith_tac]),
         ),
       )
     })
@@ -193,7 +193,7 @@ fn val_words_tac() -> @tactics.Tactic {
 fn num_facts_tac() -> @tactics.Tactic raise {
   seq([
     @tactics.rule_assum_tac(
-      @decl.rewrite_rule(
+      @simp.rewrite_rule(
         ths([
           @equal.gsym(@words.thm("VAL_EQ")),
           @words.thm("WORD_UGT"),
@@ -205,7 +205,7 @@ fn num_facts_tac() -> @tactics.Tactic raise {
     ),
     have("val((n : \{w32})) < 4294967296", seq([
       @tactics.mp_tac(@bool.ispec(tm("(n : \{w32})"), @words.thm("VAL_BOUND"))),
-      @decl.rewrite_tac(ths([@words.thm("DIMINDEX_32")])),
+      @simp.rewrite_tac(ths([@words.thm("DIMINDEX_32")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
     ])),
     val_words_tac(),
@@ -237,9 +237,9 @@ fn split_tac() -> @tactics.Tactic {
     }
     seq([
       // every split back to bs, then bs to the chosen split
-      @decl.rewrite_tac(ths(splits.map(th => @equal.gsym(th)))),
-      @decl.rewrite_tac(ths(primary)),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(primary))),
+      @simp.rewrite_tac(ths(splits.map(th => @equal.gsym(th)))),
+      @simp.rewrite_tac(ths(primary)),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(primary))),
     ])(g)
   }
 }
@@ -256,30 +256,30 @@ fn crc32_vcs() -> Array[@tactics.Tactic] raise {
   ])
   let len_rws = [@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH"), @int.arith_rule(tm("∀ m : Num, SUC(SUC(SUC(SUC(m)))) == m + 4"))]
   let ptr = seq([
-    @decl.rewrite_tac(ths([@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH")])),
+    @simp.rewrite_tac(ths([@lists.thm("LENGTH_APPEND"), @lists.thm("LENGTH")])),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
-    @decl.rewrite_tac(ths([@words.thm("WORD_ADD"), @words.thm("WORD_ADD_ASSOC")])),
+    @simp.rewrite_tac(ths([@words.thm("WORD_ADD"), @words.thm("WORD_ADD_ASSOC")])),
   ])
-  let appends = @decl.rewrite_tac(ths([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]))
+  let appends = @simp.rewrite_tac(ths([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]))
   let arith = @int.asm_arith_tac
   let zero_eq = @int.arith_rule(tm("∀ m : Num, (0 == m) == (m == 0)"))
-  let refl = @decl.rewrite_tac(ths([]))
+  let refl = @simp.rewrite_tac(ths([]))
   let assumption = @tactics.first_assum(th => @tactics.accept_tac(th))
   // entering the first loop, or skipping it: nothing read yet
   let start = seq([
     @tactics.exists_tac(tm("(NIL : \{lb})")),
     @tactics.exists_tac(tm("(bs : \{lb})")),
     num_facts_tac(),
-    @decl.asm_rewrite_tac(
+    @simp.asm_rewrite_tac(
       ths([@lists.thm("LENGTH"), @lists.thm("APPEND"), @logic.thm("crc_upd"), @words.thm("WORD_ADD_0"), @words.thm("WORD_VAL")]),
     ),
     @tactics.try_tac(arith),
   ])
-  let in_bounds = seq([split_tac(), num_facts_tac(), @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]))), arith])
+  let in_bounds = seq([split_tac(), num_facts_tac(), @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]))), arith])
   let index = @tactics.first(
     @list.List(
       [@logic.thm("tab_index"), @logic.thm("tab_index24")].map(th => solve(seq([
-        @decl.match_mp_tac(th),
+        @tactics.match_mp_tac(th),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ]))),
     ),
@@ -289,36 +289,36 @@ fn crc32_vcs() -> Array[@tactics.Tactic] raise {
     split_tac(),
     have(
       "∃ b0 : \{w8}, ∃ b1 : \{w8}, ∃ b2 : \{w8}, ∃ b3 : \{w8}, ∃ r : \{lb}, (zs : \{lb}) == CONS(b0, CONS(b1, CONS(b2, CONS(b3, r))))",
-      seq([@decl.match_mp_tac(@logic.thm("length4")), assumption]),
+      seq([@tactics.match_mp_tac(@logic.thm("length4")), assumption]),
     ),
     @tactics.first_x_assum(th => @tactics.strip_assume_tac(th)),
     @logic.subst_only("zs"),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(ths(len_rws + [@logic.thm("word_sub_add")]))),
-    @decl.rewrite_tac(ths(len_rws + [@logic.thm("word_sub_add")])),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(ths(len_rws + [@logic.thm("word_sub_add")]))),
+    @simp.rewrite_tac(ths(len_rws + [@logic.thm("word_sub_add")])),
     @tactics.exists_tac(tm("APPEND((ys : \{lb}), [(b0 : \{w8}), (b1 : \{w8}), (b2 : \{w8}), (b3 : \{w8})])")),
     @tactics.exists_tac(tm("(r : \{lb})")),
     num_facts_tac(),
-    @decl.rewrite_tac(ths([@logic.thm("el_len0"), @logic.thm("el_len_add"), @lists.thm("EL_CONS")])),
+    @simp.rewrite_tac(ths([@logic.thm("el_len0"), @logic.thm("el_len_add"), @lists.thm("EL_CONS")])),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
-    @decl.rewrite_tac(ths([@lists.thm("EL_CONS")])),
+    @simp.rewrite_tac(ths([@lists.thm("EL_CONS")])),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
-    @decl.rewrite_tac(ths([@lists.thm("EL_CONS")])),
+    @simp.rewrite_tac(ths([@lists.thm("EL_CONS")])),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
-    @decl.rewrite_tac(ths([@lists.thm("EL_CONS")])),
-    @decl.rewrite_tac(
+    @simp.rewrite_tac(ths([@lists.thm("EL_CONS")])),
+    @simp.rewrite_tac(
       ths([
         @logic.thm("crc_tab3"), @logic.thm("crc_tab2"), @logic.thm("crc_tab1"), @logic.thm("crc_tab0"), @logic.thm("crc_upd_append"),
         @logic.thm("crc_upd4"),
       ]),
     ),
-    @decl.rewrite_tac(ths([@equal.gsym(@logic.thm("crc_bits32_tables"))])),
+    @simp.rewrite_tac(ths([@equal.gsym(@logic.thm("crc_bits32_tables"))])),
     conjuncts([refl, ptr, appends, arith]),
   ])
   // one byte read: the register by the first table is crc_upd of it
   let byte = seq([
-    @decl.rewrite_tac(ths([@logic.thm("el_len0"), @lists.thm("EL_CONS")])),
+    @simp.rewrite_tac(ths([@logic.thm("el_len0"), @lists.thm("EL_CONS")])),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
-    @decl.rewrite_tac(
+    @simp.rewrite_tac(
       ths([
         @lists.thm("EL_CONS"), @logic.thm("crc_tab0_byte"), @logic.thm("crc_upd_append"), @logic.thm("crc_upd"), @logic.thm("crc_byte_table"),
       ]),
@@ -326,15 +326,15 @@ fn crc32_vcs() -> Array[@tactics.Tactic] raise {
   ])
   let cons1 = seq([
     split_tac(),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]))),
     have(
       "∃ u : \{w8}, ∃ U2 : \{lb}, (zs1 : \{lb}) == CONS(u, U2)",
-      seq([@decl.match_mp_tac(@logic.thm("nonempty_cons")), assumption]),
+      seq([@tactics.match_mp_tac(@logic.thm("nonempty_cons")), assumption]),
     ),
     @tactics.first_x_assum(th => @tactics.strip_assume_tac(th)),
     @logic.subst_only("zs1"),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("LENGTH"), @logic.thm("word_sub_suc")]))),
-    @decl.rewrite_tac(ths([@lists.thm("LENGTH"), @logic.thm("word_sub_suc")])),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.thm("LENGTH"), @logic.thm("word_sub_suc")]))),
+    @simp.rewrite_tac(ths([@lists.thm("LENGTH"), @logic.thm("word_sub_suc")])),
   ])
   let step1 = seq([
     cons1,
@@ -342,15 +342,15 @@ fn crc32_vcs() -> Array[@tactics.Tactic] raise {
     @tactics.exists_tac(tm("(U2 : \{lb})")),
     num_facts_tac(),
     byte,
-    conjuncts([refl, ptr, appends, seq([@decl.rewrite_tac(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])), assumption])]),
+    conjuncts([refl, ptr, appends, seq([@simp.rewrite_tac(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])), assumption])]),
   ])
   // the pointer at the end is p + n
   let at_end = (len : String) => seq([
     have(
       "(n : \{w}) == word(\{len})",
       seq([
-        @decl.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ"))])),
-        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@lists.thm("LENGTH")]))),
+        @simp.rewrite_tac(ths([@equal.gsym(@words.thm("VAL_EQ"))])),
+        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@lists.thm("LENGTH")]))),
         val_words_tac(),
         arith,
       ]),
@@ -360,7 +360,7 @@ fn crc32_vcs() -> Array[@tactics.Tactic] raise {
   let last1 = seq([
     cons1,
     num_facts_tac(),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([zero_eq, @lists.thm("LENGTH_EQ_NIL")]))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([zero_eq, @lists.thm("LENGTH_EQ_NIL")]))),
     @logic.subst_only("U2"),
     at_end("LENGTH((ys1 : \{lb})) + 1"),
     byte,
@@ -369,17 +369,17 @@ fn crc32_vcs() -> Array[@tactics.Tactic] raise {
   let none_left = seq([
     split_tac(),
     num_facts_tac(),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(ths([zero_eq, @lists.thm("LENGTH_EQ_NIL")]))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([zero_eq, @lists.thm("LENGTH_EQ_NIL")]))),
     @logic.subst_only("zs"),
     at_end("LENGTH((ys : \{lb}))"),
-    @decl.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
+    @simp.rewrite_tac(ths([@lists.thm("APPEND_NIL")])),
   ])
   let enter1 = seq([
     split_tac(),
     @tactics.exists_tac(tm("(ys : \{lb})")),
     @tactics.exists_tac(tm("(zs : \{lb})")),
     num_facts_tac(),
-    @decl.rewrite_tac(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])),
+    @simp.rewrite_tac(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))])),
     @tactics.first_assum(th => @tactics.accept_tac(th)),
   ])
   [

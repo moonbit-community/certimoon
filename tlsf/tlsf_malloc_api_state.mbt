@@ -131,14 +131,14 @@ fn prove_tlsf_malloc_api_state() -> Unit raise {
     ")(gs,ms,h) → tlsf_malloc_api_ready(d,lim,before,fp,gs,ms,h)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths([thm("tlsf_malloc_ro"), thm("tlsf_malloc_api_ready")]),
       ),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       subst_vars(),
-      @decl.asm_rewrite_tac(ths([])),
+      @simp.asm_rewrite_tac(ths([])),
       seq(a[2:].to_owned().map(x => @tactics.exists_tac(tm(x)))),
-      @decl.asm_rewrite_tac(ths([])),
+      @simp.asm_rewrite_tac(ths([])),
     ]),
   )
   let _ = startup_lemma(
@@ -149,7 +149,7 @@ fn prove_tlsf_malloc_api_state() -> Unit raise {
     "tlsf_initialize_valid((d : \{w32}),(lim : Num)) && tlsf_initialize_post(d,lim,before,fp,NIL,gs,ms,h) → tlsf_malloc_state(d,lim,fp,gs,ms,h)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("tlsf_malloc_start_initialized")])),
+      @simp.rewrite_tac(ths([thm("tlsf_malloc_start_initialized")])),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       g => {
         @tactics.strip_assume_tac(
@@ -175,7 +175,7 @@ fn prove_tlsf_malloc_api_state() -> Unit raise {
           ],
         ),
       ),
-      @decl.asm_rewrite_tac(ths([])),
+      @simp.asm_rewrite_tac(ths([])),
       @int.asm_arith_tac,
     ]),
   )
@@ -196,7 +196,7 @@ fn prove_tlsf_malloc_api_state() -> Unit raise {
       malloc_api_post(full) +
       "(vs,gs,ms,h) → LENGTH(vs) == 1",
       seq([
-        @decl.rewrite_tac(
+        @simp.rewrite_tac(
           ths([
             thm(
               "tlsf_" + (if full { "full" } else { "try" }) + "_malloc_api_post",
@@ -205,7 +205,7 @@ fn prove_tlsf_malloc_api_state() -> Unit raise {
         ),
         @tactics.repeat_tac(@tactics.strip_tac),
         subst_vars(),
-        @decl.rewrite_tac(ths([@lists.thm("LENGTH")])),
+        @simp.rewrite_tac(ths([@lists.thm("LENGTH")])),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
       ]),
     )

@@ -21,13 +21,13 @@ fn prove_events_receptive() -> Unit raise {
   let output = lemma(
     "match_traces_output",
     ge + "∀ t1 : List[Event], ∀ t2 : List[Event], match_traces(ge, t1, t2) → output_trace(t1) → t1 == t2",
-    seq([gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([cases]))(h))), subst_vars(), rw([thm("output_trace"), thm("output_event")])]),
+    seq([gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([cases]))(h))), subst_vars(), rw([thm("output_trace"), thm("output_event")])]),
   )
   let new_result = lemma(
     "volatile_load_receptive",
     ge + "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Word[64], ∀ t1 : List[Event], ∀ v1 : Val, ∀ t2 : List[Event], volatile_load(ge, chunk, m, b, ofs, t1, v1) → match_traces(ge, t1, t2) → (∃ v2 : Val, volatile_load(ge, chunk, m, b, ofs, t2, v2))",
     seq([
-      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("volatile_load_cases")]))(h))),
+      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("volatile_load_cases")]))(h))),
       subst_vars(), rw([silent, read_match]), strip(), subst_vars(),
       meson([thm("volatile_load_rules"), thm("eventval_match_receptive")]),
     ]),
@@ -36,7 +36,7 @@ fn prove_events_receptive() -> Unit raise {
     "volatile_load_sem_receptive",
     "∀ chunk : Memory_chunk, " + extcall_arguments + "∀ t2 : List[Event], volatile_load_sem(chunk, ge, vargs, m1, t, vres, m2) → match_traces(ge, t, t2) → (∃ vres2 : Val, ∃ m3 : Mem, volatile_load_sem(chunk, ge, vargs, m1, t2, vres2, m3))",
     seq([
-      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("volatile_load_sem_cases")]))(h))),
+      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("volatile_load_sem_cases")]))(h))),
       subst_vars(), meson([new_result, thm("volatile_load_sem_rules")]),
     ]),
   )
@@ -47,13 +47,13 @@ fn prove_events_receptive() -> Unit raise {
     meson([output]),
   )
   let abs = ["external_functions", "inline_assembly"].map(name =>
-    @bool.gen_all(@decl.match_mp(thm("ec_receptive"))(@bool.spec_all(thm(name + "_properties")))))
+    @bool.gen_all(@drule.match_mp(thm("ec_receptive"))(@bool.spec_all(thm(name + "_properties")))))
   let _ = lemma(
     "external_call_receptive",
     "∀ ef : External_function, " + extcall_arguments + "∀ t2 : List[Event], external_call(ef, ge, vargs, m1, t, vres, m2) → match_traces(ge, t, t2) → (∃ vres2 : Val, ∃ m3 : Mem, external_call(ef, ge, vargs, m1, t2, vres2, m3))",
     seq([
       @tactics.gen_tac, split_external_call(),
-      @tactics.first(@list.List(abs.map(th => @decl.match_accept_tac(th)) + [@decl.match_accept_tac(load_sem), @decl.match_mp_tac(generic)])),
+      @tactics.first(@list.List(abs.map(th => @tactics.match_accept_tac(th)) + [@tactics.match_accept_tac(load_sem), @tactics.match_mp_tac(generic)])),
       rw(external_sem_cases() + [thm("volatile_store_cases")]), strip(), subst_vars(),
       rw([thm("output_trace"), thm("output_event"), thm("e0")]),
     ]),

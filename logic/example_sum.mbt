@@ -29,8 +29,8 @@ fn prove_example_sum() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
-      @decl.rewrite_tac(ths([@equal.gsym(@words.thm("WORD_ADD_ASSOC"))])),
-      @decl.asm_simp_tac(ths([thm("sum_to_step")])),
+      @simp.rewrite_tac(ths([@equal.gsym(@words.thm("WORD_ADD_ASSOC"))])),
+      @simp.asm_simp_tac(ths([thm("sum_to_step")])),
     ]),
   )
   let _ = sym_prove(
@@ -39,16 +39,16 @@ fn prove_example_sum() -> Unit raise {
     [inv],
     [
       // the invariant again
-      seq([@decl.match_mp_tac(step_inv), @decl.asm_rewrite_tac(ths([]))]),
+      seq([@tactics.match_mp_tac(step_inv), @simp.asm_rewrite_tac(ths([]))]),
       // out of the loop: n - 1 = 0, so n is 1
       seq([
-        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@words.thm("WORD_SUB_EQ_0")]))),
+        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@words.thm("WORD_SUB_EQ_0")]))),
         subst_vars(),
-        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("sum_to_one_word")]))),
-        @decl.asm_rewrite_tac(ths([])),
+        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("sum_to_one_word")]))),
+        @simp.asm_rewrite_tac(ths([])),
       ]),
       // n0 = 0
-      @decl.rewrite_tac(ths([thm("sum_to_zero_word"), @words.thm("WORD_ADD_0")])),
+      @simp.rewrite_tac(ths([thm("sum_to_zero_word"), @words.thm("WORD_ADD_0")])),
     ],
   )
 }

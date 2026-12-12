@@ -1,31 +1,17 @@
-// The backend theory uses the same declaration/check-session protocol as
-// common. The listing is limited to declarations made in this module.
+// The backend theory uses the same declaration protocol as common.
 
 ///|
 let port : @holi.Theory = @holi.Theory::new("CompCert/backend")
 
 ///|
-#callsite(autofill(loc))
-fn record(name : String, th : @kernel.Thm, kind : String, listed? : Bool = true, loc~ : SourceLoc) -> Unit {
-  if @decl.record("compcert/backend", name, th, kind~, loc~) &&
-    (@decl.checking() || kind == "lemma") {
-    return
-  }
+fn record(name : String, th : @kernel.Thm, kind : String) -> Unit {
+  ignore(kind)
   port.store.set(name, th)
-  if listed {
-    port.list_entry(kind, name)
-  }
 }
 
 ///|
 pub fn thm(name : String) -> @kernel.Thm {
   load()
-  let session = @decl.lookup("compcert/backend", name) catch {
-    e => abort(e.to_string())
-  }
-  if session is Some(th) {
-    return th
-  }
   match port.store.get_opt(name) {
     Some(th) => th
     None => @cfrontend.thm(name)
@@ -33,31 +19,20 @@ pub fn thm(name : String) -> @kernel.Thm {
 }
 
 ///|
-#callsite(autofill(loc))
-fn def(name : String, statement : String, loc~ : SourceLoc) -> Unit raise {
+fn def(name : String, statement : String) -> Unit raise {
   let th = @define.define_(@common.tm(statement)) catch {
     e => raise Failure("compcert/backend: defining " + name + ": " + e.to_string())
   }
-  record(name, th, "definition", loc~)
+  record(name, th, "definition")
 }
 
 ///|
-#callsite(autofill(loc))
-fn lemma(name : String, statement : String, tac : @tactics.Tactic, loc~ : SourceLoc) -> Unit raise {
+fn lemma(name : String, statement : String, tac : @tactics.Tactic) -> Unit raise {
   let goal = @common.tm(statement)
-  let _ = @decl.lemma("compcert/backend", name, goal, () => {
-    let th = @decl.prove(goal, tac) catch {
-      e => raise Failure("compcert/backend: proving " + name + ": " + e.to_string())
-    }
-    record(name, th, "lemma", loc~)
-    th
-  }, loc~)
-}
-
-///|
-pub fn listing() -> String {
-  load()
-  port.listing(@common.show)
+  let th = @tactics.prove(goal, tac) catch {
+    e => raise Failure("compcert/backend: proving " + name + ": " + e.to_string())
+  }
+  record(name, th, "lemma")
 }
 
 ///|
@@ -67,7 +42,7 @@ fn seq(tactics : Array[@tactics.Tactic]) -> @tactics.Tactic {
 
 ///|
 fn rw(rules : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.rewrite_tac(@list.List(rules))
+  @simp.rewrite_tac(@list.List(rules))
 }
 
 ///|
@@ -87,10 +62,9 @@ fn subst_vars() -> @tactics.Tactic {
 }
 
 ///|
-#callsite(autofill(loc))
-fn rec_def(name : String, recursion : @kernel.Thm, statement : String, loc~ : SourceLoc) -> Unit raise {
+fn rec_def(name : String, recursion : @kernel.Thm, statement : String) -> Unit raise {
   let equations = @recursion.new_recursive_definition(recursion)(@common.tm(statement)) catch {
     e => raise Failure("compcert/backend: defining " + name + ": " + e.to_string())
   }
-  record(name, equations, "definition", loc~)
+  record(name, equations, "definition")
 }

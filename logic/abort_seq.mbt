@@ -13,7 +13,7 @@ fn prove_abort_sequencing() -> Unit raise {
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
-        @decl.rewrite_tac(ths([sa])),
+        @simp.rewrite_tac(ths([sa])),
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
           // unfold safe in the premise only
@@ -21,7 +21,7 @@ fn prove_abort_sequencing() -> Unit raise {
             @equal.rator_conv(
               @equal.rand_conv(
                 @equal.rator_conv(
-                  @equal.rand_conv(@decl.pure_once_rewrite_conv(ths([safe]))),
+                  @equal.rand_conv(@simp.pure_once_rewrite_conv(ths([safe]))),
                 ),
               ),
             ),
@@ -29,15 +29,15 @@ fn prove_abort_sequencing() -> Unit raise {
           @tactics.repeat_tac(@tactics.strip_tac),
           @tactics.orelse_tac(
             // es1 has ended: es2 runs on its values
-            seq([subst_vars(), @decl.asm_meson_tac(ths([]))]),
+            seq([subst_vars(), @meson.asm_meson_tac(ths([]))]),
             seq([
-              @decl.rewrite_tac(ths([sa])),
+              @simp.rewrite_tac(ths([sa])),
               @tactics.disj2_tac,
               @tactics.disj2_tac,
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
-                  @decl.asm_meson_tac(ths([reduce_app])),
+                  @meson.asm_meson_tac(ths([reduce_app])),
                   seq([
                     @tactics.x_gen_tac(tm("(t1 : Wstore)")),
                     @tactics.x_gen_tac(tm("(t2 : Wframe)")),
@@ -45,11 +45,11 @@ fn prove_abort_sequencing() -> Unit raise {
                     @tactics.disch_tac,
                     have(
                       "!ALL(is_val, (es1 : List[Einstr]))",
-                      @decl.asm_meson_tac(ths([@wasm.thm("reduce_ok")])),
+                      @meson.asm_meson_tac(ths([@wasm.thm("reduce_ok")])),
                     ),
                     have(
                       "!((es1 : List[Einstr]) == [Trap])",
-                      @decl.asm_meson_tac(ths([@wasm.thm("reduce_not_trap")])),
+                      @meson.asm_meson_tac(ths([@wasm.thm("reduce_not_trap")])),
                     ),
                     @tactics.mp_tac(
                       @bool.ispecl(
@@ -65,21 +65,21 @@ fn prove_abort_sequencing() -> Unit raise {
                         @wasm.thm("reduce_append"),
                       ),
                     ),
-                    @decl.asm_rewrite_tac(ths([])),
+                    @simp.asm_rewrite_tac(ths([])),
                     @tactics.repeat_tac(@tactics.strip_tac),
                     @tactics.orelse_tac(
                       // es1 stepped: the induction hypothesis
                       seq([
                         subst_vars(),
-                        @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+                        @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
                         @tactics.exists_tac(tm("(q : \{assn})")),
-                        @decl.asm_meson_tac(ths([])),
+                        @meson.asm_meson_tac(ths([])),
                       ]),
                       // a trap at the top of es1: es1 steps to [Trap]
                       seq([
                         have(
                           "safe((n : Num), (s : Wstore), (f : Wframe), [Trap], (q : \{assn}))",
-                          @decl.asm_meson_tac(ths([trap_step])),
+                          @meson.asm_meson_tac(ths([trap_step])),
                         ),
                         @tactics.undisch_tac(
                           tm(
@@ -89,7 +89,7 @@ fn prove_abort_sequencing() -> Unit raise {
                         @tactics.struct_cases_tac(
                           @bool.spec(tm("(n : Num)"), @nums.thm("num_CASES")),
                         ),
-                        @decl.rewrite_tac(ths([safe, sa, safe_trap])),
+                        @simp.rewrite_tac(ths([safe, sa, safe_trap])),
                       ]),
                     ),
                   ]),

@@ -61,7 +61,7 @@ rewrites its `pkg.generated.mbti` files. Check this module's packages
 alone, which keeps their own interface files current:
 
 ```bash
-moon check decl wasm logic tlsf
+moon check wasm logic tlsf
 ```
 
 Do not run `moon fmt` here: it formats every workspace member, hol-light.mbt
@@ -83,76 +83,37 @@ ulimit -s 65520 && moon test -p moonbit-community/certimoon/logic
 ulimit -s 65520 && moon test -p moonbit-community/certimoon/tlsf
 ```
 
-Loading a package replays its proofs; there is no theorem cache. The
-`logic` package contains the general program logic and examples. The
-`tlsf` package loads that logic and then verifies the allocator. Loading
-`logic` alone does not replay TLSF.
+Loading a package proves its theorems; `wasm`, `logic`, `tlsf` and
+`crc32` have no theorem cache. The `logic` package contains the general
+program logic and examples. The `tlsf` package loads that logic and then
+verifies the allocator. Loading `logic` alone does not prove TLSF.
 
-For proof development, check one lemma with the statements of every lemma
-before it (in WasmCert, the core logic or TLSF) as explicit premises:
-
-```bash
-ulimit -s 65520
-moon run cmd/tlsf --target wasm-gc -- check tlsf_find_sound
-moon run cmd/tlsf --target wasm-gc -- check sl_binop
-```
-
-This builds WasmCert, the core logic and TLSF with each lemma's statement
-assumed and no lemma's proof run, stops at the named lemma, and runs its
-proof. Definitions, datatypes, inductive relations and programs are still
-made through the kernel, as is what a package derives outside a named lemma;
-HOL and `Library/words` still load normally. The output says
-`CONDITIONAL PASS` and lists the earlier premises used. It does not
-establish those premises. No assumptions enter the normal theorem
-registry, and the kernel's axiom set is unchanged. The checks are package
-`decl`'s, which the CompCert port uses too. The CompCert command checks
-the LGPL `lib`, `common`, `cminor` and `cfrontend` packages (`moon run
-compcert/common/cmd/check --target wasm-gc -- check NAME`).
-
-Pass several lemma names to share setup, `check --keep-going NAME1 NAME2` to
-report all selected checks even if some fail (with a nonzero exit status),
-`check --all` to test every proof
-independently, or `list` to list the available names and source locations.
-These commands prepare the complete catalog. Each proof can use only earlier
-declarations, even when a later declaration is already in the catalog.
-
-Proofs call package `decl`'s matching and rewriting rules
-(`@decl.rewrite_tac`, `@decl.match_mp_tac`, `@decl.asm_meson_tac`, ...)
-rather than hol_light's: outside a check they are hol_light's, and inside
-one they also take assumed polymorphic lemmas. `python3
-tools/check_decl_calls.py` lists direct calls; `--fix` renames them.
+Incremental verification comes from hol_light's `.holi` theory
+interfaces: a theory with a registered interface is fast-loaded from it
+(and the kernel records it as trusted) instead of being proved. The
+CompCert packages use them, so a change to one package reproves only
+that package ([compcert/PLAN.md](compcert/PLAN.md#updating-theory-interfaces)).
+`wasm`, `logic`, `tlsf` and `crc32` have no interfaces of their own, so
+every run proves them in full.
 
 Full verification is a separate command:
 
 ```bash
+ulimit -s 65520
 moon run cmd/tlsf --target wasm-gc -- verify
 ```
 
-It replays all proof bodies using proved predecessors, requires every TLSF
-theorem to have no hypotheses, and audits the three approved upstream axioms.
-The existing `moon test -p moonbit-community/certimoon/tlsf` continues to do full
-verification plus the concrete execution and snapshot tests. Use full
-verification after changing statements or definitions, and before accepting a
-change; individual conditional checks are the faster development loop.
+It turns `.holi` fast-loading off, so every theory is proved from scratch
+(hol_light's libraries included). It requires every TLSF theorem to have
+no hypotheses, fails if the kernel trusted any interface, and audits the
+three approved upstream axioms. `moon test -p
+moonbit-community/certimoon/tlsf` proves the same theorems and also runs
+the concrete executions and the snapshot tests. `moon run cmd/crc32
+--target wasm-gc -- verify` does the same for CRC-32.
 
-The API equivalents are `@tlsf.check_lemma(name)`,
-`@tlsf.prepare_checks().check(name)` (a `@decl.Plan`), and `@tlsf.verify()`. Use a fresh process to
-switch from conditional setup to full replay: kernel definitions cannot be
-rolled back. Set `WASMCERT_PROOF_TRACE=1` for tactic tracing.
-
-To reproduce the cold-process comparison (build time excluded):
-
-```bash
-ulimit -s 65520
-python3 tools/benchmark_tlsf_checks.py --repeat 2 --out /tmp/tlsf-checks.json
-```
-
-It runs one full replay and three individual lemma checks per repetition,
-sequentially, using the same executable. It records both process wall time and
-the checked base, declaration setup, and proof phases. `--release` and
-`--target native` select the other configurations.
-See [TLSF check measurements](tools/TLSF_CHECKS.md) for the trust boundary,
-validation results, and recorded timings.
+The API equivalent is `@tlsf.verify()`. It needs a fresh process, since
+kernel definitions cannot be rolled back. Set `WASMCERT_PROOF_TRACE=1` for
+tactic tracing.
 
 ## Reviewing what is proved
 
@@ -430,7 +391,7 @@ definition and read back to check it (`wasm/wat.mbt`).
 ## MoonBit's allocator
 
 The `moonbit-community/certimoon/tlsf` package owns the allocator proofs
-and tests. Use `@tlsf.load()` to replay them and `@tlsf.thm("tlsf_free_all")`
+and tests. Use `@tlsf.load()` to prove them and `@tlsf.thm("tlsf_free_all")`
 to retrieve a theorem; general logic theorems remain available through
 `@logic.thm`. Its listings are in
 [tlsf/__snapshot__/theory.md](tlsf/__snapshot__/theory.md) and
@@ -865,7 +826,6 @@ polynomial 0xEDB88320, as in zlib and gzip).
   which gives `crc32(bs)`.
 
 ```bash
-moon run cmd/crc32 --target wasm-gc -- check crc32_code_spec
 moon run cmd/crc32 --target wasm-gc -- verify
 ulimit -s 65520 && moon test -p moonbit-community/certimoon/crc32
 ```

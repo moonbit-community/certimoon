@@ -7,7 +7,7 @@
 ///|
 fn prove_memory_inj_free_drop() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let range = thm("mem_range_perm")
   let perm_args = "∀ b : Positive, ∀ x : Int, ∀ k : Perm_kind, ∀ q : Permission, "
   let source_back = (m : String) => "(\{perm_args}mem_perm(\{m}, b, x, k, q) → mem_perm(m1, b, x, k, q))"
@@ -19,16 +19,16 @@ fn prove_memory_inj_free_drop() -> Unit raise {
       gens, @tactics.disch_then(inj => @tactics.disch_then(back => @tactics.disch_then(src => @tactics.disch_then(dst =>
         @tactics.disch_then(perms => inj_fields(
           @tactics.accept_tac(perms),
-          seq([rw([range]), meson([@decl.rewrite_rule(ths([range]))(mp("mem_mi_align", inj)), back])]),
+          seq([rw([range]), meson([@simp.rewrite_rule(ths([range]))(mp("mem_mi_align", inj)), back])]),
           seq([rw([src, dst]), meson([mp("mem_mi_memval", inj), back])]),
         )),
       )))),
     ]),
   )
   let unchanged = (m : String) => @kernel.refl(tm("mem_contents((\{m} : Mem))"))
-  let identity = @decl.prove(tm(source_back("m1")), rw([]))
-  let free_fields = @decl.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_unchecked_free_wf")))
-  let free_contents = (step : @kernel.Thm) => @decl.rewrite_rule(ths([thm("mem_unchecked_free"), free_fields]))(
+  let identity = @tactics.prove(tm(source_back("m1")), rw([]))
+  let free_fields = @drule.match_mp(thm("mem_mkmem_fields"))(@bool.spec_all(thm("mem_unchecked_free_wf")))
+  let free_contents = (step : @kernel.Thm) => @simp.rewrite_rule(ths([thm("mem_unchecked_free"), free_fields]))(
     @equal.ap_term(tm("mem_contents"), mp("mem_free_result", step)),
   )
   let _ = lemma(
@@ -37,7 +37,7 @@ fn prove_memory_inj_free_drop() -> Unit raise {
     seq([gens, @tactics.disch_then(inj => @tactics.disch_then(step => {
       let back = mp("mem_perm_free_3", step)
       let perms = inj_match(update, [inj, back, free_contents(step), unchanged("m2")])
-      seq([@decl.match_mp_tac(perms), meson([mp("mem_mi_perm", inj), back])])
+      seq([@tactics.match_mp_tac(perms), meson([mp("mem_mi_perm", inj), back])])
     }))]),
   )
   let _ = lemma(
@@ -46,11 +46,11 @@ fn prove_memory_inj_free_drop() -> Unit raise {
     seq([gens, @tactics.disch_then(inj => @tactics.disch_then(step => {
       let back = mp("mem_perm_drop_4", step)
       let perms = inj_match(update, [inj, back, mp("mem_drop_contents", step), unchanged("m2")])
-      seq([@tactics.disch_tac, @decl.match_mp_tac(perms), meson([mp("mem_mi_perm", inj), back])])
+      seq([@tactics.disch_tac, @tactics.match_mp_tac(perms), meson([mp("mem_mi_perm", inj), back])])
     }))]),
   )
   let excluded = "(∀ src : Positive, ∀ shift : Int, ∀ x : Int, ∀ k : Perm_kind, ∀ q : Permission, f(src) == SOME((b, shift)) → mem_perm(m1, src, x, k, q) → !(lo <= x + shift && x + shift < hi))"
-  let outside = @decl.prove(
+  let outside = @tactics.prove(
     tm("∀ f : \{injection_type}, ∀ m1 : Mem, ∀ b : Positive, ∀ lo : Int, ∀ hi : Int, \{excluded} → (∀ src : Positive, ∀ dst : Positive, ∀ shift : Int, ∀ x : Int, ∀ k : Perm_kind, ∀ q : Permission, f(src) == SOME((dst, shift)) → mem_perm(m1, src, x, k, q) → !(dst == b) || x + shift < lo || hi <= x + shift)"),
     seq([gens, @tactics.disch_tac, gens, @class.asm_cases_tac(tm("(dst : Positive) == b")), asm_rw([]),
       meson([int_arith_rule("∀ x : Int, ∀ l : Int, ∀ h : Int, !(l <= x && x < h) → x < l || h <= x")])]),
@@ -68,7 +68,7 @@ fn prove_memory_inj_free_drop() -> Unit raise {
       seq([gens, @tactics.disch_then(inj => @tactics.disch_then(step => @tactics.disch_then(safe => {
         let contents = if is_free { free_contents(step) } else { mp("mem_drop_contents", step) }
         let perms = inj_match(update, [inj, identity, unchanged("m1"), contents])
-        seq([@decl.match_mp_tac(perms), meson([mp("mem_mi_perm", inj), mp(other, step), @decl.match_mp(outside)(safe)])])
+        seq([@tactics.match_mp_tac(perms), meson([mp("mem_mi_perm", inj), mp(other, step), @drule.match_mp(outside)(safe)])])
       })))]),
     )
   }
@@ -81,14 +81,14 @@ fn prove_memory_inj_free_drop() -> Unit raise {
     seq([gens, @tactics.disch_then(inj => @tactics.disch_then(source => @tactics.disch_then(no_overlap =>
       @tactics.disch_then(map1 => @tactics.disch_then(dest => {
         let back = mp("mem_perm_drop_4", source)
-        let disjoint = @decl.rewrite_rule(ths([@int.thm("INT_GE")]))(
+        let disjoint = @simp.rewrite_rule(ths([@int.thm("INT_GE")]))(
           inj_match(thm("mem_inj_disjoint_range"), [no_overlap, map1, mp("mem_range_perm_drop_1", source)]),
         )
         let perms = inj_match(update, [inj, back, mp("mem_drop_contents", source), mp("mem_drop_contents", dest)])
         return seq([
-          @decl.match_mp_tac(perms), gens,
+          @tactics.match_mp_tac(perms), gens,
           @tactics.disch_then(mapped => @tactics.disch_then(read => {
-            let old = @decl.match_mp(back)(read)
+            let old = @drule.match_mp(back)(read)
             let old_target = inj_match(thm("mem_mi_perm"), [inj, mapped, old])
             return @tactics.thenl(@class.asm_cases_tac(tm("(src : Positive) == b1")), @list.List([
               seq([

@@ -18,7 +18,7 @@ fn pheap_recursive(name : String, ty : String, equations : String, order : Strin
   let existence = @define.pure_prove_recursive_function_exists(@bool.mk_exists(f, closed))
   let premises = @kernel.hyp(existence).to_array()
   guard premises.length() == 1 else { raise Failure("heap recursion has additional premises: " + name) }
-  let justified = @decl.prove(premises[0], seq([
+  let justified = @tactics.prove(premises[0], seq([
     @tactics.exists_tac(tm(order)),
     rw([@wf.thm("WF_MEASURE"), @wf.thm("MEASURE"), @pair.thm("SND"), size]),
     @tactics.repeat_tac(@tactics.conj_tac),
@@ -157,10 +157,10 @@ fn prove_heaps_partition() -> Unit raise {
   }
   let _ = lemma("pheap_r_lt_heap_trans",
     "∀ x : Positive, ∀ y : Positive, pheap_r_le(x, y) → (∀ h : \{h}, pheap_r_lt_heap(h, x) → pheap_r_lt_heap(h, y))",
-    seq([gens, @tactics.disch_tac, induct(thm("pheap_heap_induct")), rw([lt]), @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([lt]))), meson([thm("pheap_r_lt_le_trans")])]))
+    seq([gens, @tactics.disch_tac, induct(thm("pheap_heap_induct")), rw([lt]), @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([lt]))), meson([thm("pheap_r_lt_le_trans")])]))
   let _ = lemma("pheap_r_gt_heap_trans",
     "∀ x : Positive, ∀ y : Positive, pheap_r_le(y, x) → (∀ h : \{h}, pheap_r_gt_heap(h, x) → pheap_r_gt_heap(h, y))",
-    seq([gens, @tactics.disch_tac, induct(thm("pheap_heap_induct")), rw([gt]), @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([gt]))), meson([thm("pheap_r_le_lt_trans")])]))
+    seq([gens, @tactics.disch_tac, induct(thm("pheap_heap_induct")), rw([gt]), @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([gt]))), meson([thm("pheap_r_le_lt_trans")])]))
   let _ = lemma("pheap_r_plt_branches",
     "∀ x : Positive, ∀ y : Positive, !(x == y) → !plt(x, y) → plt(y, x)",
     seq([gens, rw([thm("plt")]), meson([
@@ -180,7 +180,7 @@ fn prove_heaps_partition() -> Unit raise {
       @tactics.gen_tac, @tactics.strip_tac,
       have("∀ h : \{h}, P(h) && pheap_children(P, h)",
         seq([
-          @decl.match_mp_tac(thm("pheap_heap_induct")),
+          @tactics.match_mp_tac(thm("pheap_heap_induct")),
           rw([children]),
           meson([]),
         ])),
@@ -193,11 +193,11 @@ fn prove_heaps_partition() -> Unit raise {
     @tactics.disch_tac,
     pheap_cases("a", "a1", "z", "a2"),
     pheap_cases("b", "b1", "y", "b2"),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([children]))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([children]))),
   ])
   let check_partition = (name : String, formula : String, rules : Array[@kernel.Thm], finish : @tactics.Tactic) => {
     let simpl = [partition] + pairs + rules
-    lemma(name, "∀ h : \{h}, \{formula}", @tactics.thenl(seq([@decl.match_mp_tac(deep), @tactics.conj_tac]), @list.List([
+    lemma(name, "∀ h : \{h}, \{formula}", @tactics.thenl(seq([@tactics.match_mp_tac(deep), @tactics.conj_tac]), @list.List([
       rw(simpl),
       seq([
         split_children, gens, rw(simpl),
@@ -295,11 +295,11 @@ fn prove_heaps_extrema() -> Unit raise {
     }
     let cases = @tactics.thenl(child_cases, @list.List([@tactics.all_tac, grandchild_cases]))
     let two_levels = (rules : Array[@kernel.Thm], finish : @tactics.Tactic) =>
-      @tactics.thenl(seq([@decl.match_mp_tac(strengthen), @tactics.conj_tac]), @list.List([
+      @tactics.thenl(seq([@tactics.match_mp_tac(strengthen), @tactics.conj_tac]), @list.List([
         rw(rules),
         seq([
           gen_node, @tactics.disch_tac, cases,
-          @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([distinct, children] + rules))),
+          @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([distinct, children] + rules))),
           gens, rw(rules), strip(), subst_vars(),
           finish,
         ]),
@@ -311,7 +311,7 @@ fn prove_heaps_extrema() -> Unit raise {
       "∀ h : \{h}, pheap_r_bst(h) → pheap_r_bst(\{del_name}(h))",
       two_levels([del, bst] + ltgt, @tactics.first(@list.List([
         @tactics.first_assum(h => @tactics.accept_tac(h)),
-        seq([@decl.match_mp_tac(del_bound), asm_rw(ltgt)]),
+        seq([@tactics.match_mp_tac(del_bound), asm_rw(ltgt)]),
         seq([
           @tactics.mp_tac(@bool.specl(@list.List([tm("(root : Positive)"), tm("(child_key : Positive)")]), trans)),
           asm_rw([order]), meson([]), @tactics.no_tac,
@@ -328,10 +328,10 @@ fn prove_heaps_extrema() -> Unit raise {
     let _ = lemma(other_name + "_in",
       "∀ x : Positive, ∀ y : Positive, ∀ h : \{h}, \{other_name}(h, x) → pheap_r_in(y, h) → \{elem}",
       seq([@tactics.gen_tac, @tactics.gen_tac, induct(induction), rw([membership] + ltgt),
-        @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([membership] + ltgt))), meson([])]))
+        @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([membership] + ltgt))), meson([])]))
     let _ = lemma(find_name + "_empty",
       "∀ h : \{h}, !(h == HeapEmpty) → !(\{find_name}(h) == NONE)",
-      @tactics.thenl(seq([@decl.match_mp_tac(induction), @tactics.conj_tac]), @list.List([
+      @tactics.thenl(seq([@tactics.match_mp_tac(induction), @tactics.conj_tac]), @list.List([
         rw([]),
         seq([
           gen_node, @tactics.disch_tac,
@@ -342,12 +342,12 @@ fn prove_heaps_extrema() -> Unit raise {
     let extremum = if minimum { "pheap_r_le(k, v)" } else { "pheap_r_le(v, k)" }
     let _ = lemma(find_name + "_" + side + "_aux",
       "∀ h : \{h}, ∀ k : Positive, \{find_name}(h) == SOME(k) → pheap_r_bst(h) → (∀ v : Positive, pheap_r_in(v, h) → \{extremum})",
-      @tactics.thenl(seq([@decl.match_mp_tac(induction), @tactics.conj_tac]), @list.List([
+      @tactics.thenl(seq([@tactics.match_mp_tac(induction), @tactics.conj_tac]), @list.List([
         rw([find] + options),
         seq([
           gen_node, @tactics.disch_tac,
           child_cases,
-          @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([bst, membership] + ltgt))),
+          @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([bst, membership] + ltgt))),
           rw([find, bst, membership] + ltgt + options),
           strip(), subst_vars(),
           meson([thm(other_name + "_in"), thm("pheap_r_le_trans"), thm("Plt_trans"), order]),
@@ -362,7 +362,7 @@ fn prove_heaps_extrema() -> Unit raise {
 ///|
 fn define_heaps() -> Unit raise {
   let bst = thm("pheap_r_bst")
-  let inhabited = @decl.prove(tm("∃ h : Pheap_heap, pheap_r_bst(h)"), seq([
+  let inhabited = @tactics.prove(tm("∃ h : Pheap_heap, pheap_r_bst(h)"), seq([
     @tactics.exists_tac(tm("HeapEmpty")), rw([bst]),
   ]))
   let bij = @class.new_type_definition("pheap_t", ("pheap_abs", "pheap_rep"), inhabited)
@@ -390,11 +390,11 @@ fn prove_heaps() -> Unit raise {
   let rep_abs = thm("pheap_rep_abs")
   let rep_bst = thm("pheap_bst_rep")
   let _ = lemma("pheap_empty_rep", "pheap_rep(pheap_empty) == HeapEmpty",
-    seq([rw([thm("pheap_empty")]), @decl.match_mp_tac(rep_abs), rw([thm("pheap_r_bst")])]))
+    seq([rw([thm("pheap_empty")]), @tactics.match_mp_tac(rep_abs), rw([thm("pheap_r_bst")])]))
   let _ = lemma("pheap_insert_rep",
     "∀ x : Positive, ∀ h : Pheap_t, pheap_rep(pheap_insert(x, h)) == pheap_r_insert(x, pheap_rep(h))",
-    seq([rw([thm("pheap_insert")]), strip(), @decl.match_mp_tac(rep_abs),
-      @decl.match_mp_tac(thm("pheap_r_insert_bst")), rw([rep_bst])]))
+    seq([rw([thm("pheap_insert")]), strip(), @tactics.match_mp_tac(rep_abs),
+      @tactics.match_mp_tac(thm("pheap_r_insert_bst")), rw([rep_bst])]))
   let _ = lemma("pheap_in_empty", "∀ x : Positive, !pheap_in(x, pheap_empty)",
     rw([thm("pheap_in"), thm("pheap_empty_rep"), thm("pheap_r_in")]))
   let _ = lemma("pheap_in_insert",
@@ -405,8 +405,8 @@ fn prove_heaps() -> Unit raise {
     let del = "pheap_delete" + side
     let _ = lemma(del + "_rep",
       "∀ h : Pheap_t, pheap_rep(\{del}(h)) == pheap_r_delete\{side}(pheap_rep(h))",
-      seq([rw([thm(del)]), strip(), @decl.match_mp_tac(rep_abs),
-        @decl.match_mp_tac(thm("pheap_r_delete" + side + "_bst")), rw([rep_bst])]))
+      seq([rw([thm(del)]), strip(), @tactics.match_mp_tac(rep_abs),
+        @tactics.match_mp_tac(thm("pheap_r_delete" + side + "_bst")), rw([rep_bst])]))
     let _ = lemma(find + "_empty",
       "∀ h : Pheap_t, ∀ y : Positive, \{find}(h) == NONE → !pheap_in(y, h)",
       seq([rw([thm(find), thm("pheap_in")]), meson([thm("pheap_r_find" + side + "_empty"), thm("pheap_r_in")])]))

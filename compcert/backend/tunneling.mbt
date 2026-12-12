@@ -136,7 +136,7 @@ fn prove_tunneling_record_conds() -> Unit raise {
           @tactics.thenl(@class.asm_cases_tac(tm("SND(\{st})")), @list.List([
             seq([
               @tactics.first_x_assum(flag => {
-                let strict = @decl.rewrite_rule(@list.List([invariant, flag]))(inv)
+                let strict = @simp.rewrite_rule(@list.List([invariant, flag]))(inv)
                 @tactics.accept_tac(@bool.mp(@bool.mp(@bool.ispecl(@list.List([
                   tm("LENGTH(ptree_elements(ptree_remove(\{pc}, FST(FST(\{st})))))"),
                   tm("LENGTH(ptree_elements(FST(FST(\{st}))))"),
@@ -145,9 +145,9 @@ fn prove_tunneling_record_conds() -> Unit raise {
               }),
             ]),
             @tactics.first_x_assum(flag => {
-              let unchanged = @decl.rewrite_rule(@list.List([invariant, flag]))(inv)
+              let unchanged = @simp.rewrite_rule(@list.List([invariant, flag]))(inv)
               @tactics.first_assum(link => {
-                let decreased = @decl.match_mp(thm("tunneling_cardinal_remove"))(link)
+                let decreased = @drule.match_mp(thm("tunneling_cardinal_remove"))(link)
                 rw([unchanged, decreased])
               })
             }),
@@ -177,14 +177,14 @@ fn prove_tunneling_record_conds() -> Unit raise {
               @tactics.first_assum(ih => {
                 let step = @bool.ispecl(@list.List([tm(c0), tm(st), tm("FST(\{h})"), tm("SND(\{h})")]),
                   thm("tunneling_record_cond_decreases"))
-                let present = @decl.rewrite_rule(@list.List([@pair.thm("PAIR"), @lists.thm("MEM")]))(
+                let present = @simp.rewrite_rule(@list.List([@pair.thm("PAIR"), @lists.thm("MEM")]))(
                   @bool.ispecl(@list.List([tm("FST(\{h})"), tm("SND(\{h})")]), valid))
                 seq([
                   @tactics.subgoal_then(tm("∀ pc : Positive, ∀ b : Ltl_bblock, MEM((pc, b), (t : List[(Positive, Ltl_bblock)])) → ptree_get(pc, \{c0}) == SOME(b)"),
                     tail => @tactics.accept_tac(@bool.mp(
                       @bool.spec(next, @bool.mp(ih, tail)), @bool.mp(@bool.mp(step, inv), present)))),
-                  @decl.asm_meson_tac(@list.List([
-                    @decl.rewrite_rule(@list.List([@lists.thm("MEM")]))(valid),
+                  @meson.asm_meson_tac(@list.List([
+                    @simp.rewrite_rule(@list.List([@lists.thm("MEM")]))(valid),
                   ])),
                 ])
               })
@@ -234,11 +234,11 @@ fn prove_tunneling_record_conds() -> Unit raise {
           gen, @class.cond_cases_tac,
           asm_rw([@ind_types.injectivity("sum"), @ind_types.distinctness("sum")]),
           @tactics.disch_tac, subst_vars(),
-          @decl.match_mp_tac(thm("tunneling_record_conds_1_decreases")), asm_rw([]),
+          @tactics.match_mp_tac(thm("tunneling_record_conds_1_decreases")), asm_rw([]),
         ]),
         @tactics.disch_then(unroll => seq([
           gen, rw([thm("tunneling_record_conds")]),
-          @tactics.conv_tac(@equal.land_conv(@decl.once_rewrite_conv(@list.List([unroll])))),
+          @tactics.conv_tac(@equal.land_conv(@simp.once_rewrite_conv(@list.List([unroll])))),
           rw([thm("tunneling_record_conds_step"), @pair.thm("LET_DEF")]),
           @class.cond_cases_tac, asm_rw([]),
         ])),

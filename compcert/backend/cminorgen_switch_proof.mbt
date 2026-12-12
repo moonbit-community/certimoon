@@ -9,7 +9,7 @@ fn define_cminorgen_switch_targets() -> Unit raise {
   let p = tm("(p : (\{sl}) -> Bool)")
   let induction = @bool.specl(@list.List([tm("(s : Csharpminor_stmt) => T"), p]),
     thm("csharpminor_stmt_induct"))
-  let induction = @bool.gen(p, @decl.rewrite_rule(@list.List([]))(induction))
+  let induction = @bool.gen(p, @simp.rewrite_rule(@list.List([]))(induction))
   lemma("cminorgen_labels_induct",
     (
       $|∀ p : (\{sl}) -> Bool, p(Csharpminor_LSnil) &&
@@ -62,7 +62,7 @@ fn prove_cminorgen_switch_targets() -> Unit raise {
         let n = @kernel.rand(@kernel.rator(@kernel.concl(tail)))
         seq([
           @tactics.exists_tac(@kernel.mk_comb(@common.tm("SUC"), n)),
-          rw([eq, add]), @decl.match_mp_tac(@bool.conjunct2(rules)), @tactics.accept_tac(tail),
+          rw([eq, add]), @tactics.match_mp_tac(@bool.conjunct2(rules)), @tactics.accept_tac(tail),
         ])
       })),
     ]))
@@ -74,7 +74,7 @@ fn prove_cminorgen_switch_targets() -> Unit raise {
     seq([
       rw([@ind_types.thm("FORALL_OPTION_THM"), cases]),
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.asm_meson_tac(@list.List([thm("cminorgen_table_next")])),
+      @meson.asm_meson_tac(@list.List([thm("cminorgen_table_next")])),
     ]))
   lemma("cminorgen_switch_target_cons",
     (
@@ -84,14 +84,14 @@ fn prove_cminorgen_switch_targets() -> Unit raise {
     seq([
       rw([thm("switch_target"), @pair.thm("FST"), @pair.thm("SND")]),
       gens, @class.cond_cases_tac, subst_vars(), rw([]),
-      @class.cond_cases_tac, @decl.asm_meson_tac(@list.List([])),
+      @class.cond_cases_tac, @meson.asm_meson_tac(@list.List([])),
     ]))
 }
 
 ///|
 fn prove_cminorgen_switch_table() -> Unit raise {
   let sl = "Csharpminor_lbl_stmt"
-  let induction = @decl.match_mp_tac(thm("cminorgen_labels_induct"))
+  let induction = @tactics.match_mp_tac(thm("cminorgen_labels_induct"))
   let table = "cminorgen_switch_table(ls, base)"
   let match_conv = @tactics.conv_tac(@equal.depth_conv(@ind_types.match_conv))
   let unfold = [@ind_types.thm("FORALL_OPTION_THM"), thm("cminorgen_switch_table")]
@@ -105,7 +105,7 @@ fn prove_cminorgen_switch_table() -> Unit raise {
     seq([
       induction, rw(unfold + [thm("csharpminor_select_switch_default")]), match_conv,
       rw([@pair.thm("SND"), here]), strip,
-      @decl.match_mp_tac(thm("cminorgen_table_next")), @decl.asm_rewrite_tac(@list.List([])),
+      @tactics.match_mp_tac(thm("cminorgen_table_next")), @simp.asm_rewrite_tac(@list.List([])),
     ]))
   let cases = thm("cminorgen_case_target")
   lemma("cminorgen_switch_table_case",
@@ -119,8 +119,8 @@ fn prove_cminorgen_switch_table() -> Unit raise {
       rw([@pair.thm("FST"), thm("cminorgen_switch_target_cons"),
           @bool.conjunct1(thm("switch_target")), cases]), strip,
       @tactics.try_tac(@class.cond_cases_tac),
-      @decl.asm_rewrite_tac(@list.List([cases, here])),
-      @decl.match_mp_tac(thm("cminorgen_case_next")), @decl.asm_rewrite_tac(@list.List([])),
+      @simp.asm_rewrite_tac(@list.List([cases, here])),
+      @tactics.match_mp_tac(thm("cminorgen_case_next")), @simp.asm_rewrite_tac(@list.List([])),
     ]))
   lemma("cminorgen_switch_table_dispatch",
     (
@@ -134,7 +134,7 @@ fn prove_cminorgen_switch_table() -> Unit raise {
     seq([
       rw([@ind_types.thm("FORALL_OPTION_THM"), cases, thm("cminorgen_table_target"),
           @arith.thm("ADD_CLAUSES")]),
-      match_conv, strip, subst_vars(), @decl.asm_rewrite_tac(@list.List([])),
+      match_conv, strip, subst_vars(), @simp.asm_rewrite_tac(@list.List([])),
     ]))
   lemma("cminorgen_switch_table_select",
     (
@@ -152,8 +152,8 @@ fn prove_cminorgen_switch_table() -> Unit raise {
         let dfl = @common.tm("SND(cminorgen_switch_table((ls : Csharpminor_lbl_stmt), 0))")
         let fallback = @bool.specl(@list.List([ls, zero]), thm("cminorgen_switch_table_default"))
         let selected = @bool.specl(@list.List([ls, i, zero, dfl]), thm("cminorgen_switch_table_case"))
-        let dispatch = @decl.match_mp(thm("cminorgen_switch_table_dispatch"))(fallback)
-        @tactics.accept_tac(@decl.match_mp(dispatch)(selected))(g)
+        let dispatch = @drule.match_mp(thm("cminorgen_switch_table_dispatch"))(fallback)
+        @tactics.accept_tac(@drule.match_mp(dispatch)(selected))(g)
       },
     ]))
 }

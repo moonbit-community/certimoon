@@ -37,8 +37,8 @@ fn prove_unusedglob_registers() -> Unit raise {
   let rs = unusedglob_regset
   let j = unusedglob_inj
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let reg_inj = thm("unusedglob_regset_inject")
   let regs = "∀ j : \{j}, ∀ rs : \{rs}, ∀ trs : \{rs}, "
   let related = "unusedglob_regset_inject(j, rs, trs)"
@@ -88,7 +88,7 @@ fn prove_unusedglob_registers() -> Unit raise {
       let empty = rw([
         thm("rtl_init_regs"), reg_inj, thm("pmap_gi"), thm("val_inject_undef_l"),
       ])
-      let by_params = @decl.prove(
+      let by_params = @tactics.prove(
         @common.tm("∀ params : List[Positive], ∀ j : \{j}, ∀ args : List[Val], ∀ args' : List[Val], val_inject_list(j, args, args') → unusedglob_regset_inject(j, rtl_init_regs(args, params), rtl_init_regs(args', params))"),
         @tactics.thenl(@lists.list_induct_tac, @list.List([
           empty,
@@ -101,9 +101,9 @@ fn prove_unusedglob_registers() -> Unit raise {
                 @tactics.disch_then(parts => {
                   let (head, tail) = @bool.conj_pair(parts)
                   @tactics.first_assum(ih => {
-                    let registers = @decl.match_mp(ih)(tail)
+                    let registers = @drule.match_mp(ih)(tail)
                     let set = unusedglob_apply(thm("unusedglob_set_reg_inject"), [registers, head])
-                    @decl.match_accept_tac(set)
+                    @tactics.match_accept_tac(set)
                   })
                 }),
               ]),
@@ -113,7 +113,7 @@ fn prove_unusedglob_registers() -> Unit raise {
         ])),
       )
       seq([
-        gens, @tactics.disch_then(args => @decl.match_accept_tac(@decl.match_mp(by_params)(args))),
+        gens, @tactics.disch_then(args => @tactics.match_accept_tac(@drule.match_mp(by_params)(args))),
       ])(g)
     },
   )
@@ -126,13 +126,13 @@ fn prove_unusedglob_stacks() -> Unit raise {
   let j = unusedglob_inj
   let s = "List[Rtl_stackframe]"
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let match_stack = thm("unusedglob_match_stacks_induct")
   let rules = thm("unusedglob_match_stacks_rules")
   lemma(
     "unusedglob_match_stacks_preserves_globals",
     programs + "∀ used : \{set}, ∀ j : \{j}, ∀ s : \{s}, ∀ ts : \{s}, ∀ bound : Positive, ∀ tbound : Positive, unusedglob_match_stacks(p, tp, used, j, s, ts, bound, tbound) → unusedglob_meminj_preserves_globals(p, tp, used, j)",
-    seq([@decl.match_mp_tac(match_stack), meson([])]),
+    seq([@tactics.match_mp_tac(match_stack), meson([])]),
   )
   lemma(
     "unusedglob_match_stacks_bound",
@@ -144,12 +144,12 @@ fn prove_unusedglob_stacks() -> Unit raise {
         @list.List([
           seq([
             @tactics.disch_tac, @tactics.disch_tac,
-            @decl.match_mp_tac(@bool.conjunct1(rules)),
+            @tactics.match_mp_tac(@bool.conjunct1(rules)),
             meson([thm("Ple_trans")]),
           ]),
           seq([
             @tactics.disch_tac, @tactics.disch_tac,
-            @decl.match_mp_tac(@bool.conjunct2(rules)),
+            @tactics.match_mp_tac(@bool.conjunct2(rules)),
             @tactics.repeat_tac(@tactics.conj_tac),
             meson([thm("Plt_Ple_trans")]),
           ]),
@@ -173,13 +173,13 @@ fn prove_unusedglob_external_call() -> Unit raise {
     "(∀ ef : External_function, ∀ vargs : List[Val], ∀ m1 : Mem, ∀ t : List[Event], ∀ vres : Val, ∀ m2 : Mem, ∀ f : \{j}, ∀ m1' : Mem, ∀ vargs' : List[Val], unusedglob_meminj_preserves_globals(p, tp, used, f) → external_call(ef, \{ge}, vargs, m1, t, vres, m2) → mem_inject(f, m1, m1') → val_inject_list(f, vargs, vargs') → (∃ f' : \{j}, ∃ vres' : Val, ∃ m2' : Mem, external_call(ef, \{tge}, vargs', m1', t, vres', m2') && val_inject(f', vres, vres') && mem_inject(f', m2, m2') && mem_unchanged_on(loc_unmapped(f), m1, m2) && mem_unchanged_on(loc_out_of_reach(f, m1), m1', m2') && inject_incr(f, f') && inject_separated(f, f', m1, m1')))",
     seq([
       gens, @tactics.disch_then(hv => @tactics.disch_then(ht => {
-        let unrestricted = @decl.match_mp(@decl.match_mp(globals)(hv))(ht)
+        let unrestricted = @drule.match_mp(@drule.match_mp(globals)(hv))(ht)
         seq([
           gens,
           @tactics.disch_then(hg => @tactics.disch_then(call => @tactics.disch_then(mi => @tactics.disch_then(args => {
-            let symbols = @decl.match_mp(unrestricted)(hg)
-            @decl.match_accept_tac(@decl.match_mp(
-              @decl.match_mp(@decl.match_mp(@decl.match_mp(gen)(symbols))(call))(mi),
+            let symbols = @drule.match_mp(unrestricted)(hg)
+            @tactics.match_accept_tac(@drule.match_mp(
+              @drule.match_mp(@drule.match_mp(@drule.match_mp(gen)(symbols))(call))(mi),
             )(args))
           })))),
         ])

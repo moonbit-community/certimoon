@@ -10,7 +10,7 @@ fn define_tlsf_page_allocate_tail() -> Unit raise {
   ]
   let code = @equal.rhs(
     @kernel.concl(
-      @decl.rewrite_conv(ths(defs))(
+      @simp.rewrite_conv(ths(defs))(
         tm(
           "APPEND(tlsf_page_allocate_guard((take_idx : Num)),tlsf_page_allocate_fill(take_idx))",
         ),
@@ -24,7 +24,7 @@ fn define_tlsf_page_allocate_tail() -> Unit raise {
     "tlsf_page_allocate_call_tail",
     "∀ take_idx : Num, tlsf_page_allocate_code(take_idx) == APPEND(tlsf_page_allocate_call(take_idx),tlsf_page_allocate_tail(take_idx))",
     () => {
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths([
           thm("tlsf_page_allocate_code"),
           thm("tlsf_page_allocate_call"),
@@ -54,7 +54,7 @@ fn prove_tlsf_page_allocate_tail() -> Unit raise {
     @tactics.repeat_tac(@tactics.gen_tac),
     beta_goal(),
     @tactics.try_tac(@tactics.disch_tac),
-    @decl.asm_rewrite_tac(ths([])),
+    @simp.asm_rewrite_tac(ths([])),
   ])
   ignore(
     sym_prove(
@@ -99,7 +99,7 @@ fn prove_tlsf_page_allocate_tail() -> Unit raise {
             same,
             @tactics.exists_tac(tm("(NIL : List[Value])")),
             @tactics.exists_tac(tm("[" + z + "]")),
-            @decl.rewrite_tac(ths([@lists.thm("APPEND")])),
+            @simp.rewrite_tac(ths([@lists.thm("APPEND")])),
             small_meson(ths([])),
           ]),
         ]

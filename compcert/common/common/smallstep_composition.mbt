@@ -42,7 +42,7 @@ fn prove_smallstep_run_induction() -> Unit raise {
       $|  (u == s && t == e0) || smallstep_plus(step, ge, s, t, u) && P(s, t, u))
     ),
     seq([
-      gens, @tactics.strip_tac, @decl.match_mp_tac(fixed),
+      gens, @tactics.strip_tac, @tactics.match_mp_tac(fixed),
       rw([]), strip(), subst_vars(), rw([thm("E0_right")]),
       meson([thm("smallstep_plus_one"), thm("smallstep_plus_append"), thm("smallstep_plus_star")]),
     ]))
@@ -53,11 +53,11 @@ fn prove_smallstep_run_induction() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(h => {
-        let tail = @decl.match_mp(invert)(h)
+        let tail = @drule.match_mp(invert)(h)
         seq([
-          @tactics.strip_assume_tac(h), gens, @decl.once_rewrite_tac(ths([thm("smallstep_plus_cases")])),
+          @tactics.strip_assume_tac(h), gens, @simp.once_rewrite_tac(ths([thm("smallstep_plus_cases")])),
           @tactics.strip_tac, subst_vars(),
-          @tactics.first_assum(path => @tactics.strip_assume_tac(@decl.match_mp(tail)(path))),
+          @tactics.first_assum(path => @tactics.strip_assume_tac(@drule.match_mp(tail)(path))),
           subst_vars(), rw([thm("E0_right")]), meson([]),
         ])
       }),
@@ -68,8 +68,8 @@ fn prove_smallstep_run_induction() -> Unit raise {
 // Apply a curried simulation diagram to a run and a matching state.
 fn ss_apply_diagram(rule : @kernel.Thm) -> @tactics.Tactic {
   @tactics.first_assum(run => {
-    let advance = @decl.match_mp(rule)(run)
-    @tactics.first_assum(h => @tactics.strip_assume_tac(@decl.match_mp(advance)(h)))
+    let advance = @drule.match_mp(rule)(run)
+    @tactics.first_assum(h => @tactics.strip_assume_tac(@drule.match_mp(advance)(h)))
   })
 }
 
@@ -90,9 +90,9 @@ fn prove_smallstep_sequences() -> Unit raise {
     ctx + run("run", progress + " || " + stutter("order")),
     seq([
       gens, @tactics.disch_then(h => {
-        let fields = @bool.conjuncts_rule(@decl.rewrite_rule(ths([props]))(h)).to_array()
+        let fields = @bool.conjuncts_rule(@simp.rewrite_rule(ths([props]))(h)).to_array()
         seq([
-          strip(), ss_apply_diagram(@decl.rewrite_rule(ths([star, plus]))(fields[3])), rw([plus]),
+          strip(), ss_apply_diagram(@simp.rewrite_rule(ths([star, plus]))(fields[3])), rw([plus]),
           meson([thm("smallstep_star_inv")]),
         ])
       }),
@@ -101,18 +101,18 @@ fn prove_smallstep_sequences() -> Unit raise {
     ctx + run("plus_run", progress + " || " + stutter("TC(order)")),
     seq([
       gens, @tactics.disch_then(h => {
-        let step = @decl.rewrite_rule(ths([thm("smallstep_run"), plus]))(@decl.match_mp(advance)(h))
+        let step = @simp.rewrite_rule(ths([thm("smallstep_run"), plus]))(@drule.match_mp(advance)(h))
         seq([
-          rw([plus]), @decl.match_mp_tac(thm("smallstep_plus_ind2")),
+          rw([plus]), @tactics.match_mp_tac(thm("smallstep_plus_ind2")),
           @tactics.thenl(@tactics.conj_tac, @list.List([
             seq([strip(), ss_apply_diagram(step), meson([@rstc.thm("TC_INC")])]),
             seq([
               gens, @tactics.disch_then(pre => {
-                let first = @decl.match_mp(step)(@bool.conjunct1(pre))
+                let first = @drule.match_mp(step)(@bool.conjunct1(pre))
                 let ih = @bool.conjunct2(@bool.conjunct2(pre))
                 seq([
-                  gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.match_mp(first)(h))),
-                  @tactics.first_assum(h => @tactics.strip_assume_tac(@decl.match_mp(ih)(h))),
+                  gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@drule.match_mp(first)(h))),
+                  @tactics.first_assum(h => @tactics.strip_assume_tac(@drule.match_mp(ih)(h))),
                   subst_vars(), rw([thm("E0_left"), thm("E0_right")]),
                   meson([thm("smallstep_plus_append"), thm("smallstep_plus_star"),
                     @rstc.thm("TC_INC"), @rstc.thm("TC_TRANS")]),
@@ -127,10 +127,10 @@ fn prove_smallstep_sequences() -> Unit raise {
     ctx + run("star_run", "(∃ j : I, ∃ w : T, smallstep_star_run(l2, u, t, w) && states(j, v, w))"),
     seq([
       gens, @tactics.disch_then(h => {
-        let many = @decl.rewrite_rule(ths([plus]))(@decl.match_mp(simulate)(h))
+        let many = @simp.rewrite_rule(ths([plus]))(@drule.match_mp(simulate)(h))
         seq([
           rw([star]), gens, @tactics.disch_then(run =>
-            @tactics.strip_assume_tac(@decl.match_mp(thm("smallstep_star_inv"))(run))),
+            @tactics.strip_assume_tac(@drule.match_mp(thm("smallstep_star_inv"))(run))),
           strip(), @tactics.try_tac(ss_apply_diagram(many)), subst_vars(),
           meson([thm("smallstep_star_refl"), thm("smallstep_plus_star")]),
         ])
@@ -146,8 +146,8 @@ fn prove_smallstep_composition() -> Unit raise {
   let langs = ss_languages + "∀ l3 : Semantics[U, K], "
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let props = thm("smallstep_fsim_properties")
-  let fields = (h : @kernel.Thm) => @bool.conjuncts_rule(@decl.rewrite_rule(ths([props]))(h)).to_array()
-  let empty = @decl.prove(tm("∀ l : Semantics[S, G], ∀ s : S, smallstep_star_run(l, s, e0, s)"),
+  let fields = (h : @kernel.Thm) => @bool.conjuncts_rule(@simp.rewrite_rule(ths([props]))(h)).to_array()
+  let empty = @tactics.prove(tm("∀ l : Semantics[S, G], ∀ s : S, smallstep_star_run(l, s, e0, s)"),
     rw([thm("smallstep_star_run"), thm("smallstep_star_refl")]))
   let lex = thm("lex_ord_rules")
   let compose = lemma("smallstep_compose_fsim_properties",
@@ -164,13 +164,13 @@ fn prove_smallstep_composition() -> Unit raise {
       gens, @tactics.disch_then(p => @tactics.disch_then(q => {
         let a = fields(p)
         let b = fields(q)
-        let first = @decl.match_mp(thm("smallstep_fsim_simulation'"))(p)
-        let second = @decl.match_mp(thm("smallstep_simulation_plus"))(q)
-        let well_founded = @decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(thm("wf_lex_ord"))
+        let first = @drule.match_mp(thm("smallstep_fsim_simulation'"))(p)
+        let second = @drule.match_mp(thm("smallstep_simulation_plus"))(q)
+        let well_founded = @simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(thm("wf_lex_ord"))
         seq([
           rw([props, @pair.thm("FORALL_PAIR_THM"), @pair.thm("EXISTS_PAIR_THM"), @pair.thm("FST"), @pair.thm("SND")]),
           @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
-            seq([@decl.match_mp_tac(well_founded), rw([@rstc.thm("WF_TC"), b[0], a[0]])]),
+            seq([@tactics.match_mp_tac(well_founded), rw([@rstc.thm("WF_TC"), b[0], a[0]])]),
             meson([a[1], b[1]]),
             meson([a[2], b[2]]),
             seq([strip(), ss_apply_diagram(first), @tactics.try_tac(ss_apply_diagram(second)),
@@ -184,11 +184,11 @@ fn prove_smallstep_composition() -> Unit raise {
     langs + "smallstep_forward_simulation(l1, l2) → smallstep_forward_simulation(l2, l3) → smallstep_forward_simulation(l1, l3)",
     seq([
       gens,
-      @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("smallstep_forward_simulation")]))(h))),
-      @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("smallstep_forward_simulation")]))(h))),
+      @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("smallstep_forward_simulation")]))(h))),
+      @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("smallstep_forward_simulation")]))(h))),
       @tactics.pop_assum(q => @tactics.pop_assum(p => {
-        let result = @decl.match_mp(@decl.match_mp(compose)(p))(q)
-        @tactics.accept_tac(@decl.match_mp(thm("smallstep_forward_simulation_intro"))(result))
+        let result = @drule.match_mp(@drule.match_mp(compose)(p))(q)
+        @tactics.accept_tac(@drule.match_mp(thm("smallstep_forward_simulation_intro"))(result))
       })),
     ]))
 }

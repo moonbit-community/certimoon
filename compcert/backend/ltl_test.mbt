@@ -14,7 +14,7 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
     witnesses.push((witness, existence))
     @kernel.assume_rule(@kernel.vsubst(@list.List([(witness, binder)]), body))
   }
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
   let seq = (proofs : Array[@tactics.Tactic]) => @tactics.every(@list.List(proofs))
   let prove = (goal : String, tactic : @tactics.Tactic) => {
     @tactics.tac_proof((@list.List([]), term(goal)), tactic) catch {
@@ -22,7 +22,7 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
     }
   }
   let reduce = (s : String, rules : Array[@kernel.Thm]) => {
-    @decl.rewrite_conv(@list.List(rules))(term(s))
+    @simp.rewrite_conv(@list.List(rules))(term(s))
   }
 
   let zero = "int_of_num(0)"
@@ -59,7 +59,7 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
     let glob = "(Gfun(Internal(\{f})) : Globdef[Ltl_fundef, Unit])"
     let bound = prove(
       "ptree_get(\{id}, prog_defmap(\{program})) == SOME(\{glob})",
-      @decl.simp_tac(@list.List([
+      @simp.simp_tac(@list.List([
         th("prog_defmap"), th("prog_defs"), th("ptree_of_list"), th("fold_left"),
         @pair.thm("FST"), @pair.thm("SND"), th("ptree_gss"), th("ptree_gso"),
         @ind_types.distinctness("positive"),
@@ -82,7 +82,7 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
     )
     let allocated = choose(stk, choose(output, result))
     let ofs = term("(ofs : Int)")
-    let perm = @decl.match_mp(th("mem_perm_alloc_2"))(allocated)
+    let perm = @drule.match_mp(th("mem_perm_alloc_2"))(allocated)
     let in_range = @bool.gen(ofs, @bool.specl(@list.List([ofs, term("Cur")]), perm))
     let range = prove(
       "mem_range_perm((\{output} : Mem), (\{stk} : Positive), \{zero}, \{size}, Cur, Freeable)",
@@ -97,7 +97,7 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
     let (allocated, range) = alloc(memory, one, allocated_mem, global_block)
     let dropped = choose(output, @bool.spec(
       term("Nonempty"),
-      @decl.match_mp(th("mem_range_perm_drop_2"))(range),
+      @drule.match_mp(th("mem_range_perm_drop_2"))(range),
     ))
     [allocated, dropped]
   }
@@ -118,30 +118,30 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
   let writable = prove(
     "mem_valid_access(\{mem}, Mint32, \{stk}, \{zero}, Writable)",
     seq([
-      @decl.match_mp_tac(th("mem_valid_access_freeable_any")),
+      @tactics.match_mp_tac(th("mem_valid_access_freeable_any")),
       rw([th("mem_valid_access"), th("size_chunk"), @int.thm("INT_ADD_LID"), callee_range, aligned]),
     ]),
   )
   let stored = choose("stored_mem", @bool.spec(
     term(value),
-    @decl.match_mp(th("mem_valid_access_store"))(writable),
+    @drule.match_mp(th("mem_valid_access_store"))(writable),
   ))
-  let store_access = @decl.match_mp(th("mem_store_access"))(stored)
+  let store_access = @drule.match_mp(th("mem_store_access"))(stored)
   let after_store = "(stored_mem : Mem)"
   let range_definitions = @list.List([th("mem_range_perm"), th("mem_perm")])
   let stored_range = prove(
     "mem_range_perm(\{after_store}, \{stk}, \{zero}, \{four}, Cur, Freeable)",
     seq([
       rw([th("mem_range_perm"), th("mem_perm"), store_access]),
-      @tactics.accept_tac(@decl.rewrite_rule(range_definitions)(callee_range)),
+      @tactics.accept_tac(@simp.rewrite_rule(range_definitions)(callee_range)),
     ]),
   )
-  let callee_free = choose("callee_freed", @decl.match_mp(th("mem_range_perm_free"))(stored_range))
-  let empty_range = @decl.prove(
+  let callee_free = choose("callee_freed", @drule.match_mp(th("mem_range_perm_free"))(stored_range))
+  let empty_range = @tactics.prove(
     term("∀ m : Mem, ∀ b : Positive, mem_range_perm(m, b, \{zero}, \{zero}, Cur, Freeable)"),
     seq([rw([th("mem_range_perm")]), @int.arith_tac]),
   )
-  let main_free = choose("main_freed", @decl.match_mp(th("mem_range_perm_free"))(
+  let main_free = choose("main_freed", @drule.match_mp(th("mem_range_perm_free"))(
     @bool.specl(@list.List([term("(callee_freed : Mem)"), term("(main_sp : Positive)")]), empty_range),
   ))
 
@@ -164,7 +164,7 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
   let initial = "Ltl_Callstate(\{root}, Internal(\{main}), \{init_regs}, (init_mem : Mem))"
   let final_state = "Ltl_Returnstate(\{root}, \{final_regs}, (main_freed : Mem))"
   let initially = prove("ltl_initial_state(\{program}, \{initial})", seq([
-    @decl.match_mp_tac(th("ltl_initial_state_rules")),
+    @tactics.match_mp_tac(th("ltl_initial_state_rules")),
     @tactics.exists_tac(term("(main_global : Positive)")),
     rw([initialized, th("prog_main"), main_symbol, th("genv_find_funct_ptr"), main_def,
       th("ltl_funsig"), th("ltl_fn_sig")]),
@@ -184,7 +184,7 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
     @int.arith_rule(term("\{zero} + \{four} <= int_of_num(18446744073709551616)")),
   )
   let memory_address = [th("integers_unsigned_zero"), fits]
-  let loaded = @decl.match_mp(th("mem_load_store_same"))(stored)
+  let loaded = @drule.match_mp(th("mem_load_store_same"))(stored)
   let entry_value = prove("(\{callee_start_regs})(R(R10)) == \{value}", rw([
     th("destroyed_at_function_entry"), th("ltl_undef_regs"), th("locmap_set"),
     th("loc_diff"), @ind_types.injectivity("loc"), @ind_types.distinctness("loc"),
@@ -235,16 +235,16 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
   let relation = term("ltl_step")
   let env = term(ge)
   let finish = term(final_state)
-  let mut run = @decl.rewrite_rule(@list.List([th("e0")]))(
+  let mut run = @simp.rewrite_rule(@list.List([th("e0")]))(
     @bool.ispecl(@list.List([relation, env, finish]), th("smallstep_star_refl")),
   )
   for i = path.length() - 1; i >= 0; i = i - 1 {
     let (rule, target, witnesses, premises) = path[i]
     let source = if i == 0 { initial } else { path[i - 1].1 }
     let apply_rule = if rule == 15 {
-      @decl.match_accept_tac(rules[rule])
+      @tactics.match_accept_tac(rules[rule])
     } else {
-      seq([@decl.match_mp_tac(rules[rule])] +
+      seq([@tactics.match_mp_tac(rules[rule])] +
         witnesses.map(w => @tactics.exists_tac(term(w))) + [rw(premises)])
     }
     let step = prove(
@@ -258,7 +258,7 @@ test "a closed LTL program returns 42 after a call and stack accesses" {
     run = @bool.mp(@bool.mp(@bool.mp(prepend, step), run), concat)
   }
   let finished = prove("ltl_final_state(\{final_state}, \{retcode})", seq([
-    @decl.match_mp_tac(th("ltl_final_state_rules")),
+    @tactics.match_mp_tac(th("ltl_final_state_rules")),
     rw([th("signature_main"), th("loc_result"), th("proj_sig_res"), th("sig_res"),
       th("proj_xtype"), th("map_rpair"), th("locmap_getpair"), th("ltl_return_regs"),
       th("is_callee_save"), th("locmap_gss_reg")]),

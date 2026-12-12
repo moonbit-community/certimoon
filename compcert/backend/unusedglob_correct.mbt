@@ -6,7 +6,7 @@ fn prove_unusedglob_correct() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let spec = (args : Array[@kernel.Term], h : @kernel.Thm) => @bool.ispecl(@list.List(args), h)
-  let rewrite = (rules : Array[@kernel.Thm], h : @kernel.Thm) => @decl.rewrite_rule(@list.List(rules))(h)
+  let rewrite = (rules : Array[@kernel.Thm], h : @kernel.Thm) => @simp.rewrite_rule(@list.List(rules))(h)
   let apply = unusedglob_apply
   let prog = unusedglob_program
   let p = tm("(p : \{prog})")
@@ -37,7 +37,7 @@ fn prove_unusedglob_correct() -> Unit raise {
       let closed = @bool.mp(spec([p, used], thm("unusedglob_kept_closed")), valid)
       seq([
         gens, @tactics.disch_then(initial => seq([
-          @decl.match_mp_tac(thm("genv_init_mem_exists")),
+          @tactics.match_mp_tac(thm("genv_init_mem_exists")),
           @tactics.x_gen_tac(id), @tactics.x_gen_tac(v),
           @tactics.disch_then(part => {
             let binding = apply(thm("prog_defmap_norepet"), [unique, part])
@@ -45,21 +45,21 @@ fn prove_unusedglob_correct() -> Unit raise {
             @tactics.thenl(@class.asm_cases_tac(guard_mem), @list.List([
               @tactics.pop_assum(keep => {
                 let source_binding = rewrite([map, keep], binding)
-                let source_def = @decl.match_mp(thm("in_prog_defmap"))(source_binding)
+                let source_def = @drule.match_mp(thm("in_prog_defmap"))(source_binding)
                 let (aligned, all_refs) = @bool.conj_pair(apply(thm("genv_init_mem_inversion"), [initial, source_def]))
                 let keep_id = @kernel.eq_mp(@equal.sym(rewrite([thm("pset_in")], spec([used, id], kept))), keep)
                 let gv = @kernel.rand(@kernel.rand(@kernel.concl(source_binding)))
-                let close = @decl.match_mp(@decl.match_mp(spec([id, gv], closed))(keep_id))(source_binding)
+                let close = @drule.match_mp(@drule.match_mp(spec([id, gv], closed))(keep_id))(source_binding)
                 seq([
                   rw([aligned]), @tactics.x_gen_tac(i), @tactics.x_gen_tac(ofs),
                   @tactics.disch_then(reference => {
                     let source_symbol = @bool.mp(spec([i, ofs], all_refs), reference)
                     let predicate = spec([i], close)
                     let premise = @basics.dest_imp(@kernel.concl(predicate)).0
-                    let ref_exists = @decl.rewrite_conv(@list.List([thm("unusedglob_ref_def"), references]))(premise)
+                    let ref_exists = @simp.rewrite_conv(@list.List([thm("unusedglob_ref_def"), references]))(premise)
                     let witness = @bool.exists_rule(@kernel.rand(@kernel.concl(ref_exists)), ofs, reference)
                     let ref_kept = @bool.mp(predicate, @kernel.eq_mp(@equal.sym(ref_exists), witness))
-                    @tactics.choose_then(found => @decl.match_accept_tac(apply(symbol, [found, ref_kept])))(source_symbol)
+                    @tactics.choose_then(found => @tactics.match_accept_tac(apply(symbol, [found, ref_kept])))(source_symbol)
                   }),
                 ])
               }),
@@ -94,7 +94,7 @@ fn prove_unusedglob_correct() -> Unit raise {
   let ple = tm("ple")
   let refl = thm("Ple_refl")
   let next_bound = (init : @kernel.Thm) => {
-    let same = @decl.match_mp(thm("genv_init_mem_genv_next"))(init)
+    let same = @drule.match_mp(thm("genv_init_mem_genv_next"))(init)
     let next = @kernel.rand(@kernel.concl(same))
     let bound = @equal.ap_thm(@equal.ap_term(ple, @equal.sym(same)), next)
     @kernel.eq_mp(bound, @bool.spec(next, refl))
@@ -125,11 +125,11 @@ fn prove_unusedglob_correct() -> Unit raise {
                 let (target_def, kept_condition) = @bool.conj_pair(kept_def)
                 let target_function = rewrite([@equal.gsym(fptr)], target_def)
                 let closed = rewrite([thm("unusedglob_ref_def")], @bool.conjunct2(kept_condition))
-                let frames = @decl.match_mp(stack)(unusedglob_conjoin([facts[2], next_bound(source), next_bound(facts[0])]))
+                let frames = @drule.match_mp(stack)(unusedglob_conjoin([facts[2], next_bound(source), next_bound(facts[0])]))
                 let passed = @bool.spec(tm("(j : \{inj})"), @bool.conjunct1(thm("val_inject_list_rules")))
-                let state = @decl.match_mp(states[1])(unusedglob_conjoin([frames, closed, passed, facts[1]]))
+                let state = @drule.match_mp(states[1])(unusedglob_conjoin([frames, closed, passed, facts[1]]))
                 @tactics.first_assum(signature => {
-                  let initialized = @decl.match_mp(thm("rtl_initial_state_rules"))(
+                  let initialized = @drule.match_mp(thm("rtl_initial_state_rules"))(
                     unusedglob_conjoin([facts[0], target_symbol, target_function, signature]),
                   )
                   seq([
@@ -160,7 +160,7 @@ fn prove_unusedglob_correct() -> Unit raise {
       ),
       tailcall_assume_head("val_inject", h => seq([
         @tactics.subst1_tac(rewrite([thm("val_inject_int_l")], h)),
-        @decl.match_accept_tac(thm("rtl_final_state_rules")),
+        @tactics.match_accept_tac(thm("rtl_final_state_rules")),
       ])),
     ]),
   )

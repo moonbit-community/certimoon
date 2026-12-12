@@ -95,10 +95,10 @@ fn prove_errors() -> Unit raise {
   )
   let mmap = thm("mmap")
   let f2_rules = thm("list_forall2_rules")
-  let beta_asm = @tactics.rule_assum_tac(th => @decl.rewrite_rule(ths([inj]))(th))
+  let beta_asm = @tactics.rule_assum_tac(th => @simp.rewrite_rule(ths([inj]))(th))
   let subst_last = @tactics.first_x_assum(th => @tactics.subst_all_tac(@equal.sym(th)))
   let invert = seq([
-    @tactics.first_x_assum(th => @tactics.mp_tac(@decl.match_mp(bind_inversion)(th))),
+    @tactics.first_x_assum(th => @tactics.mp_tac(@drule.match_mp(bind_inversion)(th))),
     strip(),
     beta_asm,
   ])
@@ -109,7 +109,7 @@ fn prove_errors() -> Unit raise {
     invert,
     invert,
     subst_last,
-    @decl.match_mp_tac(@bool.conjunct2(f2_rules)),
+    @tactics.match_mp_tac(@bool.conjunct2(f2_rules)),
     rw([]),
     meson([]),
   ])

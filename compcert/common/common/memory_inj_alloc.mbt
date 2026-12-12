@@ -26,7 +26,7 @@ fn inj_fields(perm : @tactics.Tactic, align : @tactics.Tactic, contents : @tacti
 ///|
 fn prove_memory_inj_alloc() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let alloc = "mem_alloc(m1, lo, hi) == (m1', fresh)"
   let env = inj_env + "∀ lo : Int, ∀ hi : Int, ∀ m1' : Mem, ∀ fresh : Positive, "
   let _ = lemma(
@@ -59,9 +59,9 @@ fn prove_memory_inj_alloc() -> Unit raise {
           let in_block = mp("mem_perm_alloc_3", allocation)
           let endpoints = int_arith_rule("∀ x : Int, ∀ sz : Int, sz > int_of_num(0) → (x <= x && x < x + sz) && (x <= x + sz - int_of_num(1) && x + sz - int_of_num(1) < x + sz)")
           return @tactics.first_assum(h => {
-            let inside = @decl.match_mp(@bool.ispecl(@list.List([tm("(x : Int)"), tm("(sz : Int)")]), endpoints))(h)
-            let first = @decl.match_mp(in_block)(@bool.mp(@bool.ispec(tm("(x : Int)"), permissions), @bool.conjunct1(inside)))
-            let last = @decl.match_mp(in_block)(@bool.mp(@bool.ispec(tm("(x : Int) + sz - int_of_num(1)"), permissions), @bool.conjunct2(inside)))
+            let inside = @drule.match_mp(@bool.ispecl(@list.List([tm("(x : Int)"), tm("(sz : Int)")]), endpoints))(h)
+            let first = @drule.match_mp(in_block)(@bool.mp(@bool.ispec(tm("(x : Int)"), permissions), @bool.conjunct1(inside)))
+            let last = @drule.match_mp(in_block)(@bool.mp(@bool.ispec(tm("(x : Int) + sz - int_of_num(1)"), permissions), @bool.conjunct2(inside)))
             seq([@tactics.mp_tac(first), @tactics.mp_tac(last), int_arith()])
           })
         }),
@@ -84,14 +84,14 @@ fn prove_memory_inj_alloc() -> Unit raise {
           seq([gens, @tactics.thenl(is_fresh, @list.List([
             seq([
               asm_rw([]), @tactics.disch_then(mapped => seq([
-                @tactics.assume_tac(@decl.rewrite_rule(ths([thm("mem_inj_offset_aligned")]))(@bool.conjunct1(@decl.match_mp(granted)(mapped)))),
+                @tactics.assume_tac(@simp.rewrite_rule(ths([thm("mem_inj_offset_aligned")]))(@bool.conjunct1(@drule.match_mp(granted)(mapped)))),
                 meson([
-                  @decl.match_mp(size)(allocation), thm("min_safe_alignment_mono"),
+                  @drule.match_mp(size)(allocation), thm("min_safe_alignment_mono"),
                   @int.integer_rule(tm("∀ a : Int, ∀ b : Int, ∀ c : Int, divides(a, b) && divides(b, c) → divides(a, c)")),
                 ]),
               ])),
             ]),
-            seq([rw([range]), meson([@decl.rewrite_rule(ths([range]))(mp("mem_mi_align", inj)), old_perm])]),
+            seq([rw([range]), meson([@simp.rewrite_rule(ths([range]))(mp("mem_mi_align", inj)), old_perm])]),
           ]))]),
           seq([gens, is_fresh, asm_simp([mp("mem_alloc_contents", allocation), @lib.thm("pmap_gss"), @lib.thm("pmap_gso"), @lib.thm("zmap_gi"), thm("memval_inject_undef_l")]),
             meson([mp("mem_mi_memval", inj), old_perm])]),
@@ -103,14 +103,14 @@ fn prove_memory_inj_alloc() -> Unit raise {
     "mem_alloc_left_unmapped_inj",
     env + "mem_mem_inj(f, m1, m2) → \{alloc} → f(fresh) == NONE → mem_mem_inj(f, m1', m2)",
     seq([gens, @tactics.disch_then(inj => @tactics.disch_then(allocation => seq([
-      @tactics.disch_tac, @decl.match_mp_tac(inj_match(left, [inj, allocation])), asm_rw([@ind_types.distinctness("option")]),
+      @tactics.disch_tac, @tactics.match_mp_tac(inj_match(left, [inj, allocation])), asm_rw([@ind_types.distinctness("option")]),
     ])))]),
   )
   let _ = lemma(
     "mem_alloc_left_mapped_inj",
     env + "∀ b2 : Positive, ∀ delta : Int, mem_mem_inj(f, m1, m2) → \{alloc} → mem_valid_block(m2, b2) → mem_inj_offset_aligned(delta, hi - lo) → (∀ ofs : Int, ∀ k : Perm_kind, ∀ p : Permission, lo <= ofs && ofs < hi → mem_perm(m2, b2, ofs + delta, k, p)) → f(fresh) == SOME((b2, delta)) → mem_mem_inj(f, m1', m2)",
     seq([gens, @tactics.disch_then(inj => @tactics.disch_then(allocation => seq([
-      @tactics.repeat_tac(@tactics.disch_tac), @decl.match_mp_tac(inj_match(left, [inj, allocation])),
+      @tactics.repeat_tac(@tactics.disch_tac), @tactics.match_mp_tac(inj_match(left, [inj, allocation])),
       asm_rw([@ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]), strip(), subst_vars(), asm_rw([]), meson([]),
     ])))]),
   )

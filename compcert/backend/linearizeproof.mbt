@@ -28,11 +28,11 @@ fn prove_linearize_globalenvs() -> Unit raise {
   let match_rules = [matched, thm("match_program")]
   let translate = (name : String) => seq([
     rw(match_rules), gens,
-    @tactics.disch_then(h => @decl.match_accept_tac(@decl.match_mp(thm(name))(h))),
+    @tactics.disch_then(h => @tactics.match_accept_tac(@drule.match_mp(thm(name))(h))),
   ])
   lemma("linearize_transf_program_match",
     linearize_oracle_arg + "∀ p : Ltl_program, ∀ tp : Linear_program, linearize_transf_program(enumerate_aux, p) == OK(tp) → linearize_match_prog(enumerate_aux, p, tp)",
-    seq([rw([matched, thm("linearize_transf_program")]), @decl.match_accept_tac(thm("match_transform_partial_program"))]))
+    seq([rw([matched, thm("linearize_transf_program")]), @tactics.match_accept_tac(thm("match_transform_partial_program"))]))
   lemma("linearize_symbols_preserved",
     ctx + "(∀ id : Positive, genv_find_symbol(genv_globalenv(tp), id) == genv_find_symbol(genv_globalenv(p), id))",
     translate("genv_find_symbol_match"))
@@ -48,14 +48,14 @@ fn prove_linearize_globalenvs() -> Unit raise {
       seq([
         rw(match_rules), gens,
         @tactics.disch_then(h => {
-          let translated = @decl.match_mp(thm(lookup + "_match"))(h)
+          let translated = @drule.match_mp(thm(lookup + "_match"))(h)
           seq([gens, @tactics.disch_then(hf =>
             @tactics.choose_then(@tactics.choose_then(facts => {
               let facts = @equal.conv_rule(@equal.depth_conv(@equal.beta_conv), facts)
               let parts = @bool.conjuncts_rule(facts).to_array()
               let tf = @kernel.rand(@kernel.rand(@kernel.concl(parts[0])))
               seq([@tactics.exists_tac(tf), @tactics.accept_tac(@bool.conj(parts[0], parts[1]))])
-            }))(@decl.match_mp(translated)(hf)))])
+            }))(@drule.match_mp(translated)(hf)))])
         }),
       ]))
   }
@@ -63,17 +63,17 @@ fn prove_linearize_globalenvs() -> Unit raise {
     ctx + "(∀ ros : Sum[Mreg, Positive], ∀ ls : Locmap_t, ∀ f : Ltl_fundef, ltl_find_function(genv_globalenv(p), ros, ls) == SOME(f) → (∃ tf : Linear_fundef, linear_find_function(genv_globalenv(tp), ros, ls) == SOME(tf) && linearize_transf_fundef(enumerate_aux, f) == OK(tf)))",
     seq([
       gens, @tactics.disch_then(h => {
-        let get = (name : String) => @decl.match_mp(thm("linearize_" + name))(h)
+        let get = (name : String) => @drule.match_mp(thm("linearize_" + name))(h)
         let rules = [thm("ltl_find_function"), thm("linear_find_function")]
         seq([
           gens, @tactics.thenl(cases_on("ros", "Sum[Mreg, Positive]", "sum"), @list.List([
             seq([rw(rules), @tactics.disch_then(hf =>
-              @tactics.accept_tac(@decl.match_mp(get("functions_translated"))(hf)))]),
+              @tactics.accept_tac(@drule.match_mp(get("functions_translated"))(hf)))]),
             seq([
               rw(rules + [get("symbols_preserved")]),
               kildall_split("genv_find_symbol(genv_globalenv((p : Ltl_program)), (a : Positive))", "option"),
               kildall_asm_rw([@ind_types.distinctness("option")]),
-              @tactics.disch_then(hf => @tactics.accept_tac(@decl.match_mp(get("function_ptr_translated"))(hf))),
+              @tactics.disch_then(hf => @tactics.accept_tac(@drule.match_mp(get("function_ptr_translated"))(hf))),
             ]),
           ])),
         ])
@@ -97,13 +97,13 @@ fn prove_linearize_reachability() -> Unit raise {
     thm("kildall_nodeset_forward"),
   )
   let solver = (name : String) => {
-    let rule = @decl.match_mp(thm("kildall_fixpoint_" + name))(lattice)
-    let rule = @decl.match_mp(rule)(nodeset)
+    let rule = @drule.match_mp(thm("kildall_fixpoint_" + name))(lattice)
+    let rule = @drule.match_mp(rule)(nodeset)
     let args = [
       tm("ltl_fn_code((f : Ltl_function))"), tm("ltl_successors_block"),
       tm("\{linearize_transfer}"), tm("ltl_fn_entrypoint((f : Ltl_function))"), tm("T"),
     ]
-    @decl.rewrite_rule(@list.List([ge, thm("lboolean_eq")]))(
+    @simp.rewrite_rule(@list.List([ge, thm("lboolean_eq")]))(
       @bool.ispecl(@list.List(args), rule),
     )
   }
@@ -113,8 +113,8 @@ fn prove_linearize_reachability() -> Unit raise {
     seq([
       gens, rw([reach]), split, asm_rw([fallback]),
       @tactics.first_assum(h => {
-        let solved = @decl.rewrite_rule(@list.List([aux]))(h)
-        @tactics.accept_tac(@decl.match_mp(solver("entry"))(solved))
+        let solved = @simp.rewrite_rule(@list.List([aux]))(h)
+        @tactics.accept_tac(@drule.match_mp(solver("entry"))(solved))
       }),
     ]))
   lemma("linearize_reachable_successors",
@@ -122,11 +122,11 @@ fn prove_linearize_reachability() -> Unit raise {
     seq([
       gens, rw([reach]), split, asm_rw([fallback]),
       @tactics.first_assum(h => {
-        let solved = @decl.rewrite_rule(@list.List([aux]))(h)
-        let applied = @decl.match_mp(solver("solution"))(solved)
+        let solved = @simp.rewrite_rule(@list.List([aux]))(h)
+        let applied = @drule.match_mp(solver("solution"))(solved)
         seq([
           @tactics.disch_then(hcode => @tactics.disch_then(hmem => {
-            let order = @decl.match_mp(@decl.match_mp(applied)(hcode))(hmem)
+            let order = @drule.match_mp(@drule.match_mp(applied)(hcode))(hmem)
             @tactics.mp_tac(order)
           })),
           op_meson([]),
@@ -160,12 +160,12 @@ fn prove_linearize_enumeration() -> Unit raise {
       seq([
         gens, rw([nodes]), @class.cond_cases_tac, asm_rw(result),
         @tactics.disch_then(h => @tactics.first_assum(ih => {
-          let properties = @decl.match_mp(ih)(h)
+          let properties = @drule.match_mp(ih)(h)
           @tactics.mp_tac(properties)
         })),
         rw([pset_add, mem] + norepet),
         @tactics.disch_then(@tactics.strip_assume_tac),
-        op_meson([@decl.rewrite_rule(@list.List([]))(thm("pset_not_mem_iff"))]),
+        op_meson([@simp.rewrite_rule(@list.List([]))(thm("pset_not_mem_iff"))]),
       ]),
     ])))
   let scan = "fold_left((ok : Bool) => (kv : (Positive, Ltl_bblock)) => linearize_check_reachable_aux(reach, s, ok, FST(kv), SND(kv)), l, ok)"
@@ -177,7 +177,7 @@ fn prove_linearize_enumeration() -> Unit raise {
     ),
     g => {
       let valid = "((kv : (Positive, Ltl_bblock)) => pmap_get(FST(kv), reach) → pset_in(FST(kv), s))"
-      let fold_correct = @decl.prove(tm((
+      let fold_correct = @tactics.prove(tm((
         $|∀ reach : \{map}, ∀ s : \{set}, ∀ l : List[(Positive, Ltl_bblock)], ∀ ok : Bool,
         $|\{scan} == (ok && ALL(\{valid}, l))
       )), seq([
@@ -194,11 +194,11 @@ fn prove_linearize_enumeration() -> Unit raise {
         rw([thm("linearize_check_reachable"), thm("ptree_fold_spec"), fold_correct,
           @equal.gsym(@lists.thm("ALL_MEM"))]), gens,
         @tactics.disch_then(visited => @tactics.disch_then(code => {
-          let found = @decl.match_mp(thm("ptree_elements_correct"))(code)
+          let found = @drule.match_mp(thm("ptree_elements_correct"))(code)
           let kv = @equal.lhand(@kernel.concl(found))
           let checked = @bool.spec(kv, visited)
           let reachable = @bool.mp(checked, found)
-          @decl.match_accept_tac(@decl.rewrite_rule(@list.List([@pair.thm("FST")]))(reachable))
+          @tactics.match_accept_tac(@simp.rewrite_rule(@list.List([@pair.thm("FST")]))(reachable))
         })),
       ])(g)
     })
@@ -216,14 +216,14 @@ fn prove_linearize_enumeration() -> Unit raise {
         seq([
           @tactics.mp_tac(checked), @class.cond_cases_tac, rw(result),
           @tactics.disch_then(eq => {
-            let nodes_ok = @decl.rewrite_rule(@list.List([eq]))(nodes_ok)
+            let nodes_ok = @simp.rewrite_rule(@list.List([eq]))(nodes_ok)
             seq([
               @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(nodes_ok)))),
               @tactics.assume_tac(nodes_ok), asm_rw([]),
             ])
           }),
         ])
-      })(@decl.match_mp(thm("bind_inversion"))(h))),
+      })(@drule.match_mp(thm("bind_inversion"))(h))),
     ]))
   let inv = thm("linearize_enumerate_inv")
   let wf_nodes = thm("linearize_nodeset_of_list_correct")
@@ -232,20 +232,20 @@ fn prove_linearize_enumeration() -> Unit raise {
     seq([
       gens, @tactics.disch_then(h => @tactics.choose_then(found => {
         let (built, checked) = @bool.conj_pair(found)
-        let membership = @bool.conjunct1(@bool.conjunct2(@decl.match_mp(wf_nodes)(built)))
-        let check = @decl.match_mp(thm("linearize_check_reachable_correct"))(@bool.eqt_intro(checked))
+        let membership = @bool.conjunct1(@bool.conjunct2(@drule.match_mp(wf_nodes)(built)))
+        let check = @drule.match_mp(thm("linearize_check_reachable_correct"))(@bool.eqt_intro(checked))
         @tactics.disch_then(hcode => @tactics.disch_then(hreach => {
-          let included = @decl.match_mp(@decl.match_mp(check)(hcode))(hreach)
-          @tactics.accept_tac(@decl.rewrite_rule(@list.List([membership, thm("pset_empty_1")]))(included))
+          let included = @drule.match_mp(@drule.match_mp(check)(hcode))(hreach)
+          @tactics.accept_tac(@simp.rewrite_rule(@list.List([membership, thm("pset_empty_1")]))(included))
         }))
-      })(@decl.match_mp(inv)(h))),
+      })(@drule.match_mp(inv)(h))),
     ]))
   lemma("linearize_enumerate_norepet",
     linearize_oracle_arg + "∀ f : Ltl_function, ∀ enum_nodes : List[Positive], linearize_enumerate(enumerate_aux, f) == OK(enum_nodes) → list_norepet(enum_nodes)",
     seq([
       gens, @tactics.disch_then(h => @tactics.choose_then(found =>
-        @tactics.accept_tac(@bool.conjunct1(@decl.match_mp(wf_nodes)(@bool.conjunct1(found)))),
-      )(@decl.match_mp(inv)(h))),
+        @tactics.accept_tac(@bool.conjunct1(@drule.match_mp(wf_nodes)(@bool.conjunct1(found)))),
+      )(@drule.match_mp(inv)(h))),
     ]))
 }
 
@@ -272,17 +272,17 @@ fn prove_linearize_function() -> Unit raise {
         seq([
           @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(enum_ok)))),
           @tactics.accept_tac(@bool.conj(enum_ok,
-            @equal.sym(@decl.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(eq)),
+            @equal.sym(@simp.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(eq)),
           )),
         ])
-      })(@decl.match_mp(thm("bind_inversion"))(h))),
+      })(@drule.match_mp(thm("bind_inversion"))(h))),
     ]))
   lemma("linearize_stacksize_preserved",
     oracle + "∀ f : Ltl_function, ∀ tf : Linear_function, \{transf} → linear_fn_stacksize(tf) == ltl_fn_stacksize(f)",
     seq([
       gens, @tactics.disch_then(h => @tactics.choose_then(found =>
         rw([@bool.conjunct2(found)] + fields),
-      )(@decl.match_mp(thm(fun_inv))(h))),
+      )(@drule.match_mp(thm(fun_inv))(h))),
     ]))
   lemma("linearize_sig_preserved",
     oracle + "∀ f : Ltl_fundef, ∀ tf : Linear_fundef, linearize_transf_fundef(enumerate_aux, f) == OK(tf) → linear_funsig(tf) == ltl_funsig(f)",
@@ -292,11 +292,11 @@ fn prove_linearize_function() -> Unit raise {
           rw([thm("linearize_transf_fundef"), thm("transf_partial_fundef"), thm("ltl_funsig")]),
           @tactics.disch_then(h => @tactics.choose_then(found => {
             let (transformed, eq) = @bool.conj_pair(found)
-            let result = @decl.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(eq)
+            let result = @simp.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(eq)
             @tactics.choose_then(shape => rw([@equal.sym(result), @bool.conjunct2(shape), thm("linear_funsig")] + fields))(
-              @decl.match_mp(thm(fun_inv))(transformed),
+              @drule.match_mp(thm(fun_inv))(transformed),
             )
-          })(@decl.match_mp(thm("bind_inversion"))(h))),
+          })(@drule.match_mp(thm("bind_inversion"))(h))),
         ]),
         seq([
           rw([thm("linearize_transf_fundef"), thm("transf_partial_fundef"), @ind_types.injectivity("res")]),

@@ -38,7 +38,7 @@ fn prove_tlsf_malloc_attempt_facts() -> Unit raise {
   let r = "tlsf_malloc_ro(" +
     (a + ["(before : " + heap + ")", "(fp : " + rty + ")"]).join(",") +
     ")"
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let facts = "tlsf_physical_ok(" +
     a[:5].to_owned().join(",") +
     ") && " +
@@ -142,7 +142,7 @@ fn prove_tlsf_malloc_attempt_facts() -> Unit raise {
                                                   @tactics.no_tac
                                                 }
                                               }),
-                                              @decl.rewrite_tac(
+                                              @simp.rewrite_tac(
                                                 ths([thm("tlsf_small_page_ok")]),
                                               ),
                                               @tactics.repeat_tac(
@@ -246,16 +246,16 @@ fn prove_tlsf_malloc_attempt() -> Unit raise {
         seq([
           gen,
           strip,
-          @logic.match_mp_tac(thm("sl_pre_g")),
+          @tactics.match_mp_tac(thm("sl_pre_g")),
           @tactics.exists_tac(tm(strong)),
           @tactics.thenl(
             @tactics.conj_tac,
             @list.List([
               seq([
                 gen,
-                @decl.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
+                @simp.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
                 strip,
-                @decl.asm_rewrite_tac(ths([])),
+                @simp.asm_rewrite_tac(ths([])),
                 free_apply(
                   inst(
                     thm("tlsf_malloc_allocator_facts"),
@@ -268,7 +268,7 @@ fn prove_tlsf_malloc_attempt() -> Unit raise {
                 ),
               ]),
               seq([
-                @logic.match_mp_tac(thm("sl_pure_g")),
+                @tactics.match_mp_tac(thm("sl_pure_g")),
                 strip,
                 free_apply(
                   inst(thm("tlsf_malloc_" + v + "_attempt_facts"), args),

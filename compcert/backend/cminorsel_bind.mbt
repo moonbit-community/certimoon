@@ -6,7 +6,7 @@
 fn cminorsel_invert_list() -> @tactics.Tactic raise {
   let cases = @bool.conjuncts_rule(thm("cminorsel_eval_expr_cases")).to_array()[1]
   @tactics.disch_then(h => seq([
-    @tactics.mp_tac(@decl.once_rewrite_rule(@list.List([cases]))(h)),
+    @tactics.mp_tac(@simp.once_rewrite_rule(@list.List([cases]))(h)),
     rw([@ind_types.distinctness("cminorsel_exprlist"), @ind_types.injectivity("cminorsel_exprlist")]),
     @tactics.strip_tac, subst_vars(),
   ]))
@@ -30,11 +30,11 @@ fn prove_cminorsel_exprlist() -> Unit raise {
           tm("(a : Cminorsel_expr) => T"), tm("(P : (Cminorsel_exprlist) -> Bool)"),
           tm("(a : Cminorsel_condexpr) => T"),
         ]), thm("cminorsel_expr_induct"))
-        @decl.match_accept_tac(@decl.rewrite_rule(@list.List([]))(instance))(g)
+        @tactics.match_accept_tac(@simp.rewrite_rule(@list.List([]))(instance))(g)
       },
     ]),
   )
-  let induct = @decl.match_mp_tac(thm("cminorsel_exprlist_induct"))
+  let induct = @tactics.match_mp_tac(thm("cminorsel_exprlist_induct"))
   lemma(
     "cminorsel_length_lift_list",
     "∀ al : Cminorsel_exprlist, cminorsel_length_exprlist(cminorsel_lift_list(al)) == cminorsel_length_exprlist(al)",
@@ -108,7 +108,7 @@ fn define_cminorsel_binding() -> Unit raise {
 fn prove_cminorsel_binding_induct() -> Unit raise {
   let tm = @common.tm
   let wf = @bool.ispec(tm("cminorsel_length_exprlist"), @wf.thm("WF_MEASURE"))
-  let induct = @decl.rewrite_rule(@list.List([@wf.thm("WF_IND")]))(wf)
+  let induct = @simp.rewrite_rule(@list.List([@wf.thm("WF_IND")]))(wf)
   lemma(
     "cminorsel_bind_exprs_rec_induct",
     (
@@ -117,14 +117,14 @@ fn prove_cminorsel_binding_induct() -> Unit raise {
       #|  P(cminorsel_lift_list(al)) → P(CminorSel_Econs(a, al))) → (∀ al : Cminorsel_exprlist, P(al))
     ),
     seq([
-      @tactics.gen_tac, @tactics.strip_tac, @decl.match_mp_tac(induct),
+      @tactics.gen_tac, @tactics.strip_tac, @tactics.match_mp_tac(induct),
       @tactics.x_gen_tac(tm("(al : Cminorsel_exprlist)")),
       @tactics.struct_cases_tac(@bool.spec(tm("(al : Cminorsel_exprlist)"),
         @bool.conjuncts_rule(@ind_types.cases("cminorsel_exprlist")).to_array()[1])),
-      @decl.asm_rewrite_tac(@list.List([@wf.thm("MEASURE"), thm("cminorsel_length_exprlist")])),
+      @simp.asm_rewrite_tac(@list.List([@wf.thm("MEASURE"), thm("cminorsel_length_exprlist")])),
       @tactics.disch_then(ih => seq([
-        stage("bind step", @tactics.first_assum(h => @decl.match_mp_tac(h))),
-        stage("decrease", @decl.match_mp_tac(ih)),
+        stage("bind step", @tactics.first_assum(h => @tactics.match_mp_tac(h))),
+        stage("decrease", @tactics.match_mp_tac(ih)),
       ])),
       rw([thm("cminorsel_length_lift_list"), @arith.thm("LT_SUC_LE"), @arith.thm("LE_REFL")]),
     ]),
@@ -142,12 +142,12 @@ fn prove_cminorsel_binding_induct() -> Unit raise {
     ),
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.match_mp_tac(@decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("cminorsel_eval_app_exprlist"))),
+      @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("cminorsel_eval_app_exprlist"))),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         op_meson([thm("cminorsel_eval_lift_list")]),
-        seq([@decl.match_mp_tac(args[1]), @tactics.thenl(@tactics.conj_tac, @list.List([
-          seq([@decl.match_mp_tac(var_rule), rw([thm("list_nth_z")])]),
-          @decl.match_accept_tac(args[0]),
+        seq([@tactics.match_mp_tac(args[1]), @tactics.thenl(@tactics.conj_tac, @list.List([
+          seq([@tactics.match_mp_tac(var_rule), rw([thm("list_nth_z")])]),
+          @tactics.match_accept_tac(args[0]),
         ]))]),
       ])),
     ]),
@@ -173,7 +173,7 @@ fn prove_cminorsel_eval_binding() -> Unit raise {
   let base = seq([
     gens, @tactics.disch_then(acc => seq([
       cminorsel_invert_list(), normalize,
-      @tactics.disch_then(h => @tactics.accept_tac(@decl.match_mp(h)(acc))),
+      @tactics.disch_then(h => @tactics.accept_tac(@drule.match_mp(h)(acc))),
     ])),
   ])
   let let_rule = @bool.conjuncts_rule(thm("cminorsel_eval_expr_rules")).to_array()[4]
@@ -184,9 +184,9 @@ fn prove_cminorsel_eval_binding() -> Unit raise {
       @tactics.pop_assum(tail => @tactics.pop_assum(head => @tactics.pop_assum(ih => {
         let value = @kernel.rand(@kernel.concl(head))
         let under_let = (name : String, h : @kernel.Thm) =>
-          @bool.spec(value, @decl.match_mp(thm(name))(h))
-        let next = @decl.match_mp(ih)(under_let("cminorsel_eval_extend_args", acc))
-        let body = @decl.match_mp(next)(under_let("cminorsel_eval_lift_list", tail))
+          @bool.spec(value, @drule.match_mp(thm(name))(h))
+        let next = @drule.match_mp(ih)(under_let("cminorsel_eval_extend_args", acc))
+        let body = @drule.match_mp(next)(under_let("cminorsel_eval_lift_list", tail))
         let f = tm("(f : (Cminorsel_exprlist) -> Cminorsel_expr)")
         seq([@tactics.assume_tac(head), @tactics.mp_tac(@bool.spec(f, body))])
       }))),
@@ -206,7 +206,7 @@ fn prove_cminorsel_eval_binding() -> Unit raise {
       $|(∃ v : Val, \{eval}le, cminorsel_bind_exprs_rec(al, args, f), v) && P(v))
     ),
     seq([
-      @tactics.gen_tac, @decl.match_mp_tac(thm("cminorsel_bind_exprs_rec_induct")),
+      @tactics.gen_tac, @tactics.match_mp_tac(thm("cminorsel_bind_exprs_rec_induct")),
       @tactics.thenl(@tactics.conj_tac, @list.List([stage("empty", base), stage("cons", step)])),
     ]),
   )

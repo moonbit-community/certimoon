@@ -4,14 +4,14 @@
 fn prove_abort_composition() -> Unit raise {
   let at = "(Wstore,Wframe) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let inst = (th : @kernel.Thm, xs : Array[String]) => {
     @bool.ispecl(@list.List(xs.map(tm)), th)
   }
   let sa = thm("safe_abort")
-  let literal = @decl.prove(
+  let literal = @tactics.prove(
     tm("trap_top([Trap])"),
     seq([
       rw([@wasm.thm("trap_top")]),
@@ -25,7 +25,7 @@ fn prove_abort_composition() -> Unit raise {
     "∀ n : Num, ∀ s : Wstore, ∀ f : Wframe, ∀ q : \{assn}, ∀ a : \{at}, safe_abort(SUC(n),s,f,[Trap],q,a) → a(s,f)",
     seq([
       rw([sa, thm("vals_not_trap"), @wasm.thm("reduce_not_trap")]),
-      @decl.meson_tac(ths([])),
+      @meson.meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -40,20 +40,20 @@ fn prove_abort_composition() -> Unit raise {
           solve(
             seq([
               subst_vars(),
-              @decl.asm_meson_tac(ths([thm("safe_abort_trap_assert")])),
+              @meson.asm_meson_tac(ths([thm("safe_abort_trap_assert")])),
             ]),
           ),
           solve(
             seq([
               have(
                 "reduce((s : Wstore),(f : Wframe),(es : List[Einstr]),s,f,[Trap])",
-                seq([@decl.match_mp_tac(thm("trap_step")), arw([])]),
+                seq([@tactics.match_mp_tac(thm("trap_step")), arw([])]),
               ),
               have(
                 "safe_abort(SUC(0),(s : Wstore),(f : Wframe),[Trap],(q : \{assn}),(a : \{at}))",
-                @decl.asm_meson_tac(ths([thm("safe_abort_after_step")])),
+                @meson.asm_meson_tac(ths([thm("safe_abort_after_step")])),
               ),
-              @decl.asm_meson_tac(ths([thm("safe_abort_trap_assert")])),
+              @meson.asm_meson_tac(ths([thm("safe_abort_trap_assert")])),
             ]),
           ),
         ]),
@@ -76,8 +76,8 @@ fn prove_abort_composition() -> Unit raise {
             @class.asm_cases_tac(tm("trap_top((es1 : List[Einstr]))")),
             @list.List([
               seq([
-                @decl.match_mp_tac(thm("safe_abort_top_trap")),
-                @decl.asm_meson_tac(
+                @tactics.match_mp_tac(thm("safe_abort_top_trap")),
+                @meson.asm_meson_tac(
                   ths([
                     thm("safe_abort_top_assert"),
                     thm("abort_trap_append"),
@@ -91,21 +91,21 @@ fn prove_abort_composition() -> Unit raise {
                 ),
                 @tactics.conv_tac(
                   @equal.rator_conv(
-                    @equal.rand_conv(@decl.pure_once_rewrite_conv(ths([sa]))),
+                    @equal.rand_conv(@simp.pure_once_rewrite_conv(ths([sa]))),
                   ),
                 ),
                 @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
                 subst_vars(),
                 @tactics.first(
                   @list.List([
-                    solve(@decl.asm_meson_tac(ths([literal]))),
+                    solve(@meson.asm_meson_tac(ths([literal]))),
                     solve(
                       seq([
-                        @decl.match_mp_tac(thm("safe_abort_step")),
+                        @tactics.match_mp_tac(thm("safe_abort_step")),
                         @tactics.thenl(
                           @tactics.conj_tac,
                           @list.List([
-                            @decl.asm_meson_tac(ths([thm("reduce_app")])),
+                            @meson.asm_meson_tac(ths([thm("reduce_app")])),
                             seq([
                               @tactics.x_gen_tac(tm("(t1 : Wstore)")),
                               @tactics.x_gen_tac(tm("(t2 : Wframe)")),
@@ -113,7 +113,7 @@ fn prove_abort_composition() -> Unit raise {
                               @tactics.disch_tac,
                               have(
                                 "!ALL(is_val,(es1 : List[Einstr]))",
-                                @decl.asm_meson_tac(
+                                @meson.asm_meson_tac(
                                   ths([@wasm.thm("reduce_ok")]),
                                 ),
                               ),
@@ -128,7 +128,7 @@ fn prove_abort_composition() -> Unit raise {
                               strip,
                               subst_vars(),
                               @tactics.first_x_assum(th => {
-                                @decl.match_mp_tac(th)
+                                @tactics.match_mp_tac(th)
                               }),
                               @tactics.exists_tac(tm("(q : \{assn})")),
                               @tactics.conj_tac,
@@ -137,7 +137,7 @@ fn prove_abort_composition() -> Unit raise {
                                   solve(
                                     seq([
                                       gen,
-                                      @decl.asm_meson_tac(
+                                      @meson.asm_meson_tac(
                                         ths([thm("safe_abort_after_step")]),
                                       ),
                                     ]),

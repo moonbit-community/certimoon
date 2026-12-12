@@ -9,7 +9,7 @@ test "SelectOp negates only the integer comparisons that need swapping" {
     "negate_condition", "negate_comparison", "archi_ptr64",
   ].map(@compcert_backend.thm) + [@ind_types.distinctness("comparison")]
   let check = (goal : String) => {
-    let proof = @decl.prove(@common.tm(goal), @decl.rewrite_tac(@list.List(rules)))
+    let proof = @tactics.prove(@common.tm(goal), @simp.rewrite_tac(@list.List(rules)))
     assert_true(@kernel.hyp(proof).is_empty())
     assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
   }
@@ -35,8 +35,8 @@ test "SelectOp evaluates a selection over translated Cminor constants" {
   let tm = @common.tm
   let ge = "(genv_empty_genv(NIL) : Cminor_genv)"
   let tge = "(genv_empty_genv(NIL) : Cminorsel_genv)"
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
-  let symbols = @decl.prove(tm(
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
+  let symbols = @tactics.prove(tm(
     "∀ id : Positive, genv_find_symbol(\{tge}, id) == genv_find_symbol(\{ge}, id)"),
     rw([th("genv_find_symbol"), th("genv_empty_genv_fields")]))
   let constant = @bool.mp(@bool.ispecl(@list.List([tm(ge), tm(tge)]), th("selection_sel_constant_correct")), symbols)
@@ -48,7 +48,7 @@ test "SelectOp evaluates a selection over translated Cminor constants" {
   let ctx = [tm("Vundef"), env, tm("mem_empty"), le]
   let operand = (n : Int) => {
     let specialize = @bool.ispecl(@list.List(ctx + [tm(c(n)), tm(v(n))]), constant)
-    let eval = @decl.prove(tm("cminor_eval_constant(\{ge}, Vundef, \{c(n)}) == SOME(\{v(n)})"),
+    let eval = @tactics.prove(tm("cminor_eval_constant(\{ge}, Vundef, \{c(n)}) == SOME(\{v(n)})"),
       rw([th("cminor_eval_constant")]))
     @bool.mp(specialize, eval)
   }
@@ -56,12 +56,12 @@ test "SelectOp evaluates a selection over translated Cminor constants" {
   let empty = @bool.ispecl(@list.List([tm(tge)] + ctx), nil)
   let al = "CminorSel_Econs(\{a(3)}, CminorSel_Enil)"
   let values = "[\{v(3)}]"
-  let args = @decl.match_mp(cons)(@bool.conj(operand(3), empty))
+  let args = @drule.match_mp(cons)(@bool.conj(operand(3), empty))
   let cond = "Ccompimm(Cge, word(2))"
   let step = @bool.ispecl(@list.List([tm(tge)] + ctx + [
     tm("Tint"), tm(cond), tm(al), tm(values), tm(a(11)), tm(v(11)), tm(a(29)), tm(v(29)),
   ]), th("selectop_eval_select"))
-  let supported = @decl.prove(tm("selectop_select_supported(Tint)"), rw([th("selectop_select_supported")]))
+  let supported = @tactics.prove(tm("selectop_select_supported(Tint)"), rw([th("selectop_select_supported")]))
   let result = @bool.mp(@bool.mp(@bool.mp(@bool.mp(step, supported), args), operand(11)), operand(29))
   let target = "selectop_select(Tint, \{cond}, \{al}, \{a(11)}, \{a(29)})"
   let expected = @common.tm((

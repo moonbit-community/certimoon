@@ -12,10 +12,10 @@ fn selectop_check_integer(goal : String, names : Array[String]) -> Unit raise {
     @words.thm("DIMINDEX_32"), @equal.gsym(@words.thm("WORD_IWORD")), @int.thm("INT_OF_NUM_LT"),
   ]
   let reduce = @tactics.conv_tac(@equal.top_depth_conv(@equal.first_conv(@list.List([
-    @equal.changed_conv(@decl.rewrite_conv(@list.List(rules))),
+    @equal.changed_conv(@simp.rewrite_conv(@list.List(rules))),
     @equal.changed_conv(@words.word_reduce_conv), @equal.changed_conv(@calc_num.num_reduce_conv),
   ]))))
-  let proof = @decl.prove(@common.tm(goal), reduce)
+  let proof = @tactics.prove(@common.tm(goal), reduce)
   assert_true(@kernel.hyp(proof).is_empty())
   assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
 }

@@ -7,7 +7,7 @@ fn prove_false_labels() -> Unit raise {
   let _ = lemma(
     "sl_false_l",
     "∀ bs : List[B_e], ∀ q : \{sassn}, ∀ ls : List[\{sassn}], sl_triple_l(\{sa_false},bs,q,ls)",
-    @decl.rewrite_tac(
+    @simp.rewrite_tac(
       ths([thm("sl_triple_l"), thm("triple_l"), thm("lift"), thm("star")]),
     ),
   )

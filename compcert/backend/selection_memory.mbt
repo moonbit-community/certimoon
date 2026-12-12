@@ -23,8 +23,8 @@ fn prove_selection_memory() -> Unit raise {
     ].map(@common.tm)), thm("selectop_eval_addressing"))
     let ptr = seq([
       rw([thm("selection_" + name)]), @tactics.disch_then(h =>
-        @tactics.choose_then(@tactics.strip_assume_tac)(@decl.match_mp(addr)(h))),
-      @tactics.repeat_tac(@tactics.disch_tac), @decl.match_mp_tac(rule), op_meson([]),
+        @tactics.choose_then(@tactics.strip_assume_tac)(@drule.match_mp(addr)(h))),
+      @tactics.repeat_tac(@tactics.disch_tac), @tactics.match_mp_tac(rule), op_meson([]),
     ])
     seq([gens, @tactics.thenl(cases_on("p", "Val", "val"), @list.List([fail, fail, fail, fail, fail, ptr]))])
   }

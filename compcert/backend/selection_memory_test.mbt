@@ -4,7 +4,7 @@
 ///|
 fn selection_memory_check(goal : String, names : Array[String]) -> Unit raise {
   let rules = names.map(@compcert_backend.thm)
-  let proof = @decl.prove(@common.tm(goal), @decl.rewrite_tac(@list.List(rules)))
+  let proof = @tactics.prove(@common.tm(goal), @simp.rewrite_tac(@list.List(rules)))
   assert_true(@kernel.hyp(proof).is_empty())
   assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
 }

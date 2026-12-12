@@ -23,7 +23,7 @@ fn prove_ctypes_type_operations() -> Unit raise {
   )
   let scalar_powers = [("1", "0"), ("2", "1"), ("4", "2"), ("8", "3")].map(pair => {
     let (size, n) = pair
-    @decl.prove(
+    @tactics.prove(
       tm("∃ n : Num, int_of_num(\{size}) == two_power_nat(n)"),
       seq([
         @tactics.exists_tac(tm(n)),
@@ -39,8 +39,8 @@ fn prove_ctypes_type_operations() -> Unit raise {
   let type_induction = specialize(thm("ctypes_type_induct"), [
     "(P : (Ctypes_type) -> Bool)", "(ts : List[Ctypes_type]) => T",
   ])
-  let type_induction = @bool.gen_all(@decl.rewrite_rule(@list.List([]))(type_induction))
-  let type_induct = @decl.match_mp_tac(type_induction)
+  let type_induction = @bool.gen_all(@simp.rewrite_rule(@list.List([]))(type_induction))
+  let type_induct = @tactics.match_mp_tac(type_induction)
   let common_rules = [thm("archi_ptr64"), thm("archi_align_int64"), thm("archi_align_float64")]
   let composite = cases_on("ptree_get((a0 : Positive), \{env})", "option")
   let induction_cases = (rules : Array[@kernel.Thm]) => {
@@ -67,7 +67,7 @@ fn prove_ctypes_type_operations() -> Unit raise {
       @tactics.gen_tac,
       induction_cases([thm("ctypes_alignof")]),
       match_cases,
-      @decl.match_mp_tac(thm(align_attr_two_p)),
+      @tactics.match_mp_tac(thm(align_attr_two_p)),
       meson(scalar_powers + [thm("ctypes_co_alignof_two_p")]),
     ]),
   )
@@ -77,7 +77,7 @@ fn prove_ctypes_type_operations() -> Unit raise {
     meson([thm("ctypes_alignof_two_p"), thm("two_power_nat_pos")]),
   )
   let ge = @int.int_arith(tm("∀ x : Int, (x >= int_of_num(0)) == (int_of_num(0) <= x)"))
-  let co_size_nonneg = @decl.rewrite_rule(@list.List([ge]))(thm("ctypes_co_sizeof_pos"))
+  let co_size_nonneg = @simp.rewrite_rule(@list.List([ge]))(thm("ctypes_co_sizeof_pos"))
   lemma(
     "ctypes_sizeof_pos",
     "∀ env : Ctypes_composite_env, ∀ t : Ctypes_type, ctypes_sizeof(env, t) >= int_of_num(0)",
@@ -88,9 +88,9 @@ fn prove_ctypes_type_operations() -> Unit raise {
       match_cases,
       @tactics.first(@list.List([
         @int.int_arith_tac,
-        @decl.match_accept_tac(co_size_nonneg),
+        @tactics.match_accept_tac(co_size_nonneg),
         seq([
-          @decl.match_mp_tac(@int.thm("INT_LE_MUL")),
+          @tactics.match_mp_tac(@int.thm("INT_LE_MUL")),
           asm_rw([@int.thm("INT_LE_MAX")]),
           @int.int_arith_tac,
         ]),
@@ -128,7 +128,7 @@ fn prove_ctypes_layout() -> Unit raise {
             @tactics.mp_tac(specialize(thm("ctypes_alignof_pos"), ["(env : Ctypes_composite_env)", "(a1 : Ctypes_type)"])),
             @int.int_arith_tac,
           ])),
-          have("\{p} <= align(pos, \{al})", seq([@decl.match_mp_tac(thm("align_le")), asm_rw([])])),
+          have("\{p} <= align(pos, \{al})", seq([@tactics.match_mp_tac(thm("align_le")), asm_rw([])])),
           @tactics.mp_tac(specialize(thm("ctypes_sizeof_pos"), ["(env : Ctypes_composite_env)", "(a1 : Ctypes_type)"])),
           rw([thm("ctypes_bitsizeof")]),
           @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
@@ -136,9 +136,9 @@ fn prove_ctypes_layout() -> Unit raise {
         ]),
         seq([
           rw([thm("ctypes_next_field")]),
-          have("\{s} > \{zero}", @decl.match_accept_tac(thm("ctypes_bitalignof_intsize_pos"))),
+          have("\{s} > \{zero}", @tactics.match_accept_tac(thm("ctypes_bitalignof_intsize_pos"))),
           @tactics.thenl(@class.cond_cases_tac, @list.List([
-            seq([@decl.match_mp_tac(thm("align_le")), asm_rw([])]),
+            seq([@tactics.match_mp_tac(thm("align_le")), asm_rw([])]),
             seq([
               @tactics.mp_tac(specialize(thm("floor_interval"), [p, s])),
               @class.cond_cases_tac,
@@ -182,7 +182,7 @@ fn prove_ctypes_layout() -> Unit raise {
         seq([
           @tactics.gen_tac,
           rw([thm("ctypes_bitsizeof_struct")]),
-          @decl.match_mp_tac(@int.thm("INT_LE_TRANS")),
+          @tactics.match_mp_tac(@int.thm("INT_LE_TRANS")),
           @tactics.exists_tac(tm("ctypes_next_field((env : Ctypes_composite_env), (cur : Int), (h : Ctypes_member))")),
           asm_rw([thm("ctypes_next_field_incr")]),
         ]),

@@ -6,8 +6,8 @@
 /// On success the pattern equation exposes the operand syntax. A later
 /// arm is proved for all of its inputs, even if an earlier arm overlaps.
 fn selectop_match(branches : Array[@tactics.Tactic]) -> @tactics.Tactic raise {
-  let split = @decl.pure_once_rewrite_tac(@list.List([@define.thm("MATCH_SEQPATTERN")]))
-  let unpack = @decl.rewrite_rule(@list.List([@pair.thm("_UNGUARDED_PATTERN"), @pair.thm("GEQ_DEF")]))
+  let split = @simp.pure_once_rewrite_tac(@list.List([@define.thm("MATCH_SEQPATTERN")]))
+  let unpack = @simp.rewrite_rule(@list.List([@pair.thm("_UNGUARDED_PATTERN"), @pair.thm("GEQ_DEF")]))
   let success = @tactics.pop_assum(h => @tactics.strip_assume_tac(unpack(h)))
   let mut rest = seq([rw([]), branches[branches.length() - 1]])
   for i = branches.length() - 2; i >= 0; i = i - 1 {
@@ -24,7 +24,7 @@ fn prove_selectop_inversion() -> Unit raise {
   let cases = @bool.conjuncts_rule(thm("cminorsel_eval_expr_cases")).to_array()
   let inv = (idx : Int, ty : String) => seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @tactics.conv_tac(@equal.land_conv(@decl.once_rewrite_conv(@list.List([cases[idx]])))),
+    @tactics.conv_tac(@equal.land_conv(@simp.once_rewrite_conv(@list.List([cases[idx]])))),
     rw([@ind_types.distinctness(ty), @ind_types.injectivity(ty)]),
     @tactics.conv_tac(@equal.depth_conv(@equal.changed_conv(@ind_types.unwind_conv))),
     rw([]),

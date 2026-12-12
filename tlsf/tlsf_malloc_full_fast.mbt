@@ -98,7 +98,7 @@ fn prove_tlsf_malloc_fast_prefix() -> Unit raise {
                 @tactics.exists_tac(tm("(" + x + " : Value)"))
               }),
             ),
-            @decl.asm_rewrite_tac(ths([])),
+            @simp.asm_rewrite_tac(ths([])),
             free_apply(
               inst(
                 thm("tlsf_malloc_try_available"),
@@ -266,7 +266,7 @@ fn prove_tlsf_full_malloc_fast_body() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @logic.match_mp_tac(thm("sl_conseq_g")),
+        @tactics.match_mp_tac(thm("sl_conseq_g")),
         @tactics.exists_tac(tm(p)),
         @tactics.exists_tac(tm(q)),
         @tactics.exists_tac(tm("[" + q + "]")),
@@ -286,7 +286,7 @@ fn prove_tlsf_full_malloc_fast_body() -> Unit raise {
             ),
             solve(
               seq([
-                @logic.match_mp_tac(thm("sl_pure_g")),
+                @tactics.match_mp_tac(thm("sl_pure_g")),
                 @tactics.repeat_tac(@tactics.strip_tac),
                 free_apply(focus),
               ]),

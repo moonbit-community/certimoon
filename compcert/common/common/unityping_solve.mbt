@@ -5,14 +5,14 @@
 ///|
 fn uni_round_cases() -> @tactics.Tactic raise {
   let cases = @bool.ispec(tm("unityping_round((e : \{uni_env}))"), @ind_types.cases("res"))
-  @tactics.strip_assume_tac(@decl.rewrite_rule(ths([
+  @tactics.strip_assume_tac(@simp.rewrite_rule(ths([
     @pair.thm("EXISTS_PAIR_THM"), @class.thm("EXISTS_BOOL_THM"),
   ]))(cases))
 }
 
 ///|
 fn uni_round_smaller() -> @tactics.Tactic {
-  @tactics.first_assum(h => @tactics.mp_tac(@decl.match_mp(thm("unityping_round_decreases"))(h)))
+  @tactics.first_assum(h => @tactics.mp_tac(@drule.match_mp(thm("unityping_round_decreases"))(h)))
 }
 
 ///|
@@ -34,14 +34,14 @@ fn prove_unityping_recursion() -> Unit raise {
     ]),
     seq([
       gens, @tactics.disch_tac, uni_round_cases(), asm_rw([@arith.thm("ADD")] + equations),
-      @tactics.first_assum(h => @decl.match_mp_tac(h)), uni_round_smaller(), @int.asm_arith_tac,
+      @tactics.first_assum(h => @tactics.match_mp_tac(h)), uni_round_smaller(), @int.asm_arith_tac,
     ]),
   ])))
   let enough = lemma("unityping_solve_n_enough", (
     $|∀ k : Num, ∀ e : \{env}, \{n} <= k → unityping_solve_n(k, e) == unityping_solve_constraints(e)
   ), seq([
     rw([@arith.thm("LE_EXISTS"), solve]), strip(), subst_vars(),
-    @decl.match_mp_tac(stable), rw([@arith.thm("LE_REFL")]),
+    @tactics.match_mp_tac(stable), rw([@arith.thm("LE_REFL")]),
   ]))
   let _ = lemma("unityping_solve_constraints_equation", (
     $|∀ e : \{env}, unityping_solve_constraints(e) ==
@@ -49,9 +49,9 @@ fn prove_unityping_recursion() -> Unit raise {
     #|    if ch { unityping_solve_constraints(e1) } else { OK(e) })
   ), seq([
     gens,
-    @tactics.subst1_tac(@equal.sym(@decl.match_mp(enough)(
+    @tactics.subst1_tac(@equal.sym(@drule.match_mp(enough)(
       arith_rule("unityping_weight_typenv((e : \{env})) <= SUC(unityping_weight_typenv(e))")))),
-    uni_round_cases(), asm_rw(equations), @decl.match_mp_tac(enough), uni_round_smaller(), arith(),
+    uni_round_cases(), asm_rw(equations), @tactics.match_mp_tac(enough), uni_round_smaller(), arith(),
   ]))
 }
 
@@ -62,7 +62,7 @@ fn prove_unityping_solve() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let bind = [thm("bind2")] + uni_result_rules()
   let pass = thm("unityping_pass_accept")
-  let unknown = @decl.prove(tm((
+  let unknown = @tactics.prove(tm((
     $|\{uni_te}∀ m : List[Errcode], !unityping_pass_accept(te, Error(m))
   )), rw([pass, @ind_types.distinctness("res")]))
   let n_spec = lemma("unityping_solve_n_spec",
@@ -80,7 +80,7 @@ fn prove_unityping_solve() -> Unit raise {
   let spec = lemma("unityping_solve_constraints_spec", ctx +
     "unityping_accept(te, unityping_solve_constraints(e)) == unityping_satisf(te, e)",
     rw([thm("unityping_solve_constraints"), n_spec]))
-  let expanded = @decl.rewrite_rule(ths([thm("unityping_accept")]))(spec)
+  let expanded = @simp.rewrite_rule(ths([thm("unityping_accept")]))(spec)
   let incr = lemma("unityping_solve_constraints_incr", ctx + (
     $|∀ e' : \{env}, unityping_solve_constraints(e) == OK(e') →
     #|  unityping_satisf(te, e') → unityping_satisf(te, e)
@@ -89,23 +89,23 @@ fn prove_unityping_solve() -> Unit raise {
     $|unityping_satisf(te, e) → (∃ e' : \{env}, unityping_solve_constraints(e) == OK(e') && unityping_satisf(te, e'))
   ), meson([expanded]))
   let wf = @bool.ispec(tm("(unityping_weight_typenv : (\{env}) -> Num)"), @wf.thm("WF_MEASURE"))
-  let induction = @decl.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)
+  let induction = @simp.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)
   let solved = lemma("unityping_solve_constraints_sound", (
     $|∀ d : A, ∀ e : \{env}, ∀ e' : \{env}, unityping_solve_constraints(e) == OK(e') →
     #|  unityping_satisf(unityping_makeassign(d, e'), e')
   ), seq([
-    @tactics.gen_tac, @decl.match_mp_tac(induction), @tactics.x_gen_tac(tm("(e : \{env})")),
+    @tactics.gen_tac, @tactics.match_mp_tac(induction), @tactics.x_gen_tac(tm("(e : \{env})")),
     rw([@wf.thm("MEASURE")]), @tactics.disch_then(ih => seq([
-      gens, @decl.once_rewrite_tac(ths([thm("unityping_solve_constraints_equation")])),
+      gens, @simp.once_rewrite_tac(ths([thm("unityping_solve_constraints_equation")])),
       uni_round_cases(), asm_rw(bind),
       @tactics.pop_assum(h => {
-        let smaller = @decl.match_mp(thm("unityping_round_decreases"))(h) catch {
+        let smaller = @drule.match_mp(thm("unityping_round_decreases"))(h) catch {
           _ => return seq([
             @tactics.disch_then(eq => @tactics.subst1_tac(@equal.sym(eq))),
-            @tactics.accept_tac(@decl.match_mp(@bool.spec(tm("(d : A)"), thm("unityping_round_false")))(h)),
+            @tactics.accept_tac(@drule.match_mp(@bool.spec(tm("(d : A)"), thm("unityping_round_false")))(h)),
           ])
         }
-        @decl.match_accept_tac(@decl.match_mp(ih)(smaller))
+        @tactics.match_accept_tac(@drule.match_mp(ih)(smaller))
       }),
     ])),
   ]))
@@ -113,14 +113,14 @@ fn prove_unityping_solve() -> Unit raise {
     "∀ d : A, \{ctx}unityping_solve(d, e) == OK(te) → unityping_satisf(te, e)",
     seq([
       gens, rw([thm("unityping_solve")]),
-      @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(thm("bind_inversion"))(h))),
+      @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(thm("bind_inversion"))(h))),
       rw([@ind_types.injectivity("res")]), strip(), subst_vars(),
       meson([solved, incr]),
     ]))
   let _ = lemma("unityping_solve_complete",
     "∀ d : A, \{ctx}unityping_satisf(te, e) → (∃ sol : (Positive) -> A, unityping_solve(d, e) == OK(sol))",
     seq([
-      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.match_mp(complete)(h))),
+      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@drule.match_mp(complete)(h))),
       asm_rw([thm("unityping_solve"), thm("bind"), @ind_types.injectivity("res")]), meson([]),
     ]))
 }

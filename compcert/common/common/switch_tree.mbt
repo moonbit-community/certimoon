@@ -112,7 +112,7 @@ fn define_switch_validate() -> Unit raise {
     #|∀ md : Int, ∀ dfl : Num, ∀ t : Switch_comptree, ∀ cases : Switch_table, ∀ lo : Int, ∀ hi : Int,
     #|switch_validate(md, dfl, cases, t, lo, hi) → switch_wf_comptree(md, t)
   ), seq([
-    @tactics.gen_tac, @tactics.gen_tac, @decl.match_mp_tac(thm("switch_comptree_induct")),
+    @tactics.gen_tac, @tactics.gen_tac, @tactics.match_mp_tac(thm("switch_comptree_induct")),
     rw([thm("switch_validate"), thm("switch_wf_comptree")]), strip(), meson([]),
   ]))
 }

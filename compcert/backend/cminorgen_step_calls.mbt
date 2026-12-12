@@ -23,13 +23,13 @@ fn cminorgen_call(g : @tactics.Goal) -> @tactics.Goalstate raise {
   let globals = cminorgen_apply("cminorgen_match_callstack_match_globalenvs", [stack])
   let cont = cminorgen_push_cont(body, fact("cminorgen_match_cont"), stack)
   let k = @basics.strip_comb(@kernel.concl(cont)).1.unsafe_nth(0)
-  let is_call = @decl.prove(@kernel.mk_comb(@common.tm("csharpminor_is_call_cont"), k), seq([
+  let is_call = @tactics.prove(@kernel.mk_comb(@common.tm("csharpminor_is_call_cont"), k), seq([
     rw([thm("csharpminor_is_call_cont")]), @tactics.conv_tac(@equal.depth_conv(@ind_types.match_conv)), rw([]),
   ]))
   cminorgen_translation(fact("cminorgen_transl_stmt"), 2, (xs, _) =>
     cminorgen_evaluate(g, xs[0], (ev, ptr) => @tactics.choose_then(gl => {
       let same = cminorgen_apply("cminorgen_val_inject_function_pointer", [lookup, gl, ptr])
-      let fn_eval = @decl.rewrite_rule(@list.List([same]))(ev)
+      let fn_eval = @simp.rewrite_rule(@list.List([same]))(ev)
       @tactics.choose_then(found => {
         let (find, tr) = @bool.conj_pair(found)
         let sig_eq = cminorgen_apply("cminorgen_sig_preserved", [tr])
@@ -44,7 +44,7 @@ fn cminorgen_call(g : @tactics.Goal) -> @tactics.Goalstate raise {
 ///|
 fn cminorgen_set_result(dst : @kernel.Term, inj : @kernel.Thm, stack : @kernel.Thm) -> @kernel.Thm raise {
   let set = @bool.spec(dst, thm("cminorgen_match_callstack_set_optvar"))
-  @decl.match_mp(@decl.match_mp(set)(inj))(stack)
+  @drule.match_mp(@drule.match_mp(set)(inj))(stack)
 }
 
 ///|
@@ -91,7 +91,7 @@ fn cminorgen_external_step(builtin : Bool) -> @tactics.Tactic {
       cminorgen_translation(fact("cminorgen_transl_stmt"), 1, (xs, _) =>
         cminorgen_evaluate(g, xs[0], args=true, (ev, inj) => call(inj, [ev])))(g)
     } else {
-      let eq = @decl.rewrite_rule(@list.List([
+      let eq = @simp.rewrite_rule(@list.List([
         thm("cminorgen_transl_fundef"), thm("transf_partial_fundef"), @ind_types.injectivity("res"),
       ]))(fact("cminorgen_transl_fundef"))
       seq([rw([@equal.sym(eq)]), call(fact("val_inject_list"), [])])(g)
@@ -131,13 +131,13 @@ fn prove_cminorgen_transl_function_inv() -> Unit raise {
   ), seq([
     gens, rw([thm("cminorgen_transl_function")]), @class.cond_cases_tac, rw([@ind_types.distinctness("res")]),
     @tactics.disch_then(h => {
-      let body = @decl.rewrite_rule(@list.List([thm("cminorgen_transl_funbody")]))(h)
+      let body = @simp.rewrite_rule(@list.List([thm("cminorgen_transl_funbody")]))(h)
       cminorgen_binds(1, body, (xs, res) => {
-        let eq = @equal.sym(@decl.rewrite_rule(@list.List([ok]))(res))
-        let compiled = @decl.rewrite_rule(@list.List([eq]))(h)
+        let eq = @equal.sym(@simp.rewrite_rule(@list.List([ok]))(res))
+        let compiled = @simp.rewrite_rule(@list.List([eq]))(h)
         seq([
           @tactics.exists_tac(@common.tm("FST(cminorgen_build_compilenv((func : Csharpminor_function)))")),
-          @decl.asm_rewrite_tac(@list.List(fields + [eq, xs[0], compiled, @pair.thm("PAIR")])),
+          @simp.asm_rewrite_tac(@list.List(fields + [eq, xs[0], compiled, @pair.thm("PAIR")])),
         ])
       })
     }),
@@ -149,12 +149,12 @@ fn cminorgen_internal(g : @tactics.Goal) -> @tactics.Goalstate raise {
   let fact = (s : String) => cminorgen_fact(g, s)
   let cont = cminorgen_apply("cminorgen_entry_cont", [fact("cminorgen_match_cont"), fact("csharpminor_is_call_cont")])
   let mem = fact("mem_inject")
-  let tr = @decl.rewrite_rule(@list.List([thm("cminorgen_transl_fundef"), thm("transf_partial_fundef")]))(
+  let tr = @simp.rewrite_rule(@list.List([thm("cminorgen_transl_fundef"), thm("transf_partial_fundef")]))(
     fact("cminorgen_transl_fundef"))
   let args = fact("val_inject_list")
   let typed = cminorgen_apply("has_argtype_list_inject", [fact("val_has_argtype_list"), args])
   cminorgen_binds(1, tr, (xs, res) => {
-    let eq = @equal.sym(@decl.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(res))
+    let eq = @equal.sym(@simp.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(res))
     let sig_eq = cminorgen_apply("cminorgen_sig_preserved_function", [xs[0]])
     let tf = @kernel.rand(@kernel.rand(@kernel.concl(xs[0])))
     let size = @kernel.mk_comb(@common.tm("cminor_fn_stackspace"), tf)
@@ -177,8 +177,8 @@ fn cminorgen_internal(g : @tactics.Goal) -> @tactics.Goalstate raise {
           rw([eq]), @tactics.disj1_tac, @tactics.exists_tac(@kernel.rand(@kernel.concl(matched))),
           @tactics.thenl(@tactics.conj_tac, @list.List([
             seq([
-              @decl.match_mp_tac(thm("smallstep_plus_one")),
-              @decl.match_mp_tac(cminorgen_constructor("cminor_step", 20, [])),
+              @tactics.match_mp_tac(thm("smallstep_plus_one")),
+              @tactics.match_mp_tac(cminorgen_constructor("cminor_step", 20, [])),
               rw([fields[4], fields[5], sig_eq, typed, @pair.thm("PAIR")]),
             ]),
             @tactics.accept_tac(matched),

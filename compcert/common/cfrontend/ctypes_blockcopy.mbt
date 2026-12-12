@@ -20,12 +20,12 @@ fn prove_ctypes_blockcopy() -> Unit raise {
         seq([
           have("int_of_num(8) <= \{pow}", seq([
             have("two_p(int_of_num(3)) <= two_p(int_of_num((n : Num)))", seq([
-              @decl.match_mp_tac(thm("two_p_monotone")),
+              @tactics.match_mp_tac(thm("two_p_monotone")),
               asm_rw([@int.thm("INT_POS"), @int.thm("INT_OF_NUM_LE")]),
             ])),
             @tactics.first_assum(h => {
               guard @kernel.concl(h) == tm("two_p(int_of_num(3)) <= two_p(int_of_num((n : Num)))") else { raise Failure("expected the power comparison") }
-              @tactics.mp_tac(@decl.rewrite_rule(@list.List([@equal.gsym(thm("two_power_nat_two_p")), thm("two_power_nat")]))(h))
+              @tactics.mp_tac(@simp.rewrite_rule(@list.List([@equal.gsym(thm("two_power_nat_two_p")), thm("two_power_nat")]))(h))
             }),
             rw([thm("two_power_nat")]), calc,
           ])),
@@ -36,7 +36,7 @@ fn prove_ctypes_blockcopy() -> Unit raise {
             let expected = tm("3 + ((n : Num) - 3) == n")
             guard @kernel.concl(sum) == expected else { raise Failure("expected the exponent split") }
             let equation = specialize(@int.thm("INT_POW_ADD"), ["int_of_num(2)", "3", "(n : Num) - 3"])
-            @tactics.mp_tac(@decl.rewrite_rule(@list.List([sum, @int.thm("INT_OF_NUM_POW")]))(equation))
+            @tactics.mp_tac(@simp.rewrite_rule(@list.List([sum, @int.thm("INT_OF_NUM_POW")]))(equation))
           }),
           rw([thm("two_power_nat")]), calc,
         ]),
@@ -70,12 +70,12 @@ fn prove_ctypes_blockcopy() -> Unit raise {
   let ce = "(env : Ctypes_composite_env)"
   let al = "ctypes_alignof_blockcopy(\{ce}, t)"
   let size = "ctypes_sizeof(\{ce}, t)"
-  let divides_trans = @decl.prove(tm("∀ a : Int, ∀ b : Int, ∀ c : Int, divides(a, b) && divides(b, c) → divides(a, c)"), seq([
+  let divides_trans = @tactics.prove(tm("∀ a : Int, ∀ b : Int, ∀ c : Int, divides(a, b) && divides(b, c) → divides(a, c)"), seq([
     gens, rw([div]), strip(),
     @tactics.exists_tac(tm("(x : Int) * (x' : Int)")),
     asm_rw([@int.thm("INT_MUL_ASSOC")]),
   ]))
-  let divides_mul = @decl.prove(tm("∀ a : Int, ∀ b : Int, ∀ c : Int, divides(a, b) → divides(a, b * c)"), seq([
+  let divides_mul = @tactics.prove(tm("∀ a : Int, ∀ b : Int, ∀ c : Int, divides(a, b) → divides(a, b * c)"), seq([
     gens, rw([div]), strip(),
     @tactics.exists_tac(tm("(x : Int) * (c : Int)")),
     asm_rw([@int.thm("INT_MUL_ASSOC")]),
@@ -83,7 +83,7 @@ fn prove_ctypes_blockcopy() -> Unit raise {
   let induct = specialize(thm("ctypes_type_induct"), [
     "(P : (Ctypes_type) -> Bool)", "(ts : List[Ctypes_type]) => T",
   ])
-  let induct = @bool.gen_all(@decl.rewrite_rule(@list.List([]))(induct))
+  let induct = @bool.gen_all(@simp.rewrite_rule(@list.List([]))(induct))
   let reduce = @tactics.conv_tac(@equal.depth_conv(@ind_types.match_conv))
   let opt = @ind_types.cases("option")
   let cases = @bool.ispec(tm("ptree_get((a0 : Positive), \{ce})"), opt)
@@ -96,7 +96,7 @@ fn prove_ctypes_blockcopy() -> Unit raise {
     ])
     let array = seq([
       gens, strip(), rw(reductions),
-      if compatibility { seq([@decl.match_mp_tac(divides_mul), asm_rw([])]) } else { asm_rw([]) },
+      if compatibility { seq([@tactics.match_mp_tac(divides_mul), asm_rw([])]) } else { asm_rw([]) },
     ])
     let use_co = @tactics.first_assum(h => {
       let (_, rhs) = @kernel.dest_eq(@kernel.concl(h))
@@ -104,7 +104,7 @@ fn prove_ctypes_blockcopy() -> Unit raise {
       let co_rule = @bool.spec(co, thm(composite))
       if compatibility {
         seq([
-          @decl.match_mp_tac(divides_trans),
+          @tactics.match_mp_tac(divides_trans),
           @tactics.exists_tac(@kernel.mk_comb(tm("ctypes_co_alignof"), co)),
           rw([@bool.conjunct2(co_rule), thm("ctypes_co_sizeof_alignof")]),
         ])
@@ -122,7 +122,7 @@ fn prove_ctypes_blockcopy() -> Unit raise {
         (if compatibility { "divides(\{al}, \{size})" } else { legal(al) }),
       seq([
         @tactics.gen_tac,
-        @tactics.thenl(seq([@decl.match_mp_tac(induct), @tactics.repeat_tac(@tactics.conj_tac)]),
+        @tactics.thenl(seq([@tactics.match_mp_tac(induct), @tactics.repeat_tac(@tactics.conj_tac)]),
           @list.List([base, by_case("(a0 : Ctypes_intsize)", "ctypes_intsize"), base,
             by_case("(a0 : Ctypes_floatsize)", "ctypes_floatsize"), base, array, base, co_case, co_case])),
       ]))

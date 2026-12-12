@@ -21,7 +21,7 @@
 fn cminorgen_apply(name : String, premises : Array[@kernel.Thm]) -> @kernel.Thm raise {
   let mut proof = thm(name)
   for premise in premises {
-    proof = @decl.match_mp(proof)(premise) catch {
+    proof = @drule.match_mp(proof)(premise) catch {
       e => raise Failure(name + ": " + e.to_string())
     }
   }
@@ -75,7 +75,7 @@ fn prove_cminorgen_globalenvs() -> Unit raise {
     args + "cminorgen_transl_program(p) == OK(tp) → cminorgen_match_prog(p, tp)",
     seq([
       rw([matched, thm("cminorgen_transl_program")]),
-      @decl.match_accept_tac(thm("match_transform_partial_program")),
+      @tactics.match_accept_tac(thm("match_transform_partial_program")),
     ]))
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let unfold = rw([matched, thm("match_program")])
@@ -87,7 +87,7 @@ fn prove_cminorgen_globalenvs() -> Unit raise {
   ] {
     lemma("cminorgen_" + name, ctx + "(" + goal + ")",
       seq([unfold, gens, @tactics.disch_then(h =>
-        @decl.match_accept_tac(@decl.match_mp(thm(rule))(h)))]))
+        @tactics.match_accept_tac(@drule.match_mp(thm(rule))(h)))]))
   }
   for (name, lookup, arg, ty) in [
     ("function_ptr_translated", "genv_find_funct_ptr", "b", "Positive"),
@@ -103,14 +103,14 @@ fn prove_cminorgen_globalenvs() -> Unit raise {
       seq([
         unfold, gens,
         @tactics.disch_then(h => {
-          let translated = @decl.match_mp(thm(lookup + "_match"))(h)
+          let translated = @drule.match_mp(thm(lookup + "_match"))(h)
           seq([gens, @tactics.disch_then(hf =>
             @tactics.choose_then(@tactics.choose_then(facts => {
               let facts = @equal.conv_rule(@equal.depth_conv(@equal.beta_conv), facts)
               let parts = @bool.conjuncts_rule(facts).to_array()
               let tf = @kernel.rand(@kernel.rand(@kernel.concl(parts[0])))
               seq([@tactics.exists_tac(tf), @tactics.accept_tac(@bool.conj(parts[0], parts[1]))])
-            }))(@decl.match_mp(translated)(hf)))])
+            }))(@drule.match_mp(translated)(hf)))])
         }),
       ]))
   }
@@ -127,17 +127,17 @@ fn prove_cminorgen_signatures() -> Unit raise {
     seq([
       gens, rw([thm("cminorgen_transl_funbody")]),
       @tactics.disch_then(h => @tactics.choose_then(body => {
-        let eq = @decl.rewrite_rule(@list.List([rinj]))(@bool.conjunct2(body))
+        let eq = @simp.rewrite_rule(@list.List([rinj]))(@bool.conjunct2(body))
         rw([@equal.sym(eq), thm("cminor_fn_sig")])
-      })(@decl.match_mp(thm("bind_inversion"))(h))),
+      })(@drule.match_mp(thm("bind_inversion"))(h))),
     ]))
   lemma("cminorgen_sig_preserved_function",
     fun_args + "cminorgen_transl_function(f) == OK(tf) → " + signature,
     seq([
       gens, rw([thm("cminorgen_transl_function")]), @class.cond_cases_tac,
-      @decl.asm_rewrite_tac(@list.List([@ind_types.distinctness("res")])),
+      @simp.asm_rewrite_tac(@list.List([@ind_types.distinctness("res")])),
       @tactics.disch_then(h =>
-        @tactics.accept_tac(@decl.match_mp(thm("cminorgen_sig_preserved_body"))(h))),
+        @tactics.accept_tac(@drule.match_mp(thm("cminorgen_sig_preserved_body"))(h))),
     ]))
   let defs = [thm("cminorgen_transl_fundef"), thm("transf_partial_fundef")]
   let fields = [thm("cminor_funsig"), thm("csharpminor_funsig")]
@@ -153,10 +153,10 @@ fn prove_cminorgen_signatures() -> Unit raise {
           rw(defs),
           @tactics.disch_then(h => @tactics.choose_then(found => {
             let (translated, eq) = @bool.conj_pair(found)
-            let result = @decl.rewrite_rule(@list.List([rinj]))(eq)
-            let sig_eq = @decl.match_mp(thm("cminorgen_sig_preserved_function"))(translated)
+            let result = @simp.rewrite_rule(@list.List([rinj]))(eq)
+            let sig_eq = @drule.match_mp(thm("cminorgen_sig_preserved_function"))(translated)
             rw([@equal.sym(result), sig_eq] + fields)
-          })(@decl.match_mp(thm("bind_inversion"))(h))),
+          })(@drule.match_mp(thm("bind_inversion"))(h))),
         ]),
         seq([
           rw(defs + [rinj]), @tactics.disch_then(h => rw([@equal.sym(h)] + fields)),

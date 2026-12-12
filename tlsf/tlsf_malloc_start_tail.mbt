@@ -43,7 +43,7 @@ fn startup_attempt_ent(
         @tactics.exists_tac(tm("(" + x + " : Value)"))
       }),
     ),
-    @decl.asm_rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
+    @simp.asm_rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
     @tactics.try_tac(startup_meson(ths([]))),
   ])
 }

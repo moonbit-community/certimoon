@@ -33,8 +33,8 @@ fn prove_tlsf_page_allocate_loop() -> Unit raise {
     "∃ k : Num, 1 <= k && k < \{total} && vs == [\{i("word(SUC(k))")}] && lc == [\{i(s)},\{i(p)},\{i(slot)},\{i("word(k)")},\{i(slot)},\{i("word("+total+")")}] && \{own("SUC(k)")}"
   let vars = "∀ take_idx : Num, ∀ p : \{w}, ∀ cap : Num, ∀ s : \{w}, ∀ used0 : \{w}, ∀ prev0 : \{w}, ∀ fp : \{rty}"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let start = seq([gen, beta_goal(), @tactics.try_tac(strip)])
   let capacity = free_have(
@@ -56,14 +56,14 @@ fn prove_tlsf_page_allocate_loop() -> Unit raise {
       free_have(
         "word_ult((word(\{j}) : \{w}),word(\{total})) == (\{j} < \{total})",
         seq([
-          @decl.match_mp_tac(
+          @tactics.match_mp_tac(
             inst(thm("tlsf_page_allocate_compare"), [j, total]),
           ),
           @int.asm_arith_tac,
         ]),
       ),
       @tactics.rule_assum_tac(
-        @decl.rewrite_rule(
+        @simp.rewrite_rule(
           ths([
             @kernel.assume_rule(
               tm(
@@ -108,7 +108,7 @@ fn prove_tlsf_page_allocate_loop() -> Unit raise {
     seq([
       start,
       g => {
-        let ex = @logic.prove(
+        let ex = @tactics.prove(
           tm("∃ vs : List[Value], (NIL : List[Value]) == vs"),
           seq([@tactics.exists_tac(tm("(NIL : List[Value])")), rw([])]),
         )

@@ -39,8 +39,8 @@ fn inst(th : @kernel.Thm, xs : Array[String]) -> @kernel.Thm raise {
 ///|
 fn prove_tlsf_classes() -> Unit raise {
   let w = w32
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let intro = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let reduce = @tactics.conv_tac(@calc_num.num_reduce_conv)
@@ -125,7 +125,7 @@ fn prove_tlsf_classes() -> Unit raise {
         have("word_clz(\{s}) <= 31", arith_t),
         have(
           "MOD(word_clz(\{s}), 4294967296) == word_clz(s)",
-          seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
+          seq([@tactics.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
         ),
         rw([
           thm("tlsf_fli"),
@@ -147,7 +147,7 @@ fn prove_tlsf_classes() -> Unit raise {
         @tactics.gen_tac,
         @tactics.disch_tac,
         clz_lt,
-        @decl.asm_simp_tac(ths([fli_clz])),
+        @simp.asm_simp_tac(ths([fli_clz])),
         have("31 - word_clz(\{s}) + 1 == 32 - word_clz(s)", arith_t),
         have("32 - (word_clz(\{s}) + 1) == 31 - word_clz(s)", arith_t),
         mp(inst(@words.thm("WORD_LE_CLZ_VAL"), [s, "word_clz(\{s})"])),
@@ -206,7 +206,7 @@ fn prove_tlsf_classes() -> Unit raise {
         ),
         have(
           "MOD(\{fl(s)} - 4, 32) == \{fl(s)} - 4",
-          seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
+          seq([@tactics.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
         ),
         have("(word(15) : \{w}) == word(EXP(2, 4) - 1)", seq([reduce, rw([])])),
         rw([thm("tlsf_sli")]),
@@ -306,7 +306,7 @@ fn prove_tlsf_classes() -> Unit raise {
         intro,
         have(
           "MOD(\{fl(s)} - 4, 32) == \{fl(s)} - 4",
-          seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
+          seq([@tactics.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
         ),
         have(
           "\{k(s)} <= 134217728",
@@ -315,11 +315,11 @@ fn prove_tlsf_classes() -> Unit raise {
         have("1 <= \{k(s)}", given([inst(exp_nz, [fl(s) + " - 4"])], arith_t)),
         have(
           "MOD(\{k(s)}, 4294967296) == \{k(s)}",
-          seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
+          seq([@tactics.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
         ),
         have(
           "MOD(\{k(s)} - 1, 4294967296) == \{k(s)} - 1",
-          seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
+          seq([@tactics.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
         ),
         rw([thm("tlsf_mask"), @words.thm("word_jshl"), @equal.gsym(@words.thm("VAL_EQ"))]),
         rw([
@@ -353,11 +353,11 @@ fn prove_tlsf_classes() -> Unit raise {
         have("1 <= \{k(s)}", given([inst(exp_nz, [fl(s) + " - 4"])], arith_t)),
         have(
           "MOD(\{k(s)} - 1, 4294967296) == \{k(s)} - 1",
-          seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
+          seq([@tactics.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
         ),
         have(
           "MOD(val(\{s}) + (\{k(s)} - 1), 4294967296) == val(s) + (\{k(s)} - 1)",
-          seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
+          seq([@tactics.match_mp_tac(@arith.thm("MOD_LT")), arith_t]),
         ),
         mp(inst(mask_word, [s])),
         arw([]),
@@ -401,7 +401,7 @@ fn prove_tlsf_classes() -> Unit raise {
     have(
       "val(tlsf_fli(\{r})) == \{f}",
       seq([
-        @decl.match_mp_tac(fli_val),
+        @tactics.match_mp_tac(fli_val),
         arw([]),
         given(
           [
@@ -420,7 +420,7 @@ fn prove_tlsf_classes() -> Unit raise {
     have(
       "val(tlsf_fli(\{r})) == \{f} + 1",
       seq([
-        @decl.match_mp_tac(fli_val),
+        @tactics.match_mp_tac(fli_val),
         arw([]),
         given([inst(exp_nz, [f + " - 4"])], arith_t),
       ]),
@@ -465,7 +465,7 @@ fn prove_tlsf_classes() -> Unit raise {
         have(
           "(16 + \{sl(r)}) * \{k(r)} == val(\{r})",
           seq([
-            @decl.match_mp_tac(exact),
+            @tactics.match_mp_tac(exact),
             arw([]),
             @class.asm_cases_tac(tm("\{m} <= 31")),
             @tactics.first(@list.List([solve(case_small), solve(case_top)])),
@@ -582,7 +582,7 @@ fn prove_tlsf_push_pop() -> Unit raise {
     () => {
       seq([
         @tactics.gen_tac,
-        @decl.rewrite_tac(ths([thm("tlsf_fli"), @wasm.thm("int_clz")])),
+        @simp.rewrite_tac(ths([thm("tlsf_fli"), @wasm.thm("int_clz")])),
         g => @tactics.accept_tac(@words.word_rule(g.1))(g),
       ])
     },
@@ -593,7 +593,7 @@ fn prove_tlsf_push_pop() -> Unit raise {
     () => {
       seq([
         @tactics.gen_tac,
-        @decl.rewrite_tac(ths([thm("tlsf_sli"), @equal.gsym(code_fli)])),
+        @simp.rewrite_tac(ths([thm("tlsf_sli"), @equal.gsym(code_fli)])),
       ])
     },
   )
@@ -965,7 +965,7 @@ fn prove_tlsf_push_pop() -> Unit raise {
           @tactics.no_tac
         }
       }),
-      @decl.asm_rewrite_tac(ths(rws)),
+      @simp.asm_rewrite_tac(ths(rws)),
     ])
     let vcs = if pf_case || cons { [] } else { [same, same] }
     let _ = sym_prove(
@@ -999,7 +999,7 @@ fn prove_tlsf_push_pop() -> Unit raise {
 fn prove_tlsf_bins() -> Unit raise {
   let w = w32
   let i = (x : String) => "V_num(ConstInt32(\{x}))"
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let cell = (a : String, x : String) => {
     "pts(val((\{a} : \{w})), serialise_i32((\{x} : \{w})))"
@@ -1033,7 +1033,7 @@ fn prove_tlsf_bins() -> Unit raise {
   let semantic = seq([
     gen,
     rw([@class.thm("FUN_EQ_THM"), thm("star")]),
-    @decl.meson_tac(ths([])),
+    @meson.meson_tac(ths([])),
   ])
   let lifts = [
     lemma(
@@ -1061,7 +1061,7 @@ fn prove_tlsf_bins() -> Unit raise {
     }),
   ]
   let emp_l = lemma("star_emp_hl", "∀ p : \{hprop}, star(emp, p) == p", () => {
-    seq([gen, @decl.once_rewrite_tac(ths([thm("star_comm")])), rw([lifts[4]])])
+    seq([gen, @simp.once_rewrite_tac(ths([thm("star_comm")])), rw([lifts[4]])])
   })
   let lifts = lifts +
     [
@@ -1077,11 +1077,11 @@ fn prove_tlsf_bins() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @decl.match_mp_tac(thm("sl_triple_of_l")),
-        @decl.match_mp_tac(thm("sl_pure_l")),
+        @tactics.match_mp_tac(thm("sl_triple_of_l")),
+        @tactics.match_mp_tac(thm("sl_pure_l")),
         @tactics.disch_tac,
-        @decl.match_mp_tac(thm("sl_triple_l_of")),
-        @tactics.first_x_assum(th => @decl.match_mp_tac(th)),
+        @tactics.match_mp_tac(thm("sl_triple_l_of")),
+        @tactics.first_x_assum(th => @tactics.match_mp_tac(th)),
         @tactics.first_assum(th => @tactics.accept_tac(th)),
       ])
     },
@@ -1093,11 +1093,11 @@ fn prove_tlsf_bins() -> Unit raise {
       seq([
         gen,
         @tactics.disch_tac,
-        @decl.match_mp_tac(thm("sl_triple_of_l")),
-        @decl.match_mp_tac(thm("sl_ex_l")),
+        @tactics.match_mp_tac(thm("sl_triple_of_l")),
+        @tactics.match_mp_tac(thm("sl_ex_l")),
         @tactics.gen_tac,
-        @decl.match_mp_tac(thm("sl_triple_l_of")),
-        @decl.asm_rewrite_tac(ths([])),
+        @tactics.match_mp_tac(thm("sl_triple_l_of")),
+        @simp.asm_rewrite_tac(ths([])),
       ])
     },
   )
@@ -1235,17 +1235,17 @@ fn prove_tlsf_bins() -> Unit raise {
             rw([@lists.thm("APPEND"), seg] + lifts),
             rw([@class.thm("FUN_EQ_THM")]),
             beta_goal(),
-            @decl.meson_tac(ths([])),
+            @meson.meson_tac(ths([])),
           ]),
           seq([
             gen,
             rw([@lists.thm("APPEND"), dll, seg]),
-            @decl.asm_rewrite_tac(ths([])),
+            @simp.asm_rewrite_tac(ths([])),
             rw(lifts),
             rw(ac),
             rw([@class.thm("FUN_EQ_THM")]),
             beta_goal(),
-            @decl.meson_tac(ths([])),
+            @meson.meson_tac(ths([])),
           ]),
         ]),
       )
@@ -1434,7 +1434,7 @@ fn prove_tlsf_bins() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        @decl.asm_rewrite_tac(
+        @simp.asm_rewrite_tac(
           ths([
             @lists.thm("APPEND"),
             thm("tlsf_prev"),
@@ -1544,7 +1544,7 @@ fn prove_tlsf_bins() -> Unit raise {
               [push_u_nil, push_u_cons].map(u => {
                 solve(
                   seq([
-                    @decl.match_mp_tac(u),
+                    @tactics.match_mp_tac(u),
                     @tactics.first_assum(th => @tactics.accept_tac(th)),
                   ]),
                 )
@@ -1668,7 +1668,7 @@ fn prove_tlsf_bins() -> Unit raise {
             @bool.ispec(tm("(zs : List[\{w}])"), @lists.thm("list_CASES")),
           ),
           @tactics.first(
-            @list.List(pop_us.map(u => solve(@decl.match_accept_tac(u)))),
+            @list.List(pop_us.map(u => solve(@tactics.match_accept_tac(u)))),
           ),
         ])
       },
@@ -1693,7 +1693,7 @@ fn prove_tlsf_bins() -> Unit raise {
   ]
   let mod_j = have(
     "MOD(val((j : \{w})), 32) == val(j)",
-    seq([@decl.match_mp_tac(@arith.thm("MOD_LT")), @int.asm_arith_tac]),
+    seq([@tactics.match_mp_tac(@arith.thm("MOD_LT")), @int.asm_arith_tac]),
   )
   let by_k = seq([
     gen,
@@ -1702,11 +1702,11 @@ fn prove_tlsf_bins() -> Unit raise {
     @tactics.gen_tac,
     @class.asm_cases_tac(tm("(k : Num) == val((j : \{w}))")),
     @class.asm_cases_tac(tm("(ne : (Num) -> Bool)((k : Num))")),
-    @decl.asm_rewrite_tac(ths(bits)),
+    @simp.asm_rewrite_tac(ths(bits)),
     @tactics.first(
       @list.List([
         solve(@int.asm_arith_tac),
-        solve(@decl.asm_meson_tac(ths([]))),
+        solve(@meson.asm_meson_tac(ths([]))),
       ]),
     ),
   ])
@@ -1728,8 +1728,8 @@ fn prove_tlsf_bins() -> Unit raise {
         gen,
         rw([sync, @words.thm("WORD_EQ_BITS"), @words.thm("BIT_WORD_0")]),
         @tactics.disch_tac,
-        @decl.asm_rewrite_tac(ths([])),
-        @decl.meson_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
+        @meson.meson_tac(ths([])),
       ])
     },
   )
@@ -1742,7 +1742,7 @@ fn prove_tlsf_bins() -> Unit raise {
         @tactics.disch_tac,
         rw([thm("tlsf_code_sli"), thm("tlsf_code_fli")]),
         @tactics.mp_tac(inst(thm("tlsf_class"), ["(x : \{w})"])),
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
         rw([
           @words.thm("VAL_WORD_SUB_CASES"),
@@ -1750,7 +1750,7 @@ fn prove_tlsf_bins() -> Unit raise {
           @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
         @int.asm_arith_tac,
       ])
     },
@@ -1791,9 +1791,9 @@ fn ent_tac(
   let wit = ws.map(tm)
   seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @decl.rewrite_tac(ths([thm("st")] + rws + lifts)),
+    @simp.rewrite_tac(ths([thm("st")] + rws + lifts)),
     beta_goal(),
-    @decl.rewrite_tac(ths(rws + lifts)),
+    @simp.rewrite_tac(ths(rws + lifts)),
     unwind,
     @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
     seq(wit.map(x => @tactics.exists_tac(x))),
@@ -1805,7 +1805,7 @@ fn ent_tac(
       }
     }),
     unwind,
-    @decl.asm_rewrite_tac(ths(ac + rws + lifts)),
+    @simp.asm_rewrite_tac(ths(ac + rws + lifts)),
   ])
 }
 
@@ -1868,14 +1868,14 @@ fn by_path(
   let elim = seq(
     exs.map(x => {
       seq([
-        @logic.match_mp_tac(thm("sl_ex")),
+        @tactics.match_mp_tac(thm("sl_ex")),
         beta_goal(),
         @tactics.x_gen_tac(tm(x)),
       ])
     }),
   )
   let use_path = if @basics.is_imp(concl) {
-    seq([@decl.match_mp_tac(path), @decl.asm_rewrite_tac(ths([]))])
+    seq([@tactics.match_mp_tac(path), @simp.asm_rewrite_tac(ths([]))])
   } else {
     @tactics.accept_tac(path)
   }
@@ -1886,7 +1886,7 @@ fn by_path(
       raise Failure("by_path: goal")
     }
     seq([
-      @decl.match_mp_tac(thm("sl_conseq")),
+      @tactics.match_mp_tac(thm("sl_conseq")),
       @tactics.exists_tac(pc),
       @tactics.exists_tac(q_abs),
       @tactics.thenl(
@@ -1898,9 +1898,9 @@ fn by_path(
             @list.List([
               seq([
                 elim,
-                @decl.match_mp_tac(thm("sl_pure")),
+                @tactics.match_mp_tac(thm("sl_pure")),
                 @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-                @decl.match_mp_tac(thm("sl_conseq")),
+                @tactics.match_mp_tac(thm("sl_conseq")),
                 @tactics.exists_tac(pp),
                 @tactics.exists_tac(qq),
                 @tactics.thenl(

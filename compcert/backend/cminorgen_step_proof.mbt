@@ -52,7 +52,7 @@ fn cminorgen_invert(name : String, rules : Array[@kernel.Thm]) -> @tactics.Tacti
   @tactics.first_x_assum(h => {
     let (head, _) = @basics.strip_comb(@kernel.concl(h))
     guard head is Const(id, _) && name == id else { raise Failure("expected " + name) }
-    let cases = @decl.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h)
+    let cases = @simp.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h)
     seq([@tactics.mp_tac(cases), rw(rules), @tactics.strip_tac, subst_vars()])
   })
 }
@@ -98,7 +98,7 @@ fn cminorgen_join(facts : Array[@kernel.Thm]) -> @kernel.Thm raise {
 ///|
 fn cminorgen_constructor(name : String, index : Int, facts : Array[@kernel.Thm]) -> @kernel.Thm raise {
   let rule = @bool.conjuncts_rule(thm(name + "_rules")).to_array()[index]
-  if facts.is_empty() { rule } else { @decl.match_mp(rule)(cminorgen_join(facts)) }
+  if facts.is_empty() { rule } else { @drule.match_mp(rule)(cminorgen_join(facts)) }
 }
 
 ///|
@@ -117,7 +117,7 @@ fn cminorgen_one_step(
   seq([
     @tactics.disj1_tac, @tactics.exists_tac(@kernel.rand(@kernel.concl(matched))),
     @tactics.thenl(@tactics.conj_tac, @list.List([
-      seq([@decl.match_mp_tac(thm("smallstep_plus_one")), @decl.match_accept_tac(step)]),
+      seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), @tactics.match_accept_tac(step)]),
       @tactics.accept_tac(matched),
     ])),
   ])
@@ -136,10 +136,10 @@ fn cminorgen_translation(
   tr : @kernel.Thm, n : Int,
   finish : (Array[@kernel.Thm], @kernel.Thm) -> @tactics.Tactic raise,
 ) -> @tactics.Tactic raise {
-  let start = @decl.rewrite_rule(@list.List([thm("cminorgen_transl_stmt")]))(tr)
+  let start = @simp.rewrite_rule(@list.List([thm("cminorgen_transl_stmt")]))(tr)
   let h = @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), start)
   cminorgen_binds(n, h, (xs, res) => {
-    let eq = @equal.sym(@decl.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(res))
+    let eq = @equal.sym(@simp.rewrite_rule(@list.List([@ind_types.injectivity("res")]))(res))
     seq([rw([eq]), finish(xs, eq)])
   })
 }
@@ -164,7 +164,7 @@ fn cminorgen_structural_step(rule : Int) -> @tactics.Tactic {
       }
       let mk = match rule {
         8 => cminorgen_constructor("cminorgen_match_cont", 1, [xs[1], cont])
-        10 => cminorgen_constructor("cminorgen_match_cont", 1, [@decl.rewrite_rule(@list.List([eq]))(tr), cont])
+        10 => cminorgen_constructor("cminorgen_match_cont", 1, [@simp.rewrite_rule(@list.List([eq]))(tr), cont])
         11 => cminorgen_constructor("cminorgen_match_cont", 3, [cont])
         _ => cont
       }
@@ -176,7 +176,7 @@ fn cminorgen_structural_step(rule : Int) -> @tactics.Tactic {
 ///|
 fn cminorgen_skip(cont : @kernel.Thm) -> @kernel.Thm raise {
   let args = @basics.strip_comb(@kernel.concl(cont)).1
-  let skip = @decl.prove(@common.tm(cminorgen_label_args +
+  let skip = @tactics.prove(@common.tm(cminorgen_label_args +
     "cminorgen_transl_stmt(ce, xe, Csharpminor_Sskip) == OK(Cminor_Sskip)"), rw([thm("cminorgen_transl_stmt")]))
   @bool.specl(@list.List([args.unsafe_nth(2), args.unsafe_nth(3)]), skip)
 }
@@ -232,17 +232,17 @@ fn cminorgen_store(g : @tactics.Goal) -> @tactics.Goalstate raise {
 ///|
 fn cminorgen_conditional(g : @tactics.Goal) -> @tactics.Goalstate raise {
   let fact = (s : String) => cminorgen_fact(g, s)
-  let choose = @decl.prove(@common.tm(cminorgen_label_args + (
+  let choose = @tactics.prove(@common.tm(cminorgen_label_args + (
     #|∀ s1 : Csharpminor_stmt, ∀ s2 : Csharpminor_stmt, ∀ t1 : Cminor_stmt, ∀ t2 : Cminor_stmt, ∀ b : Bool,
     #|cminorgen_transl_stmt(ce, xe, s1) == OK(t1) && cminorgen_transl_stmt(ce, xe, s2) == OK(t2) →
     #|cminorgen_transl_stmt(ce, xe, if b { s1 } else { s2 }) == OK(if b { t1 } else { t2 })
   )), seq([
-    @tactics.repeat_tac(@tactics.strip_tac), @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([])),
+    @tactics.repeat_tac(@tactics.strip_tac), @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([])),
   ]))
   cminorgen_translation(fact("cminorgen_transl_stmt"), 3, (xs, _) =>
     cminorgen_evaluate(g, xs[0], (ev, inj) => {
       let bool_val = cminorgen_apply("cminorgen_bool_of_val_inject", [fact("val_bool_of_val"), inj])
-      let tr = @bool.spec(@kernel.rand(@kernel.concl(bool_val)), @decl.match_mp(choose)(@bool.conj(xs[1], xs[2])))
+      let tr = @bool.spec(@kernel.rand(@kernel.concl(bool_val)), @drule.match_mp(choose)(@bool.conj(xs[1], xs[2])))
       let matched = cminorgen_running(fact("cminorgen_transl_funbody"), tr, fact("mem_inject"),
         fact("cminorgen_match_callstack"), fact("cminorgen_match_cont"))
       cminorgen_one_step(matched, 9, [ev, bool_val])
@@ -311,7 +311,7 @@ fn cminorgen_skip_call(g : @tactics.Goal) -> @tactics.Goalstate raise {
         seq([
           @tactics.disj1_tac, @tactics.exists_tac(target), rw([matched]),
           @tactics.thenl(cminorgen_premises(run), @list.List([
-            @decl.match_accept_tac(skip), rw([thm("e0"), thm("eapp"), @lists.thm("APPEND")]),
+            @tactics.match_accept_tac(skip), rw([thm("e0"), thm("eapp"), @lists.thm("APPEND")]),
           ])),
         ])
       })

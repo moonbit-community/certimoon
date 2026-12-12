@@ -10,7 +10,7 @@ fn selection_check(goal : String) -> @kernel.Thm raise {
     @ind_types.distinctness("selection_stmt_class"), @ind_types.distinctness("cminor_expr"),
     @ind_types.injectivity("cminor_expr"), @ind_types.distinctness("positive"),
   ]
-  let proof = @decl.prove(@common.tm(goal), @decl.rewrite_tac(@list.List(rules)))
+  let proof = @tactics.prove(@common.tm(goal), @simp.rewrite_tac(@list.List(rules)))
   assert_true(@kernel.hyp(proof).is_empty())
   assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
   proof
@@ -31,7 +31,7 @@ test "Selection recognizes a single assignment under skips and debug annotations
   let ge = "genv_globalenv((Mkprogram(NIL, NIL, XH) : Cminor_program))"
   let rule = @bool.ispecl(@list.List([@common.tm(ge), @common.tm(branch)]),
     @compcert_backend.thm("selection_classify_stmt_sound"))
-  let sound = @decl.rewrite_rule(@list.List([recognized]))(rule)
+  let sound = @simp.rewrite_rule(@list.List([recognized]))(rule)
   let expected = @common.tm("selection_class_effect(\{ge}, \{branch}, \{assign})")
   assert_true(@basics.aconv(@kernel.concl(sound), expected))
   assert_true(@kernel.hyp(sound).is_empty())

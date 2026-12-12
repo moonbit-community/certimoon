@@ -21,8 +21,6 @@ pub fn body_post(String) -> String
 
 pub fn body_pre(String, String, String) -> String
 
-pub fn build() -> Unit raise
-
 pub fn by_lemma(@hol_light_kernel.Thm, Array[String]) -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
 
 pub fn call_free_tac() -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
@@ -30,11 +28,6 @@ pub fn call_free_tac() -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_l
 pub fn call_post(String, String, String) -> String
 
 pub fn call_pre(String, String, String) -> String
-
-pub fn checking_proof() -> Bool
-
-#callsite(autofill(loc))
-pub fn declare_proof(String, @hol_light_kernel.Term, () -> @hol_light_kernel.Thm raise, kind? : String, loc~ : SourceLoc) -> @hol_light_kernel.Thm raise
 
 #callsite(autofill(loc))
 pub fn def(String, String, groups? : Array[Int32], doc? : String, loc~ : SourceLoc) -> Unit raise
@@ -64,6 +57,8 @@ pub fn intro_tac() -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_
 #callsite(autofill(loc))
 pub fn lemma(String, String, ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise, kind? : String, doc? : String, loc~ : SourceLoc) -> @hol_light_kernel.Thm raise
 
+pub fn lemma_by(String, @hol_light_kernel.Term, () -> @hol_light_kernel.Thm raise) -> @hol_light_kernel.Thm raise
+
 #callsite(autofill(loc))
 pub fn lemma_term(String, @hol_light_kernel.Term, ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise, kind? : String, doc? : String, loc~ : SourceLoc) -> @hol_light_kernel.Thm raise
 
@@ -72,8 +67,6 @@ pub fn listing() -> String raise
 pub fn listing_json() -> String raise
 
 pub fn load() -> Unit
-
-pub fn match_mp_tac(@hol_light_kernel.Thm) -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
 
 pub fn names() -> Array[String]
 
@@ -85,8 +78,6 @@ pub fn pre_conv((@hol_light_kernel.Term) -> @hol_light_kernel.Thm raise) -> (@ho
 pub fn program(String, String, params? : Array[String], doc? : String, loc~ : SourceLoc) -> String raise
 
 pub fn program_defs() -> Array[@hol_light_kernel.Thm]
-
-pub fn prove(@hol_light_kernel.Term, ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) -> @hol_light_kernel.Thm raise
 
 #callsite(autofill(loc))
 pub fn record(String, @hol_light_kernel.Thm, kind? : String, doc? : String, loc~ : SourceLoc) -> Unit

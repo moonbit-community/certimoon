@@ -56,8 +56,8 @@ fn define_cminorgen_callstack() -> Unit raise {
     ),
     seq([
       @tactics.gen_tac, @tactics.disch_tac,
-      @decl.match_mp_tac(@ind_types.thm("list_INDUCT")), @tactics.conj_tac,
-      @tactics.try_tac(@decl.match_mp_tac(thm("cminorgen_frame_induct"))), op_meson([]),
+      @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")), @tactics.conj_tac,
+      @tactics.try_tac(@tactics.match_mp_tac(thm("cminorgen_frame_induct"))), op_meson([]),
     ]))
 }
 
@@ -69,7 +69,7 @@ fn prove_cminorgen_callstack_facts() -> Unit raise {
   let env = cminorgen_stack_args
   let nil = @bool.conjunct1(thm("cminorgen_match_callstack"))
   let cons = thm("cminorgen_match_callstack_cons")
-  let induction = @decl.match_mp_tac(thm("cminorgen_callstack_induct"))
+  let induction = @tactics.match_mp_tac(thm("cminorgen_callstack_induct"))
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let stack = "cminorgen_match_callstack(ge, f, m, tm, cs, bound, tbound)"
   lemma("cminorgen_match_callstack_match_globalenvs",

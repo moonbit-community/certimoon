@@ -8,8 +8,8 @@
 fn invert(name : String, constructors : Array[@kernel.Thm]) -> @tactics.Tactic {
   @tactics.disch_then(h => seq([
     @tactics.strip_assume_tac(
-      @decl.rewrite_rule(@list.List(constructors))(
-        @decl.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h),
+      @simp.rewrite_rule(@list.List(constructors))(
+        @simp.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h),
       ),
     ),
     subst_vars(),
@@ -26,7 +26,7 @@ fn align_equalities(constructors : Array[@kernel.Thm]) -> @tactics.Tactic {
     }
     seq([
       @tactics.strip_assume_tac(
-        @decl.rewrite_rule(@list.List(constructors))(@kernel.trans(@equal.sym(h1), h2)),
+        @simp.rewrite_rule(@list.List(constructors))(@kernel.trans(@equal.sym(h1), h2)),
       ),
       subst_vars(),
     ])
@@ -40,12 +40,12 @@ fn compare_derivations(
   consume : (@kernel.Thm) -> @tactics.Tactic raise,
 ) -> @tactics.Tactic {
   @tactics.first_assum(h1 => {
-    let other = @decl.match_mp(rule)(h1)
+    let other = @drule.match_mp(rule)(h1)
     @tactics.first_assum(h2 => {
       if @basics.aconv(@kernel.concl(h1), @kernel.concl(h2)) {
         return @tactics.no_tac
       }
-      consume(@decl.match_mp(other)(h2))
+      consume(@drule.match_mp(other)(h2))
     })
   })
 }
@@ -68,13 +68,13 @@ fn prove_cminor_receptive() -> Unit raise {
   let invert_step = @tactics.disch_then(h => seq([
     @tactics.assume_tac(h),
     @tactics.strip_assume_tac(
-      @decl.once_rewrite_rule(@list.List([thm("cminor_step_cases")]))(h),
+      @simp.once_rewrite_rule(@list.List([thm("cminor_step_cases")]))(h),
     ),
     subst_vars(),
   ]))
-  let silent = @decl.rewrite_rule(@list.List([thm("e0")]))(thm("match_traces_e0"))
+  let silent = @simp.rewrite_rule(@list.List([thm("e0")]))(thm("match_traces_e0"))
   let receptive = thm("external_call_receptive")
-  let find_step = @decl.asm_meson_tac(@list.List([]))
+  let find_step = @meson.asm_meson_tac(@list.List([]))
   let rules = @bool.conjuncts_rule(thm("cminor_step_rules")).to_array()
   let alternatives : Array[@tactics.Tactic] = []
   for i, rule in rules {
@@ -83,10 +83,10 @@ fn prove_cminor_receptive() -> Unit raise {
         @tactics.disch_tac,
         @tactics.first_assum(call => @tactics.first_assum(matches =>
           @tactics.strip_assume_tac(
-            @decl.match_mp(@decl.match_mp(receptive)(call))(matches),
+            @drule.match_mp(@drule.match_mp(receptive)(call))(matches),
           ),
         )),
-        @decl.asm_meson_tac(@list.List([rule])),
+        @meson.asm_meson_tac(@list.List([rule])),
       ])
     } else {
       seq([rw([silent]), @tactics.disch_then(h => @tactics.subst1_tac(h)), find_step])
@@ -106,7 +106,7 @@ fn prove_cminor_receptive() -> Unit raise {
       gens, invert("cminor_step", []),
       rw([@lists.thm("LENGTH"), @calc_num.num_reduce_conv(tm("0 <= 1"))]),
       @tactics.first_assum(h => @tactics.accept_tac(
-        @decl.match_mp(thm("external_call_trace_length"))(h),
+        @drule.match_mp(thm("external_call_trace_length"))(h),
       )),
     ]),
   )
@@ -115,7 +115,7 @@ fn prove_cminor_receptive() -> Unit raise {
     "∀ p : Cminor_program, smallstep_receptive(cminor_semantics(p))",
     seq([
       rw([thm("smallstep_receptive"), thm("smallstep_single_events")] + semantics_equations()),
-      @decl.meson_tac(@list.List([thm("cminor_step_receptive"), thm("cminor_step_trace_length")])),
+      @meson.meson_tac(@list.List([thm("cminor_step_receptive"), thm("cminor_step_trace_length")])),
     ]),
   )
 }
@@ -131,7 +131,7 @@ fn prove_cminor_evaluation() -> Unit raise {
   ]
   let use_induction_hypothesis = @tactics.try_tac(@tactics.first_x_assum(ih =>
     @tactics.first_assum(eval => seq([
-      @tactics.assume_tac(@decl.match_mp(ih)(eval)),
+      @tactics.assume_tac(@drule.match_mp(ih)(eval)),
       subst_vars(),
     ])),
   ))
@@ -139,7 +139,7 @@ fn prove_cminor_evaluation() -> Unit raise {
     "cminor_eval_expr_determ",
     params + "∀ a : Cminor_expr, ∀ v : Val, \{rule}v) → (∀ v' : Val, \{rule}v') → v' == v)",
     seq([
-      @decl.match_mp_tac(thm("cminor_eval_expr_induct")),
+      @tactics.match_mp_tac(thm("cminor_eval_expr_induct")),
       @tactics.repeat_tac(@tactics.conj_tac), gens,
       @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first_x_assum(h => {
@@ -148,15 +148,15 @@ fn prove_cminor_evaluation() -> Unit raise {
           return @tactics.no_tac
         }
         @tactics.strip_assume_tac(
-          @decl.rewrite_rule(@list.List(constructors))(
-            @decl.once_rewrite_rule(@list.List([thm("cminor_eval_expr_cases")]))(h),
+          @simp.rewrite_rule(@list.List(constructors))(
+            @simp.once_rewrite_rule(@list.List([thm("cminor_eval_expr_cases")]))(h),
           ),
         )
       }),
       subst_vars(),
       use_induction_hypothesis, use_induction_hypothesis,
       align_equalities(constructors),
-      @decl.asm_rewrite_tac(@list.List([])),
+      @simp.asm_rewrite_tac(@list.List([])),
     ]),
   )
   let list = "cminor_eval_exprlist(ge, sp, e, m, al, "
@@ -166,7 +166,7 @@ fn prove_cminor_evaluation() -> Unit raise {
     params + "∀ al : List[Cminor_expr], ∀ vl : List[Val], \{list}vl) → " +
       "(∀ vl' : List[Val], \{list}vl') → vl' == vl)",
     seq([
-      @decl.match_mp_tac(thm("cminor_eval_exprlist_induct")),
+      @tactics.match_mp_tac(thm("cminor_eval_exprlist_induct")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([gens, invert("cminor_eval_exprlist", list_cases), rw([])]),
         seq([
@@ -176,7 +176,7 @@ fn prove_cminor_evaluation() -> Unit raise {
           @tactics.thenl(@tactics.conj_tac, @list.List([
             compare_derivations(thm("cminor_eval_expr_determ"), h => @tactics.accept_tac(h)),
             @tactics.first_assum(ih => @tactics.first_assum(eval =>
-              @tactics.accept_tac(@decl.match_mp(ih)(eval)),
+              @tactics.accept_tac(@drule.match_mp(ih)(eval)),
             )),
           ])),
         ]),
@@ -189,11 +189,11 @@ fn prove_cminor_evaluation() -> Unit raise {
 fn prove_cminor_determinate() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let val_cases = [@ind_types.distinctness("val"), @ind_types.injectivity("val")]
-  let bool_determ = @decl.prove(
+  let bool_determ = @tactics.prove(
     tm("∀ v : Val, ∀ b : Bool, ∀ b' : Bool, val_bool_of_val(v, b) → val_bool_of_val(v, b') → b' == b"),
     seq([gens, invert("val_bool_of_val", val_cases), invert("val_bool_of_val", val_cases), rw([])]),
   )
-  let switch_determ = @decl.prove(
+  let switch_determ = @tactics.prove(
     tm("∀ islong : Bool, ∀ v : Val, ∀ n : Int, ∀ n' : Int, switch_argument(islong, v, n) → switch_argument(islong, v, n') → n' == n"),
     seq([gens, invert("switch_argument", val_cases), invert("switch_argument", val_cases), rw([])]),
   )
@@ -236,12 +236,12 @@ fn prove_cminor_determinate() -> Unit raise {
       @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
         seq([
           gens, step, step,
-          @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("cminor_is_call_cont")]))),
+          @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("cminor_is_call_cont")]))),
           @tactics.try_tac(@tactics.first_assum(h => @tactics.contr_tac(h))),
           same_expr, same_expr, same_args, same_result(bool_determ), same_result(switch_determ),
           align, rw([nil_matches]), external,
         ]),
-        seq([gens, @decl.match_accept_tac(thm("cminor_step_trace_length"))]),
+        seq([gens, @tactics.match_accept_tac(thm("cminor_step_trace_length"))]),
         seq([gens, initial, initial, align, rw([])]),
         seq([gens, final_state, gens, step]),
         seq([gens, final_state, final_state, align, rw([])]),

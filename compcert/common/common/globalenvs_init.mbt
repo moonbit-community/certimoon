@@ -53,7 +53,7 @@ fn prove_genv_init() -> Unit raise {
       asm_simp([thm("Z_to_nat_neg"), zeros]),
       have("\{z0} <= (n : Int) && \{z0} <= n - \{z1}", asm_int_arith()),
       have("z_to_nat((n : Int)) == SUC(z_to_nat(n - \{z1}))", seq([
-        @decl.once_rewrite_tac(ths([@equal.gsym(@int.thm("INT_OF_NUM_EQ"))])),
+        @simp.once_rewrite_tac(ths([@equal.gsym(@int.thm("INT_OF_NUM_EQ"))])),
         rw([@equal.gsym(@int.thm("INT_OF_NUM_SUC"))]), asm_simp([thm("Z2Nat_id")]), asm_int_arith(),
       ])), asm_rw([zeros]),
     ]),
@@ -66,7 +66,7 @@ fn prove_genv_init() -> Unit raise {
       seq([
         gens, rw([all, @lists.thm("APPEND")]),
         cases_on("genv_alloc_global((ge : Genv[F, V]), m, h)", "option"),
-        rw([@ind_types.distinctness("option")]), @tactics.first_assum(h => @decl.match_accept_tac(h)),
+        rw([@ind_types.distinctness("option")]), @tactics.first_assum(h => @tactics.match_accept_tac(h)),
       ]),
     ])),
   )

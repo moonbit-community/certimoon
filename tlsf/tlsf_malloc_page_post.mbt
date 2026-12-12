@@ -163,8 +163,8 @@ fn prove_tlsf_malloc_page_ready_post() -> Unit raise {
       ("h", heap),
     ]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ws = [p] +
     newer[2:8].to_owned() +
@@ -202,7 +202,7 @@ fn prove_tlsf_malloc_page_ready_post() -> Unit raise {
                   " && " +
                   block_lists(newer),
                   seq([
-                    @logic.match_mp_tac(
+                    @tactics.match_mp_tac(
                       inst(
                         thm("tlsf_malloc_allocator_facts"),
                         newer +

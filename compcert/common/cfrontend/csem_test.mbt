@@ -6,9 +6,9 @@
 test "CompCert C returns 42 after a parameterized call, local reads and writes, and a conditional" {
   @cfrontend.build()
   let th = @cfrontend.thm
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
   let seq = (tactics : Array[@tactics.Tactic]) => @tactics.every(@list.List(tactics))
-  let meson = (rules : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(rules))
+  let meson = (rules : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(rules))
   let conjoin = (premises : Array[@kernel.Thm]) => {
     let mut proof = premises[premises.length() - 1]
     for i = premises.length() - 2; i >= 0; i = i - 1 {
@@ -37,9 +37,9 @@ test "CompCert C returns 42 after a parameterized call, local reads and writes, 
   }
   let clause = (relation : String, index : Int) =>
     @bool.conjuncts_rule(th(relation + "_rules")).to_array()[index]
-  let mp = (rule : String, fact : @kernel.Thm) => @decl.match_mp(th(rule))(fact)
+  let mp = (rule : String, fact : @kernel.Thm) => @drule.match_mp(th(rule))(fact)
   let rewrite = (fact : @kernel.Thm, rules : Array[@kernel.Thm]) =>
-    @decl.rewrite_rule(@list.List(rules))(fact)
+    @simp.rewrite_rule(@list.List(rules))(fact)
 
   let zero = "int_of_num(0)"
   let four = "int_of_num(4)"
@@ -90,7 +90,7 @@ test "CompCert C returns 42 after a parameterized call, local reads and writes, 
     let glob = "(Gfun(Ctypes_Internal(\{f})) : Globdef[Csyntax_fundef, Ctypes_type])"
     let bound = prove(
       "ptree_get(\{id}, prog_defmap(\{ast})) == SOME(\{glob})",
-      @decl.simp_tac(@list.List(projection_rules + [
+      @simp.simp_tac(@list.List(projection_rules + [
         th("prog_defmap"), th("ptree_of_list"), th("fold_left"), @pair.thm("FST"), @pair.thm("SND"),
         th("ptree_gss"), th("ptree_gso"), @ind_types.distinctness("positive"),
       ])),
@@ -171,7 +171,7 @@ test "CompCert C returns 42 after a parameterized call, local reads and writes, 
     let writable = prove(
       "mem_valid_access(\{m}, Mint32, \{b}, \{zero}, Writable)",
       seq([
-        @decl.match_mp_tac(th("mem_valid_access_freeable_any")),
+        @tactics.match_mp_tac(th("mem_valid_access_freeable_any")),
         rw([th("mem_valid_access"), th("size_chunk"), @int.thm("INT_ADD_LID"), freeable, aligned]),
       ]),
     )
@@ -418,7 +418,7 @@ test "CompCert C returns 42 after a parameterized call, local reads and writes, 
       @bool.disj2(relation_goal("csem_estep"), selected)
     }
     let combined = @kernel.eq_mp(@equal.sym(
-      @decl.rewrite_conv(@list.List([th("csem_step")]))(relation_goal("csem_step")),
+      @simp.rewrite_conv(@list.List([th("csem_step")]))(relation_goal("csem_step")),
     ), disjunction)
     let prepend = @bool.ispecl(
       @list.List([relation, g, source, term(nil), target, term(nil), last, term(nil)]), th("smallstep_star_left"))

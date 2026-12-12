@@ -65,9 +65,9 @@ fn renumber_extraction() -> RenumberExtraction raise {
   }
   add(@lists.thm("MAP"))
   let term = @common.tm
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
   let prove = (s : String, facts : Array[@kernel.Thm]) => {
-    @decl.prove(term(s), rw(facts))
+    @tactics.prove(term(s), rw(facts))
   }
   let equation = (s : String) => @define.define_(term(s))
   let list = "List[Positive]"
@@ -81,7 +81,7 @@ fn renumber_extraction() -> RenumberExtraction raise {
   add(opt_pc)
   let opts = @ind_types.cases("option")
   let opt_proof = (s : String, lookup : String, facts : Array[@kernel.Thm]) => {
-    @decl.prove(
+    @tactics.prove(
       term(s),
       @tactics.every(
         @list.List([
@@ -125,7 +125,7 @@ fn renumber_extraction() -> RenumberExtraction raise {
       } else {
         @bool.ispecl(@list.List([term("(pnum : \{numbering})"), i]), original)
       }
-      @decl.rewrite_rule(@list.List([]))(t)
+      @simp.rewrite_rule(@list.List([]))(t)
     })
     add(conj(clauses))
   }
@@ -167,13 +167,13 @@ fn renumber_extraction() -> RenumberExtraction raise {
   let dispatch = equation(
     "(postorder_loop : (\{result}) -> \{numbering})(INL(m)) == m && postorder_loop(INR(s)) == wfiter_iterate(postorder_transition, s)",
   )
-  let unroll = @decl.match_mp(the("wfiter_unroll_iterate"))(
+  let unroll = @drule.match_mp(the("wfiter_unroll_iterate"))(
     @bool.conj(
       the("postorder_lt_state_wf"),
       the("postorder_transition_decreases"),
     ),
   )
-  let run_eq = @decl.prove(
+  let run_eq = @tactics.prove(
     term(
       "∀ s : Postorder_state, postorder_loop(INR(s)) == postorder_loop(postorder_transition(s))",
     ),
@@ -182,7 +182,7 @@ fn renumber_extraction() -> RenumberExtraction raise {
         @tactics.gen_tac,
         rw([dispatch]),
         @tactics.conv_tac(
-          @equal.land_conv(@decl.once_rewrite_conv(@list.List([unroll]))),
+          @equal.land_conv(@simp.once_rewrite_conv(@list.List([unroll]))),
         ),
         @tactics.struct_cases_tac(
           @bool.ispec(

@@ -2,15 +2,10 @@
 package "moonbit-community/certimoon/tlsf"
 
 import {
-  "moonbit-community/certimoon/decl",
   "moonbitlang/hol_light_kernel",
 }
 
 // Values
-pub fn build() -> Unit raise
-
-pub fn check_lemma(String) -> @decl.Check raise
-
 pub fn dependencies() -> String raise
 
 pub fn listing() -> String raise
@@ -20,8 +15,6 @@ pub fn listing_json() -> String raise
 pub fn load() -> Unit
 
 pub fn names() -> Array[String]
-
-pub fn prepare_checks(until? : String?) -> @decl.Plan raise
 
 pub fn thm(String) -> @hol_light_kernel.Thm
 

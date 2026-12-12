@@ -13,8 +13,8 @@ fn prove_tlsf_page_publish_frames() -> Unit raise {
   let vs = page_model_variables() +
     [("p", w), ("b", w), ("bs", lw), ("s", "Num")]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   for fresh in [false, true] {
     let n = publish_args(a, p, b, bs, s, fresh)
     let oldrest = a.copy()
@@ -43,7 +43,7 @@ fn prove_tlsf_page_publish_frames() -> Unit raise {
             @tactics.all_tac
           },
           rw([thm("tlsf_small_pages_hlist")]),
-          @logic.match_mp_tac(thm("tlsf_small_hlist_cong")),
+          @tactics.match_mp_tac(thm("tlsf_small_hlist_cong")),
           @tactics.x_gen_tac(tm("(q : " + w + ")")),
           @tactics.disch_tac,
           free_have(
@@ -79,7 +79,7 @@ fn prove_tlsf_page_publish_frames() -> Unit raise {
     () => {
       seq([
         gen,
-        @logic.match_mp_tac(thm("tlsf_istar_cong")),
+        @tactics.match_mp_tac(thm("tlsf_istar_cong")),
         @tactics.x_gen_tac(tm("(j : Num)")),
         @tactics.disch_tac,
         @class.asm_cases_tac(tm("(j : Num) == (k : Num)")),

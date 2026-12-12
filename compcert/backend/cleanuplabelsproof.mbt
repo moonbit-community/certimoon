@@ -39,7 +39,7 @@ fn prove_cleanuplabels_globalenvs() -> Unit raise {
   let ctx = cleanuplabels_context
   let translate = (name : String) => seq([
     rw([thm("cleanuplabels_match_prog")]), gens,
-    @tactics.disch_then(h => @tactics.accept_tac(@decl.match_mp(thm(name))(h))),
+    @tactics.disch_then(h => @tactics.accept_tac(@drule.match_mp(thm(name))(h))),
   ])
   lemma(
     "cleanuplabels_transf_program_match",
@@ -82,16 +82,16 @@ fn prove_cleanuplabels_globalenvs() -> Unit raise {
     ctx + "(∀ ros : Sum[Mreg, Positive], ∀ ls : Linear_locset, ∀ f : Linear_fundef, linear_find_function(genv_globalenv(p), ros, ls) == SOME(f) → linear_find_function(genv_globalenv(tp), ros, ls) == SOME(cleanuplabels_transf_fundef(f)))",
     seq([
       gens, @tactics.disch_then(h => {
-        let sym = @decl.match_mp(thm("cleanuplabels_symbols_preserved"))(h)
-        let functions = @decl.match_mp(thm("cleanuplabels_functions_translated"))(h)
-        let pointers = @decl.match_mp(thm("cleanuplabels_function_ptr_translated"))(h)
+        let sym = @drule.match_mp(thm("cleanuplabels_symbols_preserved"))(h)
+        let functions = @drule.match_mp(thm("cleanuplabels_functions_translated"))(h)
+        let pointers = @drule.match_mp(thm("cleanuplabels_function_ptr_translated"))(h)
         seq([
           gens, @tactics.thenl(
             cases_on("ros", "Sum[Mreg, Positive]", "sum"),
             @list.List([
               seq([
                 rw([thm("linear_find_function")]),
-                @tactics.disch_then(hf => @tactics.accept_tac(@decl.match_mp(functions)(hf))),
+                @tactics.disch_then(hf => @tactics.accept_tac(@drule.match_mp(functions)(hf))),
               ]),
               seq([
                 rw([thm("linear_find_function"), sym]),
@@ -100,7 +100,7 @@ fn prove_cleanuplabels_globalenvs() -> Unit raise {
                   @ind_types.cases("option"),
                 )),
                 rw([@ind_types.distinctness("option")]),
-                @tactics.disch_then(hf => @tactics.accept_tac(@decl.match_mp(pointers)(hf))),
+                @tactics.disch_then(hf => @tactics.accept_tac(@drule.match_mp(pointers)(hf))),
               ]),
             ]),
           ),
@@ -113,7 +113,7 @@ fn prove_cleanuplabels_globalenvs() -> Unit raise {
 ///|
 fn prove_cleanuplabels_branches() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let set = "Ptree_tree[Unit]"
   let add = thm("cleanuplabels_add_label_branched_to")
   let subset = thm("pset_subset")
@@ -122,11 +122,11 @@ fn prove_cleanuplabels_branches() -> Unit raise {
   let add_old = thm("pset_add_2")
   let itlist = @lists.thm("ITLIST")
   let mem = @lists.thm("MEM")
-  let table_incr = () => @decl.prove(
+  let table_incr = () => @tactics.prove(
     @common.tm("∀ tbl : List[Positive], ∀ ls : \{set}, ∀ lbl : Positive, pset_in(lbl, ls) → pset_in(lbl, ITLIST(pset_add, tbl, ls))"),
     seq([@lists.list_induct_tac, rw([itlist]), meson([add_old])]),
   )
-  let table_contains = () => @decl.prove(
+  let table_contains = () => @tactics.prove(
     @common.tm("∀ tbl : List[Positive], ∀ ls : \{set}, ∀ lbl : Positive, MEM(lbl, tbl) → pset_in(lbl, ITLIST(pset_add, tbl, ls))"),
     seq([@lists.list_induct_tac, rw([itlist, mem]), meson([add_new, add_old])]),
   )
@@ -152,12 +152,12 @@ fn prove_cleanuplabels_branches() -> Unit raise {
     "cleanuplabels_labels_branched_to_correct",
     "∀ c : Linear_code, ∀ i : Linear_instruction, ∀ lbl : Positive, MEM(i, c) → cleanuplabels_instr_branches_to(i, lbl) → pset_in(lbl, cleanuplabels_labels_branched_to(c))",
     g => {
-      let incr = @decl.rewrite_rule(@list.List([subset]))(thm("cleanuplabels_add_label_branched_to_incr"))
-      let fold_incr = @decl.prove(
+      let incr = @simp.rewrite_rule(@list.List([subset]))(thm("cleanuplabels_add_label_branched_to_incr"))
+      let fold_incr = @tactics.prove(
         @common.tm("∀ c : Linear_code, ∀ ls : \{set}, ∀ lbl : Positive, pset_in(lbl, ls) → pset_in(lbl, \{collect})"),
         seq([@lists.list_induct_tac, rw([fold]), meson([incr])]),
       )
-      let fold_contains = @decl.prove(
+      let fold_contains = @tactics.prove(
         @common.tm("∀ c : Linear_code, ∀ ls : \{set}, ∀ i : Linear_instruction, ∀ lbl : Positive, MEM(i, c) → cleanuplabels_instr_branches_to(i, lbl) → pset_in(lbl, \{collect})"),
         seq([
           @lists.list_induct_tac, rw([fold, mem]),
@@ -172,8 +172,8 @@ fn prove_cleanuplabels_branches() -> Unit raise {
 ///|
 fn prove_cleanuplabels_labels() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let set = "Ptree_tree[Unit]"
   let remove = thm("cleanuplabels_remove_unused_labels")
   let cons = "cleanuplabels_remove_unused_labels(bto, c)"
@@ -197,18 +197,18 @@ fn prove_cleanuplabels_labels() -> Unit raise {
     "∀ lbl : Positive, ∀ bto : \{set}, pset_in(lbl, bto) → (∀ c : Linear_code, ∀ c' : Linear_code, linear_find_label(lbl, c) == SOME(c') → linear_find_label(lbl, cleanuplabels_remove_unused_labels(bto, c)) == SOME(cleanuplabels_remove_unused_labels(bto, c')))",
     seq([
       gens, @tactics.disch_then(h => {
-        let kept = @decl.match_mp(thm("pset_mem_1"))(h)
-        let simple = seq([rw([find, is_label]), @tactics.first_assum(h => @decl.match_accept_tac(h))])
+        let kept = @drule.match_mp(thm("pset_mem_1"))(h)
+        let simple = seq([rw([find, is_label]), @tactics.first_assum(h => @tactics.match_accept_tac(h))])
         let label = seq([
           @tactics.thenl(@class.asm_cases_tac(@common.tm("(lbl : Positive) == a")), @list.List([
             seq([
               @tactics.pop_assum(eq => {
-                let mem = @decl.rewrite_rule(@list.List([eq]))(kept)
+                let mem = @simp.rewrite_rule(@list.List([eq]))(kept)
                 rw([eq, mem, find, is_label, opt_inj])
               }),
               @tactics.disch_then(h => @tactics.subst1_tac(h)), @tactics.refl_tac,
             ]),
-            seq([@class.cond_cases_tac, asm_rw([find, is_label]), @tactics.first_assum(h => @decl.match_accept_tac(h))]),
+            seq([@class.cond_cases_tac, asm_rw([find, is_label]), @tactics.first_assum(h => @tactics.match_accept_tac(h))]),
           ])),
         ])
         let cases = Array::make(13, simple)
@@ -231,14 +231,14 @@ fn prove_cleanuplabels_labels() -> Unit raise {
       rw([thm("cleanuplabels_transf_function"), thm("linear_fn_code"), thm("cleanuplabels_cleanup_labels")]),
       gens, @tactics.disch_then(h => {
         let mem = @bool.ispec(@common.tm("(i : Linear_instruction)"),
-          @decl.rewrite_rule(@list.List([thm("incl"), @lists.thm("MEM")]))(h),
+          @simp.rewrite_rule(@list.List([thm("incl"), @lists.thm("MEM")]))(h),
         )
-        let occurs = @decl.rewrite_rule(@list.List([]))(mem)
-        let target = @decl.match_mp(thm("cleanuplabels_labels_branched_to_correct"))(occurs)
+        let occurs = @simp.rewrite_rule(@list.List([]))(mem)
+        let target = @drule.match_mp(thm("cleanuplabels_labels_branched_to_correct"))(occurs)
         @tactics.disch_then(hfind => @tactics.disch_then(hbranch => {
-          let keep = @decl.match_mp(target)(hbranch)
-          let commute = @decl.match_mp(thm("cleanuplabels_find_label_commut"))(keep)
-          @tactics.accept_tac(@decl.match_mp(commute)(hfind))
+          let keep = @drule.match_mp(target)(hbranch)
+          let commute = @drule.match_mp(thm("cleanuplabels_find_label_commut"))(keep)
+          @tactics.accept_tac(@drule.match_mp(commute)(hfind))
         }))
       }),
     ]),

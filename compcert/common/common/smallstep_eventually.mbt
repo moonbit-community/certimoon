@@ -92,7 +92,7 @@ fn ev_intro(order : String, states : String) -> @tactics.Tactic raise {
   let intro = @bool.ispecl(@list.List([
     tm("(l1 : Semantics[S, G])"), tm("(l2 : Semantics[T, H])"), tm(order), tm(states),
   ]), thm("smallstep_forward_simulation_intro"))
-  seq([@decl.match_mp_tac(intro), rw([thm("smallstep_fsim_properties"),
+  seq([@tactics.match_mp_tac(intro), rw([thm("smallstep_fsim_properties"),
     @pair.thm("FORALL_PAIR_THM"), @pair.thm("EXISTS_PAIR_THM"), @pair.thm("FST"), @pair.thm("SND")])])
 }
 
@@ -107,8 +107,8 @@ fn ev_bound() -> @tactics.Tactic raise {
 /// While the source takes a silent step, the target can stay put
 /// and the number of pending steps strictly decreases.
 fn ev_silent_step() -> (@kernel.Thm, @kernel.Thm) raise {
-  let lt = @decl.prove(tm("∀ n : Num, n < SUC(n)"), rw([@arith.thm("LT_SUC_LE"), @arith.thm("LE_REFL")]))
-  let zero = @decl.prove(tm("∀ l : Semantics[T, H], ∀ s : T, smallstep_star_run(l, s, e0, s)"),
+  let lt = @tactics.prove(tm("∀ n : Num, n < SUC(n)"), rw([@arith.thm("LT_SUC_LE"), @arith.thm("LE_REFL")]))
+  let zero = @tactics.prove(tm("∀ l : Semantics[T, H], ∀ s : T, smallstep_star_run(l, s, e0, s)"),
     rw([thm("smallstep_star_run"), thm("smallstep_star_refl")]))
   (lt, zero)
 }
@@ -138,7 +138,7 @@ fn prove_smallstep_forward_eventually() -> Unit raise {
               let idx = @basics.strip_comb(@kernel.concl(@bool.conjunct2(k))).1.unsafe_nth(0)
               seq([@tactics.exists_tac(idx), @tactics.exists_tac(tm("0")), rw([ev]), meson([k])])
             })(y)
-          })(@decl.match_mp(init)(h)))]),
+          })(@drule.match_mp(init)(h)))]),
           seq([gen, ev_bound(), meson([last])]),
           seq([gens, @tactics.disch_then(run => seq([gen,
             @tactics.thenl(ev_bound(), @list.List([
@@ -169,7 +169,7 @@ fn prove_smallstep_eventually_diagrams() -> Unit raise {
     thm("smallstep_forward_simulation_eventually"))
   let _ = lemma("smallstep_forward_simulation_eventually_plus",
     ctx + "(\{ss_match_step}\{ev_progress}))" + finish,
-    seq([strip(), @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(plus)),
+    seq([strip(), @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(plus)),
       rw([@wf.thm("WF_num")]), meson([])]))
   let diagram = (decrease : String) => (
     $|(\{ss_match_step}(∃ y : T, (smallstep_plus_run(l2, s2, t, y) ||
@@ -211,7 +211,7 @@ fn prove_smallstep_eventually_diagrams() -> Unit raise {
       seq([@tactics.gen_tac, @tactics.disch_then(diag => {
         let specialized = @bool.ispec(tm("MEASURE((measure : (S) -> Num))"),
           inj_match(@bool.ispecl(@list.List(lang + [rel]), wf), [pubh, init, last]))
-        let ready = @decl.rewrite_rule(ths([@wf.thm("WF_MEASURE"), @wf.thm("MEASURE")]))(specialized)
+        let ready = @simp.rewrite_rule(ths([@wf.thm("WF_MEASURE"), @wf.thm("MEASURE")]))(specialized)
         @tactics.accept_tac(@bool.mp(ready, diag))
       })]))))]))
 }

@@ -65,8 +65,8 @@ fn prove_cminorgen_switch_steps() -> Unit raise {
           tm("cminor_step"), args.unsafe_nth(1), args.unsafe_nth(2), e0, mid, e0, args.unsafe_nth(4), e0,
         ]), compose)
         @tactics.thenl(cminorgen_premises(apply), @list.List([
-          seq([rw([thm("e0")]), @decl.match_accept_tac(steps[a])]),
-          seq([rw([thm("e0")]), @decl.match_accept_tac(steps[b])]),
+          seq([rw([thm("e0")]), @tactics.match_accept_tac(steps[a])]),
+          seq([rw([thm("e0")]), @tactics.match_accept_tac(steps[b])]),
           rw([thm("e0"), thm("eapp"), @lists.thm("APPEND")]),
         ]))(g)
       }]))
@@ -76,13 +76,13 @@ fn prove_cminorgen_switch_steps() -> Unit raise {
 ///|
 fn cminorgen_silent_trans(kind : String) -> @kernel.Thm raise {
   let run = (x : String, y : String) => "smallstep_\{kind}(cminor_step, tge, \{x}, e0, \{y})"
-  @decl.prove(@common.tm(
+  @tactics.prove(@common.tm(
     "∀ tge : Cminor_genv, ∀ s1 : Cminor_state, ∀ s2 : Cminor_state, ∀ s3 : Cminor_state, " +
     run("s1", "s2") + " → " + run("s2", "s3") + " → " + run("s1", "s3")),
     seq([
       @tactics.repeat_tac(@tactics.gen_tac), cminorgen_intros(2, h => {
         let chain = cminorgen_apply("smallstep_" + kind + "_trans", h)
-        seq([@decl.match_mp_tac(chain), rw([thm("e0"), thm("eapp"), @lists.thm("APPEND")])])
+        seq([@tactics.match_mp_tac(chain), rw([thm("e0"), thm("eapp"), @lists.thm("APPEND")])])
       }),
     ]))
 }
@@ -98,7 +98,7 @@ fn prove_cminorgen_switch_descent() -> Unit raise {
   let state = cminorgen_switch_state
   let enter = thm("cminorgen_switch_enter")
   let trans = cminorgen_silent_trans("plus")
-  let rule = @decl.rewrite_rule(@list.List([env]))(cons)
+  let rule = @simp.rewrite_rule(@list.List([env]))(cons)
   let base = seq([
     rw([tr, @ind_types.injectivity("res")]), strip, subst_vars(), op_meson([nil, enter]),
   ])
@@ -108,7 +108,7 @@ fn prove_cminorgen_switch_descent() -> Unit raise {
       @tactics.disch_then(h => cminorgen_binds(1, h, (xs, rest) =>
         @tactics.choose_then(result => {
           let (tail, run) = @bool.conj_pair(result)
-          let apply = @decl.match_mp(rule)(@bool.conj(xs[0], tail))
+          let apply = @drule.match_mp(rule)(@bool.conj(xs[0], tail))
           let cont = @bool.ispec(@common.tm("(c : Option[Int])"), apply)
           seq([
             @tactics.exists_tac(@kernel.rand(@kernel.concl(cont))),
@@ -116,7 +116,7 @@ fn prove_cminorgen_switch_descent() -> Unit raise {
               @tactics.accept_tac(cont), seq([gens, op_meson([run, enter, trans])]),
             ])),
           ])
-        })(@decl.match_mp(ih)(rest)))),
+        })(@drule.match_mp(ih)(rest)))),
     ])),
   ])
   lemma("cminorgen_switch_descent",
@@ -127,7 +127,7 @@ fn prove_cminorgen_switch_descent() -> Unit raise {
       $| (\{cminorgen_switch_args}smallstep_plus(cminor_step, tge, \{state("ts", "k")}, e0, \{state("body", "k'")})))
     ),
     seq([
-      gen, gen, gen, @decl.match_mp_tac(thm("cminorgen_labels_induct")),
+      gen, gen, gen, @tactics.match_mp_tac(thm("cminorgen_labels_induct")),
       @tactics.thenl(@tactics.conj_tac, @list.List([stage("default", base), stage("case", step)])),
     ]))
 }
@@ -147,9 +147,9 @@ fn prove_cminorgen_switch_match_cont() -> Unit raise {
       #|    ce, CONS(F, cminorgen_switch_env(ls, xe)), cs))
     ),
     seq([
-      @decl.match_mp_tac(thm("cminorgen_transl_lblstmt_cont_induct")), rw([env, stmts]),
+      @tactics.match_mp_tac(thm("cminorgen_transl_lblstmt_cont_induct")), rw([env, stmts]),
       @tactics.thenl(@tactics.conj_tac, @list.List([1, 2].map(i => seq([
-        strip, @decl.match_mp_tac(cont[4]), @decl.match_mp_tac(cont[i]),
+        strip, @tactics.match_mp_tac(cont[4]), @tactics.match_mp_tac(cont[i]),
         rw([thm("cminorgen_transl_stmt")]), op_meson([]),
       ])))),
     ]))
@@ -166,7 +166,7 @@ fn prove_cminorgen_switch_ascent() -> Unit raise {
   let step = seq([
     gens, @tactics.disch_then(ih => seq([
       gens, @tactics.disch_then(h => {
-        let tail = @decl.once_rewrite_rule(@list.List([cases]))(h)
+        let tail = @simp.once_rewrite_rule(@list.List([cases]))(h)
         seq([
           @tactics.mp_tac(tail),
           rw([@ind_types.distinctness("csharpminor_lbl_stmt"), @ind_types.injectivity("csharpminor_lbl_stmt")]),
@@ -185,7 +185,7 @@ fn prove_cminorgen_switch_ascent() -> Unit raise {
     ),
     seq([
       @tactics.replicate_tac(7, @tactics.gen_tac),
-      @decl.match_mp_tac(thm("cminorgen_lbl_stmt_tail_induct")),
+      @tactics.match_mp_tac(thm("cminorgen_lbl_stmt_tail_induct")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([strip, op_meson([thm("smallstep_star_refl")])]), stage("ascent", step),
       ])),
@@ -203,7 +203,7 @@ fn prove_cminorgen_switch_match_states() -> Unit raise {
   let env = thm("cminorgen_switch_env")
   let stmts = thm("csharpminor_seq_of_lbl_stmt")
   let leave = thm("cminorgen_switch_leave")
-  let skip = @decl.prove(@common.tm(cminorgen_label_args +
+  let skip = @tactics.prove(@common.tm(cminorgen_label_args +
     "cminorgen_transl_stmt(ce, xe, Csharpminor_Sskip) == OK(Cminor_Sskip)"), rw([thm("cminorgen_transl_stmt")]))
   fn finish(
     h : Array[@kernel.Thm],
@@ -212,11 +212,11 @@ fn prove_cminorgen_switch_match_states() -> Unit raise {
     cont : @kernel.Thm,
   ) -> @tactics.Tactic raise {
     let facts = @bool.conj(h[0], @bool.conj(tr, @bool.conj(h[1], @bool.conj(h[2], cont))))
-    let matched = @decl.match_mp(states[i])(facts)
+    let matched = @drule.match_mp(states[i])(facts)
     seq([
       @tactics.exists_tac(@kernel.rand(@kernel.concl(matched))), rw([stmts]),
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        @decl.match_accept_tac(leave), @tactics.accept_tac(matched),
+        @tactics.match_accept_tac(leave), @tactics.accept_tac(matched),
       ])),
     ])
   }
@@ -230,7 +230,7 @@ fn prove_cminorgen_switch_match_states() -> Unit raise {
   let step = seq([
     gens, @tactics.disch_then(h => {
       let cases = @bool.conjuncts_rule(h).to_array()
-      let tr = @decl.rewrite_rule(@list.List([env]))(cases[0])
+      let tr = @simp.rewrite_rule(@list.List([env]))(cases[0])
       seq([gens, cminorgen_intros(4, pre => {
         let cont = cminorgen_apply("cminorgen_switch_match_cont", [cases[1], pre[3]])
         finish(pre, 1, tr, cont)
@@ -253,7 +253,7 @@ fn prove_cminorgen_switch_match_states() -> Unit raise {
       $|    cminorgen_match_states(ge, Csharpminor_State(func, csharpminor_seq_of_lbl_stmt(ls), k, e, le, m), r)))
     ),
     seq([
-      @decl.match_mp_tac(induct),
+      @tactics.match_mp_tac(induct),
       @tactics.thenl(@tactics.conj_tac, @list.List([stage("default", base), stage("case", step)])),
     ]))
 }
@@ -271,13 +271,13 @@ fn prove_cminorgen_label_suffix() -> Unit raise {
       $|   (∃ body' : Cminor_stmt, ∃ ts' : Cminor_stmt, \{tr("rest", "body'", "ts'")}))
     ),
     seq([
-      @tactics.replicate_tac(2, @tactics.gen_tac), @decl.match_mp_tac(thm("cminorgen_lbl_stmt_tail_induct")),
+      @tactics.replicate_tac(2, @tactics.gen_tac), @tactics.match_mp_tac(thm("cminorgen_lbl_stmt_tail_induct")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([strip, op_meson([])]),
         seq([gens, @tactics.disch_then(ih => seq([
           gens, rw([thm("cminorgen_switch_env"), thm("cminorgen_transl_lblstmt")]),
           @tactics.conv_tac(@equal.depth_conv(@ind_types.match_conv)),
-          @tactics.disch_then(h => cminorgen_binds(1, h, (_, rest) => @tactics.accept_tac(@decl.match_mp(ih)(rest)))),
+          @tactics.disch_then(h => cminorgen_binds(1, h, (_, rest) => @tactics.accept_tac(@drule.match_mp(ih)(rest)))),
         ]))]),
       ])),
     ]))

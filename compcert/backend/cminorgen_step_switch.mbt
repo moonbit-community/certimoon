@@ -7,7 +7,7 @@ fn prove_cminorgen_switch_argument() -> Unit raise {
     $|∀ long : Bool, ∀ v : Val, ∀ n : Int, switch_argument(long, v, n) →
     $| (∀ f : \{op_injection_type}, ∀ tv : Val, val_inject(f, v, tv) → switch_argument(long, tv, n))
   ), seq([
-    @decl.match_mp_tac(thm("switch_argument_induct")),
+    @tactics.match_mp_tac(thm("switch_argument_induct")),
     rw([thm("val_inject_int_l"), thm("val_inject_long_l")]),
     @tactics.repeat_tac(@tactics.strip_tac), subst_vars(), rw([thm("switch_argument_rules")]),
   ]))
@@ -22,7 +22,7 @@ fn cminorgen_switch_run(
   let args = @basics.strip_comb(@kernel.concl(enter)).1
   let end_state = @kernel.rand(@kernel.concl(matched))
   let e0 = @common.tm("e0")
-  let after = @decl.match_mp(@decl.match_mp(cminorgen_silent_trans("star"))(ascend))(
+  let after = @drule.match_mp(@drule.match_mp(cminorgen_silent_trans("star"))(ascend))(
     cminorgen_apply("smallstep_plus_star", [leave]))
   let join = @bool.specl(@list.List([e0, end_state, e0]), cminorgen_apply("smallstep_plus_star_trans", [enter]))
   let mid = @basics.strip_comb(@kernel.concl(ascend)).1.unsafe_nth(2)
@@ -34,7 +34,7 @@ fn cminorgen_switch_run(
     @tactics.disj1_tac, @tactics.exists_tac(end_state), rw([matched, @equal.sym(thm("e0"))]),
     @tactics.thenl(cminorgen_premises(join), @list.List([
       @tactics.thenl(cminorgen_premises(left), @list.List([
-        seq([rw([thm("e0")]), @decl.match_accept_tac(dispatch)]), @tactics.accept_tac(after), silent,
+        seq([rw([thm("e0")]), @tactics.match_accept_tac(dispatch)]), @tactics.accept_tac(after), silent,
       ])), silent,
     ])),
   ])
@@ -54,8 +54,8 @@ fn cminorgen_switch_step(g : @tactics.Goal) -> @tactics.Goalstate raise {
   let selected = @bool.specl(@list.List([@kernel.rand(@kernel.concl(arg)), labels]), thm("cminorgen_switch_table_select"))
   let descent = @bool.specl(@list.List([k.unsafe_nth(2), k.unsafe_nth(3), state[2]]), thm("cminorgen_switch_descent"))
   let ascent = @bool.specl(@list.List(env + [k.unsafe_nth(2), k.unsafe_nth(3)]), thm("cminorgen_switch_ascent"))
-  let jump = @decl.match_mp(ascent)(selected)
-  let translated = @decl.rewrite_rule(@list.List([thm("cminorgen_transl_stmt")]))(tr)
+  let jump = @drule.match_mp(ascent)(selected)
+  let translated = @simp.rewrite_rule(@list.List([thm("cminorgen_transl_stmt")]))(tr)
   cminorgen_binds(1, translated, (xs, rest) => cminorgen_evaluate(g, xs[0], (ev, inj) => {
     let lifted = cminorgen_apply("cminorgen_switch_argument_inject", [arg, inj])
     let dispatch = cminorgen_constructor("cminor_step", 15, [ev, lifted])
@@ -71,7 +71,7 @@ fn cminorgen_switch_step(g : @tactics.Goal) -> @tactics.Goalstate raise {
           let (leave, matched) = @bool.conj_pair(finish)
           cminorgen_switch_run(enter, dispatch, ascend, leave, matched)
         })(@bool.spec(ge, end_case))
-      })(@decl.match_mp(jump)(first))])
-    })(@decl.match_mp(descent)(rest))
+      })(@drule.match_mp(jump)(first))])
+    })(@drule.match_mp(descent)(rest))
   }))(g)
 }

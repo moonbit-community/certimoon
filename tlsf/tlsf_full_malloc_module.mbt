@@ -109,16 +109,16 @@ fn prove_tlsf_full_malloc_slow_call() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @logic.match_mp_tac(thm("sl_abort_pre_m")),
+        @tactics.match_mp_tac(thm("sl_abort_pre_m")),
         @tactics.exists_tac(tm(strong)),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
               @tactics.repeat_tac(@tactics.gen_tac),
-              @decl.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
+              @simp.rewrite_tac(ths([thm("st"), thm("tlsf_malloc_ro")])),
               @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-              @decl.asm_rewrite_tac(ths([])),
+              @simp.asm_rewrite_tac(ths([])),
               g => {
                 @tactics.strip_assume_tac(
                   block_under(
@@ -134,22 +134,22 @@ fn prove_tlsf_full_malloc_slow_call() -> Unit raise {
                   ),
                 )(g)
               },
-              @decl.asm_rewrite_tac(ths([])),
+              @simp.asm_rewrite_tac(ths([])),
             ]),
             seq([
-              @logic.match_mp_tac(thm("sl_abort_pure_m")),
+              @tactics.match_mp_tac(thm("sl_abort_pure_m")),
               @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
               free_have(
                 "!(" + n + " == word(0))",
                 seq([
                   @tactics.disch_tac,
                   @tactics.undisch_tac(tm("!" + malloc_available(a, n))),
-                  @decl.asm_rewrite_tac(ths([])),
+                  @simp.asm_rewrite_tac(ths([])),
                 ]),
               ),
               free_have(
                 "!(val(" + n + ") == 0)",
-                @decl.asm_rewrite_tac(ths([@words.thm("VAL_EQ_0")])),
+                @simp.asm_rewrite_tac(ths([@words.thm("VAL_EQ_0")])),
               ),
               free_have("0 < val(" + n + ")", @int.asm_arith_tac),
               free_apply(rule),
@@ -157,7 +157,7 @@ fn prove_tlsf_full_malloc_slow_call() -> Unit raise {
               @tactics.first(
                 @list.List([
                   solve(
-                    @decl.rewrite_tac(
+                    @simp.rewrite_tac(
                       ths([
                         @wasm.thm("n_zeros"),
                         @wasm.thm("bitzero"),
@@ -241,7 +241,7 @@ fn prove_tlsf_full_malloc_module() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @logic.match_mp_tac(thm("sl_abort_pre_m")),
+        @tactics.match_mp_tac(thm("sl_abort_pre_m")),
         @tactics.exists_tac(tm(strong)),
         @tactics.thenl(
           @tactics.conj_tac,
@@ -255,7 +255,7 @@ fn prove_tlsf_full_malloc_module() -> Unit raise {
               [],
             ),
             seq([
-              @logic.match_mp_tac(thm("sl_abort_pure_m")),
+              @tactics.match_mp_tac(thm("sl_abort_pure_m")),
               @tactics.disch_tac,
               @class.asm_cases_tac(tm(malloc_available(a, n))),
               @tactics.first(
@@ -276,10 +276,10 @@ fn prove_tlsf_full_malloc_module() -> Unit raise {
                         seq([
                           @tactics.repeat_tac(@tactics.gen_tac),
                           beta_goal(),
-                          @decl.rewrite_tac(ths([@lists.thm("APPEND")])),
+                          @simp.rewrite_tac(ths([@lists.thm("APPEND")])),
                           @tactics.repeat_tac(@tactics.strip_tac),
                           subst_vars(),
-                          @decl.asm_rewrite_tac(ths([])),
+                          @simp.asm_rewrite_tac(ths([])),
                         ]),
                       ),
                     ]),

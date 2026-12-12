@@ -13,7 +13,7 @@ fn define_selection_env_lessdef() -> Unit raise {
 ///|
 fn prove_selection_env_lessdef() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let induct = @decl.match_mp_tac(@ind_types.thm("list_INDUCT"))
+  let induct = @tactics.match_mp_tac(@ind_types.thm("list_INDUCT"))
   let env = thm("selection_env_lessdef")
   let write = "∀ e1 : Cminor_env, ∀ e2 : Cminor_env, "
   let less = "∀ v1 : Val, ∀ v2 : Val, selection_env_lessdef(e1, e2) → val_lessdef(v1, v2) → "
@@ -21,13 +21,13 @@ fn prove_selection_env_lessdef() -> Unit raise {
     "selection_env_lessdef(ptree_set(id, v1, e1), ptree_set(id, v2, e2))", seq([
     gens, @tactics.disch_tac, @tactics.disch_tac, rw([env, thm("ptree_gsspec")]),
     gens, @class.cond_cases_tac, rw([@ind_types.injectivity("option")]),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([env]))), op_meson([]),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([env]))), op_meson([]),
   ]))
   let set = thm("selection_set_var_lessdef")
   lemma("selection_set_optvar_lessdef", write + "∀ dst : Option[Positive], " + less +
     "selection_env_lessdef(cminor_set_optvar(dst, v1, e1), cminor_set_optvar(dst, v2, e2))",
     seq([gens, cases_on("dst", "Option[Positive]", "option"), rw([thm("cminor_set_optvar")]), op_meson([set])]))
-  let undef = @decl.prove(@common.tm("val_lessdef(Vundef, Vundef)"), rw([thm("val_lessdef_iff")]))
+  let undef = @tactics.prove(@common.tm("val_lessdef(Vundef, Vundef)"), rw([thm("val_lessdef_iff")]))
   lemma("selection_set_params_lessdef", (
     #|∀ ids : List[Positive], ∀ xs : List[Val], ∀ ys : List[Val], val_lessdef_list(xs, ys) →
     #|  selection_env_lessdef(cminor_set_params(xs, ids), cminor_set_params(ys, ids))

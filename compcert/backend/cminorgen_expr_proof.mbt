@@ -35,7 +35,7 @@ fn define_cminorgen_expr_context() -> Unit raise {
     ),
     seq([
       @tactics.repeat_tac(@tactics.gen_tac), cminorgen_intros(3, h => {
-        let fields = @bool.conjuncts_rule(@decl.rewrite_rule(@list.List([thm("cminorgen_match_callstack_cons")]))(h[2])).to_array()
+        let fields = @bool.conjuncts_rule(@simp.rewrite_rule(@list.List([thm("cminorgen_match_callstack_cons")]))(h[2])).to_array()
         let vars = cminorgen_apply("cminorgen_me_vars", [fields[3]])
         let symbols = cminorgen_apply("cminorgen_symbols_preserved", [h[0]])
         let globals = cminorgen_apply("cminorgen_match_callstack_match_globalenvs", [h[2]])
@@ -83,7 +83,7 @@ fn cminorgen_eval_injected(
   @tactics.choose_then(pair => {
     let (ev, inj) = @bool.conj_pair(pair)
     seq([@tactics.assume_tac(pair), finish(ev, inj)])
-  })(@decl.match_mp(@decl.match_mp(ih)(ctx))(translated))
+  })(@drule.match_mp(@drule.match_mp(ih)(ctx))(translated))
 }
 
 ///|
@@ -101,14 +101,14 @@ fn prove_cminorgen_transl_expr() -> Unit raise {
       gens, @tactics.disch_then(ih => {
         let h = @bool.conjuncts_rule(ih).to_array()
         seq([gens, rw([tr]), cminorgen_intros(2, pre => {
-          let mem = @bool.conjunct1(@decl.rewrite_rule(@list.List([ctx]))(pre[0]))
+          let mem = @bool.conjunct1(@simp.rewrite_rule(@list.List([ctx]))(pre[0]))
           cminorgen_binds(arity, pre[1], (xs, res) => {
-            let eq = @decl.rewrite_rule(@list.List([ok]))(res)
+            let eq = @simp.rewrite_rule(@list.List([ok]))(res)
             fn result(evals : Array[@kernel.Thm], lifted : @kernel.Thm) -> @tactics.Tactic raise {
               @tactics.choose_then(out => {
                 let (op, inj) = @bool.conj_pair(out)
                 let proof = if evals.length() == 1 { op } else { @bool.conj(evals[1], op) }
-                let ev = @decl.match_mp(rules[rule])(@bool.conj(evals[0], proof))
+                let ev = @drule.match_mp(rules[rule])(@bool.conj(evals[0], proof))
                 seq([
                   rw([@equal.sym(eq)]), @tactics.exists_tac(@kernel.rand(@kernel.concl(inj))),
                   @tactics.accept_tac(@bool.conj(ev, inj)),
@@ -137,7 +137,7 @@ fn prove_cminorgen_transl_expr() -> Unit raise {
       $|  (∃ tv : Val, cminor_eval_expr(tge, Vptr(sp, integers_zero), te, tm, ta, tv) && val_inject(f, v, tv)))
     ),
     seq([
-      @decl.match_mp_tac(thm("csharpminor_eval_expr_induct")),
+      @tactics.match_mp_tac(thm("csharpminor_eval_expr_induct")),
       @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
         stage("temp", seq([base, op_meson([rules[0]])])),
         stage("address", seq([base, op_meson([])])),
@@ -163,10 +163,10 @@ fn prove_cminorgen_transl_exprlist() -> Unit raise {
       let first = cminorgen_apply("cminorgen_transl_expr_correct", [head])
       seq([gens, rw([tr]), cminorgen_intros(2, pre =>
         cminorgen_binds(2, pre[1], (xs, res) => {
-          let eq = @decl.rewrite_rule(@list.List([ok]))(res)
+          let eq = @simp.rewrite_rule(@list.List([ok]))(res)
           cminorgen_eval_injected(first, pre[0], xs[0], (ev, inj) =>
             cminorgen_eval_injected(ih, pre[0], xs[1], (tail, rest) => {
-              let eval = @decl.match_mp(cons)(@bool.conj(ev, tail))
+              let eval = @drule.match_mp(cons)(@bool.conj(ev, tail))
               seq([
                 rw([@equal.sym(eq)]), @tactics.exists_tac(@kernel.rand(@kernel.concl(eval))),
                 rw([eval, thm("val_inject_list_cons"), inj, rest]),
@@ -182,7 +182,7 @@ fn prove_cminorgen_transl_exprlist() -> Unit raise {
       $|  (∃ tv : List[Val], cminor_eval_exprlist(tge, Vptr(sp, integers_zero), te, tm, ta, tv) && val_inject_list(f, v, tv)))
     ),
     seq([
-      @decl.match_mp_tac(thm("csharpminor_eval_exprlist_induct")),
+      @tactics.match_mp_tac(thm("csharpminor_eval_exprlist_induct")),
       @tactics.thenl(@tactics.conj_tac, @list.List([empty, step])),
     ]))
 }

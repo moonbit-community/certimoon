@@ -6,7 +6,7 @@ fn prove_cminorgen_initial_states() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let ctx = "∀ p : Csharpminor_program, ∀ tp : Cminor_program, cminorgen_match_prog(p, tp) → "
   let states = @bool.conjuncts_rule(thm("cminorgen_match_states_rules")).to_array()
   let stop = @bool.conjunct1(thm("cminorgen_match_cont_rules"))
@@ -19,7 +19,7 @@ fn prove_cminorgen_initial_states() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(h => {
-        let full = @decl.rewrite_rule(@list.List([thm("cminorgen_match_prog"), thm("match_program")]))(h)
+        let full = @simp.rewrite_rule(@list.List([thm("cminorgen_match_prog"), thm("match_program")]))(h)
         let main = cminorgen_apply("match_program_gen_main", [full])
         let memory = cminorgen_apply("genv_init_mem_match", [full])
         let symbol = cminorgen_apply("cminorgen_symbols_preserved", [h])
@@ -32,11 +32,11 @@ fn prove_cminorgen_initial_states() -> Unit raise {
           @tactics.exists_tac(tm("Cminor_Callstate((tf : Cminor_fundef), NIL, Cminor_Kstop, (m0 : Mem))")),
           @tactics.thenl(@tactics.conj_tac, @list.List([
             seq([
-              @decl.match_mp_tac(thm("cminor_initial_state_rules")), @tactics.exists_tac(tm("(b : Positive)")),
+              @tactics.match_mp_tac(thm("cminor_initial_state_rules")), @tactics.exists_tac(tm("(b : Positive)")),
               asm_rw([symbol, main]),
             ]),
             seq([
-              @decl.match_mp_tac(states[2]), @tactics.exists_tac(tm("mem_flat_inj(\{hi})")),
+              @tactics.match_mp_tac(states[2]), @tactics.exists_tac(tm("mem_flat_inj(\{hi})")),
               @tactics.exists_tac(tm("(ptree_empty : Cminorgen_compilenv)")),
               @tactics.exists_tac(tm("(NIL : Cminorgen_callstack)")),
               asm_rw([stop, thm("csharpminor_is_call_cont"), thm("val_inject_list_nil")]),
@@ -45,7 +45,7 @@ fn prove_cminorgen_initial_states() -> Unit raise {
                 cshmgen_apply_facts(thm("genv_initmem_inject"), 1, h => @tactics.accept_tac(h)),
                 seq([
                   rw([thm("cminorgen_match_callstack")]), @tactics.exists_tac(tm(hi)), rw([thm("Ple_refl")]),
-                  @decl.match_mp_tac(thm("cminorgen_match_globalenvs_init")), asm_rw([]),
+                  @tactics.match_mp_tac(thm("cminorgen_match_globalenvs_init")), asm_rw([]),
                 ]),
               ])),
             ]),
@@ -67,7 +67,7 @@ fn prove_cminorgen_final_states() -> Unit raise {
     let (head, _) = @basics.strip_comb(@kernel.concl(h))
     guard head is Const(id, _) && name == id else { raise Failure("expected " + name) }
     seq([
-      @tactics.mp_tac(@decl.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h)),
+      @tactics.mp_tac(@simp.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h)),
       rw(constructors), strip, subst_vars(),
     ])
   })
@@ -76,8 +76,8 @@ fn prove_cminorgen_final_states() -> Unit raise {
     #|cminorgen_match_states(ge, s, r) → csharpminor_final_state(s, n) → cminor_final_state(r, n)
   ), seq([
     strip, invert("csharpminor_final_state"), invert("cminorgen_match_states"), invert("cminorgen_match_cont"),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("val_inject_int_l")]))), subst_vars(),
-    stage("final", @decl.match_accept_tac(thm("cminor_final_state_rules"))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("val_inject_int_l")]))), subst_vars(),
+    stage("final", @tactics.match_accept_tac(thm("cminor_final_state_rules"))),
   ]))
 }
 
@@ -98,21 +98,21 @@ fn prove_cminorgen_program_correct() -> Unit raise {
   let rule = @bool.ispecl(@list.List([
     tm("csharpminor_semantics(\{p})"), tm("cminor_semantics(\{tp})"), tm("cminorgen_match_states(\{ge})"),
   ]), thm("smallstep_forward_simulation_star"))
-  let diagram = @decl.rewrite_rule(@list.List(unfold))(rule)
+  let diagram = @simp.rewrite_rule(@list.List(unfold))(rule)
   lemma("cminorgen_transl_program_correct", args + "cminorgen_match_prog(p, tp) → " + goal, seq([
     gens, @tactics.disch_then(h => {
       let senv = cminorgen_apply("cminorgen_senv_preserved", [h])
-      let fields = @decl.rewrite_rule(@list.List([thm("senv_equiv")]))(senv)
+      let fields = @simp.rewrite_rule(@list.List([thm("senv_equiv")]))(senv)
       let symbols = @bool.conjunct1(@bool.conjunct2(fields))
       let init = cminorgen_apply("cminorgen_transl_initial_states", [h])
       let terminal = @bool.spec(tm(ge), thm("cminorgen_transl_final_states"))
       let steps = cminorgen_apply("cminorgen_transl_step_correct", [h])
       let mut applied = diagram
       for fact in [symbols, init, terminal] {
-        applied = @decl.match_mp(applied)(fact)
+        applied = @drule.match_mp(applied)(fact)
       }
       let sim = @bool.spec(tm("cminorgen_measure"), applied)
-      seq([rw(unfold), @decl.match_accept_tac(@decl.match_mp(sim)(steps))])
+      seq([rw(unfold), @tactics.match_accept_tac(@drule.match_mp(sim)(steps))])
     }),
   ]))
   lemma("cminorgen_transf_program_correct", args + "cminorgen_transl_program(p) == OK(tp) → " + goal,

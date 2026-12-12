@@ -87,10 +87,10 @@ fn prove_cminorgen_match_cont() -> Unit raise {
     ),
     seq([
       gens, cminorgen_intros(2, h => {
-        let globals = @bool.conjuncts_rule(@decl.rewrite_rule(@list.List([thm("cminorgen_match_globalenvs")]))(h[1])).to_array()
+        let globals = @bool.conjuncts_rule(@simp.rewrite_rule(@list.List([thm("cminorgen_match_globalenvs")]))(h[1])).to_array()
         @tactics.choose_then(eq => {
-          let ptr = @decl.rewrite_rule(@list.List([eq, thm("genv_find_funct_find_funct_ptr")]))(h[0])
-          let fixed = @decl.match_mp(globals[0])(@decl.match_mp(globals[3])(ptr))
+          let ptr = @simp.rewrite_rule(@list.List([eq, thm("genv_find_funct_find_funct_ptr")]))(h[0])
+          let fixed = @drule.match_mp(globals[0])(@drule.match_mp(globals[3])(ptr))
           seq([
             rw([eq, thm("val_inject_ptr_l"), fixed] + opt), strip, subst_vars(),
             rw([thm("val_integers_add_repr_zero")]),
@@ -104,7 +104,7 @@ fn prove_cminorgen_match_cont() -> Unit raise {
   lemma("cminorgen_match_call_cont",
     cminorgen_cont_args + cminorgen_cont + " → cminorgen_match_cont(csharpminor_call_cont(k), cminor_call_cont(tk), ce, NIL, cs)",
     seq([
-      @decl.match_mp_tac(induct), rw([thm("csharpminor_call_cont"), thm("cminor_call_cont"), cases[0]]),
+      @tactics.match_mp_tac(induct), rw([thm("csharpminor_call_cont"), thm("cminor_call_cont"), cases[0]]),
       strip, op_meson([cases[5]]),
     ]))
 }
@@ -120,7 +120,7 @@ fn prove_cminorgen_is_call_cont() -> Unit raise {
   let skip = @bool.conjuncts_rule(thm("cminor_step_rules")).to_array()[1]
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let pop = @decl.prove(tm(env + "∀ tk : Cminor_cont, ∀ tk' : Cminor_cont, " +
+  let pop = @tactics.prove(tm(env + "∀ tk : Cminor_cont, ∀ tk' : Cminor_cont, " +
     star("tk") + " → " + star("Cminor_Kblock(tk)")),
     seq([
       gens, @tactics.disch_then(tail => {
@@ -129,31 +129,31 @@ fn prove_cminorgen_is_call_cont() -> Unit raise {
           tm("(sp : Val)"), tm("(te : Cminor_env)"), tm("(tm : Mem)"),
         ]), skip)
         let prefix = cminorgen_apply("smallstep_star_left", [step, tail])
-        seq([@decl.match_mp_tac(prefix), rw([thm("eapp"), @lists.thm("APPEND")])])
+        seq([@tactics.match_mp_tac(prefix), rw([thm("eapp"), @lists.thm("APPEND")])])
       }),
     ]))
   let rules = thm("cminorgen_match_cont_rules")
   let cases = @bool.conjuncts_rule(rules).to_array()
   let induct = @ind_defs.derive_strong_induction((rules, thm("cminorgen_match_cont_induct")))
-  let immediate = @decl.prove(tm(
+  let immediate = @tactics.prove(tm(
     "∀ k : Csharpminor_cont, ∀ tk : Cminor_cont, ∀ ce : Cminorgen_compilenv, ∀ cs : Cminorgen_callstack, " + env +
     "cminor_is_call_cont(tk) && cminorgen_match_cont(k, tk, ce, NIL, cs) → " +
     "(∃ tk' : Cminor_cont, " + star("tk") + " && cminor_is_call_cont(tk') && cminorgen_match_cont(k, tk', ce, NIL, cs))"),
     seq([strip, @tactics.exists_tac(tm("(tk : Cminor_cont)")),
-      @decl.asm_rewrite_tac(@list.List([thm("smallstep_star_refl")]))]))
+      @simp.asm_rewrite_tac(@list.List([thm("smallstep_star_refl")]))]))
   let match_conv = @tactics.conv_tac(@equal.depth_conv(@ind_types.match_conv))
   let source = thm("csharpminor_is_call_cont")
   lemma("cminorgen_match_is_call_cont",
     cminorgen_cont_args + cminorgen_cont + " → (csharpminor_is_call_cont(k) → (" + env +
     "(∃ tk' : Cminor_cont, " + star("tk") + " && cminor_is_call_cont(tk') && cminorgen_match_cont(k, tk', ce, NIL, cs))))",
     seq([
-      @decl.match_mp_tac(induct), @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac),
+      @tactics.match_mp_tac(induct), @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac),
         @list.List([0, 1, 2, 3, 4, 5].map(i => {
           if i == 4 {
             seq([strip, op_meson([pop])])
           } else if i == 0 || i == 5 {
             seq([
-              strip, stage("return", @decl.match_mp_tac(immediate)), rw([thm("cminor_is_call_cont")]),
+              strip, stage("return", @tactics.match_mp_tac(immediate)), rw([thm("cminor_is_call_cont")]),
               match_conv, rw([]), op_meson([cases[i]]),
             ])
           } else {

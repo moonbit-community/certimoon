@@ -12,8 +12,8 @@ fn prove_cminorgen_constant() -> Unit raise {
     "∀ v : Val, ∀ b : Bool, val_bool_of_val(v, b) → (" + f +
     "∀ tv : Val, val_inject(f, v, tv) → val_bool_of_val(tv, b))",
     seq([
-      @decl.match_mp_tac(thm("val_bool_of_val_induct")), rw(scalars), strip, subst_vars(),
-      @decl.match_accept_tac(thm("val_bool_of_val_rules")),
+      @tactics.match_mp_tac(thm("val_bool_of_val_induct")), rw(scalars), strip, subst_vars(),
+      @tactics.match_accept_tac(thm("val_bool_of_val_rules")),
     ]))
   lemma("cminorgen_transl_constant_correct",
     f + (
@@ -45,7 +45,7 @@ fn prove_cminorgen_address() -> Unit raise {
     #|(∃ tv : Val, cminor_eval_expr(tge, Vptr(sp, integers_zero), te, tm, cminorgen_var_addr(ce, id), tv) &&
     #|  val_inject(f, Vptr(b, integers_zero), tv))
   )
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let address = thm("cminorgen_var_addr")
   let const_eval = thm("cminor_eval_constant")
   let zero = thm("integers_add_zero_l")
@@ -57,7 +57,7 @@ fn prove_cminorgen_address() -> Unit raise {
     ),
     seq([
       strip, @tactics.exists_tac(@common.tm("Vptr((sp : Positive), integers_repr((ofs : Int)))")),
-      asm_rw([address]), match_conv, @decl.match_mp_tac(eval),
+      asm_rw([address]), match_conv, @tactics.match_mp_tac(eval),
       rw([const_eval]), match_conv, rw([thm("val_offset_ptr")]), match_conv, rw([zero]),
     ]))
   lemma("cminorgen_addr_symbol",
@@ -69,7 +69,7 @@ fn prove_cminorgen_address() -> Unit raise {
       strip, @tactics.exists_tac(@common.tm("Vptr((b : Positive), integers_zero)")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([
-          asm_rw([address]), match_conv, @decl.match_mp_tac(eval), rw([const_eval]), match_conv,
+          asm_rw([address]), match_conv, @tactics.match_mp_tac(eval), rw([const_eval]), match_conv,
           asm_rw([thm("genv_symbol_address")]), match_conv, rw([]),
         ]),
         seq([
@@ -88,11 +88,11 @@ fn prove_cminorgen_address() -> Unit raise {
     ),
     seq([
       gens, cminorgen_intros(3, h => {
-        let globals = @bool.conjunct1(@decl.rewrite_rule(@list.List([thm("meminj_preserves_globals")]))(h[1]))
-        let vars = @decl.rewrite_rule(@list.List([thm("cminorgen_match_var")]))(h[2])
+        let globals = @bool.conjunct1(@simp.rewrite_rule(@list.List([thm("meminj_preserves_globals")]))(h[1]))
+        let vars = @simp.rewrite_rule(@list.List([thm("cminorgen_match_var")]))(h[2])
         seq([
           rw([thm("csharpminor_eval_var_addr_cases")]), strip,
-          @tactics.mp_tac(vars), @decl.asm_rewrite_tac(@list.List(opt)), strip, subst_vars(),
+          @tactics.mp_tac(vars), @simp.asm_rewrite_tac(@list.List(opt)), strip, subst_vars(),
           op_meson([h[0], globals, thm("cminorgen_addr_stack"), thm("cminorgen_addr_symbol")]),
         ])
       }),

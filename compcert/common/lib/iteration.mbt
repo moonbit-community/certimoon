@@ -75,11 +75,11 @@ fn prove_iteration() -> Unit raise {
         @tactics.thenl(
           @tactics.subgoal_then(
             tm("∃ f : (A) -> B, ∀ x : A, f(x) == \{body(v => "f(\{v})")}"),
-            th => seq([rw([iterate]), @decl.match_accept_tac(@class.select_rule(th))]),
+            th => seq([rw([iterate]), @tactics.match_accept_tac(@class.select_rule(th))]),
           ),
           @list.List([
             seq([
-              @tactics.mp_tac(@bool.ispec(tm(hfun), @decl.match_mp(@wf.thm("WF_REC"))(wf))),
+              @tactics.mp_tac(@bool.ispec(tm(hfun), @drule.match_mp(@wf.thm("WF_REC"))(wf))),
               rw([]),
               @tactics.thenl(@tactics.ants_tac, @list.List([
                 seq([
@@ -107,11 +107,11 @@ fn prove_iteration() -> Unit raise {
         let wf = @bool.conjunct1(hyps)
         let dec = @bool.conjunct1(@bool.conjunct2(hyps))
         let sp = @bool.conjunct2(@bool.conjunct2(hyps))
-        let u = @decl.match_mp(unroll)(@bool.conj(wf, dec))
+        let u = @drule.match_mp(unroll)(@bool.conj(wf, dec))
         seq([
-          @decl.match_mp_tac(@decl.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
+          @tactics.match_mp_tac(@simp.rewrite_rule(ths([@wf.thm("WF_IND")]))(wf)),
           strip(),
-          @decl.once_rewrite_tac(ths([u])),
+          @simp.once_rewrite_tac(ths([u])),
           @tactics.mp_tac(@bool.ispec(tm("(a : A)"), sp)),
           @tactics.mp_tac(@bool.ispec(tm("(a : A)"), dec)),
           on_step("a"),
@@ -129,10 +129,10 @@ fn prove_iteration() -> Unit raise {
       @tactics.thenl(@class.cond_cases_tac, @list.List([
         asm_rw([thm("primiter_iter"), thm("pos_to_num"), arith_rule("(1 : Num) - 1 == 0"), iter_n]),
         @tactics.pop_assum(h => {
-          let pred = @decl.match_mp(thm("pos_to_num_pred"))(h)
+          let pred = @drule.match_mp(thm("pos_to_num_pred"))(h)
           let positive = @bool.spec(tm("pos_pred((x : Positive))"), thm("pos_to_num_pos"))
           let count = arith_rule("∀ k : Num, 0 < k → (k + 1) - 1 == SUC(k - 1)")
-          let remaining = @decl.match_mp(count)(positive)
+          let remaining = @drule.match_mp(count)(positive)
           rw([thm("primiter_iter"), @equal.sym(pred), remaining, iter_n])
         }),
       ])),

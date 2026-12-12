@@ -42,7 +42,7 @@ fn publish_geometry(
       cap,
       seq([
         @tactics.undisch_tac(tm(ready)),
-        @decl.rewrite_tac(ths([thm("tlsf_small_page_ok")])),
+        @simp.rewrite_tac(ths([thm("tlsf_small_page_ok")])),
         small_meson(ths([])),
       ]),
     ),
@@ -79,7 +79,7 @@ fn publish_geometry(
             i,
           ]),
         ),
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
         small_meson(ths([])),
       ]),
     ),
@@ -96,7 +96,7 @@ fn publish_geometry(
           t.0 +
           ")+" +
           t.1.to_string(),
-          seq([@logic.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         )
       }),
     ),
@@ -117,8 +117,8 @@ fn publish_table_word(d : String, s : String, partial : Bool) -> String {
 fn prove_tlsf_page_publish_geometry() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   for partial in [false, true] {
     let off = if partial { 1916 } else { 1912 }
     let table = publish_table_word(

@@ -31,7 +31,7 @@ fn prove_tlsf_malloc_small_all() -> Unit raise {
       ("z", lw),
     ]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let frame = block_large_frame(a, fp)
   for v in malloc_variant_names() {
     for kind in ["cached", "partial", "fresh"] {
@@ -162,10 +162,10 @@ fn prove_tlsf_malloc_small_all() -> Unit raise {
                 )
               }
               let model = block_under(model, g)
-              let model = @decl.rewrite_rule(g.0.map(x => x.1))(model)
+              let model = @simp.rewrite_rule(g.0.map(x => x.1))(model)
               @tactics.strip_assume_tac(model)(g)
             },
-            @logic.match_mp_tac(thm("sl_conseq")),
+            @tactics.match_mp_tac(thm("sl_conseq")),
             @tactics.exists_tac(t[0]),
             @tactics.exists_tac(t[2]),
             @tactics.thenl(

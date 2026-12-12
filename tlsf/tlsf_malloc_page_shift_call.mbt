@@ -74,7 +74,7 @@ fn prove_tlsf_malloc_page_shift_call() -> Unit raise {
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           g => {
             @tactics.assume_tac(
-              @decl.rewrite_rule(ths([@words.thm("WORD_VAL")]))(
+              @simp.rewrite_rule(ths([@words.thm("WORD_VAL")]))(
                 block_under(
                   inst(thm("tlsf_malloc_small_shift"), ["val(" + kw + ")"]),
                   g,
@@ -84,8 +84,8 @@ fn prove_tlsf_malloc_page_shift_call() -> Unit raise {
           },
           g => {
             seq([
-              @decl.asm_rewrite_tac(ths([])),
-              free_apply(@decl.rewrite_rule(g.0.map(x => x.1))(source)),
+              @simp.asm_rewrite_tac(ths([])),
+              free_apply(@simp.rewrite_rule(g.0.map(x => x.1))(source)),
             ])(g)
           },
         ])

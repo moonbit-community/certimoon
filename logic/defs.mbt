@@ -8,13 +8,6 @@ let thms : Map[String, @kernel.Thm] = Map([])
 /// A definition or lemma of the logic, by name.
 pub fn thm(name : String) -> @kernel.Thm {
   load()
-  // in a check session, the session's theorems (assumed lemmas) come first
-  let session = @decl.lookup("logic", name) catch {
-    e => abort(e.to_string())
-  }
-  if session is Some(th) {
-    return th
-  }
   match thms.get(name) {
     Some(th) => th
     None => abort("certimoon/logic: no theorem " + name)
@@ -42,12 +35,6 @@ pub fn record(
   doc~ : String = "",
   loc~ : SourceLoc,
 ) -> Unit {
-  if @decl.record("logic", name, th, kind~, loc~) &&
-    (@decl.checking() || (kind != "definition" && kind != "program")) {
-    // a session keeps lemmas (assumed or derived from assumptions) to
-    // itself; definitions go to the registry as well
-    return
-  }
   if thms.contains(name) {
     abort("certimoon/logic: " + name + " recorded twice")
   }
@@ -82,7 +69,7 @@ pub fn def(
     e =>
       raise Failure("certimoon/logic: defining " + name + ": " + e.to_string())
   }
-  if in_load.val && !@decl.active() && !groups.is_empty() {
+  if in_load.val && !groups.is_empty() {
     register_curry(th, groups)
   }
   record(name, th, kind="definition", doc~, loc~)
@@ -168,20 +155,12 @@ pub fn lemma(
   doc~ : String = "",
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
-  let goal = tm(stmt)
-  @decl.lemma(
-    "logic",
-    name,
-    goal,
-    () => lemma_term(name, goal, tac, kind~, doc~, loc~),
-    kind~,
-    loc~,
-  )
+  lemma_term(name, tm(stmt), tac, kind~, doc~, loc~)
 }
 
 ///|
-/// A lemma with an already parsed statement, preserving inferred type variables
-/// when a lazy declaration and its proof are constructed at different times.
+/// A lemma with an already parsed statement, preserving its inferred type
+/// variables.
 #callsite(autofill(loc))
 pub fn lemma_term(
   name : String,
@@ -197,11 +176,30 @@ pub fn lemma_term(
   } else {
     tac
   }
-  let th = prove(goal, tac) catch {
+  let th = @tactics.prove(goal, tac) catch {
     e =>
       raise Failure("certimoon/logic: proving " + name + ": " + e.to_string())
   }
   record(name, th, kind~, doc~, loc~)
+  th
+}
+
+///|
+/// The theorem `proof` makes, which must be `goal` with no hypotheses: for
+/// a lemma whose proof is not a single tactic (it records the theorem
+/// itself, as `lemma_term` and `sym_prove_term` do).
+pub fn lemma_by(
+  name : String,
+  goal : @kernel.Term,
+  proof : () -> @kernel.Thm raise,
+) -> @kernel.Thm raise {
+  let th = proof()
+  if !@kernel.hyp(th).is_empty() ||
+    !@basics.aconv(@kernel.concl(th), goal) {
+    raise Failure(
+      "certimoon/logic: the proof of " + name + " does not prove its statement",
+    )
+  }
   th
 }
 

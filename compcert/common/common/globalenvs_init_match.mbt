@@ -19,7 +19,7 @@ fn prove_genv_init_match() -> Unit raise {
     "genv_store_init_data_list_symbols",
     ge + sym + " → (∀ il : List[Init_data], \{loc}genv_store_init_data_list(ge2, m, b, ofs, il) == genv_store_init_data_list(ge1, m, b, ofs, il))",
     seq([
-      gens, @tactics.disch_then(h => seq([@lists.list_induct_tac, asm_rw([il, @decl.match_mp(datum)(h)])])),
+      gens, @tactics.disch_then(h => seq([@lists.list_induct_tac, asm_rw([il, @drule.match_mp(datum)(h)])])),
     ]),
   )
   let rel = "∀ le : (C, C) -> Bool, ∀ rf : (C, A, B) -> Bool, ∀ rv : (V, W) -> Bool, ∀ ctx : C, "
@@ -31,7 +31,7 @@ fn prove_genv_init_match() -> Unit raise {
       gens, @tactics.disch_then(h => seq([
         rw([thm("match_ident_globdef"), thm("match_globdef_cases"), thm("match_globvar_cases")]),
         strip(), subst_vars(),
-        asm_rw([thm("genv_alloc_global"), thm("gvar_init"), thm("genv_perm_globvar"), thm("gvar_readonly"), thm("gvar_volatile"), @decl.match_mp(stores)(h)]),
+        asm_rw([thm("genv_alloc_global"), thm("gvar_init"), thm("genv_perm_globvar"), thm("gvar_readonly"), thm("gvar_volatile"), @drule.match_mp(stores)(h)]),
       ])),
     ]),
   )
@@ -40,8 +40,8 @@ fn prove_genv_init_match() -> Unit raise {
     rel + ge + sym + " → (∀ gl1 : List[(Positive, Globdef[A, V])], ∀ gl2 : List[(Positive, Globdef[B, W])], list_forall2(\{matched}, gl1, gl2) → (∀ m : Mem, genv_alloc_globals(ge2, m, gl2) == genv_alloc_globals(ge1, m, gl1)))",
     seq([
       gens, @tactics.disch_then(h => seq([
-        @decl.match_mp_tac(thm("list_forall2_induct_at")), rw([thm("genv_alloc_globals")]), strip(),
-        @tactics.first_assum(hg => asm_rw([@decl.match_mp(@decl.match_mp(one)(h))(hg)])),
+        @tactics.match_mp_tac(thm("list_forall2_induct_at")), rw([thm("genv_alloc_globals")]), strip(),
+        @tactics.first_assum(hg => asm_rw([@drule.match_mp(@drule.match_mp(one)(h))(hg)])),
       ])),
     ]),
   )
@@ -50,14 +50,14 @@ fn prove_genv_init_match() -> Unit raise {
   let _ = lemma(
     "genv_store_init_data_list_match",
     pr + "(∀ il : List[Init_data], \{loc}∀ m1 : Mem, genv_store_init_data_list(genv_globalenv(p), m, b, ofs, il) == SOME(m1) → genv_store_init_data_list(genv_globalenv(tp), m, b, ofs, il) == SOME(m1))",
-    seq([gens, @tactics.disch_then(h => rw([@decl.match_mp(stores)(@decl.match_mp(symbols)(h))]))]),
+    seq([gens, @tactics.disch_then(h => rw([@drule.match_mp(stores)(@drule.match_mp(symbols)(h))]))]),
   )
   let allocs = lemma(
     "genv_alloc_globals_match",
     pr + "(∀ gl1 : List[(Positive, Globdef[A, V])], ∀ gl2 : List[(Positive, Globdef[B, W])], list_forall2(\{matched}, gl1, gl2) → (∀ m : Mem, ∀ m1 : Mem, genv_alloc_globals(genv_globalenv(p), m, gl1) == SOME(m1) → genv_alloc_globals(genv_globalenv(tp), m, gl2) == SOME(m1)))",
     seq([
       gens, @tactics.disch_then(h => seq([
-        gens, @tactics.disch_then(hg => rw([@decl.match_mp(@decl.match_mp(all)(@decl.match_mp(symbols)(h)))(hg)])),
+        gens, @tactics.disch_then(hg => rw([@drule.match_mp(@drule.match_mp(all)(@drule.match_mp(symbols)(h)))(hg)])),
       ])),
     ]),
   )
@@ -67,13 +67,13 @@ fn prove_genv_init_match() -> Unit raise {
     seq([
       gens, @tactics.disch_then(h => seq([
         rw([thm("genv_init_mem")]),
-        @tactics.accept_tac(@bool.ispec(tm("mem_empty"), @decl.match_mp(@decl.match_mp(allocs)(h))(@bool.conjunct1(@decl.rewrite_rule(ths([thm("match_program_gen")]))(h))))),
+        @tactics.accept_tac(@bool.ispec(tm("mem_empty"), @drule.match_mp(@drule.match_mp(allocs)(h))(@bool.conjunct1(@simp.rewrite_rule(ths([thm("match_program_gen")]))(h))))),
       ])),
     ]),
   )
   let total = "∀ lf : Linker[A], ∀ lv : Linker[V], ∀ tr : (A) -> B, ∀ p : Program[A, V], ∀ tp : Program[B, V], match_program(lf, lv, (cu : Program[A, V]) => (f : A) => (tf : B) => tf == tr(f), (v : V) => (tv : V) => v == tv, p, tp) → "
   let _ = lemma(
     "genv_init_mem_transf", total + success,
-    seq([gens, @tactics.disch_then(h => @tactics.accept_tac(@decl.match_mp(init)(@decl.rewrite_rule(ths([thm("match_program")]))(h))))]),
+    seq([gens, @tactics.disch_then(h => @tactics.accept_tac(@drule.match_mp(init)(@simp.rewrite_rule(ths([thm("match_program")]))(h))))]),
   )
 }

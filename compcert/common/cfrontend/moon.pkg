@@ -3,7 +3,9 @@ import {
   "moonbit-community/compcert_common/cminor",
   "moonbit-community/compcert_common/common",
   "moonbit-community/compcert_common/lib",
-  "moonbit-community/certimoon/decl",
+  "moonbitlang/hol_light/drule",
+  "moonbitlang/hol_light/meson",
+  "moonbitlang/hol_light/simp",
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/bool",
   "moonbitlang/hol_light/equal",
@@ -25,12 +27,7 @@ import {
 }
 
 import {
-  "moonbitlang/core/test",
   "moonbitlang/hol_light/arith",
   "moonbitlang/hol_light/basics",
   "moonbitlang/hol_light_library/words",
 } for "test"
-
-import {
-  "moonbitlang/core/test",
-} for "wbtest"

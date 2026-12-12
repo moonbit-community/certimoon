@@ -52,8 +52,8 @@ fn prove_tlsf_malloc_cached_dispatch() -> Unit raise {
     k +
     ",i)"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_malloc_cached_dispatch",
@@ -98,7 +98,7 @@ fn prove_tlsf_malloc_cached_dispatch() -> Unit raise {
             @tactics.undisch_tac(tm(block_lists(a))),
             rw([thm("tlsf_small_lists_ok")]),
             strip,
-            @tactics.first_assum(th => @logic.match_mp_tac(th)),
+            @tactics.first_assum(th => @tactics.match_mp_tac(th)),
             arw([@lists.thm("MEM")]),
           ]),
         ),
@@ -113,7 +113,7 @@ fn prove_tlsf_malloc_cached_dispatch() -> Unit raise {
         }),
         g => {
           @tactics.strip_assume_tac(
-            @decl.rewrite_rule(g.0.map(x => x.1))(
+            @simp.rewrite_rule(g.0.map(x => x.1))(
               block_under(
                 inst(thm("tlsf_small_page_member_geometry"), [
                   a[3],
@@ -135,7 +135,7 @@ fn prove_tlsf_malloc_cached_dispatch() -> Unit raise {
         },
         g => {
           @tactics.strip_assume_tac(
-            @decl.rewrite_rule(g.0.map(x => x.1))(
+            @simp.rewrite_rule(g.0.map(x => x.1))(
               block_under(inst(thm("tlsf_malloc_cached_slot"), a + [p, b]), g),
             ),
           )(g)
@@ -251,8 +251,8 @@ fn prove_tlsf_malloc_partial_dispatch() -> Unit raise {
     z +
     ") → !(q == word(0)) && val(q)+32 <= 4294967296)"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_malloc_partial_dispatch",
@@ -291,7 +291,7 @@ fn prove_tlsf_malloc_partial_dispatch() -> Unit raise {
             @tactics.undisch_tac(tm(block_lists(a))),
             rw([thm("tlsf_small_lists_ok")]),
             strip,
-            @tactics.first_assum(th => @logic.match_mp_tac(th)),
+            @tactics.first_assum(th => @tactics.match_mp_tac(th)),
             arw([@lists.thm("MEM")]),
           ]),
         ),
@@ -319,7 +319,7 @@ fn prove_tlsf_malloc_partial_dispatch() -> Unit raise {
         free_have(
           "DIV(" + a[9] + "(" + p + "),8) == " + k,
           seq([
-            @logic.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(@arith.thm("DIV_UNIQ"), [a[9] + "(" + p + ")", "8", k, "0"]),
             ),
             @int.asm_arith_tac,

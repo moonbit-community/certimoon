@@ -39,8 +39,8 @@ fn prove_event_symbol_injections() -> Unit raise {
     "eventval_match_inject",
     f + ge + "\{sy} → (∀ ev : Eventval, ∀ ty : Typ, ∀ v1 : Val, ∀ v2 : Val, eventval_match(ge1, ev, ty, v1) → val_inject(f, v1, v2) → eventval_match(ge2, ev, ty, v2))",
     seq([gens, @tactics.disch_then(h => {
-      let fields = @bool.conjuncts_rule(@decl.rewrite_rule(ths([ss]))(h)).to_array()
-      seq([gens, @tactics.disch_then(he => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([cs]))(he))),
+      let fields = @bool.conjuncts_rule(@simp.rewrite_rule(ths([ss]))(h)).to_array()
+      seq([gens, @tactics.disch_then(he => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([cs]))(he))),
         subst_vars(), rw(inv), strip(), subst_vars(), @tactics.try_tac(event_forward(fields[1], 2)),
         subst_vars(), rw([zero]), meson([evr, fields[0]])])
     })]),
@@ -49,8 +49,8 @@ fn prove_event_symbol_injections() -> Unit raise {
     "eventval_match_inject_2",
     f + ge + "\{sy} → (∀ ev : Eventval, ∀ ty : Typ, ∀ v1 : Val, eventval_match(ge1, ev, ty, v1) → (∃ v2 : Val, eventval_match(ge2, ev, ty, v2) && val_inject(f, v1, v2)))",
     seq([gens, @tactics.disch_then(h => {
-      let fields = @bool.conjuncts_rule(@decl.rewrite_rule(ths([ss]))(h)).to_array()
-      seq([gens, @tactics.disch_then(he => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([cs]))(he))),
+      let fields = @bool.conjuncts_rule(@simp.rewrite_rule(ths([ss]))(h)).to_array()
+      seq([gens, @tactics.disch_then(he => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([cs]))(he))),
         subst_vars(), @tactics.try_tac(event_forward(fields[2], 2)), meson([evr, valr, zero, fields[0]])])
     })]),
   )
@@ -64,7 +64,7 @@ fn prove_event_symbol_injections() -> Unit raise {
   let general = lemma(
     "eventval_list_match_inject_induct",
     "∀ ge1 : Senv, ∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl1 : List[Val], eventval_list_match(ge1, evl, tyl, vl1) → (\{f}∀ ge2 : Senv, ∀ vl2 : List[Val], symbols_inject\{lhs} → val_inject_list(f, vl1, vl2) → eventval_list_match(ge2, evl, tyl, vl2))",
-    seq([@decl.match_mp_tac(thm("eventval_list_match_induct")), rw([list, thm("val_inject_list_nil")]),
+    seq([@tactics.match_mp_tac(thm("eventval_list_match_induct")), rw([list, thm("val_inject_list_nil")]),
       strip(), subst_vars(), meson([lists, one])]),
   )
   let _ = lemma(

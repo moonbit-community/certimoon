@@ -21,7 +21,7 @@ fn prove_cminorgen_callstack_alloc_right() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_tac, @tactics.disch_tac,
-      @decl.asm_rewrite_tac(@list.List(cleared + [thm("cminorgen_match_env"), thm("cminorgen_match_var"), thm("Ple_refl")])),
+      @simp.asm_rewrite_tac(@list.List(cleared + [thm("cminorgen_match_env"), thm("cminorgen_match_var"), thm("Ple_refl")])),
       strip, op_meson([thm("mem_valid_block_inject_2"), thm("mem_valid_block"), thm("Plt_strict")]),
     ]))
   let alloc = "mem_alloc(tm, \{zero}, sz) == (tm', sp)"
@@ -52,9 +52,9 @@ fn prove_cminorgen_callstack_alloc_right() -> Unit raise {
         let nextblock = cminorgen_apply("mem_nextblock_alloc", [allocated])
         let perms = cminorgen_apply("mem_perm_alloc_2", [allocated])
         let change = cminorgen_apply("cminorgen_stack_change_alloc_right", [allocated])
-        let rewrite = @decl.rewrite_rule(@list.List([result]))
+        let rewrite = @simp.rewrite_rule(@list.List([result]))
         let lift = cminorgen_apply("cminorgen_match_callstack_change", [stack])
-        let empty_match = @decl.rewrite_rule(@list.List(cleared))(thm("cminorgen_match_env_empty"))
+        let empty_match = @simp.rewrite_rule(@list.List(cleared))(thm("cminorgen_match_env_empty"))
         seq([
           rw([thm("cminorgen_match_callstack_cons"), result, nextblock, thm("Ple_refl"),
               thm("Plt_succ"), thm("cminorgen_match_bounds"), thm("cminorgen_padding_freeable")] + cleared),
@@ -75,7 +75,7 @@ fn prove_cminorgen_local_alloc() -> Unit raise {
   let alloc = "mem_alloc(m, int_of_num(0), sz) == (m', b)"
   let ctx = "∀ f : \{inj}, ∀ g : \{inj}, ∀ sp : Positive, ∀ ofs : Int, "
   let same = "(∀ x : Positive, !(x == b) → g(x) == f(x))"
-  let earlier = @decl.prove(@common.tm(
+  let earlier = @tactics.prove(@common.tm(
     "∀ x : Positive, ∀ lo : Positive, ∀ b : Positive, plt(x, lo) → ple(lo, b) → !(x == b)"),
     op_meson([thm("Plt_Ple_trans"), thm("Plt_ne")]))
   lemma("cminorgen_stack_change_alloc_left",
@@ -88,7 +88,7 @@ fn prove_cminorgen_local_alloc() -> Unit raise {
       gens, @tactics.disch_then(h => {
         let result = apply("mem_alloc_result", [h])
         let old = apply("mem_perm_alloc_4", [h])
-        let unequal = @decl.prove(@common.tm(
+        let unequal = @tactics.prove(@common.tm(
           "∀ x : Positive, ∀ y : Positive, ∀ d : Int, ∀ z : Int, plt(x, y) → !(SOME((x, d)) == SOME((y, z)))"),
           seq([rw(eqs), op_meson([thm("Plt_ne")])]))
         seq([
@@ -107,7 +107,7 @@ fn prove_cminorgen_local_alloc() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_then(h => @tactics.disch_then(env => {
-        let fields = @decl.rewrite_rule(@list.List([@equal.sym(apply("mem_alloc_result", [h]))]))(
+        let fields = @simp.rewrite_rule(@list.List([@equal.sym(apply("mem_alloc_result", [h]))]))(
           apply("cminorgen_me_bounded", [env]))
         let fresh = apply("mem_perm_alloc_3", [h])
         let old = apply("mem_perm_alloc_4", [h])

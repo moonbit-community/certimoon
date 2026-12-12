@@ -20,7 +20,7 @@ fn prove_csem_single_events() -> Unit raise {
     rw(eliminators.map(thm)),
     bounded,
     @tactics.first(@list.List(bounds.map(name =>
-      @tactics.first_assum(h => @tactics.accept_tac(@decl.match_mp(thm(name))(h)))
+      @tactics.first_assum(h => @tactics.accept_tac(@drule.match_mp(thm(name))(h)))
     ))),
   ])
   let loc = "∀ ge : Csem_genv, ∀ ty : Ctypes_type, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Word[64], ∀ bf : Ctypes_bitfield"

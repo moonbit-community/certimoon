@@ -39,7 +39,7 @@ fn prove_disjunctive_triple() -> Unit raise {
     either +
     ",bs,Q,ls)",
     seq([
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths([
           thm("sl_triple_g"),
           thm("keep"),
@@ -48,7 +48,7 @@ fn prove_disjunctive_triple() -> Unit raise {
           @class.thm("ETA_AX"),
         ]),
       ),
-      @decl.meson_tac(ths([])),
+      @meson.meson_tac(ths([])),
     ]),
   )
 }
@@ -69,7 +69,7 @@ fn prove_disjunctive_example() -> Unit raise {
   let same = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
     @tactics.repeat_tac(@tactics.strip_tac),
-    @decl.asm_rewrite_tac(ths([])),
+    @simp.asm_rewrite_tac(ths([])),
   ])
   ignore(
     sym_prove(

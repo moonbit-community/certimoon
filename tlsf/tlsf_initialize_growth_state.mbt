@@ -15,8 +15,8 @@ fn define_tlsf_initialize_growth_state() -> Unit raise {
 fn prove_tlsf_initialize_grown_zero() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let d = "(d : \{w})"
   let lim = "(lim : Num)"
@@ -47,7 +47,7 @@ fn prove_tlsf_initialize_grown_zero() -> Unit raise {
           thm("tlsf_initialize_zero"),
         ]),
         arw([]),
-        @decl.meson_tac(ths([])),
+        @meson.meson_tac(ths([])),
       ])
     },
   )
@@ -55,7 +55,7 @@ fn prove_tlsf_initialize_grown_zero() -> Unit raise {
   let client = "(fp : \{rty})((gs : List[Value]),\{lim})"
   let grow = "pts(\{lim},\{rep("(k : Num)")})"
   let old = "tlsf_initialize_zero(\{d},\{lim})"
-  let perm = @logic.prove(
+  let perm = @tactics.prove(
     tm(
       "∀ p : \{hprop}, ∀ q : \{hprop}, ∀ r : \{hprop}, star(star(p,q),r) == star(star(p,r),q)",
     ),
@@ -69,23 +69,23 @@ fn prove_tlsf_initialize_grown_zero() -> Unit raise {
         gen,
         strip,
         @tactics.rule_assum_tac(
-          @decl.rewrite_rule(ths([thm("tlsf_initialize_saved")])),
+          @simp.rewrite_rule(ths([thm("tlsf_initialize_saved")])),
         ),
         free_have(
           "star(star(\{old},\{client}),\{grow},(h : \{heap}))",
           seq([
-            @decl.match_mp_tac(thm("star_mono")),
+            @tactics.match_mp_tac(thm("star_mono")),
             @tactics.exists_tac(tm(saved)),
             @tactics.exists_tac(tm(grow)),
             rw([thm("tlsf_initialize_saved")]),
-            @decl.asm_meson_tac(ths([])),
+            @meson.asm_meson_tac(ths([])),
           ]),
         ),
         @tactics.undisch_tac(
           tm("star(star(\{old},\{client}),\{grow},(h : \{heap}))"),
         ),
         @tactics.subst1_tac(inst(perm, [old, client, grow])),
-        @decl.asm_simp_tac(ths([thm("tlsf_initialize_zero_join")])),
+        @simp.asm_simp_tac(ths([thm("tlsf_initialize_zero_join")])),
       ])
     },
   )
