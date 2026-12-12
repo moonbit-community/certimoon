@@ -410,6 +410,12 @@ fn prove_package() -> Unit raise {
   prove_selectlong_comparisons()
   prove_selectop_compimm()
   prove_selectop_comparisons()
+  define_selectop_multiplication()
+  prove_selectop_mul_values()
+  prove_selectop_mul_shifts()
+  prove_selectop_mulimm_base()
+  prove_selectop_mul()
+  prove_selectop_mul_high()
 }
 
 ///|

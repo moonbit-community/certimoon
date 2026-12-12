@@ -2,13 +2,17 @@
 // and selectlong.mbt for the licenses.
 
 ///|
-fn selectop_check_integer(goal : String, names : Array[String]) -> Unit raise {
+fn selectop_check_integer(
+  goal : String,
+  names : Array[String],
+  facts? : Array[@kernel.Thm] = [],
+) -> Unit raise {
   let rules = (names + [
     "integers_zero_word", "integers_one_word", "integers_mone_word", "integers_and", "integers_or",
     "integers_xor", "integers_add_word", "integers_neg_word", "integers_ltu", "integers_unsigned",
     "integers_iwordsize", "int64_iwordsize'", "integers_repr", "integers_shl_word", "integers_shr_word",
     "integers_shru_word",
-  ]).map(@compcert_backend.thm) + [
+  ]).map(@compcert_backend.thm) + facts + [
     @words.thm("DIMINDEX_32"), @equal.gsym(@words.thm("WORD_IWORD")), @int.thm("INT_OF_NUM_LT"), @int.thm("INT_OF_NUM_EQ"),
   ]
   let reduce = @tactics.conv_tac(@equal.top_depth_conv(@equal.first_conv(@list.List([

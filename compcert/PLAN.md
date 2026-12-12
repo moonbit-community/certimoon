@@ -83,9 +83,9 @@ passes that connect them.
 ## Status
 
 As of 2026-12-13, nine of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Selection is in progress. At task 9.20 the kernel verified
-4,965 declarations with three HOL axioms and zero trusted interfaces.
-All 39 common and 62 backend tests passed.
+forward simulation proofs. Selection is in progress. At task 9.21 the kernel verified
+4,993 declarations with three HOL axioms and zero trusted interfaces.
+All 39 common and 65 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -171,8 +171,8 @@ them; the headers are authoritative.
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax and semantics, de Bruijn lifting, argument binding and evaluation preservation through `cminorsel_eval_bind_exprs`. |
 | `backend/Cminortyping.v` | 803 | `backend/cminortyping*.mbt` | Type inference, completeness for consistent typings, initial-state typing, subject reduction and safe-expression evaluation. |
 | `backend/Selection.v`, `backend/Selectionproof.v` | 2061 | `backend/selection*.mbt` | Constants, all unary operations, loads and stores, call and statement classification, environments, and default builtin calls given translated operands. |
-| `riscV/SelectOp.vp`, `riscV/SelectOpproof.v` | 1437 | `backend/selectop*.mbt` | Addition, subtraction, integer comparisons, bitwise operations, shifts, casts, negation, stack and symbol addresses, base division and remainder, floating-point arithmetic and comparisons, conversions, conditional selection, addressing modes and builtin arguments. |
-| `riscV/SelectLong.vp`, `riscV/SelectLongproof.v` | 984 | `backend/selectlong*.mbt`, `backend/selectop*.mbt` | Native RV64 constants, addition, subtraction, integer comparisons, casts, negation, bitwise operations, shifts, high products by constants, floating-point conversions and base division and remainder. |
+| `riscV/SelectOp.vp`, `riscV/SelectOpproof.v` | 1437 | `backend/selectop*.mbt` | Addition, subtraction, ordinary and high products, integer comparisons, bitwise operations, shifts, casts, negation, stack and symbol addresses, base division and remainder, floating-point arithmetic and comparisons, conversions, conditional selection, addressing modes and builtin arguments. |
+| `riscV/SelectLong.vp`, `riscV/SelectLongproof.v` | 984 | `backend/selectlong*.mbt`, `backend/selectop*.mbt` | Native RV64 constants, addition, subtraction, multiplication, integer comparisons, casts, negation, bitwise operations, shifts, high products by constants, floating-point conversions and base division and remainder. |
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `cfrontend/Cshmgen.v`, `cfrontend/Cshmgenproof.v` | 2785 | `backend/cshmgen*.mbt` | Translation from Clight to Csharpminor, program matching, signatures, layout, casts, unary and binary operations, memory accesses, call-result normalization, environment matching, expression evaluation, switch selection, continuation and state matching, label resolution, step preservation, and the forward simulation through `transl_program_correct`. |
 | `cfrontend/Cminorgen.v`, `cfrontend/Cminorgenproof.v` | 2511 | `backend/cminorgen*.mbt` | Csharpminor to Cminor translation and forward simulation through `cminorgen_transf_program_correct`. Includes stack layout and memory injections, switch execution, label lookup and all 23 cases of the simulation diagram. |
@@ -374,15 +374,15 @@ languages whose semantics are already ported.
 | 9.16 | RISC-V operations and constant selection | riscV/SelectOp.vp, riscV/SelectLong.vp, backend/Selection.v and their proofs (parts) | 4.2, 7.4 | The kernel proves evaluation of 27 SelectOp constructors and the native long constant. `selection_sel_constant_correct` preserves the exact value of all six constant forms under symbol preservation. Tests check which comparisons require swapping the operands and instantiate conditional selection over translated constants. |
 | 9.17 | Memory and builtin selection | riscV/Op.v, riscV/SelectOp.vp, backend/Selection.v and their proofs (parts) | 4.2, 7.4, 9.16 | Includes all RV64 addressing and builtin argument patterns, the load and store proofs, environment preservation and default builtin calls given evaluated target arguments. Tests cover relocation, stack and indexed access, split and folded longs, and constraint fallback. Specialized builtins and the full expression translation remain open. |
 | 9.18 | RV64 unary operations, bitwise operations and shifts | riscV/SelectOp.vp, riscV/SelectLong.vp, backend/Selection.v and their proofs (parts) | 9.16, 9.17 | All 33 unary operations with `eval_sel_unop` and `eval_unop_lessdef`. Includes folding of masks and casts, XOR cancellation, native long conversions, high products by constants, base long division and remainder, immediate and variable shifts, and signed shifts with rounding. The kernel checks 32-bit and 64-bit shift limits, operand order and wrapping count sums. |
-| 9.19 | RV64 addition, subtraction and comparisons | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs (parts) | 9.17, 9.18 | Covers 32-bit and 64-bit arithmetic on constants and offsets, stack and symbol address folding, signed and unsigned comparisons, and tests of Boolean results. The kernel checks wrapping arithmetic, reassociation, swapped operands and signedness. Multiplication and SelectDiv remain open. |
+| 9.19 | RV64 addition, subtraction and comparisons | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs (parts) | 9.17, 9.18 | Covers 32-bit and 64-bit arithmetic on constants and offsets, stack and symbol address folding, signed and unsigned comparisons, and tests of Boolean results. The kernel checks wrapping arithmetic, reassociation, swapped operands and signedness. |
 | 9.20 | Set bits of integer constants | lib/Zbits.v and lib/Integers.v | 1 | Done. The kernel proves that every shift count is in range and the sum of the shifted ones recovers the word. This covers `Int.one_bits` and the 32-bit counts returned by `Int64.one_bits'`. Six examples check zero, the top bit and the order of multiple bits at both widths. |
+| 9.21 | RV64 multiplication | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs | 9.18–9.20 | Done. The kernel proves 32-bit and 64-bit multiplication, including the shared let binding for two shifts, and signed and unsigned high products by widening to 64 bits. Eighteen examples check folding, wrapping, shifts by 31 and 63, operand order and signedness. |
 
 #### Remaining Selection tasks
 
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
-| 9.21 | **Next** · RV64 multiplication | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs | 9.18–9.20 | Prove ordinary and high products, including replacement of constant multiplication by one shift or two shifts and an addition. |
-| 9.22 | Division and remainder | backend/SelectDiv.vp and SelectDivproof.v | 9.21 | Prove signed and unsigned constant-divisor optimizations and fallback to the base operations. |
+| 9.22 | **Next** · Division and remainder | backend/SelectDiv.vp and SelectDivproof.v | 9.21 | Prove signed and unsigned constant-divisor optimizations and fallback to the base operations. |
 | 9.23 | Binary operations and expressions | backend/Selection.v and Selectionproof.v | 9.16–9.22 | Prove `eval_sel_binop`, condition selection, and correctness of recursive expression and argument list translation. |
 | 9.24 | Statements | backend/Selection.v and Selectionproof.v | 7.2, 9.15, 9.17, 9.23 | Cover specialized builtins, switches, if-conversion and statement translation, including labels and calls. |
 | 9.25 | Whole-program Selection | backend/Selection.v, Selectionproof.v and driver/Compiler.v | 3.5, 3.7, 9.12–9.14, 9.24 | Translate functions and programs. Prove initial, step and final state correspondence and compose the forward simulation from Clight through CminorSel. |
