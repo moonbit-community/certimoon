@@ -34,9 +34,9 @@ test "CleanupLabels keeps exactly the goto, conditional and jump-table labels" {
     "list_fold_right_eq", "fold_left", "pset_empty", "pset_add", "pset_mem",
     "ptree_empty", "ptree_set", "ptree_set'", "ptree_set0", "ptree_get", "ptree_get'",
   ].map(@compcert_backend.thm)
-  let _ = @decl.prove(
+  let _ = @tactics.prove(
     @common.tm("cleanuplabels_transf_function(\{source}) == \{expected}"),
-    @decl.rewrite_tac(@list.List(rules + [@lists.thm("ITLIST"), @ind_types.distinctness("option")])),
+    @simp.rewrite_tac(@list.List(rules + [@lists.thm("ITLIST"), @ind_types.distinctness("option")])),
   )
 }
 
@@ -48,7 +48,7 @@ test "a closed Linear program has a CleanupLabels forward simulation" {
   let program = "(Mkprogram([(XH, Gfun(Internal(\{main})))], [XH], XH) : Linear_program)"
   let source = @common.tm(program)
   let matched = @bool.ispec(source, th("cleanuplabels_transf_program_match"))
-  let correct = @decl.match_mp(th("cleanuplabels_transf_program_correct"))(matched)
+  let correct = @drule.match_mp(th("cleanuplabels_transf_program_correct"))(matched)
   let expected = @common.tm(
     "smallstep_forward_simulation(linear_semantics(\{program}), linear_semantics(cleanuplabels_transf_program(\{program})))",
   )

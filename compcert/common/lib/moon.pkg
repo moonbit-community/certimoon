@@ -1,6 +1,8 @@
 import {
   "moonbit-community/compcert_common/holi",
-  "moonbit-community/certimoon/decl",
+  "moonbitlang/hol_light/drule",
+  "moonbitlang/hol_light/meson",
+  "moonbitlang/hol_light/simp",
   "moonbitlang/hol_light/testkit",
   "moonbitlang/hol_light/term_syntax",
   "moonbitlang/hol_light/kernel",

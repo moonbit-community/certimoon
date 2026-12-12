@@ -7,8 +7,8 @@ fn prove_tlsf_malloc_page_body_tail() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _envvars = "∀ G : \{gt}, ∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, ∀ rp : \{sassn}"
   let _envargs = "(G : \{gt}),(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst),(rp : \{sassn})"
@@ -110,7 +110,7 @@ fn prove_tlsf_malloc_page_body_tail() -> Unit raise {
         arw([]),
       ])
       let core = seq([
-        @logic.match_mp_tac(@decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(path)),
+        @tactics.match_mp_tac(@simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(path)),
         callback,
       ])
       page_g_conseq(path, same_tac(), seq([gen, beta_goal(), rw([])]), core)(g)
@@ -130,7 +130,7 @@ fn prove_tlsf_malloc_page_body_tail() -> Unit raise {
         gen,
         @tactics.conv_tac(
           pre_conv(
-            @decl.rewrite_conv(
+            @simp.rewrite_conv(
               ths([
                 thm("tlsf_malloc_page_reserved"),
                 @theorems.thm("LEFT_OR_DISTRIB"),
@@ -140,7 +140,7 @@ fn prove_tlsf_malloc_page_body_tail() -> Unit raise {
           ),
         ),
         beta_goal(),
-        @logic.match_mp_tac(thm("tlsf_page_or_g")),
+        @tactics.match_mp_tac(thm("tlsf_page_or_g")),
         @tactics.thenl(@tactics.conj_tac, @list.List([failure, success])),
       ])
     },

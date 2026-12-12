@@ -11,9 +11,9 @@ fn prove_maps_ptree_related() -> Unit raise {
     "ptree_of_list_related_rec",
     prefix + "(∀ m1 : Ptree_tree[A], ∀ m2 : Ptree_tree[B], option_rel(rel, ptree_get(k, m1), ptree_get(k, m2)) → option_rel(rel, ptree_get(k, fold_left(\{put("A")}, l1, m1)), ptree_get(k, fold_left(\{put("B")}, l2, m2))))",
     seq([
-      @tactics.gen_tac, @tactics.gen_tac, @decl.match_mp_tac(thm("list_forall2_induct_at")),
+      @tactics.gen_tac, @tactics.gen_tac, @tactics.match_mp_tac(thm("list_forall2_induct_at")),
       rw([thm("fold_left")]), strip(),
-      @tactics.first_assum(@decl.match_mp_tac),
+      @tactics.first_assum(@tactics.match_mp_tac),
       asm_rw([thm("ptree_gsspec")]), @class.cond_cases_tac,
       asm_simp([thm("option_rel_rules")]),
     ]),
@@ -23,7 +23,7 @@ fn prove_maps_ptree_related() -> Unit raise {
     prefix + "option_rel(rel, ptree_get(k, ptree_of_list(l1)), ptree_get(k, ptree_of_list(l2)))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_then(h => seq([
-        rw([thm("ptree_of_list")]), @decl.match_mp_tac(@decl.match_mp(aux)(h)),
+        rw([thm("ptree_of_list")]), @tactics.match_mp_tac(@drule.match_mp(aux)(h)),
         rw([thm("ptree_gempty"), thm("option_rel_rules")]),
       ])),
     ]),

@@ -85,23 +85,23 @@ fn prove_smallstep_closures() -> Unit raise {
     let _ = lemma(name + "_two", b + "\{step}s1, t1, s2) → \{step}s2, t2, s3) → t == eapp(t1, t2) → \{op}s1, t, s3)", meson([first, one]))
   }
   let as_star = lemma("smallstep_plus_star", a + "\{plus}s1, t, s2) → \{star}s1, t, s2)",
-    seq([@decl.match_mp_tac(thm("smallstep_plus_induct")), meson([rule])]))
+    seq([@tactics.match_mp_tac(thm("smallstep_plus_induct")), meson([rule])]))
   let cat = lemma(
     "smallstep_star_append",
     env + "∀ s1 : S, ∀ t1 : \{ss_trace}, ∀ s2 : S, \{star}s1, t1, s2) → (∀ t2 : \{ss_trace}, ∀ s3 : S, \{star}s2, t2, s3) → \{star}s1, eapp(t1, t2), s3))",
-    seq([@decl.match_mp_tac(thm("smallstep_star_induct")), rw([thm("E0_left"), thm("Eapp_assoc")]), meson([@bool.conjunct2(rule)])]),
+    seq([@tactics.match_mp_tac(thm("smallstep_star_induct")), rw([thm("E0_left"), thm("Eapp_assoc")]), meson([@bool.conjunct2(rule)])]),
   )
   let trans = lemma("smallstep_star_trans",
     env + "∀ s1 : S, ∀ t1 : \{ss_trace}, ∀ s2 : S, \{star}s1, t1, s2) → (∀ t2 : \{ss_trace}, ∀ s3 : S, ∀ t : \{ss_trace}, \{star}s2, t2, s3) → t == eapp(t1, t2) → \{star}s1, t, s3))", meson([cat]))
   let _ = lemma("smallstep_star_right", b + "\{star}s1, t1, s2) → \{step}s2, t2, s3) → t == eapp(t1, t2) → \{star}s1, t, s3)", meson([trans, one]))
   let inv = lemma("smallstep_star_inv", a + "\{star}s1, t, s2) → (s2 == s1 && t == e0) || \{plus}s1, t, s2)",
-    seq([@tactics.repeat_tac(@tactics.gen_tac), @decl.once_rewrite_tac(ths([thm("smallstep_star_cases")])), strip(), subst_vars(), asm_rw([]), meson([plus_rule])]))
+    seq([@tactics.repeat_tac(@tactics.gen_tac), @simp.once_rewrite_tac(ths([thm("smallstep_star_cases")])), strip(), subst_vars(), asm_rw([]), meson([plus_rule])]))
   let p_cat = lemma("smallstep_plus_append",
     env + "∀ s1 : S, ∀ t1 : \{ss_trace}, ∀ s2 : S, \{plus}s1, t1, s2) → (∀ t2 : \{ss_trace}, ∀ s3 : S, \{star}s2, t2, s3) → \{plus}s1, eapp(t1, t2), s3))",
-    seq([@decl.match_mp_tac(thm("smallstep_plus_induct")), rw([thm("Eapp_assoc")]), meson([plus_rule, cat])]))
+    seq([@tactics.match_mp_tac(thm("smallstep_plus_induct")), rw([thm("Eapp_assoc")]), meson([plus_rule, cat])]))
   let p_trans = lemma("smallstep_plus_star_trans", b + "\{plus}s1, t1, s2) → \{star}s2, t2, s3) → t == eapp(t1, t2) → \{plus}s1, t, s3)", meson([p_cat]))
   let sp_trans = lemma("smallstep_star_plus_trans", b + "\{star}s1, t1, s2) → \{plus}s2, t2, s3) → t == eapp(t1, t2) → \{plus}s1, t, s3)",
-    seq([@tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.match_mp(inv)(h))), subst_vars(), rw([thm("E0_left")]), meson([p_trans, as_star])]))
+    seq([@tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_then(h => @tactics.strip_assume_tac(@drule.match_mp(inv)(h))), subst_vars(), rw([thm("E0_left")]), meson([p_trans, as_star])]))
   let _ = lemma("smallstep_plus_trans", b + "\{plus}s1, t1, s2) → \{plus}s2, t2, s3) → t == eapp(t1, t2) → \{plus}s1, t, s3)", meson([p_trans, as_star]))
   let _ = lemma("smallstep_plus_right", b + "\{star}s1, t1, s2) → \{step}s2, t2, s3) → t == eapp(t1, t2) → \{plus}s1, t, s3)", meson([sp_trans, p_one]))
 }

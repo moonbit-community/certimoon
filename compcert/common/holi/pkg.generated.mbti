@@ -7,6 +7,9 @@ import {
 }
 
 // Values
+pub fn prove_from_scratch() -> Unit
+
+pub fn require_no_trusted(String) -> Unit raise
 
 // Errors
 

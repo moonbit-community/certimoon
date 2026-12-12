@@ -1,5 +1,5 @@
-// A client package can replay proofs with the same logic tactics while
-// keeping its loading and review snapshots separate from the core theory.
+// A client package can prove theories with the same logic tactics while
+// keeping its listing and review snapshots separate from the core theory.
 
 ///|
 struct Extension {
@@ -10,17 +10,17 @@ struct Extension {
 }
 
 ///|
-/// Replay a client theory and capture its listing. The kernel and named
+/// Prove a client theory and capture its listing. The kernel and named
 /// theorem/program registries are shared, so existing proof tactics work
 /// across packages. Core listings stay independent of loaded extensions.
-/// Like loading the core theory, a failed replay cannot roll back the kernel.
+/// Like loading the core theory, a failed proof cannot roll back the kernel.
 pub fn extend_theory(
   pkg : String,
   build : () -> Unit raise,
   title~ : String = pkg,
 ) -> Extension raise {
   load()
-  if in_load.val || checking_proof() {
+  if in_load.val {
     raise Failure("cannot nest a theory extension")
   }
   let start = entries.length()

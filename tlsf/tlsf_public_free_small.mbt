@@ -8,8 +8,8 @@ fn prove_tlsf_public_free_small() -> Unit raise {
   let p = "(p : " + w + ")"
   let b = "(b : " + w + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let ac = [
     thm("star_assoc"),
@@ -178,7 +178,7 @@ fn prove_tlsf_public_free_small() -> Unit raise {
             ),
           )(g)
         },
-        @logic.match_mp_tac(thm("tlsf_public_free_pointer_guard")),
+        @tactics.match_mp_tac(thm("tlsf_public_free_pointer_guard")),
         @tactics.undisch_tac(tm(pg)),
         rw([thm("tlsf_small_page_ok")]),
         strip,

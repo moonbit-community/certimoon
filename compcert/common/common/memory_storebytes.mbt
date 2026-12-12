@@ -47,12 +47,12 @@ fn prove_memory_storebytes() -> Unit raise {
     sb + "mem_loadbytes(m2, b, ofs, int_of_num(LENGTH(bytes))) == SOME(bytes)",
     seq([
       gens, @tactics.disch_then(h => seq([
-        @tactics.assume_tac(@decl.match_mp(range)(h)),
+        @tactics.assume_tac(@drule.match_mp(range)(h)),
         have("mem_range_perm(m1, b, ofs, ofs + int_of_num(LENGTH((bytes : List[Memval]))), Cur, Readable)",
           meson([thm("mem_range_perm_implies"), thm("perm_order_rules")])),
-        rw([thm("mem_loadbytes"), @decl.match_mp(contents)(h), @lib.thm("pmap_gss"), thm("Nat2Z_id"), thm("mem_getN_setN_same")]),
-        rw([thm("mem_range_perm"), thm("mem_perm"), @decl.match_mp(access)(h)]),
-        @tactics.first_x_assum(r => rw([@decl.rewrite_rule(ths([thm("mem_range_perm"), thm("mem_perm")]))(r)])),
+        rw([thm("mem_loadbytes"), @drule.match_mp(contents)(h), @lib.thm("pmap_gss"), thm("Nat2Z_id"), thm("mem_getN_setN_same")]),
+        rw([thm("mem_range_perm"), thm("mem_perm"), @drule.match_mp(access)(h)]),
+        @tactics.first_x_assum(r => rw([@simp.rewrite_rule(ths([thm("mem_range_perm"), thm("mem_perm")]))(r)])),
       ])),
     ]),
   )
@@ -63,7 +63,7 @@ fn prove_memory_storebytes() -> Unit raise {
     "mem_getN_storebytes_disjoint",
     sb + "(∀ b' : Positive, ∀ ofs' : Int, ∀ n : Num, \{disjoint("int_of_num(n)")} → \{read("m2")} == \{read("m1")})",
     seq([
-      gens, @tactics.disch_then(h => rw([@decl.match_mp(contents)(h)])), gens,
+      gens, @tactics.disch_then(h => rw([@drule.match_mp(contents)(h)])), gens,
       @class.asm_cases_tac(tm("(b' : Positive) == b")),
       asm_simp([@lib.thm("pmap_gss"), @lib.thm("pmap_gso"), thm("mem_getN_setN_disjoint")]),
       @tactics.disch_tac, asm_simp([thm("mem_getN_setN_disjoint")]),
@@ -78,18 +78,18 @@ fn prove_memory_storebytes() -> Unit raise {
         gens, rw([int_arith_rule("∀ x : Int, (x >= int_of_num(0)) == (int_of_num(0) <= x)")]),
         @tactics.disch_tac, @tactics.disch_tac,
         have("mem_getN(z_to_nat(len), ofs', pmap_get(b', mem_contents(m2))) == mem_getN(z_to_nat(len), ofs', pmap_get(b', mem_contents(m1)))",
-          seq([@decl.match_mp_tac(@decl.match_mp(getN)(h)), asm_simp([thm("Z2Nat_id")])])),
-        asm_rw([thm("mem_loadbytes"), thm("mem_range_perm"), thm("mem_perm"), @decl.match_mp(access)(h)]),
+          seq([@tactics.match_mp_tac(@drule.match_mp(getN)(h)), asm_simp([thm("Z2Nat_id")])])),
+        asm_rw([thm("mem_loadbytes"), thm("mem_range_perm"), thm("mem_perm"), @drule.match_mp(access)(h)]),
       ])),
     ]),
   )
-  let to_disjoint = seq([@tactics.disj2_tac, @decl.match_mp_tac(@lib.thm("intv_disjoint_range")), asm_rw([@pair.thm("FST"), @pair.thm("SND")])])
+  let to_disjoint = seq([@tactics.disj2_tac, @tactics.match_mp_tac(@lib.thm("intv_disjoint_range")), asm_rw([@pair.thm("FST"), @pair.thm("SND")])])
   let lb_other = lemma(
     "mem_loadbytes_storebytes_other",
     sb + "(∀ b' : Positive, ∀ ofs' : Int, ∀ len : Int, len >= int_of_num(0) → \{outside("len")} → \{lb("m2")} == \{lb("m1")})",
     seq([
       gens, @tactics.disch_then(h => seq([
-        strip(), @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(@decl.match_mp(loadbytes)(h))), asm_rw([]), to_disjoint,
+        strip(), @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(@drule.match_mp(loadbytes)(h))), asm_rw([]), to_disjoint,
       ])),
     ]),
   )
@@ -102,19 +102,19 @@ fn prove_memory_storebytes() -> Unit raise {
         gens, @tactics.disch_tac,
         have("mem_getN(size_chunk_nat(chunk), ofs', pmap_get(b', mem_contents(m2))) == mem_getN(size_chunk_nat(chunk), ofs', pmap_get(b', mem_contents(m1)))",
           seq([
-            @decl.match_mp_tac(@decl.match_mp(getN)(h)), rw([@equal.gsym(thm("size_chunk_conv"))]),
+            @tactics.match_mp_tac(@drule.match_mp(getN)(h)), rw([@equal.gsym(thm("size_chunk_conv"))]),
             @tactics.first_x_assum(t => @tactics.strip_assume_tac(t)), asm_rw([]), to_disjoint,
           ])),
-        asm_rw([thm("mem_load"), thm("mem_valid_access"), thm("mem_range_perm"), thm("mem_perm"), @decl.match_mp(access)(h)]),
+        asm_rw([thm("mem_load"), thm("mem_valid_access"), thm("mem_range_perm"), thm("mem_perm"), @drule.match_mp(access)(h)]),
       ])),
     ]),
   )
   // The same disjoint-read properties for a typed store.
   let st = "∀ chunk : Memory_chunk, ∀ m1 : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ v : Val, ∀ m2 : Mem, mem_store(chunk, m1, b, ofs, v) == SOME(m2) → "
   let typed_other = (rule : @kernel.Thm) => seq([
-    gens, @tactics.disch_then(h => @tactics.mp_tac(@decl.rewrite_rule(ths([
+    gens, @tactics.disch_then(h => @tactics.mp_tac(@simp.rewrite_rule(ths([
       thm("encode_val_length"), @equal.gsym(thm("size_chunk_conv")),
-    ]))(@decl.match_mp(rule)(@decl.match_mp(store_storebytes)(h))))),
+    ]))(@drule.match_mp(rule)(@drule.match_mp(store_storebytes)(h))))),
   ])
   let _ = lemma(
     "mem_load_store_other",

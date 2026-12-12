@@ -235,10 +235,10 @@ fn define_ctypes_composite_env() -> Unit raise {
       @tactics.thenl(cases_on("(su : Ctypes_struct_or_union)", "ctypes_struct_or_union"), @list.List([
         seq([
           rw([thm("ctypes_sizeof_composite"), thm("ctypes_sizeof_struct"), thm("ctypes_bytes_of_bits")]),
-          have("\{zero} <= \{bits}", @decl.match_accept_tac(thm("ctypes_bitsizeof_struct_incr"))),
+          have("\{zero} <= \{bits}", @tactics.match_accept_tac(thm("ctypes_bitsizeof_struct_incr"))),
           have("\{zero} < \{eight}", @int.int_arith_tac),
           asm_simp([thm("zdiv_pos")]),
-          @decl.match_mp_tac(@int.thm("INT_LE_DIV")),
+          @tactics.match_mp_tac(@int.thm("INT_LE_DIV")),
           @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
           @int.int_arith_tac,
         ]),
@@ -384,7 +384,7 @@ fn define_ctypes_program() -> Unit raise {
     "ctypes_program_wf",
     "∀ types : \{types}, ∀ ce : \{env}, ctypes_program_wf(types, ce) == (ctypes_build_composite_env(types) == OK(ce))",
   )
-  let exists = @decl.prove(
+  let exists = @tactics.prove(
     tm("∃ r : \{rep}, ctypes_program_wf(FST(SND(SND(SND(r)))), SND(SND(SND(SND(r)))))"),
     seq([
       @tactics.exists_tac(tm("((NIL : \{defs}), (NIL : List[Positive]), XH, (NIL : \{types}), (ptree_empty : \{env}))")),
@@ -462,7 +462,7 @@ fn define_ctypes_program() -> Unit raise {
       strip(),
       have(
         "ctypes_program_wf((types : \{types}), (ce : \{env}))",
-        seq([@decl.match_mp_tac(thm("ctypes_make_program_obligation_1")), asm_rw([])]),
+        seq([@tactics.match_mp_tac(thm("ctypes_make_program_obligation_1")), asm_rw([])]),
       ),
       asm_simp([thm("ctypes_mk_program_fields")]),
     ]),

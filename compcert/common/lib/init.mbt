@@ -20,8 +20,8 @@ pub fn load() -> Unit {
 }
 
 ///|
-/// The port as a check session (package decl) builds it, once: like
-/// `load`, but a failure is raised rather than aborting.
+/// Build the port once: like `load`, but a failure is raised rather than
+/// aborting.
 pub fn build() -> Unit raise {
   if loaded.val {
     return
@@ -31,22 +31,18 @@ pub fn build() -> Unit raise {
 }
 
 ///|
-/// Full replay: load the port, require closed theorems, and audit axioms.
-/// Returns the number of lemmas and definitions.
+/// Full verification, in a fresh process: no theory is fast-loaded from its
+/// `.holi` interface; load the port, require closed theorems, and audit
+/// axioms. Returns the number of lemmas and definitions.
 pub fn verify() -> Int raise {
-  if @decl.started() {
-    raise Failure(
-      "compcert/lib: full replay requires a fresh process after a check session",
-    )
-  }
-  @decl.prove_from_scratch()
+  @holi.prove_from_scratch()
   load()
   for name in names() {
     if !@kernel.hyp(thm(name)).is_empty() {
-      raise Failure("compcert/lib: full replay left hypotheses: " + name)
+      raise Failure("compcert/lib: verification left hypotheses: " + name)
     }
   }
-  @decl.require_no_trusted("compcert/lib")
+  @holi.require_no_trusted("compcert/lib")
   @testkit.check_axioms()
   names().length()
 }

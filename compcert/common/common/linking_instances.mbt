@@ -31,8 +31,8 @@ fn prove_linking_instances() -> Unit raise {
     "linkorder_fundef_trans",
     "∀ x : Fundef[A], ∀ y : Fundef[A], ∀ z : Fundef[A], linkorder_fundef(x, y) → linkorder_fundef(y, z) → linkorder_fundef(x, z)",
     seq([
-      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.once_rewrite_rule(ths([thm("linkorder_fundef_cases")]))(h))),
-      subst_vars(), @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.once_rewrite_rule(ths([thm("linkorder_fundef_cases")]))(h))),
+      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.once_rewrite_rule(ths([thm("linkorder_fundef_cases")]))(h))),
+      subst_vars(), @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.once_rewrite_rule(ths([thm("linkorder_fundef_cases")]))(h))),
       subst_vars(), asm_rw([distinct, inj]), meson([rules, distinct]),
     ]),
   )

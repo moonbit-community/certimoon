@@ -16,7 +16,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
     witnesses.push((witness, existence))
     @kernel.assume_rule(@kernel.vsubst(@list.List([(witness, binder)]), body))
   }
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
   let seq = (proofs : Array[@tactics.Tactic]) => @tactics.every(@list.List(proofs))
   let prove = (goal : String, tactic : @tactics.Tactic) => {
     @tactics.tac_proof((@list.List([]), term(goal)), tactic) catch {
@@ -74,7 +74,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
     let glob = "(Gfun(Internal(\{f})) : Globdef[Mach_fundef, Unit])"
     let bound = prove(
       "ptree_get(\{id}, prog_defmap(\{program})) == SOME(\{glob})",
-      @decl.simp_tac(@list.List([
+      @simp.simp_tac(@list.List([
         th("prog_defmap"), th("prog_defs"), th("ptree_of_list"), th("fold_left"),
         @pair.thm("FST"), @pair.thm("SND"), th("ptree_gss"), th("ptree_gso"),
         @ind_types.distinctness("positive"),
@@ -97,7 +97,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
     )
     let allocated = choose(stk, choose(output, result))
     let ofs = term("(ofs : Int)")
-    let perm = @decl.match_mp(th("mem_perm_alloc_2"))(allocated)
+    let perm = @drule.match_mp(th("mem_perm_alloc_2"))(allocated)
     let in_range = @bool.gen(ofs, @bool.specl(@list.List([ofs, term("Cur")]), perm))
     let range = prove(
       "mem_range_perm((\{output} : Mem), (\{stk} : Positive), \{zero}, \{size}, Cur, Freeable)",
@@ -112,7 +112,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
     let (allocated, range) = alloc(memory, one, allocated_mem, global_block)
     let dropped = choose(output, @bool.spec(
       term("Nonempty"),
-      @decl.match_mp(th("mem_range_perm_drop_2"))(range),
+      @drule.match_mp(th("mem_range_perm_drop_2"))(range),
     ))
     [allocated, dropped]
   }
@@ -141,13 +141,13 @@ test "a closed Mach program returns 42 through linked stack frames" {
         " with " + args.join(", ") + ": " + e.to_string())
     }
   }
-  let mp = (name : String, premise : @kernel.Thm) => @decl.match_mp(th(name))(premise)
+  let mp = (name : String, premise : @kernel.Thm) => @drule.match_mp(th(name))(premise)
   let range_def = th("mem_range_perm")
   let range = (memory : String, stk : String, size : String) => {
     "mem_range_perm(\{memory}, \{stk}, \{zero}, \{size}, Cur, Freeable)"
   }
   let range_at = (freeable : @kernel.Thm, ofs : String) => {
-    specialize(@decl.rewrite_rule(@list.List([range_def]))(freeable), [ofs])
+    specialize(@simp.rewrite_rule(@list.List([range_def]))(freeable), [ofs])
   }
 
   // Store into a subrange of an allocated frame and carry its permissions
@@ -157,13 +157,13 @@ test "a closed Mach program returns 42 through linked stack frames" {
     let writable = prove(
       "mem_valid_access(\{memory}, \{chunk}, \{stk}, \{ofs}, Writable)",
       seq([
-        @decl.match_mp_tac(th("mem_valid_access_freeable_any")),
+        @tactics.match_mp_tac(th("mem_valid_access_freeable_any")),
         rw([th("mem_valid_access"), range_def, th("size_chunk"), th("align_chunk"),
           th("archi_align_int64")]),
         @tactics.thenl(@tactics.conj_tac, @list.List([
           seq([
             @tactics.x_gen_tac(term("(byte_ofs : Int)")), @tactics.disch_tac,
-            @decl.match_mp_tac(range_at(freeable, "(byte_ofs : Int)")),
+            @tactics.match_mp_tac(range_at(freeable, "(byte_ofs : Int)")),
             @int.asm_arith_tac,
           ]),
           seq([
@@ -180,7 +180,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
     let perm_defs = @list.List([range_def, th("mem_perm")])
     let stored_range = prove(range(mem, stk, size), seq([
       rw([range_def, th("mem_perm"), mp("mem_store_access", stored)]),
-      @tactics.accept_tac(@decl.rewrite_rule(perm_defs)(freeable)),
+      @tactics.accept_tac(@simp.rewrite_rule(perm_defs)(freeable)),
     ]))
     (stored, stored_range, mem)
   }
@@ -189,10 +189,10 @@ test "a closed Mach program returns 42 through linked stack frames" {
       th("Vptr_has_type"), th("Vnullptr_has_type"), th("val_has_type"),
     ]))
     let result = mp("load_result_same", typed)
-    let load_result = @decl.rewrite_rule(@list.List([
+    let load_result = @simp.rewrite_rule(@list.List([
       th("tptr"), th("archi_ptr64"), th("chunk_of_type"),
     ]))(result)
-    @decl.rewrite_rule(@list.List([load_result]))(mp("mem_load_store_same", stored))
+    @simp.rewrite_rule(@list.List([load_result]))(mp("mem_load_store_same", stored))
   }
   let load_past_store = (stored : @kernel.Thm, chunk : String, stk : String, ofs : String) => {
     let preservation = specialize(mp("mem_load_store_other", stored), [chunk, stk, ofs])
@@ -230,7 +230,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
   let main_valid = @bool.mp(specialize(mp("mem_store_valid_block_1", main_data), [main_stk]), main_valid)
   let distinct = prove("!(\{callee_stk} == \{main_stk})", seq([
     @tactics.disch_then(eq => @tactics.mp_tac(
-      @decl.rewrite_rule(@list.List([eq]))(mp("mem_fresh_block_alloc", callee_alloc)),
+      @simp.rewrite_rule(@list.List([eq]))(mp("mem_fresh_block_alloc", callee_alloc)),
     )),
     rw([main_valid]),
   ]))
@@ -240,14 +240,14 @@ test "a closed Mach program returns 42 through linked stack frames" {
     ("mem_store_unchanged_on", callee_ra),
     ("mem_free_unchanged_on", callee_free),
   ]
-  let mut preserved = @decl.match_mp(specialize(th("mem_alloc_unchanged_on"), [preserve]))(callee_alloc)
+  let mut preserved = @drule.match_mp(specialize(th("mem_alloc_unchanged_on"), [preserve]))(callee_alloc)
   let mut before_free = preserved
   for (lemma, effect) in effects {
-    let untouched = @decl.match_mp(specialize(th(lemma), [preserve]))(effect)
+    let untouched = @drule.match_mp(specialize(th(lemma), [preserve]))(effect)
     let disjoint = @tactics.tac_proof((@list.List([]), @basics.dest_imp(@kernel.concl(untouched)).0),
       rw([distinct]))
     before_free = preserved
-    preserved = @decl.match_mp(mp("mem_unchanged_on_trans", preserved))(@bool.mp(untouched, disjoint))
+    preserved = @drule.match_mp(mp("mem_unchanged_on_trans", preserved))(@bool.mp(untouched, disjoint))
   }
   let byte_ofs = "(byte_ofs : Int)"
   let main_perm = specialize(mp("mem_perm_unchanged_on", preserved), [main_stk, byte_ofs, "Cur", "Freeable"])
@@ -267,7 +267,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
       (@list.List([]), @basics.dest_imp(@kernel.concl(transport)).0), rw([]),
     )
     prove("mem_load(\{chunk}, \{memory}, \{main_stk}, \{ofs}) == SOME(\{v})", seq([
-      @decl.match_mp_tac(@bool.mp(transport, unchanged)),
+      @tactics.match_mp_tac(@bool.mp(transport, unchanged)),
       rw(previous),
     ]))
   }
@@ -298,7 +298,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
   let initial = "Mach_Callstate(\{root}, \{main_block}, \{init_regs}, (init_mem : Mem))"
   let final_state = "Mach_Returnstate(\{root}, \{callee_end_regs}, (main_freed : Mem))"
   let initially = prove("mach_initial_state(\{program}, \{initial})", seq([
-    @decl.match_mp_tac(th("mach_initial_state_rules")),
+    @tactics.match_mp_tac(th("mach_initial_state_rules")),
     rw([initialized, th("prog_main"), main_symbol]),
   ]))
 
@@ -306,7 +306,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
   let bounds = [th("two_power_nat"), @words.thm("DIMINDEX_64"), power]
   let offsets = [eight, sixteen].map(ofs => {
     prove("integers_unsigned(\{word_offset(ofs)}) == \{ofs}", seq([
-      @decl.match_mp_tac(th("integers_unsigned_repr")), rw(bounds), @int.arith_tac,
+      @tactics.match_mp_tac(th("integers_unsigned_repr")), rw(bounds), @int.arith_tac,
     ]))
   })
   let fits = [("Mint64", zero), ("Mint64", eight), ("Mint32", sixteen)].map(entry => {
@@ -333,7 +333,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
   let rules = @bool.conjuncts_rule(th("mach_step_rules")).to_array()
   // Unfold the entry rule's code projection before matching its conclusion.
   let enter = (frames : String, block : String, regs : String, memory : String, f : String) => {
-    @decl.rewrite_rule(@list.List([th("mach_fn_code")]))(
+    @simp.rewrite_rule(@list.List([th("mach_fn_code")]))(
       specialize(rules[15], [rao, ge, frames, block, regs, memory, f]),
     )
   }
@@ -373,16 +373,16 @@ test "a closed Mach program returns 42 through linked stack frames" {
   let relation = term("mach_step(\{rao})")
   let env = term(ge)
   let finish = term(final_state)
-  let mut run = @decl.rewrite_rule(@list.List([th("e0")]))(
+  let mut run = @simp.rewrite_rule(@list.List([th("e0")]))(
     @bool.ispecl(@list.List([relation, env, finish]), th("smallstep_star_refl")),
   )
   for i = path.length() - 1; i >= 0; i = i - 1 {
     let (rule, target, witnesses, premises) = path[i]
     let source = if i == 0 { initial } else { path[i - 1].1 }
     let apply_rule = if premises.is_empty() {
-      @decl.match_accept_tac(rule)
+      @tactics.match_accept_tac(rule)
     } else {
-      seq([@decl.match_mp_tac(rule)] +
+      seq([@tactics.match_mp_tac(rule)] +
         witnesses.map(w => @tactics.exists_tac(term(w))) + [rw(premises)])
     }
     let step = prove(
@@ -396,7 +396,7 @@ test "a closed Mach program returns 42 through linked stack frames" {
     run = @bool.mp(@bool.mp(@bool.mp(prepend, step), run), concat)
   }
   let finished = prove("mach_final_state(\{final_state}, \{retcode})", seq([
-    @decl.match_mp_tac(th("mach_final_state_rules")),
+    @tactics.match_mp_tac(th("mach_final_state_rules")),
     @tactics.exists_tac(term("R10")),
     rw([th("signature_main"), th("loc_result"), th("proj_sig_res"), th("sig_res"),
       th("proj_xtype"), th("emap_gss")]),

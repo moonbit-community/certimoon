@@ -47,8 +47,8 @@ fn prove_tlsf_public_free_module() -> Unit raise {
     "))",
   )
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let call = lemma(
     "tlsf_public_free_spec_call",
@@ -89,7 +89,7 @@ fn prove_tlsf_public_free_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @logic.match_mp_tac(thm("sl_funs_g")),
+        @tactics.match_mp_tac(thm("sl_funs_g")),
         gen,
         rw([thm("tlsf_public_free_spec")]),
         strip,
@@ -170,17 +170,17 @@ fn prove_tlsf_public_free_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @logic.match_mp_tac(thm("sl_triple_m_of_g")),
+        @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
         @tactics.exists_tac(tm(spec)),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             free_apply(inst(specs, env + [a[0]])),
             seq([
-              @logic.match_mp_tac(thm("sl_call_g")),
+              @tactics.match_mp_tac(thm("sl_call_g")),
               rw([@class.thm("ETA_AX")]),
-              @decl.match_accept_tac(
-                @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(call),
+              @tactics.match_accept_tac(
+                @simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(call),
               ),
             ]),
           ]),
@@ -232,7 +232,7 @@ fn prove_tlsf_public_free_module() -> Unit raise {
       seq([
         gen,
         strip,
-        @logic.match_mp_tac(adequate),
+        @tactics.match_mp_tac(adequate),
         arw([@class.thm("ETA_AX")]),
         free_apply(source),
       ])

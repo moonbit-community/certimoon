@@ -176,8 +176,8 @@ fn prove_tlsf_public_free_raw() -> Unit raise {
         seq([
           gen,
           strip,
-          @decl.pure_rewrite_tac(ths([thm("tlsf_public_free_choose")])),
-          @logic.match_mp_tac(
+          @simp.pure_rewrite_tac(ths([thm("tlsf_public_free_choose")])),
+          @tactics.match_mp_tac(
             thm(
               "tlsf_block_free_if_" + (if small { "taken" } else { "skipped" }),
             ),
@@ -187,14 +187,14 @@ fn prove_tlsf_public_free_raw() -> Unit raise {
             @list.List([
               solve(
                 seq([
-                  @decl.asm_rewrite_tac(ths([])),
+                  @simp.asm_rewrite_tac(ths([])),
                   @tactics.conv_tac(@words.word_reduce_conv),
                 ]),
               ),
               seq([
                 @tactics.gen_tac,
                 free_apply(
-                  @decl.pure_rewrite_rule(
+                  @simp.pure_rewrite_rule(
                     ths([
                       thm(
                         if small {

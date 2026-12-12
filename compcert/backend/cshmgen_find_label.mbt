@@ -6,7 +6,7 @@ fn prove_cshmgen_label_targets() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(ts))
+  let asm_rw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(ts))
   let store = "cshmgen_make_store(ce, tb, ty, bf, rhs)"
   let prefix = (
     #|∀ ce : Ctypes_composite_env, ∀ tb : Csharpminor_expr, ∀ ty : Ctypes_type,
@@ -23,7 +23,7 @@ fn prove_cshmgen_label_targets() -> Unit raise {
           @tactics.disj_cases_then(h => @tactics.strip_assume_tac(h))(mode),
           asm_rw(defs), cshmgen_match_conv(), rw(defs + inject), strip, subst_vars(),
           @tactics.try_tac(cshmgen_invert_bind("bind")),
-          @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(inject))), subst_vars(),
+          @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(inject))), subst_vars(),
           rw([thm("csharpminor_find_label")]),
         ]),
         seq([
@@ -51,7 +51,7 @@ fn prove_cshmgen_find_label() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let src = ["Clight_statement", "Clight_labeled_statements"]
   let dst = ["Csharpminor_stmt", "Csharpminor_lbl_stmt"]
   let suffix = ["", "_ls"]
@@ -75,15 +75,15 @@ fn prove_cshmgen_find_label() -> Unit raise {
   let source = [thm("clight_find_label"), thm("clight_find_label_ls")]
   let target = [thm("csharpminor_find_label"), thm("csharpminor_find_label_ls")]
   let inject = @ind_types.injectivity("res")
-  let reduce = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(eqns + [inject])))
-  let instantiate = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([inject])))
+  let reduce = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(eqns + [inject])))
+  let instantiate = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([inject])))
   let bind = cshmgen_invert_bind("bind")
   let bind2 = cshmgen_invert_bind("bind2")
   let prepare = seq([reduce, subst_vars(), rw(source)])
   let have_match = @bool.conjuncts_rule(thm("cshmgen_match_cont_rules")).to_array()
   let related = @bool.conjuncts_rule(thm("option_rel_rules")).to_array()
-  let none = @decl.match_accept_tac(related[0])
-  let choose_first = @decl.prove(tm(
+  let none = @tactics.match_accept_tac(related[0])
+  let choose_first = @tactics.prove(tm(
     (
       #|∀ R : (A, B) -> Bool, ∀ lhs : Option[A], ∀ next_lhs : Option[A],
       #|∀ rhs : Option[B], ∀ next_rhs : Option[B],
@@ -94,13 +94,13 @@ fn prove_cshmgen_find_label() -> Unit raise {
   ), seq([
     gens, cases_on("lhs", "Option[A]", "option"), cases_on("rhs", "Option[B]", "option"),
     cshmgen_match_conv(), rw([thm("option_rel_cases"), @ind_types.injectivity("option"), @ind_types.distinctness("option")]),
-    @tactics.try_tac(@decl.asm_meson_tac(@list.List([]))),
+    @tactics.try_tac(@meson.asm_meson_tac(@list.List([]))),
   ]))
   let continue_in_child = @tactics.first_assum(ih =>
     cshmgen_apply_facts(ih, 2, h => @tactics.accept_tac(h)),
   )
   let resolve_pair = seq([
-    @decl.match_mp_tac(choose_first), @tactics.conj_tac, continue_in_child,
+    @tactics.match_mp_tac(choose_first), @tactics.conj_tac, continue_in_child,
   ])
   let extend_seq = (nth : String) => @tactics.first_assum(tr => {
     let (l, _) = @kernel.dest_eq(@kernel.concl(tr))
@@ -108,13 +108,13 @@ fn prove_cshmgen_find_label() -> Unit raise {
     guard head is Const("cshmgen_transl_statement", _) &&
       @basics.aconv(operands.unsafe_nth(4), tm(nth)) else { raise Failure("expected the trailing statement") }
     @tactics.first_assum(mc =>
-      @tactics.assume_tac(@decl.match_mp(have_match[1])(@bool.conj(tr, mc))),
+      @tactics.assume_tac(@drule.match_mp(have_match[1])(@bool.conj(tr, mc))),
     )
   })
   let extend_loop = (ix : Int) => @tactics.first_assum(t1 =>
     @tactics.first_assum(t2 =>
       @tactics.first_assum(mc =>
-        @tactics.assume_tac(@decl.match_mp(have_match[ix])(@bool.conj(t1, @bool.conj(t2, mc)))),
+        @tactics.assume_tac(@drule.match_mp(have_match[ix])(@bool.conj(t1, @bool.conj(t2, mc)))),
       ),
     ),
   )
@@ -122,7 +122,7 @@ fn prove_cshmgen_find_label() -> Unit raise {
     @tactics.thenl(@class.asm_cases_tac(tm("(lbl : Positive) == (a0 : Positive)")), @list.List([
       seq([
         asm_rw([]), cshmgen_match_conv(),
-        @decl.match_mp_tac(related[1]), @tactics.beta_tac,
+        @tactics.match_mp_tac(related[1]), @tactics.beta_tac,
         @tactics.exists_tac(tm("(br : Num)")), @tactics.exists_tac(tm("(cn : Num)")),
         asm_rw([@pair.thm("FST"), @pair.thm("SND")]),
       ]),
@@ -150,7 +150,7 @@ fn prove_cshmgen_find_label() -> Unit raise {
     prepare, introduce_translation,
     classify("cop_classify_fun(clight_typeof((a1 : Clight_expr)))", "cop_classify_fun_cases"),
     reduce_monad, bind, bind,
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([inject, thm("cshmgen_make_funcall_call")]))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([inject, thm("cshmgen_make_funcall_call")]))),
     subst_vars(), rw(target), none,
   ])
   let ret = seq([
@@ -169,7 +169,7 @@ fn prove_cshmgen_find_label() -> Unit raise {
     seq([
       gens,
       @tactics.thenl(seq([
-        @decl.match_mp_tac(thm("clight_statement_induct")), @tactics.repeat_tac(@tactics.conj_tac), strip,
+        @tactics.match_mp_tac(thm("clight_statement_induct")), @tactics.repeat_tac(@tactics.conj_tac), strip,
       ]), @list.List([
         leaf([]), assign, leaf([bind]), call, leaf([bind]),
         seq([prepare, bind, bind, instantiate, subst_vars(), extend_seq("(a1 : Clight_statement)"),
@@ -193,10 +193,10 @@ fn prove_cshmgen_find_label() -> Unit raise {
     #|option_rel(P, opt, out) →
     #|  (match opt { NONE => out == NONE; SOME(v) => (∃ w : B, out == SOME(w) && P(v, w)) })
   )
-  let as_match = @decl.prove(tm(apparent_match), seq([
+  let as_match = @tactics.prove(tm(apparent_match), seq([
     gens, cases_on("opt", "Option[A]", "option"), cshmgen_match_conv(),
     rw([thm("option_rel_cases"), @ind_types.distinctness("option"), @ind_types.injectivity("option")]),
-    @tactics.try_tac(@decl.asm_meson_tac(@list.List([]))),
+    @tactics.try_tac(@meson.asm_meson_tac(@list.List([]))),
   ]))
   let result_pos = (
     #|∃ qt : Csharpminor_stmt, ∃ kt : Csharpminor_cont, ∃ br' : Num, ∃ cn' : Num,
@@ -213,7 +213,7 @@ fn prove_cshmgen_find_label() -> Unit raise {
     let params = ["(prog : Clight_program)", "(tp : Csharpminor_program)", "(ce : Ctypes_composite_env)", "(rt : Ctypes_type)", "(lbl : Positive)"]
     let lift = @bool.specl(@list.List(params.map(tm)), thm("cshmgen_transl_find_label_mutual"))
     let observe = cshmgen_apply_facts(equivalence(lift), 2, h =>
-      @tactics.mp_tac(@decl.match_mp(as_match)(h)),
+      @tactics.mp_tac(@drule.match_mp(as_match)(h)),
     )
     let decompose = @tactics.first_assum(h => {
       let (left, right) = @kernel.dest_eq(@kernel.concl(h))

@@ -3,8 +3,8 @@
 ///|
 fn prove_tlsf_initialize_body() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let d = "(d : \{w32})"
   let lim = "(lim : Num)"
@@ -36,33 +36,33 @@ fn prove_tlsf_initialize_body() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_initialize_parts")]),
-        @decl.match_mp_tac(thm("sl_abort_seq_m")),
+        @tactics.match_mp_tac(thm("sl_abort_seq_m")),
         @tactics.exists_tac(tm("st(NIL,\{lc1},\{saved})")),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             initialize_abort_conseq(arithmetic, same_tac(), same_tac()),
             seq([
-              @decl.match_mp_tac(thm("sl_abort_seq_m")),
+              @tactics.match_mp_tac(thm("sl_abort_seq_m")),
               @tactics.exists_tac(tm("st(NIL,\{lc2},\{saved})")),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
-                  @decl.match_accept_tac(thm("tlsf_initialize_check_saved")),
+                  @tactics.match_accept_tac(thm("tlsf_initialize_check_saved")),
                   seq([
-                    @decl.match_mp_tac(thm("sl_abort_seq_m")),
+                    @tactics.match_mp_tac(thm("sl_abort_seq_m")),
                     @tactics.exists_tac(tm("st(NIL,\{lc2},\{fresh})")),
                     @tactics.thenl(
                       @tactics.conj_tac,
                       @list.List([
                         seq([
-                          @decl.match_mp_tac(
+                          @tactics.match_mp_tac(
                             thm("tlsf_initialize_grow_saved"),
                           ),
                           arw([]),
                         ]),
                         seq([
-                          @decl.match_mp_tac(
+                          @tactics.match_mp_tac(
                             thm("tlsf_initialize_tail_fresh"),
                           ),
                           arw([]),
@@ -98,7 +98,7 @@ fn prove_tlsf_initialize_body() -> Unit raise {
               thm("tlsf_initialize_pre"),
               thm("tlsf_initialize_saved"),
             ]),
-            @decl.asm_meson_tac(ths([])),
+            @meson.asm_meson_tac(ths([])),
           ]),
           same_tac(),
         ),

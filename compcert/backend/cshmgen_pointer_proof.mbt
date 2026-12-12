@@ -13,7 +13,7 @@ fn prove_cshmgen_pointer_add() -> Unit raise {
   let eval = "csharpminor_eval_expr(ge, e, le, m, "
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let reductions = [
     "archi_ptr64", "cop_ptrofs_of_int", "cop_cast_int_long",
     "ptrofs_of_ints", "ptrofs_of_intu", "ptrofs_of_int", "ptrofs_of_int64", "integers_repr_unsigned",
@@ -23,7 +23,7 @@ fn prove_cshmgen_pointer_add() -> Unit raise {
   ].map(thm)
   let inject = [@ind_types.distinctness("res"), @ind_types.injectivity("res"),
     @ind_types.distinctness("option"), @ind_types.injectivity("option")]
-  let normalize = @decl.rewrite_conv(@list.List(reductions + inject + [
+  let normalize = @simp.rewrite_conv(@list.List(reductions + inject + [
     @ind_types.distinctness("val"), @ind_types.injectivity("val"),
     @theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
   ]))
@@ -34,8 +34,8 @@ fn prove_cshmgen_pointer_add() -> Unit raise {
     @equal.beta_conv,
   ]))))
   let transport_size = @tactics.first_assum(h => {
-    let loc = @decl.match_mp(thm("cshmgen_transl_sizeof"))(h)
-    @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(loc)(h)))
+    let loc = @drule.match_mp(thm("cshmgen_transl_sizeof"))(h)
+    @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(loc)(h)))
   })
   let common = (
     #|∀ a : Csharpminor_expr, ∀ b : Csharpminor_expr, ∀ c : Csharpminor_expr,
@@ -62,7 +62,7 @@ fn prove_cshmgen_pointer_add() -> Unit raise {
         gens, @tactics.disch_tac, gens, sign_cases,
         cases_on("va", "Val", "val"), cases_on("vb", "Val", "val"),
         rw([thm(name), thm(sem)]), reduce, rw(inject),
-        @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(thm("bind_inversion"))(h))),
+        @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(thm("bind_inversion"))(h))),
         rw([thm("archi_ptr64")] + inject), strip,
         transport_size, subst_vars(), asm_rw([]),
         cshmgen_eval_constructed(reductions),
@@ -90,22 +90,22 @@ fn prove_cshmgen_add() -> Unit raise {
     tm("Cminor_Oadd"), tm("Cminor_Oadd"), tm("Cminor_Oaddf"),
     tm("Cminor_Oaddfs"), tm("Cminor_Oaddl"), tm("Cminor_Oaddl"),
   ]), thm("cshmgen_make_binarith_correct"))
-  let arith = @decl.rewrite_rule(@list.List([
+  let arith = @simp.rewrite_rule(@list.List([
     bin, thm("cminor_eval_binop"), thm("val_add"), thm("val_addl"),
     thm("val_addf"), thm("val_addfs"),
   ]))(arithmetic)
   let matches = @equal.depth_conv(@ind_types.match_conv)
   let arith = @equal.conv_rule(matches, arith)
-  let arith = @decl.rewrite_rule(@list.List([thm("cminor_eval_binop"), thm("val_add"), thm("val_addl"), thm("val_addf"), thm("val_addfs")]))(arith)
+  let arith = @simp.rewrite_rule(@list.List([thm("cminor_eval_binop"), thm("val_add"), thm("val_addl"), thm("val_addf"), thm("val_addfs")]))(arith)
   let arith = @equal.conv_rule(matches, arith)
-  let arith = @decl.rewrite_rule(@list.List([]))(arith)
+  let arith = @simp.rewrite_rule(@list.List([]))(arith)
   let apply_arithmetic = @tactics.first_assum(sem => {
-    let rule = @decl.match_mp(arith)(sem)
+    let rule = @drule.match_mp(arith)(sem)
     @tactics.first_assum(make => {
-      let rule = @decl.match_mp(rule)(make)
+      let rule = @drule.match_mp(rule)(make)
       @tactics.first_assum(left => {
-        let rule = @decl.match_mp(rule)(left)
-        @tactics.first_assum(right => @tactics.accept_tac(@decl.match_mp(rule)(right)))
+        let rule = @drule.match_mp(rule)(left)
+        @tactics.first_assum(right => @tactics.accept_tac(@drule.match_mp(rule)(right)))
       })
     })
   })
@@ -115,12 +115,12 @@ fn prove_cshmgen_add() -> Unit raise {
     ]), thm("cshmgen_make_add_ptr_" + kind + "_correct"))
     let rule = @bool.mp(rule, link)
     @tactics.first_assum(make => {
-      let rule = @decl.match_mp(rule)(make)
+      let rule = @drule.match_mp(rule)(make)
       @tactics.first_assum(left => {
-        let rule = @decl.match_mp(rule)(left)
+        let rule = @drule.match_mp(rule)(left)
         @tactics.first_assum(right => {
-          let rule = @decl.match_mp(rule)(right)
-          @tactics.first_assum(sem => @tactics.accept_tac(@decl.match_mp(rule)(sem)))
+          let rule = @drule.match_mp(rule)(right)
+          @tactics.first_assum(sem => @tactics.accept_tac(@drule.match_mp(rule)(sem)))
         })
       })
     })
@@ -162,7 +162,7 @@ fn prove_cshmgen_pointer_difference() -> Unit raise {
   let signed = thm("integers_signed_repr")
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let norm = seq([
     rw([@words.thm("DIMINDEX_64"), thm("two_power_nat_two_p"), thm("two_p_num")]),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
@@ -174,7 +174,7 @@ fn prove_cshmgen_pointer_difference() -> Unit raise {
   ])
   let have = (s : String, t : @tactics.Tactic) =>
     @tactics.thenl(@tactics.subgoal_then(tm(s), h => @tactics.assume_tac(h)), @list.List([t, @tactics.all_tac]))
-  let is_pos = have("\{sign} == \{sz}", seq([@decl.match_mp_tac(signed), arith]))
+  let is_pos = have("\{sign} == \{sz}", seq([@tactics.match_mp_tac(signed), arith]))
   let no_guard = (constant : String, fact : String) =>
     have("!integers_eq(\{z}, (integers_\{constant} : Word[64]))", seq([
       rw([thm("integers_eq_signed")]),
@@ -216,22 +216,22 @@ fn prove_cshmgen_sub() -> Unit raise {
     tm("Cminor_Osub"), tm("Cminor_Osub"), tm("Cminor_Osubf"),
     tm("Cminor_Osubfs"), tm("Cminor_Osubl"), tm("Cminor_Osubl"),
   ]), thm("cshmgen_make_binarith_correct"))
-  let arith = @decl.rewrite_rule(@list.List([
+  let arith = @simp.rewrite_rule(@list.List([
     bin, thm("cminor_eval_binop"), thm("val_sub"), thm("val_subl"),
     thm("val_subf"), thm("val_subfs"),
   ]))(arithmetic)
   let matches = @equal.depth_conv(@ind_types.match_conv)
   let arith = @equal.conv_rule(matches, arith)
-  let arith = @decl.rewrite_rule(@list.List([thm("cminor_eval_binop"), thm("val_sub"), thm("val_subl"), thm("val_subf"), thm("val_subfs")]))(arith)
+  let arith = @simp.rewrite_rule(@list.List([thm("cminor_eval_binop"), thm("val_sub"), thm("val_subl"), thm("val_subf"), thm("val_subfs")]))(arith)
   let arith = @equal.conv_rule(matches, arith)
-  let arith = @decl.rewrite_rule(@list.List([]))(arith)
+  let arith = @simp.rewrite_rule(@list.List([]))(arith)
   let apply_arithmetic = @tactics.first_assum(sem => {
-    let rule = @decl.match_mp(arith)(sem)
+    let rule = @drule.match_mp(arith)(sem)
     @tactics.first_assum(make => {
-      let rule = @decl.match_mp(rule)(make)
+      let rule = @drule.match_mp(rule)(make)
       @tactics.first_assum(left => {
-        let rule = @decl.match_mp(rule)(left)
-        @tactics.first_assum(right => @tactics.accept_tac(@decl.match_mp(rule)(right)))
+        let rule = @drule.match_mp(rule)(left)
+        @tactics.first_assum(right => @tactics.accept_tac(@drule.match_mp(rule)(right)))
       })
     })
   })
@@ -248,15 +248,15 @@ fn prove_cshmgen_sub() -> Unit raise {
     @ind_types.distinctness("val"), @ind_types.injectivity("val"),
     @theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
   ]
-  let normal = @decl.rewrite_conv(@list.List(normal_rules))
+  let normal = @simp.rewrite_conv(@list.List(normal_rules))
   let reduce = @tactics.conv_tac(@equal.top_depth_conv(@equal.first_conv(@list.List([
     @equal.changed_conv(normal), @equal.changed_conv(@ind_types.unwind_conv),
     @ind_types.match_conv, @equal.beta_conv,
   ]))))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let transport_size = @tactics.first_assum(h => {
-    let loc = @decl.match_mp(thm("cshmgen_transl_sizeof"))(h)
-    @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(loc)(h)))
+    let loc = @drule.match_mp(thm("cshmgen_transl_sizeof"))(h)
+    @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(loc)(h)))
   })
   let signed = @term_syntax.parse_type("Ctypes_signedness")
   let split_sign : @tactics.Tactic = goal => {
@@ -268,8 +268,8 @@ fn prove_cshmgen_sub() -> Unit raise {
     @tactics.all_tac(goal)
   }
   let invert_make =
-    @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(thm("bind_inversion"))(h)))
-  let difference = @decl.rewrite_rule(@list.List(eval))(thm("cshmgen_eval_pointer_difference"))
+    @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(thm("bind_inversion"))(h)))
+  let difference = @simp.rewrite_rule(@list.List(eval))(thm("cshmgen_eval_pointer_difference"))
   let pointer_cases = (different : Bool) => seq([
     split_sign, cases_on("va", "Val", "val"), cases_on("vb", "Val", "val"),
     reduce, rw(normal_rules),
@@ -278,7 +278,7 @@ fn prove_cshmgen_sub() -> Unit raise {
     strip, transport_size, subst_vars(), asm_rw(eval),
     if different {
       seq([
-        @decl.match_mp_tac(@decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(difference)),
+        @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(difference)),
         asm_rw([]),
         @tactics.first_assum(h => {
           let (head, args) = @basics.strip_comb(@kernel.concl(h))

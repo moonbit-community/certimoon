@@ -105,7 +105,7 @@ fn cstrategy_context_induct(
     checked
   })
   seq([
-    @decl.match_mp_tac(induction),
+    @tactics.match_mp_tac(induction),
     @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List(cases)),
   ])
 }
@@ -130,7 +130,7 @@ fn cstrategy_prove_contexts() -> Unit raise {
   let accept = @tactics.first_assum(h => @tactics.accept_tac(h))
   let introduce = (rule : @kernel.Thm) => seq([
     strip(),
-    @decl.match_mp_tac(rule),
+    @tactics.match_mp_tac(rule),
     accept,
   ])
   let left_cases = [@tactics.accept_tac(rules[0])] + rules[1:].to_owned().map(introduce)
@@ -160,8 +160,8 @@ fn cstrategy_prove_contexts() -> Unit raise {
   ])
   let compose_cases = [compose_top] + rules[1:].to_owned().map(rule => seq([
     strip(),
-    @decl.match_mp_tac(rule),
-    @tactics.first_assum(h => seq([@decl.match_mp_tac(h), accept])),
+    @tactics.match_mp_tac(rule),
+    @tactics.first_assum(h => seq([@tactics.match_mp_tac(h), accept])),
   ]))
   lemma(
     "cstrategy_context_compose_mutual", "(\{compose}) && (\{compose_list})",

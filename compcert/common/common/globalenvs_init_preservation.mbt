@@ -51,7 +51,7 @@ fn prove_genv_init_preservation() -> Unit raise {
   let inj = @ind_types.injectivity("option")
   let perm = "∀ k : Perm_kind, ∀ prm : Permission, ∀ b' : Positive, ∀ q : Int, "
   let preserved = "mem_valid_block(m, b') → (mem_perm(m, b', q, k, prm) == mem_perm(m', b', q, k, prm))"
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let _ = lemma(
     "genv_alloc_global_perm",
     ge + perm + "∀ idg : \{glob}, " + mems + "genv_alloc_global(ge, m, idg) == SOME(m') → " + preserved,
@@ -82,7 +82,7 @@ fn prove_genv_init_preservation() -> Unit raise {
     seq([@tactics.every(@list.List([@tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac])), @tactics.thenl(@lists.list_induct_tac, @list.List([
       base(allocs, []),
       seq([
-        list_intro, @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.assume_tac(@decl.match_mp(ih)(h)))),
+        list_intro, @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.assume_tac(@drule.match_mp(ih)(h)))),
         genv_result("genv_alloc_global", h => seq([
           @tactics.disch_tac,
           have("mem_valid_block((a : Mem), (b' : Positive))", seq([
@@ -112,13 +112,13 @@ fn prove_genv_init_preservation() -> Unit raise {
       base(zeros_nat, [refl]),
       seq([
         gens, rw([zeros_nat, suc]), genv_init_cases("mem_store", opt), asm_rw([dist]),
-        @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.assume_tac(@decl.match_mp(ih)(h)))),
+        @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.assume_tac(@drule.match_mp(ih)(h)))),
         @tactics.disch_tac,
         genv_result("mem_store", h => seq([
-          @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(h)))),
+          @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(h)))),
           @tactics.thenl(@tactics.conj_tac, @list.List([
             seq([
-              @decl.match_mp_tac(mp("mem_store_unchanged_on", h)), rw([thm("size_chunk")]),
+              @tactics.match_mp_tac(mp("mem_store_unchanged_on", h)), rw([thm("size_chunk")]),
               meson([int_arith_rule("∀ p : Int, ∀ x : Int, ∀ n : Num, p <= x && x < p + \{z1} → p <= x && x < p + (int_of_num(n) + \{z1})")]),
             ]),
             meson([int_arith_rule("∀ p : Int, ∀ x : Int, ∀ n : Num, p + \{z1} <= x && x < p + \{z1} + int_of_num(n) → p <= x && x < p + (int_of_num(n) + \{z1})")]),
@@ -135,7 +135,7 @@ fn prove_genv_init_preservation() -> Unit raise {
         seq([asm_simp([thm("store_zeros"), thm("Z_to_nat_neg"), zeros_nat, inj]), strip(), subst_vars(), rw([refl])]),
         seq([
           have("\{z0} <= (n : Int)", asm_int_arith()), rw([thm("store_zeros")]),
-          @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(zero_nat)(h))),
+          @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(zero_nat)(h))),
           asm_simp([thm("Z2Nat_id")]),
         ]),
       ])),
@@ -149,7 +149,7 @@ fn prove_genv_init_preservation() -> Unit raise {
       rw([store, size, inj]),
       @tactics.try_tac(seq([genv_init_cases("genv_find_symbol", opt), asm_rw([dist])])),
       @tactics.first(@list.List([
-        seq([@tactics.disch_then(h => @decl.match_accept_tac(@decl.rewrite_rule(ths([thm("size_chunk"), thm("size_chunk_Mptr")]))(mp("mem_store_unchanged_on", h))))]),
+        seq([@tactics.disch_then(h => @tactics.match_accept_tac(@simp.rewrite_rule(ths([thm("size_chunk"), thm("size_chunk_Mptr")]))(mp("mem_store_unchanged_on", h))))]),
         seq([strip(), subst_vars(), rw([refl])]),
       ])),
     ]),
@@ -161,11 +161,11 @@ fn prove_genv_init_preservation() -> Unit raise {
       base(stores, [refl]),
       seq([
         gens, rw([stores]), genv_init_cases("genv_store_init_data", opt), asm_rw([dist]),
-        @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.assume_tac(@decl.match_mp(ih)(h)))),
+        @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.assume_tac(@drule.match_mp(ih)(h)))),
         @tactics.disch_tac,
         genv_result("genv_store_init_data", h => seq([
-          @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(h)))),
-          meson([@decl.match_mp(datum)(h), thm("init_data_size_pos"), @int.thm("INT_GE"),
+          @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(h)))),
+          meson([@drule.match_mp(datum)(h), thm("init_data_size_pos"), @int.thm("INT_GE"),
             int_arith_rule("∀ p : Int, ∀ ofs : Int, ∀ n : Int, \{z0} <= n → p + n <= ofs → p <= ofs")]),
         ])),
       ]),
@@ -178,24 +178,24 @@ fn prove_genv_init_preservation() -> Unit raise {
     seq([
       gens, genv_alloc_steps(),
       @tactics.disch_then(drop => genv_result("mem_alloc", alloc => seq([
-        @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(thm("mem_unchanged_on_implies"))),
+        @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(thm("mem_unchanged_on_implies"))),
         @tactics.exists_tac(tm(different)),
         @tactics.thenl(@tactics.conj_tac, @list.List([
           seq([
-            @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@pair.dest_pair(@kernel.rand(@kernel.concl(alloc))).0),
+            @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@pair.dest_pair(@kernel.rand(@kernel.concl(alloc))).0),
             @tactics.thenl(@tactics.conj_tac, @list.List([
-              @decl.match_accept_tac(mp("mem_alloc_unchanged_on", alloc)),
+              @tactics.match_accept_tac(mp("mem_alloc_unchanged_on", alloc)),
               @tactics.first(@list.List([
-                seq([@decl.match_mp_tac(mp("mem_drop_perm_unchanged_on", drop)), rw([])]),
+                seq([@tactics.match_mp_tac(mp("mem_drop_perm_unchanged_on", drop)), rw([])]),
                 genv_result("store_zeros", z => genv_result("genv_store_init_data_list", s => seq([
-                  @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(z)))),
+                  @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(z)))),
                   @tactics.thenl(@tactics.conj_tac, @list.List([
-                    seq([@decl.match_mp_tac(@decl.match_mp(zeros)(z)), rw([])]),
+                    seq([@tactics.match_mp_tac(@drule.match_mp(zeros)(z)), rw([])]),
                     seq([
-                      @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(s)))),
+                      @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(trans)), @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(s)))),
                       @tactics.thenl(@tactics.conj_tac, @list.List([
-                        seq([@decl.match_mp_tac(@decl.match_mp(many)(s)), rw([])]),
-                        seq([@decl.match_mp_tac(mp("mem_drop_perm_unchanged_on", drop)), rw([])]),
+                        seq([@tactics.match_mp_tac(@drule.match_mp(many)(s)), rw([])]),
+                        seq([@tactics.match_mp_tac(mp("mem_drop_perm_unchanged_on", drop)), rw([])]),
                       ])),
                     ]),
                   ])),
@@ -216,7 +216,7 @@ fn prove_genv_init_preservation() -> Unit raise {
       seq([
         gens, @tactics.struct_cases_tac(@bool.ispec(tm("(h : \{glob})"), @pair.thm("PAIR_SURJECTIVE"))),
         rw([allocs]), genv_init_cases("genv_alloc_global", opt), asm_rw([dist]),
-        @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.assume_tac(@decl.match_mp(ih)(h)))),
+        @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.assume_tac(@drule.match_mp(ih)(h)))),
         meson([single, trans]),
       ]),
     ]))]),
@@ -226,7 +226,7 @@ fn prove_genv_init_preservation() -> Unit raise {
 ///|
 /// Apply a rule whose premises are written as successive implications.
 fn genv_apply(rule : @kernel.Thm) -> @tactics.Tactic raise {
-  @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(rule))
+  @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(rule))
 }
 
 ///|

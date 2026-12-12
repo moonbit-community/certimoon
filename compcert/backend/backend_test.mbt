@@ -21,9 +21,9 @@ test "RISC-V operations check arity and pass only the condition operands to sele
       #|eval_operation(ge, sp, Osel(Ccomp(Ceq), Tint), [x, y, a, b], m) == SOME(val_select(val_cmp_bool(Ceq, a, b), x, y, Tint))
     ),
   )
-  let _ = @decl.prove(
+  let _ = @tactics.prove(
     goal,
-    @decl.rewrite_tac(
+    @simp.rewrite_tac(
       @list.List([
         @compcert_backend.thm("eval_operation"),
         @compcert_backend.thm("eval_operation_with_symbols"),
@@ -38,7 +38,7 @@ test "RISC-V machine register types, builtin clobbers and indices compute" {
   @compcert_backend.load()
   let t = @common.tm
   let th = @compcert_backend.thm
-  let unfold = @decl.rewrite_conv(@list.List([
+  let unfold = @simp.rewrite_conv(@list.List([
     th("mreg_type"),
     th("archi_ptr64"),
     th("destroyed_by_builtin"),
@@ -73,7 +73,7 @@ test "stack slot sizes, alignments, overlap and location map updates compute" {
   @compcert_backend.load()
   let t = @common.tm
   let th = @compcert_backend.thm
-  let unfold = @decl.rewrite_conv(@list.List([
+  let unfold = @simp.rewrite_conv(@list.List([
     th("locations_typesize"),
     th("typealign"),
     th("archi_align_int64"),

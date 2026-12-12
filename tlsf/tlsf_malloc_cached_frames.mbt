@@ -13,8 +13,8 @@ fn prove_tlsf_malloc_cached_frames() -> Unit raise {
   let nr = n.copy()
   nr[8] = rest[8]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let _ = lemma(
     "tlsf_malloc_cached_pages_rest",
     page_quantify(
@@ -27,7 +27,7 @@ fn prove_tlsf_malloc_cached_frames() -> Unit raise {
       seq([
         gen,
         rw([thm("tlsf_small_pages_hlist")]),
-        @logic.match_mp_tac(thm("tlsf_small_hlist_cong")),
+        @tactics.match_mp_tac(thm("tlsf_small_hlist_cong")),
         @tactics.x_gen_tac(tm("(q : " + w + ")")),
         @tactics.disch_tac,
         free_have(
@@ -55,7 +55,7 @@ fn prove_tlsf_malloc_cached_frames() -> Unit raise {
           @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT"), @arith.thm("MULT_SYM")])),
+        @simp.asm_simp_tac(ths([@arith.thm("MOD_LT"), @arith.thm("MULT_SYM")])),
       ])
     },
   )

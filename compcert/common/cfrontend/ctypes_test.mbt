@@ -3,7 +3,7 @@
 
 ///|
 fn cfrontend_eval(rules : Array[@kernel.Thm]) -> @equal.Conv raise {
-  let rewrite = @decl.rewrite_conv(@list.List(rules))
+  let rewrite = @simp.rewrite_conv(@list.List(rules))
   @equal.top_depth_conv(@equal.first_conv(@list.List([
     @equal.changed_conv(rewrite),
     @ind_types.match_conv,

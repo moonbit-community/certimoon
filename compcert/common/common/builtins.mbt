@@ -118,7 +118,7 @@ fn prove_builtins_lookup() -> Unit raise {
     "lookup_builtin_function_sig",
     "∀ name : List[Char], ∀ sg : Signature, ∀ b : Builtin_function, lookup_builtin_function(name, sg) == SOME(b) → builtin_function_sig(b) == sg",
     seq([gens, rw([thm("lookup_builtin_function")]),
-      @tactics.mp_tac(@decl.prove(tm("∀ b : Standard_builtin, lookup_builtin(standard_builtin_sig, (name : List[Char]), (sg : Signature), standard_builtin_table) == SOME(b) → standard_builtin_sig(b) == sg"), meson([lookup]))),
+      @tactics.mp_tac(@tactics.prove(tm("∀ b : Standard_builtin, lookup_builtin(standard_builtin_sig, (name : List[Char]), (sg : Signature), standard_builtin_table) == SOME(b) → standard_builtin_sig(b) == sg"), meson([lookup]))),
       @tactics.struct_cases_tac(@bool.ispec(tm("lookup_builtin(standard_builtin_sig, (name : List[Char]), (sg : Signature), standard_builtin_table)"), @ind_types.cases("option"))),
       rw([thm("option_map"), @ind_types.distinctness("option"), @ind_types.injectivity("option")]),
       strip(), subst_vars(), rw([thm("builtin_function_sig")]), meson([lookup])]),

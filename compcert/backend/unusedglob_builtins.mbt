@@ -7,8 +7,8 @@ fn prove_unusedglob_builtins() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let arg_eval = "eval_builtin_arg"
   let left = "se, e, sp, m"
   let right = "te, teval, tsp, tm"
@@ -33,7 +33,7 @@ fn prove_unusedglob_builtins() -> Unit raise {
   let finish = (value : String, rule : @kernel.Thm, inj : @tactics.Tactic) => seq([
     @tactics.exists_tac(tm(value)),
     @tactics.thenl(@tactics.conj_tac, @list.List([
-      @decl.match_accept_tac(rule), inj,
+      @tactics.match_accept_tac(rule), inj,
     ])),
   ])
   let leaves = ["(teval : (Positive) -> Val)((x : Positive))", "Vint(n)", "Vlong(n)", "Vfloat(n)", "Vsingle(n)"]
@@ -45,15 +45,15 @@ fn prove_unusedglob_builtins() -> Unit raise {
       })
     } else {
       @tactics.first_assum(h => tac(@bool.spec(tm("(ofs : Word[64])"),
-        @decl.match_mp(thm("offset_ptr_inject"))(h),
+        @drule.match_mp(thm("offset_ptr_inject"))(h),
       )))
     }
   let load_case = (index : Int, global : Bool) => seq([
     rw([refs, mem]), strip,
     solve_address(global, addr => {
-      let exact_address = @decl.rewrite_rule(@list.List([]))(addr)
+      let exact_address = @simp.rewrite_rule(@list.List([]))(addr)
       tailcall_apply_facts(read, 2, loaded => {
-        let exists = @decl.match_mp(loaded)(exact_address)
+        let exists = @drule.match_mp(loaded)(exact_address)
         @tactics.x_choose_then(tm("(tv : Val)"))(out => {
           let (loaded, result) = @bool.conj_pair(out)
           finish("(tv : Val)", apply(rules[index], [loaded]), @tactics.accept_tac(result))
@@ -63,9 +63,9 @@ fn prove_unusedglob_builtins() -> Unit raise {
   ])
   let addr_case = (index : Int, global : Bool, value : String) => seq([
     rw([refs, mem]), strip,
-    solve_address(global, h => finish(value, rules[index], @tactics.accept_tac(@decl.rewrite_rule(@list.List([]))(h)))),
+    solve_address(global, h => finish(value, rules[index], @tactics.accept_tac(@simp.rewrite_rule(@list.List([]))(h)))),
   ])
-  let merge = @decl.prove(tm(
+  let merge = @tactics.prove(tm(
     "∀ a : Bool, ∀ b : Bool, ∀ c : Bool, (a → b → c) == (a && b → c)",
   ), meson([]))
   let specialize = (h : @kernel.Thm) => @bool.specl(@list.List([
@@ -73,7 +73,7 @@ fn prove_unusedglob_builtins() -> Unit raise {
     tm("(tsp : Val)"), tm("(tm : Mem)"),
   ]), h)
   let from_induction = (left_part : Bool) => @tactics.first_assum(h => {
-    let induction_step = @decl.rewrite_rule(@list.List([merge]))(specialize(h))
+    let induction_step = @simp.rewrite_rule(@list.List([merge]))(specialize(h))
     let existing = @tactics.first_assum(h => @tactics.accept_tac(h))
     let restrict = seq([
       gens, @tactics.disch_then(occurs => {
@@ -81,14 +81,14 @@ fn prove_unusedglob_builtins() -> Unit raise {
         @tactics.first_assum(whole => {
           let choice = if left_part { @tactics.disj1_tac } else { @tactics.disj2_tac }
           seq([
-            @decl.match_mp_tac(@bool.spec(id, whole)),
+            @tactics.match_mp_tac(@bool.spec(id, whole)),
             rw([app]), choice, @tactics.accept_tac(occurs),
           ])
         })
       }),
     ])
     seq([
-      @decl.match_mp_tac(induction_step), rw([app]),
+      @tactics.match_mp_tac(induction_step), rw([app]),
       @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
         existing, existing, existing, restrict,
       ])),
@@ -103,7 +103,7 @@ fn prove_unusedglob_builtins() -> Unit raise {
             let (first_eval, first_inject) = @bool.conj_pair(first_pair)
             let (second_eval, second_inject) = @bool.conj_pair(second_pair)
             let injected = apply(thm(rule), [first_inject, second_inject])
-            let target_rule = @decl.rewrite_rule(@list.List([thm("archi_ptr64")]))(rules[index])
+            let target_rule = @simp.rewrite_rule(@list.List([thm("archi_ptr64")]))(rules[index])
             finish("\{op}((vx' : Val), (vy' : Val))", apply(target_rule, [@bool.conj(first_eval, second_eval)]), @tactics.accept_tac(injected))
           })(second)
         ), @list.List([from_induction(false)]))
@@ -114,14 +114,14 @@ fn prove_unusedglob_builtins() -> Unit raise {
     "unusedglob_eval_builtin_arg_inject_gen",
     premise + "∀ a : \{a}, ∀ v : Val, \{arg_eval}(\{left}, a, v) → (\{core}\{related}\{symbols("globals_of_builtin_arg(a)")} → (\{next("a", "v")}))",
     seq([
-      @decl.match_mp_tac(thm("eval_builtin_arg_induct")),
+      @tactics.match_mp_tac(thm("eval_builtin_arg_induct")),
       @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List(
         leaves.mapi((index, value) => seq([
           strip, finish(value, rules[index],
             if index == 0 {
               seq([@tactics.first_assum(h => @tactics.accept_tac(@bool.spec(tm("(x : Positive)"), h)))])
             } else {
-              @decl.match_accept_tac(@bool.conjuncts_rule(vi).to_array()[index - 1])
+              @tactics.match_accept_tac(@bool.conjuncts_rule(vi).to_array()[index - 1])
             },
           ),
         ])) + [
@@ -152,15 +152,15 @@ fn prove_unusedglob_builtins() -> Unit raise {
     program + bindings + "∀ a : \{a}, ∀ v : Val, eval_builtin_arg(\{source}, a, v) → \{guards}\{kept("globals_of_builtin_arg(a)")} → (\{closes})",
     seq([
       gens, @tactics.disch_then(h => {
-        let gen = @decl.match_mp(thm("unusedglob_eval_builtin_arg_inject_gen"))(h)
+        let gen = @drule.match_mp(thm("unusedglob_eval_builtin_arg_inject_gen"))(h)
         let target_args = @list.List([
           tm("(j : \{inj})"), tm("genv_to_senv(\{unusedglob_tge})"),
           tm("(r : Positive) => pmap_get(r, (trs : \{rs}))"),
           tm("Vptr((tsp : Positive), integers_zero)"), tm("(tm : Mem)"),
         ])
-        let reduce = @decl.rewrite_rule(@list.List([]))
+        let reduce = @simp.rewrite_rule(@list.List([]))
         seq([
-          strip, @decl.match_mp_tac(@decl.rewrite_rule(@list.List([merge]))(reduce(@bool.specl(target_args, gen)))),
+          strip, @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([merge]))(reduce(@bool.specl(target_args, gen)))),
           @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
             seq([
               rw([val_ptr]), @tactics.exists_tac(tm("(tsp : Positive)")),
@@ -206,7 +206,7 @@ fn prove_unusedglob_builtins() -> Unit raise {
         ]),
         seq([
           gens, @tactics.disch_then(h => {
-            let split = @decl.rewrite_rule(@list.List([ea, thm("list_forall2_cons_l")]))(h)
+            let split = @simp.rewrite_rule(@list.List([ea, thm("list_forall2_cons_l")]))(h)
             @tactics.x_choose_then(tm(head_v))(@tactics.x_choose_then(tm(tail_v))(facts => {
               let (eq, rest) = @bool.conj_pair(facts)
               let (first, rest_eval) = @bool.conj_pair(rest)
@@ -219,17 +219,17 @@ fn prove_unusedglob_builtins() -> Unit raise {
                     @tactics.x_choose_then(tm("(tv : List[Val])"))(htail => seq([
                       @tactics.exists_tac(tm("CONS((hv : Val), (tv : List[Val]))")),
                       rw([ea, thm("val_inject_list_cons")]),
-                      meson([@bool.conjunct2(f2), hfirst, @decl.rewrite_rule(@list.List([ea]))(htail)]),
+                      meson([@bool.conjunct2(f2), hfirst, @simp.rewrite_rule(@list.List([ea]))(htail)]),
                     ]))(later)
                   ), @list.List([
                     @tactics.first_assum(ih => seq([
-                      @decl.match_mp_tac(@decl.rewrite_rule(@list.List([merge]))(@bool.spec(tm(tail_v), ih))),
-                      meson([@decl.rewrite_rule(@list.List([@equal.gsym(ea)]))(rest_eval)]),
+                      @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([merge]))(@bool.spec(tm(tail_v), ih))),
+                      meson([@simp.rewrite_rule(@list.List([@equal.gsym(ea)]))(rest_eval)]),
                     ])),
                   ]))
                 )(first_result)), @list.List([
                   seq([
-                    @decl.match_mp_tac(@decl.rewrite_rule(@list.List([merge]))(lemma_arg)),
+                    @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([merge]))(lemma_arg)),
                     meson([first]),
                   ]),
                 ])),

@@ -7,8 +7,8 @@
 fn prove_memory_extends_updates() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let ext = thm("mem_extends")
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
-  let no_overlap = @decl.prove(
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
+  let no_overlap = @tactics.prove(
     tm("∀ m : Mem, mem_meminj_no_overlap(inject_id, m)"),
     seq([rw([thm("mem_meminj_no_overlap"), thm("inject_id"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]), strip(), subst_vars(), asm_rw([])]),
   )
@@ -17,19 +17,19 @@ fn prove_memory_extends_updates() -> Unit raise {
     "∀ m1 : Mem, ∀ m2 : Mem, ∀ n1 : Mem, ∀ n2 : Mem, mem_extends(m1, m2) → mem_mem_inj(inject_id, n1, n2) → mem_nextblock(n1) == mem_nextblock(m1) → mem_nextblock(n2) == mem_nextblock(m2) → mem_access(n1) == mem_access(m1) → mem_access(n2) == mem_access(m2) → mem_extends(n1, n2)",
     seq([gens, @tactics.disch_then(h => seq([
       @tactics.assume_tac(mp("mem_mext_next", h)),
-      @tactics.assume_tac(@decl.rewrite_rule(ths([thm("mem_perm")]))(mp("mem_mext_perm_inv", h))),
+      @tactics.assume_tac(@simp.rewrite_rule(ths([thm("mem_perm")]))(mp("mem_mext_perm_inv", h))),
     ])), @tactics.repeat_tac(@tactics.disch_tac), asm_rw([ext, thm("mem_perm")])]),
   )
-  let bytes_id = @decl.prove(
+  let bytes_id = @tactics.prove(
     tm("memval_lessdef == ((x : Memval) => (y : Memval) => memval_inject(inject_id, x, y))"),
     rw([@class.thm("FUN_EQ_THM"), thm("memval_lessdef")]),
   )
   let within = (op : String) => seq([
     gens, @tactics.disch_then(h => @tactics.disch_then(source => @tactics.disch_then(related => {
       let values = if op == "store" {
-        @decl.rewrite_rule(ths([@equal.gsym(thm("val_inject_id"))]))(related)
+        @simp.rewrite_rule(ths([@equal.gsym(thm("val_inject_id"))]))(related)
       } else {
-        @decl.rewrite_rule(ths([bytes_id]))(related)
+        @simp.rewrite_rule(ths([bytes_id]))(related)
       }
       let result = inj_match(thm("mem_" + op + "_mapped_inj"), [
         mp("mem_mext_inj", h), source, @bool.ispec(tm("(m1 : Mem)"), no_overlap),
@@ -42,7 +42,7 @@ fn prove_memory_extends_updates() -> Unit raise {
           mp("mem_" + op + "_access", source), mp("mem_" + op + "_access", target)])
         seq([@tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.concl(target)))),
           @tactics.accept_tac(@bool.conj(target, extends_after))])
-      })(@decl.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(result))
+      })(@simp.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(result))
     }))),
   ])
   let store = lemma(
@@ -63,7 +63,7 @@ fn prove_memory_extends_updates() -> Unit raise {
       rw([thm("mem_storev"), thm("val_lessdef_iff"), @ind_types.distinctness("option"), @equal.gsym(@ind_types.distinctness("val"))]),
       @class.cond_cases_tac, rw([@ind_types.distinctness("option")]),
       @tactics.disch_tac, @tactics.disch_then(h => @tactics.subst1_tac(@equal.sym(h))),
-      asm_rw([]), meson([@decl.rewrite_rule(ths([thm("val_lessdef_iff")]))(store)]),
+      asm_rw([]), meson([@simp.rewrite_rule(ths([thm("val_lessdef_iff")]))(store)]),
     ]),
   )
   let mm = "∀ m1 : Mem, ∀ m2 : Mem, "
@@ -78,11 +78,11 @@ fn prove_memory_extends_updates() -> Unit raise {
           let target = @kernel.rand(@kernel.rand(@kernel.concl(f2)))
           let left = inj_match(thm("mem_free_left_inj"), [mp("mem_mext_inj", h), f1])
           let right = inj_match(thm("mem_free_right_inj"), [left, f2])
-          let outside = @decl.rewrite_rule(ths([thm("inject_id"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ"), @int.thm("INT_ADD_RID")]))(right)
+          let outside = @simp.rewrite_rule(ths([thm("inject_id"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ"), @int.thm("INT_ADD_RID")]))(right)
           return seq([
             @tactics.exists_tac(target), rw([f2, ext, mp("mem_nextblock_free", f1), mp("mem_nextblock_free", f2), mp("mem_mext_next", h)]),
             @tactics.thenl(@tactics.conj_tac, @list.List([
-              seq([@decl.match_mp_tac(outside), gens, @tactics.strip_tac, subst_vars(), rw([@int.thm("INT_ADD_RID")]), meson([mp("mem_perm_free_2", f1)])]),
+              seq([@tactics.match_mp_tac(outside), gens, @tactics.strip_tac, subst_vars(), rw([@int.thm("INT_ADD_RID")]), meson([mp("mem_perm_free_2", f1)])]),
               seq([rw([mp("mem_free_perm", f1), mp("mem_free_perm", f2)]), meson([mp("mem_mext_perm_inv", h)])]),
             ])),
           ])
@@ -108,7 +108,7 @@ fn prove_memory_extends_updates() -> Unit raise {
             rw([ext, mp("mem_nextblock_alloc", a1), mp("mem_nextblock_alloc", a2), mp("mem_mext_next", h)]),
             @tactics.thenl(@tactics.conj_tac, @list.List([
               seq([
-                @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(mapped)),
+                @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(mapped)),
                 rw([thm("mem_inj_offset_aligned"), @int.integer_rule(tm("∀ n : Int, divides(n, int_of_num(0))")), thm("inject_id"), @int.thm("INT_ADD_RID")]),
                 meson([mp("mem_valid_new_block", a2), mp("mem_perm_alloc_2", a2), thm("mem_perm_implies"), thm("perm_order_rules"),
                   int_arith_rule("∀ l2 : Int, ∀ l1 : Int, ∀ h1 : Int, ∀ h2 : Int, ∀ z : Int, l2 <= l1 → h1 <= h2 → l1 <= z && z < h1 → l2 <= z && z < h2")]),
@@ -145,7 +145,7 @@ fn prove_memory_extends_updates() -> Unit raise {
     seq([
       gens, @tactics.disch_then(h => @tactics.disch_then(f => {
         let inj = inj_match(thm("mem_free_right_inj"), [mp("mem_mext_inj", h), f])
-        let outside = @decl.rewrite_rule(ths([
+        let outside = @simp.rewrite_rule(ths([
           thm("inject_id"), @ind_types.injectivity("option"), @pair.thm("PAIR_EQ"),
         ]))(inj)
         seq([
@@ -153,7 +153,7 @@ fn prove_memory_extends_updates() -> Unit raise {
           rw([ext, mp("mem_nextblock_free", f), mp("mem_mext_next", h)]),
           @tactics.thenl(@tactics.conj_tac, @list.List([
             seq([
-              @decl.match_mp_tac(outside), gens, @tactics.strip_tac, subst_vars(),
+              @tactics.match_mp_tac(outside), gens, @tactics.strip_tac, subst_vars(),
               rw([@int.thm("INT_ADD_RID")]), meson([]),
             ]),
             seq([rw([mp("mem_free_perm", f)]), meson([mp("mem_mext_perm_inv", h)])]),

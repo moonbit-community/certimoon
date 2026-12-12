@@ -39,16 +39,16 @@ fn prove_linearize_label_lookup() -> Unit raise {
     let k = tm("(k : Linear_code)")
     let cons = tm("CONS((i : Linear_instruction), (c : Linear_code))")
     let cases = @bool.ispecl(@list.List([k, cons]), tail_cases)
-    let cases = @decl.rewrite_rule(@list.List([@ind_types.injectivity("list")]))(cases)
-    @decl.prove(
+    let cases = @simp.rewrite_rule(@list.List([@ind_types.injectivity("list")]))(cases)
+    @tactics.prove(
       tm("∀ k : Linear_code, ∀ i : Linear_instruction, ∀ c : Linear_code, is_tail(k, CONS(i, c)) == (CONS(i, c) == k || is_tail(k, c))"),
       seq([
         gens,
-        @tactics.conv_tac(@equal.rator_conv(@equal.rand_conv(@decl.once_rewrite_conv(@list.List([cases]))))),
+        @tactics.conv_tac(@equal.rator_conv(@equal.rand_conv(@simp.once_rewrite_conv(@list.List([cases]))))),
         op_meson([]),
       ]))
   }
-  let label_test = () => @decl.prove(
+  let label_test = () => @tactics.prove(
     tm("∀ lbl : Positive, ∀ i : Linear_instruction, linear_is_label(lbl, i) == (i == Linear_Llabel(lbl))"),
     seq([
       gens,
@@ -70,7 +70,7 @@ fn prove_linearize_label_lookup() -> Unit raise {
               @tactics.disj_cases_then2(
                 same => seq([@tactics.assume_tac(same), asm_rw([])]),
                 rest => {
-                  let duplicate = @decl.match_mp(thm("is_tail_in"))(rest)
+                  let duplicate = @drule.match_mp(thm("is_tail_in"))(rest)
                   @tactics.contr_tac(@bool.mp(@bool.not_elim(@bool.conjunct1(hu)), duplicate))
                 },
               )(ht),
@@ -126,7 +126,7 @@ fn prove_linearize_label_lookup() -> Unit raise {
           asm_rw([]),
           @tactics.disch_then(hmem => @tactics.disch_then(hcode => {
             @tactics.first_assum(ih => {
-              let found = @decl.match_mp(@decl.match_mp(ih)(hmem))(hcode)
+              let found = @drule.match_mp(@drule.match_mp(ih)(hmem))(hcode)
               @tactics.choose_then(h => seq([
                 code_split, asm_rw([find, is_label, find_block]),
                 @tactics.exists_tac(@kernel.rand(@kernel.rand(@kernel.rand(@kernel.concl(h))))),
@@ -144,7 +144,7 @@ fn prove_linearize_label_lookup() -> Unit raise {
     seq([
       gens, @tactics.disch_then(hf => @tactics.choose_then(parts => {
         let (enum_ok, shape) = @bool.conj_pair(parts)
-        let complete = @decl.match_mp(thm("linearize_enumerate_complete"))(enum_ok)
+        let complete = @drule.match_mp(thm("linearize_enumerate_complete"))(enum_ok)
         let f = @kernel.rand(@equal.lhand(@kernel.concl(enum_ok)))
         let lookup = @bool.ispec(f, thm("linearize_find_label_lin_rec"))
         seq([
@@ -160,14 +160,14 @@ fn prove_linearize_label_lookup() -> Unit raise {
             @tactics.accept_tac(@bool.mp(@bool.mp(lookup, in_enum), hcode))
           })),
         ])
-      })(@decl.match_mp(thm("linearize_transf_function_inv"))(hf))),
+      })(@drule.match_mp(thm("linearize_transf_function_inv"))(hf))),
     ]))
   lemma("linearize_find_label_lin_inv",
     prefix + "∀ k : Linear_code, " + hypotheses +
     "linear_find_label(pc, linear_fn_code(tf)) == SOME(k) → (∃ k' : Linear_code, k == linearize_linearize_block(b, k'))",
     seq([
       gens, @tactics.disch_then(hf => @tactics.disch_then(hcode => @tactics.disch_then(hreach => {
-        let found = @decl.match_mp(@decl.match_mp(@decl.match_mp(thm("linearize_find_label_lin"))(hf))(hcode))(hreach)
+        let found = @drule.match_mp(@drule.match_mp(@drule.match_mp(thm("linearize_find_label_lin"))(hf))(hcode))(hreach)
         @tactics.choose_then(h => {
           let k = @kernel.rand(@kernel.rand(@kernel.rand(@kernel.concl(h))))
           seq([rw([h] + opt), @tactics.disch_tac, @tactics.exists_tac(k), asm_rw([])])
@@ -217,11 +217,11 @@ fn prove_linearize_label_lookup() -> Unit raise {
     seq([
       gens, @tactics.disch_then(h => @tactics.choose_then(found => {
         let (enum_ok, shape) = @bool.conj_pair(found)
-        let norepet = @decl.match_mp(thm("linearize_enumerate_norepet"))(enum_ok)
+        let norepet = @drule.match_mp(thm("linearize_enumerate_norepet"))(enum_ok)
         let f = @kernel.rand(@equal.lhand(@kernel.concl(enum_ok)))
-        let body = @decl.match_mp(@bool.ispec(f, thm("linearize_unique_labels_lin_rec")))(norepet)
-        seq([rw([shape, thm("linear_fn_code")]), @decl.match_accept_tac(@decl.match_mp(unique_add)(body))])
-      })(@decl.match_mp(thm("linearize_transf_function_inv"))(h))),
+        let body = @drule.match_mp(@bool.ispec(f, thm("linearize_unique_labels_lin_rec")))(norepet)
+        seq([rw([shape, thm("linear_fn_code")]), @tactics.match_accept_tac(@drule.match_mp(unique_add)(body))])
+      })(@drule.match_mp(thm("linearize_transf_function_inv"))(h))),
     ]))
   lemma("linearize_is_tail_find_label",
     "∀ lbl : Positive, ∀ c2 : Linear_code, ∀ c1 : Linear_code, linear_find_label(lbl, c1) == SOME(c2) → is_tail(c2, c1)",
@@ -252,8 +252,8 @@ fn prove_linearize_branches() -> Unit raise {
   let plus = "smallstep_plus(linear_step, genv_globalenv(tp)"
   let state = (code : String) => "Linear_State(s, f, sp, \{code}, ls, m)"
   let peel = thm("is_tail_cons_left")
-  let plus_one = @decl.rewrite_rule(@list.List([e0]))(thm("smallstep_plus_one"))
-  let plus_star = @decl.rewrite_rule(@list.List([e0]))(thm("smallstep_plus_star"))
+  let plus_one = @simp.rewrite_rule(@list.List([e0]))(thm("smallstep_plus_one"))
+  let plus_star = @simp.rewrite_rule(@list.List([e0]))(thm("smallstep_plus_star"))
   lemma("linearize_starts_with_correct",
     (
       $|∀ tp : Linear_program, ∀ lbl : Positive, ∀ c1 : Linear_code, ∀ c2 : Linear_code, ∀ c3 : Linear_code,
@@ -263,14 +263,14 @@ fn prove_linearize_branches() -> Unit raise {
       $|\{plus}, \{state("c1")}, NIL, \{state("c3")})
     ),
     g => {
-      let prefix = @decl.prove(tm(
+      let prefix = @tactics.prove(tm(
         "∀ ge : Linear_genv, ∀ u : Linear_state, ∀ v : Linear_state, ∀ w : Linear_state, linear_step(ge, u, NIL, v) && smallstep_star(linear_step, ge, v, NIL, w) → smallstep_plus(linear_step, ge, u, NIL, w)",
       ), seq([
         gens, @tactics.disch_then(h => {
           let (first, rest) = @bool.conj_pair(h)
-          let step = @decl.match_mp(thm("smallstep_plus_left"))(first)
-          let step = @decl.match_mp(step)(rest)
-          let step = @decl.rewrite_rule(@list.List([thm("eapp"), @lists.thm("APPEND")]))(step)
+          let step = @drule.match_mp(thm("smallstep_plus_left"))(first)
+          let step = @drule.match_mp(step)(rest)
+          let step = @simp.rewrite_rule(@list.List([thm("eapp"), @lists.thm("APPEND")]))(step)
           @tactics.accept_tac(@bool.mp(@bool.spec(tm("(NIL : List[Event])"), step), @kernel.refl(tm("(NIL : List[Event])"))))
         }),
       ]))
@@ -282,15 +282,15 @@ fn prove_linearize_branches() -> Unit raise {
             @tactics.thenl(@tactics.subgoal_then(tm("(t : Linear_code) == c3"), h => @tactics.assume_tac(h)), @list.List([
               op_meson([thm("linearize_find_label_unique")]), @tactics.all_tac,
             ])),
-            asm_rw([]), @decl.match_mp_tac(plus_one), @decl.match_accept_tac(steps[8]),
+            asm_rw([]), @tactics.match_mp_tac(plus_one), @tactics.match_accept_tac(steps[8]),
           ]),
           seq([
             asm_rw([]), @tactics.disch_tac, @tactics.disch_tac,
-            @decl.match_mp_tac(prefix),
+            @tactics.match_mp_tac(prefix),
             @tactics.exists_tac(tm("Linear_State((s : List[Linear_stackframe]), (f : Linear_function), (sp : Val), (t : Linear_code), (ls : Locmap_t), (m : Mem))")),
             @tactics.thenl(@tactics.conj_tac, @list.List([
-              @decl.match_accept_tac(steps[8]),
-              seq([@decl.match_mp_tac(plus_star), op_meson([peel])]),
+              @tactics.match_accept_tac(steps[8]),
+              seq([@tactics.match_mp_tac(plus_star), op_meson([peel])]),
             ])),
           ]),
         ])),
@@ -313,12 +313,12 @@ fn prove_linearize_branches() -> Unit raise {
     seq([
       rw([thm("linearize_add_branch")]), gens,
       @tactics.disch_then(hf => {
-        let unique = @decl.match_mp(thm("linearize_unique_labels_transf_function"))(hf)
+        let unique = @drule.match_mp(thm("linearize_unique_labels_transf_function"))(hf)
         seq([
           @tactics.disch_tac, @tactics.disch_tac,
           @tactics.thenl(@class.cond_cases_tac, @list.List([
             op_meson([thm("linearize_starts_with_correct"), unique]),
-            seq([@decl.match_mp_tac(plus_one), @decl.match_mp_tac(steps[9]), asm_rw([])]),
+            seq([@tactics.match_mp_tac(plus_one), @tactics.match_mp_tac(steps[9]), asm_rw([])]),
           ])),
         ])
       }),

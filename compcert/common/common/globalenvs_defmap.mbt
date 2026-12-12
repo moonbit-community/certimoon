@@ -30,7 +30,7 @@ fn prove_genv_defmap() -> Unit raise {
     "∀ l : List[(Positive, Globdef[F, V])], " + bindings + "\{agrees("m", "ge")} → \{agrees("fold_left(" + put + ", l, m)", "genv_add_globals(ge, l)")}",
     seq([
       rw([thm("genv_add_globals")]), @lists.list_induct_tac, rw([thm("fold_left")]),
-      strip(), @tactics.first_assum(@decl.match_mp_tac), @decl.match_mp_tac(step), asm_rw([]),
+      strip(), @tactics.first_assum(@tactics.match_mp_tac), @tactics.match_mp_tac(step), asm_rw([]),
     ]),
   )
   let symbol = lemma(
@@ -38,7 +38,7 @@ fn prove_genv_defmap() -> Unit raise {
     "∀ p : Program[F, V], ∀ id : Positive, ∀ g : Globdef[F, V], \{agrees("prog_defmap(p)", "genv_globalenv(p)")}",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac), rw([thm("prog_defmap"), thm("ptree_of_list"), thm("genv_globalenv")]),
-      @decl.match_mp_tac(aux), rw(project + [thm("genv_empty_genv_fields"), thm("ptree_gempty")] + option),
+      @tactics.match_mp_tac(aux), rw(project + [thm("genv_empty_genv_fields"), thm("ptree_gempty")] + option),
     ]),
   )
   let _ = lemma(

@@ -25,12 +25,12 @@ fn abort_intro_tac() -> @tactics.Tactic {
       return seq([
         @tactics.conv_tac(
           abort_pre_conv(
-            @decl.pure_rewrite_conv(
+            @simp.pure_rewrite_conv(
               ths([@theorems.thm("LEFT_OR_DISTRIB"), @theorems.thm("RIGHT_OR_DISTRIB")]),
             ),
           ),
         ),
-        @decl.match_mp_tac(abort_rule(g.1, "sl_abort_or_m")),
+        @tactics.match_mp_tac(abort_rule(g.1, "sl_abort_or_m")),
         @tactics.conj_tac,
       ])(g)
     }
@@ -43,10 +43,10 @@ fn abort_intro_tac() -> @tactics.Tactic {
           abort_rule(g.1, "sl_abort_ex_m"),
         ),
       )
-      return seq([@decl.match_mp_tac(th), @tactics.gen_tac])(g)
+      return seq([@tactics.match_mp_tac(th), @tactics.gen_tac])(g)
     }
     if has_exists(body) {
-      let rw = @decl.pure_rewrite_conv(
+      let rw = @simp.pure_rewrite_conv(
         ths([@theorems.thm("LEFT_AND_EXISTS_THM"), @theorems.thm("RIGHT_AND_EXISTS_THM")]),
       )
       return @tactics.conv_tac(abort_pre_conv(rw))(g)
@@ -63,7 +63,7 @@ fn abort_intro_tac() -> @tactics.Tactic {
         args[3:].to_owned() == bvs.to_array() {
         let facts = subst_facts_tac()
         return seq([
-          @decl.match_mp_tac(abort_rule(g.1, "sl_abort_pure_m")),
+          @tactics.match_mp_tac(abort_rule(g.1, "sl_abort_pure_m")),
           facts,
         ])(g)
       }
@@ -136,7 +136,7 @@ fn abort_intro_tac() -> @tactics.Tactic {
     }
     @tactics.thenl(
       seq([
-        @decl.match_mp_tac(abort_rule(g.1, "sl_abort_pre_m")),
+        @tactics.match_mp_tac(abort_rule(g.1, "sl_abort_pre_m")),
         @tactics.exists_tac(p2),
         @tactics.conj_tac,
       ]),
@@ -144,13 +144,13 @@ fn abort_intro_tac() -> @tactics.Tactic {
         // the same conjuncts, rearranged
         seq([
           @tactics.repeat_tac(@tactics.gen_tac),
-          @decl.rewrite_tac(ths([thm("st")])),
+          @simp.rewrite_tac(ths([thm("st")])),
           @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
           subst_vars(),
-          @decl.asm_rewrite_tac(ths([])),
+          @simp.asm_rewrite_tac(ths([])),
           // the state's R is written out: so are the facts it came from
-          @tactics.rule_assum_tac(@decl.rewrite_rule(ths(norm_thms()))),
-          @decl.asm_rewrite_tac(ths([])),
+          @tactics.rule_assum_tac(@simp.rewrite_rule(ths(norm_thms()))),
+          @simp.asm_rewrite_tac(ths([])),
           g => {
             raise Failure(
               "certimoon/logic: sym: cannot rearrange the precondition: " +

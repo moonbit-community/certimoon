@@ -32,10 +32,10 @@ fn define_renumber_state_map() -> Unit raise {
 fn prove_renumber_state_map() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let meson = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_meson_tac(@list.List(facts))
+    @meson.asm_meson_tac(@list.List(facts))
   }
   let asm_rw = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_rewrite_tac(@list.List(facts))
+    @simp.asm_rewrite_tac(@list.List(facts))
   }
   lemma(
     "renumber_frame_map",
@@ -90,10 +90,10 @@ fn prove_renumber_state_map() -> Unit raise {
 fn prove_renumber_step() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let asm_rw = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_rewrite_tac(@list.List(facts))
+    @simp.asm_rewrite_tac(@list.List(facts))
   }
   let meson = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_meson_tac(@list.List(facts))
+    @meson.asm_meson_tac(@list.List(facts))
   }
   let prog = "Program[Fundef[Rtl_function], Unit]"
   let ctx = "∀ p : \{prog}, ∀ tp : \{prog}, renumber_match_prog(p, tp) → "
@@ -104,24 +104,24 @@ fn prove_renumber_step() -> Unit raise {
   let mapped_node = @tactics.try_tac(
     @tactics.first_assum(hcode => {
       @tactics.first_assum(hreach => {
-        let at = @decl.match_mp(@decl.match_mp(mapped)(hcode))(hreach)
+        let at = @drule.match_mp(@drule.match_mp(mapped)(hcode))(hreach)
         @tactics.assume_tac(
-          @decl.rewrite_rule(@list.List([thm("renumber_renum_instr")]))(at),
+          @simp.rewrite_rule(@list.List([thm("renumber_renum_instr")]))(at),
         )
       })
     }),
   )
   let reachable_edge = @tactics.try_tac(
     @tactics.first_assum(hcode => {
-      let next = @decl.match_mp(thm("renumber_reach_succ"))(hcode)
+      let next = @drule.match_mp(thm("renumber_reach_succ"))(hcode)
       @tactics.assume_tac(
-        @decl.rewrite_rule(
+        @simp.rewrite_rule(
           @list.List([thm("rtl_successors_instr"), @lists.thm("MEM")]),
         )(next),
       )
     }),
   )
-  let projected = @decl.prove(
+  let projected = @tactics.prove(
     @common.tm(
       "∀ f : Rtl_function, rtl_fn_sig(renumber_transf_function(f)) == rtl_fn_sig(f) && rtl_fn_params(renumber_transf_function(f)) == rtl_fn_params(f) && rtl_fn_stacksize(renumber_transf_function(f)) == rtl_fn_stacksize(f) && rtl_fn_entrypoint(renumber_transf_function(f)) == renumber_renum_pc(renumber_pnum(f), rtl_fn_entrypoint(f))",
     ),
@@ -134,13 +134,13 @@ fn prove_renumber_step() -> Unit raise {
       thm("rtl_fn_entrypoint"),
     ]),
   )
-  let fundefs = @decl.prove(
+  let fundefs = @tactics.prove(
     @common.tm(
       "(∀ f : Rtl_function, renumber_transf_fundef(Internal(f)) == Internal(renumber_transf_function(f))) && (∀ ef : External_function, renumber_transf_fundef(External(ef)) == External(ef))",
     ),
     rw([thm("renumber_transf_fundef"), thm("transf_fundef")]),
   )
-  let entry = @decl.prove(
+  let entry = @tactics.prove(
     @common.tm("∀ f : Rtl_function, renumber_reach(f, rtl_fn_entrypoint(f))"),
     rw([
       thm("renumber_reach"),
@@ -166,14 +166,14 @@ fn prove_renumber_step() -> Unit raise {
     seq([
       gens,
       @tactics.disch_then(h => {
-        let sym = @decl.match_mp(thm("renumber_symbols_preserved"))(h)
-        let evop = @decl.match_mp(thm("eval_operation_preserved"))(sym)
-        let evaddr = @decl.match_mp(thm("eval_addressing_preserved"))(sym)
-        let bargs = @decl.match_mp(thm("eval_builtin_args_preserved"))(sym)
-        let external = @decl.match_mp(thm("external_call_symbols_preserved"))(
-          @decl.match_mp(thm("renumber_senv_preserved"))(h),
+        let sym = @drule.match_mp(thm("renumber_symbols_preserved"))(h)
+        let evop = @drule.match_mp(thm("eval_operation_preserved"))(sym)
+        let evaddr = @drule.match_mp(thm("eval_addressing_preserved"))(sym)
+        let bargs = @drule.match_mp(thm("eval_builtin_args_preserved"))(sym)
+        let external = @drule.match_mp(thm("external_call_symbols_preserved"))(
+          @drule.match_mp(thm("renumber_senv_preserved"))(h),
         )
-        let findfn = @decl.match_mp(thm("renumber_find_function_translated"))(h)
+        let findfn = @drule.match_mp(thm("renumber_find_function_translated"))(h)
         let proofs : Array[@tactics.Tactic] = []
         for i, intro in rules {
           let extra = match i {
@@ -216,9 +216,9 @@ fn prove_renumber_step() -> Unit raise {
             rw(image),
             adapt,
             if i == 12 {
-              @decl.match_accept_tac(intro)
+              @tactics.match_accept_tac(intro)
             } else {
-              @decl.match_mp_tac(intro)
+              @tactics.match_mp_tac(intro)
             },
             witnesses,
             asm_rw(args + [projected]),
@@ -236,7 +236,7 @@ fn prove_renumber_step() -> Unit raise {
             subst_vars(),
             @tactics.disch_then(hv => {
               @tactics.strip_assume_tac(
-                @decl.rewrite_rule(@list.List(valid))(hv),
+                @simp.rewrite_rule(@list.List(valid))(hv),
               )
             }),
             reachable_edge,
@@ -250,7 +250,7 @@ fn prove_renumber_step() -> Unit raise {
           @tactics.thenl(
             @tactics.disch_then(hs => {
               @tactics.strip_assume_tac(
-                @decl.rewrite_rule(@list.List([thm("rtl_step_cases")]))(hs),
+                @simp.rewrite_rule(@list.List([thm("rtl_step_cases")]))(hs),
               )
             }),
             @list.List(proofs),
@@ -273,7 +273,7 @@ fn prove_renumber_step() -> Unit raise {
             @common.tm("renumber_map_state((s2 : Rtl_state))"),
           ),
           asm_rw([]),
-          meson([@decl.match_mp(thm("renumber_step_image"))(h)]),
+          meson([@drule.match_mp(thm("renumber_step_image"))(h)]),
         ])
       }),
     ]),
@@ -309,13 +309,13 @@ fn prove_renumber_program_correct() -> Unit raise {
     seq([
       gens,
       @tactics.disch_then(h => {
-        let senv = @decl.rewrite_rule(@list.List([thm("senv_equiv")]))(
-          @decl.match_mp(thm("renumber_senv_preserved"))(h),
+        let senv = @simp.rewrite_rule(@list.List([thm("senv_equiv")]))(
+          @drule.match_mp(thm("renumber_senv_preserved"))(h),
         )
         let public_symbols = @bool.conjunct1(@bool.conjunct2(senv))
-        let initial = @decl.match_mp(thm("renumber_transf_initial_states"))(h)
-        let steps = @decl.match_mp(thm("renumber_step_simulation"))(h)
-        let mut result = @decl.rewrite_rule(@list.List(unfold))(diagram)
+        let initial = @drule.match_mp(thm("renumber_transf_initial_states"))(h)
+        let steps = @drule.match_mp(thm("renumber_step_simulation"))(h)
+        let mut result = @simp.rewrite_rule(@list.List(unfold))(diagram)
         for
           premise in [
             public_symbols,
@@ -323,7 +323,7 @@ fn prove_renumber_program_correct() -> Unit raise {
             thm("renumber_transf_final_states"),
             steps,
           ] {
-          result = @decl.match_mp(result)(premise)
+          result = @drule.match_mp(result)(premise)
         }
         return seq([rw(unfold), @tactics.accept_tac(result)])
       }),

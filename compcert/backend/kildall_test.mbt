@@ -6,16 +6,16 @@ test "Kildall finds four reachable nodes in a five-node graph" {
   let th = @compcert_backend.thm
   let tm = @common.tm
   let limit = debugvar_test_positive(1000000000000)
-  let binary = @decl.prove(tm("primiter_num_iterations == \{limit}"), @tactics.every(@list.List([
-    @decl.match_mp_tac(th("pos_to_num_inj")),
-    @decl.rewrite_tac(@list.List([th("primiter_num_iterations"), th("pos_to_num_of_succ_nat"), th("pos_to_num")])),
+  let binary = @tactics.prove(tm("primiter_num_iterations == \{limit}"), @tactics.every(@list.List([
+    @tactics.match_mp_tac(th("pos_to_num_inj")),
+    @simp.rewrite_tac(@list.List([th("primiter_num_iterations"), th("pos_to_num_of_succ_nat"), th("pos_to_num")])),
     @tactics.conv_tac(@calc_num.num_reduce_conv),
   ])))
-  let fuel_rules = [@decl.rewrite_rule(@list.List([binary]))(th("primiter_iterate"))]
+  let fuel_rules = [@simp.rewrite_rule(@list.List([binary]))(th("primiter_iterate"))]
   for i in 0..<5 {
     let count = debugvar_test_positive(1000000000000 - i.to_uint64())
     let unfold = @bool.ispecl(@list.List([tm("(step : (A) -> Sum[B, A])"), tm(count)]), th("primiter_iter_unfold"))
-    fuel_rules.push(@decl.rewrite_rule(@list.List([
+    fuel_rules.push(@simp.rewrite_rule(@list.List([
       th("positive_distinct"), @equal.gsym(th("positive_distinct")), th("pos_pred"), th("pos_pred_double"),
     ]))(unfold))
   }
@@ -35,7 +35,7 @@ test "Kildall finds four reachable nodes in a five-node graph" {
   let eval = @equal.top_depth_conv(@equal.orelsec(
     compute_redex(cs),
     @equal.orelsec(
-      @equal.changed_conv(@decl.once_rewrite_conv(@list.List(rules))),
+      @equal.changed_conv(@simp.once_rewrite_conv(@list.List(rules))),
       @equal.changed_conv(@calc_num.num_reduce_conv),
     ),
   ))

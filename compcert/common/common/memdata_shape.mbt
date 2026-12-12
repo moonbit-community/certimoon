@@ -65,7 +65,7 @@ fn prove_memdata_shapes() -> Unit raise {
     gens, @tactics.disch_tac,
     @tactics.strip_assume_tac(@bool.ispec(tm("(q : Quantity)"), thm("size_quantity_nat_pos"))),
     asm_rw([thm("inj_value"), thm("inj_value_rec")]),
-    @decl.match_mp_tac(rule), asm_rw([]),
+    @tactics.match_mp_tac(rule), asm_rw([]),
     meson([index_bound, arith_rule("∀ j : Num, ∀ n : Num, j < n → !(SUC(j) == SUC(n))")]),
   ])
   let frag_hyp = "∀ chunk : Memory_chunk, ∀ q : Quantity, ∀ v : Val, (\{fragment_chunk} && q == quantity_chunk(chunk)) → "
@@ -76,7 +76,7 @@ fn prove_memdata_shapes() -> Unit raise {
     "∀ bl : List[Word[8]], ∀ chunk : Memory_chunk, ∀ v : Val, !(LENGTH(bl) == 0) && \{byte_source} → shape_encoding(chunk, v, inj_bytes(bl))",
     seq([
       gens, cases_on("bl", "List[Word[8]]", "list"), rw([@lists.thm("LENGTH"), thm("inj_bytes"), @lists.thm("MAP")]),
-      @tactics.strip_tac, @decl.match_mp_tac(@bool.conjunct1(@bool.conjunct2(er))),
+      @tactics.strip_tac, @tactics.match_mp_tac(@bool.conjunct1(@bool.conjunct2(er))),
       asm_rw([@lists.thm("MEM_MAP")]), meson([]),
     ]),
   )
@@ -85,7 +85,7 @@ fn prove_memdata_shapes() -> Unit raise {
     "∀ chunk : Memory_chunk, ∀ v : Val, ∀ n : Num, !(n == 0) → shape_encoding(chunk, v, REPLICATE(n, Undef))",
     seq([
       gens, cases_on("n", "Num", "num"), rw([@lists.thm("REPLICATE"), @nums.thm("NOT_SUC")]),
-      @decl.match_mp_tac(@bool.conjunct2(@bool.conjunct2(er))), rw([@lists.thm("MEM_REPLICATE")]), meson([]),
+      @tactics.match_mp_tac(@bool.conjunct2(@bool.conjunct2(er))), rw([@lists.thm("MEM_REPLICATE")]), meson([]),
     ]),
   )
   let _ = lemma(
@@ -94,7 +94,7 @@ fn prove_memdata_shapes() -> Unit raise {
     seq([
       gens, cases_on("chunk", "Memory_chunk", "memory_chunk"), cases_on("v", "Val", "val"),
       rw([thm("encode_val"), thm("archi_ptr64"), thm("size_chunk_nat"), thm("size_chunk"), thm("Nat2Z_id")]),
-      @tactics.first(@list.List([@decl.match_mp_tac(enc_frag), @decl.match_mp_tac(enc_bytes), @decl.match_mp_tac(enc_undef)])),
+      @tactics.first(@list.List([@tactics.match_mp_tac(enc_frag), @tactics.match_mp_tac(enc_bytes), @tactics.match_mp_tac(enc_undef)])),
       rw([thm("quantity_chunk"), thm("encode_int_length")]), @tactics.conv_tac(@calc_num.num_reduce_conv),
     ]),
   )
@@ -105,9 +105,9 @@ fn prove_memdata_shapes() -> Unit raise {
       gens, cases_on("mv1", "Memval", "memval"), rw([thm("proj_bytes"), @ind_types.distinctness("option")]),
       @tactics.strip_assume_tac(@bool.ispec(tm("proj_bytes((mvl : List[Memval]))"), @ind_types.cases("option"))),
       asm_rw([@ind_types.distinctness("option")]), @tactics.disch_then(_ => @tactics.all_tac),
-      gens, @tactics.disch_tac, @decl.match_mp_tac(@bool.conjunct1(@bool.conjunct2(dr))),
+      gens, @tactics.disch_tac, @tactics.match_mp_tac(@bool.conjunct1(@bool.conjunct2(dr))),
       asm_rw([]),
-      @tactics.first_x_assum(h => @tactics.subst1_tac(@decl.match_mp(thm("inj_proj_bytes"))(h))),
+      @tactics.first_x_assum(h => @tactics.subst1_tac(@drule.match_mp(thm("inj_proj_bytes"))(h))),
       rw([thm("inj_bytes"), @lists.thm("MEM_MAP")]), meson([]),
     ]),
   )
@@ -119,8 +119,8 @@ fn prove_memdata_shapes() -> Unit raise {
       gens, @tactics.disch_tac, cases_on("mv1", "Memval", "memval"), rw([thm("proj_value")]),
       @tactics.try_tac(@class.cond_cases_tac),
       @tactics.try_tac(seq([
-        @tactics.first_assum(h => @tactics.subst1_tac(@decl.match_mp(inv)(h))),
-        rw([@equal.gsym(thm("inj_value"))]), @decl.match_mp_tac(dec_frag), asm_rw([]),
+        @tactics.first_assum(h => @tactics.subst1_tac(@drule.match_mp(inv)(h))),
+        rw([@equal.gsym(thm("inj_value"))]), @tactics.match_mp_tac(dec_frag), asm_rw([]),
       ])),
       cases_on("chunk", "Memory_chunk", "memory_chunk"), rw([thm("val_load_result"), undef]),
     ]),
@@ -132,8 +132,8 @@ fn prove_memdata_shapes() -> Unit raise {
       gens, rw([thm("decode_val")]),
       @tactics.strip_assume_tac(@bool.ispec(tm("proj_bytes(CONS((mv1 : Memval), mvl))"), @ind_types.cases("option"))),
       asm_rw([]), cases_on("chunk", "Memory_chunk", "memory_chunk"), rw([thm("archi_ptr64"), undef]),
-      @tactics.try_tac(seq([@decl.match_mp_tac(dec_proj), rw([thm("quantity_chunk")])])),
-      @tactics.first_assum(h => @decl.match_mp_tac(@decl.match_mp(dec_bytes)(h))),
+      @tactics.try_tac(seq([@tactics.match_mp_tac(dec_proj), rw([thm("quantity_chunk")])])),
+      @tactics.first_assum(h => @tactics.match_mp_tac(@drule.match_mp(dec_bytes)(h))),
       rw([thm("val_norm_bool")]), @tactics.try_tac(@class.cond_cases_tac), rw([]),
     ]),
   )

@@ -12,9 +12,9 @@ test "Renumber rewrites a loop and removes an unnumbered node" {
     "ptree_fold", "ptree_fold'", "ptree_empty", "ptree_set", "ptree_set0", "ptree_get",
     "ptree_get'", "prev", "prev_append",
   ]
-  let _ = @decl.prove(
+  let _ = @tactics.prove(
     goal,
-    @decl.rewrite_tac(@list.List(rules.map(@compcert_backend.thm))),
+    @simp.rewrite_tac(@list.List(rules.map(@compcert_backend.thm))),
   )
 }
 
@@ -25,7 +25,7 @@ test "a closed RTL program with a loop and a call has a forward simulation" {
   @compcert_backend.load()
   let th = @compcert_backend.thm
   let term = @common.tm
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
   let seq = (proofs : Array[@tactics.Tactic]) => {
     @tactics.every(@list.List(proofs))
   }
@@ -35,13 +35,13 @@ test "a closed RTL program with a loop and a call has a forward simulation" {
   let program = "(Mkprogram([(XH, Gfun(Internal(\{main}))), (XO(XH), Gfun(Internal(\{callee})))], [XH], XH) : Program[Fundef[Rtl_function], Unit])"
   let source = term(program)
   let ge = "genv_globalenv(\{program})"
-  let code = @decl.prove(
+  let code = @tactics.prove(
     term(
       "ptree_get(XH, rtl_fn_code(\{main})) == SOME(\{site}) && ptree_get(XO(XH), rtl_fn_code(\{main})) == SOME(Inop(XH))",
     ),
     rw([th("rtl_fn_code"), th("ptree_get"), th("ptree_get'")]),
   )
-  let bound = @decl.prove(
+  let bound = @tactics.prove(
     term(
       "ptree_get(XO(XH), prog_defmap(\{program})) == SOME(Gfun(Internal(\{callee})))",
     ),
@@ -68,13 +68,13 @@ test "a closed RTL program with a loop and a call has a forward simulation" {
     ),
     bound,
   )
-  let function = @decl.prove(
+  let function = @tactics.prove(
     term(
       "∀ rs : (Val, Ptree_tree[Val]), rtl_find_function(\{ge}, INR(XO(XH)), rs) == SOME(Internal(\{callee}))",
     ),
     seq([
       @tactics.strip_assume_tac(symbol),
-      @decl.asm_rewrite_tac(
+      @simp.asm_rewrite_tac(
         @list.List([th("rtl_find_function"), th("genv_find_funct_ptr")]),
       ),
     ]),
@@ -83,7 +83,7 @@ test "a closed RTL program with a loop and a call has a forward simulation" {
   let pre = "∀ s : List[Rtl_stackframe], ∀ sp : Val, ∀ rs : (Val, Ptree_tree[Val]), ∀ m : Mem, "
   let state = (pc : String) => "State(s, \{main}, sp, \{pc}, rs, m)"
   let target = "Callstate(CONS(Stackframe(XH, \{main}, sp, XO(XH), rs), s), Internal(\{callee}), MAP((r : Positive) => pmap_get(r, rs), (NIL : List[Positive])), m)"
-  let _ = @decl.prove(
+  let _ = @tactics.prove(
     term(
       pre +
       "rtl_step(\{ge}, \{state("XH")}, NIL, \{target}) && rtl_step(\{ge}, \{state("XO(XH)")}, NIL, \{state("XH")})",
@@ -94,7 +94,7 @@ test "a closed RTL program with a loop and a call has a forward simulation" {
         @tactics.conj_tac,
         @list.List([
           seq([
-            @decl.match_mp_tac(steps[4]),
+            @tactics.match_mp_tac(steps[4]),
             @tactics.exists_tac(term("(INR(XO(XH)) : Sum[Positive, Positive])")),
             @tactics.exists_tac(term("signature_main")),
             rw([
@@ -106,14 +106,14 @@ test "a closed RTL program with a loop and a call has a forward simulation" {
               @ind_types.injectivity("option"),
               @ind_types.injectivity("rtl_instruction"),
             ]),
-            @decl.meson_tac(@list.List([])),
+            @meson.meson_tac(@list.List([])),
           ]),
-          seq([@decl.match_mp_tac(steps[0]), rw([code])]),
+          seq([@tactics.match_mp_tac(steps[0]), rw([code])]),
         ]),
       ),
     ]),
   )
-  let correct = @decl.match_mp(th("renumber_transf_program_correct"))(
+  let correct = @drule.match_mp(th("renumber_transf_program_correct"))(
     @bool.ispec(source, th("renumber_transf_program_match")),
   )
   let expected = term(

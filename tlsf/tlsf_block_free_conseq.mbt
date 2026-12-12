@@ -4,7 +4,7 @@ fn block_g_conseq(
   pre : @tactics.Tactic,
   post : @tactics.Tactic,
 ) -> @tactics.Tactic raise {
-  let path = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(@bool.spec_all(path))
+  let path = @simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(@bool.spec_all(path))
   let c = @kernel.concl(path)
   let body = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
   let (p, q, core) = match
@@ -21,7 +21,7 @@ fn block_g_conseq(
   g => {
     let (_, _, _, labels) = triple_l_terms(g.1)
     seq([
-      @decl.match_mp_tac(thm("sl_conseq_g")),
+      @tactics.match_mp_tac(thm("sl_conseq_g")),
       @tactics.exists_tac(p),
       @tactics.exists_tac(q),
       @tactics.exists_tac(labels),
@@ -38,11 +38,11 @@ fn block_g_conseq(
                 @list.List([
                   free_at("block post", post),
                   seq([
-                    @decl.rewrite_tac(ths([])),
+                    @simp.rewrite_tac(ths([])),
                     @tactics.repeat_tac(@tactics.gen_tac),
                     beta_goal(),
                     @tactics.repeat_tac(@tactics.strip_tac),
-                    @decl.asm_rewrite_tac(ths([])),
+                    @simp.asm_rewrite_tac(ths([])),
                   ]),
                 ]),
               ),

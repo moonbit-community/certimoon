@@ -45,28 +45,28 @@ fn prove_events_builtin_args() -> Unit raise {
     "eval_builtin_arg_symbols",
     "∀ se1 : Senv, " + regs + arg + "eval_builtin_arg(se1, e, sp, m, a, v) → (∀ se2 : Senv, \{sym} → eval_builtin_arg(se2, e, sp, m, a, v))",
     seq([
-      @decl.match_mp_tac(thm("eval_builtin_arg_induct")), @tactics.repeat_tac(@tactics.conj_tac),
+      @tactics.match_mp_tac(thm("eval_builtin_arg_induct")), @tactics.repeat_tac(@tactics.conj_tac),
       gens, @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(addr)(h))),
-      @tactics.first(@list.List(rules.map(r => @decl.match_accept_tac(r)) + rules.map(r => g => seq([@decl.match_mp_tac(r), asm_rw([])])(g)) + [meson(rules)])),
-      @tactics.conj_tac, @tactics.first_assum(@decl.match_mp_tac), asm_rw([]),
+      @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(addr)(h))),
+      @tactics.first(@list.List(rules.map(r => @tactics.match_accept_tac(r)) + rules.map(r => g => seq([@tactics.match_mp_tac(r), asm_rw([])])(g)) + [meson(rules)])),
+      @tactics.conj_tac, @tactics.first_assum(@tactics.match_mp_tac), asm_rw([]),
     ]),
   )
   let ges = "∀ ge1 : Genv[F, V], ∀ ge2 : Genv[G, W], "
   let _ = lemma(
     "eval_builtin_arg_preserved",
     ges + gen + " → (\{regs}\{arg}eval_builtin_arg(genv_to_senv(ge1), e, sp, m, a, v) → eval_builtin_arg(genv_to_senv(ge2), e, sp, m, a, v))",
-    seq([gens, @tactics.disch_tac, gens, @tactics.disch_then(h => @decl.match_mp_tac(@decl.match_mp(symarg)(h))), asm_rw([thm("genv_to_senv_fields")])]),
+    seq([gens, @tactics.disch_tac, gens, @tactics.disch_then(h => @tactics.match_mp_tac(@drule.match_mp(symarg)(h))), asm_rw([thm("genv_to_senv_fields")])]),
   )
   let _ = lemma(
     "eval_builtin_args_preserved",
     ges + gen + " → (\{regs}\{args}eval_builtin_args(genv_to_senv(ge1), e, sp, m, al, vl) → eval_builtin_args(genv_to_senv(ge2), e, sp, m, al, vl))",
     seq([
       gens, @tactics.disch_then(h => seq([
-        rw([thm("eval_builtin_args")]), gens, @tactics.disch_then(hl => @decl.match_mp_tac(
-          @bool.ispec(tm("eval_builtin_arg(genv_to_senv((ge2 : Genv[G, W])), (e : (A) -> Val), sp, m)"), @decl.match_mp(thm("list_forall2_imply"))(hl)),
+        rw([thm("eval_builtin_args")]), gens, @tactics.disch_then(hl => @tactics.match_mp_tac(
+          @bool.ispec(tm("eval_builtin_arg(genv_to_senv((ge2 : Genv[G, W])), (e : (A) -> Val), sp, m)"), @drule.match_mp(thm("list_forall2_imply"))(hl)),
         )),
-        gens, @tactics.disch_tac, @tactics.disch_tac, @decl.match_accept_tac(@decl.match_mp(thm("eval_builtin_arg_preserved"))(h)),
+        gens, @tactics.disch_tac, @tactics.disch_tac, @tactics.match_accept_tac(@drule.match_mp(thm("eval_builtin_arg_preserved"))(h)),
       ])),
     ]),
   )
@@ -86,7 +86,7 @@ fn prove_events_builtin_args_determ() -> Unit raise {
     "eval_builtin_arg_determ",
     env + "∀ a : Builtin_arg[A], ∀ v : Val, \{eval}, a, v) → (∀ v' : Val, \{eval}, a, v') → v' == v)",
     seq([
-      @decl.match_mp_tac(thm("eval_builtin_arg_induct")),
+      @tactics.match_mp_tac(thm("eval_builtin_arg_induct")),
       @tactics.repeat_tac(@tactics.conj_tac), gens, @tactics.repeat_tac(@tactics.strip_tac),
       @tactics.first_x_assum(h => {
         let (head, _) = @basics.strip_comb(@kernel.concl(h))
@@ -95,7 +95,7 @@ fn prove_events_builtin_args_determ() -> Unit raise {
         }
         // The competing evaluation is the last assumption introduced.
         @tactics.strip_assume_tac(
-          @decl.rewrite_rule(ths(constructors))(@decl.once_rewrite_rule(ths([cases]))(h)),
+          @simp.rewrite_rule(ths(constructors))(@simp.once_rewrite_rule(ths([cases]))(h)),
         )
       }),
       subst_vars(),
@@ -116,7 +116,7 @@ fn prove_events_builtin_args_determ() -> Unit raise {
     ),
     seq([
       @tactics.gen_tac, @tactics.disch_tac,
-      @decl.match_mp_tac(thm("list_forall2_induct_at")),
+      @tactics.match_mp_tac(thm("list_forall2_induct_at")),
       rw([thm("list_forall2_nil_l"), thm("list_forall2_cons_l")]),
       strip(), subst_vars(), rw([@ind_types.injectivity("list")]),
       meson([]),
@@ -134,7 +134,7 @@ fn prove_events_builtin_args_determ() -> Unit raise {
       seq([
         seq(params.map(v => @tactics.x_gen_tac(v))),
         rw([thm("eval_builtin_args")]),
-        @decl.match_accept_tac(@bool.mp(at, @bool.specl(@list.List(params), arg))),
+        @tactics.match_accept_tac(@bool.mp(at, @bool.specl(@list.List(params), arg))),
       ])(g)
     },
   )
@@ -146,10 +146,10 @@ fn prove_events_builtin_args_lessdef() -> Unit raise {
   let rules = @bool.conjuncts_rule(thm("eval_builtin_arg_rules")).to_array()
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let premises = seq([gens, @tactics.disch_tac, @tactics.disch_tac])
-  let transport = () => @decl.prove(
+  let transport = () => @tactics.prove(
     tm("∀ ge : Senv, ∀ e1 : (A) -> Val, ∀ sp : Val, ∀ m1 : Mem, ∀ a : Builtin_arg[A], ∀ v1 : Val, eval_builtin_arg(ge, e1, sp, m1, a, v1) → (∀ e2 : (A) -> Val, ∀ m2 : Mem, (∀ x : A, val_lessdef(e1(x), e2(x))) → mem_extends(m1, m2) → (∃ v2 : Val, eval_builtin_arg(ge, e2, sp, m2, a, v2) && val_lessdef(v1, v2)))"),
     seq([
-      @decl.match_mp_tac(thm("eval_builtin_arg_induct")),
+      @tactics.match_mp_tac(thm("eval_builtin_arg_induct")),
       @tactics.thenl(
         @tactics.repeat_tac(@tactics.conj_tac),
         @list.List(rules.mapi((i, intro) => {
@@ -161,7 +161,7 @@ fn prove_events_builtin_args_lessdef() -> Unit raise {
           }
           let refl = @bool.conjunct1(thm("val_lessdef_rules"))
           let ptr64 = thm("archi_ptr64")
-          let rule = @decl.rewrite_rule(ths([ptr64]))(intro)
+          let rule = @simp.rewrite_rule(ths([ptr64]))(intro)
           seq([rw([ptr64]), strip(), meson([rule, refl] + extra)])
         })),
       ),
@@ -178,7 +178,7 @@ fn prove_events_builtin_args_lessdef() -> Unit raise {
     seq([
       premises,
       rw([thm("eval_builtin_args")]),
-      @decl.match_mp_tac(thm("list_forall2_induct_at")),
+      @tactics.match_mp_tac(thm("list_forall2_induct_at")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         meson([@bool.conjunct1(thm("list_forall2_rules")), @bool.conjunct1(thm("val_lessdef_list_rules"))]),
         seq([strip(), meson([arg, @bool.conjunct2(thm("list_forall2_rules")), @bool.conjunct2(thm("val_lessdef_list_rules"))])]),

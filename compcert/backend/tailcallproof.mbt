@@ -62,7 +62,7 @@ fn prove_tailcall_globalenvs() -> Unit raise {
   let translate = (name : String) => seq([
     rw([thm("tailcall_match_prog")]),
     gens,
-    @tactics.disch_then(h => @tactics.accept_tac(@decl.match_mp(thm(name))(h))),
+    @tactics.disch_then(h => @tactics.accept_tac(@drule.match_mp(thm(name))(h))),
   ])
   lemma(
     "tailcall_transf_program_match",
@@ -119,9 +119,9 @@ fn prove_tailcall_globalenvs() -> Unit raise {
     seq([
       gens,
       @tactics.disch_then(h => {
-        let sym = @decl.match_mp(thm("tailcall_symbols_preserved"))(h)
-        let functions = @decl.match_mp(thm("tailcall_functions_translated"))(h)
-        let pointers = @decl.match_mp(thm("tailcall_funct_ptr_translated"))(h)
+        let sym = @drule.match_mp(thm("tailcall_symbols_preserved"))(h)
+        let functions = @drule.match_mp(thm("tailcall_functions_translated"))(h)
+        let pointers = @drule.match_mp(thm("tailcall_funct_ptr_translated"))(h)
         seq([
           gens,
           @tactics.thenl(cases_on("ros", "Sum[Positive, Positive]", "sum"), @list.List([
@@ -132,15 +132,15 @@ fn prove_tailcall_globalenvs() -> Unit raise {
                 let (_, args) = @basics.strip_comb(@kernel.rand(lookup))
                 let reg = args.to_array()[0]
                 @tactics.choose_then(ptr => @tactics.disch_then(less => {
-                  let point = @bool.ispec(reg, @decl.rewrite_rule(@list.List([thm("regs_lessdef")]))(less))
-                  let same = @decl.rewrite_rule(@list.List([
+                  let point = @bool.ispec(reg, @simp.rewrite_rule(@list.List([thm("regs_lessdef")]))(less))
+                  let same = @simp.rewrite_rule(@list.List([
                     ptr, thm("val_lessdef_iff"), @equal.gsym(@ind_types.distinctness("val")),
                   ]))(point)
-                  let translated = @decl.rewrite_rule(@list.List([ptr]))(
-                    @decl.match_mp(functions)(hf),
+                  let translated = @simp.rewrite_rule(@list.List([ptr]))(
+                    @drule.match_mp(functions)(hf),
                   )
                   rw([@equal.sym(same), translated])
-                }))(@decl.match_mp(thm("genv_find_funct_inv"))(hf))
+                }))(@drule.match_mp(thm("genv_find_funct_inv"))(hf))
               }),
             ]),
             seq([
@@ -150,7 +150,7 @@ fn prove_tailcall_globalenvs() -> Unit raise {
                 @ind_types.cases("option"),
               )),
               rw([@ind_types.distinctness("option")]),
-              @tactics.disch_then(hf => rw([@decl.match_mp(pointers)(hf)])),
+              @tactics.disch_then(hf => rw([@drule.match_mp(pointers)(hf)])),
             ]),
           ])),
         ])
@@ -165,7 +165,7 @@ fn prove_tailcall_regs() -> Unit raise {
   let refl = @bool.conjunct1(thm("val_lessdef_rules"))
   let init = thm("rtl_init_regs")
   let empty = rw([init, thm("regs_lessdef"), thm("pmap_gi"), refl])
-  let asm_rw = @decl.asm_rewrite_tac(@list.List([]))
+  let asm_rw = @simp.asm_rewrite_tac(@list.List([]))
   lemma(
     "tailcall_regs_lessdef_init_regs",
     "∀ params : List[Positive], ∀ vl : List[Val], ∀ vl' : List[Val], val_lessdef_list(vl, vl') → regs_lessdef(rtl_init_regs(vl, params), rtl_init_regs(vl', params))",
@@ -182,10 +182,10 @@ fn prove_tailcall_regs() -> Unit raise {
         @tactics.first(@list.List([
           seq([
             @tactics.disch_then(@tactics.strip_assume_tac),
-            @tactics.first_assum(h => @decl.match_mp_tac(
-              @decl.match_mp(thm("set_reg_lessdef"))(h),
+            @tactics.first_assum(h => @tactics.match_mp_tac(
+              @drule.match_mp(thm("set_reg_lessdef"))(h),
             )),
-            @tactics.first_assum(@decl.match_mp_tac),
+            @tactics.first_assum(@tactics.match_mp_tac),
             asm_rw,
           ]),
           empty,

@@ -47,7 +47,7 @@ fn prove_cshmgen_unary() -> Unit raise {
     )
   }
   let weak_valid = cshmgen_weak_valid_pointer()
-  let neq_one = @decl.match_mp(thm("integers_eq_false"))(thm("integers_one_not_zero"))
+  let neq_one = @drule.match_mp(thm("integers_eq_false"))(thm("integers_one_not_zero"))
   let bool_rules = [
     "archi_ptr64", "vtrue", "vfalse", "vone", "val_of_bool", "option_map",
     "integers_eq_true", "integers_cmpu", "val_cmp_different_blocks",
@@ -57,7 +57,7 @@ fn prove_cshmgen_unary() -> Unit raise {
     "val_cmpu", "val_cmpu_bool", "val_of_optbool",
     "val_cmplu", "val_cmplu_bool", "val_cmpf", "val_cmpf_bool", "val_cmpfs", "val_cmpfs_bool",
   ].map(thm) + [weak_valid, neq_one]
-  let bool_rw = @decl.rewrite_conv(@list.List(bool_rules + inversions))
+  let bool_rw = @simp.rewrite_conv(@list.List(bool_rules + inversions))
   let reduce = @tactics.conv_tac(@equal.top_depth_conv(@equal.first_conv(@list.List([
     @equal.changed_conv(bool_rw),
     @equal.changed_conv(@ind_types.unwind_conv),
@@ -68,7 +68,7 @@ fn prove_cshmgen_unary() -> Unit raise {
     tm("cop_classify_bool((tya : Ctypes_type))"), @ind_types.cases("cop_classify_bool_cases"),
   ))
   let constructed_bool = cshmgen_eval_constructed(bool_rules)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   lemma(
     "cshmgen_make_notbool_correct",
     "∀ ge : Csharpminor_genv, \{args}\{env}cop_sem_notbool(va, tya, m) == SOME(v) → " +
@@ -84,11 +84,11 @@ fn prove_cshmgen_unary() -> Unit raise {
   let refl = [
     @bool.spec(tm("(integers_zero : Word[32])"), bool_of_int),
     @bool.spec(tm("(integers_one : Word[32])"), bool_of_int),
-  ].map(h => @decl.rewrite_rule(@list.List(bool_rules))(h))
+  ].map(h => @simp.rewrite_rule(@list.List(bool_rules))(h))
   let use_cmp : @tactics.Tactic = goal => {
-    let simplify = @decl.rewrite_rule(goal.0.map(pair => pair.1).concat(@list.List(bool_rules)))
+    let simplify = @simp.rewrite_rule(goal.0.map(pair => pair.1).concat(@list.List(bool_rules)))
     @tactics.first_assum(h =>
-      @decl.match_accept_tac(simplify(@decl.match_mp(thm("cshmgen_make_cmpu_ne_zero_correct"))(h))),
+      @tactics.match_accept_tac(simplify(@drule.match_mp(thm("cshmgen_make_cmpu_ne_zero_correct"))(h))),
     )(goal)
   }
 
@@ -124,7 +124,7 @@ fn prove_cshmgen_unary() -> Unit raise {
     rw([thm("cshmgen_transl_unop"), thm("cop_sem_unary_operation")]), match_cases,
     @tactics.disch_then(make => @tactics.disch_then(sem => @tactics.disch_then(eval => {
       let rule = thm("cshmgen_make_\{name}_correct")
-      let evaluated = @decl.match_mp(@decl.match_mp(@decl.match_mp(rule)(sem))(make))(eval)
+      let evaluated = @drule.match_mp(@drule.match_mp(@drule.match_mp(rule)(sem))(make))(eval)
       @tactics.accept_tac(evaluated)
     }))),
   ]))

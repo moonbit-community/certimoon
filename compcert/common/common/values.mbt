@@ -749,7 +749,7 @@ fn prove_values_lessdef() -> Unit raise {
   let ldl_nil = lemma(
     "val_lessdef_list_nil",
     "∀ vl : List[Val], (val_lessdef_list(NIL, vl) == (vl == NIL)) && (val_lessdef_list(vl, NIL) == (vl == NIL))",
-    seq([@tactics.gen_tac, @decl.once_rewrite_tac(ths([ldl_cases])), rw([list_distinct]), meson([])]),
+    seq([@tactics.gen_tac, @simp.once_rewrite_tac(ths([ldl_cases])), rw([list_distinct]), meson([])]),
   )
   let ldl_cons = lemma(
     "val_lessdef_list_cons",
@@ -760,13 +760,13 @@ fn prove_values_lessdef() -> Unit raise {
         @tactics.eq_tac,
         @list.List([
           seq([
-            @tactics.disch_then(th => @tactics.mp_tac(@decl.once_rewrite_rule(ths([ldl_cases]))(th))),
+            @tactics.disch_then(th => @tactics.mp_tac(@simp.once_rewrite_rule(ths([ldl_cases]))(th))),
             rw([list_distinct, list_inj]),
             strip(),
             subst_vars(),
             asm_rw([]),
           ]),
-          seq([strip(), @decl.match_mp_tac(@bool.conjunct2(thm("val_lessdef_list_rules"))), asm_rw([])]),
+          seq([strip(), @tactics.match_mp_tac(@bool.conjunct2(thm("val_lessdef_list_rules"))), asm_rw([])]),
         ]),
       ),
     ]),
@@ -964,7 +964,7 @@ fn prove_values_lessdef() -> Unit raise {
       @tactics.try_tac(cases_on("a", "Bool", "bool")),
       rw([]),
       @tactics.try_tac(
-        seq([@decl.match_mp_tac(normalize_lessdef), @tactics.first_assum(th => @tactics.accept_tac(th))]),
+        seq([@tactics.match_mp_tac(normalize_lessdef), @tactics.first_assum(th => @tactics.accept_tac(th))]),
       ),
       @tactics.try_tac(rw([ld])),
     ]),
@@ -995,7 +995,7 @@ fn prove_values_lessdef() -> Unit raise {
       cases_on("rl", "List[Xtype]", "list"),
       @tactics.gen_tac,
       cases_on("vl'", "List[Val]", "list"),
-      @decl.once_rewrite_tac(ths([thm("list_forall2_cases")])),
+      @simp.once_rewrite_tac(ths([thm("list_forall2_cases")])),
       rw([ldl_nil, ldl_cons, list_distinct, list_inj]),
       meson([argtype_ld]),
     ]),
@@ -1039,7 +1039,7 @@ fn same_injection() -> @tactics.Tactic raise {
     let (l1, r1) = @kernel.dest_eq(@kernel.concl(th1))
     let (l2, r2) = @kernel.dest_eq(@kernel.concl(th2))
     if @basics.aconv(l1, l2) && !@basics.aconv(r1, r2) {
-      @tactics.strip_assume_tac(@decl.rewrite_rule(inj)(@kernel.trans(@equal.sym(th1), th2)))
+      @tactics.strip_assume_tac(@simp.rewrite_rule(inj)(@kernel.trans(@equal.sym(th1), th2)))
     } else {
       @tactics.no_tac
     }
@@ -1238,7 +1238,7 @@ fn prove_values_inject() -> Unit raise {
       @tactics.try_tac(cases_on("a", "Bool", "bool")),
       rw([]),
       @tactics.try_tac(
-        seq([@decl.match_mp_tac(normalize_inject), @tactics.first_assum(th => @tactics.accept_tac(th))]),
+        seq([@tactics.match_mp_tac(normalize_inject), @tactics.first_assum(th => @tactics.accept_tac(th))]),
       ),
     ]),
   )
@@ -1264,7 +1264,7 @@ fn prove_values_inject() -> Unit raise {
   let il_nil = lemma(
     "val_inject_list_nil",
     "∀ mi : \{m}, ∀ vl : List[Val], (val_inject_list(mi, NIL, vl) == (vl == NIL)) && (val_inject_list(mi, vl, NIL) == (vl == NIL))",
-    seq([strip(), @decl.once_rewrite_tac(ths([il_cases])), rw([list_distinct]), meson([])]),
+    seq([strip(), @simp.once_rewrite_tac(ths([il_cases])), rw([list_distinct]), meson([])]),
   )
   let il_cons = lemma(
     "val_inject_list_cons",
@@ -1275,13 +1275,13 @@ fn prove_values_inject() -> Unit raise {
         @tactics.eq_tac,
         @list.List([
           seq([
-            @tactics.disch_then(th => @tactics.mp_tac(@decl.once_rewrite_rule(ths([il_cases]))(th))),
+            @tactics.disch_then(th => @tactics.mp_tac(@simp.once_rewrite_rule(ths([il_cases]))(th))),
             rw([list_distinct, list_inj]),
             strip(),
             subst_vars(),
             asm_rw([]),
           ]),
-          seq([strip(), @decl.match_mp_tac(@bool.conjunct2(thm("val_inject_list_rules"))), asm_rw([])]),
+          seq([strip(), @tactics.match_mp_tac(@bool.conjunct2(thm("val_inject_list_rules"))), asm_rw([])]),
         ]),
       ),
     ]),
@@ -1302,7 +1302,7 @@ fn prove_values_inject() -> Unit raise {
       cases_on("rl", "List[Xtype]", "list"),
       @tactics.gen_tac,
       cases_on("vl'", "List[Val]", "list"),
-      @decl.once_rewrite_tac(ths([thm("list_forall2_cases")])),
+      @simp.once_rewrite_tac(ths([thm("list_forall2_cases")])),
       rw([il_nil, il_cons, list_distinct, list_inj]),
       meson([argtype_inj]),
     ]),

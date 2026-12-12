@@ -13,7 +13,7 @@ let kildall_structures : String =
 
 ///|
 fn kildall_asm_rw(rules : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.asm_rewrite_tac(@list.List(rules))
+  @simp.asm_rewrite_tac(@list.List(rules))
 }
 
 ///|
@@ -47,7 +47,7 @@ fn prove_kildall_reachable() -> Unit raise {
     "\{kildall_code_args} ∀ n1 : Positive, ∀ n2 : Positive, \{reachable}, n1, n2) → (∀ n3 : Positive, \{reachable}, n2, n3) → \{reachable}, n1, n3))",
     seq([
       @tactics.gen_tac, @tactics.gen_tac,
-      @decl.match_mp_tac(thm("kildall_reachable_induct")),
+      @tactics.match_mp_tac(thm("kildall_reachable_induct")),
       op_meson([rules]),
     ]))
   lemma("kildall_reachable_right",
@@ -69,7 +69,7 @@ fn prove_kildall_optge() -> Unit raise {
     seq([@tactics.gen_tac, rw([cases] + option), op_meson([])]))
   lemma("kildall_optge_none",
     "\{lhs} ∀ p : \{opt}, \{optge}, p, NONE)",
-    seq([@tactics.gen_tac, @decl.match_accept_tac(@bool.gen_all(@bool.conjunct2(@bool.spec_all(thm("kildall_optge_rules")))))]))
+    seq([@tactics.gen_tac, @tactics.match_accept_tac(@bool.gen_all(@bool.conjunct2(@bool.spec_all(thm("kildall_optge_rules")))))]))
   let some = thm("kildall_optge_some_iff")
   let none = thm("kildall_optge_none")
   lemma("kildall_optge_refl",
@@ -149,8 +149,8 @@ fn prove_kildall_propagation() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_tac, @tactics.disch_tac, gens,
-      @tactics.first_assum(lat => @tactics.assume_tac(@decl.match_mp(refl)(lat))),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(interfaces))),
+      @tactics.first_assum(lat => @tactics.assume_tac(@drule.match_mp(refl)(lat))),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(interfaces))),
       kildall_split(aval("(st : \{st})", "(n : Positive)"), "option"),
       kildall_asm_rw([prop] + unfold),
       @tactics.try_tac(@class.cond_cases_tac),
@@ -161,7 +161,7 @@ fn prove_kildall_propagation() -> Unit raise {
       op_meson([refl]),
     ]))
   let intermediate = "(kildall_propagate_succ(beq, lub, add, (st : \{st}), (out : A), (hd : Positive)) : \{st})"
-  let ordered = @tactics.first_assum(lat => @tactics.label_tac("trans", @decl.match_mp(trans)(lat)))
+  let ordered = @tactics.first_assum(lat => @tactics.label_tac("trans", @drule.match_mp(trans)(lat)))
   let fields = [
     ["head1", "tail1", "tail3", "trans"],
     ["head2", "tail2"],
@@ -180,7 +180,7 @@ fn prove_kildall_propagation() -> Unit raise {
     ),
     seq([
       gens, @tactics.disch_tac, @tactics.disch_tac, @tactics.gen_tac,
-      @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+      @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([rw([prop_list, @lists.thm("MEM")]), op_meson([refl])]),
         seq([

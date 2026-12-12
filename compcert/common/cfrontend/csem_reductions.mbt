@@ -312,9 +312,9 @@ fn prove_csem_selection_contexts() -> Unit raise {
       seq([
         strip(),
         rw([thm("csyntax_eselection")]),
-        @decl.match_mp_tac(expr_rules[19]),
-        @tactics.repeat_tac(@decl.match_mp_tac(list_rules[1])),
-        @decl.match_mp_tac(list_rules[0]),
+        @tactics.match_mp_tac(expr_rules[19]),
+        @tactics.repeat_tac(@tactics.match_mp_tac(list_rules[1])),
+        @tactics.match_mp_tac(list_rules[0]),
         @tactics.first_assum(th => @tactics.accept_tac(th)),
       ]),
     )

@@ -3,12 +3,10 @@
 // variable free for HOL's inductive-definition package.
 
 ///|
-#callsite(autofill(loc))
 fn relation(
   name : String,
   ty : String,
   clauses : Array[String],
-  loc~ : SourceLoc,
 ) -> Unit raise {
   let rules = []
   for clause in clauses {
@@ -24,7 +22,7 @@ fn relation(
     e =>
       raise Failure("compcert/backend: defining " + name + ": " + e.to_string())
   }
-  record(name + "_rules", intro, "relation", loc~)
-  record(name + "_induct", induction, "relation", listed=false, loc~)
-  record(name + "_cases", cases, "relation", listed=false, loc~)
+  record(name + "_rules", intro, "relation")
+  record(name + "_induct", induction, "relation", listed=false)
+  record(name + "_cases", cases, "relation", listed=false)
 }

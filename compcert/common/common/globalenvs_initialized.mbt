@@ -33,7 +33,7 @@ fn prove_genv_initialized() -> Unit raise {
   let initialized = thm("genv_globals_initialized")
   let lsi = thm("genv_load_store_init_data")
   let read_zero = thm("genv_read_as_zero")
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let unc = "((b0 : Positive) => (ofs : Int) => T)"
   let keep_load = lemma(
     "genv_load_store_init_data_invariant",
@@ -50,8 +50,8 @@ fn prove_genv_initialized() -> Unit raise {
     seq([
       gens, @tactics.disch_then(unch => @tactics.disch_then(valid => {
         let unchanged = (rule : String) => {
-          let step = @decl.rewrite_rule(ths([]))(mp(rule, unch))
-          @decl.match_mp(step)(valid)
+          let step = @simp.rewrite_rule(ths([]))(mp(rule, unch))
+          @drule.match_mp(step)(valid)
         }
         let perm = unchanged("mem_unchanged_on_perm")
         let bytes = unchanged("mem_loadbytes_unchanged_on_1")
@@ -115,7 +115,7 @@ fn prove_genv_initialized() -> Unit raise {
               ]))
             })),
             @tactics.thenl(@tactics.conj_tac, @list.List([
-              seq([@decl.match_mp_tac(acquire), int_arith()]),
+              seq([@tactics.match_mp_tac(acquire), int_arith()]),
               seq([
                 gens, @tactics.disch_tac,
                 have("\{z0} <= (ofs : Int) && ofs < \{z1}", meson([bounds, previous])),
@@ -145,9 +145,9 @@ fn prove_genv_initialized() -> Unit raise {
         rw([initialized, find, add, thm("ptree_gsspec"), @pair.thm("SND"), mp("genv_alloc_global_nextblock", step)]),
         asm_rw([]), @tactics.disch_tac, gens, @class.cond_cases_tac,
         asm_rw([@ind_types.injectivity("option")]), @tactics.disch_tac,
-        @tactics.assume_tac(@decl.rewrite_rule(ths([@pair.thm("SND")]))(@decl.match_mp(new_block)(step))), subst_vars(),
+        @tactics.assume_tac(@simp.rewrite_rule(ths([@pair.thm("SND")]))(@drule.match_mp(new_block)(step))), subst_vars(),
         @tactics.first(@list.List([
-          @tactics.first_assum(h => @decl.match_accept_tac(h)),
+          @tactics.first_assum(h => @tactics.match_accept_tac(h)),
           seq([
             genv_apply(keep_block), @tactics.exists_tac(tm("(m : Mem)")),
             meson([
@@ -173,7 +173,7 @@ fn prove_genv_initialized() -> Unit raise {
             @tactics.disch_tac, @tactics.disch_tac,
             have("genv_globals_initialized((ge : Genv[F, V]), genv_add_global((g : Genv[F, V]), ((x : Positive), (y : Globdef[F, V]))), (a : Mem)) && genv_next(genv_add_global(g, (x, y))) == mem_nextblock(a)",
               meson([step, alloc_step])),
-            @tactics.first_assum(ih => genv_apply(@decl.match_mp(ih)(tail))), asm_rw([]), meson([]),
+            @tactics.first_assum(ih => genv_apply(@drule.match_mp(ih)(tail))), asm_rw([]), meson([]),
           ]))),
         ]),
       ])),
@@ -185,8 +185,8 @@ fn prove_genv_initialized() -> Unit raise {
     seq([
       gens, rw([thm("genv_init_mem")]),
       @tactics.disch_then(h => seq([
-        @tactics.mp_tac(@bool.ispec(tm("(genv_empty_genv(prog_public((p : Program[F, V]))) : Genv[F, V])"), @decl.match_mp(all)(h))),
-        @decl.once_rewrite_tac(ths([thm("genv_globalenv")])),
+        @tactics.mp_tac(@bool.ispec(tm("(genv_empty_genv(prog_public((p : Program[F, V]))) : Genv[F, V])"), @drule.match_mp(all)(h))),
+        @simp.once_rewrite_tac(ths([thm("genv_globalenv")])),
         rw([thm("genv_empty_genv_fields"), thm("mem_nextblock_empty"), initialized, find, thm("ptree_gempty"), @ind_types.distinctness("option")]),
       ])),
     ]),
@@ -196,8 +196,8 @@ fn prove_genv_initialized() -> Unit raise {
   let reading = "(!gvar_volatile(gv) → genv_load_store_init_data(\{envp}, m, b, \{z0}, gvar_init(gv))) && (!gvar_volatile(gv) → mem_loadbytes(m, b, \{z0}, \{sz}) == SOME(genv_bytes_of_init_data_list(\{envp}, gvar_init(gv))))"
   let project = (shape : String) => seq([
     gens, rw([thm(shape)]), @tactics.disch_then(found => @tactics.disch_then(h => seq([
-      @tactics.mp_tac(@decl.match_mp(
-        @decl.rewrite_rule(ths([initialized]))(@decl.match_mp(gen)(h)),
+      @tactics.mp_tac(@drule.match_mp(
+        @simp.rewrite_rule(ths([initialized]))(@drule.match_mp(gen)(h)),
       )(found)),
       rw([]),
     ]))),

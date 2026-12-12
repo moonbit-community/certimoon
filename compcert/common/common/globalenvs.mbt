@@ -40,7 +40,7 @@ fn define_globalenvs() -> Unit raise {
     "genv_wf",
     "∀ symb : \{genv_st}, ∀ defs : \{genv_dt}, ∀ n : Positive, genv_wf(symb, defs, n) == ((∀ id : Positive, ∀ b : Positive, ptree_get(id, symb) == SOME(b) → plt(b, n)) && (∀ b : Positive, ∀ g : Globdef[F, V], ptree_get(b, defs) == SOME(g) → plt(b, n)) && (∀ id1 : Positive, ∀ id2 : Positive, ∀ b : Positive, ptree_get(id1, symb) == SOME(b) → ptree_get(id2, symb) == SOME(b) → id1 == id2))",
   )
-  let exists = @decl.prove(
+  let exists = @tactics.prove(
     tm("∃ d : \{rep}, genv_wf(FST(SND(d)), FST(SND(SND(d))), SND(SND(SND(d))))"),
     seq([
       @tactics.exists_tac(tm("((NIL, ptree_empty, ptree_empty, XH) : \{rep})")),
@@ -85,7 +85,7 @@ fn prove_globalenvs() -> Unit raise {
   let ge = "∀ ge : Genv[F, V], "
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let wf_fields = lemma("genv_wf_fields", ge + "genv_wf(genv_symb(ge), genv_defs(ge), genv_next(ge))", seq([rw(fields), meson([tybij])]))
-  let ranges = @decl.rewrite_rule(ths([wf]))(wf_fields)
+  let ranges = @simp.rewrite_rule(ths([wf]))(wf_fields)
   let sr = lemma("genv_symb_range", ge + "∀ id : Positive, ∀ b : Positive, ptree_get(id, genv_symb(ge)) == SOME(b) → plt(b, genv_next(ge))", meson([ranges]))
   let dr = lemma("genv_defs_range", ge + "∀ b : Positive, ∀ g : Globdef[F, V], ptree_get(b, genv_defs(ge)) == SOME(g) → plt(b, genv_next(ge))", meson([ranges]))
   let vi = lemma("genv_vars_inj", ge + "∀ id1 : Positive, ∀ id2 : Positive, ∀ b : Positive, ptree_get(id1, genv_symb(ge)) == SOME(b) → ptree_get(id2, genv_symb(ge)) == SOME(b) → id1 == id2", meson([ranges]))

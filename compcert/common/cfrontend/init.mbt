@@ -1,4 +1,4 @@
-// Replay Cminor before the C front-end declarations.
+// Load Cminor before the C front-end declarations.
 
 ///|
 let loaded : Ref[Bool] = Ref::{ val: false }
@@ -106,10 +106,10 @@ pub fn verify() -> Int raise {
   for entry in port.store.iter() {
     let (name, th) = entry
     if !@kernel.hyp(th).is_empty() {
-      raise Failure("compcert/cfrontend: full replay left hypotheses: " + name)
+      raise Failure("compcert/cfrontend: verification left hypotheses: " + name)
     }
   }
-  @decl.require_no_trusted("compcert/cfrontend")
+  @holi.require_no_trusted("compcert/cfrontend")
   @testkit.check_axioms()
   dependencies + port.store.len()
 }

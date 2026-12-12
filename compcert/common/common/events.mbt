@@ -78,12 +78,12 @@ fn prove_events() -> Unit raise {
   let _ = lemma(
     "eventval_list_match_length",
     ge + "∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge, evl, tyl, vl) → LENGTH(vl) == LENGTH(tyl)",
-    seq([@decl.match_mp_tac(thm("eventval_list_match_induct")), strip(), asm_rw([@lists.thm("LENGTH")])]),
+    seq([@tactics.match_mp_tac(thm("eventval_list_match_induct")), strip(), asm_rw([@lists.thm("LENGTH")])]),
   )
   let preserved = lemma(
     "eventval_list_match_symbols",
     ge + "∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge, evl, tyl, vl) → (∀ ge2 : Senv, (∀ id : Positive, senv_public_symbol(ge2, id) == senv_public_symbol(ge, id)) → (∀ id : Positive, senv_find_symbol(ge2, id) == senv_find_symbol(ge, id)) → eventval_list_match(ge2, evl, tyl, vl))",
-    seq([@decl.match_mp_tac(thm("eventval_list_match_induct")), meson([one, ls])]),
+    seq([@tactics.match_mp_tac(thm("eventval_list_match_induct")), meson([one, ls])]),
   )
   let _ = lemma(
     "eventval_list_match_preserved", ges + pubsym + " → \{sym} → (∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge1, evl, tyl, vl) → eventval_list_match(ge2, evl, tyl, vl))",

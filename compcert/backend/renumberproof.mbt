@@ -24,7 +24,7 @@ fn prove_renumberproof() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let asm_rw = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_rewrite_tac(@list.List(facts))
+    @simp.asm_rewrite_tac(@list.List(facts))
   }
   lemma(
     "renumber_transf_program_match",
@@ -64,8 +64,8 @@ fn prove_renumberproof() -> Unit raise {
     seq([
       rw([thm("renumber_reach")]),
       strip,
-      @decl.match_mp_tac(@bool.conjunct2(thm("postorder_reachable_rules"))),
-      @decl.asm_meson_tac(@list.List([thm("renumber_successors_get")])),
+      @tactics.match_mp_tac(@bool.conjunct2(thm("postorder_reachable_rules"))),
+      @meson.asm_meson_tac(@list.List([thm("renumber_successors_get")])),
     ]),
   )
 }
@@ -75,10 +75,10 @@ fn prove_renumber_nodes() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let meson = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_meson_tac(@list.List(facts))
+    @meson.asm_meson_tac(@list.List(facts))
   }
   let asm_rw = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_rewrite_tac(@list.List(facts))
+    @simp.asm_rewrite_tac(@list.List(facts))
   }
   let opt_inj = @ind_types.injectivity("option")
   let opt_dist = @ind_types.distinctness("option")
@@ -121,7 +121,7 @@ fn prove_renumber_nodes() -> Unit raise {
       rw([@pair.thm("FST"), @pair.thm("SND"), @pair.thm("PAIR_EQ")]),
       gens,
       @tactics.disch_tac,
-      @tactics.first_assum(@decl.match_mp_tac),
+      @tactics.first_assum(@tactics.match_mp_tac),
       rw([thm("renumber_get_renum_node")]),
       @class.cond_cases_tac,
       asm_rw([]),
@@ -134,7 +134,7 @@ fn prove_renumber_nodes() -> Unit raise {
     seq([
       strip,
       rw([thm("renumber_renum_cfg"), thm("ptree_fold_spec")]),
-      @decl.match_mp_tac(thm("renumber_fold_nodes")),
+      @tactics.match_mp_tac(thm("renumber_fold_nodes")),
       @tactics.thenl(
         @tactics.conj_tac,
         @list.List([
@@ -172,20 +172,20 @@ fn prove_renumber_states() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let asm_rw = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_rewrite_tac(@list.List(facts))
+    @simp.asm_rewrite_tac(@list.List(facts))
   }
   let meson = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_meson_tac(@list.List(facts))
+    @meson.asm_meson_tac(@list.List(facts))
   }
   let pnum = thm("renumber_pnum")
   let reach = thm("renumber_reach")
-  let code = @decl.prove(
+  let code = @tactics.prove(
     @common.tm(
       "∀ f : Rtl_function, rtl_fn_code(renumber_transf_function(f)) == renumber_renum_cfg(renumber_pnum(f), rtl_fn_code(f))",
     ),
     rw([pnum, thm("renumber_transf_function"), thm("rtl_fn_code")]),
   )
-  let correct = @decl.prove(
+  let correct = @tactics.prove(
     @common.tm(
       "∀ f : Rtl_function, (∀ x1 : Positive, ∀ x2 : Positive, ∀ y : Positive, ptree_get(x1, renumber_pnum(f)) == SOME(y) && ptree_get(x2, renumber_pnum(f)) == SOME(y) → x1 == x2) && (∀ x : Positive, renumber_reach(f, x) → !(ptree_get(x, rtl_successors_map(f)) == NONE) → !(ptree_get(x, renumber_pnum(f)) == NONE))",
     ),
@@ -223,9 +223,9 @@ fn prove_renumber_states() -> Unit raise {
             @tactics.first_assum(hc => {
               @tactics.first_assum(hn => {
                 @tactics.accept_tac(
-                  @decl.match_mp(
-                    @decl.match_mp(
-                      @decl.match_mp(thm("renumber_renum_cfg_nodes"))(ren),
+                  @drule.match_mp(
+                    @drule.match_mp(
+                      @drule.match_mp(thm("renumber_renum_cfg_nodes"))(ren),
                     )(hc),
                   )(hn),
                 )
@@ -256,7 +256,7 @@ fn prove_renumber_states() -> Unit raise {
 fn prove_renumber_globalenvs() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let asm_rw = (facts : Array[@kernel.Thm]) => {
-    @decl.asm_rewrite_tac(@list.List(facts))
+    @simp.asm_rewrite_tac(@list.List(facts))
   }
   let prog = "Program[Fundef[Rtl_function], Unit]"
   let fd = "Fundef[Rtl_function]"
@@ -266,7 +266,7 @@ fn prove_renumber_globalenvs() -> Unit raise {
     seq([
       rw([thm("renumber_match_prog")]),
       gens,
-      @tactics.disch_then(h => @tactics.accept_tac(@decl.match_mp(thm(name))(h))),
+      @tactics.disch_then(h => @tactics.accept_tac(@drule.match_mp(thm(name))(h))),
     ])
   }
   lemma(
@@ -305,15 +305,15 @@ fn prove_renumber_globalenvs() -> Unit raise {
           cases_on("ros", "Sum[Positive, Positive]", "sum"),
           rw([
             thm("rtl_find_function"),
-            @decl.match_mp(thm("renumber_symbols_preserved"))(h),
+            @drule.match_mp(thm("renumber_symbols_preserved"))(h),
           ]),
           @tactics.first(
             @list.List([
               seq([
                 @tactics.disch_then(hf => {
                   @tactics.accept_tac(
-                    @decl.match_mp(
-                      @decl.match_mp(thm("renumber_functions_translated"))(h),
+                    @drule.match_mp(
+                      @drule.match_mp(thm("renumber_functions_translated"))(h),
                     )(hf),
                   )
                 }),
@@ -330,8 +330,8 @@ fn prove_renumber_globalenvs() -> Unit raise {
                 rw([@ind_types.distinctness("option")]),
                 @tactics.disch_then(hf => {
                   @tactics.accept_tac(
-                    @decl.match_mp(
-                      @decl.match_mp(thm("renumber_function_ptr_translated"))(h),
+                    @drule.match_mp(
+                      @drule.match_mp(thm("renumber_function_ptr_translated"))(h),
                     )(hf),
                   )
                 }),
@@ -349,19 +349,19 @@ fn prove_renumber_globalenvs() -> Unit raise {
     seq([
       gens,
       @tactics.disch_then(h => {
-        let matched = @decl.rewrite_rule(
+        let matched = @simp.rewrite_rule(
           @list.List([thm("renumber_match_prog")]),
         )(h)
-        let main = @decl.match_mp(thm("match_program_main"))(matched)
-        let inits = @decl.match_mp(thm("genv_init_mem_transf"))(matched)
-        let symbols = @decl.match_mp(thm("renumber_symbols_preserved"))(h)
-        let ptrs = @decl.match_mp(thm("renumber_function_ptr_translated"))(h)
+        let main = @drule.match_mp(thm("match_program_main"))(matched)
+        let inits = @drule.match_mp(thm("genv_init_mem_transf"))(matched)
+        let symbols = @drule.match_mp(thm("renumber_symbols_preserved"))(h)
+        let ptrs = @drule.match_mp(thm("renumber_function_ptr_translated"))(h)
         return seq([
           gens,
           rw([thm("rtl_initial_state_cases")]),
           @tactics.disch_then(@tactics.strip_assume_tac),
           asm_rw([main, symbols]),
-          @decl.asm_meson_tac(
+          @meson.asm_meson_tac(
             @list.List([
               inits,
               ptrs,

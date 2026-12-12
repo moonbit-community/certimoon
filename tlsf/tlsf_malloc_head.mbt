@@ -83,8 +83,8 @@ fn prove_tlsf_malloc_head() -> Unit raise {
       ("fp", rty),
     ]
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let read = lemma(
     "st_malloc_fresh_head",
     page_quantify(modelvars + [("v", "List[Value]"), ("lc", "List[Value]")]) +
@@ -102,7 +102,7 @@ fn prove_tlsf_malloc_head() -> Unit raise {
       seq([
         gen,
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @logic.match_mp_tac(
+        @tactics.match_mp_tac(
           inst(thm("st_load_read"), [
             "(v : List[Value])", "(lc : List[Value])", r, addr, b, "2", "0",
           ]),
@@ -110,7 +110,7 @@ fn prove_tlsf_malloc_head() -> Unit raise {
         free_have(
           "val(" + addr + ") == val(" + p + ")+20",
           seq([
-            @logic.match_mp_tac(thm("val_add_small")),
+            @tactics.match_mp_tac(thm("val_add_small")),
             @tactics.undisch_tac(tm(ready)),
             rw([thm("tlsf_small_page_ok")]),
             @tactics.repeat_tac(@tactics.strip_tac),
@@ -150,7 +150,7 @@ fn prove_tlsf_malloc_head() -> Unit raise {
       ])
     },
   )
-  let chunk = @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
+  let chunk = @simp.rewrite_rule(ths([@lists.thm("APPEND")]))(
     @bool.spec(
       tm("(NIL : List[Value])"),
       inst(read, modelvars.map(x => "(" + x.0 + " : " + x.1 + ")")),

@@ -88,30 +88,30 @@ fn prove_genv_lookup() -> Unit raise {
     "genv_invert_symbol_fold_found",
     "∀ l : List[(Positive, Positive)], ∀ b : Positive, ∀ id : Positive, ∀ acc : Option[Positive], fold_left(\{inv_fold}, l, acc) == SOME(id) → acc == SOME(id) || MEM((id, b), l)",
     seq([@lists.list_induct_tac, rw(unfold), gens, kv_cases, rw(unfold), @class.cond_cases_tac,
-      @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.mp_tac(@decl.match_mp(ih)(h)))),
+      @tactics.disch_then(h => @tactics.first_assum(ih => @tactics.mp_tac(@drule.match_mp(ih)(h)))),
       asm_rw([opt_inj]), meson([])]),
   )
   let exists = lemma(
     "genv_invert_symbol_fold_exists",
     "∀ l : List[(Positive, Positive)], ∀ b : Positive, ∀ acc : Option[Positive], (∃ id : Positive, acc == SOME(id) || MEM((id, b), l)) → (∃ id : Positive, fold_left(\{inv_fold}, l, acc) == SOME(id))",
     seq([@lists.list_induct_tac, rw(unfold), gens, kv_cases, rw(unfold), @class.cond_cases_tac,
-      @tactics.disch_tac, @tactics.first_assum(@decl.match_mp_tac), asm_rw([]), meson([])]),
+      @tactics.disch_tac, @tactics.first_assum(@tactics.match_mp_tac), asm_rw([]), meson([])]),
   )
   let sound = lemma(
     "genv_invert_find_symbol",
     ge + "∀ id : Positive, ∀ b : Positive, genv_invert_symbol(ge, b) == SOME(id) → genv_find_symbol(ge, id) == SOME(b)",
     seq([rw([inv, thm("ptree_fold_spec"), lookup]), gens,
-      @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(found)(h))), rw([opt_dist]), meson([thm("ptree_elements_complete")])]),
+      @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(found)(h))), rw([opt_dist]), meson([thm("ptree_elements_complete")])]),
   )
   let _ = lemma(
     "genv_find_invert_symbol",
     ge + "∀ id : Positive, ∀ b : Positive, genv_find_symbol(ge, id) == SOME(b) → genv_invert_symbol(ge, b) == SOME(id)",
     seq([
       strip(), have("∃ id' : Positive, genv_invert_symbol((ge : Genv[F, V]), b) == SOME(id')", seq([
-        rw([inv, thm("ptree_fold_spec")]), @decl.match_mp_tac(exists), @tactics.exists_tac(tm("(id : Positive)")),
-        rw([opt_dist]), @decl.match_mp_tac(thm("ptree_elements_correct")), asm_rw([@equal.gsym(lookup)]),
+        rw([inv, thm("ptree_fold_spec")]), @tactics.match_mp_tac(exists), @tactics.exists_tac(tm("(id : Positive)")),
+        rw([opt_dist]), @tactics.match_mp_tac(thm("ptree_elements_correct")), asm_rw([@equal.gsym(lookup)]),
       ])),
-      meson([sound, @decl.rewrite_rule(ths([@equal.gsym(lookup)]))(thm("genv_vars_inj"))]),
+      meson([sound, @simp.rewrite_rule(ths([@equal.gsym(lookup)]))(thm("genv_vars_inj"))]),
     ]),
   )
   let vv = "genv_find_var_info((ge : Genv[F, V]), b)"
@@ -120,7 +120,7 @@ fn prove_genv_lookup() -> Unit raise {
     ge + "∀ b : Positive, genv_block_is_volatile(ge, b) → plt(b, genv_next(ge))",
     seq([gens, rw([thm("genv_block_is_volatile")]),
       @tactics.strip_assume_tac(@bool.ispec(tm(vv), @ind_types.cases("option"))), asm_rw([]),
-      @tactics.first_assum(h => @tactics.assume_tac(@decl.rewrite_rule(ths([varinfo, thm("genv_find_def")]))(h))),
+      @tactics.first_assum(h => @tactics.assume_tac(@simp.rewrite_rule(ths([varinfo, thm("genv_find_def")]))(h))),
       meson([thm("genv_defs_range")])]),
   )
   let fold = [thm("genv_add_globals"), thm("genv_advance_next"), thm("fold_left"), thm("genv_add_global_fields")]
@@ -163,7 +163,7 @@ fn prove_genv_symbol_inversion() -> Unit raise {
     "∀ p : Program[F, V], ∀ x : Positive, ∀ b : Positive, genv_find_symbol(genv_globalenv(p), x) == SOME(b) → MEM(x, prog_defs_names(p))",
     seq([
       gens, rw([thm("genv_globalenv")]),
-      @tactics.mp_tac(@decl.rewrite_rule(ths([]))(@bool.specl(@list.List([
+      @tactics.mp_tac(@simp.rewrite_rule(ths([]))(@bool.specl(@list.List([
         tm("(g0 : Genv[F, V]) => genv_find_symbol(g0, (x : Positive)) == SOME((b : Positive)) → MEM(x, prog_defs_names((p : Program[F, V])))"),
         tm("prog_defs((p : Program[F, V]))"),
         tm("(genv_empty_genv(prog_public((p : Program[F, V]))) : Genv[F, V])"),

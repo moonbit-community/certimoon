@@ -52,9 +52,9 @@ fn cshmgen_test_fixture(incomplete? : Bool = false) -> (String, String) {
 fn cshmgen_test_eval() -> @equal.Conv raise {
   @compcert_backend.load()
   let th = @compcert_backend.thm
-  let wf = @decl.prove(
+  let wf = @tactics.prove(
     @common.tm("ctypes_program_wf(NIL, ptree_empty)"),
-    @decl.rewrite_tac(@list.List(
+    @simp.rewrite_tac(@list.List(
       ["ctypes_program_wf", "ctypes_build_composite_env", "ctypes_add_composite_definitions"].map(th),
     )),
   )
@@ -88,7 +88,7 @@ fn cshmgen_test_eval() -> @equal.Conv raise {
     @theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
   ]
   @equal.top_depth_conv(@equal.first_conv(@list.List([
-    @equal.changed_conv(@decl.rewrite_conv(@list.List(rules))),
+    @equal.changed_conv(@simp.rewrite_conv(@list.List(rules))),
     @ind_types.match_conv,
     @equal.changed_conv(@ind_types.unwind_conv),
     @equal.beta_conv,

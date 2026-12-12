@@ -68,7 +68,7 @@ fn prove_cop_casted() -> Unit raise {
   let arch = thm("archi_ptr64")
   let zero_one = [
     thm("integers_eq_true"),
-    @decl.match_mp(thm("integers_eq_false"))(thm("integers_one_not_zero")),
+    @drule.match_mp(thm("integers_eq_false"))(thm("integers_one_not_zero")),
   ]
   lemma(
     "cop_cast_int_int_idem",
@@ -87,7 +87,7 @@ fn prove_cop_casted() -> Unit raise {
     "cop_val_casted_has_argtype",
     "∀ v : Val, ∀ ty : Ctypes_type, cop_val_casted(v, ty) → val_has_argtype(v, ctypes_argtype_of_type(ty))",
     seq([
-      @decl.match_mp_tac(thm("cop_val_casted_induct")),
+      @tactics.match_mp_tac(thm("cop_val_casted_induct")),
       @tactics.repeat_tac(@tactics.conj_tac),
       gens,
       cop_split_scalar_fields(),
@@ -133,7 +133,7 @@ fn cop_split_float_conversion() -> @tactics.Tactic {
 fn prove_cop_cast_val_is_casted() -> Unit raise {
   // Some compiled match arms expose a unique-result guard. Discharge
   // that guard and unwind the constructor equations before inverting SOME.
-  let unique = @decl.prove(
+  let unique = @tactics.prove(
     tm("∀ a : A, existsunique((x : A) => x == a)"),
     seq([rw([@bool.thm("EXISTS_UNIQUE_DEF")]), meson([])]),
   )
@@ -145,7 +145,7 @@ fn prove_cop_cast_val_is_casted() -> Unit raise {
   }
   reductions.push(@ind_types.injectivity("val"))
   reductions.push(@ind_types.injectivity("option"))
-  let rewrite = @decl.rewrite_conv(@list.List(reductions))
+  let rewrite = @simp.rewrite_conv(@list.List(reductions))
   let match_cases = @tactics.conv_tac(@equal.top_depth_conv(@equal.first_conv(@list.List([
     @equal.changed_conv(rewrite),
     @equal.changed_conv(@ind_types.unwind_conv),
@@ -155,9 +155,9 @@ fn prove_cop_cast_val_is_casted() -> Unit raise {
   let arch = thm("archi_ptr64")
   let introduce = @tactics.first(@list.List(rules.mapi((i, rule) =>
     if [0, 5, 6, 7, 8].contains(i) {
-      @decl.match_mp_tac(rule)
+      @tactics.match_mp_tac(rule)
     } else {
-      @decl.match_accept_tac(rule)
+      @tactics.match_accept_tac(rule)
     }
   )))
   let invert_result = seq([
@@ -184,7 +184,7 @@ fn prove_cop_cast_val_is_casted() -> Unit raise {
       match_cases,
       rw([
         thm("integers_eq_true"),
-        @decl.match_mp(thm("integers_eq_false"))(thm("integers_one_not_zero")),
+        @drule.match_mp(thm("integers_eq_false"))(thm("integers_one_not_zero")),
       ]),
     ]),
   )

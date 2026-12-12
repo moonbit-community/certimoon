@@ -81,30 +81,30 @@ fn prove_external_calls() -> Unit raise {
     se + "(∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge2, evl, tyl, vl) == eventval_list_match(ge1, evl, tyl, vl))",
     seq([
       gens, @tactics.disch_then(h => seq([
-        @tactics.mp_tac(@decl.rewrite_rule(ths([inv]))(@decl.match_mp(sym)(h))),
-        @tactics.mp_tac(@decl.rewrite_rule(ths([inv]))(h)), meson([evpres]),
+        @tactics.mp_tac(@simp.rewrite_rule(ths([inv]))(@drule.match_mp(sym)(h))),
+        @tactics.mp_tac(@simp.rewrite_rule(ths([inv]))(h)), meson([evpres]),
       ])),
     ]),
   )
   let preserve_volatile = (name : String, args : String, params : String) => {
     let eq = lemma(
       name + "_equiv", se + "(\{args}\{name}(ge2, \{params}) == \{name}(ge1, \{params}))",
-      seq([gens, @tactics.disch_then(h => rw([thm(name + "_cases"), @decl.rewrite_rule(ths([inv]))(h), @decl.match_mp(one)(h)]))]),
+      seq([gens, @tactics.disch_then(h => rw([thm(name + "_cases"), @simp.rewrite_rule(ths([inv]))(h), @drule.match_mp(one)(h)]))]),
     )
-    let _ = lemma(name + "_preserved", se + "(\{args}\{name}(ge1, \{params}) → \{name}(ge2, \{params}))", seq([gens, @tactics.disch_then(h => rw([@decl.match_mp(eq)(h)]))]))
+    let _ = lemma(name + "_preserved", se + "(\{args}\{name}(ge1, \{params}) → \{name}(ge2, \{params}))", seq([gens, @tactics.disch_then(h => rw([@drule.match_mp(eq)(h)]))]))
     eq
   }
   let va = "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Word[64], "
   let vl = preserve_volatile("volatile_load", va + "∀ t : List[Event], ∀ v : Val, ", "chunk, m, b, ofs, t, v")
   let vs = preserve_volatile("volatile_store", va + "∀ v : Val, ∀ t : List[Event], ∀ m' : Mem, ", "chunk, m, b, ofs, v, t, m'")
-  let abstract_family = (name : String) => @bool.gen_all(@decl.match_mp(thm("ec_symbols_preserved"))(@bool.spec_all(thm(name + "_properties"))))
+  let abstract_family = (name : String) => @bool.gen_all(@drule.match_mp(thm("ec_symbols_preserved"))(@bool.spec_all(thm(name + "_properties"))))
   let _ = lemma(
     "external_call_symbols_preserved",
     "∀ ef : External_function, " + se + "(∀ vargs : List[Val], ∀ m1 : Mem, ∀ t : List[Event], ∀ vres : Val, ∀ m2 : Mem, external_call(ef, ge1, vargs, m1, t, vres, m2) → external_call(ef, ge2, vargs, m1, t, vres, m2))",
     seq([
       gens, @tactics.disch_then(h => seq([
         split_external_call(),
-        rw(external_sem_cases() + [@decl.match_mp(vl)(h), @decl.match_mp(vs)(h), @decl.match_mp(one)(h), @decl.match_mp(el)(h)]),
+        rw(external_sem_cases() + [@drule.match_mp(vl)(h), @drule.match_mp(vs)(h), @drule.match_mp(one)(h), @drule.match_mp(el)(h)]),
         @tactics.assume_tac(h), meson([abstract_family("external_functions"), abstract_family("inline_assembly")]),
       ])),
     ]),

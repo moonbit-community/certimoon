@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/certimoon/decl",
+  "moonbitlang/hol_light/simp",
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/basics",
   "moonbitlang/hol_light/equal",
@@ -25,6 +25,5 @@ import {
 
 import {
   "moonbitlang/hol_light/pair",
-  "moonbitlang/hol_light/simp",
   "moonbitlang/core/test",
 } for "test"

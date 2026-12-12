@@ -74,7 +74,7 @@ fn prove_tunneling_globalenvs() -> Unit raise {
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let translate = (name : String) => seq([
     rw([thm("tunneling_match_prog")]), gen,
-    @tactics.disch_then(h => @tactics.accept_tac(@decl.match_mp(thm(name))(h))),
+    @tactics.disch_then(h => @tactics.accept_tac(@drule.match_mp(thm(name))(h))),
   ])
   lemma("tunneling_transf_program_match",
     "∀ p : Ltl_program, tunneling_match_prog(p, tunneling_tunnel_program(p))",
@@ -211,7 +211,7 @@ fn prove_tunneling_record_branch() -> Unit raise {
         @tactics.thenl(split_pc, @list.List([
           seq([subst_vars(), rw([grs]), @tactics.disch_tac,
             tunneling_cases_code(tm("ptree_get(\{pc}, \{c})")), asm_rw([])]),
-          seq([@decl.asm_simp_tac(@list.List([gro]))]),
+          seq([@simp.asm_simp_tac(@list.List([gro]))]),
         ])),
       ])),
     ]))
@@ -230,15 +230,15 @@ fn prove_tunneling_record_branch() -> Unit raise {
           seq([
             subst_vars(), asm_rw([thm("tunneling_union_repr_target")]),
             @tactics.try_tac(@class.asm_cases_tac(tm("\{repr("s")} == pc"))),
-            @decl.asm_simp_tac(@list.List([
+            @simp.asm_simp_tac(@list.List([
               thm("tunneling_union_repr_target"), thm("tunneling_measure_branch_successors"),
             ])),
           ]),
           seq([
-            @tactics.mp_tac(@bool.spec(tm(p), @decl.rewrite_rule(@list.List([bmc]))(old))),
+            @tactics.mp_tac(@bool.spec(tm(p), @simp.rewrite_rule(@list.List([bmc]))(old))),
             tunneling_cases_code(get),
             asm_rw([]), strip,
-            @decl.asm_simp_tac(@list.List([
+            @simp.asm_simp_tac(@list.List([
               thm("tunneling_union_preserves_canonical"), thm("tunneling_union_preserves_class"),
               thm("tunneling_measure_branch_less_preserved"), @theorems.thm("EQ_SYM_EQ"),
             ])),
@@ -257,12 +257,12 @@ fn prove_tunneling_record_branch() -> Unit raise {
     ),
     seq([
       gen, @tactics.disch_then(old => seq([
-        @tactics.assume_tac(@decl.match_mp(thm("tunneling_branch_map_add_block"))(old)),
-        @tactics.assume_tac(@decl.rewrite_rule(@list.List([grs]))(
-          @bool.spec(tm(pc), @decl.rewrite_rule(@list.List([bmc]))(old)))),
+        @tactics.assume_tac(@drule.match_mp(thm("tunneling_branch_map_add_block"))(old)),
+        @tactics.assume_tac(@simp.rewrite_rule(@list.List([grs]))(
+          @bool.spec(tm(pc), @simp.rewrite_rule(@list.List([bmc]))(old)))),
         @tactics.disch_tac, tunneling_cases_block(tm("(b : Ltl_bblock)")), rw([rb]),
         @tactics.first(@list.List([
-          seq([@tactics.exists_tac(tm(f)), @decl.asm_rewrite_tac(@list.List([])), @tactics.no_tac]),
+          seq([@tactics.exists_tac(tm(f)), @simp.asm_rewrite_tac(@list.List([])), @tactics.no_tac]),
           goal => {
             let (_, body) = @basics.dest_exists(goal.1)
             let update = @basics.strip_comb(body).1.to_array()[1]
@@ -331,11 +331,11 @@ fn prove_tunneling_measure_cond_points() -> Unit raise {
           @tactics.find_assum(base => compare(point("base", "x", [base]), point("base", "p", [base])), flag),
           @tactics.find_assum(other => @tactics.thenl(@class.asm_cases_tac(root), @list.List([
             @tactics.find_assum(at_root => {
-              let successor = @decl.rewrite_rule(@list.List([class_eq]))(at_root)
+              let successor = @simp.rewrite_rule(@list.List([class_eq]))(at_root)
               compare(point("root", "x", [other, successor]), point("root", "p", [other, at_root]))
             }, root),
             @tactics.find_assum(off_root => {
-              let successor = @decl.rewrite_rule(@list.List([class_eq]))(off_root)
+              let successor = @simp.rewrite_rule(@list.List([class_eq]))(off_root)
               compare(point("other", "x", [successor]), point("other", "p", [off_root]))
             }, @bool.mk_neg(root)),
           ])), @bool.mk_neg(flag)),
@@ -454,9 +454,9 @@ fn prove_tunneling_cond_at_root() -> Unit raise {
               ])),
             ]),
             seq([
-              @tactics.mp_tac(@bool.spec(p, @decl.rewrite_rule(@list.List([bmc]))(old))),
+              @tactics.mp_tac(@bool.spec(p, @simp.rewrite_rule(@list.List([bmc]))(old))),
               tunneling_cases_code(tm("ptree_get((p : Positive), ltl_fn_code((func : Ltl_function)))")),
-              @decl.asm_simp_tac(@list.List([thm("ptree_gro")])),
+              @simp.asm_simp_tac(@list.List([thm("ptree_gro")])),
               @tactics.repeat_tac(@tactics.strip_tac),
               goal => {
                 let canonical = @basics.mk_eq(repr(p), p)
@@ -536,7 +536,7 @@ fn prove_tunneling_record_branches() -> Unit raise {
             let p = tm("(pc : Positive)")
             let witness = @kernel.rand(@kernel.concl(old))
             let extension = linearize_mk("tunneling_measure_branch", [tm(uf), p, dest, witness])
-            let point = @bool.spec(p, @decl.rewrite_rule(@list.List([bmc]))(old))
+            let point = @bool.spec(p, @simp.rewrite_rule(@list.List([bmc]))(old))
             let root = tm("\{repr("pc")} == pc")
             @tactics.thenl(@class.asm_cases_tac(root), @list.List([
               g => {
@@ -549,12 +549,12 @@ fn prove_tunneling_record_branches() -> Unit raise {
               g => {
                 let (lookup, _) = tunneling_lookup(g, p)
                 let not_root = tunneling_fact(g, @bool.mk_neg(root))
-                let edge = @decl.rewrite_rule(@list.List([lookup, not_root]))(point)
+                let edge = @simp.rewrite_rule(@list.List([lookup, not_root]))(point)
                 let same = @bool.conjunct1(edge)
                 let identical = tunneling_apply("tunneling_union_repr_same_class", [tm(uf), p, dest], [same])
                 seq([
                   @tactics.exists_tac(witness), rw([bmc, identical]),
-                  @tactics.accept_tac(@decl.rewrite_rule(@list.List([bmc]))(old)),
+                  @tactics.accept_tac(@simp.rewrite_rule(@list.List([bmc]))(old)),
                 ])(g)
               },
             ]))(goal)
@@ -611,7 +611,7 @@ fn prove_tunneling_record_cond() -> Unit raise {
     seq([
       rw([compat, thm("ptree_grspec")]), @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac,
       @tactics.disch_tac, gen, @class.cond_cases_tac,
-      asm_rw([@ind_types.distinctness("option")]), @decl.asm_meson_tac(@list.List([])),
+      asm_rw([@ind_types.distinctness("option")]), @meson.asm_meson_tac(@list.List([])),
     ]))
   lemma("tunneling_branch_map_remove_existing_class",
     (
@@ -623,10 +623,10 @@ fn prove_tunneling_record_cond() -> Unit raise {
     seq([
       gen, @tactics.disch_then(old => @tactics.disch_then(same => seq([
         rw([bmc, thm("unionfind_ptree_repr_union_cases"), same, thm("ptree_grspec")]), @tactics.x_gen_tac(p),
-        @tactics.mp_tac(@bool.spec(p, @decl.rewrite_rule(@list.List([bmc]))(old))),
+        @tactics.mp_tac(@bool.spec(p, @simp.rewrite_rule(@list.List([bmc]))(old))),
         tunneling_cases_code(tm("ptree_get((p : Positive), ltl_fn_code((func : Ltl_function)))")),
         asm_rw([]), @tactics.repeat_tac(@class.cond_cases_tac),
-        asm_rw([]), @decl.asm_meson_tac(@list.List([])),
+        asm_rw([]), @meson.asm_meson_tac(@list.List([])),
       ]))),
     ]))
   let step = "tunneling_record_cond(((c, u), changed), pc, b)"
@@ -647,8 +647,8 @@ fn prove_tunneling_record_cond() -> Unit raise {
           let s2 = instr[3]
           let equal = tunneling_fact(goal, @basics.mk_eq(repr(s1), repr(s2)))
           let witness = linearize_mk("tunneling_measure_cond", [uf, pc, s1, s2, f])
-          let point = @decl.rewrite_rule(@list.List([lookup]))(
-            @bool.spec(pc, @decl.rewrite_rule(@list.List([bmc]))(old)))
+          let point = @simp.rewrite_rule(@list.List([lookup]))(
+            @bool.spec(pc, @simp.rewrite_rule(@list.List([bmc]))(old)))
           @tactics.disj_cases_then2(
             root => seq([
               @tactics.exists_tac(witness),
@@ -683,7 +683,7 @@ fn prove_tunneling_record_cond() -> Unit raise {
     seq([
       gen, @tactics.disch_tac, tunneling_cases_block(tm("(b : Ltl_bblock)")),
       rw([rc] + pair), @tactics.try_tac(@class.cond_cases_tac), rw(pair),
-      asm_rw([]), @decl.match_mp_tac(thm("tunneling_code_compat_remove")), asm_rw([]),
+      asm_rw([]), @tactics.match_mp_tac(thm("tunneling_code_compat_remove")), asm_rw([]),
     ]))
   lemma("tunneling_record_cond_preserves",
     args + "∀ pc : Positive, ∀ b : Ltl_bblock, ptree_get(pc, ltl_fn_code(func)) == SOME(b) → tunneling_code_compat(func, c) → " +
@@ -737,8 +737,8 @@ fn prove_tunneling_record_gotos() -> Unit raise {
           ]), thm("tunneling_record_cond_preserves"))),
           rw(pair),
           @tactics.thenl(@tactics.ants_tac, @list.List([
-            @decl.asm_meson_tac(@list.List([compat])),
-            @decl.asm_meson_tac(@list.List([])),
+            @meson.asm_meson_tac(@list.List([compat])),
+            @meson.asm_meson_tac(@list.List([])),
           ])),
         ]),
         seq([
@@ -761,7 +761,7 @@ fn prove_tunneling_record_gotos() -> Unit raise {
       @tactics.disch_then(h => seq([
         @tactics.x_gen_tac(tm("(p : Positive)")), @tactics.mp_tac(@bool.spec(tm("(p : Positive)"), h)),
         tunneling_cases_code(tm("ptree_get((p : Positive), ltl_fn_code(\{func}))")),
-        asm_rw([]), @decl.asm_meson_tac(@list.List([])),
+        asm_rw([]), @meson.asm_meson_tac(@list.List([])),
       ])),
     ]))
   lemma("tunneling_record_conds_correct",
@@ -775,30 +775,30 @@ fn prove_tunneling_record_gotos() -> Unit raise {
       @tactics.gen_tac,
       goal => {
         let wf = @bool.ispec(tm("tunneling_measure_state"), @wf.thm("WF_MEASURE"))
-        let induction = @decl.rewrite_rule(@list.List([@wf.thm("WF_IND")]))(wf)
-        @decl.match_mp_tac(induction)(goal)
+        let induction = @simp.rewrite_rule(@list.List([@wf.thm("WF_IND")]))(wf)
+        @tactics.match_mp_tac(induction)(goal)
       },
       @tactics.x_gen_tac(tm("(cu : \{cu})")),
       @tactics.disch_then(ih => {
-        let no_measure = @decl.rewrite_rule(@list.List([@wf.thm("MEASURE")]))(ih)
+        let no_measure = @simp.rewrite_rule(@list.List([@wf.thm("MEASURE")]))(ih)
         @tactics.disch_then(@tactics.choose_then(old => @tactics.disch_then(compatible => {
           let next = tm("FST(tunneling_record_conds_1((cu : \{cu})))")
           let measure = thm("tunneling_record_conds_1_decreases")
           let witnessed = @bool.ispecl(@list.List([
             tm(func), tm("FST((cu : \{cu}))"), tm("SND((cu : \{cu}))"), @kernel.rand(@kernel.concl(old)),
           ]), thm("tunneling_record_conds_1_correct"))
-          let pass = @decl.rewrite_rule(@list.List(pair))(@bool.mp(@bool.mp(witnessed, old), compatible))
+          let pass = @simp.rewrite_rule(@list.List(pair))(@bool.mp(@bool.mp(witnessed, old), compatible))
           seq([
-            @decl.once_rewrite_tac(@list.List([thm("tunneling_record_conds_unroll")])),
+            @simp.once_rewrite_tac(@list.List([thm("tunneling_record_conds_unroll")])),
             @tactics.thenl(@class.cond_cases_tac, @list.List([
               @tactics.first_assum(flag => {
-                let decrease = @decl.match_mp(measure)(flag)
+                let decrease = @drule.match_mp(measure)(flag)
                 let step = @bool.mp(@bool.spec(next, no_measure), decrease)
                 @tactics.accept_tac(@bool.mp(@bool.mp(step, @bool.conjunct2(pass)), @bool.conjunct1(pass)))
               }),
               seq([
                 @tactics.exists_tac(@kernel.rand(@kernel.concl(old))),
-                @tactics.accept_tac(@decl.match_mp(thm("tunneling_branch_map_correct_2_sound"))(old)),
+                @tactics.accept_tac(@drule.match_mp(thm("tunneling_branch_map_correct_2_sound"))(old)),
               ]),
             ])),
           ])
@@ -818,9 +818,9 @@ fn prove_tunneling_record_gotos() -> Unit raise {
           @tactics.exists_tac(@kernel.rand(@kernel.concl(old))),
           rw([bmc2]), @tactics.x_gen_tac(tm("(p : Positive)")),
           @tactics.mp_tac(@bool.spec(tm("(p : Positive)"),
-            @decl.rewrite_rule(@list.List([thm("tunneling_branch_map_correct_1")]))(old))),
+            @simp.rewrite_rule(@list.List([thm("tunneling_branch_map_correct_1")]))(old))),
           tunneling_cases_code(tm("ptree_get((p : Positive), ltl_fn_code(\{func}))")),
-          asm_rw([]), @decl.asm_meson_tac(@list.List([])),
+          asm_rw([]), @meson.asm_meson_tac(@list.List([])),
         ]))(@bool.spec(tm(func), thm("tunneling_record_branches_correct"))),
         rw([]),
       ])),

@@ -193,7 +193,7 @@ fn define_ctypes_composite() -> Unit raise {
       #|  (sz >= int_of_num(0) && (∃ n : Num, al == two_power_nat(n)) && divides(al, sz))
     ),
   )
-  let exists = @decl.prove(
+  let exists = @tactics.prove(
     tm("∃ d : \{rep}, ctypes_composite_wf(FST(SND(SND(SND(d)))), FST(SND(SND(SND(SND(d))))))"),
     seq([
       @tactics.exists_tac(tm("(Ctypes_Struct, (NIL : Ctypes_members), ctypes_noattr, int_of_num(0), int_of_num(1), 0)")),

@@ -8,10 +8,10 @@ fn prove_tlsf_ensure_body() -> Unit raise {
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let rw = (xs : Array[@kernel.Thm]) => {
-    @decl.rewrite_tac(ths([@class.thm("ETA_AX")] + xs))
+    @simp.rewrite_tac(ths([@class.thm("ETA_AX")] + xs))
   }
   let arw = (xs : Array[@kernel.Thm]) => {
-    @decl.asm_rewrite_tac(ths([@class.thm("ETA_AX")] + xs))
+    @simp.asm_rewrite_tac(ths([@class.thm("ETA_AX")] + xs))
   }
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let same = seq([gen, beta_goal(), strip, arw([])])
@@ -73,7 +73,7 @@ fn prove_tlsf_ensure_body() -> Unit raise {
     model + ["(before : \{heap})", s, "(pop : Num)", "(push : Num)"],
   )
   let pt = args_of(@basics.dest_imp(@kernel.concl(prefix)).1, "sl_triple", 3).unwrap()
-  let ifrule = @decl.rewrite_rule(ths([@lists.thm("APPEND"), @class.thm("ETA_AX")]))(
+  let ifrule = @simp.rewrite_rule(ths([@lists.thm("APPEND"), @class.thm("ETA_AX")]))(
     inst(
       thm("sl_if_st_g"),
       env +
@@ -85,7 +85,7 @@ fn prove_tlsf_ensure_body() -> Unit raise {
   )
   let branch = (used : Bool) => {
     let b = if used { usedbody } else { freebody }
-    let block = @decl.rewrite_rule(ths([@lists.thm("APPEND"), @class.thm("ETA_AX")]))(
+    let block = @simp.rewrite_rule(ths([@lists.thm("APPEND"), @class.thm("ETA_AX")]))(
       inst(
         thm("sl_block_st_g"),
         env +
@@ -117,7 +117,7 @@ fn prove_tlsf_ensure_body() -> Unit raise {
       "(fp : \{rty})",
       show(bparts[8]),
     ]
-    let use_branch = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
+    let use_branch = @simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(
       inst(
         thm("tlsf_ensure_" + (if used { "used" } else { "free" }) + "_branch"),
         args + (if used { [] } else { ["(us : \{lw})", "(bs : \{lw})"] }),
@@ -129,7 +129,7 @@ fn prove_tlsf_ensure_body() -> Unit raise {
         (if used { "" } else { "!" }) + "tlsf_used(\{hd}(\{m}))",
         arw([thm("tlsf_used")]),
       ),
-      @decl.match_mp_tac(block),
+      @tactics.match_mp_tac(block),
       if used {
         @tactics.all_tac
       } else {
@@ -137,7 +137,7 @@ fn prove_tlsf_ensure_body() -> Unit raise {
           have(
             "MEM(\{m},(bl : \{bt})(tlsf_level_of(\{hd}(m)))(tlsf_slot_of(\{hd}(m))))",
             seq([
-              @decl.match_mp_tac(
+              @tactics.match_mp_tac(
                 inst(thm("tlsf_take_bin_member"), [xs, hd, "(bl : \{bt})", m]),
               ),
               arw([@lists.thm("MEM_APPEND"), @lists.thm("MEM")]),
@@ -158,16 +158,16 @@ fn prove_tlsf_ensure_body() -> Unit raise {
           ),
         ])
       },
-      @decl.match_mp_tac(use_branch),
+      @tactics.match_mp_tac(use_branch),
       arw([]),
     ])
   }
-  let const0 = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(
+  let const0 = @simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(
     inst(thm("sl_const"), [ready, "ConstInt32((word(1) : \{w}))"]),
   )
   let stc = args_of(@kernel.concl(const0), "sl_triple", 3).unwrap()
   let const_case = seq([
-    @decl.match_mp_tac(thm("sl_conseq_g")),
+    @tactics.match_mp_tac(thm("sl_conseq_g")),
     @tactics.exists_tac(stc[0]),
     @tactics.exists_tac(stc[2]),
     @tactics.exists_tac(tm(labels)),
@@ -177,14 +177,14 @@ fn prove_tlsf_ensure_body() -> Unit raise {
       @list.List([
         solve(
           seq([
-            @decl.match_mp_tac(thm("sl_triple_g_of")),
+            @tactics.match_mp_tac(thm("sl_triple_g_of")),
             @tactics.conj_tac,
             @tactics.first(
               @list.List([
                 solve(call_free_tac()),
                 solve(
                   seq([
-                    @decl.match_mp_tac(thm("sl_triple_l_of")),
+                    @tactics.match_mp_tac(thm("sl_triple_l_of")),
                     @tactics.accept_tac(const0),
                   ]),
                 ),
@@ -208,21 +208,21 @@ fn prove_tlsf_ensure_body() -> Unit raise {
         gen,
         strip,
         rw([thm("tlsf_ensure_code_parts")]),
-        @decl.match_mp_tac(thm("sl_seq_g")),
+        @tactics.match_mp_tac(thm("sl_seq_g")),
         @tactics.exists_tac(pt[2]),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             seq([
-              @decl.match_mp_tac(thm("sl_triple_g_of")),
+              @tactics.match_mp_tac(thm("sl_triple_g_of")),
               @tactics.conj_tac,
               @tactics.first(
                 @list.List([
                   solve(call_free_tac()),
                   solve(
                     seq([
-                      @decl.match_mp_tac(thm("sl_triple_l_of")),
-                      @decl.match_mp_tac(prefix),
+                      @tactics.match_mp_tac(thm("sl_triple_l_of")),
+                      @tactics.match_mp_tac(prefix),
                       arw([]),
                     ]),
                   ),
@@ -232,20 +232,20 @@ fn prove_tlsf_ensure_body() -> Unit raise {
             seq([
               @tactics.subst1_tac(
                 @equal.gsym(
-                  @decl.rewrite_conv(ths([@lists.thm("APPEND")]))(
+                  @simp.rewrite_conv(ths([@lists.thm("APPEND")]))(
                     tm(
                       "APPEND([\{ifcode}],[EConstNum(ConstInt32((word(1) : \{w})))])",
                     ),
                   ),
                 ),
               ),
-              @decl.match_mp_tac(thm("sl_seq_g")),
+              @tactics.match_mp_tac(thm("sl_seq_g")),
               @tactics.exists_tac(tm(ready)),
               @tactics.thenl(
                 @tactics.conj_tac,
                 @list.List([
                   seq([
-                    @decl.match_mp_tac(ifrule),
+                    @tactics.match_mp_tac(ifrule),
                     @tactics.thenl(
                       @tactics.conj_tac,
                       @list.List([branch(true), branch(false)]),

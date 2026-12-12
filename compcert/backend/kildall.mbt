@@ -51,12 +51,11 @@ let kildall_step_args : String =
 ///|
 // Leave the module and section parameters schematic so the induction
 // hypothesis keeps them fixed throughout the derivation.
-#callsite(autofill(loc))
-fn kildall_relation(name : String, clauses : String, loc~ : SourceLoc) -> Unit raise {
+fn kildall_relation(name : String, clauses : String) -> Unit raise {
   let (rules, induction, cases) = @ind_defs.new_inductive_definition(@common.tm(clauses))
-  record(name + "_rules", rules, "relation", loc~)
-  record(name + "_induct", induction, "relation", listed=false, loc~)
-  record(name + "_cases", cases, "relation", listed=false, loc~)
+  record(name + "_rules", rules, "relation")
+  record(name + "_induct", induction, "relation", listed=false)
+  record(name + "_cases", cases, "relation", listed=false)
 }
 
 ///|

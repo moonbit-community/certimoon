@@ -6,7 +6,7 @@ fn prove_cshmgen_field_access() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let sm = "ctypes_prog_comp_env((cu : Clight_program))"
   let big = "ctypes_prog_comp_env((prog : Clight_program))"
   let first = "ptree_get((id : Positive), \{sm})"
@@ -21,9 +21,9 @@ fn prove_cshmgen_field_access() -> Unit raise {
     #|∀ bf : Ctypes_bitfield, ∀ bf' : Ctypes_bitfield,
     #|∀ a : Csharpminor_expr, ∀ ta : Csharpminor_expr,
   )
-  let unfold_link = @decl.rewrite_rule(@list.List([thm("ctypes_linkorder_program")]))
+  let unfold_link = @simp.rewrite_rule(@list.List([thm("ctypes_linkorder_program")]))
   let extend_composites = @tactics.disch_then(h => @tactics.assume_tac(@bool.conjunct2(unfold_link(h))))
-  let complete = @decl.match_mp(thm("ctypes_build_composite_env_members_complete"))(
+  let complete = @drule.match_mp(thm("ctypes_build_composite_env_members_complete"))(
     @bool.ispec(tm("(cu : Clight_program)"), thm("ctypes_prog_comp_env_eq")),
   )
   let destruct_lookup = @tactics.disj_cases_then(h => @tactics.strip_assume_tac(h))(
@@ -34,7 +34,7 @@ fn prove_cshmgen_field_access() -> Unit raise {
     guard @basics.aconv(l, tm(first)) && r is Comb(Const("SOME", _), _) else {
       raise Failure("expected a composite in the compilation unit")
     }
-    @tactics.assume_tac(@decl.match_mp(complete)(h))
+    @tactics.assume_tac(@drule.match_mp(complete)(h))
   })
   let agree_on_composite = @tactics.first_assum(h => {
     let (l, r) = @kernel.dest_eq(@kernel.concl(h))
@@ -42,9 +42,9 @@ fn prove_cshmgen_field_access() -> Unit raise {
       raise Failure("expected a composite in the compilation unit")
     }
     @tactics.first_assum(e => {
-      let equation = @decl.match_mp(e)(h)
+      let equation = @drule.match_mp(e)(h)
       @tactics.first_assum(b => @tactics.assume_tac(
-        @decl.rewrite_rule(@list.List([@ind_types.injectivity("option")]))(
+        @simp.rewrite_rule(@list.List([@ind_types.injectivity("option")]))(
           @kernel.trans(@equal.sym(equation), b),
         ),
       ))
@@ -54,9 +54,9 @@ fn prove_cshmgen_field_access() -> Unit raise {
     let offset = "ctypes_\{name}"
     let offset_rule = @bool.specl(@list.List([tm(sm), tm(big)]), thm(offset + "_stable"))
     let same_offset = @tactics.first_assum(e => {
-      let rule = @decl.match_mp(offset_rule)(e)
+      let rule = @drule.match_mp(offset_rule)(e)
       let at = @bool.spec(tm("(f : Positive)"), rule)
-      @tactics.first_assum(h => @tactics.assume_tac(@equal.sym(@decl.match_mp(at)(h))))
+      @tactics.first_assum(h => @tactics.assume_tac(@equal.sym(@drule.match_mp(at)(h))))
     })
     lemma("cshmgen_" + name + "_stable",
       (
@@ -69,7 +69,7 @@ fn prove_cshmgen_field_access() -> Unit raise {
         gens, extend_composites, @tactics.disch_tac, complete_members, same_offset,
         @tactics.conj_tac,
         @tactics.first(@list.List([
-          @tactics.first_assum(ext => @tactics.first_assum(h => @tactics.accept_tac(@decl.match_mp(ext)(h)))),
+          @tactics.first_assum(ext => @tactics.first_assum(h => @tactics.accept_tac(@drule.match_mp(ext)(h)))),
           asm_rw([]),
         ])),
       ]))
@@ -114,7 +114,7 @@ fn cshmgen_invert_bind(name : String) -> @tactics.Tactic {
     let (l, _) = @kernel.dest_eq(@kernel.concl(h))
     let (head, _) = @basics.strip_comb(l)
     guard head is Const(actual, _) && actual == name else { raise Failure("expected " + name) }
-    let opened = @decl.match_mp(thm(name + "_inversion"))(h)
+    let opened = @drule.match_mp(thm(name + "_inversion"))(h)
     @tactics.strip_assume_tac(@equal.conv_rule(@equal.depth_conv(@equal.beta_conv), opened))
   })
 }
@@ -131,15 +131,15 @@ fn cshmgen_field_translation_shape(name : String) -> @tactics.Tactic {
     let (l, _) = @kernel.dest_eq(@kernel.concl(h))
     let (head, _) = @basics.strip_comb(l)
     guard head is Const("clight_typeof", _) else { raise Failure("expected the type of the field's receiver") }
-    seq([@tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([h]))), @tactics.assume_tac(h)])
+    seq([@tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([h]))), @tactics.assume_tac(h)])
   })
   seq([receiver_type, @tactics.first_assum(link => {
-    let by_link = @decl.match_mp(thm("cshmgen_make_field_access_" + name))(link)
+    let by_link = @drule.match_mp(thm("cshmgen_make_field_access_" + name))(link)
     @tactics.first_assum(co => {
-      let by_co = @decl.match_mp(by_link)(co)
+      let by_co = @drule.match_mp(by_link)(co)
       @tactics.first_assum(offset => {
-        let by_offset = @decl.match_mp(by_co)(offset)
-        @tactics.first_assum(h => @tactics.strip_assume_tac(@decl.match_mp(by_offset)(h)))
+        let by_offset = @drule.match_mp(by_co)(offset)
+        @tactics.first_assum(h => @tactics.strip_assume_tac(@drule.match_mp(by_offset)(h)))
       })
     })
   })])
@@ -150,7 +150,7 @@ fn prove_cshmgen_transl_expr_lvalue() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let tx = cshmgen_translation_expression_rewrites()
   let ce = "ctypes_prog_comp_env(cu)"
   let ctx = (
@@ -158,7 +158,7 @@ fn prove_cshmgen_transl_expr_lvalue() -> Unit raise {
     #|∀ m : Mem, ∀ a : Clight_expr, ∀ b : Positive, ∀ ofs : Word[64], ∀ bf : Ctypes_bitfield,
     #|∀ ta : Csharpminor_expr,
   )
-  let reduction = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(tx)))
+  let reduction = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(tx)))
   let choose_addr = (source : String) => @tactics.first_assum(h => {
     let (l, r) = @kernel.dest_eq(@kernel.concl(h))
     let (head, _) = @basics.strip_comb(l)
@@ -178,7 +178,7 @@ fn prove_cshmgen_transl_expr_lvalue() -> Unit raise {
   let deref = seq([cshmgen_invert_bind("bind"), choose_addr("FST"), asm_rw(tx + [thm("bind")])])
   let field = (name : String) => seq([
     cshmgen_invert_bind("bind"), cshmgen_invert_bind("bind2"),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([thm("clight_globalenv"), thm("clight_genv_cenv")]))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([thm("clight_globalenv"), thm("clight_genv_cenv")]))),
     stage("resolve source bitfield", cshmgen_field_translation_shape(name)), subst_vars(),
     choose_addr("cshmgen_make_field_access"), asm_rw(tx + [thm("bind"), thm("bind2")]),
   ])
@@ -202,7 +202,7 @@ fn cshmgen_apply_facts(rule : @kernel.Thm, premises : Int, finish : @tactics.Thm
   if premises == 0 {
     finish(rule)
   } else {
-    @tactics.first_assum(h => cshmgen_apply_facts(@decl.match_mp(rule)(h), premises - 1, finish))
+    @tactics.first_assum(h => cshmgen_apply_facts(@drule.match_mp(rule)(h), premises - 1, finish))
   }
 }
 
@@ -211,7 +211,7 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
   let introduce = @tactics.repeat_tac(@tactics.first(@list.List([
     @tactics.gen_tac, @tactics.disch_then(h => @tactics.strip_assume_tac(h)),
   ])))
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let ce = "ctypes_prog_comp_env(cu)"
   let pce = "ctypes_prog_comp_env(prog)"
   let ctx = "∀ cu : Clight_program, ∀ prog : Clight_program, ∀ tp : Csharpminor_program, "
@@ -233,10 +233,10 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
   let tgt_addr_rules = @bool.conjuncts_rule(thm("csharpminor_eval_var_addr_rules")).to_array()
   let inject = [@ind_types.injectivity("res"), @pair.thm("PAIR_EQ"), @ind_types.distinctness("option")]
   let defs = cshmgen_translation_expression_rewrites()
-  let normalize_ge = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([
+  let normalize_ge = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([
     thm("clight_globalenv"), thm("clight_genv_genv"), thm("clight_genv_cenv"),
   ])))
-  let reduce = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(defs + inject)))
+  let reduce = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(defs + inject)))
   let bind = cshmgen_invert_bind("bind")
   let bind_pair = cshmgen_invert_bind("bind2")
   fn consequent(term : @kernel.Term) -> @kernel.Term raise {
@@ -270,20 +270,20 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
   }
   let exact : @tactics.ThmTactic = h => @tactics.accept_tac(h)
   let constant = (kind : String) => seq([
-    reduce, subst_vars(), @decl.match_accept_tac(thm("cshmgen_make_" + kind + "const_correct")),
+    reduce, subst_vars(), @tactics.match_accept_tac(thm("cshmgen_make_" + kind + "const_correct")),
   ])
   let vars = seq([
-    reduce, subst_vars(), @decl.match_mp_tac(csm_rules[0]), asm_rw([]),
+    reduce, subst_vars(), @tactics.match_mp_tac(csm_rules[0]), asm_rw([]),
   ])
   let addrof = seq([
     reduce, bind_pair,
     @tactics.rule_assum_tac(h => @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), h)),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(inject + [@ind_types.distinctness("res")]))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(inject + [@ind_types.distinctness("res")]))),
     lvalue_ih, subst_vars(),
     @tactics.rule_assum_tac(h => {
-      let simplified = @decl.rewrite_rule(@list.List([]))(h)
+      let simplified = @simp.rewrite_rule(@list.List([]))(h)
       let computed = @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), simplified)
-      @decl.rewrite_rule(@list.List(inject))(computed)
+      @simp.rewrite_rule(@list.List(inject))(computed)
     }),
     subst_vars(), asm_rw([]),
   ])
@@ -293,10 +293,10 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
     normalize_ge, cshmgen_apply_facts(thm("cshmgen_" + kind + "_correct"), premises, exact),
   ])
   let metric = (kind : String) => seq([
-    reduce, bind, @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(inject))), subst_vars(),
+    reduce, bind, @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(inject))), subst_vars(),
     cshmgen_apply_facts(thm("cshmgen_transl_" + kind), 2, h => @tactics.subst_all_tac(h)),
     normalize_ge, rw([thm("clight_globalenv"), thm("clight_genv_cenv")]),
-    @decl.match_accept_tac(thm("cshmgen_make_ptrofsconst_correct")),
+    @tactics.match_accept_tac(thm("cshmgen_make_ptrofsconst_correct")),
   ])
   let split_facts = @tactics.repeat_tac(@tactics.first_x_assum(h => {
     guard @basics.is_conj(@kernel.concl(h)) else { raise Failure("expected a conjunctive fact") }
@@ -304,9 +304,9 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
   }))
   let local_addr = seq([
     reduce, split_facts, subst_vars(), asm_rw([]),
-    @decl.match_mp_tac(csm_rules[1]),
+    @tactics.match_mp_tac(csm_rules[1]),
     cshmgen_apply_facts(thm("cshmgen_me_local"), 2, h => seq([
-      @tactics.assume_tac(h), @decl.match_mp_tac(tgt_addr_rules[0]),
+      @tactics.assume_tac(h), @tactics.match_mp_tac(tgt_addr_rules[0]),
       @tactics.first_assum(t => {
         let (_, r) = @kernel.dest_eq(@kernel.concl(t))
         guard r is Comb(Const("SOME", _), pair) else { raise Failure("expected a local address") }
@@ -317,7 +317,7 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
   ])
   let global_addr = seq([
     reduce, split_facts, subst_vars(), asm_rw([]),
-    @decl.match_mp_tac(csm_rules[1]), @decl.match_mp_tac(tgt_addr_rules[1]),
+    @tactics.match_mp_tac(csm_rules[1]), @tactics.match_mp_tac(tgt_addr_rules[1]),
     @tactics.conj_tac,
     @tactics.first(@list.List([
       cshmgen_apply_facts(thm("cshmgen_match_env_globals"), 2, exact),
@@ -328,7 +328,7 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
   ])
   let deref = seq([
     reduce,
-    stage("open dereference translation", bind), @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(inject))), split_facts, subst_vars(),
+    stage("open dereference translation", bind), @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(inject))), split_facts, subst_vars(),
     asm_rw([]),
     stage("induction on dereferenced expression", ih), asm_rw([]),
   ])
@@ -337,7 +337,7 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
     normalize_ge, stage("field translation", cshmgen_field_translation_shape(name)), subst_vars(),
     asm_rw([]),
     stage("evaluate field address", cshmgen_apply_facts(thm("cshmgen_eval_field_access"), 1,
-      h => @decl.match_accept_tac(h))),
+      h => @tactics.match_accept_tac(h))),
   ])
   let from_lvalue = seq([
     cshmgen_apply_facts(thm("cshmgen_transl_expr_lvalue"), 3, h => @tactics.strip_assume_tac(h)),
@@ -346,7 +346,7 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
   ])
   lemma("cshmgen_transl_expr_lvalue_correct", "\{ctx} \{link} (\{expr} && \{lval})", seq([
     @tactics.gen_tac, @tactics.gen_tac, @tactics.gen_tac, @tactics.disch_tac, @tactics.disch_tac,
-    @tactics.thenl(seq([stage("mutual expression induction", @decl.match_mp_tac(induction)), @tactics.repeat_tac(@tactics.conj_tac), introduce, subst_vars()]),
+    @tactics.thenl(seq([stage("mutual expression induction", @tactics.match_mp_tac(induction)), @tactics.repeat_tac(@tactics.conj_tac), introduce, subst_vars()]),
       @list.List([
         constant("int"), constant("float"), constant("single"), constant("long"),
         vars, addrof, operator("transl_unop", 1, 3), operator("transl_binop", 2, 5),
@@ -369,10 +369,10 @@ fn prove_cshmgen_expr_preservation() -> Unit raise {
 ///|
 fn prove_cshmgen_arglists() -> Unit raise {
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let scope = "∀ ge : Clight_genv, ∀ e : Clight_env, ∀ le : Clight_temp_env, ∀ m : Mem, ∀ al : List[Clight_expr], ∀ tyl : List[Ctypes_type], ∀ vl : List[Val], "
   let src = "clight_eval_exprlist(ge, e, le, m, al, tyl, vl) → "
-  let ind = @decl.match_mp_tac(thm("clight_eval_exprlist_induct"))
+  let ind = @tactics.match_mp_tac(thm("clight_eval_exprlist_induct"))
   let tgt = @bool.conjuncts_rule(thm("csharpminor_eval_exprlist_rules")).to_array()
   let typs = "MAP(ctypes_argtype_of_type, tyl)"
   let tx = thm("cshmgen_transl_arglist")
@@ -381,19 +381,19 @@ fn prove_cshmgen_arglists() -> Unit raise {
   let shape = thm("val_has_argtype_list")
   let types = @bool.conjuncts_rule(thm("list_forall2_rules")).to_array()
   let match_reduce = @tactics.rule_assum_tac(h => @equal.conv_rule(@equal.depth_conv(@ind_types.match_conv), h))
-  let simple_reduce = @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([tx, inject])))
+  let simple_reduce = @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([tx, inject])))
   lemma("cshmgen_transl_arglist_typed", scope + src + "val_has_argtype_list(vl, \{typs})",
     seq([
       ind, @tactics.conj_tac, strip, rw([shape, map]),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([shape]))),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([shape]))),
       @tactics.first(@list.List([
-        @decl.match_accept_tac(types[0]),
+        @tactics.match_accept_tac(types[0]),
         seq([
-          @decl.match_mp_tac(types[1]), @tactics.conj_tac, @tactics.beta_tac,
+          @tactics.match_mp_tac(types[1]), @tactics.conj_tac, @tactics.beta_tac,
           @tactics.first(@list.List([
             @tactics.first_assum(h => @tactics.accept_tac(h)),
             cshmgen_apply_facts(thm("cop_cast_val_is_casted"), 1, h =>
-              @tactics.accept_tac(@decl.match_mp(thm("cop_val_casted_has_argtype"))(h))),
+              @tactics.accept_tac(@drule.match_mp(thm("cop_val_casted_has_argtype"))(h))),
           ])),
         ]),
       ])),
@@ -418,7 +418,7 @@ fn prove_cshmgen_arglists() -> Unit raise {
   })
   let head = seq([
     cshmgen_apply_facts(thm("cshmgen_transl_expr_correct"), 3, h =>
-      cshmgen_apply_facts(@decl.rewrite_rule(@list.List([]))(h), 2, v => @tactics.assume_tac(v))),
+      cshmgen_apply_facts(@simp.rewrite_rule(@list.List([]))(h), 2, v => @tactics.assume_tac(v))),
     get_cast,
   ])
   lemma("cshmgen_transl_arglist_correct",
@@ -428,16 +428,16 @@ fn prove_cshmgen_arglists() -> Unit raise {
       ind, @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([
           strip, subst_vars(), simple_reduce, match_reduce,
-          @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([inject]))), subst_vars(),
-          @decl.match_accept_tac(tgt[0]),
+          @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([inject]))), subst_vars(),
+          @tactics.match_accept_tac(tgt[0]),
         ]),
         seq([
           strip, subst_vars(), simple_reduce, match_reduce,
           stage("first argument", cshmgen_invert_bind("bind")),
           stage("cast argument", cshmgen_invert_bind("bind")),
           stage("remaining arguments", cshmgen_invert_bind("bind")),
-          @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([inject]))), subst_vars(),
-          @decl.match_mp_tac(tgt[1]), @tactics.conj_tac,
+          @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([inject]))), subst_vars(),
+          @tactics.match_mp_tac(tgt[1]), @tactics.conj_tac,
           @tactics.first(@list.List([head, induction_consequence])),
         ]),
       ])),
