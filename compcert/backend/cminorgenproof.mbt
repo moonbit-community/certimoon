@@ -1,0 +1,116 @@
+// CompCert's cfrontend/Cminorgenproof.v (v3.18), by Xavier Leroy, INRIA
+// Paris-Rocquencourt. Copyright INRIA. Distributed under the INRIA
+// Non-Commercial License Agreement. See LICENSE.
+//
+// Section parameters are explicit. sig_preserved_function exposes the
+// successful stack-size check used by sig_preserved. The global environment
+// lemmas specialize the shared match_program results. This covers the
+// opening section through sig_preserved. Memory, stack layout and switch
+// table lemmas are separate. The simulation proof remains open.
+
+///|
+fn prove_cminorgen_globalenvs() -> Unit raise {
+  def("cminorgen_match_prog",
+    (
+      #|∀ p : Csharpminor_program, ∀ tp : Cminor_program,
+      #|cminorgen_match_prog(p, tp) == match_program(linker_fundef, linker_unit,
+      #|  (cu : Csharpminor_program) => (f : Csharpminor_fundef) => (tf : Cminor_fundef) =>
+      #|    cminorgen_transl_fundef(f) == OK(tf),
+      #|  (x : Unit) => (y : Unit) => x == y, p, tp)
+    ))
+  let args = "∀ p : Csharpminor_program, ∀ tp : Cminor_program, "
+  let ctx = args + "cminorgen_match_prog(p, tp) → "
+  let matched = thm("cminorgen_match_prog")
+  lemma("cminorgen_transf_program_match",
+    args + "cminorgen_transl_program(p) == OK(tp) → cminorgen_match_prog(p, tp)",
+    seq([
+      rw([matched, thm("cminorgen_transl_program")]),
+      @decl.match_accept_tac(thm("match_transform_partial_program")),
+    ]))
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let unfold = rw([matched, thm("match_program")])
+  for (name, rule, goal) in [
+    ("symbols_preserved", "genv_find_symbol_match",
+      "∀ s : Positive, genv_find_symbol(genv_globalenv(tp), s) == genv_find_symbol(genv_globalenv(p), s)"),
+    ("senv_preserved", "genv_senv_match",
+      "senv_equiv(genv_to_senv(genv_globalenv(p)), genv_to_senv(genv_globalenv(tp)))"),
+  ] {
+    lemma("cminorgen_" + name, ctx + "(" + goal + ")",
+      seq([unfold, gens, @tactics.disch_then(h =>
+        @decl.match_accept_tac(@decl.match_mp(thm(rule))(h)))]))
+  }
+  for (name, lookup, arg, ty) in [
+    ("function_ptr_translated", "genv_find_funct_ptr", "b", "Positive"),
+    ("functions_translated", "genv_find_funct", "v", "Val"),
+  ] {
+    lemma("cminorgen_" + name,
+      ctx + (
+        $|(∀ \{arg} : \{ty}, ∀ f : Csharpminor_fundef,
+        $|  \{lookup}(genv_globalenv(p), \{arg}) == SOME(f) →
+        $|  (∃ tf : Cminor_fundef, \{lookup}(genv_globalenv(tp), \{arg}) == SOME(tf) &&
+        $|    cminorgen_transl_fundef(f) == OK(tf)))
+      ),
+      seq([
+        unfold, gens,
+        @tactics.disch_then(h => {
+          let translated = @decl.match_mp(thm(lookup + "_match"))(h)
+          seq([gens, @tactics.disch_then(hf =>
+            @tactics.choose_then(@tactics.choose_then(facts => {
+              let facts = @equal.conv_rule(@equal.depth_conv(@equal.beta_conv), facts)
+              let parts = @bool.conjuncts_rule(facts).to_array()
+              let tf = @kernel.rand(@kernel.rand(@kernel.concl(parts[0])))
+              seq([@tactics.exists_tac(tf), @tactics.accept_tac(@bool.conj(parts[0], parts[1]))])
+            }))(@decl.match_mp(translated)(hf)))])
+        }),
+      ]))
+  }
+}
+
+///|
+fn prove_cminorgen_signatures() -> Unit raise {
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let rinj = @ind_types.injectivity("res")
+  let fun_args = "∀ f : Csharpminor_function, ∀ tf : Cminor_function, "
+  let signature = "cminor_fn_sig(tf) == csharpminor_fn_sig(f)"
+  lemma("cminorgen_sig_preserved_body",
+    fun_args + "∀ ce : Cminorgen_compilenv, ∀ sz : Int, cminorgen_transl_funbody(ce, sz, f) == OK(tf) → " + signature,
+    seq([
+      gens, rw([thm("cminorgen_transl_funbody")]),
+      @tactics.disch_then(h => @tactics.choose_then(body => {
+        let eq = @decl.rewrite_rule(@list.List([rinj]))(@bool.conjunct2(body))
+        rw([@equal.sym(eq), thm("cminor_fn_sig")])
+      })(@decl.match_mp(thm("bind_inversion"))(h))),
+    ]))
+  lemma("cminorgen_sig_preserved_function",
+    fun_args + "cminorgen_transl_function(f) == OK(tf) → " + signature,
+    seq([
+      gens, rw([thm("cminorgen_transl_function")]), @class.cond_cases_tac,
+      @decl.asm_rewrite_tac(@list.List([@ind_types.distinctness("res")])),
+      @tactics.disch_then(h =>
+        @tactics.accept_tac(@decl.match_mp(thm("cminorgen_sig_preserved_body"))(h))),
+    ]))
+  let defs = [thm("cminorgen_transl_fundef"), thm("transf_partial_fundef")]
+  let fields = [thm("cminor_funsig"), thm("csharpminor_funsig")]
+  lemma("cminorgen_sig_preserved",
+    (
+      #|∀ f : Csharpminor_fundef, ∀ tf : Cminor_fundef, cminorgen_transl_fundef(f) == OK(tf) →
+      #|  cminor_funsig(tf) == csharpminor_funsig(f)
+    ),
+    seq([
+      gens,
+      @tactics.thenl(cases_on("f", "Csharpminor_fundef", "fundef"), @list.List([
+        seq([
+          rw(defs),
+          @tactics.disch_then(h => @tactics.choose_then(found => {
+            let (translated, eq) = @bool.conj_pair(found)
+            let result = @decl.rewrite_rule(@list.List([rinj]))(eq)
+            let sig_eq = @decl.match_mp(thm("cminorgen_sig_preserved_function"))(translated)
+            rw([@equal.sym(result), sig_eq] + fields)
+          })(@decl.match_mp(thm("bind_inversion"))(h))),
+        ]),
+        seq([
+          rw(defs + [rinj]), @tactics.disch_then(h => rw([@equal.sym(h)] + fields)),
+        ]),
+      ])),
+    ]))
+}

@@ -450,15 +450,6 @@ fn define_cshmgen_operators() -> Unit raise {
 }
 
 ///|
-#callsite(autofill(loc))
-fn cshmgen_rec_def(name : String, recursion : @kernel.Thm, statement : String, loc~ : SourceLoc) -> Unit raise {
-  let equations = @recursion.new_recursive_definition(recursion)(@common.tm(statement)) catch {
-    e => raise Failure("compcert/backend: defining " + name + ": " + e.to_string())
-  }
-  record(name, equations, "definition", loc~)
-}
-
-///|
 fn define_cshmgen_expressions() -> Unit raise {
   let bad_lval = cshmgen_error("Cshmgen.transl_lvalue")
   let bad_addr = cshmgen_error("Cshmgen.transl_expr: addrof bitfield")
@@ -518,7 +509,7 @@ fn define_cshmgen_expressions() -> Unit raise {
   ]
   let recursion =
     "(cshmgen_transl_expr_pair : (Ctypes_composite_env, Clight_expr) -> (\{expr_res}, \{lval_res}))"
-  cshmgen_rec_def("cshmgen_transl_expr_pair", thm("clight_expr_recursion"), clauses.mapi((i, row) => {
+  rec_def("cshmgen_transl_expr_pair", thm("clight_expr_recursion"), clauses.mapi((i, row) => {
     let (pattern, expr, lval) = row
     let name = if i == 0 { recursion } else { "cshmgen_transl_expr_pair" }
     "\{name}(ce, Clight_\{pattern}) == ((\{expr} : \{expr_res}), (\{lval} : \{lval_res}))"
@@ -535,7 +526,7 @@ fn define_cshmgen_expressions() -> Unit raise {
       $|bind(cshmgen_transl_arglist(ce, a2, \{tail_types}), (ta2 : List[Csharpminor_expr]) =>
       $|  OK(CONS(ta1', ta2)))))
     )
-  cshmgen_rec_def("cshmgen_transl_arglist", @ind_types.thm("list_RECURSION"),
+  rec_def("cshmgen_transl_arglist", @ind_types.thm("list_RECURSION"),
     (
       $|(cshmgen_transl_arglist : (Ctypes_composite_env, List[Clight_expr], List[Ctypes_type]) -> Res[List[Csharpminor_expr]])(ce, NIL, tyl) ==
       $|  (match tyl { NIL => OK(NIL); CONS(t, ts) => \{arity_error} }) &&
@@ -545,7 +536,7 @@ fn define_cshmgen_expressions() -> Unit raise {
       $|    CONS(ty1, ty2) => \{convert("ty1", "ty2")}
       $|  })
     ))
-  cshmgen_rec_def("cshmgen_typlist_of_arglist", @ind_types.thm("list_RECURSION"),
+  rec_def("cshmgen_typlist_of_arglist", @ind_types.thm("list_RECURSION"),
     (
       #|(cshmgen_typlist_of_arglist : (List[Clight_expr], List[Ctypes_type]) -> List[Xtype])(NIL, tyl) == NIL &&
       #|cshmgen_typlist_of_arglist(CONS(a1, a2), tyl) ==
