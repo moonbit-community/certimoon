@@ -4,8 +4,9 @@
 //
 // This part covers the bounded search for a multiplier and shift, and
 // the checks on the result at both widths. selectdiv_arith.mbt proves
-// the quotient identities over mathematical integers. The machine-word
-// and expression proofs for division and remainder are still pending.
+// the quotient identities over mathematical integers. selectdiv_words.mbt
+// proves the high-product and shift formulas at both widths. Selection of
+// division and remainder expressions is still pending.
 
 ///|
 let selectdiv_ops : Array[(String, Int, Bool)] = [

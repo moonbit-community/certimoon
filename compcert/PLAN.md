@@ -83,9 +83,9 @@ passes that connect them.
 ## Status
 
 As of 2026-12-13, nine of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Selection is in progress. With the parameter checks in task 9.22,
-the kernel verified 5,006 declarations with three HOL axioms and zero trusted interfaces.
-All 39 common and 67 backend tests passed.
+forward simulation proofs. Selection is in progress. With the word proofs in task 9.22,
+the kernel verified 5,014 declarations with three HOL axioms and zero trusted interfaces.
+All 39 common and 68 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -171,7 +171,7 @@ them; the headers are authoritative.
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax and semantics, de Bruijn lifting, argument binding and evaluation preservation through `cminorsel_eval_bind_exprs`. |
 | `backend/Cminortyping.v` | 803 | `backend/cminortyping*.mbt` | Type inference, completeness for consistent typings, initial-state typing, subject reduction and safe-expression evaluation. |
 | `backend/Selection.v`, `backend/Selectionproof.v` | 2061 | `backend/selection*.mbt` | Constants, all unary operations, loads and stores, call and statement classification, environments, and default builtin calls given translated operands. |
-| `backend/SelectDiv.vp`, `backend/SelectDivproof.v` | 1316 | `backend/selectdiv*.mbt` | Multiplier search, validation and the signed and unsigned quotient identities for 32-bit and 64-bit division. |
+| `backend/SelectDiv.vp`, `backend/SelectDivproof.v` | 1316 | `backend/selectdiv*.mbt` | Multiplier search and validation, signed and unsigned quotient identities, and high-product and shift formulas at both widths. |
 | `riscV/SelectOp.vp`, `riscV/SelectOpproof.v` | 1437 | `backend/selectop*.mbt` | Addition, subtraction, ordinary and high products, integer comparisons, bitwise operations, shifts, casts, negation, stack and symbol addresses, base division and remainder, floating-point arithmetic and comparisons, conversions, conditional selection, addressing modes and builtin arguments. |
 | `riscV/SelectLong.vp`, `riscV/SelectLongproof.v` | 984 | `backend/selectlong*.mbt`, `backend/selectop*.mbt` | Native RV64 constants, addition, subtraction, multiplication, integer comparisons, casts, negation, bitwise operations, shifts, high products by constants, floating-point conversions and base division and remainder. |
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
@@ -383,7 +383,7 @@ languages whose semantics are already ported.
 
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
-| 9.22 | **Next** · Division and remainder | backend/SelectDiv.vp and SelectDivproof.v | 9.21 | The kernel proves the quotient identities and the four multiplier and shift parameter checks. Seventeen examples cover search results and rejection. Next prove the machine-word identities, then selection for constant divisors, remainders and fallback to the base operations. |
+| 9.22 | **Next** · Division and remainder | backend/SelectDiv.vp and SelectDivproof.v | 9.21 | The kernel proves the four multiplier and shift parameter checks and the machine-word formulas, including both signed multiplier ranges. Seventeen examples check search results and rejection. Six check the optimized quotients at the signed minimum and unsigned maximum. Next prove expression selection for constant divisors, remainders and fallback to the base operations. |
 | 9.23 | Binary operations and expressions | backend/Selection.v and Selectionproof.v | 9.16–9.22 | Prove `eval_sel_binop`, condition selection, and correctness of recursive expression and argument list translation. |
 | 9.24 | Statements | backend/Selection.v and Selectionproof.v | 7.2, 9.15, 9.17, 9.23 | Cover specialized builtins, switches, if-conversion and statement translation, including labels and calls. |
 | 9.25 | Whole-program Selection | backend/Selection.v, Selectionproof.v and driver/Compiler.v | 3.5, 3.7, 9.12–9.14, 9.24 | Translate functions and programs. Prove initial, step and final state correspondence and compose the forward simulation from Clight through CminorSel. |
