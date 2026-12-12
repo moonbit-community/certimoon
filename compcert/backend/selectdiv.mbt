@@ -7,8 +7,10 @@
 // the quotient identities over mathematical integers. selectdiv_words.mbt
 // proves the high-product and shift formulas at both widths. The quotient
 // and remainder bodies using these multipliers are in selectdiv_mul.mbt.
-// Still pending are constant recognition and folding, power-of-two cases,
-// the outer selection and fallback rules, and floating-point division.
+// selectdiv_immediate*.mbt proves the choice of shift, mask, multiply
+// or fallback for each constant divisor. selectdiv_integer.mbt handles
+// the outer matches and folding. selectdiv_float.mbt proves the default
+// division and the reciprocal optimization given an exact inverse law.
 
 ///|
 let selectdiv_ops : Array[(String, Int, Bool)] = [

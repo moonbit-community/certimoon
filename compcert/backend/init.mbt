@@ -422,6 +422,14 @@ fn prove_package() -> Unit raise {
   prove_selectdiv_words()
   define_selectdiv_mul()
   prove_selectdiv_mul()
+  define_selectdiv_immediate()
+  prove_selectdiv_immediate()
+  define_selectdiv_recognizers()
+  prove_selectdiv_recognizers()
+  define_selectdiv_integer()
+  prove_selectdiv_integer()
+  define_selectdiv_float()
+  prove_selectdiv_float()
 }
 
 ///|

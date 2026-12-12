@@ -4,10 +4,9 @@
 ///|
 /// Compute the actual set bits once per literal. Expose the successor
 /// in the width and decide parity before descending into the next bit.
-fn selectop_mul_bits(width : Int, literals : Array[String]) -> Array[@kernel.Thm] raise {
+fn selectop_compute_bits(name : String, width : Int, literals : Array[String]) -> Array[@kernel.Thm] raise {
   let th = @compcert_backend.thm
   let bits = th("z_one_bits")
-  let name = if width == 32 { "integers_one_bits" } else { "int64_one_bits'" }
   let simplify = @simp.rewrite_conv(@list.List([
     th(name), th("integers_unsigned"), th("integers_repr"), @words.thm("DIMINDEX_32"),
     @words.thm("DIMINDEX_64"), @lists.thm("MAP"), @equal.gsym(@words.thm("WORD_IWORD")),
@@ -51,7 +50,8 @@ test "Selection uses one shift, two shared shifts or a multiply in RV64 operand 
     (32, "int", "selectop_", "", "2147483648", "2147483649"),
     (64, "long", "selectlong_", "l", "9223372036854775808", "9223372036854775809"),
   ] {
-    let facts = selectop_mul_bits(width, ["4", "7", top, pair])
+    let bits = if width == 32 { "integers_one_bits" } else { "int64_one_bits'" }
+    let facts = selectop_compute_bits(bits, width, ["4", "7", top, pair])
     let c = (n : String) => "CminorSel_Eop(O\{kind}const(word(\{n})), CminorSel_Enil)"
     let name = prefix + "mul" + suffix
     let add = "add" + suffix

@@ -9,7 +9,8 @@
 // remainder primitives and floating-point conversions. selectop_cast.mbt,
 // selectop_bitwise.mbt, selectop_shift*.mbt, selectop_add*.mbt,
 // selectop_compare*.mbt and selectop_mul*.mbt also cover native long
-// operations. Constant recognition is inlined.
+// operations. selectdiv_integer.mbt defines is_longconst for division
+// and remainder. Other constructors match literals inline.
 
 ///|
 fn define_selectlong_constant() -> Unit raise {
