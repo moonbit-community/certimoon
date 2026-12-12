@@ -54,8 +54,7 @@ fn cminorgen_test_eq(source : String, expected : String) -> @kernel.Thm raise {
 }
 
 ///|
-fn cminorgen_test_fixture() -> (String, String) {
-  let (_, source) = cshmgen_test_fixture()
+fn cminorgen_test_functions() -> (String, String) {
   let tmp = "XI(XH)"
   let helper_id = "XO(XH)"
   let c = (n : Int) => "Cminor_Econst(Cminor_Ointconst(word(\{n})))"
@@ -69,6 +68,14 @@ fn cminorgen_test_fixture() -> (String, String) {
   let body = "Cminor_Sseq(\{assign}, Cminor_Sifthenelse(\{cmp}, \{succeed}, \{fail}))"
   let main_fn = "Cminor_Mkfunction(signature_main, NIL, [\{tmp}], int_of_num(4), \{body})"
   let helper_fn = "Cminor_Mkfunction(signature_main, NIL, NIL, int_of_num(0), Cminor_Sreturn(SOME(\{c(0)})))"
+  (main_fn, helper_fn)
+}
+
+///|
+fn cminorgen_test_fixture() -> (String, String) {
+  let (_, source) = cshmgen_test_fixture()
+  let (main_fn, helper_fn) = cminorgen_test_functions()
+  let helper_id = "XO(XH)"
   let target =
     "(Mkprogram([(XH, Gfun(Internal(\{main_fn}))), (\{helper_id}, Gfun(Internal(\{helper_fn})))], [XH], XH) : Cminor_program)"
   (source, target)

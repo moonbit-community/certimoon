@@ -334,6 +334,14 @@ fn prove_package() -> Unit raise {
   prove_cminorsel_binding_induct()
   prove_cminorsel_eval_binding()
   prove_compiler_clight_to_cminor()
+  define_cminortyping_operations()
+  define_cminortyping_expr()
+  define_cminortyping_stmt()
+  define_cminortyping_spec()
+  prove_cminortyping_expr()
+  prove_cminortyping_assign()
+  prove_cminortyping_stmt()
+  prove_cminortyping_function()
 }
 
 ///|
