@@ -5,8 +5,9 @@
 // Section parameters are explicit. sig_preserved_function exposes the
 // successful stack-size check used by sig_preserved. The global environment
 // lemmas specialize the shared match_program results. The companion
-// files cover memory, layout, switch tables, function entry and
-// expression evaluation. The full simulation proof remains open.
+// files cover memory, layout, function entry, expressions, switch
+// control flow and the initial and final states. The full simulation
+// proof remains open.
 
 ///|
 fn cminorgen_apply(name : String, premises : Array[@kernel.Thm]) -> @kernel.Thm raise {

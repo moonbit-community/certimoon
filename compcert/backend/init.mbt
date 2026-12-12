@@ -302,6 +302,18 @@ fn prove_package() -> Unit raise {
   define_cminorgen_expr_context()
   prove_cminorgen_transl_expr()
   prove_cminorgen_transl_exprlist()
+  define_cminorgen_match_states()
+  prove_cminorgen_match_cont()
+  prove_cminorgen_is_call_cont()
+  define_cminorgen_label_cont()
+  prove_cminorgen_switch_steps()
+  prove_cminorgen_switch_descent()
+  prove_cminorgen_switch_match_cont()
+  prove_cminorgen_switch_ascent()
+  prove_cminorgen_switch_match_states()
+  prove_cminorgen_label_suffix()
+  prove_cminorgen_initial_states()
+  prove_cminorgen_final_states()
 }
 
 ///|

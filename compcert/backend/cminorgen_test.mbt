@@ -118,6 +118,24 @@ test "Cminorgen selects a case after default and falls back on a miss" {
   let last = "Csharpminor_LScons(SOME(int_of_num(9)), Csharpminor_Sskip, Csharpminor_LSnil)"
   let fallback = "Csharpminor_LScons(NONE, Csharpminor_Sexit(0), \{last})"
   let labels = "Csharpminor_LScons(SOME(int_of_num(4)), Csharpminor_Sskip, \{fallback})"
+  // The default sits between two cases. Check that the block nesting
+  // produced by translation can actually be unwound at every table index.
+  let tm = @common.tm
+  let th = @compcert_backend.thm
+  let spec = (h : @kernel.Thm, args : Array[String]) => @bool.ispecl(@list.List(args.map(tm)), h)
+  let ce = "(ptree_empty : Cminorgen_compilenv)"
+  let xe = "(NIL : Cminorgen_exit_env)"
+  let body = "Cminor_Sswitch(F, Cminor_Evar(XH), [(int_of_num(4), 0), (int_of_num(9), 2)], 1)"
+  let tr = eval(tm("cminorgen_transl_lblstmt(\{ce}, cminorgen_switch_env(\{labels}, \{xe}), \{labels}, \{body})"))
+  let ts = @kernel.rand(@equal.rhs(@kernel.concl(tr)))
+  let descend = spec(th("cminorgen_switch_descent"), [ce, xe, "Cminor_Kstop", labels, body])
+  let entered = @bool.mp(@bool.spec(ts, descend), tr)
+  let ge = "genv_globalenv((Mkprogram(NIL, NIL, XH) : Cminor_program))"
+  let tf = "Cminor_Mkfunction(signature_main, NIL, NIL, int_of_num(0), Cminor_Sskip)"
+  let env = [ge, tf, "Vundef", "(ptree_empty : Cminor_env)", "mem_empty"]
+  let ascend = spec(th("cminorgen_switch_ascent"), env + [ce, xe])
+  let exit_state = (n : Int, k : String) =>
+    "Cminor_State(\{tf}, Cminor_Sexit(\{n}), \{k}, Vundef, ptree_empty, mem_empty)"
   for (key, index, rest) in [(4, 0, labels), (9, 2, last), (12, 1, fallback)] {
     let dispatch = @bool.specl(@list.List([@common.tm("int_of_num(\{key})"), @common.tm(labels)]), rule)
     let proof = @equal.conv_rule(eval, dispatch)
@@ -127,5 +145,19 @@ test "Cminorgen selects a case after default and falls back on a miss" {
     }
     assert_true(@kernel.hyp(proof).is_empty())
     assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
+    let jump = @decl.match_mp(ascend)(proof)
+    let result = @decl.prove(tm((
+      $|∃ k1 : Cminor_cont, cminorgen_transl_lblstmt_cont(\{ce}, \{xe}, \{labels}, Cminor_Kstop, k1) &&
+      $| (∃ k2 : Cminor_cont, smallstep_star(cminor_step, \{ge}, \{exit_state(index, "k1")}, e0,
+      $|    \{exit_state(0, "k2")}) && cminorgen_transl_lblstmt_cont(\{ce}, \{xe}, \{rest}, Cminor_Kstop, k2))
+    )), @tactics.choose_then(h => {
+      let cont = @bool.conjunct1(h)
+      let path = @decl.match_mp(jump)(cont)
+      @tactics.every(@list.List([
+        @tactics.exists_tac(@kernel.rand(@kernel.concl(cont))), @tactics.accept_tac(@bool.conj(cont, path)),
+      ]))
+    })(entered))
+    assert_true(@kernel.hyp(result).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(result)).is_empty())
   }
 }
