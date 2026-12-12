@@ -125,7 +125,7 @@ them; the headers are authoritative.
 | `common/Linking.v` | 936 | `common/linking*.mbt` | Linkers, program matching, total and partial transformations |
 | `common/Globalenvs.v` | 1929 | `common/globalenvs*.mbt` | Environments and their invariants, symbol and definition lookup, initial-memory contents, permissions, injections and existence, and transformation lemmas |
 | `common/Events.v` | 1816 | `common/events*.mbt` | Finite traces, observable event values, builtin arguments and external calls. The contract covers result typing, symbols, memory, trace length, receptiveness and determinism |
-| `common/Smallstep.v` | 2185 | `common/smallstep*.mbt` | Finite star/plus closures, forward simulations with well-founded stuttering and arbitrary index types, and `smallstep_compose_forward_simulations`. |
+| `common/Smallstep.v` | 2185 | `common/smallstep*.mbt` | Finite star/plus closures, bounded silent execution (`eventually`), forward simulations with well-founded stuttering and arbitrary index types, and `smallstep_compose_forward_simulations`. |
 | `common/Switch.v` | 350 | `common/switch*.mbt` | Switch tables, targets, comparison trees, jump tables and validation through `switch_validate_switch_correct`. |
 | `common/Unityping.v` | 438 | `common/unityping*.mbt` | Polymorphic type constraint solver with proofs of termination, soundness and completeness. |
 | `backend/Cminor.v` | 1250 | `cminor/cminor*.mbt` | Small-step syntax and semantics, receptiveness, determinacy and outcomes through line 709. |
@@ -230,6 +230,7 @@ be listed with the command in [Finding what the slice uses](#finding-what-the-sl
 | 3.4 | Events: finite traces and external calls | common/Events.v (1816) without `traceinf` | 3.2, 3.3, 2.5–2.8 | Done for the slice. `external_call_spec` proves all ten fields for the concrete dispatcher, including memory extensions and injections. |
 | 3.5 | Smallstep: `star`, `plus`, the simulation diagrams | common/Smallstep.v (2185) without the `forever*` predicates | 3.4 | Done for the four diagrams, finite `simulation_star` and `simulation_plus`, and composition. The composed order uses the transitive closure of the second simulation’s order and the first simulation’s order lexicographically. |
 | 3.6 | Unityping | common/Unityping.v (438) | 1 | Done. A round that discovers a type consumes at least one queued equality. The kernel checks propagation across rounds, defaulting a cycle, a conflicting move and an arity error. |
+| 3.7 | Bounded silent executions | common/Smallstep.v lines 467–516 and 764–925 | 3.5 | Done. Includes the four `eventually` simulation diagrams. The kernel checks a silent transition, a visible alternative, a premature final state and a stuck nonfinal state. |
 
 ### Phase 4: the first pass (a new module)
 

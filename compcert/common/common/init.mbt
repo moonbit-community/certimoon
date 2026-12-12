@@ -185,6 +185,11 @@ fn prove_package() -> Unit raise {
   prove_unityping_round()
   prove_unityping_recursion()
   prove_unityping_solve()
+  define_smallstep_eventually()
+  prove_smallstep_eventually()
+  define_smallstep_eventually_run()
+  prove_smallstep_forward_eventually()
+  prove_smallstep_eventually_diagrams()
 }
 
 ///|

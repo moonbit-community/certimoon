@@ -7,6 +7,11 @@
 // lemmas, specialized induction principles and step-counted starN have no
 // callers here. Infinite executions belong to the later coinductive phase.
 //
+// smallstep_eventually.mbt ports bounded silent executions and all four
+// forward simulation diagrams using eventually. The recursive equations
+// on the bound replace the inductive constructors and eventually_run_cases
+// unfolds Coq's notation on a semantics.
+//
 // Not ported (this list covers all of Smallstep.v, whose port spans the
 // smallstep*.mbt files):
 // - Unused by the slice: star_three, star_four, star_E0_ind, plus_three,
@@ -18,11 +23,6 @@
 //   forever_silent_N_forever, star_forever_reactive,
 //   simulation_forever_silent, simulation_forever_reactive. The finite
 //   simulation_star and simulation_plus are in smallstep_composition.mbt.
-// - The alternative forward simulation diagrams using eventually,
-//   eventually_one, eventually_trans, eventually_implies,
-//   eventually_and_invariant, forward_simulation_eventually,
-//   forward_simulation_eventually_plus, forward_simulation_eventually_star_wf
-//   and forward_simulation_eventually_star.
 // - Further determinacy lemmas (the record and its fields are ported): sd_determ_1, sd_determ_2, sd_determ_3, star_determinacy,
 //   star_match_eventually, forward_simulation_determ,
 //   forward_simulation_determ_star, forward_simulation_determ_plus,
