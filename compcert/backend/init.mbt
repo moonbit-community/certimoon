@@ -365,6 +365,15 @@ fn prove_package() -> Unit raise {
   prove_selection_inline()
   prove_selection_symbol_call()
   prove_selection_call_correct()
+  define_selectop_direct()
+  define_selectop_select()
+  define_selectop_sound()
+  prove_selectop_direct()
+  prove_selectop_select()
+  define_selectlong_constant()
+  prove_selectlong_constant()
+  define_selection_constant()
+  prove_selection_constant()
 }
 
 ///|

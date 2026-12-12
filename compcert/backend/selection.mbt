@@ -12,8 +12,8 @@
 // the silent bounds. selection_call.mbt proves expr_is_addrof_ident_correct
 // and classify_call_correct via symbol_call, inline_preserved and
 // inline_target. The environment can be that of any linked program.
-// Remaining parts of Selection.v and Selectionproof.v are deferred until
-// the target-specific smart constructors and their proofs are available.
+// selection_constant.mbt proves the constant case of sel_expr_correct.
+// The remaining cases depend on further target-specific constructors.
 
 ///|
 fn define_selection_stmt_class() -> Unit raise {
