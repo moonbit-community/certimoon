@@ -355,6 +355,16 @@ fn prove_package() -> Unit raise {
   define_cminortyping_safe()
   prove_cminortyping_known_id()
   prove_cminortyping_eval_safe()
+  define_selection_stmt_class()
+  define_selection_exec()
+  prove_selection_classify_properties()
+  prove_selection_eventually()
+  prove_selection_exec()
+  prove_selection_classify_sound()
+  define_selection_call_kind()
+  prove_selection_inline()
+  prove_selection_symbol_call()
+  prove_selection_call_correct()
 }
 
 ///|
