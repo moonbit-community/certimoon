@@ -420,6 +420,8 @@ fn prove_package() -> Unit raise {
   prove_selectdiv_arith()
   prove_selectdiv_params()
   prove_selectdiv_words()
+  define_selectdiv_mul()
+  prove_selectdiv_mul()
 }
 
 ///|
