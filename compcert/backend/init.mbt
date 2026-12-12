@@ -446,6 +446,19 @@ fn prove_package() -> Unit raise {
   prove_selection_if_base_correct()
   prove_selection_if_branch()
   prove_selection_if_correct()
+  define_selection_switch()
+  prove_selection_switch()
+  define_selection_calls()
+  define_selection_switch_stmt()
+  prove_selection_switch_stmt()
+  define_selection_stmt()
+  define_selection_function()
+  prove_selection_function()
+  define_selection_match_cont()
+  prove_selection_match_cont()
+  prove_selection_stmt_nolabel()
+  define_selection_match_label()
+  prove_selection_find_label()
 }
 
 ///|

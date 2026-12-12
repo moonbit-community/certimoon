@@ -21,7 +21,11 @@
 // selection_condition.mbt and selection_select.mbt cover conditions and
 // conditional selection. selection_known.mbt proves builtin dispatch
 // and selection_if*.mbt proves if-conversion, including preservation of
-// label absence. Switches, statement translation and simulation remain.
+// label absence. selection_switch*.mbt covers validated comparison
+// trees and jump tables at both widths. selection_stmt.mbt translates
+// statements, and selection_function.mbt translates typed bodies.
+// selection_cont.mbt and selection_labels.mbt prove continuation and
+// label correspondence. Program translation and simulation remain.
 
 ///|
 fn define_selection_stmt_class() -> Unit raise {
