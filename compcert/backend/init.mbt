@@ -342,6 +342,19 @@ fn prove_package() -> Unit raise {
   prove_cminortyping_assign()
   prove_cminortyping_stmt()
   prove_cminortyping_function()
+  define_cminortyping_states()
+  prove_cminortyping_cont()
+  prove_cminortyping_env()
+  prove_cminortyping_find_label()
+  prove_cminortyping_operations()
+  prove_cminortyping_eval()
+  prove_cminortyping_lookup()
+  prove_cminortyping_frame()
+  prove_cminortyping_step()
+  prove_cminortyping_reduction()
+  define_cminortyping_safe()
+  prove_cminortyping_known_id()
+  prove_cminortyping_eval_safe()
 }
 
 ///|

@@ -10,8 +10,17 @@
 // obtained by projection. The extra *_spec lemmas characterize the solved
 // constraints and yield both of Coq's incr and sound properties. The extra
 // type_function_complete shows that any consistent typing ensures success.
-// This part ends with type_function_sound (line 411). Semantic soundness
-// and safety of expressions are the next sections.
+//
+// The continuation and state judgments are also syntax directed. The
+// saved caller in wt_cont_call uses wt_cont on the strictly smaller
+// continuation, so wt_cont can be defined first without mutual recursion.
+// wt_find_label states the successful lookup branch as an implication.
+// The operator and expression lemmas allow arbitrary global environments.
+// subject_reduction_gen isolates the function lookup property. The
+// wt_cont_other, wt_find_funct_ptr, wt/def_set_optvar, wt_entry and wt_goto
+// helpers cover the frame changes. known_idents is Ptree_tree[Unit], with
+// PSet operations, and known_id_iff proves exact membership. No Coq
+// lemmas are omitted.
 
 ///|
 let cmty_env : String = "Unityping_typenv[Typ]"

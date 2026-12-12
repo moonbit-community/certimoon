@@ -67,3 +67,93 @@ test "Cminortyping rejects a bad operand, call arity and mismatched tail-call re
   let tail = "Cminor_Stailcall(signature_main, \{callee}, NIL)"
   ignore(cminortyping_check("cminortyping_type_stmt(Xbool, unityping_initial, \{tail}) == assertion_failed"))
 }
+
+///|
+test "Cminortyping preserves a local assignment across two Cminor steps" {
+  @compcert_backend.load()
+  let th = @compcert_backend.thm
+  let tm = @common.tm
+  let prove = (goal : String, tac : @tactics.Tactic) => @decl.prove(tm(goal), tac)
+  let seq = (steps : Array[@tactics.Tactic]) => @tactics.every(@list.List(steps))
+  let rw = (facts : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(facts))
+  let write = "Cminor_Sassign(XH, Cminor_Econst(Cminor_Ointconst(word(42))))"
+  let ret = "Cminor_Sreturn(SOME(Cminor_Evar(XH)))"
+  let f = "Cminor_Mkfunction(signature_main, NIL, [XH], int_of_num(0), Cminor_Sseq(\{write}, \{ret}))"
+  let program = "(Mkprogram([(XH, Gfun(Internal(\{f})))], [XH], XH) : Cminor_program)"
+  let ge = "genv_globalenv(\{program})"
+  let env = "unityping_makeassign(Tint, Unityping_Mk(ptree_set(XH, Tint, ptree_empty), NIL))"
+  let inferred = cminortyping_check("cminortyping_type_function(\{f}) == OK(\{env})")
+  let typed = @decl.match_mp(th("cminortyping_type_function_sound"))(inferred)
+  let program_wt = prove("cminortyping_wt_program(\{program})", seq([
+    rw([th("cminortyping_wt_program"), th("prog_defs"), @lists.thm("MEM"), @pair.thm("PAIR_EQ"),
+      @ind_types.injectivity("globdef")]),
+    @tactics.repeat_tac(@tactics.strip_tac),
+    @decl.asm_rewrite_tac(@list.List([th("cminortyping_wt_fundef")])),
+    @tactics.exists_tac(tm(env)), @tactics.accept_tac(typed),
+  ]))
+  let k = "Cminor_Kseq(\{ret}, Cminor_Kstop)"
+  let locals = "cminor_set_locals(cminor_fn_vars(\{f}), cminor_set_params(NIL, cminor_fn_params(\{f})))"
+  let no_args = prove("val_has_type_list(NIL, proj_sig_args(cminor_fn_sig(\{f})))",
+    rw([th("cminor_fn_sig"), th("signature_main"), th("proj_sig_args"), th("sig_args"),
+      @lists.thm("MAP"), th("val_has_type_list")]))
+  let entry = @decl.match_mp(@decl.match_mp(th("cminortyping_wt_entry"))(typed))(no_args)
+  let updated = "ptree_set(XH, Vint(word(42)), \{locals})"
+  let state = (s : String, cont : String, e : String) =>
+    "Cminor_State(\{f}, \{s}, \{cont}, Vundef, \{e}, mem_empty)"
+  let start = state(write, k, locals)
+  let mid = state("Cminor_Sskip", k, updated)
+  let finish = state(ret, "Cminor_Kstop", updated)
+  let start_wt = prove("cminortyping_wt_state(\{start})", seq([
+    rw([th("cminortyping_wt_state")]), @tactics.exists_tac(tm(env)),
+    rw([typed, th("cminortyping_wt_stmt"), th("cminortyping_wt_cont"),
+      th("cminortyping_wt_expr"), th("cminortyping_type_constant"),
+      th("cminor_fn_sig"), th("signature_main"), th("sig_res"), th("proj_xtype"),
+      th("unityping_makeassign"), th("unityping_lookup"), th("unityping_te_typ"),
+      th("ptree_gsspec"), entry]),
+  ]))
+  let steps = @bool.conjuncts_rule(th("cminor_step_rules")).to_array()
+  let constant = @bool.conjuncts_rule(th("cminor_eval_expr_rules")).to_array()[1]
+  let first = prove("cminor_step(\{ge}, \{start}, NIL, \{mid})", seq([
+    @decl.match_mp_tac(steps[3]), @decl.match_mp_tac(constant), rw([th("cminor_eval_constant")]),
+  ]))
+  let second = prove("cminor_step(\{ge}, \{mid}, NIL, \{finish})", @decl.match_accept_tac(steps[0]))
+  let silent = tm("(NIL : List[Event])")
+  let two = @bool.ispecl(@list.List([tm("cminor_step"), tm(ge), tm(start), silent,
+    tm(mid), silent, tm(finish), silent]), th("smallstep_star_two"))
+  let trace = prove("(NIL : List[Event]) == eapp(NIL, NIL)", rw([th("eapp"), @lists.thm("APPEND")]))
+  let run = @bool.mp(@bool.mp(@bool.mp(two, first), second), trace)
+  let preserves = @decl.match_mp(th("cminortyping_subject_reduction_star"))(program_wt)
+  let result = @bool.mp(@decl.match_mp(preserves)(run), start_wt)
+  assert_true(@basics.aconv(@kernel.concl(result), tm("cminortyping_wt_state(\{finish})")))
+  assert_true(@kernel.hyp(result).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(result)).is_empty())
+}
+
+///|
+test "Cminortyping distinguishes safe operations from partial ones" {
+  @compcert_backend.load()
+  let th = @compcert_backend.thm
+  let f = "Cminor_Mkfunction(signature_main, [XH], [XO(XH)], int_of_num(0), Cminor_Sskip)"
+  let x = "Cminor_Evar(XH)"
+  let y = "Cminor_Evar(XO(XH))"
+  let accepted = "Cminor_Ebinop(Cminor_Oadd, Cminor_Eunop(Cminor_Onegint, \{x}), \{y})"
+  let rules = [
+    "cminortyping_safe_expr", "cminortyping_safe_unop", "cminortyping_safe_binop",
+    "cminortyping_is_known", "cminortyping_known_id", "pset_in", "pset_mem",
+    "pset_add", "pset_empty", "fold_left", "cminor_fn_vars", "cminor_fn_params",
+    "ptree_gsspec", "ptree_gempty",
+  ].map(th) + [@ind_types.distinctness("positive"), @ind_types.distinctness("option")]
+  let check = (a : String, expect : Bool) => {
+    let safe = "cminortyping_safe_expr(cminortyping_known_id(\{f}), \{a})"
+    let formula = if expect { safe } else { "!\{safe}" }
+    let proof = @decl.prove(@common.tm(formula), @decl.rewrite_tac(@list.List(rules)))
+    assert_true(@kernel.hyp(proof).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
+  }
+  check(accepted, true)
+  check("Cminor_Evar(XI(XH))", false)
+  check("Cminor_Eload(Mint32, \{x})", false)
+  check("Cminor_Eunop(Cminor_Ointoffloat, \{y})", false)
+  check("Cminor_Ebinop(Cminor_Odiv, \{x}, \{y})", false)
+  check("Cminor_Ebinop(Cminor_Ocmplu(Ceq), \{x}, \{y})", false)
+}
