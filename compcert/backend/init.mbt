@@ -295,6 +295,13 @@ fn prove_package() -> Unit raise {
   prove_cminorgen_params_present()
   prove_cminorgen_bind_parameters()
   prove_cminorgen_function_entry()
+  prove_cminorgen_comparisons()
+  prove_cminorgen_eval_ops()
+  prove_cminorgen_constant()
+  prove_cminorgen_address()
+  define_cminorgen_expr_context()
+  prove_cminorgen_transl_expr()
+  prove_cminorgen_transl_exprlist()
 }
 
 ///|

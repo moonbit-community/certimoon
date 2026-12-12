@@ -1,5 +1,5 @@
 // Instantiate the whole function-entry theorem at a closed allocation
-// and check the exact existential postcondition, including both memories.
+// and use the resulting frame to translate a list of call arguments.
 
 ///|
 test "Cminorgen enters a function with an argument, a temporary and a stack slot" {
@@ -73,4 +73,41 @@ test "Cminorgen enters a function with an argument, a temporary and a stack slot
   assert_true(@kernel.hyp(proof).is_empty())
   assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
   assert_true(@kernel.hyp(translated).is_empty())
+
+  // One argument comes from the parameter binding, the other from
+  // the freshly allocated block. Both must use the same injection.
+  let tp = "(Mkprogram(NIL, NIL, XH) : Cminor_program)"
+  let matched = @decl.match_mp(th("cminorgen_transf_program_match"))(
+    cminorgen_test_eq("cminorgen_transl_program(\{prog})", "OK(\{tp})"))
+  let env = [ge, e, le, m]
+  let id_expr = "Csharpminor_Evar(XH)"
+  let addr = "Csharpminor_Eaddrof(\{id})"
+  let values = "[Vint(word(42)), Vptr(\{b}, integers_zero)]"
+  let exprs = "[\{id_expr}, \{addr}]"
+  let target = "[Cminor_Evar(XH), Cminor_Econst(Cminor_Oaddrstack(integers_repr(\{z})))]"
+  let expr_tr = cminorgen_test_eq("cminorgen_transl_exprlist(\{ce}, \{exprs})", "OK(\{target})")
+  let evals = @bool.conjuncts_rule(th("csharpminor_eval_expr_rules")).to_array()
+  let temp = @bool.mp(spec(evals[0], env + ["XH", "Vint(word(42))"]),
+    by_rewrite("ptree_get(XH, \{le}) == SOME(Vint(word(42)))", [th("ptree_gss")]))
+  let local_rule = @bool.conjunct1(th("csharpminor_eval_var_addr_rules"))
+  let found = @bool.mp(spec(local_rule, [ge, e, id, b, size]),
+    by_rewrite("ptree_get(\{id}, \{e}) == SOME((\{b}, \{size}))", [th("ptree_gss")]))
+  let ptr = @bool.mp(spec(evals[1], env + [id, b]), found)
+  let (empty, step) = @bool.conj_pair(th("csharpminor_eval_exprlist_rules"))
+  let tail = @decl.match_mp(step)(@bool.conj(ptr, spec(empty, env)))
+  let eval = @decl.match_mp(step)(@bool.conj(temp, tail))
+  let preserve = @decl.match_mp(th("cminorgen_transl_exprlist_correct"))(eval)
+  let res = @decl.prove(tm((
+    $|∃ g : (Positive) -> Option[(Positive, Int)], ∃ tv : List[Val],
+    $|cminor_eval_exprlist(genv_globalenv(\{tp}), Vptr(\{b}, integers_zero), \{te}, \{m}, \{target}, tv) &&
+    $|val_inject_list(g, \{values}, tv)
+  )), @tactics.choose_then(post => {
+    let (mcs, mem) = @bool.conj_pair(post)
+    let g = @basics.strip_comb(@kernel.concl(mem)).1.unsafe_nth(0)
+    let ctx = @decl.match_mp(@decl.match_mp(@decl.match_mp(th("cminorgen_expr_context_intro"))(matched))(mem))(mcs)
+    let result = @decl.match_mp(@decl.match_mp(preserve)(ctx))(expr_tr)
+    @tactics.every(@list.List([@tactics.exists_tac(g), @tactics.accept_tac(result)]))
+  })(proof))
+  assert_true(@kernel.hyp(res).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(res)).is_empty())
 }
