@@ -83,9 +83,9 @@ passes that connect them.
 ## Status
 
 As of 2026-12-13, nine of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Selection is in progress at task 9.23. The kernel
-verified 5,105 declarations with three HOL axioms and zero trusted interfaces.
-All 41 common and 74 backend tests passed.
+forward simulation proofs. Selection is in progress at task 9.24. The kernel
+verified 5,122 declarations with three HOL axioms and zero trusted interfaces.
+All 41 common and 79 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -170,7 +170,7 @@ them; the headers are authoritative.
 | `cfrontend/Cstrategy.v` | 3054 | `cfrontend/cstrategy*.mbt` | Simple evaluation, left contexts, all expression transitions, safety and inversion through line 687, and `semantics`. The later correctness, receptiveness and big-step sections are deferred. |
 | `backend/CminorSel.v` | 669 | `backend/cminorsel*.mbt` | Small-step syntax and semantics, de Bruijn lifting, argument binding and evaluation preservation through `cminorsel_eval_bind_exprs`. |
 | `backend/Cminortyping.v` | 803 | `backend/cminortyping*.mbt` | Type inference, completeness for consistent typings, initial-state typing, subject reduction and safe-expression evaluation. |
-| `backend/Selection.v`, `backend/Selectionproof.v` | 2061 | `backend/selection*.mbt` | Constants, all unary operations, loads and stores, call and statement classification, environments, and default builtin calls given translated operands. |
+| `backend/Selection.v`, `backend/Selectionproof.v` | 2061 | `backend/selection*.mbt` | Recursive expressions and argument lists, all unary and binary operations, conditions, conditional selection, loads and stores, call and statement classification, environments, and default builtin calls given translated operands. |
 | `backend/SelectDiv.vp`, `backend/SelectDivproof.v` | 1316 | `backend/selectdiv*.mbt` | Signed and unsigned integer division and remainder at both widths, including folding, shifts, masks, multiplier search, size optimization and fallback. Floating-point division uses the direct instruction by default. |
 | `riscV/SelectOp.vp`, `riscV/SelectOpproof.v` | 1437 | `backend/selectop*.mbt` | Addition, subtraction, ordinary and high products, integer comparisons, bitwise operations, shifts, casts, negation, stack and symbol addresses, base division and remainder, floating-point arithmetic and comparisons, conversions, conditional selection, addressing modes and builtin arguments. |
 | `riscV/SelectLong.vp`, `riscV/SelectLongproof.v` | 984 | `backend/selectlong*.mbt`, `backend/selectop*.mbt` | Native RV64 constants, addition, subtraction, multiplication, integer comparisons, casts, negation, bitwise operations, shifts, high products by constants, floating-point conversions and base division and remainder. |
@@ -379,13 +379,13 @@ languages whose semantics are already ported.
 | 9.20 | Set bits of integer constants | lib/Zbits.v and lib/Integers.v | 1 | Done. The kernel proves that every shift count is in range and the sum of the shifted ones recovers the word. This covers `Int.one_bits` and the 32-bit counts returned by `Int64.one_bits'`. Six examples check zero, the top bit and the order of multiple bits at both widths. |
 | 9.21 | RV64 multiplication | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs | 9.18–9.20 | Done. The kernel proves 32-bit and 64-bit multiplication, including the shared let binding for two shifts, and signed and unsigned high products by widening to 64 bits. Eighteen examples check folding, wrapping, shifts by 31 and 63, operand order and signedness. |
 | 9.22 | Division and remainder | backend/SelectDiv.vp and SelectDivproof.v | 9.21 | The kernel proves all eight RV64 integer selectors for both size settings, including power-of-two cases, signed rounding, literal folding, multiplication and fallback. Tests cover sign bits, zero divisors and failed searches. Both floating-point selectors are proved with direct division. The optional reciprocal optimization still needs the IEEE inverse law (decision 4). |
+| 9.23 | Binary operations and expressions | backend/Selection.v and Selectionproof.v | 9.16–9.22 | Done. The kernel proves evaluation of all 40 binary operations and preservation under memory extension. The recursive expression and argument list proofs cover both size settings and any symbol relocation predicate. Both condition conversions, hardware selection and the branch fallback are proved. |
 
 #### Remaining Selection tasks
 
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
-| 9.23 | **Next** · Binary operations and expressions | backend/Selection.v and Selectionproof.v | 9.16–9.22 | Prove `eval_sel_binop`, condition selection, and correctness of recursive expression and argument list translation. |
-| 9.24 | Statements | backend/Selection.v and Selectionproof.v | 7.2, 9.15, 9.17, 9.23 | Cover specialized builtins, switches, if-conversion and statement translation, including labels and calls. |
+| 9.24 | **Next** · Statements | backend/Selection.v and Selectionproof.v | 7.2, 9.15, 9.17, 9.23 | Cover specialized builtins, switches, if-conversion and statement translation, including labels and calls. |
 | 9.25 | Whole-program Selection | backend/Selection.v, Selectionproof.v and driver/Compiler.v | 3.5, 3.7, 9.12–9.14, 9.24 | Translate functions and programs. Prove initial, step and final state correspondence and compose the forward simulation from Clight through CminorSel. |
 
 ## Contributing

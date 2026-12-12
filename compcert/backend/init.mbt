@@ -430,6 +430,15 @@ fn prove_package() -> Unit raise {
   prove_selectdiv_integer()
   define_selectdiv_float()
   prove_selectdiv_float()
+  define_selection_binary()
+  prove_selection_binary()
+  prove_selection_binary_lessdef()
+  define_selection_expr()
+  prove_selection_expr()
+  define_selection_condition()
+  prove_selection_condition()
+  define_selection_select()
+  prove_selection_select()
 }
 
 ///|

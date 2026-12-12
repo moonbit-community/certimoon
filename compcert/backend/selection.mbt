@@ -16,8 +16,10 @@
 // selection_memory.mbt covers loads and stores. selection_env.mbt proves
 // environment preservation. selection_builtin.mbt packages translated
 // arguments and proves the default builtin call. selection_unary.mbt
-// covers every unary operator. Binary selection and the full simulation
-// still depend on smart constructors.
+// and selection_binary*.mbt cover all unary and binary operations.
+// selection_expr.mbt proves recursive expression and list translation.
+// selection_condition.mbt and selection_select.mbt cover conditions and
+// conditional selection. Statement translation and simulation remain.
 
 ///|
 fn define_selection_stmt_class() -> Unit raise {
