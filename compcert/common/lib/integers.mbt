@@ -33,7 +33,9 @@
 //   is_false and is_true are equations.
 // - testbit x i is bit(num_of_int(i), x) for 0 <= i (Coq: Z.testbit of
 //   unsigned x, which is false above the word size, as bit is).
-// - Not ported yet: one_bits, is_power2, divmodu2 and divmods2 (x86 only);
+// - integers_one_bits.mbt proves the range and decomposition lemmas for
+//   one_bits and Int64.one_bits' used by the RISC-V instruction selectors.
+// - Not ported yet: is_power2, divmodu2 and divmods2 (x86 only);
 //   the lemmas stated with Z.testbit (eqm_same_bits, same_bits_eqm,
 //   testbit_repr, bits_signed); sign_bit_of_unsigned,
 //   two_wordsize_max_unsigned and max_signed_unsigned; sub_add_not_3,
@@ -47,13 +49,13 @@
 //   zero_ext_idem, sign_ext_idem and sign_ext_zero_ext, which Coq derives
 //   from them, are proved directly, through integers_zzero_ext_idem and
 //   integers_zsign_ext_eqmod, not in Coq), shru_shl, shr_shl and the shift/extension lemmas after them;
-//   one_bits; lt_sub_overflow, no_overlap and no_overlap_sound; and size.
+//   lt_sub_overflow, no_overlap and no_overlap_sound; and size.
 //   The three bitfield operations at lines 3443-3453 are included for
 //   Cop.v. The 32-bit extraction-by-shifts and insertion lemmas, including
 //   zero_ext_and, are in integers_bitfield.mbt for Cshmgen.
 //   From Int64: the bit-level lemmas (bits_shl'
 //   ...), the shift compositions and extensions with primed shifts,
-//   shrx'_carry, shrx'_shr_2, or_ror', one_bits', is_power2' and its
+//   shrx'_carry, shrx'_shr_2, or_ror', is_power2' and its
 //   lemmas, bits_hiword, bits_ofwords, ofwords_add'', the decompositions
 //   of shifts, add, sub, mul and comparisons, mul'_mulhu and int_sub_ltu.
 //   From Ptrofs: the section AGREE32 (Archi.ptr64 = false), and

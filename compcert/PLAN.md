@@ -83,9 +83,9 @@ passes that connect them.
 ## Status
 
 As of 2026-12-13, nine of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Selection is in progress. The last full check
-at `da27925` verified 4,953 declarations with three HOL axioms and zero
-trusted interfaces. All 38 common and 62 backend tests passed.
+forward simulation proofs. Selection is in progress. At task 9.20 the kernel verified
+4,965 declarations with three HOL axioms and zero trusted interfaces.
+All 39 common and 62 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -134,8 +134,8 @@ them; the headers are authoritative.
 |---|---|---|---|
 | Coq's standard library (`positive`, `Z.pos`, ...) | | `lib/coqstd.mbt` | what CompCert uses |
 | `lib/Coqlib.v` | 1426 | `lib/coqlib.mbt`, `coqlib_lists.mbt`, `coqlib_z.mbt` | what the slice uses; the lists header names what is not yet ported |
-| `lib/Zbits.v` | 1187 | `lib/zbits.mbt` | the part Integers needs |
-| `lib/Integers.v` | 5012 | `lib/integers*.mbt` | Machine integers and their properties, including the 32-bit bitfield extraction and insertion identities used by Cshmgen. |
+| `lib/Zbits.v` | 1187 | `lib/zbits*.mbt` | Congruence, extension, and decomposition into powers of two for Integers. |
+| `lib/Integers.v` | 5012 | `lib/integers*.mbt` | Machine integers, bitfield identities for Cshmgen, and set-bit enumeration for RV64 multiplication. |
 | `lib/Maps.v` | 2023 | `lib/maps*.mbt` | PTree, its elements/lookup correspondence, extensionality and traversal under value maps, PMap, IMap, ZIndexed, ZMap and `of_list_related` |
 | Coq's `FSetAVL.Make(OrderedPositive)` | | `lib/pset.mbt` | Positive sets and the specification lemmas used by CleanupLabels, Unusedglob and Linearize |
 | `lib/Iteration.v` | 466 | `lib/iteration.mbt` | WfIter and PrimIter; GenIter and CountedLoop are not ported |
@@ -375,13 +375,13 @@ languages whose semantics are already ported.
 | 9.17 | Memory and builtin selection | riscV/Op.v, riscV/SelectOp.vp, backend/Selection.v and their proofs (parts) | 4.2, 7.4, 9.16 | Includes all RV64 addressing and builtin argument patterns, the load and store proofs, environment preservation and default builtin calls given evaluated target arguments. Tests cover relocation, stack and indexed access, split and folded longs, and constraint fallback. Specialized builtins and the full expression translation remain open. |
 | 9.18 | RV64 unary operations, bitwise operations and shifts | riscV/SelectOp.vp, riscV/SelectLong.vp, backend/Selection.v and their proofs (parts) | 9.16, 9.17 | All 33 unary operations with `eval_sel_unop` and `eval_unop_lessdef`. Includes folding of masks and casts, XOR cancellation, native long conversions, high products by constants, base long division and remainder, immediate and variable shifts, and signed shifts with rounding. The kernel checks 32-bit and 64-bit shift limits, operand order and wrapping count sums. |
 | 9.19 | RV64 addition, subtraction and comparisons | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs (parts) | 9.17, 9.18 | Covers 32-bit and 64-bit arithmetic on constants and offsets, stack and symbol address folding, signed and unsigned comparisons, and tests of Boolean results. The kernel checks wrapping arithmetic, reassociation, swapped operands and signedness. Multiplication and SelectDiv remain open. |
+| 9.20 | Set bits of integer constants | lib/Zbits.v and lib/Integers.v | 1 | Done. The kernel proves that every shift count is in range and the sum of the shifted ones recovers the word. This covers `Int.one_bits` and the 32-bit counts returned by `Int64.one_bits'`. Six examples check zero, the top bit and the order of multiple bits at both widths. |
 
 #### Remaining Selection tasks
 
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
-| 9.20 | **Next** · Set bits of integer constants | lib/Integers.v | 1 | Prove the range and reconstruction lemmas for `Int.one_bits` and `Int64.one_bits'`. Check zero and the top bit of each width. |
-| 9.21 | RV64 multiplication | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs | 9.18–9.20 | Prove ordinary and high products, including replacement of constant multiplication by one shift or two shifts and an addition. |
+| 9.21 | **Next** · RV64 multiplication | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs | 9.18–9.20 | Prove ordinary and high products, including replacement of constant multiplication by one shift or two shifts and an addition. |
 | 9.22 | Division and remainder | backend/SelectDiv.vp and SelectDivproof.v | 9.21 | Prove signed and unsigned constant-divisor optimizations and fallback to the base operations. |
 | 9.23 | Binary operations and expressions | backend/Selection.v and Selectionproof.v | 9.16–9.22 | Prove `eval_sel_binop`, condition selection, and correctness of recursive expression and argument list translation. |
 | 9.24 | Statements | backend/Selection.v and Selectionproof.v | 7.2, 9.15, 9.17, 9.23 | Cover specialized builtins, switches, if-conversion and statement translation, including labels and calls. |
