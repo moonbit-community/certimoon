@@ -69,7 +69,7 @@ fn prove_kildall_steps() -> Unit raise {
       $| (∀ s1 : \{st}, ∀ s2 : \{st}, step(s1) == INR(s2) → P(s1) → P(s2)) →
       $| (∀ s1 : \{st}, ∀ s2 : \{st}, kildall_steps(step, s1, s2) → P(s1) → P(s2))
     ),
-    seq([gens, @tactics.disch_tac, @decl.match_mp_tac(thm("kildall_steps_induct")), op_meson([])]))
+    seq([gens, @tactics.disch_tac, @tactics.match_mp_tac(thm("kildall_steps_induct")), op_meson([])]))
   let at = @common.tm("(a : \{st})")
   let start = @common.tm("(start : \{st})")
   let res = @common.tm("(res : \{map})")
@@ -78,7 +78,7 @@ fn prove_kildall_steps() -> Unit raise {
   let progress = @bool.ispec(first_step, @ind_types.cases("sum"))
   let proof_of_step = @tactics.disch_then(reached => {
     let done = @tactics.x_choose_then(@common.tm("(answer : \{map})"))(eq => {
-      let result = @decl.match_mp(left)(eq)
+      let result = @drule.match_mp(left)(eq)
       seq([
         rw([eq]),
         @tactics.exists_tac(at),
@@ -86,7 +86,7 @@ fn prove_kildall_steps() -> Unit raise {
       ])
     })
     let again = @tactics.x_choose_then(@common.tm("(next : \{st})"))(eq => {
-      let continued = @decl.match_mp(right)(@bool.conj(reached, eq))
+      let continued = @drule.match_mp(right)(@bool.conj(reached, eq))
       rw([eq, continued])
     })
     @tactics.disj_cases_then2(done, again)(progress)
@@ -110,7 +110,7 @@ fn prove_kildall_steps() -> Unit raise {
             seq([
               @tactics.mp_tac(reached),
               @tactics.thenl(@tactics.ants_tac, @list.List([
-                @decl.match_accept_tac(base),
+                @tactics.match_accept_tac(base),
                 @tactics.disch_then(h => @tactics.accept_tac(h)),
               ])),
             ])

@@ -38,8 +38,8 @@ using @logic {
 }
 
 ///|
-// Keep the statements eager and the proof bodies lazy in both verification
-// modes. Full replay calls the same builders with genuinely proved predecessors.
+// Statements are parsed when the lemma is declared and the tactics built
+// when its proof runs.
 #callsite(autofill(loc))
 fn lemma(
   name : String,
@@ -50,13 +50,7 @@ fn lemma(
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let goal = tm(stmt)
-  @logic.declare_proof(
-    name,
-    goal,
-    fn() raise { @logic.lemma_term(name, goal, tactic(), kind~, doc~, loc~) },
-    kind~,
-    loc~,
-  )
+  @logic.lemma_term(name, goal, tactic(), kind~, doc~, loc~)
 }
 
 ///|
@@ -71,17 +65,11 @@ fn derived(
 ) -> Unit raise {
   let goal = tm(stmt)
   ignore(
-    @logic.declare_proof(
-      name,
-      goal,
-      fn() raise {
-        let th = proof()
-        @logic.record(name, th, kind~, doc~, loc~)
-        th
-      },
-      kind~,
-      loc~,
-    ),
+    @logic.lemma_by(name, goal, fn() raise {
+      let th = proof()
+      @logic.record(name, th, kind~, doc~, loc~)
+      th
+    }),
   )
 }
 
@@ -103,27 +91,19 @@ fn sym_prove(
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let goal = tm(stmt)
-  @logic.declare_proof(
+  @logic.sym_prove_term(
     name,
     goal,
-    fn() raise {
-      @logic.sym_prove_term(
-        name,
-        goal,
-        invs,
-        vcs(),
-        afters~,
-        rules~,
-        chunks~,
-        rws~,
-        specs~,
-        calls~,
-        kind~,
-        doc~,
-        loc~,
-      )
-    },
+    invs,
+    vcs(),
+    afters~,
+    rules~,
+    chunks~,
+    rws~,
+    specs~,
+    calls~,
     kind~,
+    doc~,
     loc~,
   )
 }

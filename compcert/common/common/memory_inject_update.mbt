@@ -4,9 +4,9 @@
 ///|
 fn prove_memory_inject_neutral_updates() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let neutral = thm("mem_inject_neutral")
-  let flat = @decl.prove(
+  let flat = @tactics.prove(
     tm("∀ thr : Positive, ∀ b : Positive, plt(b, thr) → mem_flat_inj(thr, b) == SOME((b, int_of_num(0)))"),
     rw([thm("mem_flat_inj_some")]),
   )
@@ -15,10 +15,10 @@ fn prove_memory_inject_neutral_updates() -> Unit raise {
     "∀ thr : Positive, ∀ m : Mem, ∀ lo : Int, ∀ hi : Int, ∀ b : Positive, ∀ m' : Mem, mem_alloc(m, lo, hi) == (m', b) → mem_inject_neutral(thr, m) → plt(mem_nextblock(m), thr) → mem_inject_neutral(thr, m')",
     seq([gens, rw([neutral]), @tactics.disch_then(allocation => @tactics.disch_then(inj => @tactics.disch_then(bound => {
       let right = inj_match(thm("mem_alloc_right_inj"), [inj, allocation])
-      let mapped = @decl.match_mp(flat)(@decl.rewrite_rule(ths([@equal.gsym(mp("mem_alloc_result", allocation))]))(bound))
+      let mapped = @drule.match_mp(flat)(@simp.rewrite_rule(ths([@equal.gsym(mp("mem_alloc_result", allocation))]))(bound))
       let left = inj_match(thm("mem_alloc_left_inj"), [right, allocation])
       seq([
-        @decl.match_mp_tac(left), @tactics.assume_tac(mp("mem_perm_alloc_2", allocation)),
+        @tactics.match_mp_tac(left), @tactics.assume_tac(mp("mem_perm_alloc_2", allocation)),
         rw([mapped, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),
         strip(), subst_vars(), rw([thm("mem_inj_offset_aligned"), @int.thm("INT_ADD_RID"), @int.integer_rule(tm("∀ n : Int, divides(n, int_of_num(0))"))]),
         meson([thm("mem_perm_implies"), @bool.conjunct1(@bool.conjunct2(thm("perm_order_rules")))]),
@@ -30,8 +30,8 @@ fn prove_memory_inject_neutral_updates() -> Unit raise {
     "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, ∀ v : Val, ∀ m' : Mem, ∀ thr : Positive, mem_store(chunk, m, b, ofs, v) == SOME(m') → mem_inject_neutral(thr, m) → plt(b, thr) → val_inject(mem_flat_inj(thr), v, v) → mem_inject_neutral(thr, m')",
     seq([gens, rw([neutral]), @tactics.disch_then(step => @tactics.disch_then(inj => @tactics.disch_then(bound => @tactics.disch_then(value => {
       let disjoint = @bool.ispecl(@list.List([tm("(thr : Positive)"), tm("(m : Mem)")]), thm("mem_flat_inj_no_overlap"))
-      let result = inj_match(thm("mem_store_mapped_inj"), [inj, step, disjoint, @decl.match_mp(flat)(bound), value])
-      seq([@tactics.strip_assume_tac(@decl.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(result)), meson([step, @ind_types.injectivity("option")])])
+      let result = inj_match(thm("mem_store_mapped_inj"), [inj, step, disjoint, @drule.match_mp(flat)(bound), value])
+      seq([@tactics.strip_assume_tac(@simp.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(result)), meson([step, @ind_types.injectivity("option")])])
     }))))]),
   )
   let _ = lemma(
@@ -39,8 +39,8 @@ fn prove_memory_inject_neutral_updates() -> Unit raise {
     "∀ m : Mem, ∀ b : Positive, ∀ lo : Int, ∀ hi : Int, ∀ p : Permission, ∀ m' : Mem, ∀ thr : Positive, mem_drop_perm(m, b, lo, hi, p) == SOME(m') → mem_inject_neutral(thr, m) → plt(b, thr) → mem_inject_neutral(thr, m')",
     seq([gens, rw([neutral]), @tactics.disch_then(step => @tactics.disch_then(inj => @tactics.disch_then(bound => {
       let disjoint = @bool.ispecl(@list.List([tm("(thr : Positive)"), tm("(m : Mem)")]), thm("mem_flat_inj_no_overlap"))
-      let result = inj_match(thm("mem_drop_mapped_inj_result"), [inj, step, disjoint, @decl.match_mp(flat)(bound)])
-      @tactics.accept_tac(@decl.match_mp(@decl.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(result))(step))
+      let result = inj_match(thm("mem_drop_mapped_inj_result"), [inj, step, disjoint, @drule.match_mp(flat)(bound)])
+      @tactics.accept_tac(@drule.match_mp(@simp.rewrite_rule(ths([@int.thm("INT_ADD_RID")]))(result))(step))
     })))]),
   )
 }
@@ -48,12 +48,12 @@ fn prove_memory_inject_neutral_updates() -> Unit raise {
 ///|
 fn prove_memory_inject_writes() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let same = lemma(
     "mem_inject_same_access",
     inj_env + "∀ n1 : Mem, ∀ n2 : Mem, mem_inject(f, m1, m2) → mem_mem_inj(f, n1, n2) → mem_access(n1) == mem_access(m1) → mem_nextblock(n1) == mem_nextblock(m1) → mem_access(n2) == mem_access(m2) → mem_nextblock(n2) == mem_nextblock(m2) → mem_inject(f, n1, n2)",
     seq([gens, @tactics.disch_then(old => @tactics.disch_then(mi => {
-      let inherited = @bool.conjunct2(@decl.rewrite_rule(ths([thm("mem_inject")]))(old))
+      let inherited = @bool.conjunct2(@simp.rewrite_rule(ths([thm("mem_inject")]))(old))
       seq([@tactics.repeat_tac(@tactics.disch_tac), rw([thm("mem_inject"), mi]), @tactics.mp_tac(inherited),
         asm_rw([thm("mem_meminj_no_overlap"), thm("mem_perm"), thm("mem_valid_block")])])
     }))]),

@@ -76,8 +76,8 @@ fn prove_unusedglob_global_bindings() -> Unit raise {
   let z = unusedglob_zero
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let term = @common.tm
   let valid = thm("unusedglob_valid_used_set")
   let is_kept = thm("unusedglob_kept")
@@ -115,7 +115,7 @@ fn prove_unusedglob_global_bindings() -> Unit raise {
     context + "(∀ id : Positive, ∀ b : Positive, \{source_symbol("id", "b")} → unusedglob_kept(used, id) → (∃ b' : Positive, \{target_symbol("id", "b'")}))",
     seq([
       gens, @tactics.disch_tac, @tactics.disch_then(h => {
-        let mapping = @decl.match_mp(prog_map)(h)
+        let mapping = @drule.match_mp(prog_map)(h)
         seq([strip, @tactics.mp_tac(@bool.spec(term("(id : Positive)"), mapping)),
           asm_rw([is_kept, thm("pset_in")]), meson([domain, symbol_in_dom, find_symbol, in_defs, is_kept, thm("pset_in")]),
         ])
@@ -127,7 +127,7 @@ fn prove_unusedglob_global_bindings() -> Unit raise {
     context + "(∀ id : Positive, ∀ b : Positive, \{target_symbol("id", "b")} → unusedglob_kept(used, id) && (∃ b' : Positive, \{source_symbol("id", "b'")}))",
     seq([
       gens, @tactics.disch_tac, @tactics.disch_then(h => {
-        let mapping = @decl.match_mp(prog_map)(h)
+        let mapping = @drule.match_mp(prog_map)(h)
         seq([
           strip, @tactics.mp_tac(@bool.spec(term("(id : Positive)"), mapping)),
           @class.asm_cases_tac(term("pset_mem((id : Positive), (used : \{set}))")),
@@ -142,7 +142,7 @@ fn prove_unusedglob_global_bindings() -> Unit raise {
   lemma(
     "unusedglob_init_meminj_eq",
     programs + "∀ id : Positive, ∀ b : Positive, ∀ b' : Positive, \{source_symbol("id", "b")} → \{target_symbol("id", "b'")} → unusedglob_init_meminj(p, tp, b) == SOME((b', \{z}))",
-    seq([gens, @tactics.disch_then(h => @tactics.disch_then(target => rw([init, @decl.match_mp(invert)(h), target])))]),
+    seq([gens, @tactics.disch_then(h => @tactics.disch_then(target => rw([init, @drule.match_mp(invert)(h), target])))]),
   )
   lemma(
     "unusedglob_init_meminj_invert",
@@ -158,7 +158,7 @@ fn prove_unusedglob_global_bindings() -> Unit raise {
           @tactics.disj_cases_tac(@bool.ispec(term("genv_find_symbol(\{tge}, (id : Positive))"), @ind_types.cases("option"))),
           @tactics.try_tac(@tactics.first_assum(e => @tactics.x_choose_then(term("(tb : Positive)"))(eq => @tactics.assume_tac(eq))(e))),
           asm_rw(option + [@ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]),
-          meson([@decl.match_mp(thm("genv_invert_find_symbol"))(eq)]),
+          meson([@drule.match_mp(thm("genv_invert_find_symbol"))(eq)]),
         ]))(h)),
       ])),
     ]),
@@ -178,8 +178,8 @@ fn prove_unusedglob_symbols_inject() -> Unit raise {
   let programs = unusedglob_programs
   let term = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let preserves = thm("unusedglob_meminj_preserves_globals")
   let symbols1 = thm("unusedglob_symbols_inject_1")
   let symbols2 = thm("unusedglob_symbols_inject_2")
@@ -202,8 +202,8 @@ fn prove_unusedglob_symbols_inject() -> Unit raise {
     context + "(∀ j : \{inj}, unusedglob_meminj_preserves_globals(p, tp, used, j) → symbols_inject(j, \{ge_senv}, \{tge_senv}))",
     seq([
       gens, @tactics.disch_then(hv => @tactics.disch_then(ht => {
-        let kept_public = @decl.match_mp(thm("unusedglob_kept_public"))(hv)
-        let same_public = @decl.match_mp(thm("unusedglob_match_prog_public"))(ht)
+        let kept_public = @drule.match_mp(thm("unusedglob_kept_public"))(hv)
+        let same_public = @drule.match_mp(thm("unusedglob_match_prog_public"))(ht)
         seq([
           gens, rw(projections + [thm("symbols_inject"), senv]),
           @tactics.disch_then(@tactics.strip_assume_tac),
@@ -274,7 +274,7 @@ fn prove_unusedglob_initial_globals() -> Unit raise {
   let defs = thm("unusedglob_defs_inject")
   let option = @ind_types.injectivity("option")
   let with_mapping = (mapping : @kernel.Thm, next : (@kernel.Thm, @kernel.Thm, @kernel.Thm) -> @tactics.Tactic raise) => {
-    let (zero, witnesses) = @bool.conj_pair(@decl.match_mp(invert)(mapping))
+    let (zero, witnesses) = @bool.conj_pair(@drule.match_mp(invert)(mapping))
     @tactics.x_choose_then(name)(pair => {
       let (left, right) = @bool.conj_pair(pair)
       next(zero, left, right)
@@ -286,10 +286,10 @@ fn prove_unusedglob_initial_globals() -> Unit raise {
     let lookup = specialize([program, name, defn], find_def)
     @tactics.x_choose_then(other)(pair => {
       let (lookup_other, definition) = @bool.conj_pair(pair)
-      let same_block = @decl.rewrite_rule(@list.List([option]))(
+      let same_block = @simp.rewrite_rule(@list.List([option]))(
         @kernel.trans(@equal.sym(lookup_other), symbol),
       )
-      next(@decl.rewrite_rule(@list.List([same_block]))(definition))
+      next(@simp.rewrite_rule(@list.List([same_block]))(definition))
     })(@kernel.eq_mp(lookup, binding))
   }
   let binding_at = (program : @kernel.Term, symbol : @kernel.Thm, definition : @kernel.Thm) => {
@@ -311,23 +311,23 @@ fn prove_unusedglob_initial_globals() -> Unit raise {
         let map = @bool.mp(specialize([used, p, tp], thm("unusedglob_match_prog_def")), transf)
         let kept_context = @bool.mp(specialize([p, used], thm("unusedglob_kept_closed")), valid)
         let kept_mem = (kept : @kernel.Thm) =>
-          @decl.rewrite_rule(@list.List([thm("unusedglob_kept"), thm("pset_in")]))(kept)
+          @simp.rewrite_rule(@list.List([thm("unusedglob_kept"), thm("pset_in")]))(kept)
         let translate = (forward : Bool) => seq([
           gens, @tactics.disch_then(mapping => @tactics.disch_then(definition =>
             with_mapping(mapping, (zero, left, right) => {
               let kept_id = @bool.conjunct1(@bool.mp(specialize([name, target], from_target), right))
-              let maps = @decl.rewrite_rule(@list.List([kept_mem(kept_id)]))(@bool.spec(name, map))
+              let maps = @simp.rewrite_rule(@list.List([kept_mem(kept_id)]))(@bool.spec(name, map))
               if forward {
                 let binding = binding_at(p, left, definition)
-                let target_binding = @decl.rewrite_rule(@list.List([@equal.sym(maps)]))(binding)
-                let closed = @decl.match_mp(
-                  @decl.match_mp(specialize([name, defn], kept_context))(kept_id),
+                let target_binding = @simp.rewrite_rule(@list.List([@equal.sym(maps)]))(binding)
+                let closed = @drule.match_mp(
+                  @drule.match_mp(specialize([name, defn], kept_context))(kept_id),
                 )(binding)
                 with_definition(tp, right, target_binding, target_definition =>
                   @tactics.accept_tac(@bool.conj(target_definition, @bool.conj(zero, closed))))
               } else {
                 let binding = binding_at(tp, right, definition)
-                let source_binding = @decl.rewrite_rule(@list.List([maps]))(binding)
+                let source_binding = @simp.rewrite_rule(@list.List([maps]))(binding)
                 with_definition(p, left, source_binding, source_definition =>
                   @tactics.accept_tac(@bool.conj(source_definition, zero)))
               }
@@ -337,9 +337,9 @@ fn prove_unusedglob_initial_globals() -> Unit raise {
           gens, @tactics.disch_then(mapping => @tactics.disch_then(symbol =>
             with_mapping(mapping, (zero, left, right) => {
               let variables = thm("genv_vars_inj")
-              let expand = @decl.rewrite_rule(@list.List([thm("genv_find_symbol")]))
-              let same_id = @decl.match_mp(@decl.match_mp(variables)(expand(left)))(expand(symbol))
-              let target_symbol = @decl.rewrite_rule(@list.List([same_id]))(right)
+              let expand = @simp.rewrite_rule(@list.List([thm("genv_find_symbol")]))
+              let same_id = @drule.match_mp(@drule.match_mp(variables)(expand(left)))(expand(symbol))
+              let target_symbol = @simp.rewrite_rule(@list.List([same_id]))(right)
               @tactics.accept_tac(@bool.conj(zero, target_symbol))
             }))),
         ])
@@ -348,7 +348,7 @@ fn prove_unusedglob_initial_globals() -> Unit raise {
             let target_exists = @bool.mp(@bool.mp(specialize([id, block], to_target), symbol), kept)
             @tactics.x_choose_then(target)(found => seq([
               @tactics.exists_tac(target),
-              @tactics.accept_tac(@bool.conj(found, @decl.match_mp(@decl.match_mp(inject)(symbol))(found))),
+              @tactics.accept_tac(@bool.conj(found, @drule.match_mp(@drule.match_mp(inject)(symbol))(found))),
             ]))(target_exists)
           })),
         ])
@@ -357,7 +357,7 @@ fn prove_unusedglob_initial_globals() -> Unit raise {
             let source_exists = @bool.conjunct2(@bool.mp(specialize([id, target], from_target), symbol))
             @tactics.x_choose_then(block)(found => seq([
               @tactics.exists_tac(block),
-              @tactics.accept_tac(@bool.conj(found, @decl.match_mp(@decl.match_mp(inject)(found))(symbol))),
+              @tactics.accept_tac(@bool.conj(found, @drule.match_mp(@drule.match_mp(inject)(found))(symbol))),
             ]))(source_exists)
           }),
         ])
@@ -379,15 +379,15 @@ fn prove_unusedglob_initial_globals() -> Unit raise {
         let preserved = @bool.mp(@bool.mp(
           specialize([p, tp, used], thm("unusedglob_init_meminj_preserves_globals")), valid,
         ), transf)
-        let forward = @decl.rewrite_rule(@list.List([defs]))(
-          @bool.conjuncts_rule(@decl.rewrite_rule(@list.List([preserve]))(preserved)).to_array()[3],
+        let forward = @simp.rewrite_rule(@list.List([defs]))(
+          @bool.conjuncts_rule(@simp.rewrite_rule(@list.List([preserve]))(preserved)).to_array()[3],
         )
         seq([
           gens, @tactics.disch_then(mapping => with_mapping(mapping, (zero, left, right) => {
-            let in_names = @decl.match_mp(thm("genv_find_symbol_inversion"))(left)
-            let binding_exists = @decl.match_mp(thm("prog_defmap_dom"))(in_names)
+            let in_names = @drule.match_mp(thm("genv_find_symbol_inversion"))(left)
+            let binding_exists = @drule.match_mp(thm("prog_defmap_dom"))(in_names)
             @tactics.x_choose_then(defn)(binding => with_definition(p, left, binding, definition => {
-              let zero_mapping = @decl.rewrite_rule(@list.List([zero]))(mapping)
+              let zero_mapping = @simp.rewrite_rule(@list.List([zero]))(mapping)
               let related = @bool.mp(@bool.mp(specialize([block, target, tm(z), defn], forward), zero_mapping), definition)
               let (target_def, tail) = @bool.conj_pair(related)
               seq([

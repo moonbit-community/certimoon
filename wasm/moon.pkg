@@ -1,5 +1,4 @@
 import {
-  "moonbit-community/certimoon/decl",
   "moonbit-community/certimoon/render",
   "moonbitlang/hol_light/term_syntax",
   "moonbitlang/hol_light/kernel",

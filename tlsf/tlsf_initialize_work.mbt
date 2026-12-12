@@ -26,8 +26,8 @@ fn define_tlsf_initialize_work() -> Unit raise {
 fn prove_tlsf_initialize_close() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let d = "(d : \{w})"
   let lim = "(lim : Num)"
@@ -52,18 +52,18 @@ fn prove_tlsf_initialize_close() -> Unit raise {
         strip,
         free_have(
           "tlsf_physical_ok(\{d},\{lim},\{m},[\{m}],\{hd})",
-          seq([@decl.match_mp_tac(thm("tlsf_initialize_physical")), arw([])]),
+          seq([@tactics.match_mp_tac(thm("tlsf_initialize_physical")), arw([])]),
         ),
         free_have(
           "tlsf_bins_match([\{m}],\{hd},\{bins})",
           seq([
             rw([thm("tlsf_initialize_headers")]),
-            @decl.match_mp_tac(thm("tlsf_initialize_singleton_bins")),
+            @tactics.match_mp_tac(thm("tlsf_initialize_singleton_bins")),
             arw([]),
           ]),
         ),
         @tactics.rule_assum_tac(
-          @decl.rewrite_rule(ths([thm("tlsf_initialize_headers")])),
+          @simp.rewrite_rule(ths([thm("tlsf_initialize_headers")])),
         ),
         rw([@class.thm("FUN_EQ_THM")]),
         gen,

@@ -6,7 +6,7 @@ fn prove_cshmgen_correctness() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let prog = "(prog : Clight_program)"
   let tp = "(tp : Csharpminor_program)"
   let ce = "ctypes_prog_comp_env((cu : Clight_program))"
@@ -22,11 +22,11 @@ fn prove_cshmgen_correctness() -> Unit raise {
     let (head, _) = @basics.strip_comb(@kernel.concl(h))
     guard head is Const(id, _) && name == id else { raise Failure("expected " + name) }
     seq([
-      @tactics.mp_tac(@decl.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h)),
+      @tactics.mp_tac(@simp.once_rewrite_rule(@list.List([thm(name + "_cases")]))(h)),
       asm_rw(constructor_rules), strip, subst_vars(),
     ])
   })
-  let main_signature = @decl.prove(tm("\{signature} == signature_main"), seq([
+  let main_signature = @tactics.prove(tm("\{signature} == signature_main"), seq([
     rw([thm("ctypes_signature_of_type"), thm("ctypes_rettype_of_type"), thm("ctypes_type_int32s"), thm("signature_main"), @lists.thm("MAP")]),
     cshmgen_match_conv(), rw([thm("ctypes_argtype_of_type")]), cshmgen_match_conv(), rw([]),
   ]))
@@ -41,29 +41,29 @@ fn prove_cshmgen_correctness() -> Unit raise {
     #| (∃ s2 : Csharpminor_state, csharpminor_initial_state(tp, s2) && cshmgen_match_states(prog, tp, s1, s2)))
   ), seq([
     gens, strip, invert("clight_initial_state"),
-    @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List(simpl_ge))),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List(simpl_ge))),
     cshmgen_apply_facts(thm("cshmgen_function_ptr_translated"), 2, h => @tactics.strip_assume_tac(h)),
     assume_consequent("cshmgen_transl_fundef_sig2", 2),
     @tactics.first_assum(h => {
       let (head, _) = @basics.strip_comb(@kernel.concl(h))
       guard head is Const("cshmgen_match_prog", _) else { raise Failure("expected program matching") }
-      let full = @decl.rewrite_rule(@list.List(link))(h)
-      let main = @decl.match_mp(thm("match_program_gen_main"))(full)
-      let init = @decl.match_mp(thm("genv_init_mem_match"))(full)
-      let symbol = @decl.match_mp(thm("cshmgen_symbols_preserved"))(h)
+      let full = @simp.rewrite_rule(@list.List(link))(h)
+      let main = @drule.match_mp(thm("match_program_gen_main"))(full)
+      let init = @drule.match_mp(thm("genv_init_mem_match"))(full)
+      let symbol = @drule.match_mp(thm("cshmgen_symbols_preserved"))(h)
       seq([
-        @tactics.assume_tac(@decl.rewrite_rule(@list.List(simpl_main))(main)),
+        @tactics.assume_tac(@simp.rewrite_rule(@list.List(simpl_main))(main)),
         cshmgen_apply_facts(init, 1, applied => @tactics.assume_tac(applied)), @tactics.assume_tac(symbol),
       ])
     }),
     @tactics.exists_tac(tm(tcall)),
     @tactics.thenl(@tactics.conj_tac, @list.List([
       seq([
-        @decl.match_mp_tac(thm("csharpminor_initial_state_rules")),
+        @tactics.match_mp_tac(thm("csharpminor_initial_state_rules")),
         @tactics.exists_tac(tm("(b : Positive)")), asm_rw([main_signature]),
       ]),
       seq([
-        @decl.match_mp_tac(states[1]),
+        @tactics.match_mp_tac(states[1]),
         @tactics.exists_tac(tm("(cu : Clight_program)")), @tactics.exists_tac(tm(ce)),
         @tactics.exists_tac(tm("(NIL : List[Ctypes_type])")), @tactics.exists_tac(tm("ctypes_type_int32s")),
         @tactics.exists_tac(tm("cc_default")),
@@ -75,7 +75,7 @@ fn prove_cshmgen_correctness() -> Unit raise {
   lemma("cshmgen_transl_final_states", "∀ prog : Clight_program, ∀ tp : Csharpminor_program, " + final_diagram,
     seq([
       gens, strip, invert("clight_final_state"), invert("cshmgen_match_states"), invert("cshmgen_match_cont"),
-      @decl.match_accept_tac(thm("csharpminor_final_state_rules")),
+      @tactics.match_accept_tac(thm("csharpminor_final_state_rules")),
     ]))
   let semantics = "smallstep_forward_simulation(clight_semantics2(prog), csharpminor_semantics(tp))"
   let unfold = [
@@ -88,22 +88,22 @@ fn prove_cshmgen_correctness() -> Unit raise {
   ]), thm("smallstep_forward_simulation_plus"))
   lemma("cshmgen_transl_program_correct", match_prog + semantics, seq([
     gens, @tactics.disch_then(h => {
-      let preserved = @decl.match_mp(thm("cshmgen_senv_preserved"))(h)
-      let senv = @decl.rewrite_rule(@list.List([thm("senv_equiv")]))(preserved)
+      let preserved = @drule.match_mp(thm("cshmgen_senv_preserved"))(h)
+      let senv = @simp.rewrite_rule(@list.List([thm("senv_equiv")]))(preserved)
       let public_symbols = @bool.conjunct1(@bool.conjunct2(senv))
-      let init = @decl.match_mp(thm("cshmgen_transl_initial_states"))(h)
-      let steps = @decl.rewrite_rule(@list.List(unfold))(@decl.match_mp(thm("cshmgen_transl_step"))(h))
-      let mut applied = @decl.rewrite_rule(@list.List(unfold))(diagram)
+      let init = @drule.match_mp(thm("cshmgen_transl_initial_states"))(h)
+      let steps = @simp.rewrite_rule(@list.List(unfold))(@drule.match_mp(thm("cshmgen_transl_step"))(h))
+      let mut applied = @simp.rewrite_rule(@list.List(unfold))(diagram)
       let terminal = @bool.specl(@list.List([tm(prog), tm(tp)]), thm("cshmgen_transl_final_states"))
       for premise in [public_symbols, init, terminal, steps] {
-        applied = @decl.match_mp(applied)(premise)
+        applied = @drule.match_mp(applied)(premise)
       }
-      seq([rw(unfold), @decl.match_accept_tac(applied)])
+      seq([rw(unfold), @tactics.match_accept_tac(applied)])
     }),
   ]))
   lemma("cshmgen_transf_program_correct",
     "∀ prog : Clight_program, ∀ tp : Csharpminor_program, cshmgen_transl_program(prog) == OK(tp) → " + semantics,
     seq([gens, strip, assume_consequent("cshmgen_transf_program_match", 1),
-      cshmgen_apply_facts(thm("cshmgen_transl_program_correct"), 1, h => @decl.match_accept_tac(h)),
+      cshmgen_apply_facts(thm("cshmgen_transl_program_correct"), 1, h => @tactics.match_accept_tac(h)),
     ]))
 }

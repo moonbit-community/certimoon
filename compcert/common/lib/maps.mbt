@@ -469,7 +469,7 @@ fn prove_maps_imap() -> Unit raise {
       strip(),
       @class.cond_cases_tac,
       @class.cond_cases_tac,
-      @decl.asm_meson_tac(ths([])),
+      @meson.asm_meson_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -573,8 +573,8 @@ fn prove_maps_zmap() -> Unit raise {
   let pos = thm("pos_to_num_pos")
   let back = thm("pos_of_succ_nat_to_num")
   let p = tm("(p : Positive)")
-  let nonzero = @decl.match_mp(arith_rule("∀ n : Num, 0 < n → (n == 0) == false"))(@bool.spec(p, pos))
-  let succ = @decl.rewrite_rule(ths([arith_rule("∀ k : Num, k + 1 == SUC(k)")]))(thm("pos_to_num_of_succ_nat"))
+  let nonzero = @drule.match_mp(arith_rule("∀ n : Num, 0 < n → (n == 0) == false"))(@bool.spec(p, pos))
+  let succ = @simp.rewrite_rule(ths([arith_rule("∀ k : Num, k + 1 == SUC(k)")]))(thm("pos_to_num_of_succ_nat"))
   let cases = lemma(
     "z_pos_neg_cases",
     "∀ z : Int, z == int_of_num(0) || (∃ p : Positive, z == zpos(p)) || (∃ p : Positive, z == zneg(p))",
@@ -700,7 +700,7 @@ fn prove_maps_ptree_of_list() -> Unit raise {
       seq([
           head_pair,
           strip(),
-          @tactics.first_x_assum(ih => @tactics.first_x_assum(h => @tactics.mp_tac(@decl.match_mp(ih)(h)))),
+          @tactics.first_x_assum(ih => @tactics.first_x_assum(h => @tactics.mp_tac(@drule.match_mp(ih)(h)))),
           rw([gsspec]),
           @class.cond_cases_tac,
           asm_rw([option_inj]),
@@ -722,7 +722,7 @@ fn prove_maps_ptree_of_list() -> Unit raise {
       seq([
           head_pair,
           strip(),
-          @tactics.first_x_assum(@decl.match_mp_tac),
+          @tactics.first_x_assum(@tactics.match_mp_tac),
           rw([gsspec]),
           @class.cond_cases_tac,
           asm_rw([option_inj]),

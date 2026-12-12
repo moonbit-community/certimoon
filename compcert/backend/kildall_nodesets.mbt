@@ -20,7 +20,7 @@ fn prove_kildall_nodesets() -> Unit raise {
   let insert = thm("pheap_in_insert")
   let empty = thm("pheap_in_empty")
   lemma("kildall_nodeset_empty_spec", "∀ n : Positive, !pheap_in(n, pheap_empty)",
-    @decl.match_accept_tac(empty))
+    @tactics.match_accept_tac(empty))
   lemma("kildall_nodeset_add_spec",
     "∀ n : Positive, ∀ n' : Positive, ∀ s : Pheap_t, pheap_in(n', pheap_insert(n, s)) == (n == n' || pheap_in(n', s))",
     seq([rw([insert]), op_meson([])]))

@@ -36,9 +36,9 @@ fn define_tlsf_free_pair() -> Unit raise {
     () => {
       seq([
         @lists.list_induct_tac,
-        @decl.rewrite_tac(ths([@lists.thm("APPEND"), thm("tlsf_end")])),
+        @simp.rewrite_tac(ths([@lists.thm("APPEND"), thm("tlsf_end")])),
         @tactics.repeat_tac(@tactics.gen_tac),
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
       ])
     },
   )

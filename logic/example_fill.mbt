@@ -29,8 +29,8 @@ fn prove_fill_lemmas() -> Unit raise {
       @tactics.disch_tac,
       @tactics.subst1_tac(@equal.gsym(@bool.ispec(tm("(a : \{w})"), @words.thm("WORD_VAL")))),
       @tactics.subst1_tac(@equal.gsym(@bool.ispec(tm("(b : \{w})"), @words.thm("WORD_VAL")))),
-      @decl.rewrite_tac(ths([@equal.gsym(@words.thm("WORD_ADD"))])),
-      @decl.asm_rewrite_tac(ths([])),
+      @simp.rewrite_tac(ths([@equal.gsym(@words.thm("WORD_ADD"))])),
+      @simp.asm_rewrite_tac(ths([])),
     ]),
   )
   let _ = lemma(
@@ -39,8 +39,8 @@ fn prove_fill_lemmas() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.struct_cases_tac(@bool.ispec(tm("(ys : List[\{w}])"), @lists.thm("list_CASES"))),
-      @decl.rewrite_tac(ths([val_eq_0, @lists.thm("LENGTH"), @lists.thm("CONS_11")])),
-      @decl.meson_tac(ths([])),
+      @simp.rewrite_tac(ths([val_eq_0, @lists.thm("LENGTH"), @lists.thm("CONS_11")])),
+      @meson.meson_tac(ths([])),
     ]),
   )
   let c1 = "word_sub((c : \{w}), word(1))"
@@ -51,13 +51,13 @@ fn prove_fill_lemmas() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.struct_cases_tac(@bool.ispec(tm("(zs : List[\{w}])"), @lists.thm("list_CASES"))),
-      @decl.rewrite_tac(ths([@lists.thm("LENGTH"), @lists.thm("CONS_11"), @lists.thm("NOT_CONS_NIL")])),
+      @simp.rewrite_tac(ths([@lists.thm("LENGTH"), @lists.thm("CONS_11"), @lists.thm("NOT_CONS_NIL")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       have(
         "val(\{c1}) == val((c : \{w})) - 1",
-        @decl.asm_meson_tac(ths([thm("val_sub_one")])),
+        @meson.asm_meson_tac(ths([thm("val_sub_one")])),
       ),
-      have("!(val(\{c1}) == 0)", @decl.asm_meson_tac(ths([val_eq_0]))),
+      have("!(val(\{c1}) == 0)", @meson.asm_meson_tac(ths([val_eq_0]))),
       @tactics.first(@list.List([
         // zs empty: c is 1, so c - 1 is 0
         solve(@int.asm_arith_tac),
@@ -66,7 +66,7 @@ fn prove_fill_lemmas() -> Unit raise {
           have(
             "val(word_add((p : \{w}), word(4))) == val(p) + 4",
             seq([
-              @decl.match_mp_tac(thm("val_add_small")),
+              @tactics.match_mp_tac(thm("val_add_small")),
               @int.asm_arith_tac,
             ]),
           ),
@@ -76,7 +76,7 @@ fn prove_fill_lemmas() -> Unit raise {
           ),
           @tactics.exists_tac(tm("(h : \{w})")),
           @tactics.exists_tac(tm("(t : List[\{w}])")),
-          @decl.asm_rewrite_tac(ths([thm("replicate_shift")])),
+          @simp.asm_rewrite_tac(ths([thm("replicate_shift")])),
           @int.asm_arith_tac,
         ]),
       ])),
@@ -87,21 +87,21 @@ fn prove_fill_lemmas() -> Unit raise {
     "∀ p0 : \{w}, ∀ m : \{w}, ∀ p : \{w}, ∀ c : \{w}, ∀ x : \{w}, ∀ zs : List[\{w}], \{c1} == word(0) && \{inv} → word_add(p, word(4)) == word_add(p0, word(4 * val(m))) && REPLICATE(val(m), x) == APPEND(REPLICATE(val(m) - val(c), x), CONS(x, zs))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([@words.thm("WORD_SUB_EQ_0")])),
+      @simp.rewrite_tac(ths([@words.thm("WORD_SUB_EQ_0")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       @tactics.rule_assum_tac(
-        @decl.rewrite_rule(
+        @simp.rewrite_rule(
           ths([@words.thm("VAL_WORD_1"), arith("∀ n : Num, (SUC(n) == 1) == (n == 0)"), @lists.thm("LENGTH_EQ_NIL")]),
         ),
       ),
       subst_vars(),
       // strip_tac split the conclusion: the pointer, then the array
-      @tactics.try_tac(solve(seq([@decl.match_mp_tac(thm("word_add_val")), @int.asm_arith_tac]))),
+      @tactics.try_tac(solve(seq([@tactics.match_mp_tac(thm("word_add_val")), @int.asm_arith_tac]))),
       @tactics.try_tac(
         seq([
           have("SUC(val((m : \{w})) - 1) == val(m)", @int.asm_arith_tac),
-          @decl.asm_rewrite_tac(ths([@words.thm("VAL_WORD_1"), thm("replicate_shift"), @lists.thm("APPEND_NIL")])),
+          @simp.asm_rewrite_tac(ths([@words.thm("VAL_WORD_1"), thm("replicate_shift"), @lists.thm("APPEND_NIL")])),
         ]),
       ),
     ]),
@@ -129,28 +129,28 @@ fn prove_example_fill() -> Unit raise {
         subst_vars(),
         @tactics.exists_tac(tm("(y : \{w})")),
         @tactics.exists_tac(tm("(zs : List[\{w}])")),
-        @decl.asm_rewrite_tac(
+        @simp.asm_rewrite_tac(
           ths([arith("∀ n : Num, n - n == 0"), @arith.thm("MULT_CLAUSES"), @arith.thm("ADD_CLAUSES"), @lists.thm("REPLICATE"), @lists.thm("APPEND"), @arith.thm("LE_REFL")]),
         ),
       ]),
       // the word written is at p
-      @decl.rewrite_tac(ths([@lists.thm("LENGTH_REPLICATE"), @arith.thm("ADD_CLAUSES")])),
+      @simp.rewrite_tac(ths([@lists.thm("LENGTH_REPLICATE"), @arith.thm("ADD_CLAUSES")])),
       // the invariant again
       seq([
         by_lemma(thm("fill_step"), args),
         subst_vars(),
         @tactics.exists_tac(tm("(y2 : \{w})")),
         @tactics.exists_tac(tm("(zs2 : List[\{w}])")),
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
       ]),
       // out of the loop
-      seq([by_lemma(thm("fill_exit"), args), @decl.asm_rewrite_tac(ths([]))]),
+      seq([by_lemma(thm("fill_exit"), args), @simp.asm_rewrite_tac(ths([]))]),
       // m = 0: ys is empty
       seq([
         subst_vars(),
-        @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@words.thm("VAL_WORD_0"), @lists.thm("LENGTH_EQ_NIL")]))),
+        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@words.thm("VAL_WORD_0"), @lists.thm("LENGTH_EQ_NIL")]))),
         subst_vars(),
-        @decl.asm_rewrite_tac(ths([@words.thm("VAL_WORD_0"), @arith.thm("MULT_CLAUSES"), @words.thm("WORD_ADD_0"), @lists.thm("REPLICATE")])),
+        @simp.asm_rewrite_tac(ths([@words.thm("VAL_WORD_0"), @arith.thm("MULT_CLAUSES"), @words.thm("WORD_ADD_0"), @lists.thm("REPLICATE")])),
       ]),
     ],
   )

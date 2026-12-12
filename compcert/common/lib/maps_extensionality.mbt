@@ -7,13 +7,13 @@
 fn prove_maps_extensionality() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let induct = theorem => seq([@decl.match_mp_tac(theorem), strip])
-  let asm_rw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(ts))
+  let induct = theorem => seq([@tactics.match_mp_tac(theorem), strip])
+  let asm_rw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(ts))
   let get_raw = thm("ptree_get'")
   let get = thm("ptree_get")
   let cases = (s : String, name : String) =>
     @tactics.struct_cases_tac(@bool.ispec(tm(s), @ind_types.cases(name)))
-  let by_rule = rule => @tactics.first_assum(h => @decl.match_mp_tac(rule(h)))
+  let by_rule = rule => @tactics.first_assum(h => @tactics.match_mp_tac(rule(h)))
   let take = (v : @kernel.Term) => @tactics.exists_tac(v)
   let key = tm("(witness_key : Positive)")
   let value = tm("(witness_value : A)")
@@ -115,7 +115,7 @@ fn prove_maps_extensionality() -> Unit raise {
       @tactics.first(@list.List([
         @tactics.refl_tac,
         seq([rw([@ind_types.injectivity("ptree_tree")]),
-          @decl.match_mp_tac(thm("ptree_extensionality'")),
+          @tactics.match_mp_tac(thm("ptree_extensionality'")),
           @tactics.gen_tac, goal => {
             let (l, _) = @kernel.dest_eq(goal.1)
             let (_, args) = @basics.strip_comb(l)
@@ -129,12 +129,12 @@ fn prove_maps_extensionality() -> Unit raise {
             else { raise Failure("expected a nonempty tree") }
           let specialize = @tactics.first_x_assum(h => {
             let equation = @bool.spec(key, h)
-            @tactics.mp_tac(@decl.rewrite_rule(@list.List([get]))(equation))
+            @tactics.mp_tac(@simp.rewrite_rule(@list.List([get]))(equation))
           })
           choose(seq([
             specialize, asm_rw([distinct]),
             @tactics.try_tac(@tactics.disch_then(h => @tactics.contr_tac(
-              @decl.rewrite_rule(@list.List([distinct]))(@equal.sym(h)),
+              @simp.rewrite_rule(@list.List([distinct]))(@equal.sym(h)),
             ))),
           ]))(@bool.ispec(t, witness))(goal)
         },

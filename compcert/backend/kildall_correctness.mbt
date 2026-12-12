@@ -25,8 +25,8 @@ fn kildall_apply_structures(theorem : String) -> @tactics.Tactic raise {
   ]
   let rule = kildall_spec_at(thm(theorem), operations)
   @tactics.first_assum(lat => {
-    let with_lat = @decl.match_mp(rule)(lat)
-    @tactics.first_assum(ns => @tactics.mp_tac(@decl.match_mp(with_lat)(ns)))
+    let with_lat = @drule.match_mp(rule)(lat)
+    @tactics.first_assum(ns => @tactics.mp_tac(@drule.match_mp(with_lat)(ns)))
   })
 }
 
@@ -55,7 +55,7 @@ fn kildall_push_fields() -> @tactics.Tactic raise {
         "(successors : (I) -> List[Positive])((instr : I))",
         "(\{kildall_adjusted_state} : \{kildall_state})",
       ])
-      kildall_label_fields("push", @decl.rewrite_rule(@list.List(fields))(at_list))
+      kildall_label_fields("push", @simp.rewrite_rule(@list.List(fields))(at_list))
     }),
   ])
 }
@@ -92,11 +92,11 @@ fn prove_kildall_state_invariants() -> Unit raise {
       @tactics.disch_then(h =>
         @tactics.x_choose_then(@common.tm("(pc : Positive)"))(
           @tactics.x_choose_then(@common.tm("(remaining : S)"))(fact =>
-            @tactics.mp_tac(@bool.conjunct2(fact))))(@decl.match_mp(from_step)(h))),
+            @tactics.mp_tac(@bool.conjunct2(fact))))(@drule.match_mp(from_step)(h))),
       @tactics.thenl(@tactics.disch_then(disj => @tactics.disj_cases_tac(disj)), @list.List([
         seq([@tactics.pop_assum(pair => @tactics.subst_all_tac(@bool.conjunct2(pair))),
           rw(fields),
-          @tactics.use_then("lat", lat => @decl.match_accept_tac(@decl.match_mp(thm("kildall_optge_refl"))(lat))),
+          @tactics.use_then("lat", lat => @tactics.match_accept_tac(@drule.match_mp(thm("kildall_optge_refl"))(lat))),
         ]),
         @tactics.pop_assum(exists_instr =>
           @tactics.x_choose_then(@common.tm("(instr : I)"))(fact => seq([
@@ -110,7 +110,7 @@ fn prove_kildall_state_invariants() -> Unit raise {
     "\{args} ∀ n : Positive, ∀ s1 : \{st}, ∀ s2 : \{st}, \{kildall_steps}, s1, s2) → \{incr})",
     seq([
       enter_graph, @tactics.gen_tac,
-      @tactics.thenl(seq([@decl.match_mp_tac(thm("kildall_steps_induct")), @tactics.conj_tac]), @list.List([
+      @tactics.thenl(seq([@tactics.match_mp_tac(thm("kildall_steps_induct")), @tactics.conj_tac]), @list.List([
         op_meson([thm("kildall_optge_refl")]),
         seq([kildall_apply_structures("kildall_step_incr"), op_meson([thm("kildall_optge_trans")])]),
       ])),
@@ -136,9 +136,9 @@ fn prove_kildall_state_invariants() -> Unit raise {
     seq([
       enter_graph, gens, kildall_assume("picked"), kildall_assume("instruction"),
       @tactics.disch_then(value =>
-        kildall_label_fields("good", @decl.rewrite_rule(@list.List(good))(value))),
+        kildall_label_fields("good", @simp.rewrite_rule(@list.List(good))(value))),
       @tactics.use_then("ns", ns => {
-        let laws = @decl.rewrite_rule(@list.List([thm("kildall_node_set")]))(ns)
+        let laws = @simp.rewrite_rule(@list.List([thm("kildall_node_set")]))(ns)
         let pick_law = @bool.conjuncts_rule(laws).to_array()[3]
         let at_pick = kildall_spec_at(pick_law, [
           "kildall_worklist(\{old})", "(pc : Positive)", "(remaining : S)",
@@ -146,7 +146,7 @@ fn prove_kildall_state_invariants() -> Unit raise {
         @tactics.use_then("picked", h => @tactics.label_tac("remaining", @bool.mp(at_pick, h)))
       }),
       @tactics.use_then("lat", lat =>
-        @tactics.label_tac("trans", @decl.match_mp(thm("kildall_optge_trans"))(lat))),
+        @tactics.label_tac("trans", @drule.match_mp(thm("kildall_optge_trans"))(lat))),
       kildall_push_fields(), rw(good),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([
@@ -159,7 +159,7 @@ fn prove_kildall_state_invariants() -> Unit raise {
                 @list.List([select(["seen", "not_pending", "push8"], []), @tactics.all_tac])),
               kildall_have(unchanged, select(["not_pending", "push4"], [])),
               kildall_have("\{abstr(pushed)} == \{abstr(old)}", seq([
-                @decl.once_rewrite_tac(@list.List([av])), kildall_asm_rw([]),
+                @simp.once_rewrite_tac(@list.List([av])), kildall_asm_rw([]),
               ])),
               kildall_asm_rw([]), gens, kildall_assume("edge_from"), kildall_assume("edge_to"),
               @tactics.thenl(@class.asm_cases_tac(@common.tm("(n : Positive) == pc")), @list.List([
@@ -201,11 +201,11 @@ fn prove_kildall_state_invariants() -> Unit raise {
     "\{args} ∀ st1 : \{st}, ∀ st2 : \{st}, \{kildall_steps}, st1, st2) → \{stable("st1")} → \{stable("st2")})",
     seq([
       enter_graph,
-      @decl.match_mp_tac(@equal.conv_rule(@equal.depth_conv(@equal.beta_conv), kildall_spec_at(thm("kildall_steps_preserve"), [
+      @tactics.match_mp_tac(@equal.conv_rule(@equal.depth_conv(@equal.beta_conv), kildall_spec_at(thm("kildall_steps_preserve"), [
         "(\{step} : (\{st}) -> \{kildall_step_result})",
         "(s : \{st}) => \{stable("s")}",
       ]))),
-      gens, @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(from_step)(h))),
+      gens, @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(from_step)(h))),
       @tactics.strip_tac, subst_vars(),
       op_meson([thm("kildall_step_state_good"), thm("kildall_step_state_good_2")]),
     ]))
@@ -232,10 +232,10 @@ fn prove_kildall_state_invariants() -> Unit raise {
     seq([
       enter_graph, gens,
       @tactics.disch_then(value => @tactics.label_tac("stable",
-        @bool.conjunct1(@decl.rewrite_rule(@list.List(good))(value)))),
+        @bool.conjunct1(@simp.rewrite_rule(@list.List(good))(value)))),
       kildall_assume("empty"), kildall_assume("at"), kildall_assume("edge"), kildall_assume("old_seen"),
       @tactics.use_then("ns", ns => {
-        let laws = @decl.rewrite_rule(@list.List([thm("kildall_node_set")]))(ns)
+        let laws = @simp.rewrite_rule(@list.List([thm("kildall_node_set")]))(ns)
         let pick_none = @bool.conjuncts_rule(laws).to_array()[2]
         let at_worklist = kildall_spec_at(pick_none, ["kildall_worklist((st : \{st}))", "(n : Positive)"])
         @tactics.use_then("empty", stopped =>
@@ -260,7 +260,7 @@ fn prove_kildall_state_invariants() -> Unit raise {
                 op_meson(good + [thm("kildall_optge_some_iff")]),
               ])),
         ])),
-      @decl.match_mp_tac(thm("kildall_reachable_induct")), op_meson([]),
+      @tactics.match_mp_tac(thm("kildall_reachable_induct")), op_meson([]),
     ]))
 }
 
@@ -303,7 +303,7 @@ fn prove_kildall_solutions() -> Unit raise {
       gens, @tactics.disch_tac, @tactics.disch_tac, gens,
       kildall_assume("good"), kildall_assume("empty"), kildall_assume("old_seen"),
       kildall_assume("at"), kildall_assume("edge"),
-      @decl.match_mp_tac(lookup_ge),
+      @tactics.match_mp_tac(lookup_ge),
       kildall_graph_at("kildall_final_optge",
         ["(st : \{st})", "(n : Positive)", "(instr : I)", "(s : Positive)"], law =>
           seq([@tactics.mp_tac(law), kildall_only(["good", "empty", "old_seen", "at", "edge"]), op_meson([])])),
@@ -330,7 +330,7 @@ fn prove_kildall_solutions() -> Unit raise {
     gens, @tactics.disch_tac, @tactics.disch_tac, gens,
     rw([thm("kildall_fixpoint" + variant)]),
     @tactics.disch_then(h => @tactics.x_choose_then(@common.tm(terminal))(state =>
-      seq([kildall_label_fields("final", state), subst_vars(), rw([result])]))(@decl.match_mp(charact)(h))),
+      seq([kildall_label_fields("final", state), subst_vars(), rw([result])]))(@drule.match_mp(charact)(h))),
   ])
   let initial_good = (variant : String, parameters : Array[String], initial : String) => seq([
     kildall_graph_at("kildall_start_state" + variant + "_good", parameters,
@@ -348,7 +348,7 @@ fn prove_kildall_solutions() -> Unit raise {
   let increments = (node : String, initial : String) =>
     kildall_graph_at("kildall_steps_incr", ["(\{node} : Positive)", initial, terminal], law =>
       @tactics.use_then("final1", steps =>
-        kildall_label_fields("incr", @decl.rewrite_rule(@list.List(starts + fields + [thm("ptree_gss")]))(@bool.mp(law, steps)))))
+        kildall_label_fields("incr", @simp.rewrite_rule(@list.List(starts + fields + [thm("ptree_gss")]))(@bool.mp(law, steps)))))
   lemma("kildall_fixpoint_solution",
     args + entry_args + edge_args + solution + edge +
     "(∀ n : Positive, eq(transf(n, bot), bot)) → " + answer + ")",
@@ -363,7 +363,7 @@ fn prove_kildall_solutions() -> Unit raise {
     seq([
       recover(""),
       increments("ep", entry),
-      @decl.match_mp_tac(lookup_ge),
+      @tactics.match_mp_tac(lookup_ge),
       kildall_only(["incr1"]), op_meson([]),
     ]))
   lemma("kildall_fixpoint_allnodes_solution",
@@ -422,7 +422,7 @@ fn prove_kildall_fixpoint_invariant() -> Unit raise {
       @tactics.x_gen_tac(@common.tm("(i : Positive)")),
       @class.asm_cases_tac(@common.tm("(i : Positive) == n")),
       kildall_asm_rw(rw_update),
-      @tactics.use_then("before1", before => rw([@decl.rewrite_rule(@list.List([av]))(before)])),
+      @tactics.use_then("before1", before => rw([@simp.rewrite_rule(@list.List([av]))(before)])),
     ]))
   let update = thm("kildall_update_invariant")
   let state = "(s : \{st})"
@@ -448,7 +448,7 @@ fn prove_kildall_fixpoint_invariant() -> Unit raise {
         rw([prop, lookup]), @class.asm_cases_tac(same_value), kildall_asm_rw([]),
         @tactics.try_tac(@tactics.use_then("before", h => @tactics.accept_tac(h))),
         @tactics.use_then("before", before => {
-          let old_value = @decl.rewrite_rule(@list.List([av, lookup]))(@bool.spec(@common.tm(key), before))
+          let old_value = @simp.rewrite_rule(@list.List([av, lookup]))(@bool.spec(@common.tm(key), before))
           @tactics.use_then("join", join =>
             @tactics.use_then("value", value_prop => {
               let at_join = kildall_spec_at(join, ["(old : A)", value])
@@ -469,7 +469,7 @@ fn prove_kildall_fixpoint_invariant() -> Unit raise {
     " (∀ l : List[Positive], ∀ s : \{st}, ∀ v : A, \{inv("s")} → P(v) → \{inv("kildall_propagate_succ_list(beq, lub, add, s, v, l)")})",
     seq([
       gens, kildall_assume("join"),
-      @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+      @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")),
       @tactics.thenl(@tactics.conj_tac, @list.List([
         seq([rw([prop_list]), op_meson([])]),
         seq([
@@ -512,18 +512,18 @@ fn prove_kildall_fixpoint_invariant() -> Unit raise {
     "(∀ s1 : \{st}, ∀ s2 : \{st}, \{kildall_steps}, s1, s2) → \{inv("s1")} → \{inv("s2")})",
     seq([
       gens, kildall_assume("join"), kildall_assume("transfer"),
-      @decl.match_mp_tac(@equal.conv_rule(@equal.depth_conv(@equal.beta_conv), kildall_spec_at(thm("kildall_steps_preserve"), [
+      @tactics.match_mp_tac(@equal.conv_rule(@equal.depth_conv(@equal.beta_conv), kildall_spec_at(thm("kildall_steps_preserve"), [
         "(\{kildall_step_term} : (\{st}) -> \{kildall_step_result})",
         "(s : \{st}) => \{inv("s")}",
       ]))),
       @tactics.x_gen_tac(@common.tm("(st : \{st})")),
       @tactics.x_gen_tac(@common.tm("(next : \{st})")),
-      @tactics.disch_then(h => @tactics.mp_tac(@decl.match_mp(thm("kildall_step_right_cases"))(h))),
+      @tactics.disch_then(h => @tactics.mp_tac(@drule.match_mp(thm("kildall_step_right_cases"))(h))),
       @tactics.thenl(seq([@tactics.strip_tac, subst_vars(), kildall_assume("before")]), @list.List([
-        @tactics.use_then("before", before => rw([av, aval, @decl.rewrite_rule(@list.List([av]))(before)])),
+        @tactics.use_then("before", before => rw([av, aval, @simp.rewrite_rule(@list.List([av]))(before)])),
         seq([
           kildall_have(inv(after_pick),
-            @tactics.use_then("before", before => rw([av, aval, @decl.rewrite_rule(@list.List([av]))(before)]))),
+            @tactics.use_then("before", before => rw([av, aval, @simp.rewrite_rule(@list.List([av]))(before)]))),
           @tactics.use_then("join", join => {
             let law = kildall_spec_at(thm("kildall_propagate_succ_list_invariant"), lattice_ops + [property])
             let pushed = kildall_spec_at(@bool.mp(law, join), [
@@ -552,7 +552,7 @@ fn prove_kildall_fixpoint_invariant() -> Unit raise {
       kildall_assume("bottom"), kildall_assume("join"), kildall_assume("transfer"), kildall_assume("entry"), gens,
       rw([thm("kildall_fixpoint")]),
       @tactics.disch_then(h => @tactics.x_choose_then(@common.tm("(st : \{st})"))(state =>
-        kildall_label_fields("done", state))(@decl.match_mp(thm("kildall_fixpoint_from_charact"))(h))),
+        kildall_label_fields("done", state))(@drule.match_mp(thm("kildall_fixpoint_from_charact"))(h))),
       subst_vars(), rw([thm("kildall_pmap_get_abstr_value")]),
       kildall_have(inv("(kildall_start_state(empty, add, (ep : Positive), (ev : A)) : \{st})"),
         seq([@tactics.x_gen_tac(@common.tm("(n : Positive)")), @class.asm_cases_tac(@common.tm("(n : Positive) == ep")),

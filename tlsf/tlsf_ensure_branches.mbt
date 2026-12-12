@@ -9,8 +9,8 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (xs : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(xs))
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let rw = (xs : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let same = seq([gen, beta_goal(), strip, arw([])])
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
@@ -119,7 +119,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
       (if used { [] } else { ["(us : \{lw})", "(bs : \{lw})"] }) +
       [frozen, "(lim : Num)", delta],
     )
-    let helper = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(helper)
+    let helper = @simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(helper)
     let mt = args_of(
       @basics.dest_imp(@kernel.concl(helper)).1,
       "sl_triple_m",
@@ -156,7 +156,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
         model + ["(before : \{heap})", e, "(pop : Num)", "(push : Num)"],
       )
     }
-    let amount_th = @decl.rewrite_rule(ths([@class.thm("ETA_AX")]))(amount_th)
+    let amount_th = @simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(amount_th)
     let amt_body = if @basics.is_imp(@kernel.concl(amount_th)) {
       @basics.dest_imp(@kernel.concl(amount_th)).1
     } else {
@@ -164,7 +164,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
     }
     let at = args_of(amt_body, "sl_triple", 3).unwrap()
     let body = "tlsf_ensure_" + part + "_body(\{d},(pop : Num),(push : Num))"
-    let body_eq = @logic.prove(
+    let body_eq = @tactics.prove(
       tm("\{body} == APPEND(\{show(at[1])},\{show(ct[6])})"),
       rw([thm("tlsf_ensure_" + part + "_body"), @lists.thm("APPEND")]),
     )
@@ -192,7 +192,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
       rw([thm("st")] + lift_rws()),
       strip,
       arw([]),
-      @decl.match_mp_tac(post_th),
+      @tactics.match_mp_tac(post_th),
       arw(
         [
           thm("tlsf_ensure_pages"),
@@ -239,7 +239,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
             seq([
               @tactics.mp_tac(inst(thm("tlsf_ensure_expected_bounds"), [s])),
               arw([]),
-              @decl.meson_tac(ths([])),
+              @meson.meson_tac(ths([])),
             ]),
           ),
           @tactics.mp_tac(inst(thm("tlsf_used_pages_fit"), [e])),
@@ -250,7 +250,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
       } else {
         @tactics.all_tac
       },
-      @decl.match_mp_tac(thm("sl_conseq_g")),
+      @tactics.match_mp_tac(thm("sl_conseq_g")),
       @tactics.exists_tac(mt[3]),
       @tactics.exists_tac(mt[5]),
       @tactics.exists_tac(tm("(labels : List[\{sassn}])")),
@@ -260,8 +260,8 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
         @list.List([
           solve(
             seq([
-              @decl.match_mp_tac(thm("sl_triple_g_of_m_closed")),
-              @decl.match_mp_tac(helper),
+              @tactics.match_mp_tac(thm("sl_triple_g_of_m_closed")),
+              @tactics.match_mp_tac(helper),
               arw([]),
               @int.asm_arith_tac,
             ]),
@@ -306,13 +306,13 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
           arw([]),
           strip,
           rw([body_eq]),
-          @decl.match_mp_tac(thm("sl_seq_g")),
+          @tactics.match_mp_tac(thm("sl_seq_g")),
           @tactics.exists_tac(ct[5]),
           @tactics.thenl(
             @tactics.conj_tac,
             @list.List([
               seq([
-                @decl.match_mp_tac(thm("sl_conseq_g")),
+                @tactics.match_mp_tac(thm("sl_conseq_g")),
                 @tactics.exists_tac(at[0]),
                 @tactics.exists_tac(at[2]),
                 @tactics.exists_tac(tm("(labels : List[\{sassn}])")),
@@ -322,17 +322,17 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
                   @list.List([
                     solve(
                       seq([
-                        @decl.match_mp_tac(thm("sl_triple_g_of")),
+                        @tactics.match_mp_tac(thm("sl_triple_g_of")),
                         @tactics.conj_tac,
                         @tactics.first(
                           @list.List([
                             solve(call_free_tac()),
                             solve(
                               seq([
-                                @decl.match_mp_tac(thm("sl_triple_l_of")),
+                                @tactics.match_mp_tac(thm("sl_triple_l_of")),
                                 if @basics.is_imp(@kernel.concl(amount_th)) {
                                   seq([
-                                    @decl.match_mp_tac(amount_th),
+                                    @tactics.match_mp_tac(amount_th),
                                     arw([]),
                                   ])
                                 } else {
@@ -357,7 +357,7 @@ fn prove_tlsf_ensure_branches() -> Unit raise {
                 ),
               ]),
               seq([
-                @decl.match_mp_tac(control),
+                @tactics.match_mp_tac(control),
                 @tactics.repeat_tac(@tactics.conj_tac),
                 @tactics.first(
                   @list.List([solve(arw([])), solve(fail), solve(success)]),

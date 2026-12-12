@@ -6,7 +6,7 @@ fn prove_event_pure_injections() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let frame = thm("mem_unchanged_on_refl")
   let start = (name : String) => seq([
-    gens, @tactics.disch_tac, @tactics.disch_then(h => event_fields(@decl.rewrite_rule(ths([thm(name + "_cases")]))(h))),
+    gens, @tactics.disch_tac, @tactics.disch_then(h => event_fields(@simp.rewrite_rule(ths([thm(name + "_cases")]))(h))),
     subst_vars(), @tactics.disch_tac,
   ])
   let _ = lemma(
@@ -44,22 +44,22 @@ fn prove_external_call_spec() -> Unit raise {
   let ef = "∀ ef : External_function, "
   let fixed = thm("fixed_external_sem_inject")
   let holds = ["volatile_load_sem_inject", "volatile_store_sem_inject", "extcall_free_sem_inject", "extcall_memcpy_sem_inject", "extcall_annot_sem_mem_inject", "extcall_annot_val_sem_mem_inject", "known_builtin_sem_mem_inject", "extcall_debug_sem_mem_inject"].map(thm)
-  let external_families = ["external_functions", "inline_assembly"].map(n => @bool.gen_all(@decl.match_mp(thm("ec_mem_inject"))(@bool.spec_all(thm(n + "_properties")))))
+  let external_families = ["external_functions", "inline_assembly"].map(n => @bool.gen_all(@drule.match_mp(thm("ec_mem_inject"))(@bool.spec_all(thm(n + "_properties")))))
   let generic = lemma("external_call_mem_inject_gen", ef + event_inject_body("external_call(ef)", true),
     seq([@tactics.gen_tac, split_external_call(),
-      @tactics.first(@list.List((external_families + [thm("extcall_malloc_sem_inject")]).map(h => @decl.match_accept_tac(h)) + [
-        seq([@decl.match_mp_tac(fixed), @tactics.first(@list.List(holds.map(h => @decl.match_accept_tac(h))))]),
+      @tactics.first(@list.List((external_families + [thm("extcall_malloc_sem_inject")]).map(h => @tactics.match_accept_tac(h)) + [
+        seq([@tactics.match_mp_tac(fixed), @tactics.first(@list.List(holds.map(h => @tactics.match_accept_tac(h))))]),
       ]))]))
   let properties = ["well_typed_gen", "symbols_preserved", "valid_block", "max_perm", "readonly", "mem_extends", "mem_inject_gen", "trace_length", "receptive", "determ"].map(name => thm("external_call_" + name))
   let _ = lemma("external_call_spec", ef + "extcall_properties(external_call(ef), ef_sig(ef))", seq([
     @tactics.gen_tac, rw([thm("extcall_properties")]), @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac),
-      @list.List(properties.map(h => @tactics.first(@list.List([@decl.match_accept_tac(h), meson([h])]))))),
+      @list.List(properties.map(h => @tactics.first(@list.List([@tactics.match_accept_tac(h), meson([h])]))))),
   ]))
   let _ = lemma("external_call_mem_inject",
     ef + "∀ ge : Genv[F, V], ∀ vargs : List[Val], ∀ m1 : Mem, ∀ t : List[Event], ∀ vres : Val, ∀ m2 : Mem, ∀ f : \{injection_type}, ∀ m1' : Mem, ∀ vargs' : List[Val], meminj_preserves_globals(ge, f) → external_call(ef, genv_to_senv(ge), vargs, m1, t, vres, m2) → mem_inject(f, m1, m1') → val_inject_list(f, vargs, vargs') → " + event_inject_post("external_call(ef)", true).replace_all(old="ge2", new="genv_to_senv(ge)"),
     seq([@tactics.repeat_tac(@tactics.gen_tac), @tactics.disch_then(h => {
       let args = ["(ef : External_function)", "genv_to_senv((ge : Genv[F, V]))", "genv_to_senv((ge : Genv[F, V]))", "(vargs : List[Val])", "(m1 : Mem)", "(t : List[Event])", "(vres : Val)", "(m2 : Mem)", "(f : \{injection_type})", "(m1' : Mem)", "(vargs' : List[Val])"]
-      @tactics.accept_tac(@bool.mp(@bool.ispecl(@list.List(args.map(tm)), generic), @decl.match_mp(thm("meminj_preserves_globals_symbols"))(h)))
+      @tactics.accept_tac(@bool.mp(@bool.ispecl(@list.List(args.map(tm)), generic), @drule.match_mp(thm("meminj_preserves_globals_symbols"))(h)))
     })]))
 }
 
@@ -70,7 +70,7 @@ fn prove_external_call_components() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let check = (name : String, q : String, call : String, op : String, sg : String) =>
     lemma(name, q + "extcall_properties(\{op}, \{sg})",
-      seq([gens, @tactics.accept_tac(@decl.rewrite_rule(defs)(@bool.ispec(tm(call), spec)))]))
+      seq([gens, @tactics.accept_tac(@simp.rewrite_rule(defs)(@bool.ispec(tm(call), spec)))]))
   let sg = (args : String, ret : String) => "Mksignature(\{args}, \{ret}, cc_default)"
   let ptrs = "CONS(Xptr, CONS(Xptr, NIL))"
   let chunk = "∀ chunk : Memory_chunk, "
@@ -92,10 +92,10 @@ fn prove_external_call_components() -> Unit raise {
     "known_builtin_ok", "∀ bf : Builtin_function, extcall_properties(known_builtin_sem(bf), builtin_function_sig(bf))",
     seq([@tactics.gen_tac, rw([thm("extcall_properties")]), @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
       seq([direct, meson([thm("builtin_function_sem_type")])]), direct, direct, direct, direct,
-      @decl.match_accept_tac(thm("known_builtin_sem_extends")),
-      seq([@decl.match_mp_tac(thm("fixed_external_sem_inject")), @decl.match_accept_tac(thm("known_builtin_sem_mem_inject"))]),
+      @tactics.match_accept_tac(thm("known_builtin_sem_extends")),
+      seq([@tactics.match_mp_tac(thm("fixed_external_sem_inject")), @tactics.match_accept_tac(thm("known_builtin_sem_mem_inject"))]),
       seq([direct, rw([thm("e0"), @lists.thm("LENGTH")]), arith()]),
-      seq([@decl.match_mp_tac(thm("extcall_output_receptive")), direct, rw([thm("output_trace"), thm("e0")])]),
+      seq([@tactics.match_mp_tac(thm("extcall_output_receptive")), direct, rw([thm("output_trace"), thm("e0")])]),
       seq([direct, rw([thm("match_traces_e0")]), meson([@ind_types.injectivity("option")])]),
     ]))]),
   )

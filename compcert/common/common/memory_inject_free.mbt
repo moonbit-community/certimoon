@@ -10,7 +10,7 @@ fn prove_inject_fields(fields : Array[@tactics.Tactic]) -> @tactics.Tactic raise
 ///|
 fn prove_memory_inject_free() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let nop = thm("mem_meminj_no_overlap")
   let args = inj_env + "∀ b : Positive, ∀ lo : Int, ∀ hi : Int, "
   let before = "mem_inject(f, m1, m2) → "
@@ -24,7 +24,7 @@ fn prove_memory_inject_free() -> Unit raise {
         @tactics.accept_tac(inj_match(thm("mem_free_left_inj"), [mp("mem_mi_inj", old), step])),
         meson([mp("mem_mi_freeblocks", old), mp("mem_valid_block_free_1", step)]),
         @tactics.accept_tac(mp("mem_mi_mappedblocks", old)),
-        seq([rw([nop]), meson([@decl.rewrite_rule(ths([nop]))(mp("mem_mi_no_overlap", old)), back])]),
+        seq([rw([nop]), meson([@simp.rewrite_rule(ths([nop]))(mp("mem_mi_no_overlap", old)), back])]),
         meson([mp("mem_mi_representable", old), back]),
         seq([rw([mp("mem_free_perm", step)]), meson([mp("mem_mi_perm_inv", old)])]),
         meson([mp("mem_mi_metadata", old), back]),
@@ -65,9 +65,9 @@ fn prove_memory_inject_free() -> Unit raise {
       let after_source = inj_match(left, [old, source])
       let m = tm("(m2' : Mem)")
       @tactics.x_choose_then(m)(step => seq([
-        @tactics.exists_tac(m), rw([step]), @decl.match_mp_tac(inj_match(thm("mem_free_right_inject"), [after_source, step])),
+        @tactics.exists_tac(m), rw([step]), @tactics.match_mp_tac(inj_match(thm("mem_free_right_inject"), [after_source, step])),
         gens, @tactics.disch_then(image => @tactics.disch_then(remaining => {
-          let prev = @decl.match_mp(mp("mem_perm_free_3", source))(remaining)
+          let prev = @drule.match_mp(mp("mem_perm_free_3", source))(remaining)
           @tactics.thenl(@class.asm_cases_tac(tm("(src : Positive) == b")), @list.List([
             seq([have("(shift : Int) == delta", seq([@tactics.mp_tac(image), asm_rw([map, @ind_types.injectivity("option"), @pair.thm("PAIR_EQ")]), meson([])])),
               @tactics.mp_tac(remaining), asm_rw([mp("mem_free_perm", source), int_arith_rule("∀ x : Int, ∀ y : Int, ∀ d : Int, (x + d <= y + d) == (x <= y)"), int_arith_rule("∀ x : Int, ∀ y : Int, ∀ d : Int, (x + d < y + d) == (x < y)")]), meson([])]),

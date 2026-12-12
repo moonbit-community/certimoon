@@ -11,8 +11,8 @@ fn tailcall_cases(term : String, datatype : String) -> @tactics.Tactic raise {
 fn prove_tailcall_syntax() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let code = "Ptree_tree[Rtl_instruction]"
   let measure = thm("tailcall_return_measure_rec")
   let returns = thm("tailcall_is_return")
@@ -32,7 +32,7 @@ fn prove_tailcall_syntax() -> Unit raise {
   let le_zero = @int.arith_rule(@common.tm("∀ x : Num, 0 <= x"))
   let suc_not_le_zero = @int.arith_rule(@common.tm("∀ x : Num, !(SUC(x) <= 0)"))
   let num_cases = @tactics.struct_cases_tac(@bool.ispec(@common.tm("(n' : Num)"), @nums.thm("num_CASES")))
-  let bounds = () => @decl.prove(
+  let bounds = () => @tactics.prove(
     @common.tm("∀ n : Num, ∀ f : \{code}, ∀ pc : Positive, tailcall_return_measure_rec(n, f, pc) <= n"),
     seq([
       @nums.induct_tac, rw([measure, le_zero]),
@@ -46,7 +46,7 @@ fn prove_tailcall_syntax() -> Unit raise {
     g => rw([thm("tailcall_return_measure"), bounds()])(g),
   )
   // Induct on n1 while keeping Coq's parameter order in the declaration.
-  let incr = () => @decl.prove(
+  let incr = () => @tactics.prove(
     @common.tm("∀ n1 : Num, ∀ f : \{code}, ∀ n' : Num, ∀ pc : Positive, n1 <= n' → tailcall_return_measure_rec(n1, f, pc) <= tailcall_return_measure_rec(n', f, pc)"),
     seq([
       @nums.induct_tac, rw([measure, le_zero]),
@@ -58,7 +58,7 @@ fn prove_tailcall_syntax() -> Unit raise {
   lemma(
     "tailcall_return_measure_rec_incr",
     "∀ f : \{code}, ∀ n1 : Num, ∀ n2 : Num, ∀ pc : Positive, n1 <= n2 → tailcall_return_measure_rec(n1, f, pc) <= tailcall_return_measure_rec(n2, f, pc)",
-    g => seq([gens, @decl.match_accept_tac(incr())])(g),
+    g => seq([gens, @tactics.match_accept_tac(incr())])(g),
   )
   let opt_cases_in_goal : @tactics.Tactic = g => {
     let recognized = @basics.find_term(t => {
@@ -107,10 +107,10 @@ fn prove_tailcall_syntax() -> Unit raise {
     "∀ n : Num, ∀ k : Num, SUC(n) <= k → n <= k",
   ))
   let recognize_move = @tactics.try_tac(@tactics.first_assum(h =>
-    @tactics.strip_assume_tac(@decl.match_mp(thm("is_move_operation_correct"))(h)),
+    @tactics.strip_assume_tac(@drule.match_mp(thm("is_move_operation_correct"))(h)),
   ))
   let finish_return = (index : Int) => @tactics.first_assum(h =>
-    @decl.match_accept_tac(@decl.match_mp(spec_rules[index])(h)),
+    @tactics.match_accept_tac(@drule.match_mp(spec_rules[index])(h)),
   )
   let finish_chain : @tactics.Tactic = g => {
     let (_, goal_args) = @basics.strip_comb(g.1)
@@ -139,7 +139,7 @@ fn prove_tailcall_syntax() -> Unit raise {
         let parent = @basics.list_mk_comb(
           @common.tm("tailcall_is_return"), @list.List([succ, f, pc, rret]),
         )
-        let unfold = @decl.rewrite_conv(@list.List([
+        let unfold = @simp.rewrite_conv(@list.List([
           returns, code_eq, thm("is_move_operation"),
         ]))(parent)
         let parent_ok = @kernel.eq_mp(@equal.sym(unfold), rec_ok)
@@ -147,20 +147,20 @@ fn prove_tailcall_syntax() -> Unit raise {
           @common.tm("tailcall_return_measure_rec"),
           @list.List([succ, lookup_args.to_array()[1], pc]),
         )
-        let measure_eq = @decl.rewrite_conv(@list.List([measure, code_eq]))(start)
+        let measure_eq = @simp.rewrite_conv(@list.List([measure, code_eq]))(start)
         @tactics.first_assum(bound => {
-          let enough = @decl.match_mp(pred_le)(bound)
+          let enough = @drule.match_mp(pred_le)(bound)
           let descent = @bool.ispecl(
             @list.List([f, n, pc, rret, s, r]), thm("tailcall_return_measure_decreases"),
           )
           let mut shorter = descent
           for proof in [bound, parent_ok, rec_ok, measure_eq] {
-            shorter = @decl.match_mp(shorter)(proof)
+            shorter = @drule.match_mp(shorter)(proof)
           }
           @tactics.first_assum(ih => {
-            let child = @decl.match_mp(@decl.match_mp(ih)(rec_ok))(enough)
+            let child = @drule.match_mp(@drule.match_mp(ih)(rec_ok))(enough)
             let premises = @bool.conj(code_eq, @bool.conj(child, shorter))
-            @decl.match_accept_tac(@decl.match_mp(spec_rules[index])(premises))
+            @tactics.match_accept_tac(@drule.match_mp(spec_rules[index])(premises))
           })
         })
       })

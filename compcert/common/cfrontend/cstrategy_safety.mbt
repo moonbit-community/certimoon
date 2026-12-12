@@ -44,7 +44,7 @@ fn cstrategy_prove_safe() -> Unit raise {
         rw([safe_def]),
         @tactics.x_gen_tac(tm("(target : Csem_state)")),
         @tactics.disch_then(suffix => {
-          let all = @decl.rewrite_rule(@list.List([safe_def]))(safe)
+          let all = @simp.rewrite_rule(@list.List([safe_def]))(safe)
           let reached = join("smallstep_star_trans", "(s : Csem_state)", "(s' : Csem_state)",
             "e0", "(target : Csem_state)", prefix, suffix)
           @tactics.accept_tac(@bool.mp(specialize(all, ["(target : Csem_state)"]), reached))
@@ -110,13 +110,13 @@ fn cstrategy_prove_safe() -> Unit raise {
                 @bool.conj(ctx, not_immediately_safe))
               let transition = tm("csem_step(ge, \{source}, NIL, Csem_Stuckstate)")
               let disj = @bool.disj1(red, tm("csem_sstep(ge, \{source}, NIL, Csem_Stuckstate)"))
-              let unfold = @decl.rewrite_conv(@list.List([thm("csem_step")]))(transition)
+              let unfold = @simp.rewrite_conv(@list.List([thm("csem_step")]))(transition)
               let step = @kernel.eq_mp(@equal.sym(unfold), disj)
-              let silent = @decl.rewrite_rule(@list.List([@equal.gsym(thm("e0"))]))(step)
+              let silent = @simp.rewrite_rule(@list.List([@equal.gsym(thm("e0"))]))(step)
               let one = specialize(specialize_step("smallstep_star_one"),
                 ["(ge : Csem_genv)", source, "e0", "Csem_Stuckstate"])
               let reached = @bool.mp(one, silent)
-              let all = @decl.rewrite_rule(@list.List([safe_def]))(safe)
+              let all = @simp.rewrite_rule(@list.List([safe_def]))(safe)
               let impossible = @bool.mp(specialize(all, ["Csem_Stuckstate"]), reached)
               let terminal = specialize(thm("cstrategy_stuckstate_terminal"), ["(ge : Csem_genv)"])
               seq([@tactics.assume_tac(impossible), @tactics.assume_tac(terminal), meson([])])
@@ -168,7 +168,7 @@ fn cstrategy_prove_kinds() -> Unit raise {
   ] {
     lemma(
       "cstrategy_" + name, statement,
-      seq([@decl.match_mp_tac(thm(relation + "_induct")), strip(), reduce_kind]),
+      seq([@tactics.match_mp_tac(thm(relation + "_induct")), strip(), reduce_kind]),
     )
   }
   let outer = "∀ from : Csem_kind, ∀ to : Csem_kind, ∀ C : (Csyntax_expr) -> Csyntax_expr"
@@ -201,7 +201,7 @@ fn cstrategy_prove_kinds() -> Unit raise {
     "cstrategy_imm_safe_kind",
     "\{env}, ∀ k : Csem_kind, \{args}, csem_imm_safe(ge, e, k, a, m) → \{kind} == k",
     seq([
-      @decl.match_mp_tac(thm("csem_imm_safe_induct")),
+      @tactics.match_mp_tac(thm("csem_imm_safe_induct")),
       strip(),
       @tactics.first(@list.List([
         seq([reduce_kind, @tactics.fail_tac("Expected a constructor kind")]),

@@ -15,12 +15,12 @@ fn prove_event_extends_operations() -> Unit raise {
   let none = lemma(
     "eventval_match_defined",
     ge + "∀ ev : Eventval, ∀ ty : Typ, ∀ v : Val, eventval_match(ge, ev, ty, v) → !(v == Vundef)",
-    seq([gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("eventval_match_cases")]))(h))), subst_vars(), rw([d, @equal.gsym(d)])]),
+    seq([gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("eventval_match_cases")]))(h))), subst_vars(), rw([d, @equal.gsym(d)])]),
   )
   let no_undef = lemma(
     "eventval_list_match_defined",
     ge + "∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge, evl, tyl, vl) → !MEM(Vundef, vl)",
-    seq([@decl.match_mp_tac(thm("eventval_list_match_induct")), rw([@lists.thm("MEM")]), meson([none])]),
+    seq([@tactics.match_mp_tac(thm("eventval_list_match_induct")), rw([@lists.thm("MEM")]), meson([none])]),
   )
   let _ = lemma(
     "eventval_list_match_lessdef",
@@ -37,14 +37,14 @@ fn prove_event_extends_operations() -> Unit raise {
     "volatile_load_extends",
     ge + "∀ chunk : Memory_chunk, ∀ m : Mem, ∀ b : Positive, ∀ ofs : Word[64], ∀ t : List[Event], ∀ v : Val, ∀ m' : Mem, volatile_load(ge, chunk, m, b, ofs, t, v) → mem_extends(m, m') → (∃ v' : Val, volatile_load(ge, chunk, m', b, ofs, t, v') && val_lessdef(v, v'))",
     seq([
-      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("volatile_load_cases")]))(h))),
+      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("volatile_load_cases")]))(h))),
       subst_vars(), meson([thm("volatile_load_rules"), thm("lessdef_same"), thm("mem_loadv_extends")]),
     ]),
   )
   let put = (op : String, fact : String, access : Array[@kernel.Thm], args : String, range : String) =>
     lemma(op + "_in_bounds", args + " → " + range,
       seq([gens, @tactics.disch_then(h => seq([rw([thm("loc_out_of_bounds")]),
-        meson([@decl.rewrite_rule(ths(access))(@decl.match_mp(thm(fact))(h)), thm("mem_perm_cur_max"), thm("mem_perm_implies"), thm("perm_order_rules")])] ))]))
+        meson([@simp.rewrite_rule(ths(access))(@drule.match_mp(thm(fact))(h)), thm("mem_perm_cur_max"), thm("mem_perm_implies"), thm("perm_order_rules")])] ))]))
   let int = "∀ i : Int, "
   let op = "∀ m : Mem, ∀ b : Positive, "
   let store = put("extcall_store", "mem_store_valid_access_3", [thm("mem_valid_access"), thm("mem_range_perm")],
@@ -60,12 +60,12 @@ fn prove_event_extends_operations() -> Unit raise {
     "volatile_store_extends",
     ge + "∀ chunk : Memory_chunk, ∀ m1 : Mem, ∀ b : Positive, ∀ ofs : Word[64], ∀ v : Val, ∀ t : List[Event], ∀ m2 : Mem, ∀ m1' : Mem, ∀ v' : Val, volatile_store(ge, chunk, m1, b, ofs, v, t, m2) → mem_extends(m1, m1') → val_lessdef(v, v') → (∃ m2' : Mem, volatile_store(ge, chunk, m1', b, ofs, v', t, m2') && mem_extends(m2, m2') && mem_unchanged_on(loc_out_of_bounds(m1), m1', m2'))",
     seq([
-      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm("volatile_store_cases")]))(h))),
+      gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("volatile_store_cases")]))(h))),
       subst_vars(), strip(),
       @tactics.first(@list.List([
         meson([thm("volatile_store_rules"), thm("eventval_match_lessdef"), thm("load_result_lessdef"), thm("mem_unchanged_on_refl")]),
         seq([
-          @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(store)(@decl.match_mp(thm("mem_storev_store"))(h)))),
+          @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(store)(@drule.match_mp(thm("mem_storev_store"))(h)))),
           have("∃ m3 : Mem, mem_storev(chunk, (m1' : Mem), Vptr(b, ofs), v') == SOME(m3) && mem_extends(m2, m3)", meson([thm("mem_storev_extends"), thm("lessdef_same")])),
           @tactics.first_x_assum(h => @tactics.choose_then(@tactics.strip_assume_tac)(h)),
           meson([thm("volatile_store_rules"), thm("mem_storev_unchanged_on")]),
@@ -78,7 +78,7 @@ fn prove_event_extends_operations() -> Unit raise {
     let rule = thm(item.0 + "_rules")
     let _ = lemma(item.0 + "_extends", "∀ chunk : Memory_chunk, " + extcall_extends_body(item.0 + "(chunk)"),
       seq([
-        gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@decl.rewrite_rule(ths([thm(item.0 + "_cases")]))(h))),
+        gens, @tactics.disch_then(h => @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm(item.0 + "_cases")]))(h))),
         subst_vars(), rw(inversion), strip(), subst_vars(),
         meson([item.1, rule, thm("mem_unchanged_on_refl"), thm("lessdef_same"), thm("val_lessdef_iff")]),
       ]))

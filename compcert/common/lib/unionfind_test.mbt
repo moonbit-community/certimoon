@@ -22,10 +22,10 @@ test "UnionFind find shortens a path built by union" {
     hypotheses.fold(init=rule, (current, hypothesis) => @bool.mp(current, hypothesis))
   }
   let rewrite = (facts : Array[@kernel.Thm], law : @kernel.Thm) =>
-    @decl.rewrite_rule(@list.List(facts + algebra))(law)
+    @simp.rewrite_rule(@list.List(facts + algebra))(law)
   let prove = (statement : String, facts : Array[@kernel.Thm]) =>
-    @decl.prove(tm(statement), @tactics.every(@list.List([
-      @decl.rewrite_tac(@list.List(facts + algebra)),
+    @tactics.prove(tm(statement), @tactics.every(@list.List([
+      @simp.rewrite_tac(@list.List(facts + algebra)),
       @tactics.try_tac(@tactics.conv_tac(@calc_num.num_reduce_conv)),
     ])))
   let gempty = @kernel.inst_type(@list.List([
@@ -50,7 +50,7 @@ test "UnionFind find shortens a path built by union" {
   let links = rewrite([first_get, first_repr], apply("unionfind_union_get", second_args, second_ok))
   let edges = [a, b, c].map(node => rewrite([], @bool.spec(tm(node), links)))
   let path_rules = (steps : Array[@kernel.Thm], name : String) => steps.mapi((i, edge) =>
-    @decl.match_mp(thm("unionfind_" + name + (if i + 1 == steps.length() { "_none" } else { "_some" })))(edge))
+    @drule.match_mp(thm("unionfind_" + name + (if i + 1 == steps.length() { "_none" } else { "_some" })))(edge))
   let repr_rules = path_rules(edges, "repr")
   let repr_a = prove("unionfind_repr(\{forest}, \{a}) == \{c}", repr_rules)
   let repr_b = prove("unionfind_repr(\{forest}, \{b}) == \{c}", repr_rules)

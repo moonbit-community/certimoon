@@ -21,7 +21,7 @@ fn prove_cshmgen_shift_amounts() -> Unit raise {
   let asm_arith = seq([@tactics.repeat_tac(@tactics.pop_assum(h => @tactics.mp_tac(h))), @int.int_arith_tac])
   let bounded =
     (ty : String) => seq([
-      @decl.match_mp_tac(unsigned),
+      @tactics.match_mp_tac(unsigned),
       @tactics.mp_tac(@bool.ispec(tm("(i : Word[" + ty + "])"), nonneg)),
       reduce, asm_arith,
     ])
@@ -35,8 +35,8 @@ fn prove_cshmgen_shift_amounts() -> Unit raise {
       @tactics.gen_tac, rw([ltu, width] + rewrites), @tactics.disch_tac,
       have(lower32, seq([rw([lo]), bounded("64")])),
       have("integers_unsigned((integers_repr(int_of_num(64)) : Word[32])) == int_of_num(64)",
-        seq([@decl.match_mp_tac(unsigned), reduce])),
-      @decl.asm_rewrite_tac(@list.List([])),
+        seq([@tactics.match_mp_tac(unsigned), reduce])),
+      @simp.asm_rewrite_tac(@list.List([])),
       rewrite_width, @tactics.try_tac(asm_arith),
     ]))
   lemma("cshmgen_small_shift_amount_2",
@@ -44,18 +44,18 @@ fn prove_cshmgen_shift_amounts() -> Unit raise {
     seq([
       @tactics.gen_tac,
       have("integers_unsigned((integers_repr(int_of_num(32)) : Word[64])) == int_of_num(32)", seq([
-        @decl.match_mp_tac(unsigned), reduce,
+        @tactics.match_mp_tac(unsigned), reduce,
       ])),
-      rw([ltu, width] + rewrites), @decl.asm_rewrite_tac(@list.List([])),
+      rw([ltu, width] + rewrites), @simp.asm_rewrite_tac(@list.List([])),
       @tactics.disch_tac,
       have(lower32, seq([rw([lo]), bounded("64")])),
-      @decl.asm_rewrite_tac(@list.List([])),
+      @simp.asm_rewrite_tac(@list.List([])),
     ]))
   lemma("cshmgen_small_shift_amount_3",
     "∀ i : Word[32], integers_ltu(i, int64_iwordsize') → integers_unsigned((integers_repr(integers_unsigned(i)) : Word[64])) == integers_unsigned(i)",
     seq([
       @tactics.gen_tac, @tactics.disch_tac,
-      @decl.match_mp_tac(unsigned),
+      @tactics.match_mp_tac(unsigned),
       @tactics.mp_tac(@bool.ispec(tm("(i : Word[32])"), nonneg)),
       reduce, asm_arith,
     ]))
@@ -66,7 +66,7 @@ fn prove_cshmgen_shifts() -> Unit raise {
   let tm = @common.tm
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let res = [@ind_types.distinctness("res"), @ind_types.injectivity("res")]
   let option = [@ind_types.distinctness("option"), @ind_types.injectivity("option")]
   let matches = [
@@ -75,7 +75,7 @@ fn prove_cshmgen_shifts() -> Unit raise {
     @ind_types.distinctness("ctypes_signedness"),
   ]
   let reduce = @tactics.conv_tac(@equal.top_depth_conv(@equal.first_conv(@list.List([
-    @equal.changed_conv(@decl.rewrite_conv(@list.List(res + option + matches))),
+    @equal.changed_conv(@simp.rewrite_conv(@list.List(res + option + matches))),
     @equal.changed_conv(@ind_types.unwind_conv), @ind_types.match_conv, @equal.beta_conv,
   ]))))
   let split_sign : @tactics.Tactic = goal => {
@@ -93,7 +93,7 @@ fn prove_cshmgen_shifts() -> Unit raise {
     "int64_shl'", "int64_shr'", "int64_shru'", "integers_shl", "integers_shr", "integers_shru",
   ].map(thm)
   let record_shift : @tactics.Tactic = goal => {
-    let apply_rule = (rule : @kernel.Thm) => @tactics.first_assum(h => @tactics.strip_assume_tac(@decl.match_mp(rule)(h)))
+    let apply_rule = (rule : @kernel.Thm) => @tactics.first_assum(h => @tactics.strip_assume_tac(@drule.match_mp(rule)(h)))
     let get = (i : Int) => apply_rule(thm("cshmgen_small_shift_amount_\{i}"))
     @tactics.try_tac(@tactics.first(@list.List([get(1), get(2), get(3)])))(goal)
   }

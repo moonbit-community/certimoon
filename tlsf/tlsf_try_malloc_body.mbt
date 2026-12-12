@@ -49,7 +49,7 @@ fn prove_tlsf_try_malloc_body() -> Unit raise {
       "(" + x.0 + " : " + x.1 + ")"
     }
   })
-  let focus = @decl.pure_rewrite_rule(ths([thm("tlsf_malloc_try_body")]))(
+  let focus = @simp.pure_rewrite_rule(ths([thm("tlsf_malloc_try_body")]))(
     inst(thm("tlsf_malloc_try_attempt"), focusargs),
   )
   let _ = lemma(
@@ -74,8 +74,8 @@ fn prove_tlsf_try_malloc_body() -> Unit raise {
       seq([
         @tactics.repeat_tac(@tactics.gen_tac),
         @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-        @decl.pure_rewrite_tac(ths([thm("tlsf_try_malloc_code")])),
-        @logic.match_mp_tac(thm("sl_conseq_g")),
+        @simp.pure_rewrite_tac(ths([thm("tlsf_try_malloc_code")])),
+        @tactics.match_mp_tac(thm("sl_conseq_g")),
         @tactics.exists_tac(tm(p)),
         @tactics.exists_tac(tm(q)),
         @tactics.exists_tac(tm("[" + q + "]")),
@@ -94,7 +94,7 @@ fn prove_tlsf_try_malloc_body() -> Unit raise {
             ),
             solve(
               seq([
-                @logic.match_mp_tac(thm("sl_pure_g")),
+                @tactics.match_mp_tac(thm("sl_pure_g")),
                 @tactics.disch_tac,
                 free_apply(focus),
               ]),

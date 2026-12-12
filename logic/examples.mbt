@@ -5,7 +5,7 @@
 ///|
 /// `th` with its beta-redexes reduced.
 fn beta(th : @kernel.Thm) -> @kernel.Thm raise {
-  @decl.rewrite_rule(ths([]))(th)
+  @simp.rewrite_rule(ths([]))(th)
 }
 
 ///|
@@ -35,19 +35,19 @@ fn entails(
   let h = tm("(h : \{heap})")
   let app = (t : @kernel.Term) => @basics.list_mk_comb(t, @list.List([vs, ls, gs, ms, h]))
   let goal = @bool.list_mk_forall(@list.List([vs, ls, gs, ms, h]), @bool.mk_imp(app(a), app(b)))
-  @decl.prove(
+  @tactics.prove(
     goal,
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([])),
+      @simp.rewrite_tac(ths([])),
       @tactics.repeat_tac(@tactics.strip_tac),
       subst_vars(),
       if reassoc {
-        @decl.rewrite_tac(ths([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]))
+        @simp.rewrite_tac(ths([@equal.gsym(@lists.thm("APPEND_ASSOC")), @lists.thm("APPEND")]))
       } else {
         @tactics.all_tac
       },
-      @decl.asm_meson_tac(ths([])),
+      @meson.asm_meson_tac(ths([])),
     ]),
   )
 }
@@ -67,12 +67,12 @@ fn then_rule(
   let t2 = if @basics.aconv(q1, p2) {
     t2
   } else {
-    @decl.match_mp(thm("sl_conseq"))(
+    @drule.match_mp(thm("sl_conseq"))(
       @bool.conj(entails(q1, p2, reassoc~), @bool.conj(t2, entails(q2, q2, reassoc~))),
     )
   }
-  @decl.rewrite_rule(ths([@lists.thm("APPEND")]))(
-    @decl.match_mp(thm("sl_seq"))(@bool.conj(t1, t2)),
+  @simp.rewrite_rule(ths([@lists.thm("APPEND")]))(
+    @drule.match_mp(thm("sl_seq"))(@bool.conj(t1, t2)),
   )
 }
 
@@ -85,7 +85,7 @@ fn prove_roundtrip() -> @kernel.Thm raise {
     "∀ k : Num, ∀ n : Num, num_of_bytes(le_bytes(k, n)) == MOD(n, EXP(256, k))",
     seq([
       @nums.induct_tac,
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths([
           @wasm.thm("le_bytes"),
           @wasm.thm("num_of_bytes"),
@@ -97,13 +97,13 @@ fn prove_roundtrip() -> @kernel.Thm raise {
         ]),
       ),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.asm_rewrite_tac(ths([])),
-      @tactics.try_tac(@decl.rewrite_tac(ths([@arith.thm("ADD_SYM")]))),
+      @simp.asm_rewrite_tac(ths([])),
+      @tactics.try_tac(@simp.rewrite_tac(ths([@arith.thm("ADD_SYM")]))),
     ]),
   )
   let bound = @equal.conv_rule(
     @calc_num.num_reduce_conv,
-    @decl.rewrite_rule(ths([@words.thm("DIMINDEX_32")]))(
+    @simp.rewrite_rule(ths([@words.thm("DIMINDEX_32")]))(
       @bool.ispec(tm("(v : \{w32})"), @words.thm("VAL_BOUND")),
     ),
   )
@@ -112,9 +112,9 @@ fn prove_roundtrip() -> @kernel.Thm raise {
     "∀ v : \{w32}, deserialise_i32(serialise_i32(v)) == v",
     seq([
       @tactics.gen_tac,
-      @decl.rewrite_tac(ths([@wasm.thm("deserialise_i32"), @wasm.thm("serialise_i32"), num_of_le])),
+      @simp.rewrite_tac(ths([@wasm.thm("deserialise_i32"), @wasm.thm("serialise_i32"), num_of_le])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.simp_tac(ths([@arith.thm("MOD_LT"), bound, @words.thm("WORD_VAL")])),
+      @simp.simp_tac(ths([@arith.thm("MOD_LT"), bound, @words.thm("WORD_VAL")])),
     ]),
   )
 }
@@ -155,7 +155,7 @@ fn prove_examples() -> Unit raise {
     @bool.spec(tm("(v : \{w32})"), thm("serialise_i32_length")),
   )
   let th = then_rule(then_rule(then_rule(then_rule(t1, t2), t3), t4), t5)
-  let th = @decl.rewrite_rule(ths([roundtrip]))(th)
+  let th = @simp.rewrite_rule(ths([roundtrip]))(th)
   record("example_store_load", @bool.gen_all(@bool.disch(length, th)), kind="example")
   prove_example_sum()
   prove_example_fill()

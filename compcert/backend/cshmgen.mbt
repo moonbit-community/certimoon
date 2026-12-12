@@ -450,12 +450,11 @@ fn define_cshmgen_operators() -> Unit raise {
 }
 
 ///|
-#callsite(autofill(loc))
-fn cshmgen_rec_def(name : String, recursion : @kernel.Thm, statement : String, loc~ : SourceLoc) -> Unit raise {
+fn cshmgen_rec_def(name : String, recursion : @kernel.Thm, statement : String) -> Unit raise {
   let equations = @recursion.new_recursive_definition(recursion)(@common.tm(statement)) catch {
     e => raise Failure("compcert/backend: defining " + name + ": " + e.to_string())
   }
-  record(name, equations, "definition", loc~)
+  record(name, equations, "definition")
 }
 
 ///|

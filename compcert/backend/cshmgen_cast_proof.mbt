@@ -12,7 +12,7 @@ fn cshmgen_eval_constructed(rewrites : Array[@kernel.Thm]) -> @tactics.Tactic ra
     let parameters = parameters.to_array()
     let env = parameters[:4].to_owned()
     let expression = parameters[4]
-    let rewrite = @decl.rewrite_conv(@list.List(assumptions.map(pair => pair.1).to_array() + rewrites))
+    let rewrite = @simp.rewrite_conv(@list.List(assumptions.map(pair => pair.1).to_array() + rewrites))
     let reduce = @equal.top_depth_conv(@equal.first_conv(@list.List([
       @equal.changed_conv(rewrite),
       @equal.changed_conv(@ind_types.unwind_conv),
@@ -70,7 +70,7 @@ fn cshmgen_eval_constructed(rewrites : Array[@kernel.Thm]) -> @tactics.Tactic ra
 
 ///|
 fn cshmgen_weak_valid_pointer() -> @kernel.Thm raise {
-  @decl.prove(
+  @tactics.prove(
     @common.tm("∀ m : Mem, ∀ b : Positive, ∀ ofs : Int, val_weak_valid_ptr(mem_valid_pointer(m), b, ofs) == mem_weak_valid_pointer(m, b, ofs)"),
     rw([thm("val_weak_valid_ptr"), thm("mem_weak_valid_pointer_spec")]),
   )
@@ -83,7 +83,7 @@ fn prove_cshmgen_cast() -> Unit raise {
   let eval = "csharpminor_eval_expr(ge, e, le, m, "
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let options = @ind_types.cases("option")
   let conversions = [
     "float_to_int", "float_to_intu", "float32_to_int", "float32_to_intu",
@@ -139,7 +139,7 @@ fn prove_cshmgen_cast() -> Unit raise {
     casts.map(name => thm("cshmgen_make_" + name)) + casts_def + [weak_valid]
   let discr = [@ind_types.distinctness("option"), @ind_types.injectivity("option"),
     @ind_types.distinctness("res"), @ind_types.injectivity("res")]
-  let match_rewrite = @decl.rewrite_conv(@list.List(
+  let match_rewrite = @simp.rewrite_conv(@list.List(
     discr + casts_def + [@theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
       @ind_types.distinctness("val"), @ind_types.injectivity("val")],
   ))
@@ -149,16 +149,16 @@ fn prove_cshmgen_cast() -> Unit raise {
     @ind_types.match_conv,
   ]))))
   let except_cmp : @tactics.Tactic = goal => {
-    let simplify = @decl.rewrite_rule(goal.0.map(pair => pair.1))
+    let simplify = @simp.rewrite_rule(goal.0.map(pair => pair.1))
     @tactics.first_assum(h =>
-      @tactics.accept_tac(simplify(@decl.match_mp(thm("cshmgen_make_cmpu_ne_zero_correct"))(h))),
+      @tactics.accept_tac(simplify(@drule.match_mp(thm("cshmgen_make_cmpu_ne_zero_correct"))(h))),
     )(goal)
   }
   let constructed = cshmgen_eval_constructed(eval_ops)
   let finish = @tactics.first(@list.List([
     @tactics.first_assum(h => @tactics.accept_tac(h)),
     except_cmp,
-    seq([@decl.match_mp_tac(thm("cshmgen_make_cast_int_correct")), constructed]),
+    seq([@tactics.match_mp_tac(thm("cshmgen_make_cast_int_correct")), constructed]),
     constructed,
   ]))
   lemma(

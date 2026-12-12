@@ -67,7 +67,7 @@ fn prove_postorder_sort() -> Unit raise {
   let in_stack = (s : String) => "(∃ l1 : \{ps}, MEM(SOME(l1), \{s}) && MEM(x, l1))"
   // induction on the stack, with a case split on its head
   let by_cases = seq([
-    @decl.match_mp_tac(@ind_types.thm("list_INDUCT")),
+    @tactics.match_mp_tac(@ind_types.thm("list_INDUCT")),
     rw([@ind_types.thm("FORALL_OPTION_THM")]),
     rw([thm("sort_merge_list_to_stack"), thm("sort_merge_stack"), mem, option_inj, option_distinct, merge_mem]),
     strip(),
@@ -197,7 +197,7 @@ fn prove_postorder_decreases() -> Unit raise {
       rw([thm("ptree_get'"), thm("ptree_rem'"), size, size_ne, size_node, option_distinct]),
       strip(),
       @tactics.try_tac(
-        @tactics.first_assum(ih => @tactics.first_assum(h => @tactics.mp_tac(@decl.match_mp(ih)(h)))),
+        @tactics.first_assum(ih => @tactics.first_assum(h => @tactics.mp_tac(@drule.match_mp(ih)(h)))),
       ),
       arith(),
     ]),
@@ -223,7 +223,7 @@ fn prove_postorder_decreases() -> Unit raise {
       @tactics.mp_tac(@bool.ispec(tm(measure), @bool.ispec(tm("lex_ord((op_lt : (Num, Num) -> Bool), (op_lt : (Num, Num) -> Bool))"), @wf.thm("WF_MEASURE_GEN")))),
       rw([]),
       @tactics.thenl(@tactics.ants_tac, @list.List([
-        @decl.match_accept_tac(@decl.match_mp(@decl.match_mp(thm("wf_lex_ord"))(@wf.thm("WF_num")))(@wf.thm("WF_num"))),
+        @tactics.match_accept_tac(@drule.match_mp(@drule.match_mp(thm("wf_lex_ord"))(@wf.thm("WF_num")))(@wf.thm("WF_num"))),
         @tactics.disch_then(th => @tactics.accept_tac(th)),
       ])),
     ]),
@@ -276,10 +276,10 @@ fn prove_postorder_decreases() -> Unit raise {
       @tactics.disch_then(th => @tactics.subst_all_tac(@equal.sym(th))),
       rw([lt_state, size_wl, @lists.thm("LENGTH")] + fields),
       @tactics.first(@list.List([
-        seq([@decl.match_mp_tac(rule2), arith()]),
+        seq([@tactics.match_mp_tac(rule2), arith()]),
         seq([
-          @decl.match_mp_tac(rule1),
-          @decl.match_mp_tac(size_remove),
+          @tactics.match_mp_tac(rule1),
+          @tactics.match_mp_tac(size_remove),
           @tactics.exists_tac(tm("(a : List[Positive])")),
           @tactics.first_assum(th => @tactics.accept_tac(th)),
         ]),
@@ -292,7 +292,7 @@ fn prove_postorder_decreases() -> Unit raise {
     seq([
       @tactics.gen_tac,
       @tactics.struct_cases_tac(@bool.ispec(tm("(s : Postorder_state)"), state_cases)),
-      @decl.match_accept_tac(decreases),
+      @tactics.match_accept_tac(decreases),
     ]),
   )
 }
@@ -416,7 +416,7 @@ fn prove_postorder_correct() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.struct_cases_tac(@bool.ispec(tm("(s : Postorder_state)"), state_cases)),
-      @decl.match_accept_tac(spec),
+      @tactics.match_accept_tac(spec),
     ]),
   )
   let init_spec = lemma(
@@ -484,7 +484,7 @@ fn prove_postorder_correct() -> Unit raise {
       rw([thm("postorder_postcondition")]),
       @tactics.disch_then(post => @tactics.thenl(@tactics.conj_tac, @list.List([
         @tactics.accept_tac(@bool.conjunct1(post)),
-        @decl.match_accept_tac(@decl.match_mp(reach)(@bool.conjunct2(post))),
+        @tactics.match_accept_tac(@drule.match_mp(reach)(@bool.conjunct2(post))),
       ]))),
     ]),
   )

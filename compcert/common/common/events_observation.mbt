@@ -27,7 +27,7 @@ fn prove_event_observation() -> Unit raise {
   ])
   let to_val = lemma("eventval_match_to_val", ge + obs + "eventval_to_val(ge, ev) == SOME(v)", eq("eventval_to_val", []))
   let from_val = lemma("eventval_match_of_val", ge + obs + "eventval_of_val(ge, v) == SOME(ev)",
-    seq([eq("eventval_of_val", []), @tactics.first_assum(h => rw([@decl.match_mp(thm("senv_find_invert_symbol"))(h)]))]))
+    seq([eq("eventval_of_val", []), @tactics.first_assum(h => rw([@drule.match_mp(thm("senv_find_invert_symbol"))(h)]))]))
   let _ = lemma("eventval_match_determ_1", ge + "∀ ev : Eventval, ∀ ty : Typ, ∀ v1 : Val, ∀ v2 : Val, eventval_match(ge, ev, ty, v1) → eventval_match(ge, ev, ty, v2) → v1 == v2", meson([to_val, inj]))
   let _ = lemma("eventval_match_determ_2", ge + "∀ ev1 : Eventval, ∀ ev2 : Eventval, ∀ ty : Typ, ∀ v : Val, eventval_match(ge, ev1, ty, v) → eventval_match(ge, ev2, ty, v) → ev1 == ev2", meson([from_val, inj]))
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
@@ -46,6 +46,6 @@ fn prove_event_observation() -> Unit raise {
     "eventval_match_lessdef",
     ge + "∀ ev : Eventval, ∀ ty : Typ, ∀ v1 : Val, ∀ v2 : Val, eventval_match(ge, ev, ty, v1) → val_lessdef(v1, v2) → eventval_match(ge, ev, ty, v2)",
     seq([rw([thm("val_lessdef_iff")]), strip(), subst_vars(), asm_rw([]),
-      @tactics.first_assum(h => @tactics.mp_tac(@decl.rewrite_rule(ths([cases, @ind_types.distinctness("val"), @equal.gsym(@ind_types.distinctness("val"))]))(h))), rw([])]),
+      @tactics.first_assum(h => @tactics.mp_tac(@simp.rewrite_rule(ths([cases, @ind_types.distinctness("val"), @equal.gsym(@ind_types.distinctness("val"))]))(h))), rw([])]),
   )
 }

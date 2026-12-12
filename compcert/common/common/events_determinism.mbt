@@ -34,7 +34,7 @@ fn event_result_equalities(facts : Array[@kernel.Thm]) -> @tactics.Tactic {
       raise Failure("the same result")
     }
     let eq = @kernel.trans(@equal.sym(h1), h2)
-    let components = @bool.conjuncts_rule(@decl.rewrite_rule(ths(facts))(eq))
+    let components = @bool.conjuncts_rule(@simp.rewrite_rule(ths(facts))(eq))
     @tactics.first(components.map(h => g => {
       let (l, r) = @kernel.dest_eq(@kernel.concl(h))
       if @kernel.is_var(l) && !@basics.free_in(l, r) {
@@ -57,8 +57,8 @@ fn prove_events_determinism() -> Unit raise {
     "eventval_list_match_observations",
     ge + "∀ evl : List[Eventval], ∀ tyl : List[Typ], ∀ vl : List[Val], eventval_list_match(ge, evl, tyl, vl) → MAP(\{observations}, vl) == evl",
     seq([
-      @decl.match_mp_tac(thm("eventval_list_match_induct")), rw([@lists.thm("MAP")]), strip(),
-      @tactics.first_assum(h => asm_rw([@decl.match_mp(thm("eventval_match_of_val"))(h)])),
+      @tactics.match_mp_tac(thm("eventval_list_match_induct")), rw([@lists.thm("MAP")]), strip(),
+      @tactics.first_assum(h => asm_rw([@drule.match_mp(thm("eventval_match_of_val"))(h)])),
     ]),
   )
   let listdet = lemma(
@@ -85,7 +85,7 @@ fn prove_events_determinism() -> Unit raise {
       gens, @tactics.repeat_tac(@tactics.disch_tac),
       have("(id1 : Positive) == id2", meson([thm("senv_find_symbol_injective")])), subst_vars(),
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        seq([@decl.match_mp_tac(@bool.conjuncts_rule(tr).to_array()[2]), meson([thm("eventval_match_valid"), thm("eventval_match_same_type")])]),
+        seq([@tactics.match_mp_tac(@bool.conjuncts_rule(tr).to_array()[2]), meson([thm("eventval_match_valid"), thm("eventval_match_same_type")])]),
         seq([rw([linj, einj]), meson([thm("eventval_match_determ_1")])]),
       ])),
     ]),
@@ -105,7 +105,7 @@ fn prove_events_determinism() -> Unit raise {
   let both = "∀ vargs : List[Val], ∀ m : Mem, ∀ t1 : List[Event], ∀ v1 : Val, ∀ m1 : Mem, ∀ t2 : List[Event], ∀ v2 : Val, ∀ m2 : Mem, "
   let ret = "match_traces(ge, t1, t2) && (t1 == t2 → v1 == v2 && m1 == m2)"
   let abstract_rules = ["external_functions", "inline_assembly"].map(name =>
-    @bool.gen_all(@decl.match_mp(thm("ec_determ"))(@bool.spec_all(thm(name + "_properties")))))
+    @bool.gen_all(@drule.match_mp(thm("ec_determ"))(@bool.spec_all(thm(name + "_properties")))))
   let concrete = external_sem_cases()
   let ptr = [thm("vptrofs"), thm("vnullptr"), thm("archi_ptr64"), thm("ptrofs_to_int64"), thm("integers_repr_unsigned")]
   let ds = @ind_types.distinctness("val")
@@ -114,10 +114,10 @@ fn prove_events_determinism() -> Unit raise {
     "external_call_determ",
     "∀ ef : External_function, " + ge + both + "external_call(ef, ge, vargs, m, t1, v1, m1) → external_call(ef, ge, vargs, m, t2, v2, m2) → \{ret}",
     seq([
-      @tactics.gen_tac, split_external_call(), @tactics.try_tac(@tactics.first(@list.List(abstract_rules.map(r => @decl.match_accept_tac(r))))),
+      @tactics.gen_tac, split_external_call(), @tactics.try_tac(@tactics.first(@list.List(abstract_rules.map(r => @tactics.match_accept_tac(r))))),
       gens, rw(concrete), @tactics.disch_then(event_cases), subst_vars(),
       rw(inputs), @tactics.disch_then(event_cases), subst_vars(),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(ths(inputs))),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(ths(inputs))),
       event_result_equalities([ofm, @pair.thm("PAIR_EQ"), vinj] + ptr),
       rw([thm("match_traces_e0"), thm("e0")]), @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.try_tac(seq([rw([linj, einj]), strip(), subst_vars(), rw([])])),

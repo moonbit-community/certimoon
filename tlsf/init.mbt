@@ -7,13 +7,8 @@ let loaded : Ref[Bool] = Ref::{ val: false, }
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
 
 ///|
-/// Replay the TLSF proofs once; the core logic loads first.
+/// Prove the TLSF theory once; the core logic loads first.
 pub fn load() -> Unit {
-  if @decl.started() {
-    abort(
-      "certimoon/tlsf: full replay requires a fresh process after conditional setup",
-    )
-  }
   if loaded.val {
     return
   }
@@ -498,6 +493,29 @@ fn build_tlsf() -> Unit raise {
 }
 
 ///|
+/// Full verification, in a fresh process: no theory is fast-loaded from
+/// its `.holi` interface, every proof runs, every theorem must be closed,
+/// and no axiom may be added. Returns the number of TLSF declarations.
+pub fn verify() -> Int raise {
+  @theory.fast_load.val = false
+  load()
+  for name in names() {
+    if !@kernel.hyp(thm(name)).is_empty() {
+      raise Failure("certimoon/tlsf: verification left hypotheses: " + name)
+    }
+  }
+  let trusted = @kernel.trusted_theories()
+  if !trusted.is_empty() {
+    raise Failure(
+      "certimoon/tlsf: fast-loaded theory interfaces: " +
+      trusted.to_array().join(", "),
+    )
+  }
+  @testkit.check_axioms()
+  names().length()
+}
+
+///|
 fn extension() -> @logic.Extension {
   load()
   theory.val.unwrap()
@@ -506,9 +524,6 @@ fn extension() -> @logic.Extension {
 ///|
 /// A TLSF theorem, or a theorem of the underlying logic.
 pub fn thm(name : String) -> @kernel.Thm {
-  if @logic.checking_proof() {
-    return @logic.thm(name)
-  }
   load()
   @logic.thm(name)
 }

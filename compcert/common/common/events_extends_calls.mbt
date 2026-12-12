@@ -8,14 +8,14 @@ fn event_forward(rule : @kernel.Thm, count : Int) -> @tactics.Tactic {
   if count == 0 {
     g => event_fields(rule)(g)
   } else {
-    @tactics.first_assum(h => event_forward(@decl.match_mp(rule)(h), count - 1))
+    @tactics.first_assum(h => event_forward(@drule.match_mp(rule)(h), count - 1))
   }
 }
 
 ///|
 fn prove_external_call_extends() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let mp = (name : String, h : @kernel.Thm) => @decl.match_mp(thm(name))(h)
+  let mp = (name : String, h : @kernel.Thm) => @drule.match_mp(thm(name))(h)
   let al = lemma(
     "extcall_alloc_extends",
     "∀ m : Mem, ∀ u : Mem, ∀ lo : Int, ∀ hi : Int, ∀ m2 : Mem, ∀ b : Positive, mem_extends(m, u) → mem_alloc(m, lo, hi) == (m2, b) → (∃ u2 : Mem, mem_alloc(u, lo, hi) == (u2, b) && mem_extends(m2, u2))",
@@ -41,16 +41,16 @@ fn prove_external_call_extends() -> Unit raise {
       event_forward(thm("mem_loadbytes_extends"), 2), event_forward(thm("mem_storebytes_within_extends"), 3),
       @tactics.first_assum(h => @tactics.assume_tac(mp("list_forall2_length", h))),
       @tactics.exists_tac(tm("(bytes2 : List[Memval])")), @tactics.exists_tac(tm("(m2' : Mem)")), asm_rw([]),
-      @tactics.first_assum(h => @decl.match_mp_tac(mp("mem_storebytes_unchanged_on", h))), meson([]),
+      @tactics.first_assum(h => @tactics.match_mp_tac(mp("mem_storebytes_unchanged_on", h))), meson([]),
     ]),
   )
   let ptr = [thm("vptrofs"), thm("vnullptr"), thm("archi_ptr64"), @ind_types.distinctness("val"), @equal.gsym(@ind_types.distinctness("val"))]
-  let fixed = @decl.prove(tm("(∀ n : Word[64], !(Vundef == vptrofs(n)) && !(vptrofs(n) == Vundef)) && !(Vundef == vnullptr) && !(vnullptr == Vundef)"), rw(ptr))
+  let fixed = @tactics.prove(tm("(∀ n : Word[64], !(Vundef == vptrofs(n)) && !(vptrofs(n) == Vundef)) && !(Vundef == vnullptr) && !(vnullptr == Vundef)"), rw(ptr))
   let ld = thm("val_lessdef_iff")
   let lessdef_refl = thm("lessdef_same")
   let uc = thm("mem_unchanged_on_refl")
   let start = (op : String) => seq([
-    gens, @tactics.disch_then(h => event_cases(@decl.rewrite_rule(ths([thm(op + "_cases")]))(h))),
+    gens, @tactics.disch_then(h => event_cases(@simp.rewrite_rule(ths([thm(op + "_cases")]))(h))),
     subst_vars(), @tactics.disch_tac,
   ])
   let fixed_args = @tactics.disch_then(h => seq([
@@ -60,19 +60,19 @@ fn prove_external_call_extends() -> Unit raise {
   let malloc = lemma("extcall_malloc_sem_extends", extcall_extends_body("extcall_malloc_sem"),
     seq([start("extcall_malloc_sem"), fixed_args, event_forward(allocate, 3),
       @tactics.exists_tac(tm("Vptr((b : Positive), integers_zero)")), @tactics.exists_tac(tm("(u3 : Mem)")),
-      asm_rw([ld]), @decl.match_mp_tac(thm("extcall_malloc_sem_rules")), @tactics.exists_tac(tm("(u2 : Mem)")), asm_rw([])]))
-  let size_fixed = @decl.prove(tm("∀ sz : Word[64], ∀ v : Val, val_lessdef(vptrofs(sz), v) → v == vptrofs(sz)"), seq([rw([ld, fixed]), meson([])]))
+      asm_rw([ld]), @tactics.match_mp_tac(thm("extcall_malloc_sem_rules")), @tactics.exists_tac(tm("(u2 : Mem)")), asm_rw([])]))
+  let size_fixed = @tactics.prove(tm("∀ sz : Word[64], ∀ v : Val, val_lessdef(vptrofs(sz), v) → v == vptrofs(sz)"), seq([rw([ld, fixed]), meson([])]))
   let free = lemma("extcall_free_sem_extends", extcall_extends_body("extcall_free_sem"),
     seq([start("extcall_free_sem"), fixed_args, @tactics.first(@list.List([
       meson([thm("extcall_free_sem_rules"), uc, lessdef_refl]),
       seq([event_forward(thm("mem_load_extends"), 2), event_forward(fre, 2), event_forward(size_fixed, 1), subst_vars(),
         @tactics.exists_tac(tm("Vundef")), @tactics.exists_tac(tm("(u2 : Mem)")), asm_rw([ld]),
-        @decl.match_mp_tac(@bool.conjunct1(thm("extcall_free_sem_rules"))), @tactics.exists_tac(tm("(sz : Word[64])")), asm_rw([])]),
+        @tactics.match_mp_tac(@bool.conjunct1(thm("extcall_free_sem_rules"))), @tactics.exists_tac(tm("(sz : Word[64])")), asm_rw([])]),
     ]))]))
   let memcpy = lemma("extcall_memcpy_sem_extends", "∀ sz : Int, ∀ al : Int, " + extcall_extends_body("extcall_memcpy_sem(sz, al)"),
     seq([start("extcall_memcpy_sem"), fixed_args, event_forward(copy, 3),
       @tactics.exists_tac(tm("Vundef")), @tactics.exists_tac(tm("(u2 : Mem)")), asm_rw([ld]),
-      @decl.match_mp_tac(thm("extcall_memcpy_sem_rules")), @tactics.exists_tac(tm("(bytes2 : List[Memval])")), asm_rw([])]))
+      @tactics.match_mp_tac(thm("extcall_memcpy_sem_rules")), @tactics.exists_tac(tm("(bytes2 : List[Memval])")), asm_rw([])]))
   let simple = (op : String, params : String, q : String, facts : Array[@kernel.Thm]) =>
     lemma(op + "_extends", q + extcall_extends_body(op + params),
       seq([start(op), @tactics.disch_tac, meson([thm(op + "_rules"), lessdef_refl, uc] + facts)]))
@@ -82,8 +82,8 @@ fn prove_external_call_extends() -> Unit raise {
   let debug = simple("extcall_debug_sem", "", "", [])
   let known = simple("known_builtin_sem", "(bf)", "∀ bf : Builtin_function, ", [thm("builtin_function_sem_lessdef")])
   let abs = ["external_functions", "inline_assembly"].map(name =>
-    @bool.gen_all(@decl.match_mp(thm("ec_mem_extends"))(@bool.spec_all(thm(name + "_properties")))))
+    @bool.gen_all(@drule.match_mp(thm("ec_mem_extends"))(@bool.spec_all(thm(name + "_properties")))))
   let all = [malloc, free, memcpy, annot, anno_val, debug, known, thm("volatile_load_sem_extends"), thm("volatile_store_sem_extends")] + abs
   let _ = lemma("external_call_mem_extends", "∀ ef : External_function, " + extcall_extends_body("external_call(ef)"),
-    seq([@tactics.gen_tac, split_external_call(), @tactics.first(@list.List(all.map(h => @decl.match_accept_tac(h))))]))
+    seq([@tactics.gen_tac, split_external_call(), @tactics.first(@list.List(all.map(h => @tactics.match_accept_tac(h))))]))
 }

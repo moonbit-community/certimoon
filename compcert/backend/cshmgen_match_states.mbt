@@ -102,11 +102,11 @@ fn prove_cshmgen_match_transl_step() -> Unit raise {
       #|  Csharpminor_State(f, s, Csharpminor_Kblock(k), te, le, m))
     ), seq([
       strip, cshmgen_invert("cshmgen_match_transl"),
-      @tactics.rule_assum_tac(@decl.rewrite_rule(@list.List([@ind_types.injectivity("csharpminor_stmt")]))),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(@list.List([@ind_types.injectivity("csharpminor_stmt")]))),
       subst_vars(),
       @tactics.first(@list.List([
-        @decl.match_accept_tac(thm("smallstep_star_refl")),
-        seq([@decl.match_mp_tac(thm("smallstep_star_one")), rw([e0]), @decl.match_accept_tac(steps[10])]),
+        @tactics.match_accept_tac(thm("smallstep_star_refl")),
+        seq([@tactics.match_mp_tac(thm("smallstep_star_one")), rw([e0]), @tactics.match_accept_tac(steps[10])]),
       ])),
     ]))
 }
@@ -116,7 +116,7 @@ fn prove_cshmgen_continuations() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   let arguments = (
     #|∀ prog : Clight_program, ∀ tp : Csharpminor_program,
     #|∀ ce : Ctypes_composite_env, ∀ rt : Ctypes_type, ∀ nbrk : Num, ∀ ncnt : Num,
@@ -128,7 +128,7 @@ fn prove_cshmgen_continuations() -> Unit raise {
   let induct = @ind_defs.derive_strong_induction((rules, thm("cshmgen_match_cont_induct")))
   let clauses = @bool.conjuncts_rule(rules).to_array()
   let call = (i : Int) => seq([
-    @decl.match_mp_tac(clauses[i]),
+    @tactics.match_mp_tac(clauses[i]),
     @tactics.exists_tac(tm("(br : Num)")), @tactics.exists_tac(tm("(cn : Num)")),
     @tactics.exists_tac(tm("(cu : Clight_program)")),
     asm_rw([]),
@@ -137,17 +137,17 @@ fn prove_cshmgen_continuations() -> Unit raise {
   lemma("cshmgen_match_cont_call_cont",
     "\{arguments} \{matched} → (\{extras} cshmgen_match_cont(prog, tp, ce', rt, nbrk', ncnt', clight_call_cont(k), csharpminor_call_cont(tk)))",
     seq([
-      @decl.match_mp_tac(induct), @tactics.repeat_tac(@tactics.conj_tac), strip,
+      @tactics.match_mp_tac(induct), @tactics.repeat_tac(@tactics.conj_tac), strip,
       rw(call_cont_defs),
       @tactics.first(@list.List([
-        @decl.match_accept_tac(clauses[0]),
-        @tactics.first_assum(h => @decl.match_accept_tac(h)),
+        @tactics.match_accept_tac(clauses[0]),
+        @tactics.first_assum(h => @tactics.match_accept_tac(h)),
         call(6), call(5),
       ])),
     ]))
   let make_call = seq([
     gens, strip,
-    @tactics.first(@list.List([@decl.match_accept_tac(clauses[0]), call(6), call(5)])),
+    @tactics.first(@list.List([@tactics.match_accept_tac(clauses[0]), call(6), call(5)])),
   ])
   let src = "clight_is_call_cont(k)"
   lemma("cshmgen_match_cont_is_call_cont",
@@ -179,11 +179,11 @@ fn prove_cshmgen_match_states_skip() -> Unit raise {
       $|Csharpminor_State(tf, Csharpminor_Sskip, tk, te, le, m))
     ),
     seq([
-      strip, @decl.match_mp_tac(clauses[0]),
+      strip, @tactics.match_mp_tac(clauses[0]),
       @tactics.exists_tac(tm("(cu : Clight_program)")), @tactics.exists_tac(tm("(tk : Csharpminor_cont)")),
       @tactics.exists_tac(tm("(br : Num)")), @tactics.exists_tac(tm("(cn : Num)")),
       @tactics.exists_tac(tm("Csharpminor_Sskip")),
-      @decl.asm_rewrite_tac(@list.List([
+      @simp.asm_rewrite_tac(@list.List([
         thm("cshmgen_transl_statement"), thm("cshmgen_match_transl_rules"),
       ])),
     ]))

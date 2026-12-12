@@ -40,7 +40,7 @@ fn prove_linking_match() -> Unit raise {
     match_ctx + "(∀ id : Positive, option_rel((g1 : Globdef[A, V]) => (g2 : Globdef[B, W]) => match_globdef(le, rf, rv, ctx, g1, g2), ptree_get(id, prog_defmap(p1)), ptree_get(id, prog_defmap(p2))))",
     seq([
       rw([gen, thm("prog_defmap"), thm("match_ident_globdef")]),
-      strip(), @decl.match_mp_tac(thm("ptree_of_list_related")), asm_rw([]),
+      strip(), @tactics.match_mp_tac(thm("ptree_of_list_related")), asm_rw([]),
     ]),
   )
   let _ = lemma("match_program_gen_main", match_ctx + "prog_main(p2) == prog_main(p1)", seq([rw([gen]), meson([])]))
@@ -60,19 +60,19 @@ fn prove_linking_match() -> Unit raise {
       rw([pr, gen, thm("transform_program"), thm("prog_defs"), thm("prog_main"), thm("prog_public")]),
       @tactics.spec_tac(tm("prog_defs((p : Program[A, V]))"), tm("(gl : List[(Positive, Globdef[A, V])])")),
       @lists.list_induct_tac, asm_rw([@lists.thm("MAP"), thm("list_forall2_nil_l")]),
-      @decl.match_mp_tac(@bool.conjunct2(thm("list_forall2_rules"))), asm_rw([]),
+      @tactics.match_mp_tac(@bool.conjunct2(thm("list_forall2_rules"))), asm_rw([]),
       @tactics.struct_cases_tac(@bool.ispec(tm("(h : (Positive, Globdef[A, V]))"), @pair.thm("PAIR_SURJECTIVE"))),
       @tactics.struct_cases_tac(@bool.ispec(tm("(y : Globdef[A, V])"), @ind_types.cases("globdef"))),
       rw([thm("match_ident_globdef"), thm("transform_program_globdef"), @pair.thm("FST"), @pair.thm("SND")]),
       @tactics.first(@list.List([
         seq([
-          @decl.match_mp_tac(@bool.conjunct1(thm("match_globdef_rules"))),
+          @tactics.match_mp_tac(@bool.conjunct1(thm("match_globdef_rules"))),
           @tactics.exists_tac(tm("(p : Program[A, V])")), asm_rw([thm("linkorder_program_refl")]),
         ]),
         seq([
-          @decl.match_mp_tac(@bool.conjunct2(thm("match_globdef_rules"))),
+          @tactics.match_mp_tac(@bool.conjunct2(thm("match_globdef_rules"))),
           @tactics.struct_cases_tac(@bool.ispec(tm("(a : Globvar[V])"), @ind_types.cases("globvar"))),
-          @decl.match_mp_tac(thm("match_globvar_rules")), rw([]),
+          @tactics.match_mp_tac(thm("match_globvar_rules")), rw([]),
         ]),
       ])),
     ]),
@@ -80,6 +80,6 @@ fn prove_linking_match() -> Unit raise {
   let _ = lemma(
     "match_transform_program",
     lk + "∀ transf : (A) -> B, ∀ p : Program[A, V], match_program(lf, lv, (cu : Program[A, V]) => (f : A) => (tf : B) => tf == transf(f), \{eqv}, p, transform_program(transf, p))",
-    seq([gens, @decl.match_mp_tac(ctx), rw([])]),
+    seq([gens, @tactics.match_mp_tac(ctx), rw([])]),
   )
 }

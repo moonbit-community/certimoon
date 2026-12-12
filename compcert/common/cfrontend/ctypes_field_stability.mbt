@@ -10,7 +10,7 @@ fn prove_ctypes_field_stability() -> Unit raise {
   let ext = "(∀ id : Positive, ∀ co : Ctypes_composite, ptree_get(id, env) == SOME(co) → ptree_get(id, env') == SOME(co)) → "
   let prefix = envs + ext
   let add_stability = (names : Array[String]) => @tactics.disch_then(e => {
-    let laws = names.map(name => @decl.match_mp(thm(name))(e))
+    let laws = names.map(name => @drule.match_mp(thm(name))(e))
     seq(laws.map(h => @tactics.assume_tac(h)))
   })
   let complete = "ctypes_complete_type(env, ctypes_type_member(m))"
@@ -56,14 +56,14 @@ fn prove_ctypes_complete_stability() -> Unit raise {
   let ind = specialize(thm("ctypes_type_induct"), [
     "(P : (Ctypes_type) -> Bool)", "(ts : List[Ctypes_type]) => T",
   ])
-  let ind = @bool.gen_all(@decl.rewrite_rule(@list.List([]))(ind))
+  let ind = @bool.gen_all(@simp.rewrite_rule(@list.List([]))(ind))
   let base = seq([gens, rw([complete])])
   let composite = seq([
     gens, rw([complete]),
     @tactics.thenl(@tactics.strip_assume_tac(@bool.ispec(source, @ind_types.cases("option"))), @list.List([
       seq([asm_rw([]), reduce, rw([])]),
       seq([
-        @tactics.first_assum(h => @tactics.first_assum(g => @tactics.assume_tac(@decl.match_mp(h)(g)))),
+        @tactics.first_assum(h => @tactics.first_assum(g => @tactics.assume_tac(@drule.match_mp(h)(g)))),
         asm_rw([]), reduce, rw([]),
       ]),
     ])),
@@ -72,7 +72,7 @@ fn prove_ctypes_complete_stability() -> Unit raise {
     prefix + "(∀ t : Ctypes_type, ctypes_complete_type(env, t) → ctypes_complete_type(env', t))",
     seq([
       @tactics.gen_tac, @tactics.gen_tac, @tactics.disch_tac,
-      @tactics.thenl(seq([@decl.match_mp_tac(ind), @tactics.repeat_tac(@tactics.conj_tac)]), @list.List([
+      @tactics.thenl(seq([@tactics.match_mp_tac(ind), @tactics.repeat_tac(@tactics.conj_tac)]), @list.List([
         base, base, base, base, base,
         seq([gens, @tactics.disch_tac, rw([complete]), asm_rw([])]),
         base, composite, composite,
@@ -82,7 +82,7 @@ fn prove_ctypes_complete_stability() -> Unit raise {
     prefix + "(∀ ms : Ctypes_members, ctypes_complete_members(env, ms) → ctypes_complete_members(env', ms))",
     seq([
       @tactics.gen_tac, @tactics.gen_tac,
-      @tactics.disch_then(h => @tactics.assume_tac(@decl.match_mp(thm("ctypes_complete_type_stable"))(h))),
+      @tactics.disch_then(h => @tactics.assume_tac(@drule.match_mp(thm("ctypes_complete_type_stable"))(h))),
       @lists.list_induct_tac, rw([thm("ctypes_complete_members")]), strip, asm_simp([]),
     ]))
 }
@@ -107,7 +107,7 @@ fn prove_ctypes_composite_members_complete() -> Unit raise {
   let al = "ctypes_align_attr((a : Ctypes_attr), ctypes_alignof_composite(\{env}, (ms : Ctypes_members)))"
   let sz = "align(ctypes_sizeof_composite(\{env}, (su : Ctypes_struct_or_union), (ms : Ctypes_members)), \{al})"
   let rank = "ctypes_rank_members(\{env}, (ms : Ctypes_members))"
-  let build_members = @decl.prove(tm(
+  let build_members = @tactics.prove(tm(
     "\{args} ctypes_co_members(Ctypes_Build_composite(su, ms, a, \{sz}, \{al}, \{rank})) == ms",
   ), seq([
     gens, @tactics.mp_tac(specialize(thm("ctypes_mk_composite_fields"), [
@@ -141,7 +141,7 @@ fn prove_ctypes_composite_members_complete() -> Unit raise {
         gens, rw([thm("ptree_gsspec")]), @class.cond_cases_tac,
         asm_rw([@ind_types.distinctness("option")]),
       ])),
-      @tactics.first_assum(h => @tactics.assume_tac(@decl.match_mp(thm("ctypes_complete_members_stable"))(h))),
+      @tactics.first_assum(h => @tactics.assume_tac(@drule.match_mp(thm("ctypes_complete_members_stable"))(h))),
       @tactics.first_x_assum(h => {
         let (left, _) = @kernel.dest_eq(@kernel.concl(h))
         guard left is Comb(Comb(Const("ptree_get", _), _), tree) &&
@@ -153,14 +153,14 @@ fn prove_ctypes_composite_members_complete() -> Unit raise {
       rw([thm("ptree_gsspec")]), @class.cond_cases_tac, asm_rw([@ind_types.injectivity("option")]),
       strip, substitute, asm_simp([]),
       @tactics.first_assum(get => @tactics.first_assum(all => {
-        let old = @decl.match_mp(all)(get)
-        @tactics.first_assum(stable => @tactics.accept_tac(@decl.match_mp(stable)(old)))
+        let old = @drule.match_mp(all)(get)
+        @tactics.first_assum(stable => @tactics.accept_tac(@drule.match_mp(stable)(old)))
       })),
     ]))
   let induction = "ctypes_add_composite_definitions_members_complete"
   let args = "∀ defs : List[Ctypes_composite_definition], ∀ env : Ctypes_composite_env, ∀ out : Ctypes_composite_env, "
   let compute = "ctypes_add_composite_definitions(env, defs) == OK(out)"
-  let bind_inv = @decl.match_mp(thm("bind_inversion"))
+  let bind_inv = @drule.match_mp(thm("bind_inversion"))
   let splits : @tactics.Tactic = goal => {
     let typed = @term_syntax.parse_type("Ctypes_composite_definition")
     for v in @kernel.frees(goal.1) {
@@ -175,7 +175,7 @@ fn prove_ctypes_composite_members_complete() -> Unit raise {
     @tactics.thenl(@lists.list_induct_tac, @list.List([
       seq([
         rw([thm("ctypes_add_composite_definitions"), @ind_types.injectivity("res")]), strip, substitute,
-        @tactics.first_assum(rule => @tactics.first_assum(h => @tactics.accept_tac(@decl.match_mp(rule)(h)))),
+        @tactics.first_assum(rule => @tactics.first_assum(h => @tactics.accept_tac(@drule.match_mp(rule)(h)))),
       ]),
       seq([
         gens, splits, rw([thm("ctypes_add_composite_definitions")]),
@@ -183,15 +183,15 @@ fn prove_ctypes_composite_members_complete() -> Unit raise {
         @tactics.disch_then(h => @tactics.strip_assume_tac(bind_inv(h))),
         @tactics.disch_tac,
         @tactics.first_assum(h => {
-          let facts = @decl.match_mp(thm(cons_complete))(h)
-          let rule = @decl.match_mp(thm(set))(@bool.conjunct1(facts))
-          let all_complete = @decl.match_mp(rule)(@bool.conjunct2(facts))
-          @tactics.first_assum(inv => @tactics.assume_tac(@decl.match_mp(all_complete)(inv)))
+          let facts = @drule.match_mp(thm(cons_complete))(h)
+          let rule = @drule.match_mp(thm(set))(@bool.conjunct1(facts))
+          let all_complete = @drule.match_mp(rule)(@bool.conjunct2(facts))
+          @tactics.first_assum(inv => @tactics.assume_tac(@drule.match_mp(all_complete)(inv)))
         }),
         @tactics.rule_assum_tac(h => @equal.conv_rule(@equal.depth_conv(@equal.beta_conv), h)),
         @tactics.first_assum(h => @tactics.first_assum(a => {
-          let rule = @decl.match_mp(h)(a)
-          @tactics.first_assum(inv => @tactics.accept_tac(@decl.match_mp(rule)(inv)))
+          let rule = @drule.match_mp(h)(a)
+          @tactics.first_assum(inv => @tactics.accept_tac(@drule.match_mp(rule)(inv)))
         })),
       ]),
     ])))
@@ -199,7 +199,7 @@ fn prove_ctypes_composite_members_complete() -> Unit raise {
     "∀ defs : List[Ctypes_composite_definition], ∀ env : Ctypes_composite_env, ctypes_build_composite_env(defs) == OK(env) → \{all("env")}",
     seq([
       @tactics.gen_tac, @tactics.gen_tac, rw([thm("ctypes_build_composite_env")]),
-      @tactics.disch_then(h => @decl.match_mp_tac(@decl.match_mp(thm(induction))(h))),
+      @tactics.disch_then(h => @tactics.match_mp_tac(@drule.match_mp(thm(induction))(h))),
       rw([thm("ptree_gempty"), @ind_types.distinctness("option")]),
     ]))
 }

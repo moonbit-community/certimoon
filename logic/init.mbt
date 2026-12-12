@@ -31,17 +31,6 @@ pub fn load() -> Unit {
 }
 
 ///|
-/// The logic as a check session (package decl) builds it, once: like
-/// `load`, but a failure is raised rather than aborting.
-pub fn build() -> Unit raise {
-  if loaded.val {
-    return
-  }
-  loaded.val = true
-  build_logic()
-}
-
-///|
 fn build_logic() -> Unit raise {
   @wasm.build()
   @theory.begin_theory("WasmLogic")

@@ -5,7 +5,7 @@
 fn unusedglob_apply(rule : @kernel.Thm, premises : Array[@kernel.Thm]) -> @kernel.Thm raise {
   let mut result = rule
   for premise in premises {
-    result = @decl.match_mp(result)(premise)
+    result = @drule.match_mp(result)(premise)
   }
   result
 }
@@ -27,7 +27,7 @@ fn prove_unusedglob_find_function() -> Unit raise {
   let find = thm("rtl_find_function")
   let distinct = @ind_types.distinctness("option")
   let rw_rule = (facts : Array[@kernel.Thm], theorem : @kernel.Thm) =>
-    @decl.rewrite_rule(@list.List(facts))(theorem)
+    @simp.rewrite_rule(@list.List(facts))(theorem)
   lemma(
     "unusedglob_find_function_inject",
     unusedglob_programs + "∀ used : \{unusedglob_set}, ∀ j : \{unusedglob_inj}, ∀ ros : Sum[Positive, Positive], ∀ rs : \{rs}, ∀ fd : Fundef[Rtl_function], ∀ trs : \{rs}, unusedglob_meminj_preserves_globals(p, tp, used, j) → rtl_find_function(\{ge}, ros, rs) == SOME(fd) → (match ros { INL(r) => unusedglob_regset_inject(j, rs, trs); INR(id) => unusedglob_kept(used, id) }) → rtl_find_function(\{tge}, ros, trs) == SOME(fd) && (∀ id : Positive, unusedglob_ref_fundef(fd, id) → unusedglob_kept(used, id))",
@@ -50,7 +50,7 @@ fn prove_unusedglob_find_function() -> Unit raise {
           @tactics.x_choose_then(r)(which => seq([
             rw([which, find]),
             @tactics.disch_then(found => @tactics.disch_then(regs => {
-              let source_ptr = @decl.match_mp(thm("genv_find_funct_inv"))(found)
+              let source_ptr = @drule.match_mp(thm("genv_find_funct_inv"))(found)
               @tactics.x_choose_then(b)(ptr => {
                 let source_function = rw_rule([ptr, thm("genv_find_funct_find_funct_ptr")], found)
                 let pointwise = rw_rule([thm("unusedglob_regset_inject")], regs)

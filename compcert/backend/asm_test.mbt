@@ -16,7 +16,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
     witnesses.push((witness, existence))
     @kernel.assume_rule(@kernel.vsubst(@list.List([(witness, binder)]), body))
   }
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
   let seq = (proofs : Array[@tactics.Tactic]) => @tactics.every(@list.List(proofs))
   let prove = (goal : String, tactic : @tactics.Tactic) => {
     @tactics.tac_proof((@list.List([]), term(goal)), tactic) catch {
@@ -62,7 +62,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
     let glob = "(Gfun(Internal(\{f})) : Globdef[Asm_fundef, Unit])"
     let bound = prove(
       "ptree_get(\{id}, prog_defmap(\{program})) == SOME(\{glob})",
-      @decl.simp_tac(@list.List([
+      @simp.simp_tac(@list.List([
         th("prog_defmap"), th("prog_defs"), th("ptree_of_list"), th("fold_left"),
         @pair.thm("FST"), @pair.thm("SND"), th("ptree_gss"), th("ptree_gso"),
         @ind_types.distinctness("positive"),
@@ -85,7 +85,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
     )
     let allocated = choose(stk, choose(output, result))
     let ofs = term("(ofs : Int)")
-    let perm = @decl.match_mp(th("mem_perm_alloc_2"))(allocated)
+    let perm = @drule.match_mp(th("mem_perm_alloc_2"))(allocated)
     let in_range = @bool.gen(ofs, @bool.specl(@list.List([ofs, term("Cur")]), perm))
     let range = prove(
       "mem_range_perm((\{output} : Mem), (\{stk} : Positive), \{zero}, \{size}, Cur, Freeable)",
@@ -100,7 +100,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
     let (allocated, range) = alloc(memory, one, allocated_mem, global_block)
     let dropped = choose(output, @bool.spec(
       term("Nonempty"),
-      @decl.match_mp(th("mem_range_perm_drop_2"))(range),
+      @drule.match_mp(th("mem_range_perm_drop_2"))(range),
     ))
     [allocated, dropped]
   }
@@ -119,20 +119,20 @@ test "a closed RISC-V Asm program returns 42 through RA" {
   let (allocated, freeable) = alloc("(init_mem : Mem)", size, "allocated", "frame")
   let specialize = (rule : @kernel.Thm, args : Array[String]) =>
     @bool.specl(@list.List(args.map(term)), rule)
-  let mp = (name : String, premise : @kernel.Thm) => @decl.match_mp(th(name))(premise)
+  let mp = (name : String, premise : @kernel.Thm) => @drule.match_mp(th(name))(premise)
   let range = th("mem_range_perm")
   let perm = th("mem_perm")
   let store = (memory : String, ofs : String, freeable : @kernel.Thm, output : String) => {
-    let bytes = @decl.rewrite_rule(@list.List([range]))(freeable)
+    let bytes = @simp.rewrite_rule(@list.List([range]))(freeable)
     let writable = prove(
       "mem_valid_access(\{memory}, Mint64, \{stk}, \{ofs}, Writable)",
       seq([
-        @decl.match_mp_tac(th("mem_valid_access_freeable_any")),
+        @tactics.match_mp_tac(th("mem_valid_access_freeable_any")),
         rw([th("mem_valid_access"), range, th("size_chunk"), th("align_chunk"), th("archi_align_int64")]),
         @tactics.thenl(@tactics.conj_tac, @list.List([
           seq([
             @tactics.x_gen_tac(term("(byte : Int)")), @tactics.disch_tac,
-            @decl.match_mp_tac(specialize(bytes, ["(byte : Int)"])),
+            @tactics.match_mp_tac(specialize(bytes, ["(byte : Int)"])),
             @int.asm_arith_tac,
           ]),
           seq([
@@ -149,7 +149,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
       "mem_range_perm(\{mem}, \{stk}, \{zero}, \{size}, Cur, Freeable)",
       seq([
         rw([range, perm, mp("mem_store_access", stored)]),
-        @tactics.accept_tac(@decl.rewrite_rule(@list.List([range, perm]))(freeable)),
+        @tactics.accept_tac(@simp.rewrite_rule(@list.List([range, perm]))(freeable)),
       ]),
     )
     (stored, still_freeable, mem)
@@ -166,7 +166,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
     "val_load_result(Mint64, vnullptr) == vnullptr",
     rw([th("vnullptr"), th("archi_ptr64"), th("val_load_result")]),
   )
-  let load_same = stored => @decl.rewrite_rule(@list.List([null_load]))(
+  let load_same = stored => @simp.rewrite_rule(@list.List([null_load]))(
     mp("mem_load_store_same", stored),
   )
   let load_sp = @bool.mp(preserved_sp, disjoint)
@@ -194,7 +194,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
   let symbol = [th("prog_main"), th("genv_symbol_address"), main_symbol, callee_symbol]
   let init_rule = specialize(th("asm_initial_state_rules"), [program, "(init_mem : Mem)"])
   let initially = prove("asm_initial_state(\{program}, \{initial})", seq([
-    @decl.match_mp_tac(@decl.rewrite_rule(@list.List(symbol))(init_rule)),
+    @tactics.match_mp_tac(@simp.rewrite_rule(@list.List(symbol))(init_rule)),
     rw([initialized]),
   ]))
 
@@ -203,7 +203,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
   ]
   let offsets = [1, 2, 3, 4, 5, 8].map(n => prove(
     "integers_unsigned(\{word(n)}) == int_of_num(\{n})",
-    seq([@decl.match_mp_tac(th("integers_unsigned_repr")), rw(bounds), @int.arith_tac]),
+    seq([@tactics.match_mp_tac(th("integers_unsigned_repr")), rw(bounds), @int.arith_tac]),
   ))
   let next_pc = [0, 1, 2, 3, 4].map(n => prove(
     "integers_add(\{if n == 0 { z } else { word(n) }}, integers_one) == \{word(n + 1)}",
@@ -245,7 +245,7 @@ test "a closed RISC-V Asm program returns 42 through RA" {
   let rel = term("asm_step")
   let env = term(ge)
   let finish = term(final_state)
-  let mut run = @decl.rewrite_rule(@list.List([th("e0")]))(
+  let mut run = @simp.rewrite_rule(@list.List([th("e0")]))(
     @bool.ispecl(@list.List([rel, env, finish]), th("smallstep_star_refl")),
   )
   for i = path.length() - 1; i >= 0; i = i - 1 {
@@ -264,9 +264,9 @@ test "a closed RISC-V Asm program returns 42 through RA" {
     let transition = prove(
       "asm_step(\{ge}, \{source}, NIL, \{target})",
       seq([
-        @decl.match_mp_tac(rule),
+        @tactics.match_mp_tac(rule),
         @tactics.repeat_tac(@tactics.changed_tac(seq([
-          @decl.simp_tac(@list.List(reductions)), @tactics.conv_tac(@int.int_reduce_conv),
+          @simp.simp_tac(@list.List(reductions)), @tactics.conv_tac(@int.int_reduce_conv),
         ]))),
       ]),
     )
@@ -277,8 +277,8 @@ test "a closed RISC-V Asm program returns 42 through RA" {
     run = @bool.mp(@bool.mp(@bool.mp(prepend, transition), run), concat)
   }
   let finished = prove("asm_final_state(\{final_state}, \{retcode})", seq([
-    @decl.match_mp_tac(th("asm_final_state_rules")),
-    @decl.simp_tac(@list.List(registers)),
+    @tactics.match_mp_tac(th("asm_final_state_rules")),
+    @simp.simp_tac(@list.List(registers)),
   ]))
   let result = term(
     "∃ start : Asm_state, ∃ finish : Asm_state, asm_initial_state(\{program}, start) && smallstep_star(asm_step, \{ge}, start, NIL, finish) && asm_final_state(finish, \{retcode})",

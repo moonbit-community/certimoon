@@ -8,8 +8,8 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
   let hdr = a[4] + "(" + m + ")"
   let physical = "tlsf_physical_ok(" + a[:5].to_owned().join(",") + ")"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_public_free_unpayload",
@@ -80,7 +80,7 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
           "),word(2184))) == val(tlsf_base(" +
           a[0] +
           "))+2184",
-          seq([@logic.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         arw([]),
         @int.asm_arith_tac,
@@ -125,7 +125,7 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
         free_have(
           block,
           seq([
-            @logic.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(thm("tlsf_layout_members"), [
                 a[3],
                 "(word(0) : " + w + ")",
@@ -142,7 +142,7 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
         free_have(
           "tlsf_origin(" + a[0] + ") <= val(" + m + ")",
           seq([
-            @logic.match_mp_tac(
+            @tactics.match_mp_tac(
               inst(thm("tlsf_layout_lower"), [
                 a[3],
                 "(word(0) : " + w + ")",
@@ -157,7 +157,7 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
           ]),
         ),
         arw([]),
-        @logic.match_mp_tac(thm("tlsf_public_free_large_tag")),
+        @tactics.match_mp_tac(thm("tlsf_public_free_large_tag")),
         @tactics.undisch_tac(tm(block)),
         rw([thm("tlsf_block_ok")]),
         small_meson(ths([])),
@@ -177,7 +177,7 @@ fn prove_tlsf_public_free_geometry() -> Unit raise {
         strip,
         free_have(
           "val(word_add(" + m + ",word(8))) == val(" + m + ")+8",
-          seq([@logic.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         @tactics.mp_tac(inst(thm("tlsf_public_free_guard_value"), [a[0]])),
         arw([]),

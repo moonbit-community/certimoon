@@ -26,7 +26,7 @@ fn define_linking() -> Unit raise {
     "linker_wf",
     "∀ d : \{rep}, linker_wf(d) == ((∀ x : A, SND(d)(x, x)) && (∀ x : A, ∀ y : A, ∀ z : A, SND(d)(x, y) → SND(d)(y, z) → SND(d)(x, z)) && (∀ x : A, ∀ y : A, ∀ z : A, FST(d)(x, y) == SOME(z) → SND(d)(x, z) && SND(d)(y, z)))",
   )
-  let exists = @decl.prove(
+  let exists = @tactics.prove(
     tm("∃ d : \{rep}, linker_wf(d)"),
     seq([
       @tactics.exists_tac(tm("(((x : A) => (y : A) => (NONE : Option[A])), ((x : A) => (y : A) => T))")),
@@ -66,7 +66,7 @@ fn prove_linking() -> Unit raise {
     "linker_wf_fields", "∀ l : Linker[A], linker_wf(dest_linker(l))",
     meson([thm("linker_tybij")]),
   )
-  let fields = @decl.rewrite_rule(ths([thm("linker_wf")]))(wf)
+  let fields = @simp.rewrite_rule(ths([thm("linker_wf")]))(wf)
   let l = "∀ l : Linker[A], ∀ x : A, "
   let refl = lemma("linkorder_refl", l + "linkorder(l, x, x)", seq([rw([thm("linkorder")]), meson([fields])]))
   let _ = lemma(

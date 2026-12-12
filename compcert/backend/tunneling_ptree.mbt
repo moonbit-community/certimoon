@@ -34,8 +34,8 @@ fn prove_tunneling_ptree() -> Unit raise {
     @int.arith_rule(@common.tm("∀ x : Num, ∀ y : Num, ∀ z : Num, (x + y) + z == x + (y + z)")),
     @int.arith_rule(@common.tm("∀ x : Num, (x + 0 == x) && (0 + x == x) && (SUC(x) == 1 + x)")),
   ]
-  let induction = seq([@decl.match_mp_tac(thm("ptree_tree'_induct")), @tactics.repeat_tac(@tactics.strip_tac)])
-  let asm_rw = (rules : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(rules))
+  let induction = seq([@tactics.match_mp_tac(thm("ptree_tree'_induct")), @tactics.repeat_tac(@tactics.strip_tac)])
+  let asm_rw = (rules : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(rules))
   lemma("tunneling_tree_size_xelements",
     (
       $|∀ m : Ptree_tree'[A], ∀ p : Positive, ∀ tail : List[(Positive, A)],
@@ -141,14 +141,14 @@ fn prove_tunneling_ptree_fold() -> Unit raise {
               let a = tm("(a : B)")
               let h = tm("(h : \{pair})")
               let updated = tm("(f : (B, Positive, A) -> B)((a : B), FST((h : \{pair})), SND((h : \{pair})))")
-              let allowed = @decl.rewrite_rule(@list.List([]))(@bool.spec(h, members))
+              let allowed = @simp.rewrite_rule(@list.List([]))(@bool.spec(h, members))
               let next = @bool.mp(@bool.spec(a, allowed), inv)
               @tactics.thenl(@tactics.subgoal_then(tm(valid("(t : List[\{pair}])")),
                 tail => seq([
                   @tactics.mp_tac(@bool.mp(@bool.spec(updated, @bool.mp(ih, tail)), next)),
                   rw([]),
                 ])), @list.List([
-                  @decl.asm_meson_tac(@list.List([members])),
+                  @meson.asm_meson_tac(@list.List([members])),
                 ]))
             })),
           ])),
@@ -174,7 +174,7 @@ fn prove_tunneling_ptree_fold() -> Unit raise {
             @tactics.gen_tac,
             @tactics.struct_cases_tac(@bool.ispec(tm("(kv : \{pair})"), @pair.thm("PAIR_SURJECTIVE"))),
             rw([@pair.thm("FST"), @pair.thm("SND")]),
-            @decl.asm_meson_tac(@list.List([allowed, thm("ptree_elements_complete")])),
+            @meson.asm_meson_tac(@list.List([allowed, thm("ptree_elements_complete")])),
           ]),
           @tactics.disch_then(fold => @tactics.accept_tac(@bool.spec(tm("(a : B)"), fold))),
         ])),

@@ -8,13 +8,8 @@ let loaded : Ref[Bool] = Ref::{ val: false, }
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
 
 ///|
-/// Replay the CRC-32 proofs once; the core logic loads first.
+/// Prove the CRC-32 theory once; the core logic loads first.
 pub fn load() -> Unit {
-  if @decl.started() {
-    abort(
-      "certimoon/crc32: full replay requires a fresh process after conditional setup",
-    )
-  }
   if loaded.val {
     return
   }
@@ -46,32 +41,24 @@ fn build_crc32() -> Unit raise {
 }
 
 ///|
-/// CRC-32 as a check session builds it: WasmCert and the core logic, then
-/// every CRC-32 declaration.
-pub fn build() -> Unit raise {
-  @logic.build()
-  @theory.begin_theory("crc32")
-  defer @theory.end_theory()
-  build_crc32()
-}
-
-///|
-/// Full replay: every proof runs, every theorem must be closed, and no axiom
-/// may be added. Returns the number of CRC-32 declarations.
+/// Full verification, in a fresh process: no theory is fast-loaded from
+/// its `.holi` interface, every proof runs, every theorem must be closed,
+/// and no axiom may be added. Returns the number of CRC-32 declarations.
 pub fn verify() -> Int raise {
-  if @decl.started() {
-    raise Failure(
-      "certimoon/crc32: full replay requires a fresh process after conditional setup",
-    )
-  }
-  @decl.prove_from_scratch()
+  @theory.fast_load.val = false
   load()
   for name in names() {
     if !@kernel.hyp(thm(name)).is_empty() {
-      raise Failure("certimoon/crc32: full replay left hypotheses: " + name)
+      raise Failure("certimoon/crc32: verification left hypotheses: " + name)
     }
   }
-  @decl.require_no_trusted("certimoon/crc32")
+  let trusted = @kernel.trusted_theories()
+  if !trusted.is_empty() {
+    raise Failure(
+      "certimoon/crc32: fast-loaded theory interfaces: " +
+      trusted.to_array().join(", "),
+    )
+  }
   @testkit.check_axioms()
   names().length()
 }
@@ -85,9 +72,6 @@ fn extension() -> @logic.Extension {
 ///|
 /// A CRC-32 theorem, or a theorem of the underlying logic.
 pub fn thm(name : String) -> @kernel.Thm {
-  if @logic.checking_proof() {
-    return @logic.thm(name)
-  }
   load()
   @logic.thm(name)
 }

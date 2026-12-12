@@ -17,7 +17,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
     witnesses.push((witness, existence))
     @kernel.assume_rule(@kernel.vsubst(@list.List([(witness, binder)]), body))
   }
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
   let seq = (proofs : Array[@tactics.Tactic]) => @tactics.every(@list.List(proofs))
   let prove = (goal : String, tactic : @tactics.Tactic) => {
     @tactics.tac_proof((@list.List([]), term(goal)), tactic) catch {
@@ -25,7 +25,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
     }
   }
   let reduce = (s : String, rules : Array[@kernel.Thm]) => {
-    @decl.rewrite_conv(@list.List(rules))(term(s))
+    @simp.rewrite_conv(@list.List(rules))(term(s))
   }
 
   let zero = "int_of_num(0)"
@@ -67,7 +67,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
     let glob = "(Gfun(Internal(\{f})) : Globdef[Cminorsel_fundef, Unit])"
     let bound = prove(
       "ptree_get(\{id}, prog_defmap(\{program})) == SOME(\{glob})",
-      @decl.simp_tac(@list.List([
+      @simp.simp_tac(@list.List([
         th("prog_defmap"), th("prog_defs"), th("ptree_of_list"), th("fold_left"),
         @pair.thm("FST"), @pair.thm("SND"), th("ptree_gss"), th("ptree_gso"),
         @ind_types.distinctness("positive"),
@@ -90,7 +90,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
     )
     let allocated = choose(stk, choose(output, result))
     let ofs = term("(ofs : Int)")
-    let perm = @decl.match_mp(th("mem_perm_alloc_2"))(allocated)
+    let perm = @drule.match_mp(th("mem_perm_alloc_2"))(allocated)
     let in_range = @bool.gen(ofs, @bool.specl(@list.List([ofs, term("Cur")]), perm))
     let range = prove(
       "mem_range_perm((\{output} : Mem), (\{stk} : Positive), \{zero}, \{size}, Cur, Freeable)",
@@ -105,7 +105,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
     let (allocated, range) = alloc(memory, one, allocated_mem, global_block)
     let dropped = choose(output, @bool.spec(
       term("Nonempty"),
-      @decl.match_mp(th("mem_range_perm_drop_2"))(range),
+      @drule.match_mp(th("mem_range_perm_drop_2"))(range),
     ))
     [allocated, dropped]
   }
@@ -126,30 +126,30 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
   let writable = prove(
     "mem_valid_access(\{mem}, Mint32, \{stk}, \{zero}, Writable)",
     seq([
-      @decl.match_mp_tac(th("mem_valid_access_freeable_any")),
+      @tactics.match_mp_tac(th("mem_valid_access_freeable_any")),
       rw([th("mem_valid_access"), th("size_chunk"), @int.thm("INT_ADD_LID"), callee_range, aligned]),
     ]),
   )
   let stored = choose("stored_mem", @bool.spec(
     term(forty),
-    @decl.match_mp(th("mem_valid_access_store"))(writable),
+    @drule.match_mp(th("mem_valid_access_store"))(writable),
   ))
-  let store_access = @decl.match_mp(th("mem_store_access"))(stored)
+  let store_access = @drule.match_mp(th("mem_store_access"))(stored)
   let after_store = "(stored_mem : Mem)"
   let range_definitions = @list.List([th("mem_range_perm"), th("mem_perm")])
   let stored_range = prove(
     "mem_range_perm(\{after_store}, \{stk}, \{zero}, \{four}, Cur, Freeable)",
     seq([
       rw([th("mem_range_perm"), th("mem_perm"), store_access]),
-      @tactics.accept_tac(@decl.rewrite_rule(range_definitions)(callee_range)),
+      @tactics.accept_tac(@simp.rewrite_rule(range_definitions)(callee_range)),
     ]),
   )
-  let callee_free = choose("callee_freed", @decl.match_mp(th("mem_range_perm_free"))(stored_range))
-  let empty_range = @decl.prove(
+  let callee_free = choose("callee_freed", @drule.match_mp(th("mem_range_perm_free"))(stored_range))
+  let empty_range = @tactics.prove(
     term("∀ m : Mem, ∀ b : Positive, mem_range_perm(m, b, \{zero}, \{zero}, Cur, Freeable)"),
     seq([rw([th("mem_range_perm")]), @int.arith_tac]),
   )
-  let main_free = choose("main_freed", @decl.match_mp(th("mem_range_perm_free"))(
+  let main_free = choose("main_freed", @drule.match_mp(th("mem_range_perm_free"))(
     @bool.specl(@list.List([term("(callee_freed : Mem)"), term("(main_sp : Positive)")]), empty_range),
   ))
 
@@ -173,7 +173,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
   let initial = "CminorSel_Callstate(Internal(\{main}), NIL, \{stop}, (init_mem : Mem))"
   let final_state = "CminorSel_Returnstate(\{value}, \{stop}, (main_freed : Mem))"
   let initially = prove("cminorsel_initial_state(\{program}, \{initial})", seq([
-    @decl.match_mp_tac(th("cminorsel_initial_state_rules")),
+    @tactics.match_mp_tac(th("cminorsel_initial_state_rules")),
     @tactics.exists_tac(term("(main_global : Positive)")),
     rw([initialized, th("prog_main"), main_symbol, th("genv_find_funct_ptr"), main_def,
       th("cminorsel_funsig"), th("cminorsel_fn_sig")]),
@@ -189,18 +189,18 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
     "cminorsel_eval_exprlist(\{ge}, \{sp}, \{local_env}, \{memory}, \{le}, \{args}, \{vs})"
   }
   let prove_singleton = (goal : String, evaluated : @kernel.Thm) => prove(
-    goal, seq([@decl.match_mp_tac(list_rules[1]), rw([evaluated, evaluated_nil])]),
+    goal, seq([@tactics.match_mp_tac(list_rules[1]), rw([evaluated, evaluated_nil])]),
   )
   let operations = [th("eval_operation"), th("eval_operation_with_symbols")]
   let constant = (goal : String) => prove(goal, seq([
-    @decl.match_mp_tac(expression_rules[1]), @tactics.exists_tac(term("(NIL : List[Val])")),
+    @tactics.match_mp_tac(expression_rules[1]), @tactics.exists_tac(term("(NIL : List[Val])")),
     rw([evaluated_nil] + operations),
   ]))
   let callee_pointer = "Vptr((callee_global : Positive), integers_zero)"
   let called = prove(
     "cminorsel_eval_expr_or_symbol(\{ge}, \{sp_main}, \{env0}, \{main_mem}, NIL, \{symbol}, \{callee_pointer})",
     seq([
-      @decl.match_mp_tac(@bool.conjunct2(th("cminorsel_eval_expr_or_symbol_rules"))),
+      @tactics.match_mp_tac(@bool.conjunct2(th("cminorsel_eval_expr_or_symbol_rules"))),
       rw([callee_symbol]),
     ]),
   )
@@ -214,32 +214,32 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
     @int.arith_rule(term("\{zero} + \{four} <= int_of_num(18446744073709551616)")),
   )
   let memory_address = [th("integers_unsigned_zero"), fits]
-  let loaded = @decl.match_mp(th("mem_load_store_same"))(stored)
+  let loaded = @drule.match_mp(th("mem_load_store_same"))(stored)
   let loaded_value = prove(expression(sp_callee, env0, after_store, "NIL", load, forty), seq([
-    @decl.match_mp_tac(expression_rules[2]),
+    @tactics.match_mp_tac(expression_rules[2]),
     @tactics.exists_tac(term("(NIL : List[Val])")),
     @tactics.exists_tac(term(sp_callee)),
     rw([evaluated_nil, th("mem_loadv"), loaded, th("val_load_result")] + address + memory_address),
   ]))
   let binding = "[\{forty}]"
   let bound_value = prove(expression(sp_callee, env0, after_store, binding, letvar, forty), seq([
-    @decl.match_mp_tac(expression_rules[5]), rw([th("list_nth_z")]),
+    @tactics.match_mp_tac(expression_rules[5]), rw([th("list_nth_z")]),
   ]))
   let add_args = prove_singleton(
     arguments(sp_callee, env0, after_store, binding, singleton(letvar), binding), bound_value,
   )
   let sum = prove(expression(sp_callee, env0, after_store, binding, added, value), seq([
-    @decl.match_mp_tac(expression_rules[1]), @tactics.exists_tac(term(binding)),
+    @tactics.match_mp_tac(expression_rules[1]), @tactics.exists_tac(term(binding)),
     rw([add_args, th("val_add"), th("integers_add_word")] + operations),
     @tactics.conv_tac(@words.word_reduce_conv),
   ]))
   let let_value = prove(expression(sp_callee, env0, after_store, "NIL", let_expr, value), seq([
-    @decl.match_mp_tac(expression_rules[4]), @tactics.exists_tac(term(forty)),
+    @tactics.match_mp_tac(expression_rules[4]), @tactics.exists_tac(term(forty)),
     rw([loaded_value, sum]),
   ]))
   let local_value = (sp : String, memory : String) => prove(
     expression(sp, env42, memory, "NIL", local_expr, value),
-    seq([@decl.match_mp_tac(expression_rules[0]), rw([th("ptree_gss")])]),
+    seq([@tactics.match_mp_tac(expression_rules[0]), rw([th("ptree_gss")])]),
   )
   let main_value = local_value(sp_main, callee_freed)
   let condition_args = prove_singleton(
@@ -248,7 +248,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
   let condition_true = prove(
     "cminorsel_eval_condexpr(\{ge}, \{sp_main}, \{env42}, \{callee_freed}, NIL, \{condition}, true)",
     seq([
-      @decl.match_mp_tac(@bool.conjunct1(th("cminorsel_eval_condexpr_rules"))),
+      @tactics.match_mp_tac(@bool.conjunct1(th("cminorsel_eval_condexpr_rules"))),
       @tactics.exists_tac(term("[\{value}]")),
       rw([condition_args, th("eval_condition"), th("val_cmp_bool"), th("integers_cmp"), th("integers_eq")]),
     ]),
@@ -257,7 +257,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
   let exit_zero = prove(
     "cminorsel_eval_exitexpr(\{ge}, \{sp_main}, \{env42}, \{callee_freed}, NIL, \{switch_expr}, 0)",
     seq([
-      @decl.match_mp_tac(@bool.conjuncts_rule(th("cminorsel_eval_exitexpr_rules")).to_array()[1]),
+      @tactics.match_mp_tac(@bool.conjuncts_rule(th("cminorsel_eval_exitexpr_rules")).to_array()[1]),
       @tactics.exists_tac(term("(integers_zero : Word[32])")),
       rw([jump_index, th("integers_unsigned_zero"), th("list_nth_z")]),
     ]),
@@ -307,7 +307,7 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
   let relation = term("cminorsel_step")
   let env = term(ge)
   let finish = term(final_state)
-  let mut run = @decl.rewrite_rule(@list.List([th("e0")]))(
+  let mut run = @simp.rewrite_rule(@list.List([th("e0")]))(
     @bool.ispecl(@list.List([relation, env, finish]), th("smallstep_star_refl")),
   )
   for i = path.length() - 1; i >= 0; i = i - 1 {
@@ -326,13 +326,13 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
     }
     let rule_thm = rules[rule]
     let apply_rule = if premises.is_empty() {
-      @decl.match_accept_tac(rule_thm)
+      @tactics.match_accept_tac(rule_thm)
     } else {
-      seq([@decl.match_mp_tac(rule_thm)] +
+      seq([@tactics.match_mp_tac(rule_thm)] +
         witnesses.map(w => @tactics.exists_tac(term(w))) + [rw(premises)])
     }
     let selected = prove("cminorsel_step(\{ge}, \{source}, NIL, \{output})", apply_rule)
-    let step = @decl.rewrite_rule(@list.List([
+    let step = @simp.rewrite_rule(@list.List([
       th("cminorsel_fn_body"), th("cminorsel_call_cont"), th("cminor_set_optvar"),
     ]))(selected)
     let prepend = @bool.ispecl(

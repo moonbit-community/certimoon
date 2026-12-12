@@ -20,17 +20,17 @@ fn prove_debugvar_availability() -> Unit raise {
   let di = "Debugvar_debuginfo"
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let split_cmp = @tactics.repeat_tac(@class.cond_cases_tac)
-  let prove = (s : String, tac : @tactics.Tactic) => @decl.prove(@common.tm(s), tac)
+  let prove = (s : String, tac : @tactics.Tactic) => @tactics.prove(@common.tm(s), tac)
   let mem = @lists.thm("MEM")
   let pair_inj = @pair.thm("PAIR_EQ")
   let pairs = [@pair.thm("FST"), @pair.thm("SND")]
   let above = thm("debugvar_avail_above")
   let wf = thm("debugvar_wf_avail_rules")
   let inv = thm("debugvar_wf_avail_cases")
-  let induct = @decl.match_mp_tac(thm("debugvar_wf_avail_induct"))
+  let induct = @tactics.match_mp_tac(thm("debugvar_wf_avail_induct"))
   let set = thm("debugvar_set_state")
   let remove = thm("debugvar_remove_state")
   let join = thm("debugvar_join")
@@ -45,7 +45,7 @@ fn prove_debugvar_availability() -> Unit raise {
         let injective = @bool.ispecl(@list.List([
           @common.tm("(x : Positive)"), @common.tm("(y : Positive)"),
         ]), thm("pos_to_num_inj"))
-        let not_less = @decl.rewrite_rule(@list.List([thm("plt")]))(@bool.conjunct2(h))
+        let not_less = @simp.rewrite_rule(@list.List([thm("plt")]))(@bool.conjunct2(h))
         seq([
           @tactics.mp_tac(not_less), @tactics.mp_tac(distinct), @tactics.mp_tac(injective),
           rw([thm("plt")]), @tactics.disch_then(hinj => @tactics.disch_then(hne => {
@@ -67,7 +67,7 @@ fn prove_debugvar_availability() -> Unit raise {
     "∀ v : Positive, ∀ i : \{di}, ∀ s : \{a}, debugvar_wf_avail(CONS((v, i), s)) == (debugvar_avail_above(v, s) && debugvar_wf_avail(s))",
     seq([
       gens,
-      @tactics.conv_tac(@equal.land_conv(@decl.once_rewrite_conv(@list.List([inv])))),
+      @tactics.conv_tac(@equal.land_conv(@simp.once_rewrite_conv(@list.List([inv])))),
       rw(tailcall_constructor_rules(["list"]) + [pair_inj]),
       meson([]),
     ]),
@@ -190,9 +190,9 @@ fn prove_debugvar_availability() -> Unit raise {
     )
     let prepare_wf = @tactics.disch_then(h => seq([
       @tactics.assume_tac(h),
-      @tactics.strip_assume_tac(@decl.rewrite_rule(@list.List([cons]))(h)),
+      @tactics.strip_assume_tac(@simp.rewrite_rule(@list.List([cons]))(h)),
     ]))
-    let expand_membership = @decl.rewrite_rule(@list.List(mem_rw))
+    let expand_membership = @simp.rewrite_rule(@list.List(mem_rw))
     let use_inclusion = tailcall_assume_head("MEM", hm => {
       guard tailcall_head("debugvar_join", @kernel.rand(@kernel.concl(hm))) else {
         raise Failure("expected membership in a join")
@@ -202,12 +202,12 @@ fn prove_debugvar_availability() -> Unit raise {
           guard tailcall_head("debugvar_wf_avail", @kernel.concl(hw)) else {
             raise Failure("expected a well-formed list")
           }
-          let accessible = @decl.match_mp(ih)(hw)
+          let accessible = @drule.match_mp(ih)(hw)
           @tactics.first(@list.List([
-            goal => @tactics.strip_assume_tac(expand_membership(@decl.match_mp(accessible)(hm)))(goal),
+            goal => @tactics.strip_assume_tac(expand_membership(@drule.match_mp(accessible)(hm)))(goal),
             @tactics.first_assum(hr => {
-              let specialized = @decl.match_mp(accessible)(hr)
-              @tactics.strip_assume_tac(expand_membership(@decl.match_mp(specialized)(hm)))
+              let specialized = @drule.match_mp(accessible)(hr)
+              @tactics.strip_assume_tac(expand_membership(@drule.match_mp(specialized)(hm)))
             }),
           ]))
         }),
@@ -227,7 +227,7 @@ fn prove_debugvar_availability() -> Unit raise {
       let member_in = (s : @kernel.Term) => @basics.list_mk_comb(membership, @list.List([members[0], s]))
       let wf1 = @kernel.mk_comb(well_formed, operands[0])
       let wf2 = @kernel.mk_comb(well_formed, operands[1])
-      let prove_wf = @decl.asm_simp_tac(@list.List([cons]))
+      let prove_wf = @simp.asm_simp_tac(@list.List([cons]))
       let prove_membership = seq([
         asm_rw(mem_rw),
         meson([above, asymmetric, not_equal, greater, thm("Plt_strict")]),
@@ -261,12 +261,12 @@ fn prove_debugvar_availability() -> Unit raise {
             basic,
             seq([
               head_pair, rw([join, join2] + pairs), split_cmp, subst_vars(),
-              @decl.once_rewrite_tac(@list.List([fold_join])),
+              @simp.once_rewrite_tac(@list.List([fold_join])),
               prepare_wf,
               asm_rw(mem_rw),
               strip, subst_vars(),
               if inclusion { @tactics.try_tac(use_inclusion) } else { @tactics.all_tac },
-              @decl.asm_simp_tac(@list.List(mem_rw + [cons, cons_above])),
+              @simp.asm_simp_tac(@list.List(mem_rw + [cons, cons_above])),
 
               @tactics.first(@list.List([
                 if prefix == 2 && !inclusion { prove_join_member } else { @tactics.no_tac },

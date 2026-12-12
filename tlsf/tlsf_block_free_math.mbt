@@ -5,8 +5,8 @@
 fn prove_tlsf_block_free_math() -> Unit raise {
   let w = w32
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let rw = (ts : Array[@kernel.Thm]) => @decl.rewrite_tac(ths(ts))
-  let arw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(ts))
+  let rw = (ts : Array[@kernel.Thm]) => @simp.rewrite_tac(ths(ts))
+  let arw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(ts))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let _ = lemma(
     "tlsf_small_class_bounds",
@@ -25,7 +25,7 @@ fn prove_tlsf_block_free_math() -> Unit raise {
             solve(@int.asm_arith_tac),
             solve(
               seq([
-                @decl.match_mp_tac(
+                @tactics.match_mp_tac(
                   inst(@arith.thm("DIV_UNIQ"), [
                     "(s : Num)+7", "8", "DIV((s : Num),8)", "7",
                   ]),
@@ -53,7 +53,7 @@ fn prove_tlsf_block_free_math() -> Unit raise {
         strip,
         free_have(
           "val(word_add((s : \{w}),word(7))) == val(s)+7",
-          seq([@decl.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
+          seq([@tactics.match_mp_tac(thm("val_add_small")), @int.asm_arith_tac]),
         ),
         free_have("DIV(val((s : \{w})),8) < 4294967296", @int.asm_arith_tac),
         rw([
@@ -65,7 +65,7 @@ fn prove_tlsf_block_free_math() -> Unit raise {
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
         arw([]),
-        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
+        @simp.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
       ])
     },
   )
@@ -85,7 +85,7 @@ fn prove_tlsf_block_free_math() -> Unit raise {
           @words.thm("DIMINDEX_32"),
         ]),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
+        @simp.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
       ])
     },
   )

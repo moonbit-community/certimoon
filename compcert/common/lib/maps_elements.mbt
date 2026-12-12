@@ -5,7 +5,7 @@
 
 ///|
 fn prove_maps_elements() -> Unit raise {
-  let pos_exists = @decl.prove(
+  let pos_exists = @tactics.prove(
     tm("∀ p : (Positive) -> Bool, (∃ j : Positive, p(j)) == (p(XH) || (∃ u : Positive, p(XO(u))) || (∃ u : Positive, p(XI(u))))"),
     meson([@ind_types.cases("positive")]),
   )
@@ -14,7 +14,7 @@ fn prove_maps_elements() -> Unit raise {
     "∀ m : Ptree_tree'[A], ∀ i : Positive, ∀ tail : List[(Positive, A)], ∀ k : Positive, ∀ v : A, MEM((k, v), ptree_xelements'(m, i, tail)) == (MEM((k, v), tail) || (∃ j : Positive, k == prev_append(i, j) && ptree_get'(j, m) == SOME(v)))",
     seq([
       induct(thm("ptree_tree'_induct")),
-      @tactics.conv_tac(@equal.rand_conv(@equal.rand_conv(@decl.once_rewrite_conv(ths([pos_exists]))))),
+      @tactics.conv_tac(@equal.rand_conv(@equal.rand_conv(@simp.once_rewrite_conv(ths([pos_exists]))))),
       asm_rw([thm("ptree_xelements'"), thm("ptree_get'"), thm("prev"), thm("prev_append"),
         @lists.thm("MEM"), @pair.thm("PAIR_EQ"), @ind_types.injectivity("option"), @ind_types.distinctness("option")]),
       meson([]),

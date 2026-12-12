@@ -7,7 +7,7 @@ fn prove_tlsf_ensure_focus_body() -> Unit raise {
   let ft = "(List[Value],List[Value],Num,\{heap}) -> Bool"
   let gt = "(Num,\{ft},\{ft}) -> Bool"
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
-  let arw = (xs : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(ths(xs))
+  let arw = (xs : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(ths(xs))
   let strip = @tactics.disch_then(th => @tactics.strip_assume_tac(th))
   let i = (x : String) => "V_num(ConstInt32((\{x} : \{w})))"
   let d = "(d : \{w})"
@@ -55,7 +55,7 @@ fn prove_tlsf_ensure_focus_body() -> Unit raise {
     "(before : \{heap})",
     "(fp : \{rty})",
   ])
-  let source = @decl.rewrite_rule(
+  let source = @simp.rewrite_rule(
     ths([thm("tlsf_ensure_saved"), @class.thm("ETA_AX")]),
   )(source)
   let _ = lemma(
@@ -76,7 +76,7 @@ fn prove_tlsf_ensure_focus_body() -> Unit raise {
           }),
         ),
         subst_vars(),
-        @decl.match_mp_tac(source),
+        @tactics.match_mp_tac(source),
         arw([]),
       ])
     },

@@ -18,8 +18,8 @@ using @logic {
 }
 
 ///|
-/// A lemma, its statement parsed now and its proof run when needed (at once
-/// in a full replay, only when checked in a check session).
+/// A lemma, its statement parsed now and its tactics built when its proof
+/// runs.
 #callsite(autofill(loc))
 fn lemma(
   name : String,
@@ -30,13 +30,7 @@ fn lemma(
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let goal = tm(stmt)
-  @logic.declare_proof(
-    name,
-    goal,
-    fn() raise { @logic.lemma_term(name, goal, tactic(), kind~, doc~, loc~) },
-    kind~,
-    loc~,
-  )
+  @logic.lemma_term(name, goal, tactic(), kind~, doc~, loc~)
 }
 
 ///|
@@ -55,24 +49,16 @@ fn sym_prove(
   loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let goal = tm(stmt)
-  @logic.declare_proof(
+  @logic.sym_prove_term(
     name,
     goal,
-    fn() raise {
-      @logic.sym_prove_term(
-        name,
-        goal,
-        invs,
-        vcs(),
-        afters~,
-        rules~,
-        rws~,
-        kind~,
-        doc~,
-        loc~,
-      )
-    },
+    invs,
+    vcs(),
+    afters~,
+    rules~,
+    rws~,
     kind~,
+    doc~,
     loc~,
   )
 }

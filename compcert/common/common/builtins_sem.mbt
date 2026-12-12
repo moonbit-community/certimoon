@@ -60,7 +60,7 @@ fn prove_builtins_args() -> Unit raise {
       f + "∀ op : \{ty}, (" + forall + forall2 + "\{inj} → val_opt_inject(f, \{r1}, \{r2})) → (∀ xs : List[Val], ∀ ys : List[Val], val_inject_list(f, xs, ys) → val_opt_inject(f, \{apply}(op, xs), \{apply}(op, ys)))",
       seq([rw([res, success]), gens, @tactics.disch_then(ops => seq([gens, @tactics.disch_tac, gens, @tactics.strip_tac,
         subst_vars(), @tactics.first_x_assum(h => {
-          let matched = @decl.rewrite_rule(ths([shape]))(h)
+          let matched = @simp.rewrite_rule(ths([shape]))(h)
           if !@basics.is_exists(@kernel.concl(matched)) { raise Failure("expected injected arguments") }
           @tactics.strip_assume_tac(matched)
         }),
@@ -101,15 +101,15 @@ fn prove_builtins_sem() -> Unit raise {
     "∀ t : Typ, ∀ f : \{injection_type}, ∀ xs : List[Val], ∀ ys : List[Val], val_inject_list(f, xs, ys) → val_opt_inject(f, standard_builtin_sem(BI_select(t), xs), standard_builtin_sem(BI_select(t), ys))",
     seq([rw([thm("val_opt_inject_result"), select]), strip(), subst_vars(),
       @tactics.first_x_assum(h => {
-        let th = @decl.rewrite_rule(ths([thm("builtin_inject_args3"), thm("val_inject_int_l")]))(h)
+        let th = @simp.rewrite_rule(ths([thm("builtin_inject_args3"), thm("val_inject_int_l")]))(h)
         if !@basics.is_exists(@kernel.concl(th)) { raise Failure("expected three injected arguments") }
         @tactics.strip_assume_tac(th)
       }), subst_vars(), @class.cond_cases_tac,
       asm_rw([cons, vi]), meson([thm("normalize_inject")])]),
   )
-  let opt_long = @decl.prove(tm("∀ f : \{injection_type}, ∀ r : Option[Word[64]], val_opt_inject(f, option_map(Vlong, r), option_map(Vlong, r))"),
+  let opt_long = @tactics.prove(tm("∀ f : \{injection_type}, ∀ r : Option[Word[64]], val_opt_inject(f, option_map(Vlong, r), option_map(Vlong, r))"),
     seq([gens, cases("r", "Option[Word[64]]", "option"), rw([thm("option_map"), opts] + injs)]))
-  let long_type = @decl.prove(tm("∀ r : Option[Word[64]], ∀ v : Val, option_map(Vlong, r) == SOME(v) → val_has_rettype(v, Xlong)"),
+  let long_type = @tactics.prove(tm("∀ r : Option[Word[64]], ∀ v : Val, option_map(Vlong, r) == SOME(v) → val_has_rettype(v, Xlong)"),
     seq([gens, cases("r", "Option[Word[64]]", "option"), rw([thm("option_map"), none, some]), strip(), subst_vars(), rw([thm("val_has_rettype")])]))
   let bswap16 = prove_builtin_bswap_type()
   let signature = [thm("standard_builtin_sig"), thm("sig_res")]
@@ -128,7 +128,7 @@ fn prove_builtins_sem() -> Unit raise {
       branches.push(rw([sem, opts]))
       types.push(rw([sem, none]))
     } else if arity == 3 {
-      branches.push(@decl.match_accept_tac(select_inj))
+      branches.push(@tactics.match_accept_tac(select_inj))
       types.push(seq([rw([select] + signature), strip(), subst_vars(), meson([thm("has_inj_type"), thm("normalize_type")])]))
     } else {
       let rules = if op == "" { [] } else { [thm("val_" + op)] }
@@ -138,8 +138,8 @@ fn prove_builtins_sem() -> Unit raise {
         seq([gens, cases("a", "Val", "val"), if arity == 2 { cases("b", "Val", "val") } else { @tactics.all_tac },
           rw(injs), strip(), subst_vars(), rw([opt_long] + rules), @tactics.repeat_tac(@class.cond_cases_tac), asm_rw([opt_long, opts] + injs)])
       }
-      branches.push(seq([@tactics.gen_tac, rw([sem]), @decl.match_mp_tac(thm("builtin_apply\{arity}_inject")), scalar]))
-      types.push(seq([rw([sem] + signature), @decl.match_mp_tac(thm("builtin_apply\{arity}_type")), gens,
+      branches.push(seq([@tactics.gen_tac, rw([sem]), @tactics.match_mp_tac(thm("builtin_apply\{arity}_inject")), scalar]))
+      types.push(seq([rw([sem] + signature), @tactics.match_mp_tac(thm("builtin_apply\{arity}_type")), gens,
         cases("a", "Val", "val"), if arity == 2 { cases("b", "Val", "val") } else { @tactics.all_tac },
         rw([thm("archi_ptr64")] + rules + [none, some]), @tactics.repeat_tac(@class.cond_cases_tac),
         rw([none, some]), strip(), subst_vars(),
@@ -159,7 +159,7 @@ fn prove_builtins_sem() -> Unit raise {
     "builtin_function_sem_inject",
     "∀ b : Builtin_function, ∀ xs : List[Val], ∀ v : Val, ∀ f : \{injection_type}, ∀ ys : List[Val], builtin_function_sem(b, xs) == SOME(v) → val_inject_list(f, xs, ys) → (∃ w : Val, builtin_function_sem(b, ys) == SOME(w) && val_inject(f, v, w))",
     seq([@tactics.gen_tac, cases("b", "Builtin_function", "builtin_function"), rw([thm("builtin_function_sem")]),
-      meson([@decl.rewrite_rule(ths([thm("val_opt_inject_result")]))(standard)])]),
+      meson([@simp.rewrite_rule(ths([thm("val_opt_inject_result")]))(standard)])]),
   )
   let _ = lemma(
     "builtin_function_sem_lessdef",
@@ -188,7 +188,7 @@ fn prove_builtins_sem() -> Unit raise {
 ///|
 fn prove_builtin_bswap_type() -> @kernel.Thm raise {
   let reduce = seq([@tactics.conv_tac(@calc_num.num_reduce_conv), @tactics.conv_tac(@int.int_reduce_conv)])
-  let byte = @equal.conv_rule(@calc_num.num_reduce_conv, @decl.rewrite_rule(ths([@words.thm("DIMINDEX_8"), thm("two_power_nat_two_p"), thm("two_p_num")]))(
+  let byte = @equal.conv_rule(@calc_num.num_reduce_conv, @simp.rewrite_rule(ths([@words.thm("DIMINDEX_8"), thm("two_power_nat_two_p"), thm("two_p_num")]))(
     @bool.ispec(tm("(h : Word[8])"), thm("integers_unsigned_range_2"))))
   let range = lemma(
     "int_of_bytes_range",
@@ -210,7 +210,7 @@ fn prove_builtin_bswap_type() -> @kernel.Thm raise {
         @tactics.mp_tac(@bool.ispec(tm("rev_if_be(\{l})"), range)),
         rw([thm("decode_int"), thm("rev_if_be_length"), @lists.thm("LENGTH_REVERSE"), thm("encode_int_length"), @int.thm("INT_OF_NUM_MUL"), thm("two_p_num")]), reduce,
       ])),
-      have("integers_unsigned(\{t}) == \{n}", seq([@decl.match_mp_tac(thm("integers_unsigned_repr")),
+      have("integers_unsigned(\{t}) == \{n}", seq([@tactics.match_mp_tac(thm("integers_unsigned_repr")),
         rw([@words.thm("DIMINDEX_32"), thm("two_power_nat_two_p"), thm("two_p_num")]), reduce, asm_int_arith()])),
       asm_rw([thm("integers_zero_ext"), thm("zzero_ext"), thm("two_p_num")]), reduce, asm_simp([thm("Z_mod_small")]),
     ]),

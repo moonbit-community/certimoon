@@ -1,5 +1,6 @@
 import {
-  "moonbit-community/certimoon/decl",
+  "moonbitlang/hol_light/meson",
+  "moonbitlang/hol_light/simp",
   "moonbit-community/certimoon/render",
   "moonbitlang/hol_light/term_syntax",
   "moonbitlang/hol_light/kernel",
@@ -29,11 +30,9 @@ import {
 
 import {
   "moonbitlang/hol_light/testkit",
-  "moonbitlang/hol_light/simp",
   "moonbitlang/core/test",
 } for "test"
 
 import {
   "moonbitlang/hol_light/testkit",
-  "moonbitlang/hol_light/simp",
 } for "wbtest"

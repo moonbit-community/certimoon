@@ -24,10 +24,10 @@ fn cshmgen_invert(rel : String) -> @tactics.Tactic {
   @tactics.first_x_assum(h => {
     let (head, _) = @basics.strip_comb(@kernel.concl(h))
     guard head is Const(name, _) && name == rel else { raise Failure("expected " + rel) }
-    let cases = @decl.once_rewrite_rule(@list.List([thm(rel + "_cases")]))(h)
+    let cases = @simp.once_rewrite_rule(@list.List([thm(rel + "_cases")]))(h)
     seq([
       @tactics.assume_tac(h), @tactics.mp_tac(cases),
-      @decl.asm_rewrite_tac(@list.List([
+      @simp.asm_rewrite_tac(@list.List([
         @ind_types.distinctness("ctypes_mode"), @ind_types.distinctness("ctypes_bitfield"),
         @ind_types.injectivity("ctypes_bitfield"), @ind_types.injectivity("val"),
       ])),
@@ -41,7 +41,7 @@ fn prove_cshmgen_load() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(ts))
+  let asm_rw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(ts))
   let inject = @ind_types.injectivity("res")
   let ctx = "∀ ge : Csharpminor_genv, ∀ e : Csharpminor_env, ∀ le : Csharpminor_temp_env, ∀ m : Mem, "
   let eval = "csharpminor_eval_expr(ge, e, le, m,"
@@ -60,7 +60,7 @@ fn prove_cshmgen_load() -> Unit raise {
     seq([
       gens, strip,
       cshmgen_have("integers_unsigned((integers_repr((x : Int)) : Word[32])) == x", seq([
-        @decl.match_mp_tac(thm("integers_unsigned_repr")),
+        @tactics.match_mp_tac(thm("integers_unsigned_repr")),
         rw([@words.thm("DIMINDEX_32"), thm("two_power_nat")]),
         @tactics.conv_tac(@calc_num.num_reduce_conv), arith,
       ])),
@@ -84,18 +84,18 @@ fn prove_cshmgen_load() -> Unit raise {
     @bool.specl(@list.List(args.map(tm)), thm(name))
   let bit_args = ["(sz : Ctypes_intsize)", "(pos : Int)", "(width : Int)"]
   let prove_shift = () => seq([
-    @decl.match_mp_tac(thm(int_ltu)), arith,
+    @tactics.match_mp_tac(thm(int_ltu)), arith,
   ])
 
   // Record the extraction equality so the constructor tactic can rewrite the
   // result of the two target shifts to the source's bit-field value.
   let extraction = (kind : String) => {
     let shift = if kind == "signed" { "shr" } else { "shru" }
-    let rule = @decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("integers_\{kind}_bitfield_extract_by_shifts"))
+    let rule = @simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("integers_\{kind}_bitfield_extract_by_shifts"))
     cshmgen_have(
       "integers_\{kind}_bitfield_extract(\{first}, width, (carrier : Word[32])) == integers_\{shift}(integers_shl(carrier, integers_repr(\{left})), integers_repr(\{right}))",
       seq([
-        @decl.match_mp_tac(rule),
+        @tactics.match_mp_tac(rule),
         arith,
       ]),
     )
@@ -136,7 +136,7 @@ fn prove_cshmgen_load() -> Unit raise {
   let scalar = seq([reduce_load, cshmgen_eval_constructed([])])
   let bitfield = seq([
     cshmgen_invert("cop_load_bitfield"), subst_vars(), reduce_load,
-    @decl.match_mp_tac(@decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm(make_extract))),
+    @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm(make_extract))),
     @tactics.exists_tac(tm("(addr : Csharpminor_expr)")),
     @tactics.exists_tac(tm("Vptr((b : Positive), (ofs : Word[64]))")),
     asm_rw([]),
@@ -160,7 +160,7 @@ fn prove_cshmgen_store() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (ts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(ts))
+  let asm_rw = (ts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(ts))
   let cminor_rules = @bool.conjuncts_rule(thm("csharpminor_step_rules")).to_array()
   let env = "∀ ge : Csharpminor_genv, ∀ f : Csharpminor_function, ∀ k : Csharpminor_cont, "
   let env = env + "∀ e : Csharpminor_env, ∀ le : Csharpminor_temp_env, ∀ m : Mem, ∀ m' : Mem,"
@@ -173,16 +173,16 @@ fn prove_cshmgen_store() -> Unit raise {
   let cenv = "ctypes_prog_comp_env(cunit)"
   let penv = "ctypes_prog_comp_env(prog)"
   let pre = "ctypes_linkorder_program(cunit, prog) → \{eval("dst", dst)} → \{eval("src", "v")} →"
-  let bind = @decl.match_mp(thm("bind_inversion"))
+  let bind = @drule.match_mp(thm("bind_inversion"))
   let inject = @ind_types.injectivity("res")
-  let step_memcpy = @decl.rewrite_rule(@list.List([thm("cminor_set_optvar")]))(
+  let step_memcpy = @simp.rewrite_rule(@list.List([thm("cminor_set_optvar")]))(
     @bool.spec(tm("(ge : Csharpminor_genv)"), cminor_rules[6]))
-  let step_memcpy = @decl.rewrite_rule(@list.List([thm("cminor_set_optvar")]))(
+  let step_memcpy = @simp.rewrite_rule(@list.List([thm("cminor_set_optvar")]))(
     @bool.specl(@list.List([tm("(f : Csharpminor_function)"), tm("(NONE : Option[Positive])")]), step_memcpy))
   let list_rules = @bool.conjuncts_rule(thm("csharpminor_eval_exprlist_rules")).to_array()
   let assume_size = @tactics.first_assum(link => {
-    let blockcopy = @decl.match_mp(thm("cshmgen_transl_alignof_blockcopy"))(link)
-    @tactics.first_assum(h => @tactics.strip_assume_tac(@decl.match_mp(blockcopy)(h)))
+    let blockcopy = @drule.match_mp(thm("cshmgen_transl_alignof_blockcopy"))(link)
+    @tactics.first_assum(h => @tactics.strip_assume_tac(@drule.match_mp(blockcopy)(h)))
   })
   let invert_result = (name : String) => @tactics.first_x_assum(h => {
     let (lhs, _) = @kernel.dest_eq(@kernel.concl(h))
@@ -231,17 +231,17 @@ fn prove_cshmgen_store() -> Unit raise {
       @tactics.disch_then(h => @tactics.mp_tac(bind(h))),
       rw([inject]), strip, assume_size, subst_vars(),
       asm_rw([]),
-      @decl.match_mp_tac(step_memcpy),
+      @tactics.match_mp_tac(step_memcpy),
       put_operands, @tactics.exists_tac(tm("Vundef")), @tactics.conj_tac,
       @tactics.first(@list.List([
         seq([
-          @tactics.repeat_tac(seq([@decl.match_mp_tac(list_rules[1]), @tactics.conj_tac])),
+          @tactics.repeat_tac(seq([@tactics.match_mp_tac(list_rules[1]), @tactics.conj_tac])),
           @tactics.first(@list.List([
-            @tactics.first_assum(h => @tactics.accept_tac(h)), @decl.match_accept_tac(list_rules[0]),
+            @tactics.first_assum(h => @tactics.accept_tac(h)), @tactics.match_accept_tac(list_rules[0]),
           ])),
         ]),
         seq([
-          rw([thm("external_call")]), @decl.match_mp_tac(@decl.rewrite_rule(@list.List([thm("e0")]))(thm("extcall_memcpy_sem_rules"))),
+          rw([thm("external_call")]), @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([thm("e0")]))(thm("extcall_memcpy_sem_rules"))),
           use_bytes, asm_rw(["ctypes_alignof_blockcopy_1248", "ctypes_sizeof_pos", "ctypes_sizeof_alignof_blockcopy_compat"].map(thm)),
         ]),
       ])),
@@ -267,7 +267,7 @@ fn prove_cshmgen_store() -> Unit raise {
       invert_result("cshmgen_make_store_bitfield"), rw([thm("cshmgen_make_store_bitfield")]),
       asm_rw([inject]), strip, subst_vars(),
       cshmgen_have("integers_ltu((integers_repr(\{first}) : Word[32]), integers_iwordsize)", seq([
-        @decl.match_mp_tac(thm("cshmgen_int_ltu_true")),
+        @tactics.match_mp_tac(thm("cshmgen_int_ltu_true")),
         @tactics.mp_tac(@bool.specl(@list.List(["(sz' : Ctypes_intsize)", "(pos' : Int)", "(width' : Int)"].map(tm)), thm("cshmgen_first_bit_range"))),
         asm_rw([]), @int.asm_int_arith_tac,
       ])),
@@ -281,7 +281,7 @@ fn prove_cshmgen_store() -> Unit raise {
         }),
         asm_rw([]),
       ])),
-      @decl.match_mp_tac(cminor_rules[4]),
+      @tactics.match_mp_tac(cminor_rules[4]),
       @tactics.exists_tac(tm(dst)), @tactics.exists_tac(tm(insertion)),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.first(@list.List([
@@ -297,9 +297,9 @@ fn prove_cshmgen_store() -> Unit raise {
     let (lhs, _) = @kernel.dest_eq(@kernel.concl(h))
     let (head, _) = @basics.strip_comb(lhs)
     guard head is Const(name, _) && name == "cshmgen_make_" + kind else { raise Failure("wrong store constructor") }
-    let rule = @decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("cshmgen_make_\{kind}_correct"))
+    let rule = @simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("cshmgen_make_\{kind}_correct"))
     seq([
-      @decl.match_mp_tac(rule),
+      @tactics.match_mp_tac(rule),
       seq(expected_args.map(t => @tactics.exists_tac(t))),
       choose_eval_value("src"),
       seq(fields.map(t => @tactics.exists_tac(tm(t)))),
@@ -320,7 +320,7 @@ fn prove_cshmgen_store() -> Unit raise {
         @theorems.thm("EXISTS_REFL"), @theorems.thm("EXISTS_SIMP")]), strip, subst_vars(),
       @tactics.first(@list.List([
         seq([
-          @decl.match_mp_tac(cminor_rules[4]), choose_eval_value("dst"), choose_eval_value("src"), asm_rw([]),
+          @tactics.match_mp_tac(cminor_rules[4]), choose_eval_value("dst"), choose_eval_value("src"), asm_rw([]),
         ]),
         dispatch("memcpy", []),
         dispatch("store_bitfield", [
@@ -335,7 +335,7 @@ fn prove_cshmgen_normalization() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_simp = (ts : Array[@kernel.Thm]) => @decl.asm_simp_tac(@list.List(ts))
+  let asm_simp = (ts : Array[@kernel.Thm]) => @simp.asm_simp_tac(@list.List(ts))
   let split_types = (types : Array[(String, String)]) => (goal : @tactics.Goal) => {
     for (ty, name) in types {
       let ty = @term_syntax.parse_type(ty)
@@ -349,7 +349,7 @@ fn prove_cshmgen_normalization() -> Unit raise {
     }
     raise Failure("no scalar type to split")
   }
-  let extend_bool = () => @decl.prove(tm(
+  let extend_bool = () => @tactics.prove(tm(
     "∀ n : Word[32], n == integers_zero || n == integers_one → integers_zero_ext(int_of_num(8), n) == n",
   ), seq([
     gens, @tactics.disch_then(h => @tactics.struct_cases_tac(h)),
@@ -388,7 +388,7 @@ fn prove_cshmgen_normalization() -> Unit raise {
       @tactics.try_tac(normalize_wt_int),
       @tactics.try_tac(@tactics.first_assum(h => {
         let _ = @basics.dest_disj(@kernel.concl(h))
-        @tactics.assume_tac(@decl.match_mp(extend_bool())(h))
+        @tactics.assume_tac(@drule.match_mp(extend_bool())(h))
       })),
       stage("normalization constructor", goal => cshmgen_eval_constructed(facts)(goal)),
     ]))

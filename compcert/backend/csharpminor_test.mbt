@@ -17,7 +17,7 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
     witnesses.push((witness, existence))
     @kernel.assume_rule(@kernel.vsubst(@list.List([(witness, binder)]), body))
   }
-  let rw = (rules : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(rules))
+  let rw = (rules : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(rules))
   let seq = (proofs : Array[@tactics.Tactic]) => @tactics.every(@list.List(proofs))
   let prove = (goal : String, tactic : @tactics.Tactic) => {
     @tactics.tac_proof((@list.List([]), term(goal)), tactic) catch {
@@ -25,7 +25,7 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
     }
   }
   let reduce = (s : String, rules : Array[@kernel.Thm]) => {
-    @decl.rewrite_conv(@list.List(rules))(term(s))
+    @simp.rewrite_conv(@list.List(rules))(term(s))
   }
 
   let zero = "int_of_num(0)"
@@ -63,7 +63,7 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
     let glob = "(Gfun(Internal(\{f})) : Globdef[Csharpminor_fundef, Unit])"
     let bound = prove(
       "ptree_get(\{id}, prog_defmap(\{program})) == SOME(\{glob})",
-      @decl.simp_tac(@list.List([
+      @simp.simp_tac(@list.List([
         th("prog_defmap"), th("prog_defs"), th("ptree_of_list"), th("fold_left"),
         @pair.thm("FST"), @pair.thm("SND"), th("ptree_gss"), th("ptree_gso"),
         @ind_types.distinctness("positive"),
@@ -86,7 +86,7 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
     )
     let allocated = choose(stk, choose(output, result))
     let ofs = term("(ofs : Int)")
-    let perm = @decl.match_mp(th("mem_perm_alloc_2"))(allocated)
+    let perm = @drule.match_mp(th("mem_perm_alloc_2"))(allocated)
     let in_range = @bool.gen(ofs, @bool.specl(@list.List([ofs, term("Cur")]), perm))
     let range = prove(
       "mem_range_perm((\{output} : Mem), (\{stk} : Positive), \{zero}, \{size}, Cur, Freeable)",
@@ -101,7 +101,7 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
     let (allocated, range) = alloc(memory, one, allocated_mem, global_block)
     let dropped = choose(output, @bool.spec(
       term("Nonempty"),
-      @decl.match_mp(th("mem_range_perm_drop_2"))(range),
+      @drule.match_mp(th("mem_range_perm_drop_2"))(range),
     ))
     [allocated, dropped]
   }
@@ -122,25 +122,25 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
   let writable = prove(
     "mem_valid_access(\{mem}, Mint32, \{block}, \{zero}, Writable)",
     seq([
-      @decl.match_mp_tac(th("mem_valid_access_freeable_any")),
+      @tactics.match_mp_tac(th("mem_valid_access_freeable_any")),
       rw([th("mem_valid_access"), th("size_chunk"), @int.thm("INT_ADD_LID"), callee_range, aligned]),
     ]),
   )
   let stored = choose("stored_mem", @bool.spec(
     term(value),
-    @decl.match_mp(th("mem_valid_access_store"))(writable),
+    @drule.match_mp(th("mem_valid_access_store"))(writable),
   ))
-  let store_access = @decl.match_mp(th("mem_store_access"))(stored)
+  let store_access = @drule.match_mp(th("mem_store_access"))(stored)
   let after_store = "(stored_mem : Mem)"
   let range_definitions = @list.List([th("mem_range_perm"), th("mem_perm")])
   let stored_range = prove(
     "mem_range_perm(\{after_store}, \{block}, \{zero}, \{four}, Cur, Freeable)",
     seq([
       rw([th("mem_range_perm"), th("mem_perm"), store_access]),
-      @tactics.accept_tac(@decl.rewrite_rule(range_definitions)(callee_range)),
+      @tactics.accept_tac(@simp.rewrite_rule(range_definitions)(callee_range)),
     ]),
   )
-  let callee_free = choose("callee_freed", @decl.match_mp(th("mem_range_perm_free"))(stored_range))
+  let callee_free = choose("callee_freed", @drule.match_mp(th("mem_range_perm_free"))(stored_range))
   let callee_freed = "(callee_freed : Mem)"
   let local_pointer = "Vptr(\{block}, integers_zero)"
   let empty_env = "csharpminor_empty_env"
@@ -161,7 +161,7 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
   let initial = "Csharpminor_Callstate(Internal(\{main}), NIL, \{stop}, \{init_mem})"
   let final_state = "Csharpminor_Returnstate(\{value}, \{stop}, \{callee_freed})"
   let initially = prove("csharpminor_initial_state(\{program}, \{initial})", seq([
-    @decl.match_mp_tac(th("csharpminor_initial_state_rules")),
+    @tactics.match_mp_tac(th("csharpminor_initial_state_rules")),
     @tactics.exists_tac(term("(main_global : Positive)")),
     rw([initialized, th("prog_main"), main_symbol, th("genv_find_funct_ptr"), main_def,
       th("csharpminor_funsig"), th("csharpminor_fn_sig")]),
@@ -171,7 +171,7 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
   let allocated_locals = prove(
     "csharpminor_alloc_variables(\{empty_env}, \{init_mem}, [(XH, \{four})], \{local_env}, \{mem})",
     seq([
-      @decl.match_mp_tac(allocation[1]),
+      @tactics.match_mp_tac(allocation[1]),
       @tactics.exists_tac(term(mem)),
       @tactics.exists_tac(term(block)),
       rw([callee_alloc, allocation[0]]),
@@ -200,26 +200,26 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
   let called = prove(
     expression(empty_env, temp_undef, init_mem, callee_symbol_expr, callee_pointer),
     seq([
-      @decl.match_mp_tac(expression_rules[1]),
-      @decl.match_mp_tac(addr_rules[1]),
+      @tactics.match_mp_tac(expression_rules[1]),
+      @tactics.match_mp_tac(addr_rules[1]),
       rw([th("csharpminor_empty_env"), th("ptree_gempty"), callee_symbol]),
     ]),
   )
   let argument = prove(expression(empty_env, temp_undef, init_mem, literal, value), seq([
-    @decl.match_mp_tac(expression_rules[2]), rw([th("csharpminor_eval_constant")]),
+    @tactics.match_mp_tac(expression_rules[2]), rw([th("csharpminor_eval_constant")]),
   ]))
   let arguments = prove(
     "csharpminor_eval_exprlist(\{ge}, \{empty_env}, \{temp_undef}, \{init_mem}, [\{literal}], [\{value}])",
-    seq([@decl.match_mp_tac(list_rules[1]), rw([argument, list_rules[0]])]),
+    seq([@tactics.match_mp_tac(list_rules[1]), rw([argument, list_rules[0]])]),
   )
   let stored_value = prove(expression(local_env, temp_bound, mem, param_expr, value), seq([
-    @decl.match_mp_tac(expression_rules[0]), rw([th("ptree_gss")]),
+    @tactics.match_mp_tac(expression_rules[0]), rw([th("ptree_gss")]),
   ]))
   let eval_local_address = (memory : String) => prove(
     expression(local_env, temp_bound, memory, addr, local_pointer),
     seq([
-      @decl.match_mp_tac(expression_rules[1]),
-      @decl.match_mp_tac(addr_rules[0]),
+      @tactics.match_mp_tac(expression_rules[1]),
+      @tactics.match_mp_tac(addr_rules[0]),
       @tactics.exists_tac(term(four)),
       rw([th("ptree_gss")]),
     ]),
@@ -234,21 +234,21 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
     @int.arith_rule(term("\{zero} + \{four} <= int_of_num(18446744073709551616)")),
   )
   let memory_address = [th("integers_unsigned_zero"), fits]
-  let loaded = @decl.match_mp(th("mem_load_store_same"))(stored)
+  let loaded = @drule.match_mp(th("mem_load_store_same"))(stored)
   let loaded_value = prove(expression(local_env, temp_bound, after_store, load, value), seq([
-    @decl.match_mp_tac(expression_rules[5]), @tactics.exists_tac(term(local_pointer)),
+    @tactics.match_mp_tac(expression_rules[5]), @tactics.exists_tac(term(local_pointer)),
     rw([load_address, th("mem_loadv"), loaded, th("val_load_result")] + memory_address),
   ]))
   let temp_value = (e : String, temps : String, memory : String) => prove(
     expression(e, temps, memory, temp_expr, value),
-    seq([@decl.match_mp_tac(expression_rules[0]), rw([th("ptree_gss")])]),
+    seq([@tactics.match_mp_tac(expression_rules[0]), rw([th("ptree_gss")])]),
   )
   let main_value = temp_value(empty_env, main_temp, callee_freed)
   let callee_value = temp_value(local_env, callee_temp, after_store)
   let key_value = prove("integers_unsigned(\{retcode}) == \{key}", seq([
     rw([th("integers_unsigned")]), @tactics.conv_tac(@words.word_reduce_conv),
   ]))
-  let is_key = @decl.rewrite_rule(@list.List([key_value]))(
+  let is_key = @simp.rewrite_rule(@list.List([key_value]))(
     @bool.spec(term(retcode), @bool.conjunct1(th("switch_argument_rules"))),
   )
   let select_case = [
@@ -257,12 +257,12 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
   ]
   let typed_arguments = prove("val_has_argtype_list([\{value}], [Xint])", seq([
     rw([th("val_has_argtype_list")]),
-    @decl.match_mp_tac(@bool.conjunct2(th("list_forall2_rules"))),
+    @tactics.match_mp_tac(@bool.conjunct2(th("list_forall2_rules"))),
     rw([th("val_has_argtype"), th("list_forall2_nil_l")]),
   ]))
   let disjoint = prove("list_disjoint([\{param}], [\{temp}])", seq([
     rw([th("list_disjoint"), @lists.thm("MEM")]),
-    @decl.meson_tac(@list.List([@ind_types.distinctness("positive")])),
+    @meson.meson_tac(@list.List([@ind_types.distinctness("positive")])),
   ]))
   let enter = [
     th("csharpminor_fn_sig"), th("signature_main"), th("sig_args"),
@@ -309,7 +309,7 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
   let relation = term("csharpminor_step")
   let env = term(ge)
   let finish = term(final_state)
-  let mut run = @decl.rewrite_rule(@list.List([th("e0")]))(
+  let mut run = @simp.rewrite_rule(@list.List([th("e0")]))(
     @bool.ispecl(@list.List([relation, env, finish]), th("smallstep_star_refl")),
   )
   for i = path.length() - 1; i >= 0; i = i - 1 {
@@ -328,13 +328,13 @@ test "a closed Csharpminor program returns 42 after a call, local memory access 
     }
     let rule_thm = rules[rule]
     let apply_rule = if premises.is_empty() {
-      @decl.match_accept_tac(rule_thm)
+      @tactics.match_accept_tac(rule_thm)
     } else {
-      seq([@decl.match_mp_tac(rule_thm)] +
+      seq([@tactics.match_mp_tac(rule_thm)] +
         witnesses.map(w => @tactics.exists_tac(term(w))) + [rw(premises)])
     }
     let selected = prove("csharpminor_step(\{ge}, \{source}, NIL, \{output})", apply_rule)
-    let step = @decl.rewrite_rule(@list.List([
+    let step = @simp.rewrite_rule(@list.List([
       th("csharpminor_fn_body"), th("csharpminor_call_cont"), th("cminor_set_optvar"),
     ] + select_case))(selected)
     let prepend = @bool.ispecl(

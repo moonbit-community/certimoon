@@ -347,14 +347,6 @@ languages whose semantics are already ported.
    ```
 
    ```bash
-   ulimit -s 65520 && moon run cmd/check --target wasm-gc -- check mem_load_rep mem_getN_concat
-   ```
-
-   ```bash
-   ulimit -s 65520 && moon run cmd/check --target wasm-gc -- check --keep-going --all
-   ```
-
-   ```bash
    ulimit -s 65520 && moon run cmd/check --target wasm-gc -- verify
    ```
 
@@ -366,16 +358,14 @@ languages whose semantics are already ported.
      -p moonbit-community/compcert_common/cfrontend
    ```
 
-   `check NAME...` assumes every lemma before each NAME and runs only that
-   lemma's proof: it prints `CONDITIONAL PASS` with the premises it used.
-   Pass all the lemmas you are working on in one command, since preparing
-   the declarations takes about 23 seconds and is shared. `list` prints
-   the names and their source locations. Both commands build the declarations
-   from source so individual proof closures remain available. `verify` replays
-   everything in a fresh process. Do not run `moon fmt` (it formats
-   hol-light.mbt too).
+   A package's tests fast-load its dependencies from their checked-in
+   `.holi` interfaces and prove only the package itself, so a change
+   reproves one package at a time. Regenerate the interfaces after
+   changing declarations ([Updating theory interfaces](#updating-theory-interfaces)).
+   `verify` turns fast-loading off and proves everything in a fresh
+   process. Do not run `moon fmt` (it formats hol-light.mbt too).
 
-4. From the repository root, replay the backend and its dependencies, build
+4. From the repository root, verify the backend and its dependencies, build
    the generated pass, and run the differential test.
 
    ```bash
@@ -469,16 +459,10 @@ in `common/defs.mbt` (and `lib/defs.mbt`):
 | `auto`, `eauto`, `tauto` | `meson([...])` (MESON with the assumptions) |
 | `congruence`, `inv H` on constructors | `rw` with `@ind_types.injectivity("t")` and `distinctness("t")`, then `subst_vars()` |
 | `assert (P) by tac` | `have("P", tac)` |
-| `exploit L; eauto; intros H` | `@tactics.assume_tac(@decl.match_mp(L)(h))` inside `@tactics.disch_then(h => ...)` |
-| `apply L` | `@decl.match_mp_tac(L)` |
+| `exploit L; eauto; intros H` | `@tactics.assume_tac(@drule.match_mp(L)(h))` inside `@tactics.disch_then(h => ...)` |
+| `apply L` | `@tactics.match_mp_tac(L)` |
 | `exists x` | `@tactics.exists_tac(tm("x"))` |
 | `f_equal`, `decEq` | `@tactics.ap_term_tac` |
-
-Call package `decl`'s versions of the matching and rewriting rules
-(`@decl.rewrite_tac`, `@decl.match_mp_tac`, `@decl.asm_meson_tac`,
-`@decl.prove`, ...), not hol_light's: inside a check they also take the
-assumed polymorphic lemmas. `python3 tools/check_decl_calls.py` (from the
-repository root) lists direct calls; `--fix` renames them.
 
 ### Pitfalls
 
@@ -534,16 +518,13 @@ and lemmas registered from all the `memory*.mbt` files. For example,
 ### Before you commit
 
 1. `moon check --target wasm-gc` with no new warnings in your files.
-2. `check` passes for every new lemma, then `check --keep-going --all`
-   passes everything.
-3. `verify` prints `VERIFIED` with `"axioms":3` and `"trusted":0`.
-4. [Regenerate affected interfaces](#updating-theory-interfaces) and run
+2. `verify` prints `VERIFIED` with `"axioms":3` and `"trusted":0`.
+3. [Regenerate affected interfaces](#updating-theory-interfaces) and run
    the tests. When you add lemmas, run the tests once with `-u` and check
    that the snapshot diff adds only the expected statements.
-5. `moon info`, then commit only the `pkg.generated.mbti` files of the
+4. `moon info`, then commit only the `pkg.generated.mbti` files of the
    packages you changed.
-6. `python3 tools/check_decl_calls.py` reports nothing.
-7. The header of each file you touched is up to date.
+5. The header of each file you touched is up to date.
 
 One block per commit, with a message in the style of the history: "Port
 Memory's getN, setN, load and loadbytes, and their properties".
@@ -613,8 +594,8 @@ Memory's getN, setN, load and loadbytes, and their properties".
 7. **The existing machinery is reused.** Each package's `defs.mbt`
    follows `logic/defs.mbt` (`thm`, `lemma`, `def`, `record`, the theory
    listing and its snapshot); `check_axioms`; the non-vacuity checks; the
-   `render` review site; and package `decl`'s conditional checks and full
-   replay, through `cmd/check`. The review site matters because what has
+   `render` review site; and full verification (`verify`), through
+   `cmd/check`. The review site matters because what has
    to be trusted is that the definitions of RTL and Behaviors are faithful
    to CompCert; the proofs do not need that trust.
 8. **Every IR before the remaining passes.** Once each language has its
@@ -653,11 +634,11 @@ Memory's getN, setN, load and loadbytes, and their properties".
 
 ## Fragile assumptions
 
-- **Replaying the whole slice (about 30k Coq lines of proofs) on wasm-gc is
+- **Proving the whole slice (about 30k Coq lines of proofs) on wasm-gc is
   fast enough to iterate on.** The phase timings are in [Status](#status).
-  The verifier shares declaration setup across a batch of conditional
-  checks. Package tests can import dependencies while full replay still
-  measures the cost of proving the entire chain.
+  Package tests fast-load their dependencies from `.holi` interfaces, so
+  the loop reproves one package; `verify` still measures the cost of
+  proving the entire chain.
 - **An IR's definitions are right before any pass uses them.** A rule
   with a mistake can make a semantics vacuous without any proof failing.
   The closed-program test of each IR, the review site, and reading the

@@ -29,7 +29,7 @@ fn prove_registers() -> Unit raise {
     "∀ rs1 : \{rs}, ∀ rs2 : \{rs}, regs_lessdef(rs1, rs2) → (∀ rl : List[Positive], val_lessdef_list(\{map_regs("rs1")}, \{map_regs("rs2")}))",
     seq([
       rw([thm("regs_lessdef")]), @tactics.gen_tac, @tactics.gen_tac, @tactics.disch_tac,
-      @lists.list_induct_tac, @decl.asm_rewrite_tac(@list.List([
+      @lists.list_induct_tac, @simp.asm_rewrite_tac(@list.List([
         @lists.thm("MAP"), thm("val_lessdef_list_nil"), thm("val_lessdef_list_cons"),
       ])),
     ]),
@@ -39,7 +39,7 @@ fn prove_registers() -> Unit raise {
     "∀ r : Positive, ∀ v1 : Val, ∀ v2 : Val, ∀ rs1 : \{rs}, ∀ rs2 : \{rs}, val_lessdef(v1, v2) → regs_lessdef(rs1, rs2) → regs_lessdef(pmap_set(r, v1, rs1), pmap_set(r, v2, rs2))",
     seq([
       rw([thm("regs_lessdef"), thm("pmap_gsspec")]), @tactics.repeat_tac(@tactics.strip_tac),
-      @class.cond_cases_tac, @decl.asm_rewrite_tac(@list.List([])),
+      @class.cond_cases_tac, @simp.asm_rewrite_tac(@list.List([])),
     ]),
   )
   lemma(
@@ -47,7 +47,7 @@ fn prove_registers() -> Unit raise {
     "∀ res : Builtin_res[Positive], ∀ v1 : Val, ∀ v2 : Val, ∀ rs1 : \{rs}, ∀ rs2 : \{rs}, val_lessdef(v1, v2) → regs_lessdef(rs1, rs2) → regs_lessdef(regmap_setres(res, v1, rs1), regmap_setres(res, v2, rs2))",
     seq([
       @tactics.gen_tac, @tactics.struct_cases_tac(@bool.ispec(@common.tm("(res : Builtin_res[Positive])"), @ind_types.cases("builtin_res"))),
-      rw([thm("regmap_setres")]), @decl.asm_meson_tac(@list.List([thm("set_reg_lessdef")])),
+      rw([thm("regmap_setres")]), @meson.asm_meson_tac(@list.List([thm("set_reg_lessdef")])),
     ]),
   )
 }

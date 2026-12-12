@@ -113,7 +113,7 @@ fn prove_locations() -> Unit raise {
   )
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let diff = thm("loc_diff")
   let positive_range = @int.int_arith(@common.tm(
     "∀ d : Int, ∀ sz : Int, sz > int_of_num(0) → !(d + sz <= d)",
@@ -249,8 +249,8 @@ fn define_locmap() -> Unit raise {
 fn prove_locmap() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
-  let asm_simp = (facts : Array[@kernel.Thm]) => @decl.asm_simp_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
+  let asm_simp = (facts : Array[@kernel.Thm]) => @simp.asm_simp_tac(@list.List(facts))
   let set = thm("locmap_set")
   lemma(
     "locmap_gss",
@@ -271,7 +271,7 @@ fn prove_locmap() -> Unit raise {
       cases_on("l", "Loc", "loc"),
       rw([gss, thm("loc_type")]),
       @tactics.disch_then(h => @tactics.accept_tac(
-        @decl.match_mp(thm("load_result_same"))(h),
+        @drule.match_mp(thm("load_result_same"))(h),
       )),
     ]),
   )
@@ -283,7 +283,7 @@ fn prove_locmap() -> Unit raise {
       gens,
       @tactics.disch_then(h => seq([
         @tactics.assume_tac(h),
-        @tactics.assume_tac(@decl.match_mp(thm("loc_diff_not_eq"))(h)),
+        @tactics.assume_tac(@drule.match_mp(thm("loc_diff_not_eq"))(h)),
       ])),
       asm_rw([set]),
     ]),
@@ -309,7 +309,7 @@ fn prove_locmap() -> Unit raise {
       @lists.list_induct_tac,
       rw([undef]),
       strip,
-      @tactics.first_x_assum(@decl.match_mp_tac),
+      @tactics.first_x_assum(@tactics.match_mp_tac),
       @tactics.thenl(@class.asm_cases_tac(@common.tm("(h : Loc) == l")), @list.List([
         seq([subst_vars(), asm_simp([gss_typed, has_type])]),
         seq([asm_rw([set]), @class.cond_cases_tac, asm_rw([])]),

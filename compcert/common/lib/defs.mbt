@@ -13,13 +13,6 @@ let in_load : Ref[Bool] = Ref::{ val: false }
 /// A definition or lemma of the port, by name.
 pub fn thm(name : String) -> @kernel.Thm {
   load()
-  // in a check session, the session's theorems (assumed lemmas) come first
-  let session = @decl.lookup("compcert/lib", name) catch {
-    e => abort(e.to_string())
-  }
-  if session is Some(th) {
-    return th
-  }
   match port.store.get_opt(name) {
     Some(th) => th
     None => abort("compcert/lib: no theorem " + name)
@@ -40,12 +33,6 @@ fn record(
   kind~ : String = "lemma",
   listed~ : Bool = true,
 ) -> Unit {
-  if @decl.record("compcert/lib", name, th, kind~) &&
-    (@decl.checking() || kind == "lemma") {
-    // a session keeps lemmas (assumed or derived from assumptions) to
-    // itself; definitions go to the registry as well
-    return
-  }
   port.store.set(name, th)
   if in_load.val && listed {
     port.list_entry(kind, name)
@@ -99,17 +86,14 @@ fn lemma(name : String, stmt : String, tac : @tactics.Tactic) -> @kernel.Thm rai
   let goal = tm(stmt) catch {
     e => raise Failure("compcert/lib: stating " + name + ": " + e.to_string())
   }
-  // the proof runs now, or (in a check session) only when it is checked
-  @decl.lemma("compcert/lib", name, goal, () => {
-    if trace_lemmas.val {
-      println("proving " + name)
-    }
-    let th = @decl.prove(goal, tac) catch {
-      e => raise Failure("compcert/lib: proving " + name + ": " + e.to_string())
-    }
-    record(name, th)
-    th
-  })
+  if trace_lemmas.val {
+    println("proving " + name)
+  }
+  let th = @tactics.prove(goal, tac) catch {
+    e => raise Failure("compcert/lib: proving " + name + ": " + e.to_string())
+  }
+  record(name, th)
+  th
 }
 
 ///|
@@ -179,22 +163,22 @@ fn ths(xs : Array[@kernel.Thm]) -> @list.List[@kernel.Thm] {
 
 ///|
 fn rw(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.rewrite_tac(ths(xs))
+  @simp.rewrite_tac(ths(xs))
 }
 
 ///|
 fn asm_rw(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.asm_rewrite_tac(ths(xs))
+  @simp.asm_rewrite_tac(ths(xs))
 }
 
 ///|
 fn asm_simp(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.asm_simp_tac(ths(xs))
+  @simp.asm_simp_tac(ths(xs))
 }
 
 ///|
 fn meson(xs : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @decl.asm_meson_tac(ths(xs))
+  @meson.asm_meson_tac(ths(xs))
 }
 
 ///|
@@ -229,7 +213,7 @@ fn int_arith_rule(s : String) -> @kernel.Thm raise {
 ///|
 /// Induction with the induction theorem `th` of a datatype or relation.
 fn induct(th : @kernel.Thm) -> @tactics.Tactic raise {
-  seq([@decl.match_mp_tac(th), strip()])
+  seq([@tactics.match_mp_tac(th), strip()])
 }
 
 ///|
@@ -265,7 +249,7 @@ fn have(stmt : String, tac : @tactics.Tactic) -> @tactics.Tactic raise {
 fn nonneg(v : String) -> @tactics.Tactic raise {
   @tactics.thenl(
     @tactics.subgoal_then(tm("int_of_num(0) <= (" + v + " : Int)"), th => @tactics.mp_tac(
-      @decl.match_mp(@int.thm("INT_OF_NUM_OF_INT"))(th),
+      @drule.match_mp(@int.thm("INT_OF_NUM_OF_INT"))(th),
     )),
     @list.List([
       asm_int_arith(),

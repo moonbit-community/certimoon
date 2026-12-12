@@ -31,11 +31,11 @@ fn debugvar_compute_function(source : String, expected : String) -> @kernel.Thm 
   let tm = @common.tm
   let limit = debugvar_test_positive(1000000000000)
   let previous = debugvar_test_positive(999999999999)
-  let binary = @decl.prove(
+  let binary = @tactics.prove(
     tm("primiter_num_iterations == \{limit}"),
     @tactics.every(@list.List([
-      @decl.match_mp_tac(th("pos_to_num_inj")),
-      @decl.rewrite_tac(@list.List([
+      @tactics.match_mp_tac(th("pos_to_num_inj")),
+      @simp.rewrite_tac(@list.List([
         th("primiter_num_iterations"), th("pos_to_num_of_succ_nat"), th("pos_to_num"),
       ])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
@@ -43,7 +43,7 @@ fn debugvar_compute_function(source : String, expected : String) -> @kernel.Thm 
   )
   // The analysis makes one change and is then stable. Unfold at those
   // two binary counts so compute never expands the trillion-step fuel.
-  let unfold_at = (count : String) => @decl.rewrite_rule(@list.List([
+  let unfold_at = (count : String) => @simp.rewrite_rule(@list.List([
     th("positive_distinct"), @equal.gsym(th("positive_distinct")),
     th("pos_pred"), th("pos_pred_double"),
   ]))(@bool.ispecl(@list.List([tm("(step : (A) -> Sum[B, A])"), tm(count)]), th("primiter_iter_unfold")))
@@ -58,11 +58,11 @@ fn debugvar_compute_function(source : String, expected : String) -> @kernel.Thm 
     "debugvar_add_end_range", "linear_fn_sig", "linear_fn_stacksize", "linear_fn_code",
     "ptree_empty", "ptree_get", "ptree_get'", "ptree_set", "ptree_set'", "ptree_set0",
   ].map(th)
-  let represented = @decl.rewrite_rule(@list.List([th("debugvar_safe_builtin_arg")]))(
+  let represented = @simp.rewrite_rule(@list.List([th("debugvar_safe_builtin_arg")]))(
     @bool.ispec(tm("BA(R(R10))"), @bool.conjunct1(th("debugvar_debuginfo_fields"))),
   )
   let rules = equations + [
-    @decl.rewrite_rule(@list.List([binary]))(th("primiter_iterate")),
+    @simp.rewrite_rule(@list.List([binary]))(th("primiter_iterate")),
     unfold_at(limit), unfold_at(previous), represented,
     @pair.thm("FST"), @pair.thm("SND"), @lists.thm("ITLIST"), @lists.thm("FILTER"),
   ]
@@ -77,7 +77,7 @@ fn debugvar_compute_function(source : String, expected : String) -> @kernel.Thm 
   @compute.add_thms(@list.List(rules), cs)
   let eval = @equal.top_depth_conv(@equal.orelsec(
     compute_redex(cs),
-    @equal.changed_conv(@decl.once_rewrite_conv(@list.List(matches))),
+    @equal.changed_conv(@simp.once_rewrite_conv(@list.List(matches))),
   ))
   let result = eval(tm("debugvar_transf_function(\{source})"))
   if !@basics.aconv(@kernel.rand(@kernel.concl(result)), tm("OK(\{expected})")) {
@@ -103,17 +103,17 @@ test "a closed Linear program has a Debugvar forward simulation" {
   let p = program(source)
   let tp = program(expected)
   let function = debugvar_compute_function(source, expected)
-  let success = @decl.prove(
+  let success = @tactics.prove(
     @common.tm("debugvar_transf_program(\{p}) == OK(\{tp})"),
-    @decl.rewrite_tac(@list.List([
+    @simp.rewrite_tac(@list.List([
       th("debugvar_transf_program"), th("transform_partial_program"),
       th("transform_partial_program2"), th("prog_defs"), th("prog_public"),
       th("prog_main"), th("transf_globdefs"), th("debugvar_transf_fundef"),
       th("transf_partial_fundef"), function, th("bind"),
     ])),
   )
-  let matched = @decl.match_mp(th("debugvar_transf_program_match"))(success)
-  let correct = @decl.match_mp(th("debugvar_transf_program_correct"))(matched)
+  let matched = @drule.match_mp(th("debugvar_transf_program_match"))(success)
+  let correct = @drule.match_mp(th("debugvar_transf_program_correct"))(matched)
   let expected = @common.tm("smallstep_forward_simulation(linear_semantics(\{p}), linear_semantics(\{tp}))")
   assert_true(@kernel.frees(@kernel.concl(correct)).is_empty())
   assert_true(@kernel.hyp(correct).is_empty())

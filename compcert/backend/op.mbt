@@ -24,8 +24,7 @@
 //   and mem_weak_valid_pointer_extends directly.
 
 ///|
-#callsite(autofill(loc))
-fn datatype(name : String, spec : String, loc~ : SourceLoc) -> Unit raise {
+fn datatype(name : String, spec : String) -> Unit raise {
   let (induction, recursion) = try {
     if name == "operation" || name == "asm_instruction" {
       large_backend_type(name, spec)
@@ -36,8 +35,8 @@ fn datatype(name : String, spec : String, loc~ : SourceLoc) -> Unit raise {
     e =>
       raise Failure("compcert/backend: datatype " + name + ": " + e.to_string())
   }
-  record(name + "_induct", induction, "datatype", loc~)
-  record(name + "_recursion", recursion, "datatype", listed=false, loc~)
+  record(name + "_induct", induction, "datatype")
+  record(name + "_recursion", recursion, "datatype", listed=false)
 }
 
 ///|
@@ -170,9 +169,8 @@ fn define_op_syntax() -> Unit raise {
 ///|
 /// These nonrecursive tables have one case per opcode. The primitive HOL
 /// definition avoids the pattern and termination analysis in define.
-#callsite(autofill(loc))
-fn op_table(name : String, equation : String, loc~ : SourceLoc) -> Unit raise {
-  record(name, @drule.new_definition(@common.tm(equation)), "definition", loc~)
+fn op_table(name : String, equation : String) -> Unit raise {
+  record(name, @drule.new_definition(@common.tm(equation)), "definition")
 }
 
 ///|
@@ -332,14 +330,14 @@ fn prove_op_globalenvs() -> Unit raise {
       gens,
       @tactics.disch_tac,
       rw([@class.thm("FUN_EQ_THM")]),
-      @decl.asm_rewrite_tac(@list.List([thm("genv_symbol_address")])),
+      @simp.asm_rewrite_tac(@list.List([thm("genv_symbol_address")])),
     ]),
   )
   let preserve = (name : String) => {
     seq([
       gens,
       @tactics.disch_then(h => {
-        rw([thm(name), @decl.match_mp(thm("op_symbol_address_preserved"))(h)])
+        rw([thm(name), @drule.match_mp(thm("op_symbol_address_preserved"))(h)])
       }),
     ])
   }
@@ -372,7 +370,7 @@ fn prove_op_globalenvs() -> Unit raise {
         @ind_types.injectivity("option"),
         @ind_types.distinctness("option"),
       ]),
-      @decl.asm_meson_tac(@list.List([])),
+      @meson.asm_meson_tac(@list.List([])),
     ]),
   )
 }
@@ -578,7 +576,7 @@ fn prove_op_is_move_operation() -> Unit raise {
             @tactics.x_choose_then(term("(rest : List[A])"))(eq => @tactics.subst1_tac(eq)),
           )(h)),
           cases_on("rest", "List[A]", "list"),
-          @decl.asm_rewrite_tac(@list.List(option_rules)),
+          @simp.asm_rewrite_tac(@list.List(option_rules)),
           @tactics.disch_tac, subst_vars(), rw([]),
         ]),
       ])),
@@ -590,7 +588,7 @@ fn prove_op_is_move_operation() -> Unit raise {
 fn val_list_shapes() -> @kernel.Thm raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   // Every evaluator distinguishes zero, one, two, or more operands.
-  @decl.prove(
+  @tactics.prove(
     @common.tm(
       "∀ vl : List[Val], vl == NIL || (∃ x : Val, vl == CONS(x, NIL)) || (∃ x : Val, ∃ y : Val, vl == CONS(x, CONS(y, NIL))) || (∃ x : Val, ∃ y : Val, ∃ z : Val, ∃ tl : List[Val], vl == CONS(x, CONS(y, CONS(z, tl))))",
     ),
@@ -602,7 +600,7 @@ fn val_list_shapes() -> @kernel.Thm raise {
       rw([]),
       cases_on("a1'", "List[Val]", "list"),
       rw([]),
-      @decl.asm_meson_tac(@list.List([])),
+      @meson.asm_meson_tac(@list.List([])),
     ]),
   )
 }
@@ -628,7 +626,7 @@ fn prove_op() -> Unit raise {
       ]),
     )
   }
-  let neg_neg = @decl.prove(
+  let neg_neg = @tactics.prove(
     @common.tm(
       "∀ ob : Option[Bool], option_map((b : Bool) => !b, option_map((b : Bool) => !b, ob)) == ob",
     ),
@@ -713,7 +711,7 @@ fn prove_op_memory_and_stack() -> Unit raise {
         @bool.ispec(@common.tm("(args : List[Val])"), val_list_shapes()),
       ),
       rw([]),
-      @decl.asm_meson_tac(@list.List([thm("cond_depends_on_memory_correct")])),
+      @meson.asm_meson_tac(@list.List([thm("cond_depends_on_memory_correct")])),
     ]),
   )
   let ptr = "Vptr(sp, integers_zero)"

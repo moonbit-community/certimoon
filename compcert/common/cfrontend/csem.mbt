@@ -22,16 +22,15 @@
 // csem_assign_loc_trace_length and csem_rred_trace_length.
 
 ///|
-#callsite(autofill(loc))
-fn csem_relation(name : String, ty : String, clauses : Array[String], loc~ : SourceLoc) -> Unit raise {
+fn csem_relation(name : String, ty : String, clauses : Array[String]) -> Unit raise {
   let (rules, induct, cases) = @ind_defs.new_inductive_definition(
     csem_relation_spec([(name, ty)], clauses),
   ) catch {
     e => raise Failure("compcert/cfrontend: defining " + name + ": " + e.to_string())
   }
-  record(name + "_rules", rules, "relation", loc~)
-  record(name + "_induct", induct, "relation", listed=false, loc~)
-  record(name + "_cases", cases, "relation", listed=false, loc~)
+  record(name + "_rules", rules, "relation")
+  record(name + "_induct", induct, "relation", listed=false)
+  record(name + "_cases", cases, "relation", listed=false)
 }
 
 ///|

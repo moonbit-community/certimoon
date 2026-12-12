@@ -16,11 +16,11 @@ fn prove_clight_receptive() -> Unit raise {
   let invert_step = @tactics.disch_then(h => seq([
     @tactics.assume_tac(h),
     @tactics.strip_assume_tac(
-      @decl.once_rewrite_rule(@list.List([thm("clight_step_cases")]))(h),
+      @simp.once_rewrite_rule(@list.List([thm("clight_step_cases")]))(h),
     ),
     substitute,
   ]))
-  let silent = @decl.rewrite_rule(@list.List([thm("e0")]))(thm("match_traces_e0"))
+  let silent = @simp.rewrite_rule(@list.List([thm("e0")]))(thm("match_traces_e0"))
   let receptive = thm("external_call_receptive")
   let rules = @bool.conjuncts_rule(thm("clight_step_rules")).to_array()
   let reuse_silent_step = seq([
@@ -31,7 +31,7 @@ fn prove_clight_receptive() -> Unit raise {
     @tactics.disch_tac,
     @tactics.first_assum(call => @tactics.first_assum(matches =>
       @tactics.strip_assume_tac(
-        @decl.match_mp(@decl.match_mp(receptive)(call))(matches),
+        @drule.match_mp(@drule.match_mp(receptive)(call))(matches),
       ),
     )),
     meson([rules[3], rules[23]]),
@@ -50,7 +50,7 @@ fn prove_clight_receptive() -> Unit raise {
       gen, invert_step,
       rw([@lists.thm("LENGTH"), @calc_num.num_reduce_conv(tm("0 <= 1"))]),
       @tactics.first_assum(h => @tactics.accept_tac(
-        @decl.match_mp(thm("external_call_trace_length"))(h),
+        @drule.match_mp(thm("external_call_trace_length"))(h),
       )),
     ]),
   )

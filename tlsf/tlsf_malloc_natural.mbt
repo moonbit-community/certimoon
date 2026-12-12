@@ -72,13 +72,13 @@ fn prove_tlsf_malloc_page_natural_call() -> Unit raise {
         free_have(
           "val((word(" + sn + ") : " + w32 + ")) == " + sn,
           seq([
-            @decl.rewrite_tac(ths([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")])),
+            @simp.rewrite_tac(ths([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")])),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @logic.match_mp_tac(@arith.thm("MOD_LT")),
+            @tactics.match_mp_tac(@arith.thm("MOD_LT")),
             @int.asm_arith_tac,
           ]),
         ),
-        g => free_apply(@decl.rewrite_rule(g.0.map(x => x.1))(source))(g),
+        g => free_apply(@simp.rewrite_rule(g.0.map(x => x.1))(source))(g),
       ])
     },
   )

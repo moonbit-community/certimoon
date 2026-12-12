@@ -68,7 +68,7 @@ fn prove_smallstep_simulations() -> Unit raise {
   let stutter = "(measure(s1') < measure(s1) && t == e0 && rel(s1', s2))"
   let next = "(∃ s2' : T, (smallstep_plus_run(l2, s2, t, s2') || (smallstep_star_run(l2, s2, t, s2') && order(s1', s1))) && rel(s1', s2'))"
   let source = "(h : \{ss_history}) => FST(HD(h))"
-  let surj = @decl.prove(tm("∀ s : S, ∃ h : \{ss_history}, FST(HD(h)) == s"),
+  let surj = @tactics.prove(tm("∀ s : S, ∃ h : \{ss_history}, FST(HD(h)) == s"),
     seq([@tactics.gen_tac, @tactics.exists_tac(tm("[((s : S), (e0, (y : T)))]")), rw([@lists.thm("HD"), @pair.thm("FST")])]))
   let wf = lemma(
     "smallstep_forward_simulation_star_wf",
@@ -80,15 +80,15 @@ fn prove_smallstep_simulations() -> Unit raise {
         @tactics.exists_tac(tm("(h : \{ss_history}) => (s : S) => (u : T) => FST(HD(h)) == s && rel(s, u)")),
         rw([thm("smallstep_fsim_properties")]),
         @tactics.thenl(@tactics.repeat_tac(@tactics.conj_tac), @list.List([
-          @tactics.accept_tac(@decl.rewrite_rule(ths([]))(@decl.match_mp(@bool.ispecl(@list.List([tm("(order : (S, S) -> Bool)"), tm(source)]), @wf.thm("WF_MEASURE_GEN")))(ord))),
+          @tactics.accept_tac(@simp.rewrite_rule(ths([]))(@drule.match_mp(@bool.ispecl(@list.List([tm("(order : (S, S) -> Bool)"), tm(source)]), @wf.thm("WF_MEASURE_GEN")))(ord))),
           meson([init, surj]), meson([terminal]), meson([diag, surj]), @tactics.accept_tac(pubh),
         ])),
       ]))),
     ]))))]),
   )
-  let zero = @decl.prove(tm("∀ l : Semantics[S, G], ∀ s : S, smallstep_star_run(l, s, e0, s)"),
+  let zero = @tactics.prove(tm("∀ l : Semantics[S, G], ∀ s : S, smallstep_star_run(l, s, e0, s)"),
     rw([thm("smallstep_star_run"), thm("smallstep_star_refl")]))
-  let single = @decl.prove(tm("∀ l : Semantics[S, G], ∀ s : S, ∀ t : List[Event], ∀ u : S, smallstep_run(l, s, t, u) → smallstep_plus_run(l, s, t, u)"),
+  let single = @tactics.prove(tm("∀ l : Semantics[S, G], ∀ s : S, ∀ t : List[Event], ∀ u : S, smallstep_run(l, s, t, u) → smallstep_plus_run(l, s, t, u)"),
     seq([rw([thm("smallstep_run"), thm("smallstep_plus_run")]), meson([thm("smallstep_plus_one")])]))
   let rel = tm("(rel : (S, T) -> Bool)")
   let lang1 = tm("(l1 : Semantics[S, G])")
@@ -98,7 +98,7 @@ fn prove_smallstep_simulations() -> Unit raise {
       @tactics.try_tac(@tactics.gen_tac), @tactics.disch_then(d => {
         let applied = inj_match(@bool.ispecl(@list.List([lang1, lang2, rel]), target), [p, i, f])
         let goal = if param == "" { applied } else { @bool.ispec(tm(param), applied) }
-        seq([@tactics.assume_tac(d), @decl.match_mp_tac(@decl.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(goal)), tac])
+        seq([@tactics.assume_tac(d), @tactics.match_mp_tac(@simp.rewrite_rule(ths([@theorems.thm("IMP_IMP")]))(goal)), tac])
       }),
     ])))),
   ])

@@ -28,7 +28,7 @@ fn prove_memory_drop() -> Unit raise {
   let valid = thm("mem_valid_access")
   let option_distinct = @ind_types.distinctness("option")
   let order = thm("perm_order_rules")
-  let guard_valid = @decl.rewrite_rule(ths([thm("mem_valid_block")]))(thm("mem_perm_valid_block"))
+  let guard_valid = @simp.rewrite_rule(ths([thm("mem_valid_block")]))(thm("mem_perm_valid_block"))
   let wf = lemma(
     "mem_drop_perm_wf",
     args + "\{guard_perm} → mem_wf(mem_contents(m), \{dropped_access}, mem_nextblock(m))",
@@ -57,26 +57,26 @@ fn prove_memory_drop() -> Unit raise {
       let wf_at = @bool.ispecl(
         @list.List([tm("(m : Mem)"), tm("(b : Positive)"), tm("(lo : Int)"), tm("(hi : Int)"), tm("(p : Permission)")]), wf,
       )
-      rw([@decl.match_mp(thm("mem_mkmem_fields"))(@decl.match_mp(wf_at)(h))])
+      rw([@drule.match_mp(thm("mem_mkmem_fields"))(@drule.match_mp(wf_at)(h))])
     }),
   ])
   let next = lemma("mem_nextblock_drop", section + "mem_nextblock(m') == mem_nextblock(m)", fields)
   let contents = lemma("mem_drop_contents", section + "mem_contents(m') == mem_contents(m)", fields)
   let access = lemma("mem_drop_access", section + "mem_access(m') == \{dropped_access}", fields)
-  let by_next = seq([gens, @tactics.disch_then(h => rw([thm("mem_valid_block"), @decl.match_mp(next)(h)]))])
+  let by_next = seq([gens, @tactics.disch_then(h => rw([thm("mem_valid_block"), @drule.match_mp(next)(h)]))])
   let _ = lemma("mem_drop_perm_valid_block_1", section + "(∀ b' : Positive, mem_valid_block(m, b') → mem_valid_block(m', b'))", by_next)
   let _ = lemma("mem_drop_perm_valid_block_2", section + "(∀ b' : Positive, mem_valid_block(m', b') → mem_valid_block(m, b'))", by_next)
   let at = lemma(
     "mem_drop_perm_at",
     section + "(∀ b' : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p' : Permission, mem_perm(m', b', ofs, k, p') == (if b' == b && lo <= ofs && ofs < hi { perm_order(p, p') } else { mem_perm(m, b', ofs, k, p') }))",
     seq([
-      gens, @tactics.disch_then(h => rw([perm, @decl.match_mp(access)(h)])), gens,
+      gens, @tactics.disch_then(h => rw([perm, @drule.match_mp(access)(h)])), gens,
       @class.asm_cases_tac(tm("(b' : Positive) == b")),
       asm_simp([@lib.thm("pmap_gss"), @lib.thm("pmap_gso")]),
       @class.cond_cases_tac, asm_rw([thm("mem_perm_order'")]),
     ]),
   )
-  let by_at = seq([gens, @tactics.disch_then(h => rw([@decl.match_mp(at)(h)]))])
+  let by_at = seq([gens, @tactics.disch_then(h => rw([@drule.match_mp(at)(h)]))])
   let _ = lemma(
     "mem_perm_drop_1",
     section + "(∀ ofs : Int, ∀ k : Perm_kind, lo <= ofs && ofs < hi → mem_perm(m', b, ofs, k, p))",
@@ -98,8 +98,8 @@ fn prove_memory_drop() -> Unit raise {
     section + "(∀ b' : Positive, ∀ ofs : Int, ∀ k : Perm_kind, ∀ p' : Permission, mem_perm(m', b', ofs, k, p') → mem_perm(m, b', ofs, k, p'))",
     seq([
       gens, @tactics.disch_then(h => seq([
-        @tactics.assume_tac(@decl.rewrite_rule(ths([range]))(@decl.match_mp(range1)(h))),
-        rw([@decl.match_mp(at)(h)]),
+        @tactics.assume_tac(@simp.rewrite_rule(ths([range]))(@drule.match_mp(range1)(h))),
+        rw([@drule.match_mp(at)(h)]),
       ])), gens, @class.cond_cases_tac, asm_rw([]), subst_vars(),
       meson([thm("mem_perm_cur"), thm("mem_perm_implies"), @bool.conjunct1(@bool.conjunct2(order))]),
     ]),
@@ -112,9 +112,9 @@ fn prove_memory_drop() -> Unit raise {
       gens, @tactics.disch_then(h => seq([
         gens, rw([range]), @tactics.disch_tac,
         @tactics.thenl(@tactics.eq_tac, @list.List([
-          meson([@decl.match_mp(back)(h)]),
+          meson([@drule.match_mp(back)(h)]),
           seq([
-            rw([@decl.match_mp(at)(h)]), @tactics.disch_tac, @tactics.gen_tac, @tactics.disch_tac,
+            rw([@drule.match_mp(at)(h)]), @tactics.disch_tac, @tactics.gen_tac, @tactics.disch_tac,
             @class.cond_cases_tac, asm_rw([]),
             meson([int_arith_rule("∀ ofs : Int, ∀ top : Int, ∀ lo : Int, ∀ hi : Int, ∀ x : Int, ofs <= x && x < top → lo <= x && x < hi → !(top <= lo) && !(hi <= ofs)")]),
           ]),
@@ -125,16 +125,16 @@ fn prove_memory_drop() -> Unit raise {
   let _ = lemma(
     "mem_valid_access_drop_1",
     section + "(∀ chunk : Memory_chunk, ∀ b' : Positive, ∀ ofs : Int, ∀ p' : Permission, \{disjoint("ofs + size_chunk(chunk)")} → mem_valid_access(m, chunk, b', ofs, p') → mem_valid_access(m', chunk, b', ofs, p'))",
-    seq([gens, @tactics.disch_then(h => @tactics.assume_tac(@decl.match_mp(range_eq)(h))), rw([valid]), meson([])]),
+    seq([gens, @tactics.disch_then(h => @tactics.assume_tac(@drule.match_mp(range_eq)(h))), rw([valid]), meson([])]),
   )
   let _ = lemma(
     "mem_valid_access_drop_2",
     section + "(∀ chunk : Memory_chunk, ∀ b' : Positive, ∀ ofs : Int, ∀ p' : Permission, mem_valid_access(m', chunk, b', ofs, p') → mem_valid_access(m, chunk, b', ofs, p'))",
-    seq([gens, @tactics.disch_then(h => @tactics.assume_tac(@decl.match_mp(back)(h))), rw([valid, range]), meson([])]),
+    seq([gens, @tactics.disch_then(h => @tactics.assume_tac(@drule.match_mp(back)(h))), rw([valid, range]), meson([])]),
   )
   let load_tac = (defs : Array[@kernel.Thm]) => seq([
     gens, @tactics.disch_then(h => seq([
-      @tactics.assume_tac(@decl.match_mp(range_eq)(h)), rw([@decl.match_mp(contents)(h)] + defs),
+      @tactics.assume_tac(@drule.match_mp(range_eq)(h)), rw([@drule.match_mp(contents)(h)] + defs),
     ])), gens, @tactics.disch_tac, asm_simp([]),
   ])
   let _ = lemma(

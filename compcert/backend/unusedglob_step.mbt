@@ -15,7 +15,7 @@ fn unusedglob_conjoin(facts : Array[@kernel.Thm]) -> @kernel.Thm raise {
 fn prove_unusedglob_step_support() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let apply = unusedglob_apply
   let z = unusedglob_zero
   let j = unusedglob_inj
@@ -40,7 +40,7 @@ fn prove_unusedglob_step_support() -> Unit raise {
         @tactics.gen_tac, @tactics.disch_then(reference => {
           let id = @kernel.rand(@kernel.rator(@kernel.concl(reference)))
           seq([
-            @decl.match_mp_tac(@bool.spec(id, kept)), rw([thm("unusedglob_ref_function")]),
+            @tactics.match_mp_tac(@bool.spec(id, kept)), rw([thm("unusedglob_ref_function")]),
             @tactics.exists_tac(tm("(pc : Positive)")), @tactics.exists_tac(tm("(i : Rtl_instruction)")),
             rw([code, reference]),
           ])
@@ -59,7 +59,7 @@ fn prove_unusedglob_step_support() -> Unit raise {
   )
   let separated = thm("inject_separated")
   let valid_block = thm("mem_valid_block")
-  let bound = @decl.prove(
+  let bound = @tactics.prove(
     tm("∀ p : Positive, ∀ q : Positive, !plt(p, q) → ple(q, p)"),
     seq([rw([thm("plt"), thm("ple")]), @int.arith_tac]),
   )
@@ -69,11 +69,11 @@ fn prove_unusedglob_step_support() -> Unit raise {
     seq([
       gens, @tactics.disch_then(sep => @tactics.disch_then(lo => @tactics.disch_then(tlo => seq([
         gens, @tactics.disch_then(old => @tactics.disch_then(new => {
-          let disjoint = @decl.rewrite_rule(@list.List([separated, valid_block]))(sep)
+          let disjoint = @simp.rewrite_rule(@list.List([separated, valid_block]))(sep)
           let (src, dst) = @bool.conj_pair(apply(disjoint, [old, new]))
           @tactics.accept_tac(@bool.conj(
-            apply(thm("Ple_trans"), [lo, @decl.match_mp(bound)(src)]),
-            apply(thm("Ple_trans"), [tlo, @decl.match_mp(bound)(dst)]),
+            apply(thm("Ple_trans"), [lo, @drule.match_mp(bound)(src)]),
+            apply(thm("Ple_trans"), [tlo, @drule.match_mp(bound)(dst)]),
           ))
         })),
       ])))),
@@ -85,7 +85,7 @@ fn prove_unusedglob_step_support() -> Unit raise {
 fn prove_unusedglob_step() -> Unit raise {
   let tm = @common.tm
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let rewrite = (rules : Array[@kernel.Thm], h : @kernel.Thm) => @decl.rewrite_rule(@list.List(rules))(h)
+  let rewrite = (rules : Array[@kernel.Thm], h : @kernel.Thm) => @simp.rewrite_rule(@list.List(rules))(h)
   let spec = (params : Array[@kernel.Term], h : @kernel.Thm) => @bool.ispecl(@list.List(params), h)
   let args_of = (t : @kernel.Term) => @basics.strip_comb(t).1.to_array()
   let fields = (h : @kernel.Thm) => args_of(@kernel.concl(h))
@@ -115,8 +115,8 @@ fn prove_unusedglob_step() -> Unit raise {
   let steps = @bool.conjuncts_rule(thm("rtl_step_rules")).to_array()
   let valid_block = thm("mem_valid_block")
   let ple_refl = thm("Ple_refl")
-  let offset_zero = @decl.prove(tm("∀ x : Int, x + \{z} == x"), @int.arith_tac)
-  let le_refl = @decl.prove(tm("∀ x : Int, x <= x"), @int.arith_tac)
+  let offset_zero = @tactics.prove(tm("∀ x : Int, x + \{z} == x"), @int.arith_tac)
+  let le_refl = @tactics.prove(tm("∀ x : Int, x <= x"), @int.arith_tac)
   let ref_keep = spec([used], thm("unusedglob_ref_instruction_kept"))
   let stack_incr = spec([p, tp, used], thm("unusedglob_match_stacks_incr"))
   let ref_insn = thm("unusedglob_ref_instruction")
@@ -127,17 +127,17 @@ fn prove_unusedglob_step() -> Unit raise {
   )
   let finish = (index : Int, step_facts : Array[@kernel.Thm], matched : @kernel.Thm) => {
     let target_step = if step_facts.is_empty() { steps[index] } else {
-      @decl.match_mp(steps[index])(unusedglob_conjoin(step_facts))
+      @drule.match_mp(steps[index])(unusedglob_conjoin(step_facts))
     }
     seq([
       @tactics.exists_tac(@kernel.rand(@kernel.concl(matched))),
       @tactics.thenl(@tactics.conj_tac, @list.List([
-        @decl.match_accept_tac(target_step), @tactics.accept_tac(matched),
+        @tactics.match_accept_tac(target_step), @tactics.accept_tac(matched),
       ])),
     ])
   }
   let args_injected = (regs : @kernel.Thm, args : @kernel.Term) =>
-    @bool.spec(args, @decl.match_mp(thm("unusedglob_regs_inject"))(regs))
+    @bool.spec(args, @drule.match_mp(thm("unusedglob_regs_inject"))(regs))
   let live_stack = (mapping : @kernel.Thm, mem : @kernel.Thm) => (
     rewrite([valid_block], apply(thm("mem_valid_block_inject_1"), [mapping, mem])),
     rewrite([valid_block], apply(thm("mem_valid_block_inject_2"), [mapping, mem])),
@@ -172,13 +172,13 @@ fn prove_unusedglob_step() -> Unit raise {
             let mem = has("mem_inject")
             let mm = fields(mem)
             let injection = mm[0]
-            let globals = @decl.match_mp(thm("unusedglob_match_stacks_preserves_globals"))(stack)
+            let globals = @drule.match_mp(thm("unusedglob_match_stacks_preserves_globals"))(stack)
             let regular = (s : @kernel.Thm, kept : @kernel.Thm, map : @kernel.Thm, regs : @kernel.Thm, mem : @kernel.Thm, pc : @kernel.Term) =>
-              @bool.spec(pc, @decl.match_mp(states[0])(unusedglob_conjoin([s, kept, map, regs, mem])))
+              @bool.spec(pc, @drule.match_mp(states[0])(unusedglob_conjoin([s, kept, map, regs, mem])))
             let call_state = (s : @kernel.Thm, kept : @kernel.Thm, args : @kernel.Thm, mem : @kernel.Thm) =>
-              @decl.match_mp(states[1])(unusedglob_conjoin([s, kept, args, mem]))
+              @drule.match_mp(states[1])(unusedglob_conjoin([s, kept, args, mem]))
             let return_state = (s : @kernel.Thm, res : @kernel.Thm, mem : @kernel.Thm) =>
-              @decl.match_mp(states[2])(unusedglob_conjoin([s, res, mem]))
+              @drule.match_mp(states[2])(unusedglob_conjoin([s, res, mem]))
             let grow = (extension : @kernel.Thm, separated : @kernel.Thm, blocks : (@kernel.Thm, @kernel.Thm)) => {
               let new_inj = fields(extension)[1]
               let bounds = spec([injection, new_inj, mm[1], mm[2], ctl[6], ctl[7]], thm("unusedglob_separated_above"))
@@ -201,7 +201,7 @@ fn prove_unusedglob_step() -> Unit raise {
               let used_name = @bool.spec(id, rewrite([ref_insn], refs))
               let membership = @basics.dest_imp(@kernel.concl(used_name)).0
               let h = @bool.mp(used_name, @kernel.assume_rule(membership))
-              let address = @bool.mp(spec([id, ofs], @decl.match_mp(sa)(globals)), h)
+              let address = @bool.mp(spec([id, ofs], @drule.match_mp(sa)(globals)), h)
               @bool.gen(id, @bool.gen(ofs, @bool.disch(membership, address)))
             }
             let eval_addr = (inst : @kernel.Thm, regs : @kernel.Thm, kept : @kernel.Thm, map : @kernel.Thm, address : @kernel.Term, rargs : @kernel.Term) => {
@@ -209,7 +209,7 @@ fn prove_unusedglob_step() -> Unit raise {
               let vl = fields(values)
               let source = equal("eval_addressing")
               let v = @kernel.rand(rhs(source))
-              let pointer = @decl.match_mp(thm("unusedglob_stack_pointer_inject"))(map)
+              let pointer = @drule.match_mp(thm("unusedglob_stack_pointer_inject"))(map)
               let symbols = eval_symbols(apply(ref_keep, [inst, kept]))
               let rule = spec([injection, original, target, address, pt(ctl[6], word_zero), vl[1],
                 pt(ctl[7], word_zero), vl[2], v], thm("eval_addressing_inj"))
@@ -259,12 +259,12 @@ fn prove_unusedglob_step() -> Unit raise {
                 let rule = spec([injection, original, target, mm[1], mm[2], code[0],
                   pt(ctl[6], word_zero), vl[1], pt(ctl[7], word_zero), vl[2], v,
                 ], thm("eval_operation_inj"))
-                let pointers = @decl.match_mp(thm("op_pointers_inject"))(mem)
+                let pointers = @drule.match_mp(thm("op_pointers_inject"))(mem)
                 let symbols = eval_symbols(apply(ref_keep, [inst, kept]))
-                let stack_ptr = @decl.match_mp(thm("unusedglob_stack_pointer_inject"))(map)
+                let stack_ptr = @drule.match_mp(thm("unusedglob_stack_pointer_inject"))(map)
                 choose(apply(rule, [pointers, symbols, stack_ptr, values, source]), h => {
                   let (evaluated, injected) = @bool.conj_pair(h)
-                  let set = @decl.match_mp(spec([code[2]], @decl.match_mp(thm("unusedglob_set_reg_inject"))(regs)))(injected)
+                  let set = @drule.match_mp(spec([code[2]], @drule.match_mp(thm("unusedglob_set_reg_inject"))(regs)))(injected)
                   finish(1, [inst, evaluated], regular(stack, kept, map, set, mem, source_out[3]))
                 })
               })
@@ -273,8 +273,8 @@ fn prove_unusedglob_step() -> Unit raise {
                   let (address, ai) = @bool.conj_pair(h)
                   choose(apply(thm("mem_loadv_inject"), [mem, equal("mem_loadv"), ai]), h => {
                     let (loaded, vi) = @bool.conj_pair(h)
-                    let r = @bool.spec(code[3], @decl.match_mp(thm("unusedglob_set_reg_inject"))(regs))
-                    finish(2, [inst, address, loaded], regular(stack, kept, map, @decl.match_mp(r)(vi), mem, source_out[3]))
+                    let r = @bool.spec(code[3], @drule.match_mp(thm("unusedglob_set_reg_inject"))(regs))
+                    finish(2, [inst, address, loaded], regular(stack, kept, map, @drule.match_mp(r)(vi), mem, source_out[3]))
                   })
                 }),
               )
@@ -291,7 +291,7 @@ fn prove_unusedglob_step() -> Unit raise {
               4 => current((inst, regs, kept, map, code) =>
                 with_function(inst, regs, kept, code[1], (lookup, refs) => {
                   let (src, dst) = live_stack(map, mem)
-                  let frame = @decl.match_mp(frames[1])(unusedglob_conjoin([stack, kept, map, regs, src, dst]))
+                  let frame = @drule.match_mp(frames[1])(unusedglob_conjoin([stack, kept, map, regs, src, dst]))
                   let pc = code[4]
                   let reg = code[3]
                   let extended = spec([reg, pc], frame)
@@ -304,7 +304,7 @@ fn prove_unusedglob_step() -> Unit raise {
                   choose(free(map), h => {
                     let (freed, updated) = @bool.conj_pair(h)
                     let (src, dst) = live_stack(map, updated)
-                    let bounded = stack_bound(stack, @decl.match_mp(thm("Plt_Ple"))(src), @decl.match_mp(thm("Plt_Ple"))(dst))
+                    let bounded = stack_bound(stack, @drule.match_mp(thm("Plt_Ple"))(src), @drule.match_mp(thm("Plt_Ple"))(dst))
                     finish(5, [inst, lookup, @kernel.refl(code[0]), freed],
                       call_state(bounded, refs, args_injected(regs, code[2]), updated))
                   }),
@@ -323,11 +323,11 @@ fn prove_unusedglob_step() -> Unit raise {
                     let out = @bool.conjuncts_rule(h).to_array()
                     let ext = out[5]
                     let (src, dst) = live_stack(map, mem)
-                    let extended = grow(ext, out[6], (@decl.match_mp(thm("Plt_Ple"))(src), @decl.match_mp(thm("Plt_Ple"))(dst)))
-                    let sp_map = @decl.match_mp(rewrite([thm("inject_incr")], ext))(map)
+                    let extended = grow(ext, out[6], (@drule.match_mp(thm("Plt_Ple"))(src), @drule.match_mp(thm("Plt_Ple"))(dst)))
+                    let sp_map = @drule.match_mp(rewrite([thm("inject_incr")], ext))(map)
                     let reg_inj = apply(thm("unusedglob_regset_inject_incr"), [regs, ext])
-                    let set = spec([code[2]], @decl.match_mp(thm("unusedglob_set_res_inject"))(reg_inj))
-                    let set = @decl.match_mp(set)(out[1])
+                    let set = spec([code[2]], @drule.match_mp(thm("unusedglob_set_res_inject"))(reg_inj))
+                    let set = @drule.match_mp(set)(out[1])
                     finish(6, [inst, bargs, out[0]], regular(extended, kept, sp_map, set, out[2], source_out[3]))
                   })))
                 })
@@ -346,7 +346,7 @@ fn prove_unusedglob_step() -> Unit raise {
                 choose(free(map), h => {
                   let (freed, updated) = @bool.conj_pair(h)
                   let (src, dst) = live_stack(map, updated)
-                  let bounded = stack_bound(stack, @decl.match_mp(thm("Plt_Ple"))(src), @decl.match_mp(thm("Plt_Ple"))(dst))
+                  let bounded = stack_bound(stack, @drule.match_mp(thm("Plt_Ple"))(src), @drule.match_mp(thm("Plt_Ple"))(dst))
                   let r = fields(regs)
                   let value = @bool.mp(spec([r[0], r[1], r[2], code[0]], thm("unusedglob_optget_inject")), regs)
                   finish(9, [inst, freed], return_state(bounded, value, updated))
@@ -361,14 +361,14 @@ fn prove_unusedglob_step() -> Unit raise {
                   let f = @bool.conjuncts_rule(h).to_array()
                   let separated = apply(thm("extcall_alloc_inject_separated"), [alloc, f[0], f[3], f[4]])
                   let extended = grow(f[2], separated, (@bool.spec(ctl[6], ple_refl), @bool.spec(ctl[7], ple_refl)))
-                  let sb = @decl.match_mp(thm("mem_alloc_result"))(alloc)
-                  let tb = @decl.match_mp(thm("mem_alloc_result"))(f[0])
+                  let sb = @drule.match_mp(thm("mem_alloc_result"))(alloc)
+                  let tb = @drule.match_mp(thm("mem_alloc_result"))(f[0])
                   let extended = rewrite([@equal.sym(sb), @equal.sym(tb)], extended)
                   let args = has("val_inject_list")
                   let args_valid = apply(thm("has_argtype_list_inject"), [has("val_has_argtype_list"), args])
                   let args_extended = apply(thm("val_inject_list_incr"), [f[2], args])
                   let params = @kernel.mk_comb(tm("rtl_fn_params"), source_out[1])
-                  let initial_regs = @bool.spec(params, @decl.match_mp(thm("unusedglob_init_regs_inject"))(args_extended))
+                  let initial_regs = @bool.spec(params, @drule.match_mp(thm("unusedglob_init_regs_inject"))(args_extended))
                   let kept = rewrite([thm("unusedglob_ref_fundef")], source_kept("unusedglob_ref_fundef"))
                   finish(10, [args_valid, f[0]], regular(extended, kept, f[3], initial_regs, f[1], source_out[3]))
                 })))
@@ -376,8 +376,8 @@ fn prove_unusedglob_step() -> Unit raise {
               11 => choose(as_call_rule(has("external_call"), has("val_inject_list")), h => choose(h, h => choose(h, h => {
                 let out = @bool.conjuncts_rule(h).to_array()
                 let extended = grow(out[5], out[6], (@bool.spec(ctl[6], ple_refl), @bool.spec(ctl[7], ple_refl)))
-                let bound = stack_bound(extended, @decl.match_mp(thm("external_call_nextblock"))(has("external_call")),
-                  @decl.match_mp(thm("external_call_nextblock"))(out[0]))
+                let bound = stack_bound(extended, @drule.match_mp(thm("external_call_nextblock"))(has("external_call")),
+                  @drule.match_mp(thm("external_call_nextblock"))(out[0]))
                 finish(11, [out[0]], return_state(bound, out[1], out[2]))
               })))
               _ => seq([
@@ -397,7 +397,7 @@ fn prove_unusedglob_step() -> Unit raise {
                   let (_, result) = @basics.dest_conj(body)
                   let resumed = args_of(args_of(result)[3])
                   let output_reg = args_of(resumed[4])[0]
-                  let built = @decl.match_mp(spec([output_reg], @decl.match_mp(thm("unusedglob_set_reg_inject"))(regs)))(relation("val_inject"))
+                  let built = @drule.match_mp(spec([output_reg], @drule.match_mp(thm("unusedglob_set_reg_inject"))(regs)))(relation("val_inject"))
                   finish(12, [], regular(s, kept_function, map, built, mem, resumed[3]))(g)
                 },
               ])

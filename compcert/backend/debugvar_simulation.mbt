@@ -17,8 +17,8 @@ fn define_debugvar_states() -> Unit raise {
 ///|
 fn prove_debugvar_ranges() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
   let tp = "∀ tp : Linear_program, "
   let senv = "genv_to_senv(genv_globalenv(tp))"
   let eval = @bool.conjuncts_rule(thm("eval_builtin_arg_rules")).to_array()
@@ -28,7 +28,7 @@ fn prove_debugvar_ranges() -> Unit raise {
     tp + "∀ rs : Linear_locset, ∀ sp : Val, ∀ m : Mem, ∀ a : Builtin_arg[Loc], debugvar_safe_builtin_arg(a) → (∃ v : Val, eval_builtin_arg(\{senv}, rs, sp, m, a, v))",
     seq([
       @tactics.every(@list.List(Array::make(4, @tactics.gen_tac))),
-      @decl.match_mp_tac(@decl.rewrite_rule(@list.List([]))(@bool.ispec(
+      @tactics.match_mp_tac(@simp.rewrite_rule(@list.List([]))(@bool.ispec(
         @common.tm("(a : Builtin_arg[Loc]) => debugvar_safe_builtin_arg(a) → (∃ v : Val, eval_builtin_arg(genv_to_senv(genv_globalenv((tp : Linear_program))), (rs : Linear_locset), (sp : Val), (m : Mem), a, v))"),
         thm("builtin_arg_induct"),
       ))),
@@ -67,10 +67,10 @@ fn prove_debugvar_ranges() -> Unit raise {
         ]), step)
         let reduce = [thm("external_call"), thm("destroyed_by_builtin"),
           thm("ltl_undef_regs"), thm("locmap_setres"), e0]
-        let applied = @decl.rewrite_rule(@list.List(reduce))(step_witness)
-        @decl.prove(@common.tm(props), seq([
-          gens, rw([thm(name)]), @decl.match_mp_tac(applied), rw([thm("eval_builtin_args")]),
-          meson(premises + [args[0], @decl.rewrite_rule(@list.List([e0]))(thm("extcall_debug_sem_rules"))]),
+        let applied = @simp.rewrite_rule(@list.List(reduce))(step_witness)
+        @tactics.prove(@common.tm(props), seq([
+          gens, rw([thm(name)]), @tactics.match_mp_tac(applied), rw([thm("eval_builtin_args")]),
+          meson(premises + [args[0], @simp.rewrite_rule(@list.List([e0]))(thm("extcall_debug_sem_rules"))]),
 
         ]))
       }
@@ -82,7 +82,7 @@ fn prove_debugvar_ranges() -> Unit raise {
 
       let end_step = eval_range("debugvar_add_end_range", "XO(XO(XH))", "(NIL : List[Builtin_arg[Loc]])", [])
 
-      let silent = @decl.prove(
+      let silent = @tactics.prove(
         @common.tm(tp + "∀ x : Linear_state, ∀ y : Linear_state, ∀ z : Linear_state, linear_step(genv_globalenv(tp), x, NIL, y) → smallstep_star(linear_step, genv_globalenv(tp), y, NIL, z) → smallstep_star(linear_step, genv_globalenv(tp), x, NIL, z)"),
         seq([
           gens, @tactics.disch_then(hs => @tactics.disch_then(ht => {
@@ -93,15 +93,15 @@ fn prove_debugvar_ranges() -> Unit raise {
               @common.tm("(z : Linear_state)"),
             ]), star[1])
             let composed = @bool.mp(instantiated, @bool.conj(hs, ht))
-            rw([@decl.rewrite_rule(@list.List([thm("eapp"), append]))(composed)])
+            rw([@simp.rewrite_rule(@list.List([thm("eapp"), append]))(composed)])
           })),
         ]),
       )
-      let annotate = (which : String, one : @kernel.Thm) => @decl.prove(
+      let annotate = (which : String, one : @kernel.Thm) => @tactics.prove(
         @common.tm(tp + binders + "∀ a : \{a}, " + runs("ITLIST(debugvar_add_\{which}_range, a, c)", "c")),
         seq([
           @tactics.every(@list.List(Array::make(7, @tactics.gen_tac))),
-          @lists.list_induct_tac, rw([@lists.thm("ITLIST"), @decl.rewrite_rule(@list.List([e0]))(star[0])]),
+          @lists.list_induct_tac, rw([@lists.thm("ITLIST"), @simp.rewrite_rule(@list.List([e0]))(star[0])]),
           meson([silent, one]),
         ]),
       )
@@ -109,14 +109,14 @@ fn prove_debugvar_ranges() -> Unit raise {
       let start = annotate("start", start_step)
       let end = annotate("end", end_step)
 
-      let trans = @decl.prove(
+      let trans = @tactics.prove(
         @common.tm(tp + "∀ x : Linear_state, ∀ y : Linear_state, ∀ z : Linear_state, smallstep_star(linear_step, genv_globalenv(tp), x, NIL, y) → smallstep_star(linear_step, genv_globalenv(tp), y, NIL, z) → smallstep_star(linear_step, genv_globalenv(tp), x, NIL, z)"),
         seq([gens, @tactics.disch_then(h => @tactics.disch_then(h2 => {
-          let composed = @decl.match_mp(@decl.match_mp(thm("smallstep_star_trans"))(h))(h2)
-          let trace = @decl.prove(
+          let composed = @drule.match_mp(@drule.match_mp(thm("smallstep_star_trans"))(h))(h2)
+          let trace = @tactics.prove(
             @common.tm("(NIL : List[Event]) == eapp(NIL, NIL)"), rw([thm("eapp"), append]),
           )
-          @tactics.accept_tac(@decl.match_mp(composed)(trace))
+          @tactics.accept_tac(@drule.match_mp(composed)(trace))
         }))]),
       )
       seq([
@@ -149,8 +149,8 @@ fn prove_debugvar_step() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let rules = @bool.conjuncts_rule(thm("linear_step_rules")).to_array()
   let states = @bool.conjuncts_rule(thm("debugvar_match_states_rules")).to_array()
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
-  let meson = (facts : Array[@kernel.Thm]) => @decl.asm_meson_tac(@list.List(facts))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
+  let meson = (facts : Array[@kernel.Thm]) => @meson.asm_meson_tac(@list.List(facts))
   let frame = thm("debugvar_match_stackframes_rules")
   let stacks = @bool.conjunct2(thm("list_forall2_rules"))
   let fields = thm("debugvar_match_function_fields")
@@ -170,30 +170,30 @@ fn prove_debugvar_step() -> Unit raise {
     "(∀ s1 : Linear_state, ∀ t : List[Event], ∀ s2 : Linear_state, linear_step(genv_globalenv(p), s1, t, s2) → (∀ ts1 : Linear_state, debugvar_match_states(s1, ts1) → (∃ ts2 : Linear_state, smallstep_plus(linear_step, genv_globalenv(tp), ts1, t, ts2) && debugvar_match_states(s2, ts2))))"
   lemma("debugvar_transf_step_correct", prop, seq([
     gens, @tactics.disch_then(h => {
-      let sym = @decl.match_mp(thm("debugvar_symbols_preserved"))(h)
-      let senv = @decl.match_mp(thm("debugvar_senv_preserved"))(h)
-      let lookup = @decl.match_mp(thm("debugvar_find_function_translated"))(h)
-      let eval_op = @decl.match_mp(thm("eval_operation_preserved"))(sym)
-      let eval_addr = @decl.match_mp(thm("eval_addressing_preserved"))(sym)
-      let builtin_args = @decl.match_mp(thm("eval_builtin_args_preserved"))(sym)
-      let internal_external = @decl.rewrite_rule(@list.List([
+      let sym = @drule.match_mp(thm("debugvar_symbols_preserved"))(h)
+      let senv = @drule.match_mp(thm("debugvar_senv_preserved"))(h)
+      let lookup = @drule.match_mp(thm("debugvar_find_function_translated"))(h)
+      let eval_op = @drule.match_mp(thm("eval_operation_preserved"))(sym)
+      let eval_addr = @drule.match_mp(thm("eval_addressing_preserved"))(sym)
+      let builtin_args = @drule.match_mp(thm("eval_builtin_args_preserved"))(sym)
+      let internal_external = @simp.rewrite_rule(@list.List([
         thm("debugvar_transf_fundef"), thm("transf_partial_fundef"),
       ]))
       let inversion = tailcall_inversion("debugvar_match_states", types)
       let code = tailcall_assume_head("debugvar_match_code",
         tailcall_inversion("debugvar_match_code", types))
       let location = tailcall_assume_head("list_forall2", hs => {
-        @tactics.assume_tac(@decl.match_mp(thm("debugvar_parent_locset_match"))(hs))
+        @tactics.assume_tac(@drule.match_mp(thm("debugvar_parent_locset_match"))(hs))
       })
       let projections = tailcall_assume_head("debugvar_match_function", hf =>
-        @tactics.strip_assume_tac(@decl.match_mp(fields)(hf)),
+        @tactics.strip_assume_tac(@drule.match_mp(fields)(hf)),
       )
       let external = tailcall_assume_head("external_call", hc => {
         let rule = @bool.ispecl(@list.List([
           args(@kernel.concl(hc))[0],
           args(@kernel.concl(senv))[0], args(@kernel.concl(senv))[1],
         ]), thm("external_call_symbols_preserved"))
-        @tactics.assume_tac(@decl.match_mp(@decl.match_mp(rule)(senv))(hc))
+        @tactics.assume_tac(@drule.match_mp(@drule.match_mp(rule)(senv))(hc))
       })
       // The code of the intermediate target is either the target tail,
       // the code found at a branch label, or a saved continuation.
@@ -254,14 +254,14 @@ fn prove_debugvar_step() -> Unit raise {
             })
           } else { @tactics.all_tac },
           if i == 8 || i == 16 {
-            @decl.match_accept_tac(rules[i])
+            @tactics.match_accept_tac(rules[i])
           } else {
-            @decl.match_mp_tac(rules[i])
+            @tactics.match_mp_tac(rules[i])
           },
           asm_rw(rewrites), meson(facts),
         ])
         let execution = match continuation {
-          None => seq([@decl.match_mp_tac(thm("smallstep_plus_one")), take_step])
+          None => seq([@tactics.match_mp_tac(thm("smallstep_plus_one")), take_step])
           Some(_) => {
             let first = @bool.ispecl(@list.List([
               ls, ge, run_args[2], run_args[3], intermediate, nil, target, run_args[3],
@@ -271,9 +271,9 @@ fn prove_debugvar_step() -> Unit raise {
             @tactics.thenl(@tactics.subgoal_then(do_step, hs => {
               @tactics.thenl(@tactics.subgoal_then(do_ranges, hr => {
                 let joined = @bool.mp(@bool.mp(first, hs), hr)
-                @tactics.accept_tac(@decl.rewrite_rule(@list.List(trace_rules))(joined))
+                @tactics.accept_tac(@simp.rewrite_rule(@list.List(trace_rules))(joined))
               }), @list.List([
-                @decl.match_accept_tac(thm("debugvar_eval_add_delta_ranges")),
+                @tactics.match_accept_tac(thm("debugvar_eval_add_delta_ranges")),
               ]))
             }), @list.List([take_step]))
           }
@@ -283,7 +283,7 @@ fn prove_debugvar_step() -> Unit raise {
           @tactics.thenl(@tactics.conj_tac, @list.List([
             execution,
             seq([
-              @decl.match_mp_tac(states[related]), asm_rw([]),
+              @tactics.match_mp_tac(states[related]), asm_rw([]),
               meson(if i == 5 { [frame, stacks] } else { [] }),
             ]),
           ])),
@@ -304,7 +304,7 @@ fn prove_debugvar_step() -> Unit raise {
         })
       let branch = (i : Int) => tailcall_assume_head("debugvar_match_function", hf =>
         lookup_eq("linear_find_label", hl => {
-          let matched = @decl.match_mp(@decl.match_mp(thm("debugvar_find_label_match"))(hf))(hl)
+          let matched = @drule.match_mp(@drule.match_mp(thm("debugvar_find_label_match"))(hf))(hl)
           @tactics.choose_then(b => @tactics.choose_then(a => @tactics.choose_then(ht => {
             let lookup = @bool.conjunct1(ht)
             let (_, result) = @kernel.dest_eq(@kernel.concl(lookup))
@@ -319,34 +319,34 @@ fn prove_debugvar_step() -> Unit raise {
         @tactics.choose_then(hf => {
           let find = @bool.conjunct1(hf)
           let trans = @bool.conjunct2(hf)
-          let sig = @decl.match_mp(thm("debugvar_sig_preserved"))(trans)
+          let sig = @drule.match_mp(thm("debugvar_sig_preserved"))(trans)
           seq([
             @tactics.assume_tac(find), @tactics.assume_tac(trans), @tactics.assume_tac(sig),
             simulate(i, 1, None, Some(@kernel.rand(@kernel.rand(@kernel.concl(find)))), [], []),
           ])
-        })(@decl.match_mp(lookup)(hfind)),
+        })(@drule.match_mp(lookup)(hfind)),
       )
       let fundef = lookup_eq("debugvar_transf_fundef", hf => {
         let invert = internal_external(hf)
         if tailcall_head("bind", @equal.lhand(@kernel.concl(invert))) {
           @tactics.choose_then(hres => {
             let result = @bool.conjunct1(hres)
-            let same = @decl.rewrite_rule(@list.List(types))(@bool.conjunct2(hres))
+            let same = @simp.rewrite_rule(@list.List(types))(@bool.conjunct2(hres))
             seq([
               @tactics.assume_tac(same), subst_vars(),
-              @tactics.assume_tac(@decl.match_mp(function_match)(result)), projections,
+              @tactics.assume_tac(@drule.match_mp(function_match)(result)), projections,
             ])
-          })(@decl.match_mp(thm("bind_inversion"))(invert))
+          })(@drule.match_mp(thm("bind_inversion"))(invert))
         } else {
           seq([
-            @tactics.assume_tac(@decl.rewrite_rule(@list.List(types))(invert)),
+            @tactics.assume_tac(@simp.rewrite_rule(@list.List(types))(invert)),
             subst_vars(),
           ])
         }
       })
       let resume_call = seq([
         tailcall_assume_head("list_forall2", hs =>
-          @tactics.strip_assume_tac(@decl.rewrite_rule(@list.List([thm("list_forall2_cons_l")]))(hs)),
+          @tactics.strip_assume_tac(@simp.rewrite_rule(@list.List([thm("list_forall2_cons_l")]))(hs)),
         ),
         subst_vars(),
         tailcall_assume_head("debugvar_match_stackframes",
@@ -396,9 +396,9 @@ fn prove_debugvar_step() -> Unit raise {
 ///|
 fn prove_debugvar_program_correct() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let asm_rw = (facts : Array[@kernel.Thm]) => @decl.asm_rewrite_tac(@list.List(facts))
-  let match_prog = @decl.rewrite_rule(@list.List([thm("debugvar_match_prog")]))
-  let match_gen = @decl.rewrite_rule(@list.List([thm("match_program")]))
+  let asm_rw = (facts : Array[@kernel.Thm]) => @simp.asm_rewrite_tac(@list.List(facts))
+  let match_prog = @simp.rewrite_rule(@list.List([thm("debugvar_match_prog")]))
+  let match_gen = @simp.rewrite_rule(@list.List([thm("match_program")]))
   let call = @bool.conjuncts_rule(thm("debugvar_match_states_rules")).to_array()[1]
   let nil_frames = @bool.conjunct1(thm("list_forall2_rules"))
   lemma(
@@ -408,10 +408,10 @@ fn prove_debugvar_program_correct() -> Unit raise {
     seq([
       gens, @tactics.disch_then(h => {
         let matched = match_prog(h)
-        let main = @decl.match_mp(thm("match_program_main"))(matched)
-        let inits = @decl.match_mp(thm("genv_init_mem_match"))(match_gen(matched))
-        let symbols = @decl.match_mp(thm("debugvar_symbols_preserved"))(h)
-        let pointers = @decl.match_mp(thm("debugvar_function_ptr_translated"))(h)
+        let main = @drule.match_mp(thm("match_program_main"))(matched)
+        let inits = @drule.match_mp(thm("genv_init_mem_match"))(match_gen(matched))
+        let symbols = @drule.match_mp(thm("debugvar_symbols_preserved"))(h)
+        let pointers = @drule.match_mp(thm("debugvar_function_ptr_translated"))(h)
         seq([
           gens, @tactics.disch_then(tailcall_inversion("linear_initial_state", [])),
           @tactics.first_assum(hptr => {
@@ -423,7 +423,7 @@ fn prove_debugvar_program_correct() -> Unit raise {
               let target_pointer = @bool.conjunct1(pair)
               let transformed = @bool.conjunct2(pair)
               let translated = @kernel.rand(@kernel.rand(@kernel.concl(target_pointer)))
-              let signature = @decl.match_mp(thm("debugvar_sig_preserved"))(transformed)
+              let signature = @drule.match_mp(thm("debugvar_sig_preserved"))(transformed)
               @tactics.first_assum(hmem => {
                 let (init, memory) = @kernel.dest_eq(@kernel.concl(hmem))
                 guard tailcall_head("genv_init_mem", init) else { raise Failure("expected initial memory") }
@@ -431,20 +431,20 @@ fn prove_debugvar_program_correct() -> Unit raise {
                   @common.tm("(NIL : List[Linear_stackframe])"), translated,
                   @common.tm("locmap_init(Vundef)"), @kernel.rand(memory),
                 ]))
-                let target_mem = @decl.match_mp(inits)(hmem)
+                let target_mem = @drule.match_mp(inits)(hmem)
                 seq([
                   @tactics.exists_tac(witness),
                   @tactics.thenl(@tactics.conj_tac, @list.List([
                     seq([
-                      @decl.match_mp_tac(thm("linear_initial_state_rules")),
+                      @tactics.match_mp_tac(thm("linear_initial_state_rules")),
                       @tactics.exists_tac(@kernel.rand(lookup)),
                       asm_rw([main, symbols, target_pointer, target_mem, signature]),
                     ]),
-                    seq([@decl.match_mp_tac(call), rw([nil_frames, transformed])]),
+                    seq([@tactics.match_mp_tac(call), rw([nil_frames, transformed])]),
                   ])),
                 ])
               })
-            })(@decl.match_mp(pointers)(hptr))
+            })(@drule.match_mp(pointers)(hptr))
           }),
         ])
       }),
@@ -460,8 +460,8 @@ fn prove_debugvar_program_correct() -> Unit raise {
         tailcall_inversion("debugvar_match_states", tailcall_constructor_rules(["linear_state"])),
       ),
       tailcall_assume_head("list_forall2", hs => seq([
-        @tactics.subst1_tac(@decl.rewrite_rule(@list.List([thm("list_forall2_nil_l")]))(hs)),
-        @decl.match_mp_tac(thm("linear_final_state_rules")), asm_rw([]),
+        @tactics.subst1_tac(@simp.rewrite_rule(@list.List([thm("list_forall2_nil_l")]))(hs)),
+        @tactics.match_mp_tac(thm("linear_final_state_rules")), asm_rw([]),
       ])),
     ]),
   )
@@ -481,15 +481,15 @@ fn prove_debugvar_program_correct() -> Unit raise {
     debugvar_context + "smallstep_forward_simulation(linear_semantics(p), linear_semantics(tp))",
     seq([
       gens, @tactics.disch_then(h => {
-        let senv = @decl.rewrite_rule(@list.List([thm("senv_equiv")]))(
-          @decl.match_mp(thm("debugvar_senv_preserved"))(h),
+        let senv = @simp.rewrite_rule(@list.List([thm("senv_equiv")]))(
+          @drule.match_mp(thm("debugvar_senv_preserved"))(h),
         )
         let public_symbols = @bool.conjunct1(@bool.conjunct2(senv))
-        let initial = @decl.match_mp(thm("debugvar_transf_initial_states"))(h)
-        let steps = @decl.match_mp(thm("debugvar_transf_step_correct"))(h)
-        let mut applied = @decl.rewrite_rule(@list.List(unfold))(diagram)
+        let initial = @drule.match_mp(thm("debugvar_transf_initial_states"))(h)
+        let steps = @drule.match_mp(thm("debugvar_transf_step_correct"))(h)
+        let mut applied = @simp.rewrite_rule(@list.List(unfold))(diagram)
         for premise in [public_symbols, initial, thm("debugvar_transf_final_states"), steps] {
-          applied = @decl.match_mp(applied)(premise)
+          applied = @drule.match_mp(applied)(premise)
         }
         seq([rw(unfold), @tactics.accept_tac(applied)])
       }),

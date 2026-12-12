@@ -15,7 +15,7 @@ fn define_asm_symbol_halves() -> Unit raise {
     "∀ ge : Asm_genv, ∀ id : Positive, ∀ ofs : Word[64], " +
     "val_offset_ptr(SND(halves)(ge, id, ofs), FST(halves)(ge, id, ofs)) == genv_symbol_address(ge, id, ofs)"
   def("asm_symbol_halves_wf", "∀ halves : \{pair}, asm_symbol_halves_wf(halves) == (\{law})")
-  let exists = @decl.prove(
+  let exists = @tactics.prove(
     @common.tm("∃ halves : \{pair}, asm_symbol_halves_wf(halves)"),
     seq([
       @tactics.exists_tac(@common.tm(
@@ -75,7 +75,7 @@ fn prove_asm_symbol_halves() -> Unit raise {
       let holds = @kernel.eq_mp(@equal.sym(wf), round_trip)
       seq([
         rw([thm("asm_low_half"), thm("asm_high_half")]),
-        @tactics.accept_tac(@decl.rewrite_rule(@list.List([thm("asm_symbol_halves_wf")]))(holds)),
+        @tactics.accept_tac(@simp.rewrite_rule(@list.List([thm("asm_symbol_halves_wf")]))(holds)),
       ])(g)
     },
   )
