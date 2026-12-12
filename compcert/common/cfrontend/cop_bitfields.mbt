@@ -74,7 +74,7 @@ fn define_cop_bitfields() -> Unit raise {
     let (_, body) = @kernel.dest_abs(tm(rule))
     let (intro, induct, cases) = @ind_defs.new_inductive_definition(body)
     record(name + "_rules", intro, "relation")
-    record(name + "_induct", induct, "relation", listed=false)
-    record(name + "_cases", cases, "relation", listed=false)
+    record(name + "_induct", induct, "relation")
+    record(name + "_cases", cases, "relation")
   }
 }

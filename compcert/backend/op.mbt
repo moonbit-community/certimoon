@@ -36,7 +36,7 @@ fn datatype(name : String, spec : String) -> Unit raise {
       raise Failure("compcert/backend: datatype " + name + ": " + e.to_string())
   }
   record(name + "_induct", induction, "datatype")
-  record(name + "_recursion", recursion, "datatype", listed=false)
+  record(name + "_recursion", recursion, "datatype")
 }
 
 ///|

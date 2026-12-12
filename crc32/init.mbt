@@ -56,7 +56,7 @@ pub fn verify() -> Int raise {
   if !trusted.is_empty() {
     raise Failure(
       "certimoon/crc32: fast-loaded theory interfaces: " +
-      trusted.to_array().join(", "),
+      [for name in trusted => name].join(", "),
     )
   }
   @testkit.check_axioms()

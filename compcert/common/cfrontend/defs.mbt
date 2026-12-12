@@ -1,15 +1,12 @@
 // The C front-end theory uses Cminor's declaration protocol.
-// The listing contains the declarations made in this package.
 
 ///|
 let port : @holi.Theory = @holi.Theory::new("CompCert/cfrontend")
 
 ///|
-fn record(name : String, th : @kernel.Thm, kind : String, listed? : Bool = true) -> Unit {
+fn record(name : String, th : @kernel.Thm, kind : String) -> Unit {
+  ignore(kind)
   port.store.set(name, th)
-  if listed {
-    port.list_entry(kind, name)
-  }
 }
 
 ///|
@@ -41,12 +38,6 @@ fn lemma(name : String, statement : String, tac : @tactics.Tactic) -> Unit raise
 }
 
 ///|
-pub fn listing() -> String {
-  load()
-  port.listing(@common.show)
-}
-
-///|
 fn seq(tactics : Array[@tactics.Tactic]) -> @tactics.Tactic {
   @tactics.every(@list.List(tactics))
 }
@@ -72,7 +63,7 @@ fn datatype(name : String, spec : String) -> Unit raise {
     e => raise Failure("compcert/cfrontend: datatype " + name + ": " + e.to_string())
   }
   record(name + "_induct", induct, "datatype")
-  record(name + "_recursion", recursion, "datatype", listed=false)
+  record(name + "_recursion", recursion, "datatype")
 }
 
 ///|

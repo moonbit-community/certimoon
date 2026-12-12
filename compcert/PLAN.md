@@ -397,8 +397,8 @@ The generator proves each selected package in a fresh process using the
 interfaces of its dependencies. Review the generated diff and commit it
 with the source. The black-box tests prove their own package and compare
 the export byte for byte. The white-box tests load the checked-in
-interfaces in a separate process. Both paths must reproduce the same
-`__snapshot__/theory.txt`, a compact record of the public statements.
+interfaces in a separate process and check trusted theories, restored
+parser aliases, and closed theorems.
 
 ### The layout of a file
 
@@ -413,8 +413,8 @@ Coq file:
 - `prove_x()` proves the lemmas, with `lemma(name, statement, tactic)`.
 
 `init.mbt` calls them in the order of CompCert's dependencies; add yours
-there. Everything `def` and `lemma` record is in the theory listing,
-whose snapshot (`__snapshot__/theory.txt`) the tests compare.
+there. Everything `def` and `lemma` record goes into the package's `.holi`
+interface (`interface.mbt`), which the interface tests compare byte for byte.
 
 ### Conventions
 
@@ -511,7 +511,7 @@ grep -oh 'Mem\.[a-zA-Z_0-9'"'"']*' common/Globalenvs.v common/Events.v backend/R
 ```
 
 Look up the corresponding `mem_x` declaration in
-`compcert/common/common/__snapshot__/theory.txt`. This includes definitions
+`compcert/common/common/interface.mbt`. This includes definitions
 and lemmas registered from all the `memory*.mbt` files. For example,
 `Mem.load_store_same` is listed as `mem_load_store_same`.
 
@@ -520,8 +520,8 @@ and lemmas registered from all the `memory*.mbt` files. For example,
 1. `moon check --target wasm-gc` with no new warnings in your files.
 2. `verify` prints `VERIFIED` with `"axioms":3` and `"trusted":0`.
 3. [Regenerate affected interfaces](#updating-theory-interfaces) and run
-   the tests. When you add lemmas, run the tests once with `-u` and check
-   that the snapshot diff adds only the expected statements.
+   the tests; review the `interface.mbt` diff to check that only the
+   expected declarations changed.
 4. `moon info`, then commit only the `pkg.generated.mbti` files of the
    packages you changed.
 5. The header of each file you touched is up to date.

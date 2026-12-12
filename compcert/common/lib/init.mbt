@@ -50,15 +50,11 @@ pub fn verify() -> Int raise {
 ///|
 fn build_lib() -> Unit raise {
   @words.load()
-  port.load(interface_index, prove_package)
+  port.load(interface_aliases, prove_package)
 }
 
 ///|
 fn prove_package() -> Unit raise {
-  in_load.val = true
-  defer {
-    in_load.val = false
-  }
   {
     define_positive()
     prove_positive()
@@ -137,7 +133,7 @@ fn prove_package() -> Unit raise {
 }
 
 ///|
-/// Prove this package and check its interface and index in a fresh process.
+/// Prove this package and check its interface and aliases in a fresh process.
 pub fn check_interface() -> Unit raise {
-  port.check(interface_index, load)
+  port.check(interface_aliases, load)
 }

@@ -1,15 +1,12 @@
 // The backend theory uses the same declaration protocol as common.
-// The listing is limited to declarations made in this module.
 
 ///|
 let port : @holi.Theory = @holi.Theory::new("CompCert/backend")
 
 ///|
-fn record(name : String, th : @kernel.Thm, kind : String, listed? : Bool = true) -> Unit {
+fn record(name : String, th : @kernel.Thm, kind : String) -> Unit {
+  ignore(kind)
   port.store.set(name, th)
-  if listed {
-    port.list_entry(kind, name)
-  }
 }
 
 ///|
@@ -36,12 +33,6 @@ fn lemma(name : String, statement : String, tac : @tactics.Tactic) -> Unit raise
     e => raise Failure("compcert/backend: proving " + name + ": " + e.to_string())
   }
   record(name, th, "lemma")
-}
-
-///|
-pub fn listing() -> String {
-  load()
-  port.listing(@common.show)
 }
 
 ///|

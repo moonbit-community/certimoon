@@ -38,7 +38,3 @@ import {
   "moonbit-community/compcert_backend/extracted",
   "moonbitlang/hol_light/compute",
 } for "test"
-
-import {
-  "moonbitlang/core/test",
-} for "wbtest"

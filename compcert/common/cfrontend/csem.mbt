@@ -29,8 +29,8 @@ fn csem_relation(name : String, ty : String, clauses : Array[String]) -> Unit ra
     e => raise Failure("compcert/cfrontend: defining " + name + ": " + e.to_string())
   }
   record(name + "_rules", rules, "relation")
-  record(name + "_induct", induct, "relation", listed=false)
-  record(name + "_cases", cases, "relation", listed=false)
+  record(name + "_induct", induct, "relation")
+  record(name + "_cases", cases, "relation")
 }
 
 ///|

@@ -217,8 +217,8 @@ fn define_cminorsel_mutual_evaluation() -> Unit raise {
     ("cminorsel_eval_exprlist_rules", list_rules.length()),
     ("cminorsel_eval_condexpr_rules", cond_rules.length()),
   ], "relation")
-  record("cminorsel_eval_expr_induct", induction, "relation", listed=false)
-  record("cminorsel_eval_expr_cases", cases, "relation", listed=false)
+  record("cminorsel_eval_expr_induct", induction, "relation")
+  record("cminorsel_eval_expr_cases", cases, "relation")
 }
 
 ///|

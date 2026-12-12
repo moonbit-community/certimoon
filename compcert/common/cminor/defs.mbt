@@ -1,15 +1,12 @@
 // The Cminor theory uses common's declaration protocol.
-// The listing contains the declarations made in this package.
 
 ///|
 let port : @holi.Theory = @holi.Theory::new("CompCert/cminor")
 
 ///|
-fn record(name : String, th : @kernel.Thm, kind : String, listed? : Bool = true) -> Unit {
+fn record(name : String, th : @kernel.Thm, kind : String) -> Unit {
+  ignore(kind)
   port.store.set(name, th)
-  if listed {
-    port.list_entry(kind, name)
-  }
 }
 
 ///|
@@ -38,12 +35,6 @@ fn lemma(name : String, statement : String, tac : @tactics.Tactic) -> Unit raise
     e => raise Failure("compcert/cminor: proving " + name + ": " + e.to_string())
   }
   record(name, th, "lemma")
-}
-
-///|
-pub fn listing() -> String {
-  load()
-  port.listing(@common.show)
 }
 
 ///|
@@ -88,7 +79,7 @@ fn datatype(name : String, spec : String) -> Unit raise {
     e => raise Failure("compcert/cminor: datatype " + name + ": " + e.to_string())
   }
   record(name + "_induct", induct, "datatype")
-  record(name + "_recursion", recursion, "datatype", listed=false)
+  record(name + "_recursion", recursion, "datatype")
 }
 
 ///|
@@ -103,6 +94,6 @@ fn relation(name : String, ty : String, clauses : Array[String]) -> Unit raise {
     e => raise Failure("compcert/cminor: defining " + name + ": " + e.to_string())
   }
   record(name + "_rules", rules, "relation")
-  record(name + "_induct", induct, "relation", listed=false)
-  record(name + "_cases", cases, "relation", listed=false)
+  record(name + "_induct", induct, "relation")
+  record(name + "_cases", cases, "relation")
 }

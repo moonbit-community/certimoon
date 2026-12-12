@@ -36,7 +36,3 @@ import {
   "moonbit-community/compcert_common/ptree",
   "moonbitlang/core/test",
 } for "test"
-
-import {
-  "moonbitlang/core/test",
-} for "wbtest"

@@ -6,10 +6,6 @@
 let port : @holi.Theory = @holi.Theory::new("CompCert/lib")
 
 ///|
-/// Whether load() is running: the theorems it records are the listing.
-let in_load : Ref[Bool] = Ref::{ val: false }
-
-///|
 /// A definition or lemma of the port, by name.
 pub fn thm(name : String) -> @kernel.Thm {
   load()
@@ -31,12 +27,9 @@ fn record(
   name : String,
   th : @kernel.Thm,
   kind~ : String = "lemma",
-  listed~ : Bool = true,
 ) -> Unit {
+  ignore(kind)
   port.store.set(name, th)
-  if in_load.val && listed {
-    port.list_entry(kind, name)
-  }
 }
 
 ///|
@@ -71,9 +64,6 @@ fn constant(name : String, t : String) -> Unit raise {
   @kernel.new_constant(name, @term_syntax.parse_type(t)) catch {
     e => raise Failure("compcert/lib: declaring " + name + ": " + e.to_string())
   }
-  if in_load.val {
-    port.list_entry("constant", name)
-  }
 }
 
 ///|
@@ -104,7 +94,7 @@ fn datatype(name : String, spec : String) -> (@kernel.Thm, @kernel.Thm) raise {
     e => raise Failure("compcert/lib: datatype " + name + ": " + e.to_string())
   }
   record(name + "_induct", induct, kind="datatype")
-  record(name + "_recursion", recursion, listed=false)
+  record(name + "_recursion", recursion)
   (induct, recursion)
 }
 
@@ -136,17 +126,9 @@ fn inductive(
     e => raise Failure("compcert/lib: defining " + name + ": " + e.to_string())
   }
   record(name + "_rules", rules, kind="relation")
-  record(name + "_induct", induct, listed=false)
-  record(name + "_cases", cases, listed=false)
+  record(name + "_induct", induct)
+  record(name + "_cases", cases)
   (rules, induct, cases)
-}
-
-///|
-/// The theory listing: what load() defines and proves, in order, one entry
-/// per line.
-pub fn listing() -> String {
-  load()
-  port.listing(show)
 }
 
 // Tactic shorthands.
