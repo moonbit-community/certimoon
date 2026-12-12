@@ -23,6 +23,7 @@
 // ctypes_composite_of_def_fields specializes the constructor's size and
 // alignment projections to that construction. ctypes_make_program_comp_env
 // recovers the environment of the record built in make_program.
+// ctypes_blockcopy.mbt proves the alignment and size conditions for memcpy.
 //
 // Deferred:
 // - intsize_eq, signedness_eq, floatsize_eq, attr_eq, type_eq, typelist_eq
@@ -32,20 +33,19 @@
 //   field_offset_in_range, field_offset_no_overlap, field_offset_prefix,
 //   field_offset_aligned_gen, field_offset_aligned,
 //   union_field_offset_in_range_gen, union_field_offset_in_range,
-//   alignof_blockcopy_1248, alignof_blockcopy_pos,
-//   sizeof_alignof_blockcopy_compat, alignof_alignof_blockcopy_compat,
+//   alignof_blockcopy_pos, alignof_alignof_blockcopy_compat,
 //   complete_member, add_composite_definitions_incr,
 //   composite_of_def_consistent, build_composite_env_charact,
 //   build_composite_env_domain, rank_type_members, rank_struct_member and
 //   rank_union_member wait for the passes or semantics that use them.
 // - ctypes_stability.mbt ports alignof_stable and sizeof_stable for Cshmgen,
 //   along with the corresponding alignof_blockcopy fact.
-// - Remaining STABILITY results: complete_type_stable, rank_type_stable,
-//   alignof_composite_stable, next_field_stable, bitsizeof_struct_stable,
-//   sizeof_union_stable, sizeof_composite_stable, complete_members_stable,
-//   rank_members_stable, layout_field_stable, field_offset_stable and
-//   union_field_offset_stable. The same applies to the dependent lemmas
-//   composite_consistent_stable and build_composite_env_consistent.
+// - ctypes_field_stability.mbt proves field-offset stability and completeness
+//   of members in compiled composite environments for Cshmgen. Remaining
+//   stability results are rank_type_stable, alignof_composite_stable,
+//   bitsizeof_struct_stable, sizeof_union_stable, sizeof_composite_stable,
+//   rank_members_stable, composite_consistent_stable and
+//   build_composite_env_consistent.
 // - ctypes_linking.mbt ports Linker_types, link_fundef, linkorder_fundef,
 //   Linker_fundef and linkorder_program for Cshmgen's match_prog.
 //   The other separate compilation results are deferred. This includes

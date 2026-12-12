@@ -386,6 +386,16 @@ lemma integers_zsign_ext_eqmod: ∀ n : Int, ∀ a : Int, ∀ b : Int, int_of_nu
 lemma integers_sign_ext_above: ∀ n : Int, ∀ x : Word[N], n >= int_of_num((dimindex : ((N) -> Bool) -> Num)((UNIV : (N) -> Bool))) → (integers_sign_ext : (Int, Word[N]) -> Word[N])(n, x) == x
 lemma integers_sign_ext_idem: ∀ n : Int, ∀ x : Word[N], int_of_num(0) < n → integers_sign_ext(n, integers_sign_ext(n, x)) == integers_sign_ext(n, x)
 lemma integers_sign_ext_zero_ext: ∀ n : Int, ∀ x : Word[N], int_of_num(0) < n → integers_sign_ext(n, integers_zero_ext(n, x)) == integers_sign_ext(n, x)
+lemma integers_subword_mod: ∀ p : Num, ∀ w : Num, ∀ x : Word[32], w <= 32 → int_of_num((val : (Word[32]) -> Num)((word_subword : (Word[32], (Num, Num)) -> Word[32])(x, (p, w)))) == zmod(int_of_num((val : (Word[32]) -> Num)((word_ushr : (Word[32], Num) -> Word[32])(x, p))), two_power_nat(w))
+lemma integers_shift_index32: ∀ n : Num, n <= 32 → (val : (Word[32]) -> Num)((integers_repr : (Int) -> Word[32])(int_of_num(n))) == n
+lemma integers_ival_val_eqmod32: ∀ w : Num, ∀ s : Word[32], w <= 32 → eqmod(two_power_nat(w), ival(s), int_of_num(val(s)))
+lemma integers_sxfrom_subword: ∀ p : Num, ∀ w : Num, ∀ x : Word[32], 0 < w → w <= 32 → (ival : (Word[32]) -> Int)((word_sxfrom : (Num, Word[32]) -> Word[32])(w - 1, (word_subword : (Word[32], (Num, Num)) -> Word[32])(x, (p, w)))) == zsign_ext(int_of_num(w), int_of_num((val : (Word[32]) -> Num)((word_ushr : (Word[32], Num) -> Word[32])(x, p))))
+lemma integers_unsigned_bitfield_extract_subword32: ∀ p : Num, ∀ w : Num, ∀ x : Word[32], 0 < w → p + w <= 32 → integers_unsigned_bitfield_extract(int_of_num(p), int_of_num(w), x) == word_subword(x, (p, w))
+lemma integers_unsigned_bitfield_extract_by_shifts: ∀ pos : Int, ∀ width : Int, ∀ x : Word[32], int_of_num(0) <= pos → int_of_num(0) < width → pos + width <= int_of_num(32) → integers_unsigned_bitfield_extract(pos, width, x) == integers_shru(integers_shl(x, integers_repr(int_of_num(32) - pos - width)), integers_repr(int_of_num(32) - width))
+lemma integers_signed_bitfield_extract_subword32: ∀ p : Num, ∀ w : Num, ∀ x : Word[32], 0 < w → p + w <= 32 → integers_signed_bitfield_extract(int_of_num(p), int_of_num(w), x) == word_sxfrom(w - 1, word_subword(x, (p, w)))
+lemma integers_signed_bitfield_extract_by_shifts: ∀ pos : Int, ∀ width : Int, ∀ x : Word[32], int_of_num(0) <= pos → int_of_num(0) < width → pos + width <= int_of_num(32) → integers_signed_bitfield_extract(pos, width, x) == integers_shr(integers_shl(x, integers_repr(int_of_num(32) - pos - width)), integers_repr(int_of_num(32) - width))
+lemma integers_zero_ext_and: ∀ width : Int, ∀ p : Word[32], int_of_num(0) <= width → integers_zero_ext(width, p) == integers_and(p, integers_repr(two_p(width) - int_of_num(1)))
+lemma integers_bitfield_insert_alternative: ∀ pos : Int, ∀ width : Int, ∀ x : Word[32], ∀ p : Word[32], int_of_num(0) <= width → integers_bitfield_insert(pos, width, x, p) == integers_or(integers_and(integers_shl(p, integers_repr(pos)), integers_shl(integers_repr(two_p(width) - int_of_num(1)), integers_repr(pos))), integers_and(x, integers_not(integers_shl(integers_repr(two_p(width) - int_of_num(1)), integers_repr(pos)))))
 lemma integers_negate_cmp: ∀ c : Comparison, ∀ x : Word[N], ∀ y : Word[N], integers_cmp(negate_comparison(c), x, y) == !integers_cmp(c, x, y)
 lemma integers_negate_cmpu: ∀ c : Comparison, ∀ x : Word[N], ∀ y : Word[N], integers_cmpu(negate_comparison(c), x, y) == !integers_cmpu(c, x, y)
 lemma integers_swap_cmp: ∀ c : Comparison, ∀ x : Word[N], ∀ y : Word[N], integers_cmp(swap_comparison(c), x, y) == integers_cmp(c, y, x)
@@ -516,6 +526,11 @@ lemma ptree_fold1_spec: ∀ f : (B, A) -> B, ∀ v : B, ∀ m : Ptree_tree[A], p
 lemma ptree_xelements'_member: ∀ m : Ptree_tree'[A], ∀ i : Positive, ∀ tail : List[(Positive, A)], ∀ k : Positive, ∀ v : A, MEM((k, v), ptree_xelements'(m, i, tail)) == (MEM((k, v), tail) || (∃ j : Positive, k == prev_append(i, j) && ptree_get'(j, m) == SOME(v)))
 lemma ptree_elements_correct: ∀ m : Ptree_tree[A], ∀ i : Positive, ∀ v : A, ptree_get(i, m) == SOME(v) → MEM((i, v), ptree_elements(m))
 lemma ptree_elements_complete: ∀ m : Ptree_tree[A], ∀ i : Positive, ∀ v : A, MEM((i, v), ptree_elements(m)) → ptree_get(i, m) == SOME(v)
+lemma ptree_tree'_not_empty: ∀ m : Ptree_tree'[A], ∃ i : Positive, ∃ v : A, ptree_get'(i, m) == SOME(v)
+lemma ptree_extensionality': ∀ m : Ptree_tree'[A], ∀ n : Ptree_tree'[A], (∀ i : Positive, ptree_get'(i, m) == ptree_get'(i, n)) → m == n
+lemma ptree_extensionality: ∀ m : Ptree_tree[A], ∀ n : Ptree_tree[A], (∀ i : Positive, ptree_get(i, m) == ptree_get(i, n)) → m == n
+lemma ptree_xelements'_map1: ∀ f : (A) -> B, ∀ m : Ptree_tree'[A], ∀ i : Positive, ∀ tail : List[(Positive, A)], ptree_xelements'(ptree_map1'(f, m), i, MAP((binding : (Positive, A)) => (FST(binding), f(SND(binding))), tail)) == MAP((binding : (Positive, A)) => (FST(binding), f(SND(binding))), ptree_xelements'(m, i, tail))
+lemma ptree_elements_map1: ∀ f : (A) -> B, ∀ m : Ptree_tree[A], ptree_elements(ptree_map1(f, m)) == MAP((binding : (Positive, A)) => (FST(binding), f(SND(binding))), ptree_elements(m))
 definition pset_remove: ∀ x : Positive, ∀ s : Ptree_tree[Unit], pset_remove(x, s) == ptree_remove(x, s)
 definition pset_union: ∀ s1 : Ptree_tree[Unit], ∀ s2 : Ptree_tree[Unit], pset_union(s1, s2) == ptree_fold((acc : Ptree_tree[Unit]) => (x : Positive) => (u : Unit) => pset_add(x, acc), s1, s2)
 definition pset_for_all: ∀ f : (Positive) -> Bool, ∀ s : Ptree_tree[Unit], pset_for_all(f, s) == ALL(f, MAP(FST, ptree_elements(s)))

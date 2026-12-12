@@ -6,10 +6,24 @@
 // Global environments and the Ctypes-to-AST coercion are explicit.
 // The fundef and function signature helpers name facts Coq obtains
 // with monadInv. The default comparison helper is the DEFAULT fact in
-// make_cmpu_ne_zero_correct. The proof currently covers program matching,
-// signatures, layout, casts, and unary and binary operations.
-// The remaining constructor lemmas, environment and expression preservation,
-// and the forward simulation are pending. Commutation with linking is omitted.
+// make_cmpu_ne_zero_correct. The proof covers program matching,
+// signatures, layout, casts, unary and binary operations, memory accesses,
+// call-result normalization, environment matching, expression preservation,
+// switch selection, continuation and state matching, label resolution,
+// and the forward simulation from Clight semantics2 to Csharpminor.
+// Commutation with linking is omitted.
+//
+// The field-offset proofs need only the completeness of composite members.
+// ctypes_build_composite_env_members_complete supplies that part of Coq's
+// build_composite_env_consistent. For match_env_same_blocks, match_env_map
+// identifies the target environment by PTree extensionality. Then
+// ptree_elements_map1 preserves traversal order when replacing types by sizes.
+//
+// On RISC-V, return_value_needs_normalization is always false. The helper
+// make_funcall_call reduces a translated call to Scall for label lookup
+// and the step proof. The return proof still covers both call continuations.
+// transf_program_correct combines transf_program_match with Coq's
+// transl_program_correct so callers can use a successful translation directly.
 
 ///|
 fn define_cshmgen_proof() -> Unit raise {

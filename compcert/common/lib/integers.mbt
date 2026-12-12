@@ -43,13 +43,15 @@
 //   shr_and_shru_and, shru_lt_zero, shr_lt_zero) and the rotations; the
 //   lemmas about is_power2 (divu_pow2, divs_pow2, modu_and, mul_pow2) and
 //   shifted_or_is_add; shrx_shr, shrx_shr_2 and shrx_carry; bits_zero_ext,
-//   bits_sign_ext, zero_ext_and, the widen and narrow lemmas (but
+//   bits_sign_ext, the widen and narrow lemmas (but
 //   zero_ext_idem, sign_ext_idem and sign_ext_zero_ext, which Coq derives
 //   from them, are proved directly, through integers_zzero_ext_idem and
 //   integers_zsign_ext_eqmod, not in Coq), shru_shl, shr_shl and the shift/extension lemmas after them;
-//   one_bits; lt_sub_overflow, no_overlap and no_overlap_sound; size and
-//   the bitfield lemmas. The three bitfield operations at lines 3443-3453
-//   are included for Cop.v. From Int64: the bit-level lemmas (bits_shl'
+//   one_bits; lt_sub_overflow, no_overlap and no_overlap_sound; and size.
+//   The three bitfield operations at lines 3443-3453 are included for
+//   Cop.v. The 32-bit extraction-by-shifts and insertion lemmas, including
+//   zero_ext_and, are in integers_bitfield.mbt for Cshmgen.
+//   From Int64: the bit-level lemmas (bits_shl'
 //   ...), the shift compositions and extensions with primed shifts,
 //   shrx'_carry, shrx'_shr_2, or_ror', one_bits', is_power2' and its
 //   lemmas, bits_hiword, bits_ofwords, ofwords_add'', the decompositions

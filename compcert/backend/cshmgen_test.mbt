@@ -132,3 +132,20 @@ test "Cshmgen rejects an incomplete local type with the function context" {
   ignore(cshmgen_test_translation(source,
     "(Error([MSG(\{prefix}), CTX(XH), MSG(\{separator}), MSG(\{incomplete})]) : Res[Csharpminor_program])"))
 }
+
+///|
+test "Cshmgen forward simulation for the closed Clight program" {
+  let (source, target) = cshmgen_test_fixture()
+  let translation = cshmgen_test_translation(source, "OK(\{target})")
+  let theorem = @bool.specl(
+    @list.List([@common.tm(source), @common.tm(target)]),
+    @compcert_backend.thm("cshmgen_transf_program_correct"),
+  )
+  let result = @bool.mp(theorem, translation)
+  let expected = @common.tm(
+    "smallstep_forward_simulation(clight_semantics2(\{source}), csharpminor_semantics(\{target}))",
+  )
+  assert_true(@basics.aconv(@kernel.concl(result), expected))
+  assert_true(@kernel.hyp(result).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(result)).is_empty())
+}

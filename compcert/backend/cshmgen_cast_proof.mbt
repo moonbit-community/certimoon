@@ -48,6 +48,10 @@ fn cshmgen_eval_constructed(rewrites : Array[@kernel.Thm]) -> @tactics.Tactic ra
           let (right, rv) = eval(args[2])
           (4, args + [lv, rv], [left, right], application("cminor_eval_binop", [args[0], lv, rv, env[3]]))
         }
+        Const("Csharpminor_Eload", _) => {
+          let (address, value) = eval(args[1])
+          (5, args + [value], [address], application("mem_loadv", [args[0], env[3], value]))
+        }
         _ => raise Failure("no operand evaluation for " + @common.show(e))
       }
       let result = reduce(sem)
