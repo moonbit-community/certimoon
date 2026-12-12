@@ -11,8 +11,9 @@
 // proves addressing selection and selectop_builtin.mbt covers builtin
 // arguments. selectop_bitwise.mbt, selectop_cast.mbt and selectop_shift*.mbt
 // cover masks, casts, negation, floatofint and floatofintu folding, and
-// shifts. Integer addition, subtraction, multiplication, comparisons
-// and platform_builtin are deferred.
+// shifts. selectop_add*.mbt and selectop_compare*.mbt cover addition,
+// subtraction and comparisons. Multiplication and platform_builtin
+// are deferred.
 
 ///|
 let selectop_unary : Array[String] = [

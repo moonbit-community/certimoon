@@ -7,9 +7,9 @@
 // The port targets RV64, where longconst uses one native instruction.
 // selectlong_direct.mbt covers high products by constants, division and
 // remainder primitives and floating-point conversions. selectop_cast.mbt,
-// selectop_bitwise.mbt and selectop_shift*.mbt also cover native long
-// operations. Constant recognition is inlined. Addition, subtraction,
-// multiplication and comparisons are deferred.
+// selectop_bitwise.mbt, selectop_shift*.mbt, selectop_add*.mbt and
+// selectop_compare*.mbt also cover native long operations. Constant
+// recognition is inlined. Ordinary multiplication is deferred.
 
 ///|
 fn define_selectlong_constant() -> Unit raise {

@@ -402,6 +402,14 @@ fn prove_package() -> Unit raise {
   prove_selectop_shift_composition()
   prove_selectop_shifts()
   prove_selectop_shrx()
+  define_selectop_addition()
+  prove_selectop_add_values()
+  prove_selectop_addimm()
+  prove_selectop_add_sub()
+  define_selectop_comparisons()
+  prove_selectlong_comparisons()
+  prove_selectop_compimm()
+  prove_selectop_comparisons()
 }
 
 ///|

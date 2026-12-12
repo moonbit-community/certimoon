@@ -12,6 +12,13 @@ test "fast-loaded theory" {
     @term_syntax.parse_type("Asm_program"),
     @term_syntax.parse_type("Program[Fundef[Asm_function], Unit]"),
   )
+  assert_eq(
+    @term_syntax.parse_type("Cminorgen_callstack"),
+    @term_syntax.parse_type("List[Cminorgen_frame]"),
+  )
+  for name in ["selectop_eval_compu", "selectlong_eval_cmpl", "selection_eval_sel_unop"] {
+    assert_true(@kernel.hyp(thm(name)).is_empty())
+  }
   assert_eq(port.aliases(), interface_aliases)
 }
 

@@ -7,7 +7,9 @@
 /// arm is proved for all of its inputs, even if an earlier arm overlaps.
 fn selectop_match(branches : Array[@tactics.Tactic]) -> @tactics.Tactic raise {
   let split = @simp.pure_once_rewrite_tac(@list.List([@define.thm("MATCH_SEQPATTERN")]))
-  let unpack = @simp.rewrite_rule(@list.List([@pair.thm("_UNGUARDED_PATTERN"), @pair.thm("GEQ_DEF")]))
+  let unpack = @simp.rewrite_rule(@list.List([
+    @pair.thm("_UNGUARDED_PATTERN"), @pair.thm("GEQ_DEF"), @pair.thm("PAIR_EQ"),
+  ]))
   let success = @tactics.pop_assum(h => @tactics.strip_assume_tac(unpack(h)))
   let mut rest = seq([rw([]), branches[branches.length() - 1]])
   for i = branches.length() - 2; i >= 0; i = i - 1 {
