@@ -1394,6 +1394,11 @@ pub let theory_interface : String =
   #|thm sort_merge_stack = [l : list(positive), stack : list(option(list(positive)))] |- sort_merge_stack NIL[option(list(positive))] = NIL[positive] ∧ sort_merge_stack (CONS NONE[list(positive)] stack) = sort_merge_stack stack ∧ sort_merge_stack (CONS (SOME l) stack) = sort_merge l (sort_merge_stack stack)
   #|thm sort_iter_merge = [stack : list(option(list(positive))), a : positive, l : list(positive)] |- sort_iter_merge stack NIL[positive] = sort_merge_stack stack ∧ sort_iter_merge stack (CONS a l) = sort_iter_merge (sort_merge_list_to_stack stack (CONS a NIL[positive])) l
   #|thm sort_sort = |- ∀ l : list(positive), sort_sort l = sort_iter_merge NIL[option(list(positive))] l
+  #|thm positiveord_leb_total = |- ∀ x y : positive, positiveord_leb x y ∨ positiveord_leb y x
+  #|thm sort_merge_count = |- ∀ l1 l2 : list(positive), ∀ x : positive, COUNT x (sort_merge l1 l2) = COUNT x l1 + COUNT x l2
+  #|thm sort_merge_list_to_stack_count = |- ∀ s : list(option(list(positive))), ∀ l : list(positive), ∀ x : positive, COUNT x (sort_merge_stack (sort_merge_list_to_stack s l)) = COUNT x (sort_merge_stack s) + COUNT x l
+  #|thm sort_iter_merge_count = |- ∀ l : list(positive), ∀ s : list(option(list(positive))), ∀ x : positive, COUNT x (sort_iter_merge s l) = COUNT x (sort_merge_stack s) + COUNT x l
+  #|thm sort_permuted_sort = |- ∀ l : list(positive), PERMUTED l (sort_sort l)
   #|thm sort_merge_mem = |- ∀ l1 l2 : list(positive), ∀ x : positive, MEM x (sort_merge l1 l2) <=> MEM x l1 ∨ MEM x l2
   #|thm sort_merge_list_to_stack_mem = |- ∀ stack : list(option(list(positive))), ∀ l : list(positive), ∀ x : positive, (∃ l1 : list(positive), MEM (SOME l1) (sort_merge_list_to_stack stack l) ∧ MEM x l1) <=> (∃ l1 : list(positive), MEM (SOME l1) stack ∧ MEM x l1) ∨ MEM x l
   #|thm sort_merge_stack_mem = |- ∀ stack : list(option(list(positive))), ∀ x : positive, MEM x (sort_merge_stack stack) <=> (∃ l1 : list(positive), MEM (SOME l1) stack ∧ MEM x l1)
@@ -3231,6 +3236,11 @@ let interface_index : String =
   #|definition sort_merge_stack
   #|definition sort_iter_merge
   #|definition sort_sort
+  #|lemma positiveord_leb_total
+  #|lemma sort_merge_count
+  #|lemma sort_merge_list_to_stack_count
+  #|lemma sort_iter_merge_count
+  #|lemma sort_permuted_sort
   #|lemma sort_merge_mem
   #|lemma sort_merge_list_to_stack_mem
   #|lemma sort_merge_stack_mem

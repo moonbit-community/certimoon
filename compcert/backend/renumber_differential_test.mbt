@@ -203,10 +203,9 @@ fn compute_redex(cs : @compute.Compset) -> @equal.Conv {
 }
 
 ///|
-test "extracted Renumber agrees with HOL compute on ten complete RTL functions" {
-  let data = renumber_extraction()
+fn renumber_test_eval(rules : Array[@kernel.Thm]) -> @equal.Conv raise {
   let cs = @compute.bool_compset(())
-  @compute.add_thms(@list.List(data.rules), cs)
+  @compute.add_thms(@list.List(rules), cs)
   for name in ["+", "*", "<"] {
     @compute.add_conv(
       (@kernel.mk_const(name, @list.List([])), 2L, @calc_num.num_red_conv),
@@ -214,7 +213,12 @@ test "extracted Renumber agrees with HOL compute on ten complete RTL functions" 
     )
   }
   @compute.set_skip(cs, @kernel.mk_const("NUMERAL", @list.List([])), None)
-  let eval = @equal.top_depth_conv(compute_redex(cs))
+  @equal.top_depth_conv(compute_redex(cs))
+}
+
+///|
+test "extracted Renumber agrees with HOL compute on ten complete RTL functions" {
+  let eval = renumber_test_eval(renumber_extraction().rules)
   let cases : Array[(Int32, Array[(Int32, TestInstruction)])] = [
     (1, []),
     (1, [(1, Return)]),

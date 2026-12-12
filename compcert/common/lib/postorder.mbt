@@ -1,15 +1,14 @@
-// CompCert's lib/Postorder.v (v3.18): postorder numbering of a directed
-// graph, the node order that Renumber uses.
+// CompCert's lib/Postorder.v (v3.18), by Xavier Leroy, INRIA.
+// Copyright INRIA. Distributed under the LGPL 2.1 or later and the
+// INRIA Non-Commercial License Agreement.
 //
 // Differences from Coq:
-// - Postorder.x is postorder_x (the record state is the datatype
-//   Postorder_state, with accessors postorder_gr ... postorder_next);
+// - The aliases node, graph and PositiveOrd.t use their underlying HOL
+//   types. The state record is Postorder_state with four accessors;
 //   PositiveOrd.leb is positiveord_leb, and the module
 //   Sort := Mergesort.Sort(PositiveOrd) is sort_x: Coq's Mergesort
 //   (merge, merge_list_to_stack, merge_stack, iter_merge, sort) at
-//   positiveord_leb. Of its properties only membership is proved
-//   (sort_mem, giving In_sort), which is all Postorder uses; Coq proves
-//   that sort permutes its argument.
+//   positiveord_leb. The permutation proof is in postorder_sort.mbt.
 // - postorder is wfiter_iterate(postorder_transition, init_state), as in
 //   Coq without the order and its proofs (see iteration.mbt). The
 //   termination order lt_state measures the graph by ptree_size, the
@@ -18,7 +17,11 @@
 //   need only that removing an entry makes the measure smaller
 //   (ptree_size_remove), which Coq's elements_remove gives.
 // - The section variables ginit and root are arguments of invariant and
-//   postcondition.
+//   postcondition, represented by conjunctions of their fields.
+// - HOL proof helpers: sort_*_mem, ptree_size' and ptree_size with their
+//   size/remove lemmas, worklist shape and constructor-level transition
+//   lemmas, ptree_gs_some, ptree_gs_none, ptree_gr_some, ptree_gr_none,
+//   option_ne_none, postorder_disj_imp and postorder_reachable_mapped.
 
 ///|
 fn define_postorder_sort() -> Unit raise {
@@ -91,7 +94,7 @@ fn prove_postorder_sort() -> Unit raise {
     "∀ stack : \{st}, ∀ x : Positive, MEM(x, sort_merge_stack(stack)) == \{in_stack("stack")}",
     by_cases,
   )
-  let im_mem = lemma(
+  let _ = lemma(
     "sort_iter_merge_mem",
     "∀ l : \{ps}, ∀ stack : \{st}, ∀ x : Positive, MEM(x, sort_iter_merge(stack, l)) == (\{in_stack("stack")} || MEM(x, l))",
     seq([
@@ -103,7 +106,18 @@ fn prove_postorder_sort() -> Unit raise {
   let _ = lemma(
     "postorder_In_sort",
     "∀ x : Positive, ∀ l : \{ps}, MEM(x, l) == MEM(x, sort_sort(l))",
-    rw([thm("sort_sort"), im_mem, mem]),
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      g => {
+        let l = tm("(l : \{ps})")
+        let permuted = @bool.ispec(l, thm("sort_permuted_sort"))
+        let membership = @bool.ispecl(
+          @list.List([tm("(x : Positive)"), l, tm("sort_sort(l)")]),
+          @permuted.thm("PERMUTED_MEM"),
+        )
+        @tactics.accept_tac(@decl.match_mp(membership)(permuted))(g)
+      },
+    ]),
   )
 }
 

@@ -5,6 +5,7 @@ version = "0.1.0"
 import {
   "moonbitlang/hol_light@0.1.0",
   "moonbitlang/hol_light_library@0.1.0",
+  "moonbitlang/hol_light_theories@0.1.0",
   "moonbit-community/certimoon@0.1.0",
 }
 

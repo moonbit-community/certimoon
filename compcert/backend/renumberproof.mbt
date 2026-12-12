@@ -1,7 +1,12 @@
 // CompCert's backend/Renumberproof.v (v3.18), by Xavier Leroy, INRIA.
+// Copyright INRIA. Distributed under the INRIA Non-Commercial License
+// Agreement.
 // The section's pnum and reach definitions take the source RTL function
-// explicitly. The local fold invariant uses the two directions of PTree
-// elements membership, so duplicate entries with the same value are harmless.
+// explicitly. The helpers successors_get, get_renum_node and fold_nodes
+// expose the successor lookup and the invariants of the PTree fold over
+// elements. The TR_AT tactic is expressed by applications of
+// transf_function_at in renumber_simulation.mbt. Commutation with linking
+// is outside the port.
 
 ///|
 fn define_renumberproof() -> Unit raise {

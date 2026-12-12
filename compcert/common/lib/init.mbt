@@ -54,6 +54,7 @@ pub fn verify() -> Int raise {
 ///|
 fn build_lib() -> Unit raise {
   @words.load()
+  @permuted.load()
   port.load(interface_index, prove_package)
 }
 
@@ -109,6 +110,7 @@ fn prove_package() -> Unit raise {
     define_iteration()
     prove_iteration()
     define_postorder_sort()
+    prove_postorder_sort_permutation()
     prove_postorder_sort()
     define_postorder()
     prove_postorder_decreases()
