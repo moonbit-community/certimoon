@@ -128,7 +128,7 @@ pub fn require_no_trusted(who : String) -> Unit raise {
     raise Failure(
       who +
       ": full replay fast-loaded theory interfaces: " +
-      trusted.to_array().join(", "),
+      [for name in trusted => name].join(", "),
     )
   }
 }
