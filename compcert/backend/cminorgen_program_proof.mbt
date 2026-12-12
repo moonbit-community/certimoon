@@ -80,3 +80,44 @@ fn prove_cminorgen_final_states() -> Unit raise {
     stage("final", @decl.match_accept_tac(thm("cminor_final_state_rules"))),
   ]))
 }
+
+///|
+fn prove_cminorgen_program_correct() -> Unit raise {
+  let tm = @common.tm
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let p = "(p : Csharpminor_program)"
+  let tp = "(tp : Cminor_program)"
+  let ge = "genv_globalenv(\{p})"
+  let args = "∀ p : Csharpminor_program, ∀ tp : Cminor_program, "
+  let goal = "smallstep_forward_simulation(csharpminor_semantics(p), cminor_semantics(tp))"
+  let unfold = [
+    "csharpminor_semantics", "cminor_semantics", "smallstep_semantics", "smallstep_semantics_gen",
+    "smallstep_run", "smallstep_plus_run", "smallstep_initial_state", "smallstep_final_state",
+    "smallstep_step", "smallstep_globalenv", "smallstep_symbolenv",
+  ].map(thm)
+  let rule = @bool.ispecl(@list.List([
+    tm("csharpminor_semantics(\{p})"), tm("cminor_semantics(\{tp})"), tm("cminorgen_match_states(\{ge})"),
+  ]), thm("smallstep_forward_simulation_star"))
+  let diagram = @decl.rewrite_rule(@list.List(unfold))(rule)
+  lemma("cminorgen_transl_program_correct", args + "cminorgen_match_prog(p, tp) → " + goal, seq([
+    gens, @tactics.disch_then(h => {
+      let senv = cminorgen_apply("cminorgen_senv_preserved", [h])
+      let fields = @decl.rewrite_rule(@list.List([thm("senv_equiv")]))(senv)
+      let symbols = @bool.conjunct1(@bool.conjunct2(fields))
+      let init = cminorgen_apply("cminorgen_transl_initial_states", [h])
+      let terminal = @bool.spec(tm(ge), thm("cminorgen_transl_final_states"))
+      let steps = cminorgen_apply("cminorgen_transl_step_correct", [h])
+      let mut applied = diagram
+      for fact in [symbols, init, terminal] {
+        applied = @decl.match_mp(applied)(fact)
+      }
+      let sim = @bool.spec(tm("cminorgen_measure"), applied)
+      seq([rw(unfold), @decl.match_accept_tac(@decl.match_mp(sim)(steps))])
+    }),
+  ]))
+  lemma("cminorgen_transf_program_correct", args + "cminorgen_transl_program(p) == OK(tp) → " + goal,
+    seq([gens, @tactics.disch_then(tr => {
+      let matched = cminorgen_apply("cminorgen_transf_program_match", [tr])
+      @tactics.accept_tac(cminorgen_apply("cminorgen_transl_program_correct", [matched]))
+    })]))
+}

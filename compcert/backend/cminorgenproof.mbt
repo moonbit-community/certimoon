@@ -6,8 +6,16 @@
 // successful stack-size check used by sig_preserved. The global environment
 // lemmas specialize the shared match_program results. The companion
 // files cover memory, layout, function entry, expressions, switch
-// control flow and the initial and final states. The full simulation
-// proof remains open.
+// control flow, label lookup and the small-step simulation through
+// cminorgen_transf_program_correct in cminorgen_program_proof.mbt.
+//
+// The slot predicate uses the original size for alignment and a
+// nonnegative extent for bounds, so it needs no inj_offset_aligned_block'.
+// Classical case analysis discharges is_reachable_from_env_dec, and
+// in_blocks_of_env_iff includes in_blocks_of_env_inv. The argument
+// proof works with the final environment, avoiding set_params' and
+// its auxiliary lemmas. The case-list lookup invariant carries the
+// fallback result and subsumes transl_lblstmt_find_label_context.
 
 ///|
 fn cminorgen_apply(name : String, premises : Array[@kernel.Thm]) -> @kernel.Thm raise {

@@ -20,7 +20,8 @@ fn cminorgen_test_eval() -> @equal.Conv raise {
     "fold_left", "ptree_gsspec", "ptree_gempty", "bind", "msg",
     "align", "min_safe_alignment", "zdiv", "two_power_nat",
     "switch_target", "csharpminor_select_switch", "csharpminor_select_switch_default",
-    "csharpminor_select_switch_case",
+    "csharpminor_select_switch_case", "csharpminor_find_label", "csharpminor_find_label_ls",
+    "csharpminor_seq_of_lbl_stmt", "cminor_find_label",
   ].map(th) + [
     @pair.thm("FST"), @pair.thm("SND"), @ind_types.distinctness("res"), @ind_types.injectivity("res"),
     @theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
@@ -53,7 +54,7 @@ fn cminorgen_test_eq(source : String, expected : String) -> @kernel.Thm raise {
 }
 
 ///|
-test "Cminorgen translates the Cshmgen example with a stack local and a global call" {
+fn cminorgen_test_fixture() -> (String, String) {
   let (_, source) = cshmgen_test_fixture()
   let tmp = "XI(XH)"
   let helper_id = "XO(XH)"
@@ -70,11 +71,32 @@ test "Cminorgen translates the Cshmgen example with a stack local and a global c
   let helper_fn = "Cminor_Mkfunction(signature_main, NIL, NIL, int_of_num(0), Cminor_Sreturn(SOME(\{c(0)})))"
   let target =
     "(Mkprogram([(XH, Gfun(Internal(\{main_fn}))), (\{helper_id}, Gfun(Internal(\{helper_fn})))], [XH], XH) : Cminor_program)"
+  (source, target)
+}
+
+///|
+test "Cminorgen translates the Cshmgen example with a stack local and a global call" {
+  let (source, target) = cminorgen_test_fixture()
   let translated = cminorgen_test_eq("cminorgen_transl_program(\{source})", "OK(\{target})")
   let matched = @decl.match_mp(@compcert_backend.thm("cminorgen_transf_program_match"))(translated)
   assert_true(@basics.aconv(@kernel.concl(matched), @common.tm("cminorgen_match_prog(\{source}, \{target})")))
   assert_true(@kernel.hyp(matched).is_empty())
   assert_true(@kernel.frees(@kernel.concl(matched)).is_empty())
+}
+
+///|
+test "Cminorgen forward simulation for the two-function Cshmgen example" {
+  let (source, target) = cminorgen_test_fixture()
+  let translation = cminorgen_test_eq("cminorgen_transl_program(\{source})", "OK(\{target})")
+  let theorem = @bool.specl(
+    @list.List([@common.tm(source), @common.tm(target)]),
+    @compcert_backend.thm("cminorgen_transf_program_correct"),
+  )
+  let simulation = @bool.mp(theorem, translation)
+  let expected = @common.tm("smallstep_forward_simulation(csharpminor_semantics(\{source}), cminor_semantics(\{target}))")
+  assert_true(@basics.aconv(@kernel.concl(simulation), expected))
+  assert_true(@kernel.hyp(simulation).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(simulation)).is_empty())
 }
 
 ///|
@@ -160,4 +182,37 @@ test "Cminorgen selects a case after default and falls back on a miss" {
     assert_true(@kernel.hyp(result).is_empty())
     assert_true(@kernel.frees(@kernel.concl(result)).is_empty())
   }
+}
+
+///|
+test "Cminorgen preserves a jump into a switch default inside a block" {
+  let label = "XO(XH)"
+  let jump = "Csharpminor_Slabel(\{label}, Csharpminor_Sexit(0))"
+  let fallback = "Csharpminor_LScons(NONE, \{jump}, Csharpminor_LSnil)"
+  let labels = "Csharpminor_LScons(SOME(int_of_num(7)), Csharpminor_Sskip, \{fallback})"
+  let src = "Csharpminor_Sblock(Csharpminor_Sswitch(F, Csharpminor_Evar(XH), \{labels}))"
+  let switch = "Cminor_Sswitch(F, Cminor_Evar(XH), [(int_of_num(7), 0)], 1)"
+  let first = "Cminor_Sseq(Cminor_Sblock(\{switch}), Cminor_Sskip)"
+  let last = "Cminor_Sseq(Cminor_Sblock(\{first}), Cminor_Slabel(\{label}, Cminor_Sexit(1)))"
+  let dst = "Cminor_Sblock(Cminor_Sseq(Cminor_Sblock(\{last}), Cminor_Sskip))"
+  let tr = cminorgen_test_eq("cminorgen_transl_stmt(ptree_empty, NIL, \{src})", "OK(\{dst})")
+  let tm = @common.tm
+  let th = @compcert_backend.thm
+  let ce = "(ptree_empty : Cminorgen_compilenv)"
+  let cs = "(NIL : Cminorgen_callstack)"
+  let xe = "(NIL : Cminorgen_exit_env)"
+  let k = "Csharpminor_Kseq(Csharpminor_Sskip, Csharpminor_Kblock(Csharpminor_Kstop))"
+  let tk = "Cminor_Kblock(Cminor_Kseq(Cminor_Sskip, Cminor_Kblock(Cminor_Kstop)))"
+  let hit = "SOME((Csharpminor_Sexit(0), \{k}))"
+  let translated = "SOME((Cminor_Sexit(1), \{tk}))"
+  let lookup = cminorgen_test_eq("csharpminor_find_label(\{label}, \{src}, Csharpminor_Kstop)", hit)
+  let target = cminorgen_test_eq("cminor_find_label(\{label}, \{dst}, Cminor_Kstop)", translated)
+  let cont = @bool.specl(@list.List([tm(ce), tm(xe)]), @bool.conjunct1(th("cminorgen_match_cont_rules")))
+  let rule = @bool.specl(@list.List([tm(label), tm(ce), tm(cs)]), th("cminorgen_transl_find_label"))
+  let matched = @decl.match_mp(@decl.match_mp(rule)(tr))(cont)
+  let proof = @decl.rewrite_rule(@list.List([lookup, target]))(matched)
+  let expected = tm("cminorgen_match_label(\{ce}, \{cs}, \{hit}, \{translated})")
+  assert_true(@basics.aconv(@kernel.concl(proof), expected))
+  assert_true(@kernel.hyp(proof).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
 }

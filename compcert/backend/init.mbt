@@ -314,6 +314,19 @@ fn prove_package() -> Unit raise {
   prove_cminorgen_label_suffix()
   prove_cminorgen_initial_states()
   prove_cminorgen_final_states()
+  define_cminorgen_match_label()
+  prove_cminorgen_find_label()
+  prove_cminorgen_find_label_body()
+  define_cminorgen_measure()
+  prove_cminorgen_store_stack()
+  prove_cminorgen_optvar()
+  prove_cminorgen_external()
+  prove_cminorgen_entry_cont()
+  prove_cminorgen_transl_function_inv()
+  prove_cminorgen_switch_argument()
+  prove_cminorgen_pop()
+  prove_cminorgen_step()
+  prove_cminorgen_program_correct()
 }
 
 ///|
