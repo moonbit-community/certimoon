@@ -333,6 +333,7 @@ fn prove_package() -> Unit raise {
   define_cminorsel_binding()
   prove_cminorsel_binding_induct()
   prove_cminorsel_eval_binding()
+  prove_compiler_clight_to_cminor()
 }
 
 ///|
