@@ -14,17 +14,9 @@
 // statement recursor. Coq's scopes, notation
 // and proof hints have no counterpart in these declarations.
 //
-// Waiting for Selection, the pass that uses these declarations:
-// - eval_expr_ind3, eval_exprlist_ind3 and eval_condexpr_ind3 (the Scheme):
-//   HOL already supplies their joint induction principle as
-//   cminorsel_eval_expr_induct. The separate Coq schemes can be derived
-//   from it when needed.
-// - insert_lenv_lookup1, insert_lenv_lookup2, eval_lift_expr, eval_lift,
-//   eval_lift_list, eval_app_exprlist, eval_bind_exprs_gen and eval_bind_exprs.
-// - bind_exprs_rec (recursion by the measure length_exprlist) and bind_exprs.
-//
-// Coq proves no receptiveness or determinacy for CminorSel. There are no
-// additional HOL lemmas.
+// HOL's cminorsel_eval_expr_induct supplies the three mutually recursive
+// induction schemes together. The lifting proof uses all three, and
+// cminorsel_bind.mbt proves the argument binding equations and semantics.
 
 ///|
 fn define_cminorsel_syntax() -> Unit raise {
@@ -160,8 +152,12 @@ fn record_cminorsel_clauses(
 }
 
 ///|
+let cminorsel_eval_context : String =
+  "∀ ge : Cminorsel_genv, ∀ sp : Val, ∀ e : Cminor_env, ∀ m : Mem, ∀ le : Cminorsel_letenv, "
+
+///|
 fn define_cminorsel_mutual_evaluation() -> Unit raise {
-  let context = "∀ ge : Cminorsel_genv, ∀ sp : Val, ∀ e : Cminor_env, ∀ m : Mem, ∀ le : Cminorsel_letenv, "
+  let context = cminorsel_eval_context
   let eval = "cminorsel_eval_expr(ge, sp, e, m, "
   let args = "cminorsel_eval_exprlist(ge, sp, e, m, "
   let cond = "cminorsel_eval_condexpr(ge, sp, e, m, "

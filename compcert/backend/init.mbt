@@ -327,6 +327,12 @@ fn prove_package() -> Unit raise {
   prove_cminorgen_pop()
   prove_cminorgen_step()
   prove_cminorgen_program_correct()
+  prove_cminorsel_insert_lenv()
+  prove_cminorsel_lift()
+  prove_cminorsel_exprlist()
+  define_cminorsel_binding()
+  prove_cminorsel_binding_induct()
+  prove_cminorsel_eval_binding()
 }
 
 ///|

@@ -361,3 +361,68 @@ test "a closed CminorSel program returns 42 after a call, stack access, let and 
   assert_true(@kernel.hyp(proof).is_empty())
   assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
 }
+
+///|
+// The second argument reads the old index 1 under a new binding. Its
+// nested let uses index 0 locally, so lifting must leave that index alone.
+test "CminorSel binding avoids capture and preserves operand order for 40 minus 2" {
+  @compcert_backend.load()
+  let th = @compcert_backend.thm
+  let tm = @common.tm
+  let seq = (steps : Array[@tactics.Tactic]) => @tactics.every(@list.List(steps))
+  let rw = (facts : Array[@kernel.Thm]) => @decl.rewrite_tac(@list.List(facts))
+  let pair = (a : String, b : String) => "CminorSel_Econs(\{a}, CminorSel_Econs(\{b}, CminorSel_Enil))"
+  let x = "CminorSel_Eletvar(0)"
+  let y = "CminorSel_Eletvar(SUC(0))"
+  let shifted = "CminorSel_Eletvar(SUC(SUC(0)))"
+  let al = pair(x, "CminorSel_Elet(\{y}, \{x})")
+  let build = "(args : Cminorsel_exprlist) => CminorSel_Eop(Osub, args)"
+  let bound = "cminorsel_bind_exprs(\{al}, \{build})"
+  let body = "CminorSel_Eop(Osub, \{pair(y, x)})"
+  let expected = "CminorSel_Elet(\{x}, CminorSel_Elet(CminorSel_Elet(\{shifted}, \{x}), \{body}))"
+  let shape = @decl.prove(tm("\{bound} == \{expected}"), rw([
+    th("cminorsel_bind_exprs"), th("cminorsel_bind_exprs_rec_equation"), th("cminorsel_app_exprlist"),
+    th("cminorsel_lift_list"), th("cminorsel_lift_exprlist"), th("cminorsel_lift_expr"),
+    @arith.thm("LE_0"), @int.arith_rule(tm("∀ p : Num, !(SUC(p) <= 0)")),
+  ]))
+  assert_true(@kernel.hyp(shape).is_empty())
+  let values = "[Vint(word(40)), Vint(word(2))]"
+  let result = "Vint(word(38))"
+  let ev = @bool.conjuncts_rule(th("cminorsel_eval_expr_rules")).to_array()
+  let args = @bool.conjuncts_rule(th("cminorsel_eval_exprlist_rules")).to_array()
+  let recipe = @bool.specl(@list.List([
+    tm("(ge : Cminorsel_genv)"), tm("(sp : Val)"), tm("(e : Cminor_env)"), tm("(m : Mem)"),
+    tm(values), tm(al), tm(values), tm(build), tm(result),
+  ]), th("cminorsel_eval_bind_exprs"))
+  let lookup = seq([
+    @decl.match_mp_tac(ev[5]), rw([th("list_nth_z"), @int.thm("INT_OF_NUM_EQ"), @nums.thm("NOT_SUC")]),
+    rw([@equal.gsym(@int.thm("INT_OF_NUM_SUC")), @int.arith_rule(tm("∀ x : Int, ∀ y : Int, x + y - y == x"))]),
+  ])
+  let inputs = seq([
+    @decl.match_mp_tac(args[1]), @tactics.thenl(@tactics.conj_tac, @list.List([
+      lookup,
+      seq([@decl.match_mp_tac(args[1]), rw([args[0]]), @decl.match_mp_tac(ev[4]),
+        @tactics.exists_tac(tm("Vint(word(2))")), @tactics.conj_tac, lookup]),
+    ])),
+  ])
+  let operation = seq([
+    @tactics.gen_tac, @tactics.disch_tac, @decl.match_mp_tac(ev[1]),
+    @tactics.exists_tac(tm(values)),
+    @decl.asm_rewrite_tac(@list.List([
+      th("eval_operation"), th("eval_operation_with_symbols"), th("val_sub"), th("integers_sub_word"),
+    ])),
+    @tactics.conv_tac(@words.word_reduce_conv),
+  ])
+  let proof = @decl.prove(
+    tm("∀ ge : Cminorsel_genv, ∀ sp : Val, ∀ e : Cminor_env, ∀ m : Mem, " +
+      "cminorsel_eval_expr(ge, sp, e, m, \{values}, \{bound}, \{result})"),
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @decl.match_mp_tac(@decl.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(recipe)),
+      @tactics.thenl(@tactics.conj_tac, @list.List([inputs, operation])),
+    ]),
+  )
+  assert_true(@kernel.hyp(proof).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
+  @testkit.check_axioms()
+}
