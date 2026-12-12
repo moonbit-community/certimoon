@@ -1,4 +1,5 @@
 import {
+  "moonbit-community/compcert_common/holi",
   "moonbit-community/compcert_common/common",
   "moonbit-community/compcert_common/cfrontend",
   "moonbit-community/compcert_common/lib",
@@ -37,3 +38,7 @@ import {
   "moonbit-community/compcert_backend/extracted",
   "moonbitlang/hol_light/compute",
 } for "test"
+
+import {
+  "moonbitlang/core/test",
+} for "wbtest"

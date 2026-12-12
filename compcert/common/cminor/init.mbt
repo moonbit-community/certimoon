@@ -10,7 +10,11 @@ pub fn build() -> Unit raise {
   }
   loaded.val = true
   @common.build()
-  @theory.begin_theory("CompCertCminor")
+  port.load(interface_index, prove_package)
+}
+
+///|
+fn prove_package() -> Unit raise {
   define_cminor_syntax()
   define_cminor_states()
   define_cminor_evaluation()
@@ -32,12 +36,19 @@ pub fn load() -> Unit {
 pub fn verify() -> Int raise {
   let dependencies = @common.verify()
   build()
-  for name, th in thms {
+  for entry in port.store.iter() {
+    let (name, th) = entry
     if !@kernel.hyp(th).is_empty() {
       raise Failure("compcert/cminor: full replay left hypotheses: " + name)
     }
   }
   @decl.require_no_trusted("compcert/cminor")
   @testkit.check_axioms()
-  dependencies + thms.length()
+  dependencies + port.store.len()
+}
+
+///|
+/// Prove this package and check its interface and index in a fresh process.
+pub fn check_interface() -> Unit raise {
+  port.check(interface_index, load)
 }

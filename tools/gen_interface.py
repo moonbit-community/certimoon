@@ -5,6 +5,7 @@
     python3 tools/gen_interface.py --all
 """
 import argparse
+from contextlib import ExitStack
 from pathlib import Path
 import resource
 import subprocess
@@ -14,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (
     "compcert/common/lib",
     "compcert/common/common",
+    "compcert/common/cminor",
+    "compcert/common/cfrontend",
+    "compcert/backend",
 )
 
 # A white-box test can see the package's private store and runs in a fresh
@@ -34,15 +38,30 @@ test "export CompCert interface" {
 
 def export(package):
     directory = ROOT / package
-    with tempfile.NamedTemporaryFile(
-        mode="w", dir=directory, prefix="holi_", suffix="_wbtest.mbt", encoding="utf-8"
-    ) as test:
-        test.write(EXPORT)
-        test.flush()
+    command = [
+        "moon", "test", package, "--target", "wasm-gc", "-j", "1",
+        "--filter", "export CompCert interface",
+    ]
+    # macOS can cap Python's own stack below the shell's hard limit.
+    # Raise the soft limit only in the subprocess that runs the proofs.
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    limit = 65520 if hard == resource.RLIM_INFINITY else min(65520, hard // 1024)
+    if soft != resource.RLIM_INFINITY and soft < limit * 1024:
+        command = ["/bin/sh", "-c", f'ulimit -S -s {limit} && exec "$@"', "sh", *command]
+    with ExitStack() as files:
+        def temporary_source(suffix, text):
+            source = files.enter_context(tempfile.NamedTemporaryFile(
+                mode="w", dir=directory, prefix="holi_", suffix=suffix, encoding="utf-8"
+            ))
+            source.write(text)
+            source.flush()
+
+        # Bootstrap a missing generated file. The proof path ignores the index.
+        if not (directory / "interface.mbt").exists():
+            temporary_source(".mbt", '///|\nlet interface_index : String = ""\n')
+        temporary_source("_wbtest.mbt", EXPORT)
         result = subprocess.run(
-            ["moon", "test", package, "--target", "wasm-gc", "-j", "1",
-             "--filter", "export CompCert interface"],
-            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             encoding="utf-8",
         )
     _, start, body = result.stdout.partition("BEGIN_HOLI\n")
@@ -54,7 +73,22 @@ def export(package):
 
 
 def literal(text):
-    return "\n".join("  #|" + line for line in text.split("\n"))
+    # The two large datatype distinctness theorems exceed MoonBit's column
+    # limit. Split only those lines and join without inserting a newline.
+    parts = [[]]
+    for line in text.split("\n"):
+        while len(line) > 60000:
+            cut = 60000
+            while line[cut - 1].isspace():
+                cut -= 1
+            parts[-1].append(line[:cut])
+            parts.append([])
+            line = line[cut:]
+        parts[-1].append(line)
+    if len(parts) == 1:
+        return "\n".join("  #|" + line for line in parts[0])
+    chunks = ["\n".join("      #|" + line for line in part) for part in parts]
+    return "  [\n    (\n" + "\n    ),\n    (\n".join(chunks) + "\n    ),\n  ].join(\"\")"
 
 
 def generate(package):
@@ -91,9 +125,6 @@ def main():
     selected = {p.resolve() for p in args.packages}
     if selected.difference(ROOT / p for p in PACKAGES):
         parser.error("expected one of " + ", ".join(PACKAGES))
-    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
-    if soft != resource.RLIM_INFINITY and soft < 65520 * 1024:
-        resource.setrlimit(resource.RLIMIT_STACK, (65520 * 1024, hard))
     for package in PACKAGES:
         if args.all or ROOT / package in selected:
             generate(package)

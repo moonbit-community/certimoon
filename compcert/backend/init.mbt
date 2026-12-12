@@ -11,7 +11,11 @@ pub fn build() -> Unit raise {
   }
   loaded.val = true
   @cfrontend.build()
-  @theory.begin_theory("CompCertBackend")
+  port.load(interface_index, prove_package)
+}
+
+///|
+fn prove_package() -> Unit raise {
   define_registers()
   prove_registers()
   define_op_syntax()
@@ -256,13 +260,14 @@ pub fn load() -> Unit {
 /// `.holi` interfaces. Returns the number of backend declarations.
 pub fn audit() -> Int raise {
   build()
-  for name, th in thms {
+  for entry in port.store.iter() {
+    let (name, th) = entry
     if !@kernel.hyp(th).is_empty() {
       raise Failure("compcert/backend: full replay left hypotheses: " + name)
     }
   }
   @testkit.check_axioms()
-  thms.length()
+  port.store.len()
 }
 
 ///|
@@ -272,4 +277,10 @@ pub fn verify() -> Int raise {
   let declarations = audit()
   @decl.require_no_trusted("compcert/backend")
   dependencies + declarations
+}
+
+///|
+/// Prove this package and check its interface and index in a fresh process.
+pub fn check_interface() -> Unit raise {
+  port.check(interface_index, load)
 }

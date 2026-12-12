@@ -8,9 +8,13 @@ import {
 // Values
 pub fn build() -> Unit raise
 
+pub fn check_interface() -> Unit raise
+
 pub fn listing() -> String
 
 pub fn load() -> Unit
+
+pub let theory_interface : String
 
 pub fn thm(String) -> @hol_light_kernel.Thm
 

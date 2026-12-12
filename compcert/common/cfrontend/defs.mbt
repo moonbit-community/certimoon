@@ -2,10 +2,7 @@
 // The listing contains the declarations made in this package.
 
 ///|
-let thms : Map[String, @kernel.Thm] = Map([])
-
-///|
-let entries : Array[(String, String, @kernel.Thm)] = []
+let port : @holi.Theory = @holi.Theory::new("CompCert/cfrontend")
 
 ///|
 #callsite(autofill(loc))
@@ -14,12 +11,9 @@ fn record(name : String, th : @kernel.Thm, kind : String, listed? : Bool = true,
     (@decl.checking() || kind == "lemma") {
     return
   }
-  if thms.contains(name) {
-    abort("compcert/cfrontend: duplicate declaration " + name)
-  }
-  thms[name] = th
+  port.store.set(name, th)
   if listed {
-    entries.push((kind, name, th))
+    port.list_entry(kind, name)
   }
 }
 
@@ -32,7 +26,7 @@ pub fn thm(name : String) -> @kernel.Thm {
   if session is Some(th) {
     return th
   }
-  match thms.get(name) {
+  match port.store.get_opt(name) {
     Some(th) => th
     None => @cminor.thm(name)
   }
@@ -65,12 +59,7 @@ fn lemma(name : String, statement : String, tac : @tactics.Tactic, loc~ : Source
 ///|
 pub fn listing() -> String {
   load()
-  let buf = StringBuilder()
-  for entry in entries {
-    let (kind, name, th) = entry
-    buf.write_string(kind + " " + name + ": " + @common.show(@kernel.concl(th)) + "\n")
-  }
-  buf.to_string()
+  port.listing(@common.show)
 }
 
 ///|

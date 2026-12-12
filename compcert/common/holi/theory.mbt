@@ -7,11 +7,12 @@ pub struct Theory {
   store : @theory.Store
   priv entries : Array[(String, String)]
   priv aliases : Array[(String, String)]
+  priv mut interface_matches : Bool?
 }
 
 ///|
 pub fn Theory::new(name : String) -> Theory {
-  { store: @theory.store(name), entries: [], aliases: [] }
+  { store: @theory.store(name), entries: [], aliases: [], interface_matches: None }
 }
 
 ///|
@@ -52,8 +53,9 @@ fn Theory::restore(self : Theory, index : String) -> Unit raise {
   for line in index.split("\n") {
     match line.split(" ").collect() {
       ["alias", name, .. expansion] => {
-        let ty = @term_syntax.parse_type(expansion.map(x => x.to_owned()).join(" "))
-        @preterm.new_type_abbrev(name.to_owned(), ty)
+        let text = expansion.map(x => x.to_owned()).join(" ")
+        @preterm.new_type_abbrev(name.to_owned(), @term_syntax.parse_type(text))
+        self.aliases.push((name.to_owned(), text))
       }
       [kind, name] => self.list_entry(kind.to_owned(), name.to_owned())
       _ => raise Failure("invalid interface index for " + self.store.theory())
@@ -90,6 +92,13 @@ pub fn Theory::load(
       }
     }
     store.mark_proof_end()
+    // A forced proof must compare the kernel delta now. Subsequent tests
+    // can add their own definitions (e.g. Renumber's extraction equations).
+    // Full replay never consults the checked-in interface.
+    if @theory.fast_load.val &&
+      @theory.lookup_interface(store.theory()) is Some(expected) {
+      self.interface_matches = Some(store.export_interface() == expected)
+    }
   }
 }
 
@@ -105,8 +114,11 @@ pub fn Theory::check(
   }
   @theory.force_prove(name)
   load()
-  if @theory.lookup_interface(name) != Some(self.store.export_interface()) ||
-    self.index() != index {
+  let matches = match self.interface_matches {
+    Some(result) => result
+    None => @theory.lookup_interface(name) == Some(self.store.export_interface())
+  }
+  if !matches || self.index() != index {
     raise Failure(name + " interface is out of date. Run python3 tools/gen_interface.py --all")
   }
 }

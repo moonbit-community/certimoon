@@ -54,7 +54,6 @@ coinductive parts (decision 8).
   Events.v, the `forever*` predicates in Smallstep.v, Behaviors.v, and the
   coinductive parts of the IRs (see [Deferred](#deferred)).
 - `Determinism`, `Separation`, `Subtyping`, `Unityping`.
-- Proof caching, which is a separate project in hol-light.mbt.
 
 ## Status
 
@@ -68,8 +67,8 @@ As of 2026-12-01, the port targets CompCert v3.18. [Tracking issue](https://gith
 | 4 | `compcert/backend` (INRIA) | RTL has all 13 transition rules. The kernel proves `renumber_transf_program_correct`. A closed program with two functions exercises a call, a loop back edge and the top-level theorem. |
 | 5 | `extract` and `compcert/backend/extracted` | The extracted whole-program `renumber_transf_program` builds in the INRIA-licensed backend. The regeneration test checks the emitted source. Ten complete RTL functions agree with HOL computation. |
 
-The wasm-gc verifier replayed 2,149 declarations with the three approved
-HOL axioms. All 1,347 individual lemma checks and all 16 package tests
+At the end of phase 5, the wasm-gc verifier replayed 2,149 declarations
+with the three approved HOL axioms. All 1,347 individual lemma checks and all 16 package tests
 passed. All 111 names
 referenced directly as `Mem.*` by Globalenvs, Events, RTL and RISC-V Op
 occur in the theory listing. Nine closed computations cover signed division
@@ -371,17 +370,45 @@ languages whose semantics are already ported.
    lemma's proof: it prints `CONDITIONAL PASS` with the premises it used.
    Pass all the lemmas you are working on in one command, since preparing
    the declarations takes about 23 seconds and is shared. `list` prints
-   the names and their source locations. `verify` replays everything and
-   is the real check. Do not run `moon fmt` (it formats hol-light.mbt too).
+   the names and their source locations. Both commands build the declarations
+   from source so individual proof closures remain available. `verify` replays
+   everything in a fresh process. Do not run `moon fmt` (it formats
+   hol-light.mbt too).
 
 4. From the repository root, replay the backend and its dependencies, build
    the generated pass, and run the differential test.
 
    ```bash
+   ulimit -s 65520
    moon -C compcert/backend run cmd/check --target wasm-gc -- verify
    moon build compcert/backend/extracted --target wasm-gc
    moon test compcert/backend --target wasm-gc --filter 'extracted Renumber agrees with HOL compute on ten complete RTL functions'
    ```
+
+### Updating theory interfaces
+
+Each package checks in a generated `interface.mbt`. Its `theory_interface`
+string contains the HOL Light `.holi` export. An ordinary `load()` imports
+it and the kernel records the theory as trusted. For a proof audit, run
+`verify` in a fresh process. It disables imports for the entire dependency
+chain, including HOL Light libraries, and fails if the kernel has trusted
+any interface.
+
+After changing declarations, regenerate from the repository root. Use
+`--all` for the complete chain in dependency order, or pass the affected
+package directories if the other interfaces are current.
+
+```bash
+python3 tools/gen_interface.py --all
+python3 tools/gen_interface.py compcert/common/cfrontend compcert/backend
+```
+
+The generator proves each selected package in a fresh process using the
+interfaces of its dependencies. Review the generated diff and commit it
+with the source. The black-box tests prove their own package and compare
+the export byte for byte. The white-box tests load the checked-in
+interfaces in a separate process. Both paths must reproduce the same
+`__snapshot__/theory.txt`, a compact record of the public statements.
 
 ### The layout of a file
 
@@ -509,9 +536,10 @@ and lemmas registered from all the `memory*.mbt` files. For example,
 1. `moon check --target wasm-gc` with no new warnings in your files.
 2. `check` passes for every new lemma, then `check --keep-going --all`
    passes everything.
-3. `verify` prints `VERIFIED` with 3 axioms.
-4. The tests pass. When you add lemmas, run them once with `-u` and read
-   the snapshot's diff: it should only add your names.
+3. `verify` prints `VERIFIED` with `"axioms":3` and `"trusted":0`.
+4. [Regenerate affected interfaces](#updating-theory-interfaces) and run
+   the tests. When you add lemmas, run the tests once with `-u` and check
+   that the snapshot diff adds only the expected statements.
 5. `moon info`, then commit only the `pkg.generated.mbti` files of the
    packages you changed.
 6. `python3 tools/check_decl_calls.py` reports nothing.
@@ -611,16 +639,25 @@ Memory's getN, setN, load and loadbytes, and their properties".
     Linearize’s untrusted enumeration oracle, becomes a leading argument
     of the definitions that use it. The definitions check the oracle’s
     result and the theorems quantify over all oracles.
+12. **Theory interfaces.** Each package uses a slash-qualified name such
+    as `CompCert/cminor` between `begin_theory` and `end_theory`. This lets
+    HOL Light scope the private constants created by `define_type`. A proof
+    following an import can then create datatypes without reusing an
+    imported constant's name. The shared `compcert/common/holi` package
+    keeps the listing order, declaration kinds and parser type aliases in
+    a companion index. The statements themselves come from the HOL store.
+    For `Operation` and `Asm_instruction`, `backend/large_type.mbt` uses
+    HOL conjunction to group the pairwise constructor inequalities into
+    a balanced tree. This keeps both export and import within the wasm-gc
+    stack limit.
 
 ## Fragile assumptions
 
 - **Replaying the whole slice (about 30k Coq lines of proofs) on wasm-gc is
   fast enough to iterate on.** The phase timings are in [Status](#status).
-  The verifier uses a shared declaration
-  setup for each batch of conditional checks. If the full slice gets too
-  slow, phases 1–3 still ship as libraries, but phase 4 waits for proof
-  caching. One package per phase limits how much each phase's tests
-  replay, but without a cache a package always replays its dependencies.
+  The verifier shares declaration setup across a batch of conditional
+  checks. Package tests can import dependencies while full replay still
+  measures the cost of proving the entire chain.
 - **An IR's definitions are right before any pass uses them.** A rule
   with a mistake can make a semantics vacuous without any proof failing.
   The closed-program test of each IR, the review site, and reading the

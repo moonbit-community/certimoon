@@ -10,7 +10,11 @@ pub fn build() -> Unit raise {
   }
   loaded.val = true
   @cminor.build()
-  @theory.begin_theory("CompCertCfrontend")
+  port.load(interface_index, prove_package)
+}
+
+///|
+fn prove_package() -> Unit raise {
   define_ctypes_syntax()
   define_ctypes_composite()
   define_ctypes_type_operations()
@@ -99,12 +103,19 @@ pub fn load() -> Unit {
 pub fn verify() -> Int raise {
   let dependencies = @cminor.verify()
   build()
-  for name, th in thms {
+  for entry in port.store.iter() {
+    let (name, th) = entry
     if !@kernel.hyp(th).is_empty() {
       raise Failure("compcert/cfrontend: full replay left hypotheses: " + name)
     }
   }
   @decl.require_no_trusted("compcert/cfrontend")
   @testkit.check_axioms()
-  dependencies + thms.length()
+  dependencies + port.store.len()
+}
+
+///|
+/// Prove this package and check its interface and index in a fresh process.
+pub fn check_interface() -> Unit raise {
+  port.check(interface_index, load)
 }
