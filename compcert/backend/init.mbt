@@ -416,6 +416,9 @@ fn prove_package() -> Unit raise {
   prove_selectop_mulimm_base()
   prove_selectop_mul()
   prove_selectop_mul_high()
+  define_selectdiv_params()
+  prove_selectdiv_arith()
+  prove_selectdiv_params()
 }
 
 ///|
