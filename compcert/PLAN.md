@@ -126,7 +126,7 @@ them; the headers are authoritative.
 | `common/Globalenvs.v` | 1929 | `common/globalenvs*.mbt` | Environments and their invariants, symbol and definition lookup, initial-memory contents, permissions, injections and existence, and transformation lemmas |
 | `common/Events.v` | 1816 | `common/events*.mbt` | Finite traces, observable event values, builtin arguments and external calls. The contract covers result typing, symbols, memory, trace length, receptiveness and determinism |
 | `common/Smallstep.v` | 2185 | `common/smallstep*.mbt` | Finite star/plus closures and forward simulations with well-founded stuttering and arbitrary index types |
-| `common/Switch.v` | 350 | `common/switch.mbt` | Switch tables, targets and arguments. Comparison trees and validation wait for Selection. |
+| `common/Switch.v` | 350 | `common/switch*.mbt` | Switch tables, targets, comparison trees, jump tables and validation through `switch_validate_switch_correct`. |
 | `backend/Cminor.v` | 1250 | `cminor/cminor*.mbt` | Small-step syntax and semantics, receptiveness, determinacy and outcomes through line 709. |
 | `cfrontend/Ctypes.v` | 2016 | `cfrontend/ctypes*.mbt` | Type syntax, layout, composite environments and programs through line 1576, plus block-copy alignment and size, field-layout stability, completeness of compiled composite members, and the linkers and program order used by Cshmgen. |
 | `cfrontend/Cop.v` | 1857 | `cfrontend/cop*.mbt` | Operators, casts, truth values, switch arguments and bit-field access relations through line 1143, plus the cast-result properties Cshmgenproof uses. |
@@ -291,7 +291,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 | # | Task | Coq source | Needs | Notes |
 |---|---|---|---|---|
 | 7.1 | Create the LGPL package `compcert/common/cminor` | — | — | Done. The LGPL package loads after common and is included in both CompCert verifiers. |
-| 7.2 | Switch | common/Switch.v (350) | — | Done in `common` for switch tables, target lookup and switch arguments. Comparison trees, `validate_switch` and its correctness proof wait for Selection. |
+| 7.2 | Switch | common/Switch.v (350) | — | Done. The kernel proves that every accepted comparison tree is well formed and agrees with the source table for all in-range keys. Tests cover duplicate keys, missing entries, singleton intervals, wraparound and malformed trees. |
 | 7.3 | Cminor | backend/Cminor.v up to line 709 (of 1250) | 7.1, 7.2 | Done. Includes all 23 transition rules, receptiveness, determinacy, and the kernel-checked run of a closed program with a call, stack accesses, locals and a switch. Section `NATURALSEM` onward is deferred with the coinductive parts. |
 | 7.4 | CminorSel | backend/CminorSel.v (669) | 7.3 | Done. Includes all 23 transition rules, let lifting, and the kernel-checked run of a closed program with a call, stack accesses, a let binding, a conditional and a jump-table switch. The binding definitions and evaluation lemmas wait for Selection. |
 | 7.5 | Csharpminor | cfrontend/Csharpminor.v (495) | 7.3 | Done in the INRIA-licensed `compcert/backend`. Includes all 22 transition rules and the kernel-checked run of a closed program with a parameterized call, local allocation and memory access, temporaries and a labeled switch. |

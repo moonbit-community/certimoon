@@ -166,6 +166,11 @@ fn prove_package() -> Unit raise {
   prove_smallstep_simulations()
   define_smallstep_history()
   prove_smallstep_history()
+  define_switch_tree()
+  define_switch_validate()
+  prove_switch_splits()
+  prove_switch_jumptable()
+  prove_switch_validate()
 }
 
 ///|

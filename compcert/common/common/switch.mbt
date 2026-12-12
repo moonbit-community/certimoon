@@ -7,13 +7,10 @@
 //
 // The alias table is switch_table, and switch_target uses HOL equality
 // for zeq. Int.unsigned and Int64.unsigned share integers_unsigned.
-// From comptree onward, the port waits for Selection's proof of switch
-// compilation. This includes comptree_match, split_lt, split_eq,
-// split_between, refine_low_bound, refine_high_bound, validate_jumptable,
-// validate, validate_switch, wf_comptree and table_tree_agree, and the
-// proofs validate_wf, split_eq_prop, split_lt_prop, split_between_prop,
-// validate_jumptable_correct_rec, validate_jumptable_correct,
-// validate_correct_rec and validate_switch_correct.
+// switch_tree.mbt and switch_proof.mbt cover the rest of Switch.v,
+// through validate_switch_correct. wf_comptree uses equivalent recursive
+// equations over comparison trees. The validator checks a supplied tree
+// independently of the external code that constructs it.
 
 ///|
 fn define_switch() -> Unit raise {
