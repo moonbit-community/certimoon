@@ -1,16 +1,42 @@
-# Plan: a vertical slice of CompCert in HOL Light
+# Porting CompCert to HOL Light
 
-How the port of [CompCert](https://github.com/AbsInt/CompCert) to HOL Light
-(hol-light.mbt) starts: the smallest piece that runs from start to finish,
-built so that each hard part of the port is met once.
+The [prioritized roadmap](#prioritized-roadmap) sets the order of work.
+[Status](#status) records what is verified, [Phase 9](#phase-9-the-passes)
+tracks individual passes, and [Contributing](#contributing) explains how
+to port and check a proof.
 
-This file is the plan and the guide for contributors. [Status](#status)
-says what is done, [Open work](#open-work) lists the tasks you can take,
-and [Contributing](#contributing) says how a block of Coq becomes HOL.
+## Prioritized roadmap
 
-## Building
+**Current goal — extend the verified Clight → Cminor translation to RTL.**
+[`compiler_clight_to_cminor_correct`](backend/compiler_clight.mbt) starts
+at Clight `semantics2`, after SimplLocals, and composes Cshmgen with
+Cminorgen. Finish Selection first, then compose RTLgen with that result.
 
-A port, from CompCert release **v3.18**, of:
+| Priority | Work | What the kernel should establish |
+|---|---|---|
+| 1 | **Selection** · Cminor → CminorSel | Prove the forward simulation for successful instruction selection. Start with [the remaining Selection tasks](#remaining-selection-tasks). |
+| 2 | **RTLgen** · CminorSel → RTL | Prove RTL generation correct and extend the composed theorem to Clight → RTL. Check the [two-function example](backend/compiler_clight_test.mbt) through both new passes. |
+| 3 | **Allocation** · RTL → LTL | Prove the register allocation validator sound and compose the translation with Tunneling, Linearize, CleanupLabels and Debugvar to reach Linear. |
+| 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | Prove stack layout and instruction generation correct, then compose a Clight → Asm simulation. |
+| 5 | **SimplLocals and SimplExpr** · CompCert C → Clight | Connect the two Clight entry conventions with SimplLocals, then prepend SimplExpr from Cstrategy. Prove the composed translation through Asm for this subset of passes. |
+| 6 | **RTL optimizations** · Inlining, Constprop, CSE and Deadcode | Prove the four passes and integrate them with Tailcall, Renumber and Unusedglob in upstream order, including the second Renumber when constant propagation runs. |
+| 7 | **Whole-compiler correctness and extraction** | Finish the C strategy and backward simulation proofs, observable behaviors and linking. Prove semantic preservation for the full driver and separate compilation. Extract the pipeline to MoonBit and compare it with HOL computations. |
+
+Priorities describe the order of implementation. The first compiler can
+feed RTLgen's output directly to Allocation. In the
+[v3.18 driver](https://github.com/AbsInt/CompCert/blob/v3.18/driver/Compiler.v#L120-L167),
+Inlining runs unconditionally. Skipping it defines a smaller compiler.
+Keep that distinction explicit until the driver follows the upstream
+pass order and option flags.
+
+Work on the first unfinished priority and its prerequisites. Record each
+verified step in [Phase 9](#phase-9-the-passes) and apply the existing
+[verification checks](#verification). Update the current goal when the
+composed proof reaches the next milestone.
+
+## Initial vertical slice
+
+The initial port covers these parts of [CompCert v3.18](https://github.com/AbsInt/CompCert/tree/v3.18).
 
 - `lib/` and `common/`: values, the memory model, global environments,
   finite traces and external calls, small-step semantics and simulations,
@@ -39,12 +65,11 @@ proofs. It does not depend on the wasm work in this repository.
 **After the slice: every IR, then the passes.** Phases 6–8 port the
 syntax and semantics of each of CompCert's languages between C and RISC-V
 assembly: LTL, Linear, Mach and Asm; Cminor, CminorSel and Csharpminor;
-CompCert C and Clight. With all of them in place, each remaining pass is
-a task of its own between two known languages, so contributors can take
-passes in parallel. They come to about 12.5k Coq lines, without the
-coinductive parts (decision 8).
+CompCert C and Clight. These language definitions cover about 12.5k Coq
+lines without the coinductive parts (decision 8). The roadmap orders the
+passes that connect them.
 
-## Not building
+### Outside the initial slice
 
 - Float arithmetic. Flocq, `IEEE754_extra` and `Floats.v` add up to about
   30k lines, as much as the rest of the slice (see decision 4).
@@ -57,7 +82,13 @@ coinductive parts (decision 8).
 
 ## Status
 
-As of 2026-12-01, the port targets CompCert v3.18. [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
+As of 2026-12-13, nine of the 20 distinct passes in CompCert v3.18 have
+forward simulation proofs. Selection is in progress. The last full check
+at `da27925` verified 4,953 declarations with three HOL axioms and zero
+trusted interfaces. All 38 common and 62 backend tests passed.
+[Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
+
+### Initial slice results
 
 | # | Package | State |
 |---|---|---|
@@ -71,8 +102,9 @@ At the end of phase 5, the wasm-gc verifier replayed 2,149 declarations
 with the three approved HOL axioms. All 1,347 individual lemma checks and all 16 package tests
 passed. All 111 names
 referenced directly as `Mem.*` by Globalenvs, Events, RTL and RISC-V Op
-occur in the theory listing. Nine closed computations cover signed division
-overflow, shift counts at the word boundary and RV64 pointer wraparound.
+were accounted for in phase 5. Nine closed computations cover signed
+division overflow, shift counts at the word boundary and RV64 pointer
+wraparound.
 The phase 3 fixtures exercise lockstep, multiple target steps and a
 decreasing source measure for silent steps.
 
@@ -187,11 +219,10 @@ There are no cycles: the extractor reads definitions and never proofs.
 
 ## Open work
 
-Each task names its Coq source and what it needs first. Tasks with no
-unfinished prerequisite can start now; they are marked **ready**. Port
-only what the slice uses: when a lemma is unused by everything after it
-in the slice, leave it out and say so in the file's header. For the IRs
-of phases 6–8, see [Porting an IR](#porting-an-ir).
+Use the [roadmap](#prioritized-roadmap) to choose the next task. The
+numbers below identify dependencies and completed work. Port supporting
+lemmas as the current pass needs them and document omissions in the
+file's header. For phases 6–8, see [Porting an IR](#porting-an-ir).
 
 Before you start a task, open an issue (or a draft pull request) titled
 with its number, such as "2.3: Memory storebytes", so that two people do
@@ -344,6 +375,17 @@ languages whose semantics are already ported.
 | 9.17 | Memory and builtin selection | riscV/Op.v, riscV/SelectOp.vp, backend/Selection.v and their proofs (parts) | 4.2, 7.4, 9.16 | Includes all RV64 addressing and builtin argument patterns, the load and store proofs, environment preservation and default builtin calls given evaluated target arguments. Tests cover relocation, stack and indexed access, split and folded longs, and constraint fallback. Specialized builtins and the full expression translation remain open. |
 | 9.18 | RV64 unary operations, bitwise operations and shifts | riscV/SelectOp.vp, riscV/SelectLong.vp, backend/Selection.v and their proofs (parts) | 9.16, 9.17 | All 33 unary operations with `eval_sel_unop` and `eval_unop_lessdef`. Includes folding of masks and casts, XOR cancellation, native long conversions, high products by constants, base long division and remainder, immediate and variable shifts, and signed shifts with rounding. The kernel checks 32-bit and 64-bit shift limits, operand order and wrapping count sums. |
 | 9.19 | RV64 addition, subtraction and comparisons | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs (parts) | 9.17, 9.18 | Covers 32-bit and 64-bit arithmetic on constants and offsets, stack and symbol address folding, signed and unsigned comparisons, and tests of Boolean results. The kernel checks wrapping arithmetic, reassociation, swapped operands and signedness. Multiplication and SelectDiv remain open. |
+
+#### Remaining Selection tasks
+
+| # | Task | Coq source | Needs | Check |
+|---|---|---|---|---|
+| 9.20 | **Next** · Set bits of integer constants | lib/Integers.v | 1 | Prove the range and reconstruction lemmas for `Int.one_bits` and `Int64.one_bits'`. Check zero and the top bit of each width. |
+| 9.21 | RV64 multiplication | riscV/SelectOp.vp, riscV/SelectLong.vp and their proofs | 9.18–9.20 | Prove ordinary and high products, including replacement of constant multiplication by one shift or two shifts and an addition. |
+| 9.22 | Division and remainder | backend/SelectDiv.vp and SelectDivproof.v | 9.21 | Prove signed and unsigned constant-divisor optimizations and fallback to the base operations. |
+| 9.23 | Binary operations and expressions | backend/Selection.v and Selectionproof.v | 9.16–9.22 | Prove `eval_sel_binop`, condition selection, and correctness of recursive expression and argument list translation. |
+| 9.24 | Statements | backend/Selection.v and Selectionproof.v | 7.2, 9.15, 9.17, 9.23 | Cover specialized builtins, switches, if-conversion and statement translation, including labels and calls. |
+| 9.25 | Whole-program Selection | backend/Selection.v, Selectionproof.v and driver/Compiler.v | 3.5, 3.7, 9.12–9.14, 9.24 | Translate functions and programs. Prove initial, step and final state correspondence and compose the forward simulation from Clight through CminorSel. |
 
 ## Contributing
 
@@ -611,12 +653,11 @@ Memory's getN, setN, load and loadbytes, and their properties".
    and `list`, `option` and pairs. The mapping table is the trusted part;
    it stays small and is documented in the package.
 7. **The existing machinery is reused.** Each package's `defs.mbt`
-   follows `logic/defs.mbt` (`thm`, `lemma`, `def`, `record`, the theory
-   listing and its snapshot); `check_axioms`; the non-vacuity checks; the
-   `render` review site; and full verification (`verify`), through
-   `cmd/check`. The review site matters because what has
-   to be trusted is that the definitions of RTL and Behaviors are faithful
-   to CompCert; the proofs do not need that trust.
+   provides `thm`, `lemma`, `def` and `record`. The package tests compare
+   fresh proofs with the [checked-in interface](#updating-theory-interfaces).
+   Full verification through `cmd/check` audits the axioms. Closed examples
+   and review against the Coq source check that the definitions model
+   CompCert faithfully.
 8. **Every IR before the remaining passes.** Once each language has its
    semantics, every pass is an independent task with a fixed source and
    target, which suits several contributors. The rejected alternative
@@ -644,8 +685,8 @@ Memory's getN, setN, load and loadbytes, and their properties".
     HOL Light scope the private constants created by `define_type`. A proof
     following an import can then create datatypes without reusing an
     imported constant's name. The shared `compcert/common/holi` package
-    keeps the listing order, declaration kinds and parser type aliases in
-    a companion index. The statements themselves come from the HOL store.
+    restores parser type aliases from `interface_aliases`. The statements
+    themselves come from the HOL store.
     For `Operation` and `Asm_instruction`, `backend/large_type.mbt` uses
     HOL conjunction to group the pairwise constructor inequalities into
     a balanced tree. This keeps both export and import within the wasm-gc
