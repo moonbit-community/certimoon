@@ -3,6 +3,8 @@
 // extension, with the two lemmas of Coq's Zpower they use.
 // zbits_one_bits.mbt covers Z_one_bits, powerserie, and their range
 // and reconstruction lemmas for constant multiplication.
+// zbits_power2.mbt proves P_is_power2 and Z_is_power2 properties and
+// describes the set bits of zero and powers of two.
 //
 // Differences from Coq:
 // - the section variable `modul` is eqmod's first argument; the
@@ -16,8 +18,7 @@
 // - Integers' bitwise operations are word operations (see integers.mbt),
 //   so the bit-level part of Zbits (Z.testbit, Zshiftin and their
 //   lemmas, Z_mod_two_p) is not needed and not ported. Also not ported,
-//   until a file needs them: P_is_power2 and Z_is_power2 (Int.is_power2),
-//   Zsize (Int.size), Z_one_bits_zero and Z_one_bits_two_p,
+//   until a file needs them: Zsize (Int.size),
 //   Zextract_u, Zextract_s and Zinsert (Int's bitfield operations), the
 //   lemmas about Z.shiftl, Z.shiftr and Z.quot, and the range lemmas
 //   (Zbits_unsigned_range ... Zdiv_signed_range); Zsign_ext_zero_ext, which

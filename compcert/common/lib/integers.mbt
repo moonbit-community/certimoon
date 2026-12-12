@@ -35,15 +35,18 @@
 //   unsigned x, which is false above the word size, as bit is).
 // - integers_one_bits.mbt proves the range and decomposition lemmas for
 //   one_bits and Int64.one_bits' used by the RISC-V instruction selectors.
-// - Not ported yet: is_power2, divmodu2 and divmods2 (x86 only);
+// - integers_power2.mbt relates the singleton-bit recognizer to
+//   Z_is_power2. integers_pow2_ops.mbt proves the multiplication,
+//   division and mask identities, including the 32-bit shift counts
+//   for RV64 division.
+// - Not ported yet: divmodu2 and divmods2 (x86 only);
 //   the lemmas stated with Z.testbit (eqm_same_bits, same_bits_eqm,
 //   testbit_repr, bits_signed); sign_bit_of_unsigned,
 //   two_wordsize_max_unsigned and max_signed_unsigned; sub_add_not_3,
 //   sub_borrow_add_carry and the add/or connections (Z_add_is_or ...
 //   add_and); bits_shl, bits_shru, bits_shr, and/or/xor with shr, the
 //   shift compositions (shl_shl, shru_shru, shr_shr, and_shr_shru,
-//   shr_and_shru_and, shru_lt_zero, shr_lt_zero) and the rotations; the
-//   lemmas about is_power2 (divu_pow2, divs_pow2, modu_and, mul_pow2) and
+//   shr_and_shru_and, shru_lt_zero, shr_lt_zero) and the rotations;
 //   shifted_or_is_add; shrx_shr, shrx_shr_2 and shrx_carry; bits_zero_ext,
 //   bits_sign_ext, the widen and narrow lemmas (but
 //   zero_ext_idem, sign_ext_idem and sign_ext_zero_ext, which Coq derives
@@ -55,8 +58,8 @@
 //   zero_ext_and, are in integers_bitfield.mbt for Cshmgen.
 //   From Int64: the bit-level lemmas (bits_shl'
 //   ...), the shift compositions and extensions with primed shifts,
-//   shrx'_carry, shrx'_shr_2, or_ror', is_power2' and its
-//   lemmas, bits_hiword, bits_ofwords, ofwords_add'', the decompositions
+//   shrx'_carry, shrx'_shr_2, or_ror', bits_hiword, bits_ofwords,
+//   ofwords_add'', the decompositions
 //   of shifts, add, sub, mul and comparisons, mul'_mulhu and int_sub_ltu.
 //   From Ptrofs: the section AGREE32 (Archi.ptr64 = false), and
 //   modulus_eq64 and eqm64, which say Int64's modulus is Ptrofs', true by
