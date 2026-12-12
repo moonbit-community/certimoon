@@ -11,8 +11,8 @@
 // public evaluators apply them to Genv.symbol_address. op_typing proves
 // type soundness for all operations other than the polymorphic move.
 // op_inject covers all three evaluators under memory extensions and injections.
-// Optimizer-specific builtin constraints, triviality, and offsetting
-// are outside the Renumber slice.
+// op_builtin.mbt checks builtin argument constraints for Selection.
+// Triviality and offsetting are outside the Renumber slice.
 //
 // Not ported (this list covers all of Op.v, whose port spans the op*.mbt
 // files):

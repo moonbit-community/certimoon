@@ -374,6 +374,20 @@ fn prove_package() -> Unit raise {
   prove_selectlong_constant()
   define_selection_constant()
   prove_selection_constant()
+  prove_selectop_inversion()
+  prove_selectop_arities()
+  define_selectop_addressing()
+  prove_selectop_addressing()
+  define_selection_memory()
+  prove_selection_memory()
+  define_builtin_arg_ok()
+  define_selectop_builtin_arg()
+  prove_selectop_builtin_arg()
+  define_selection_env_lessdef()
+  prove_selection_env_lessdef()
+  define_selection_builtin_args()
+  prove_selection_builtin_args()
+  prove_selection_builtin_default()
 }
 
 ///|

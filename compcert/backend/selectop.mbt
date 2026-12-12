@@ -4,13 +4,13 @@
 // The SRI contributions are adapted under its contributor agreement
 // with INRIA. See LICENSE.
 //
-// Ported sections: symbol and stack addresses, the four base division
-// and remainder operators, single and double precision arithmetic,
-// direct conversions, floating-point comparisons and conditional selection. The tables pair each
-// constructor with its opcode. Its proof independently uses the Val
-// semantics named in SelectOpproof. The other smart constructors and
-// proofs (integer optimizations and comparisons, casts, floatofint and
-// floatofintu constant folding, addressing and builtins) are deferred.
+// Direct constructors cover stack and symbol addresses, base integer
+// division and remainder, floating-point arithmetic and comparisons,
+// conversions and conditional selection. selectop_inversion.mbt provides
+// common inversion lemmas for the smart constructors. selectop_address.mbt
+// proves addressing selection and selectop_builtin.mbt covers builtin
+// arguments. Integer optimizations, casts, comparisons, floatofint and
+// floatofintu folding and platform_builtin are deferred.
 
 ///|
 let selectop_unary : Array[String] = [

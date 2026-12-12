@@ -13,7 +13,10 @@
 // and classify_call_correct via symbol_call, inline_preserved and
 // inline_target. The environment can be that of any linked program.
 // selection_constant.mbt proves the constant case of sel_expr_correct.
-// The remaining cases depend on further target-specific constructors.
+// selection_memory.mbt covers loads and stores. selection_env.mbt proves
+// environment preservation. selection_builtin.mbt packages translated
+// arguments and proves the default builtin call. The rest of expression
+// selection and the full simulation still depend on smart constructors.
 
 ///|
 fn define_selection_stmt_class() -> Unit raise {
