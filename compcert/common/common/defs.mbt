@@ -3,19 +3,7 @@
 // name and read back with `thm`, which also finds the theorems of lib/.
 
 ///|
-let thms : Map[String, @kernel.Thm] = Map([])
-
-///|
-/// One entry of the theory listing: what load() defines and proves, in
-/// order.
-priv struct Entry {
-  kind : String
-  name : String
-  text : String
-}
-
-///|
-let entries : Array[Entry] = []
+let port : @holi.Theory = @holi.Theory::new("CompCert/common")
 
 ///|
 /// Whether load() is running: the theorems it records are the listing.
@@ -32,7 +20,7 @@ pub fn thm(name : String) -> @kernel.Thm {
   if session is Some(th) {
     return th
   }
-  match thms.get(name) {
+  match port.store.get_opt(name) {
     Some(th) => th
     None => @lib.thm(name)
   }
@@ -42,7 +30,7 @@ pub fn thm(name : String) -> @kernel.Thm {
 /// The names `thm` knows, in no particular order.
 pub fn names() -> Array[String] {
   load()
-  thms.keys().collect()
+  port.store.iter().map(entry => entry.0).collect()
 }
 
 ///|
@@ -58,12 +46,9 @@ fn record(
     // itself; definitions go to the registry as well
     return
   }
-  if thms.contains(name) {
-    abort("compcert/common: " + name + " recorded twice")
-  }
-  thms[name] = th
+  port.store.set(name, th)
   if in_load.val && listed {
-    entries.push({ kind, name, text: show(@kernel.concl(th)) })
+    port.list_entry(kind, name)
   }
 }
 
@@ -165,11 +150,7 @@ fn inductive(
 /// per line.
 pub fn listing() -> String {
   load()
-  let buf = StringBuilder()
-  for e in entries {
-    buf.write_string(e.kind + " " + e.name + ": " + e.text + "\n")
-  }
-  buf.to_string()
+  port.listing(show)
 }
 
 // Tactic shorthands.

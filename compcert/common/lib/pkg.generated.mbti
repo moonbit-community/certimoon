@@ -10,6 +10,8 @@ import {
 // Values
 pub fn build() -> Unit raise
 
+pub fn check_interface() -> Unit raise
+
 pub fn coq_string(String) -> String
 
 pub fn listing() -> String
@@ -21,6 +23,8 @@ pub fn names() -> Array[String]
 pub fn show(@hol_light_kernel.Term) -> String
 
 pub fn show_goal(String) -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
+
+pub let theory_interface : String
 
 pub fn thm(String) -> @hol_light_kernel.Thm
 

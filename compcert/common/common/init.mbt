@@ -60,7 +60,11 @@ pub fn verify() -> Int raise {
 ///|
 fn build_common() -> Unit raise {
   @lib.build()
-  @theory.begin_theory("CompCertCommon")
+  port.load(interface_index, prove_package)
+}
+
+///|
+fn prove_package() -> Unit raise {
   in_load.val = true
   defer {
     in_load.val = false
@@ -162,4 +166,10 @@ fn build_common() -> Unit raise {
   prove_smallstep_simulations()
   define_smallstep_history()
   prove_smallstep_history()
+}
+
+///|
+/// Prove this package and check its interface and index in a fresh process.
+pub fn check_interface() -> Unit raise {
+  port.check(interface_index, load)
 }

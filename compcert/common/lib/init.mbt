@@ -54,7 +54,11 @@ pub fn verify() -> Int raise {
 ///|
 fn build_lib() -> Unit raise {
   @words.load()
-  @theory.begin_theory("CompCertLib")
+  port.load(interface_index, prove_package)
+}
+
+///|
+fn prove_package() -> Unit raise {
   in_load.val = true
   defer {
     in_load.val = false
@@ -134,4 +138,10 @@ fn build_lib() -> Unit raise {
     define_floats()
     prove_floats()
   }
+}
+
+///|
+/// Prove this package and check its interface and index in a fresh process.
+pub fn check_interface() -> Unit raise {
+  port.check(interface_index, load)
 }

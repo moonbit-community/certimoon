@@ -1,0 +1,7 @@
+import {
+  "moonbit-community/certimoon/decl",
+  "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/preterm",
+  "moonbitlang/hol_light/term_syntax",
+  "moonbitlang/hol_light/theory",
+}

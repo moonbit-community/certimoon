@@ -1,4 +1,5 @@
 import {
+  "moonbit-community/compcert_common/holi",
   "moonbit-community/compcert_common/lib",
   "moonbit-community/certimoon/decl",
   "moonbitlang/hol_light/term_syntax",
@@ -32,3 +33,7 @@ import {
   "moonbitlang/hol_light/compute",
   "moonbitlang/core/test",
 } for "test"
+
+import {
+  "moonbitlang/core/test",
+} for "wbtest"

@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/compcert_common/holi"
+
+import {
+  "moonbitlang/hol_light/theory",
+  "moonbitlang/hol_light_kernel",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Theory {
+  store : @theory.Store
+  // private fields
+}
+pub fn Theory::check(Self, String, () -> Unit) -> Unit raise
+pub fn Theory::index(Self) -> String
+pub fn Theory::list_entry(Self, String, String) -> Unit
+pub fn Theory::listing(Self, (@hol_light_kernel.Term) -> String) -> String
+pub fn Theory::load(Self, String, () -> Unit raise) -> Unit raise
+pub fn Theory::new(String) -> Self
+
+// Type aliases
+
+// Traits
