@@ -14,6 +14,7 @@ fn cminorgen_test_eval() -> @equal.Conv raise {
     "cminorgen_varsort_sort", "cminorgen_varsort_iter_merge", "cminorgen_varsort_merge_stack",
     "cminorgen_varsort_merge_list_to_stack", "cminorgen_varsort_merge", "cminorgen_varorder_leb",
     "csharpminor_fn_sig", "csharpminor_fn_params", "csharpminor_fn_vars", "csharpminor_fn_temps",
+    "csharpminor_bind_parameters", "csharpminor_create_undef_temps", "cminor_fn_stackspace",
     "csharpminor_fn_body", "transform_partial_program", "transform_partial_program2",
     "transf_partial_fundef", "transf_globdefs", "prog_defs", "prog_public", "prog_main",
     "fold_left", "ptree_gsspec", "ptree_gempty", "bind", "msg",

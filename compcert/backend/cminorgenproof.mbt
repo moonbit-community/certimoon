@@ -4,9 +4,50 @@
 //
 // Section parameters are explicit. sig_preserved_function exposes the
 // successful stack-size check used by sig_preserved. The global environment
-// lemmas specialize the shared match_program results. This covers the
-// opening section through sig_preserved. Memory, stack layout and switch
-// table lemmas are separate. The simulation proof remains open.
+// lemmas specialize the shared match_program results. The companion
+// files cover memory, layout, switch tables and matching through function
+// entry. The full simulation proof remains open.
+
+///|
+fn cminorgen_apply(name : String, premises : Array[@kernel.Thm]) -> @kernel.Thm raise {
+  let mut proof = thm(name)
+  for premise in premises {
+    proof = @decl.match_mp(proof)(premise) catch {
+      e => raise Failure(name + ": " + e.to_string())
+    }
+  }
+  proof
+}
+
+///|
+/// Apply a fully instantiated curried theorem, keeping the antecedents
+/// in order. This avoids rewriting implications inside quantified goals.
+fn cminorgen_premises(rule : @kernel.Thm) -> @tactics.Tactic raise {
+  if @basics.is_imp(@kernel.concl(rule)) {
+    let (premise, _) = @basics.dest_imp(@kernel.concl(rule))
+    @tactics.subgoal_then(premise, h => cminorgen_premises(@bool.mp(rule, h)))
+  } else {
+    @tactics.accept_tac(rule)
+  }
+}
+
+///|
+fn cminorgen_intros(
+  count : Int,
+  finish : (Array[@kernel.Thm]) -> @tactics.Tactic raise,
+) -> @tactics.Tactic {
+  fn loop_intro(hs : Array[@kernel.Thm]) -> @tactics.Tactic {
+    @tactics.disch_then(h => {
+      let facts = hs + [h]
+      if facts.length() == count {
+        finish(facts)
+      } else {
+        loop_intro(facts)
+      }
+    })
+  }
+  loop_intro([])
+}
 
 ///|
 fn prove_cminorgen_globalenvs() -> Unit raise {
