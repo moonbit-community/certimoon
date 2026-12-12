@@ -2910,6 +2910,14 @@ pub let theory_interface : String =
   #|thm switch_validate_jumptable_correct = |- ∀ inside : prod(num, ptree_tree(num)), ∀ tbl : list(num), ∀ md ofs v sz : int, switch_validate_jumptable inside tbl ofs ==> int_lt (zmod (int_sub v ofs) md) sz ∧ int_le (int_of_num 0) sz ∧ int_le (int_of_num 0) ofs ∧ int_le (int_add ofs sz) md ∧ int_le (int_of_num 0) v ∧ int_lt v md ==> int_le sz (list_length_z tbl) ==> list_nth_z tbl (zmod (int_sub v ofs) md) = SOME (zmap_get v inside)
   #|thm switch_validate_correct_rec = |- ∀ md : int, ∀ dfl : num, ∀ v : int, int_le (int_of_num 0) v ∧ int_lt v md ==> (∀ t : switch_comptree, ∀ cases : list(prod(int, num)), ∀ lo hi : int, switch_validate md dfl cases t lo hi ==> int_le lo v ∧ int_le v hi ==> switch_comptree_match md v t = SOME (switch_target v dfl cases))
   #|thm switch_validate_switch_correct = |- ∀ md : int, ∀ dfl : num, ∀ cases : list(prod(int, num)), ∀ t : switch_comptree, switch_validate_switch md dfl cases t ==> switch_wf_comptree md t ∧ switch_table_tree_agree md dfl cases t
+  #|thm smallstep_star_induct_fixed = |- ∀ step : 'G -> 'S -> list(event) -> 'S -> bool, ∀ ge : 'G, ∀ P : 'S -> list(event) -> 'S -> bool, (∀ s : 'S, P s e0 s) ∧ (∀ s : 'S, ∀ t : list(event), ∀ u : 'S, ∀ t' : list(event), ∀ v : 'S, step ge s t u ∧ P u t' v ==> P s (eapp t t') v) ==> (∀ s : 'S, ∀ t : list(event), ∀ u : 'S, smallstep_star step ge s t u ==> P s t u)
+  #|thm smallstep_star_induct_plus = |- ∀ step : 'G -> 'S -> list(event) -> 'S -> bool, ∀ ge : 'G, ∀ P : 'S -> list(event) -> 'S -> bool, (∀ s : 'S, ∀ t : list(event), ∀ u : 'S, step ge s t u ==> P s t u) ∧ (∀ s : 'S, ∀ t : list(event), ∀ u : 'S, ∀ t' : list(event), ∀ v : 'S, step ge s t u ∧ smallstep_plus step ge u t' v ∧ P u t' v ==> P s (eapp t t') v) ==> (∀ s : 'S, ∀ t : list(event), ∀ u : 'S, smallstep_star step ge s t u ==> u = s ∧ t = e0 ∨ smallstep_plus step ge s t u ∧ P s t u)
+  #|thm smallstep_plus_ind2 = |- ∀ step : 'G -> 'S -> list(event) -> 'S -> bool, ∀ ge : 'G, ∀ P : 'S -> list(event) -> 'S -> bool, (∀ s : 'S, ∀ t : list(event), ∀ u : 'S, step ge s t u ==> P s t u) ∧ (∀ s : 'S, ∀ t : list(event), ∀ u : 'S, ∀ t' : list(event), ∀ v : 'S, step ge s t u ∧ smallstep_plus step ge u t' v ∧ P u t' v ==> P s (eapp t t') v) ==> (∀ s : 'S, ∀ t : list(event), ∀ u : 'S, smallstep_plus step ge s t u ==> P s t u)
+  #|thm smallstep_fsim_simulation' = |- ∀ l1 : semantics('S, 'G), ∀ l2 : semantics('T, 'H), ∀ order : 'I -> 'I -> bool, ∀ states : 'I -> 'S -> 'T -> bool, smallstep_fsim_properties l1 l2 order states ==> (∀ s : 'S, ∀ t : list(event), ∀ v : 'S, smallstep_run l1 s t v ==> (∀ i : 'I, ∀ u : 'T, states i s u ==> (∃ j : 'I, ∃ w : 'T, smallstep_plus_run l2 u t w ∧ states j v w) ∨ (∃ j : 'I, order j i ∧ t = e0 ∧ states j v u)))
+  #|thm smallstep_simulation_plus = |- ∀ l1 : semantics('S, 'G), ∀ l2 : semantics('T, 'H), ∀ order : 'I -> 'I -> bool, ∀ states : 'I -> 'S -> 'T -> bool, smallstep_fsim_properties l1 l2 order states ==> (∀ s : 'S, ∀ t : list(event), ∀ v : 'S, smallstep_plus_run l1 s t v ==> (∀ i : 'I, ∀ u : 'T, states i s u ==> (∃ j : 'I, ∃ w : 'T, smallstep_plus_run l2 u t w ∧ states j v w) ∨ (∃ j : 'I, TC order j i ∧ t = e0 ∧ states j v u)))
+  #|thm smallstep_simulation_star = |- ∀ l1 : semantics('S, 'G), ∀ l2 : semantics('T, 'H), ∀ order : 'I -> 'I -> bool, ∀ states : 'I -> 'S -> 'T -> bool, smallstep_fsim_properties l1 l2 order states ==> (∀ s : 'S, ∀ t : list(event), ∀ v : 'S, smallstep_star_run l1 s t v ==> (∀ i : 'I, ∀ u : 'T, states i s u ==> (∃ j : 'I, ∃ w : 'T, smallstep_star_run l2 u t w ∧ states j v w)))
+  #|thm smallstep_compose_fsim_properties = |- ∀ l1 : semantics('S, 'G), ∀ l2 : semantics('T, 'H), ∀ l3 : semantics('U, 'K), ∀ order : 'I -> 'I -> bool, ∀ states : 'I -> 'S -> 'T -> bool, ∀ order' : 'J -> 'J -> bool, ∀ states' : 'J -> 'T -> 'U -> bool, smallstep_fsim_properties l1 l2 order states ==> smallstep_fsim_properties l2 l3 order' states' ==> smallstep_fsim_properties l1 l3 (lex_ord (TC order') order) (λ idx : prod('J, 'I), λ s : 'S, λ v : 'U, ∃ u : 'T, states (SND idx) s u ∧ states' (FST idx) u v)
+  #|thm smallstep_compose_forward_simulations = |- ∀ l1 : semantics('S, 'G), ∀ l2 : semantics('T, 'H), ∀ l3 : semantics('U, 'K), smallstep_forward_simulation l1 l2 ==> smallstep_forward_simulation l2 l3 ==> smallstep_forward_simulation l1 l3
   #|
   #|state pair_def (|- archi_ptr64 <=> `@` (λ archi_ptr64 : prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, num)))))))))) -> bool, ∀ _v1 : prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, prod(num, num)))))))))), archi_ptr64 _v1 <=> T) (97, 114, 99, 104, 105, 95, 112, 116, 114, 54, 52))
   #|state pair_def archi_ptr64
@@ -5785,6 +5793,14 @@ let interface_index : String =
   #|lemma switch_validate_jumptable_correct
   #|lemma switch_validate_correct_rec
   #|lemma switch_validate_switch_correct
+  #|lemma smallstep_star_induct_fixed
+  #|lemma smallstep_star_induct_plus
+  #|lemma smallstep_plus_ind2
+  #|lemma smallstep_fsim_simulation'
+  #|lemma smallstep_simulation_plus
+  #|lemma smallstep_simulation_star
+  #|lemma smallstep_compose_fsim_properties
+  #|lemma smallstep_compose_forward_simulations
   #|alias switch_table List[(Int, Num)]
 
 ///|

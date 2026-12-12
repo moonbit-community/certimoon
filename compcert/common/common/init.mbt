@@ -60,6 +60,7 @@ pub fn verify() -> Int raise {
 ///|
 fn build_common() -> Unit raise {
   @lib.build()
+  @rstc.load()
   port.load(interface_index, prove_package)
 }
 
@@ -171,6 +172,9 @@ fn prove_package() -> Unit raise {
   prove_switch_splits()
   prove_switch_jumptable()
   prove_switch_validate()
+  prove_smallstep_run_induction()
+  prove_smallstep_sequences()
+  prove_smallstep_composition()
 }
 
 ///|

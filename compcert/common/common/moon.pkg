@@ -11,6 +11,7 @@ import {
   "moonbitlang/hol_light/equal",
   "moonbitlang/hol_light/bool",
   "moonbitlang/hol_light_library/words",
+  "moonbitlang/hol_light_library/rstc",
   "moonbitlang/hol_light/theorems",
   "moonbitlang/hol_light/class",
   "moonbitlang/hol_light/pair",
