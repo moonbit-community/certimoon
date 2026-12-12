@@ -459,6 +459,15 @@ fn prove_package() -> Unit raise {
   prove_selection_stmt_nolabel()
   define_selection_match_label()
   prove_selection_find_label()
+  define_selection_lookup()
+  prove_selection_lookup()
+  define_selection_helpers()
+  prove_selection_helpers()
+  define_selection_program()
+  prove_selection_program()
+  prove_selection_program_properties()
+  define_selection_match_states()
+  prove_selection_endpoints()
 }
 
 ///|

@@ -25,7 +25,11 @@
 // trees and jump tables at both widths. selection_stmt.mbt translates
 // statements, and selection_function.mbt translates typed bodies.
 // selection_cont.mbt and selection_labels.mbt prove continuation and
-// label correspondence. Program translation and simulation remain.
+// label correspondence. selection_lookup.mbt and selection_helpers.mbt
+// check the runtime declarations. selection_program*.mbt proves
+// program matching, typing and preservation of symbols, functions and
+// helper declarations. selection_states.mbt relates states and proves
+// initial and final state correspondence. The step simulation remains.
 
 ///|
 fn define_selection_stmt_class() -> Unit raise {
