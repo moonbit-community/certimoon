@@ -12,8 +12,6 @@ pub fn build() -> Unit raise
 
 pub fn check_interface() -> Unit raise
 
-pub fn listing() -> String
-
 pub fn load() -> Unit
 
 pub let theory_interface : String

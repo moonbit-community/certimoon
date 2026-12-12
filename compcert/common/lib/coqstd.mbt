@@ -49,11 +49,11 @@ fn prove_positive() -> Unit raise {
   let induct_th = thm("positive_induct")
   let to_num = thm("pos_to_num")
   let cases_th = @ind_types.prove_cases_thm(induct_th)
-  record("positive_cases", cases_th, listed=false)
+  record("positive_cases", cases_th)
   let distinct = @ind_types.distinctness("positive")
   let inj = @ind_types.injectivity("positive")
-  record("positive_distinct", distinct, listed=false)
-  record("positive_inj", inj, listed=false)
+  record("positive_distinct", distinct)
+  record("positive_inj", inj)
   let pos = lemma(
     "pos_to_num_pos",
     "∀ p : Positive, 0 < pos_to_num(p)",

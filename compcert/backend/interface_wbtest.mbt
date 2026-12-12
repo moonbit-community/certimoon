@@ -1,6 +1,6 @@
 ///|
 /// This test runs in a separate process from the package's proof suite.
-test "fast-loaded theory listing" (t : @test.Test) {
+test "fast-loaded theory" {
   load()
   for pkg in ["lib", "common", "cminor", "cfrontend", "backend"] {
     let name = "CompCert/" + pkg
@@ -12,9 +12,7 @@ test "fast-loaded theory listing" (t : @test.Test) {
     @term_syntax.parse_type("Asm_program"),
     @term_syntax.parse_type("Program[Fundef[Asm_function], Unit]"),
   )
-  assert_eq(port.index(), interface_index)
-  t.write(listing())
-  t.snapshot(filename="theory.txt")
+  assert_eq(port.aliases(), interface_aliases)
 }
 
 ///|

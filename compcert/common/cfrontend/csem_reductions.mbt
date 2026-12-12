@@ -252,8 +252,8 @@ fn define_csem_contexts() -> Unit raise {
   let clauses = @bool.conjuncts_rule(rules).to_array()
   record("csem_context_rules", csem_conjoin(clauses[:contexts.length()]), "relation")
   record("csem_contextlist_rules", csem_conjoin(clauses[contexts.length():]), "relation")
-  record("csem_context_induct", induct, "relation", listed=false)
-  record("csem_context_cases", cases, "relation", listed=false)
+  record("csem_context_induct", induct, "relation")
+  record("csem_context_cases", cases, "relation")
 }
 
 ///|

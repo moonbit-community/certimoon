@@ -54,8 +54,8 @@ let kildall_step_args : String =
 fn kildall_relation(name : String, clauses : String) -> Unit raise {
   let (rules, induction, cases) = @ind_defs.new_inductive_definition(@common.tm(clauses))
   record(name + "_rules", rules, "relation")
-  record(name + "_induct", induction, "relation", listed=false)
-  record(name + "_cases", cases, "relation", listed=false)
+  record(name + "_induct", induction, "relation")
+  record(name + "_cases", cases, "relation")
 }
 
 ///|

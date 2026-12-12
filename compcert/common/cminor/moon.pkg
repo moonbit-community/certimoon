@@ -24,11 +24,6 @@ import {
 }
 
 import {
-  "moonbitlang/core/test",
   "moonbitlang/hol_light/int",
   "moonbitlang/hol_light_library/words",
 } for "test"
-
-import {
-  "moonbitlang/core/test",
-} for "wbtest"

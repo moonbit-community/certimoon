@@ -11,7 +11,7 @@ pub fn build() -> Unit raise {
   }
   loaded.val = true
   @cfrontend.build()
-  port.load(interface_index, prove_package)
+  port.load(interface_aliases, prove_package)
 }
 
 ///|
@@ -280,7 +280,7 @@ pub fn verify() -> Int raise {
 }
 
 ///|
-/// Prove this package and check its interface and index in a fresh process.
+/// Prove this package and check its interface and aliases in a fresh process.
 pub fn check_interface() -> Unit raise {
-  port.check(interface_index, load)
+  port.check(interface_aliases, load)
 }

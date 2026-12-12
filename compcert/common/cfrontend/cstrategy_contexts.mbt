@@ -84,8 +84,8 @@ fn cstrategy_define_leftcontexts() -> Unit raise {
   let clauses = @bool.conjuncts_rule(rules).to_array()
   record("cstrategy_leftcontext_rules", csem_conjoin(clauses[:contexts.length()]), "relation")
   record("cstrategy_leftcontextlist_rules", csem_conjoin(clauses[contexts.length():]), "relation")
-  record("cstrategy_leftcontext_induct", induct, "relation", listed=false)
-  record("cstrategy_leftcontext_cases", cases, "relation", listed=false)
+  record("cstrategy_leftcontext_induct", induct, "relation")
+  record("cstrategy_leftcontext_cases", cases, "relation")
 }
 
 ///|

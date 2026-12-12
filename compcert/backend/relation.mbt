@@ -23,6 +23,6 @@ fn relation(
       raise Failure("compcert/backend: defining " + name + ": " + e.to_string())
   }
   record(name + "_rules", intro, "relation")
-  record(name + "_induct", induction, "relation", listed=false)
-  record(name + "_cases", cases, "relation", listed=false)
+  record(name + "_induct", induction, "relation")
+  record(name + "_cases", cases, "relation")
 }

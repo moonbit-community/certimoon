@@ -56,15 +56,11 @@ pub fn verify() -> Int raise {
 ///|
 fn build_common() -> Unit raise {
   @lib.build()
-  port.load(interface_index, prove_package)
+  port.load(interface_aliases, prove_package)
 }
 
 ///|
 fn prove_package() -> Unit raise {
-  in_load.val = true
-  defer {
-    in_load.val = false
-  }
   define_archi()
   prove_archi()
   define_ast()
@@ -165,7 +161,7 @@ fn prove_package() -> Unit raise {
 }
 
 ///|
-/// Prove this package and check its interface and index in a fresh process.
+/// Prove this package and check its interface and aliases in a fresh process.
 pub fn check_interface() -> Unit raise {
-  port.check(interface_index, load)
+  port.check(interface_aliases, load)
 }

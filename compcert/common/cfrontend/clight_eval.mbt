@@ -97,14 +97,14 @@ fn define_clight_eval() -> Unit raise {
   let clauses = @bool.conjuncts_rule(rules).to_array()
   record("clight_eval_expr_rules", csem_conjoin(clauses[:eval_rules.length()]), "relation")
   record("clight_eval_lvalue_rules", csem_conjoin(clauses[eval_rules.length():]), "relation")
-  record("clight_eval_expr_lvalue_ind", induct, "relation", listed=false)
+  record("clight_eval_expr_lvalue_ind", induct, "relation")
   let induction_body = @bool.spec_all(induct)
   let (expr_ind, lvalue_ind) = @bool.conj_pair(@bool.undisch(induction_body))
-  record("clight_eval_expr_ind2", @bool.gen_all(@bool.disch_all(expr_ind)), "relation", listed=false)
-  record("clight_eval_lvalue_ind2", @bool.gen_all(@bool.disch_all(lvalue_ind)), "relation", listed=false)
+  record("clight_eval_expr_ind2", @bool.gen_all(@bool.disch_all(expr_ind)), "relation")
+  record("clight_eval_lvalue_ind2", @bool.gen_all(@bool.disch_all(lvalue_ind)), "relation")
   let (expr_cases, lvalue_cases) = @bool.conj_pair(cases)
-  record("clight_eval_expr_cases", expr_cases, "relation", listed=false)
-  record("clight_eval_lvalue_cases", lvalue_cases, "relation", listed=false)
+  record("clight_eval_expr_cases", expr_cases, "relation")
+  record("clight_eval_lvalue_cases", lvalue_cases, "relation")
 
   csem_relation("clight_eval_exprlist", "(\{env}, List[Clight_expr], List[Ctypes_type], List[Val]) -> Bool", [
     // eval_Enil

@@ -55,9 +55,6 @@ fn define_extcall_contract() -> Unit raise {
   for name in ["external_functions", "inline_assembly"] {
     let c = name + "_family"
     @kernel.new_constant(c, @term_syntax.parse_type("Extcall_family"))
-    if in_load.val {
-      port.list_entry("constant", c)
-    }
     let _ = def(name + "_sem", "∀ name : List[Char], ∀ sg : Signature, \{name}_sem(name, sg) == dest_extcall_family(\{c}, name, sg)")
   }
 }
