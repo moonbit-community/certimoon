@@ -10,9 +10,9 @@ to port and check a proof.
 **Current goal — prove Stacking and Asmgen for RV64.**
 [`compiler_clight_to_linear_correct`](backend/compiler_linear.mbt) now
 covers the smaller compiler from Clight `semantics2`, after SimplLocals,
-through Linear. The kernel checks [Linear type preservation](backend/lineartyping_preservation.mbt).
-The [next step](#stacking-and-asmgen-tasks) is to bound the stack space
-each function needs.
+through Linear. The kernel checks [Linear type preservation](backend/lineartyping_preservation.mbt)
+and [stack bounds](backend/bounds_proof.mbt). The [next step](#stacking-and-asmgen-tasks)
+is to prove the memory separation lemmas needed for RV64 frame layout.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
@@ -85,10 +85,10 @@ passes that connect them.
 ## Status
 
 As of 2026-12-14, twelve of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.40 will compute the stack bounds
-that Stacking uses to lay out each frame.
-The kernel verified 6,046 declarations with three HOL axioms and zero
-trusted interfaces. All 41 common and 158 backend tests passed.
+forward simulation proofs. Task 9.41 will prove the memory separation
+lemmas used by Stacking and the RV64 frame layout.
+The kernel verified 6,138 declarations with three HOL axioms and zero
+trusted interfaces. All 41 common and 162 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -194,6 +194,7 @@ them; the headers are authoritative.
 | `backend/Unusedglob.v`, `backend/Unusedglobproof.v` | 1584 | `backend/unusedglob*.mbt` | Whole-program RTL global reachability, filtering, and the forward simulation through `transf_program_correct`. Commutation with linking is deferred. |
 | `backend/Kildall.v` | 1645 | `backend/kildall*.mbt` | Reachability, predecessors, forward and backward solvers and both heap-based node sets. The extended basic-block solver is deferred. |
 | `backend/Lineartyping.v` | 461 | `backend/lineartyping*.mbt`, `backend/conventions_bounds.mbt` | Linear checker, stack argument bounds, call and return invariants, type preservation and the inversion lemmas for Stacking. |
+| `backend/Bounds.v` | 475 | `backend/bounds*.mbt` | Stack bounds for all Linear instructions, a sorted set of callee-save registers, saved-area size and the frame environment record. |
 | `backend/Linearize.v`, `backend/Linearizeproof.v` | 955 | `backend/linearize*.mbt` | LTL control-flow graph linearization, validation of the enumeration, and forward simulation |
 | `backend/Tunneling.v`, `backend/Tunnelingproof.v` | 906 | `backend/tunneling*.mbt` | LTL branch tunneling, termination and branch-map correctness, and the forward simulation. |
 
@@ -427,9 +428,9 @@ supplies. Keep that parameter explicit until the two simulations compose.
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
 | 9.39 | Linear typing | backend/Lineartyping.v | 6.3, 6.5 | Done. The kernel checks initial-state typing, all 17 step rules and finite runs. A 15-step run returns 42 in a well-typed final state. Tests check both functions from 9.38, the ninth argument, incoming writes, slot alignment, tail calls and nested builtin operands. |
-| 9.40 | **Next** · Stack bounds | backend/Bounds.v | 9.39 | Prove the computed bounds cover local slots, outgoing arguments, stack data and modified callee-save registers. Test a call with stack arguments. |
-| 9.41 | Memory separation | common/Separation.v (parts) | 2.5–2.8 | Prove the separation, framing and memory injection lemmas used by Stacking. Check that a store preserves a disjoint region. |
-| 9.42 | RV64 frame layout | riscV/Stacklayout.v | 9.40 | Prove that the frame regions are disjoint, aligned and in range. Check mixed-size slots and saved registers. |
+| 9.40 | Stack bounds | backend/Bounds.v | 9.39 | Done. The kernel checks nonnegative sizes and coverage of every Linear instruction. Tests distinguish four-byte slots from stack data in bytes, check the larger of outgoing slots and call arguments, and verify saved register order, duplicate removal, alignment, builtin clobbers and a slot nested in a split-long argument. |
+| 9.41 | **Next** · Memory separation | common/Separation.v (parts) | 2.5–2.8, 3.3, 3.4 | Prove the separation, framing and memory injection lemmas used by Stacking. Check that a store preserves a disjoint region. |
+| 9.42 | RV64 frame layout | riscV/Stacklayout.v | 9.40, 9.41 | Prove that the frame regions are disjoint, aligned and in range. Check mixed-size slots and saved registers. |
 | 9.43 | Linear to Mach | backend/Stacking.v | 6.6, 9.39, 9.42 | Translate instructions, functions and programs. Check the two functions from 9.38 and the errors for ill-typed code and frame overflow. |
 | 9.44 | Stack frames and saved registers | backend/Stackingproof.v through line 1314 | 9.41, 9.43 | Prove register and slot agreement, preservation of frame contents and correctness of saving and restoring callee-save registers. |
 | 9.45 | Whole-program Stacking | backend/Stackingproof.v from line 1315 | 9.44 | Prove the Linear → Mach simulation assuming return offsets exist at call sites. Cover labels, builtins, calls, tail calls and returns. |
@@ -437,6 +438,21 @@ supplies. Keep that parameter explicit until the two simulations compose.
 | 9.47 | RV64 instruction sequences | backend/Asmgenproof0.v, riscV/Asmgenproof1.v | 9.46 | Prove the execution lemmas for generated instruction sequences. Check immediate boundaries, branches, loads and stores. |
 | 9.48 | Whole-program Asmgen | riscV/Asmgenproof.v | 9.46, 9.47 | Prove the Mach → RV64 Asm simulation and instantiate it on the Mach program from 9.43. |
 | 9.49 | Compose through RV64 Asm | driver/Compiler.v (parts) | 9.38, 9.45, 9.48 | Compose the smaller compiler from Clight `semantics2` to assembly. Check both Debugvar settings and propagation of a translation error. |
+
+For **9.41**, work in `compcert/common/common`. The proof splits into
+three parts in [Separation.v](https://github.com/AbsInt/CompCert/blob/v3.18/common/Separation.v).
+
+1. Lines 37–301 define a memory assertion by its predicate and footprint.
+   Use `mem_unchanged_on_implies` to prove the invariant for separating
+   conjunction. Prove the rearrangement and projection lemmas.
+2. Lines 302–618 handle ranges and typed contents. Prove `range_split_2`
+   for [Stacklayout](https://github.com/AbsInt/CompCert/blob/v3.18/riscV/Stacklayout.v).
+   Use `mem_store_unchanged_on` to preserve the other half of a split
+   range when storing into the first half.
+3. Lines 619–929 relate two memories. Lift loads, stores, allocation and
+   freeing across an injection. For external calls, use
+   `external_call_mem_inject` and `external_call_max_perm` to preserve
+   the global environment and the disjoint part of the frame.
 
 ## Contributing
 

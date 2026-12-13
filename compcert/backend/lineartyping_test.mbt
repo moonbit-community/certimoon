@@ -49,14 +49,11 @@ test "Lineartyping accepts both compiled functions and RV64 moves between regist
 }
 
 ///|
-test "Lineartyping permits reading the ninth argument and rejects incoming writes and stack tail calls" {
-  @compcert_backend.load()
+// The first eight arguments occupy R10 through R17. The ninth
+// occupies stack slot zero. Both typing and bounds use this layout.
+fn linear_nine_int_arguments() -> (String, @kernel.Thm) raise {
   let th = @compcert_backend.thm
   let sg = "Mksignature([Xint, Xint, Xint, Xint, Xint, Xint, Xint, Xint, Xint], Xint, cc_default)"
-  let f = "Linear_Mkfunction(\{sg}, int_of_num(0), NIL)"
-  let instr = (i : String) => "lineartyping_wt_instr(\{f}, \{i})"
-  // Compute the calling convention once. The first eight arguments
-  // occupy R10 through R17 and the ninth occupies stack slot zero.
   let cs = @compute.basic_compset(())
   @compute.add_thms(@list.List([
     "loc_arguments", "loc_arguments_rec", "fixed_arguments", "int_arg", "int_param_regs",
@@ -64,7 +61,16 @@ test "Lineartyping permits reading the ninth argument and rejects incoming write
     "archi_ptr64", "proj_sig_args", "proj_xtype", "sig_args", "sig_cc", "cc_default", "cc_vararg",
   ].map(th) + [@pair.thm("LET_DEF"), @lists.thm("MAP")]), cs)
   let eval = @equal.top_depth_conv(@equal.orelsec(@equal.changed_conv(@int.int_red_conv), compute_redex(cs)))
-  let args = eval(@common.tm("loc_arguments(\{sg})"))
+  (sg, eval(@common.tm("loc_arguments(\{sg})")))
+}
+
+///|
+test "Lineartyping permits reading the ninth argument and rejects incoming writes and stack tail calls" {
+  @compcert_backend.load()
+  let th = @compcert_backend.thm
+  let (sg, args) = linear_nine_int_arguments()
+  let f = "Linear_Mkfunction(\{sg}, int_of_num(0), NIL)"
+  let instr = (i : String) => "lineartyping_wt_instr(\{f}, \{i})"
   lineartyping_check([
     (instr("Linear_Lgetstack(Incoming, int_of_num(0), Tint, R10)"), true),
     (instr("Linear_Lgetstack(Incoming, int_of_num(1), Tint, R10)"), false),

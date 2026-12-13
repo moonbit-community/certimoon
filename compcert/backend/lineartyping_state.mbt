@@ -103,9 +103,10 @@ fn prove_lineartyping_state() -> Unit raise {
 fn prove_lineartyping_inversion() -> Unit raise {
   let state = thm("lineartyping_wt_state")
   let stack = "∀ s : List[Linear_stackframe], "
-  let regular = stack + "∀ f : Linear_function, ∀ sp : Val, ∀ c : Linear_code, ∀ rs : Linear_locset, ∀ m : Mem, "
+  let prefix = stack + "∀ f : Linear_function, ∀ sp : Val, "
+  let suffix = "∀ c : Linear_code, ∀ rs : Linear_locset, ∀ m : Mem, "
   let instruction = (name : String, params : String, instr : String, result : String) =>
-    lemma("lineartyping_wt_state_" + name, regular + params +
+    lemma("lineartyping_wt_state_" + name, prefix + params + suffix +
       "lineartyping_wt_state(Linear_State(s, f, sp, CONS(Linear_L\{name}(\{instr}), c), rs, m)) → " + result,
       seq([rw([state, thm("lineartyping_wt_code_cons"), thm("lineartyping_wt_instr")]), op_meson([])]))
   let slot = "∀ sl : Slot, ∀ ofs : Int, ∀ ty : Typ, ∀ r : Mreg, "

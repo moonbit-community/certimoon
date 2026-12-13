@@ -608,6 +608,15 @@ fn prove_package() -> Unit raise {
   prove_lineartyping_execution()
   prove_lineartyping_preservation()
   prove_lineartyping_inversion()
+  define_bounds_regs()
+  prove_bounds_regs()
+  define_bounds_slots()
+  prove_bounds_slots()
+  define_bounds()
+  prove_bounds_fields()
+  define_bounds_within()
+  prove_bounds_within()
+  define_bounds_frame_env()
 }
 
 ///|
