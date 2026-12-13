@@ -10,8 +10,9 @@ to port and check a proof.
 **Current goal — prove Stacking and Asmgen for RV64.**
 [`compiler_clight_to_linear_correct`](backend/compiler_linear.mbt) now
 covers the smaller compiler from Clight `semantics2`, after SimplLocals,
-through Linear. The [next step](#stacking-and-asmgen-tasks) is to prove
-the type checks that Stacking applies to Linear functions.
+through Linear. The kernel checks [Linear type preservation](backend/lineartyping_preservation.mbt).
+The [next step](#stacking-and-asmgen-tasks) is to bound the stack space
+each function needs.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
@@ -84,10 +85,10 @@ passes that connect them.
 ## Status
 
 As of 2026-12-14, twelve of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.39 begins the Linear typing proofs
-needed for Stacking.
-The kernel verified 5,994 declarations with three HOL axioms and zero
-trusted interfaces. All 41 common and 155 backend tests passed.
+forward simulation proofs. Task 9.40 will compute the stack bounds
+that Stacking uses to lay out each frame.
+The kernel verified 6,046 declarations with three HOL axioms and zero
+trusted interfaces. All 41 common and 158 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -192,6 +193,7 @@ them; the headers are authoritative.
 | `backend/Debugvar.v`, `backend/Debugvarproof.v` | 929 | `backend/debugvar*.mbt` | Availability analysis, Linear debug live ranges and their forward simulation |
 | `backend/Unusedglob.v`, `backend/Unusedglobproof.v` | 1584 | `backend/unusedglob*.mbt` | Whole-program RTL global reachability, filtering, and the forward simulation through `transf_program_correct`. Commutation with linking is deferred. |
 | `backend/Kildall.v` | 1645 | `backend/kildall*.mbt` | Reachability, predecessors, forward and backward solvers and both heap-based node sets. The extended basic-block solver is deferred. |
+| `backend/Lineartyping.v` | 461 | `backend/lineartyping*.mbt`, `backend/conventions_bounds.mbt` | Linear checker, stack argument bounds, call and return invariants, type preservation and the inversion lemmas for Stacking. |
 | `backend/Linearize.v`, `backend/Linearizeproof.v` | 955 | `backend/linearize*.mbt` | LTL control-flow graph linearization, validation of the enumeration, and forward simulation |
 | `backend/Tunneling.v`, `backend/Tunnelingproof.v` | 906 | `backend/tunneling*.mbt` | LTL branch tunneling, termination and branch-map correctness, and the forward simulation. |
 
@@ -325,7 +327,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 |---|---|---|---|---|
 | 6.1 | Machine registers | riscV/Machregs.v (274) | — | Done for RISC-V. Includes register names, clobbers, builtin constraints, and the register map using Maps.v's `EMap`. |
 | 6.2 | Locations and location maps | backend/Locations.v (586) | 6.1 | Done for RISC-V. Includes stack slot sizes and alignments, location overlap, and location map updates. The location order and its bounds characterize disjoint locations, including partially overlapping stack slots. |
-| 6.3 | Calling conventions | riscV/Conventions1.v (443), backend/Conventions.v (223) | 6.2 | Done for RISC-V. Includes register allocation preferences, argument and result locations, tail-call eligibility, and `fe_ofs_arg` for Mach and Asm. Allocation also proves the result location and callee-save lemmas. The rest of Stacklayout.v needs Bounds and Separation and waits for Stacking. |
+| 6.3 | Calling conventions | riscV/Conventions1.v (443), backend/Conventions.v (223) | 6.2 | Done for RISC-V. Includes register allocation preferences, argument and result locations, tail-call eligibility, and `fe_ofs_arg` for Mach and Asm. Task 9.39 adds the argument bounds and the correspondence between incoming and outgoing slots. Allocation also proves the result location and callee-save lemmas. The rest of Stacklayout.v needs Bounds and Separation and waits for Stacking. |
 | 6.4 | LTL | backend/LTL.v (322) | 6.3 | Done. Includes all 16 transition rules and the kernel-checked run of a closed program with a call, stack-slot accesses and memory accesses. |
 | 6.5 | Linear | backend/Linear.v (267) | 6.4 | Done. Includes all 17 transition rules and the kernel-checked run of a closed program with a call, stack-slot and memory accesses, and label-based control flow. `is_label_correct` is used by Linearize. |
 | 6.6 | Mach | backend/Mach.v (504) | 6.5 | Done. Includes all 18 transition rules and the kernel-checked run of a closed program with a call, linked stack frames, stack accesses, and label-based control flow. Section `WF_STATES` waits for the passes that use it. |
@@ -424,8 +426,8 @@ supplies. Keep that parameter explicit until the two simulations compose.
 
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
-| 9.39 | **Next** · Linear typing | backend/Lineartyping.v | 6.3, 6.5 | Prove initial-state typing and preservation across Linear steps. Check both functions from 9.38 and reject a write to an incoming slot. |
-| 9.40 | Stack bounds | backend/Bounds.v | 9.39 | Prove the computed bounds cover local slots, outgoing arguments, stack data and modified callee-save registers. Test a call with stack arguments. |
+| 9.39 | Linear typing | backend/Lineartyping.v | 6.3, 6.5 | Done. The kernel checks initial-state typing, all 17 step rules and finite runs. A 15-step run returns 42 in a well-typed final state. Tests check both functions from 9.38, the ninth argument, incoming writes, slot alignment, tail calls and nested builtin operands. |
+| 9.40 | **Next** · Stack bounds | backend/Bounds.v | 9.39 | Prove the computed bounds cover local slots, outgoing arguments, stack data and modified callee-save registers. Test a call with stack arguments. |
 | 9.41 | Memory separation | common/Separation.v (parts) | 2.5–2.8 | Prove the separation, framing and memory injection lemmas used by Stacking. Check that a store preserves a disjoint region. |
 | 9.42 | RV64 frame layout | riscV/Stacklayout.v | 9.40 | Prove that the frame regions are disjoint, aligned and in range. Check mixed-size slots and saved registers. |
 | 9.43 | Linear to Mach | backend/Stacking.v | 6.6, 9.39, 9.42 | Translate instructions, functions and programs. Check the two functions from 9.38 and the errors for ill-typed code and frame overflow. |

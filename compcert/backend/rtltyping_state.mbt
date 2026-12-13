@@ -38,44 +38,47 @@ fn define_rtltyping_state() -> Unit raise {
 
 ///|
 // Each function in the global environment comes from a program
-// definition. This covers calls through both registers and symbols.
-fn prove_rtltyping_lookup() -> Unit raise {
-  let prog = "Program[Fundef[Rtl_function], Unit]"
-  let ctx = "∀ p : \{prog}, rtltyping_wt_program(p) → "
+// definition. RTL and Linear both resolve calls through a register
+// or a symbol. Only their types and the lookup definitions differ.
+fn prove_typing_lookup(
+  ir : String, fd_ty : String, ros_ty : String, rs_ty : String,
+) -> Unit raise {
+  let prog = "Program[\{fd_ty}, Unit]"
+  let ctx = "∀ p : \{prog}, \{ir}typing_wt_program(p) → "
   let pred = @common.tm((
-    #|(ge : Genv[Fundef[Rtl_function], Unit]) => (∀ b : Positive, ∀ fd : Fundef[Rtl_function],
-    #|  genv_find_def(ge, b) == SOME(Gfun(fd)) → rtltyping_wt_fundef(fd))
+    $|(ge : Genv[\{fd_ty}, Unit]) => (∀ b : Positive, ∀ fd : \{fd_ty},
+    $|  genv_find_def(ge, b) == SOME(Gfun(fd)) → \{ir}typing_wt_fundef(fd))
   ))
   let preserve = @simp.rewrite_rule(@list.List([]))(@bool.ispec(pred,
     @simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("genv_add_globals_preserves"))))
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  lemma("rtltyping_wt_find_funct_ptr", ctx + (
-    #|(∀ b : Positive, ∀ fd : Fundef[Rtl_function],
-    #|  genv_find_funct_ptr(genv_globalenv(p), b) == SOME(fd) → rtltyping_wt_fundef(fd))
+  lemma("\{ir}typing_wt_find_funct_ptr", ctx + (
+    $|(∀ b : Positive, ∀ fd : \{fd_ty},
+    $|  genv_find_funct_ptr(genv_globalenv(p), b) == SOME(fd) → \{ir}typing_wt_fundef(fd))
   ), seq([
-    @tactics.gen_tac, rw([thm("rtltyping_wt_program"), thm("genv_find_funct_ptr_iff"), thm("genv_globalenv")]),
+    @tactics.gen_tac, rw([thm("\{ir}typing_wt_program"), thm("genv_find_funct_ptr_iff"), thm("genv_globalenv")]),
     @tactics.disch_tac, @tactics.match_mp_tac(preserve),
     rw([thm("genv_find_def"), thm("genv_add_global_fields"), thm("genv_empty_genv_fields"),
       thm("ptree_gsspec"), @pair.thm("SND"), thm("ptree_gempty"), @ind_types.distinctness("option")]),
     gens, @tactics.strip_tac, gens, @class.cond_cases_tac,
     rw([@ind_types.injectivity("option")]), op_meson([]),
   ]))
-  lemma("rtltyping_wt_find_function", ctx + (
-    $|(∀ ros : Sum[Positive, Positive], ∀ rs : \{rtlgen_rs}, ∀ fd : Fundef[Rtl_function],
-    #|  rtl_find_function(genv_globalenv(p), ros, rs) == SOME(fd) → rtltyping_wt_fundef(fd))
+  lemma("\{ir}typing_wt_find_function", ctx + (
+    $|(∀ ros : \{ros_ty}, ∀ rs : \{rs_ty}, ∀ fd : \{fd_ty},
+    $|  \{ir}_find_function(genv_globalenv(p), ros, rs) == SOME(fd) → \{ir}typing_wt_fundef(fd))
   ), seq([
     @tactics.gen_tac, @tactics.disch_then(wt => {
-      let ptr = @drule.match_mp(thm("rtltyping_wt_find_funct_ptr"))(wt)
+      let ptr = @drule.match_mp(thm("\{ir}typing_wt_find_funct_ptr"))(wt)
       seq([
-        gens, @tactics.thenl(cases_on("ros", "Sum[Positive, Positive]", "sum"), @list.List([
+        gens, @tactics.thenl(cases_on("ros", ros_ty, "sum"), @list.List([
           seq([
-            rw([thm("rtl_find_function")]), @tactics.disch_then(h =>
+            rw([thm("\{ir}_find_function")]), @tactics.disch_then(h =>
               @tactics.choose_then(eq => seq([
                 @tactics.mp_tac(h), rw([eq, thm("genv_find_funct_find_funct_ptr")]), op_meson([ptr]),
               ]))(@drule.match_mp(thm("genv_find_funct_inv"))(h))),
           ]),
           seq([
-            rw([thm("rtl_find_function")]),
+            rw([thm("\{ir}_find_function")]),
             @tactics.struct_cases_tac(@bool.ispec(
               @common.tm("genv_find_symbol(genv_globalenv((p : \{prog})), (a : Positive))"),
               @ind_types.cases("option"),
@@ -99,7 +102,7 @@ fn prove_rtltyping_state() -> Unit raise {
     @tactics.repeat_tac(@tactics.gen_tac), cases_on("s", "List[Rtl_stackframe]", "list"),
     rw([stack, thm("proj_sig_res")]), @tactics.disch_then(eq => rw([eq])),
   ]))
-  prove_rtltyping_lookup()
+  prove_typing_lookup("rtl", "Fundef[Rtl_function]", "Sum[Positive, Positive]", rtlgen_rs)
   lemma("rtltyping_wt_initial_state", (
     #|∀ p : Program[Fundef[Rtl_function], Unit], rtltyping_wt_program(p) →
     #|  (∀ st : Rtl_state, rtl_initial_state(p, st) → rtltyping_wt_state(st))

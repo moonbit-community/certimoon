@@ -599,6 +599,15 @@ fn prove_package() -> Unit raise {
   prove_allocation_correct()
   prove_compiler_rtl_to_linear()
   prove_compiler_clight_to_linear()
+  prove_conventions_bounds()
+  define_lineartyping_locset()
+  define_lineartyping()
+  prove_lineartyping_locset()
+  define_lineartyping_state()
+  prove_lineartyping_state()
+  prove_lineartyping_execution()
+  prove_lineartyping_preservation()
+  prove_lineartyping_inversion()
 }
 
 ///|

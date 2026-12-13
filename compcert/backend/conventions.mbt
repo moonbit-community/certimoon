@@ -12,10 +12,9 @@
 // loc_arguments_acceptable_2 is proved in allocation_call_proof.mbt.
 // locmap_get_set_loc_result and locmap_get_set_loc_result_callee_save
 // are proved in allocation_step_frame.mbt.
-// Omitted Coq declarations:
-// - zero_size_arguments_tailcall_possible waits for Tailcall.
-// - fold_max_outgoing_above, size_arguments_above, loc_arguments_bounded
-//   and incoming_slot_in_parameters wait for Stacking and Asmgen.
+// conventions_bounds.mbt proves fold_max_outgoing_above,
+// size_arguments_above, loc_arguments_bounded, incoming_slot_in_parameters
+// and zero_size_arguments_tailcall_possible for Linear typing and Stacking.
 
 ///|
 fn define_conventions() -> Unit raise {

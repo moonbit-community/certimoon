@@ -286,15 +286,29 @@ test "a closed Linear program returns 42 after branches, a call and stack access
       th("proj_xtype"), th("map_rpair"), th("locmap_getpair"), th("ltl_return_regs"),
       th("is_callee_save"), th("locmap_gss_reg")]),
   ]))
+  // Type-check both bodies and specialize preservation to the actual
+  // execution. The final judgment also records the outgoing-slot invariant.
+  let check = lineartyping_eval(lineartyping_function_rules())
+  let bodies = [main, callee].map(f =>
+    prove("lineartyping_wt_function(\{f})", @tactics.conv_tac(check)))
+  let typed = prove("lineartyping_wt_program(\{program})", seq([
+    rw([th("lineartyping_wt_program"), th("prog_defs"), @lists.thm("MEM"), @pair.thm("PAIR_EQ"),
+      @ind_types.injectivity("globdef")]),
+    @tactics.repeat_tac(@tactics.strip_tac),
+    @simp.asm_rewrite_tac(@list.List([th("lineartyping_wt_fundef")] + bodies)),
+  ]))
+  let initial_wt = @drule.match_mp(@drule.match_mp(th("lineartyping_wt_initial_state"))(typed))(initially)
+  let preserves = @drule.match_mp(th("lineartyping_star_type_preservation"))(typed)
+  let final_wt = @bool.mp(@drule.match_mp(preserves)(run), initial_wt)
   let result = term(
-    "∃ start : Linear_state, ∃ finish : Linear_state, linear_initial_state(\{program}, start) && smallstep_star(linear_step, \{ge}, start, NIL, finish) && linear_final_state(finish, \{retcode})",
+    "∃ start : Linear_state, ∃ finish : Linear_state, linear_initial_state(\{program}, start) && smallstep_star(linear_step, \{ge}, start, NIL, finish) && linear_final_state(finish, \{retcode}) && lineartyping_wt_state(finish)",
   )
   let (start, tail) = @basics.dest_exists(result)
   let call = term(initial)
   let mut proof = @bool.exists_rule(result, call, @bool.exists_rule(
     @kernel.vsubst(@list.List([(call, start)]), tail),
     finish,
-    @bool.conj(initially, @bool.conj(run, finished)),
+    @bool.conj(initially, @bool.conj(run, @bool.conj(finished, final_wt))),
   ))
   for i = witnesses.length() - 1; i >= 0; i = i - 1 {
     let (witness, exists) = witnesses[i]
