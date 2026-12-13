@@ -547,6 +547,13 @@ fn prove_package() -> Unit raise {
   define_rtltyping_state()
   prove_rtltyping_state()
   prove_rtltyping_reduction()
+  define_allocation_moves()
+  define_allocation_pair()
+  prove_allocation_moves()
+  prove_allocation_pair()
+  prove_allocation_pair_codes()
+  define_allocation_expand()
+  prove_allocation_blocks()
 }
 
 ///|

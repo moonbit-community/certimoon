@@ -12,7 +12,7 @@
 // type soundness for all operations other than the polymorphic move.
 // op_inject covers all three evaluators under memory extensions and injections.
 // op_builtin.mbt checks builtin argument constraints for Selection.
-// Triviality and offsetting are outside the Renumber slice.
+// Allocation uses offset_addressing in its block expansion relation.
 //
 // Not ported (this list covers all of Op.v, whose port spans the op*.mbt
 // files):
@@ -535,6 +535,14 @@ fn define_op_properties() -> Unit raise {
   def(
     "shift_stack_operation", "∀ delta : Int, ∀ op : Operation, shift_stack_operation(delta, op) == (match op { Oaddrstack(ofs) => Oaddrstack(integers_add(ofs, integers_repr(delta))); a => a })",
   )
+  def("offset_addressing", (
+    #|∀ addr : Addressing, ∀ delta : Int, offset_addressing(addr, delta) ==
+    #|  (match addr {
+    #|    Aindexed(n) => SOME(Aindexed(integers_add(n, integers_repr(delta))));
+    #|    Aglobal(id, n) => SOME(Aglobal(id, integers_add(n, integers_repr(delta))));
+    #|    Ainstack(n) => SOME(Ainstack(integers_add(n, integers_repr(delta))))
+    #|  })
+  ))
   def(
     "cond_depends_on_memory", "∀ c : Condition, cond_depends_on_memory(c) == (match c { Ccompu(x) => !archi_ptr64; Ccompuimm(x, n) => !archi_ptr64; Ccomplu(x) => archi_ptr64; Ccompluimm(x, n) => archi_ptr64; x => F })",
   )
