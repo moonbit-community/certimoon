@@ -86,3 +86,48 @@ test "RTLtyping rejects duplicate parameters and a register with conflicting typ
   ignore(rtltyping_check(f("[Xint, Xint]", "[XH, XH]"), "Error(msg(\{duplicate}))"))
   ignore(rtltyping_check(f("[Xlong]", "[XH]"), "Error([MSG(\{mismatch}), POS(XH)])"))
 }
+
+///|
+test "RTLtyping preserves the generated helper's assignment and types its return instruction" {
+  @compcert_backend.load()
+  let th = @compcert_backend.thm
+  let tm = @common.tm
+  let prove = (goal : String, tac : @tactics.Tactic) => @tactics.prove(tm(goal), tac)
+  let seq = (steps : Array[@tactics.Tactic]) => @tactics.every(@list.List(steps))
+  let rw = (facts : Array[@kernel.Thm]) => @simp.rewrite_tac(@list.List(facts))
+  let f = compiler_rtl_graphs()[1]
+  let program = "(Mkprogram([(XH, Gfun(Internal(\{f})))], [XH], XH) : Program[Fundef[Rtl_function], Unit])"
+  let env = "unityping_makeassign(Tint, Unityping_Mk(ptree_set(XH, Tint, ptree_empty), NIL))"
+  let typed = @drule.match_mp(th("rtltyping_type_function_correct"))(rtltyping_check(f, "OK(\{env})"))
+  let program_wt = prove("rtltyping_wt_program(\{program})", seq([
+    rw([th("rtltyping_wt_program"), th("prog_defs"), @lists.thm("MEM"), @pair.thm("PAIR_EQ"),
+      @ind_types.injectivity("globdef")]),
+    @tactics.repeat_tac(@tactics.strip_tac),
+    @simp.asm_rewrite_tac(@list.List([th("rtltyping_wt_fundef")])),
+    @tactics.exists_tac(tm(env)), @tactics.accept_tac(typed),
+  ]))
+  let regs = "pmap_init(Vundef)"
+  let start = "State(NIL, \{f}, Vundef, XO(XH), \{regs}, mem_empty)"
+  let finish = "State(NIL, \{f}, Vundef, XH, pmap_set(XH, Vint(word(0)), \{regs}), mem_empty)"
+  let start_wt = prove("rtltyping_wt_state(\{start})", seq([
+    rw([th("rtltyping_wt_state")]), @tactics.exists_tac(tm(env)),
+    rw([typed, th("rtltyping_wt_stackframes"), th("rtl_fn_sig"), th("signature_main"),
+      th("sig_res"), th("rtltyping_wt_regset"), th("pmap_gi"), th("val_has_type")]),
+  ]))
+  let iop = @bool.conjuncts_rule(th("rtl_step_rules")).to_array()[1]
+  let constant = @bool.ispecl(@list.List([tm("Ointconst(word(0))"), tm("(NIL : List[Positive])")]), iop)
+  let step = prove("rtl_step(genv_globalenv(\{program}), \{start}, NIL, \{finish})", seq([
+    @tactics.match_mp_tac(constant),
+    rw([th("rtl_fn_code"), th("ptree_gss"), @lists.thm("MAP"), th("eval_operation"), th("eval_operation_with_symbols")]),
+  ]))
+  let preserves = @drule.match_mp(th("rtltyping_subject_reduction"))(program_wt)
+  let finish_wt = @bool.mp(@drule.match_mp(preserves)(step), start_wt)
+  let next = prove("ptree_get(XH, rtl_fn_code(\{f})) == SOME(Ireturn(SOME(XH)))",
+    rw([th("rtl_fn_code"), th("ptree_gsspec"), @ind_types.distinctness("positive")]))
+  let inv = @drule.match_mp(@drule.match_mp(th("rtltyping_wt_instr_inv"))(finish_wt))(next)
+  let result = "pmap_set(XH, Vint(word(0)), \{regs})"
+  let expected = "∃ te : (Positive) -> Typ, rtltyping_wt_instr(\{f}, te, Ireturn(SOME(XH))) && rtltyping_wt_regset(te, \{result})"
+  assert_true(@basics.aconv(@kernel.concl(inv), tm(expected)))
+  assert_true(@kernel.hyp(inv).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(inv)).is_empty())
+}

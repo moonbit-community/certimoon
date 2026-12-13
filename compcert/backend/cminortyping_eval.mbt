@@ -40,14 +40,19 @@ fn prove_cminortyping_operations() -> Unit raise {
 }
 
 ///|
-fn prove_cminortyping_eval() -> Unit raise {
+fn cmty_load_type() -> @kernel.Thm raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
-  let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let load_type = @tactics.prove(@common.tm((
+  @tactics.prove(@common.tm((
     #|∀ chunk : Memory_chunk, ∀ m : Mem, ∀ addr : Val, ∀ v : Val,
     #|mem_loadv(chunk, m, addr) == SOME(v) → val_has_type(v, type_of_chunk(chunk))
   )), seq([gens, cases_on("addr", "Val", "val"), rw([thm("mem_loadv"), @ind_types.distinctness("option")]),
     @class.cond_cases_tac, op_meson([thm("mem_load_type"), @ind_types.distinctness("option")])]))
+}
+
+///|
+fn prove_cminortyping_eval() -> Unit raise {
+  let strip = @tactics.repeat_tac(@tactics.strip_tac)
+  let load_type = cmty_load_type()
   let ctx = "∀ env : \{cmty_te}, ∀ ge : Cminor_genv, ∀ sp : Val, ∀ e : Cminor_env, ∀ m : Mem, "
   let wt = thm("cminortyping_wt_expr")
   let cases = [

@@ -537,6 +537,11 @@ fn prove_package() -> Unit raise {
   prove_rtltyping_successors()
   prove_rtltyping_instr()
   prove_rtltyping_function()
+  define_rtltyping_regset()
+  prove_rtltyping_regset()
+  define_rtltyping_state()
+  prove_rtltyping_state()
+  prove_rtltyping_reduction()
 }
 
 ///|

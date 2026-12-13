@@ -84,10 +84,10 @@ passes that connect them.
 ## Status
 
 As of 2026-12-13, eleven of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.32 will prove that RTL execution
-preserves the register types inferred for Allocation.
-The kernel verified 5,624 declarations with three HOL axioms and zero
-trusted interfaces. All 41 common and 119 backend tests passed.
+forward simulation proofs. Task 9.33 will supply the backward dataflow
+solver for Allocation.
+The kernel verified 5,644 declarations with three HOL axioms and zero
+trusted interfaces. All 41 common and 120 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -183,7 +183,7 @@ them; the headers are authoritative.
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | CminorSel to RTL translation, graph specifications and forward simulation for any branch-order heuristic. The HOL state and its preservation proof are separate. |
-| `backend/RTLtyping.v` | 1004 | `backend/rtltyping*.mbt` | Type inference for RTL, including soundness and completeness. State typing follows in 9.32. |
+| `backend/RTLtyping.v` | 1004 | `backend/rtltyping*.mbt` | Type inference, soundness and completeness, initial-state typing, subject reduction and instruction inversion. |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
 | `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Total transformation of functions and programs and the RTL forward simulation through `transf_program_correct`. Commutation with linking is omitted. |
 | `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
@@ -407,8 +407,8 @@ explicit so the proof does not depend on its implementation.
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
 | 9.31 | RTL type inference | backend/RTLtyping.v through line 772 | 3.6, 4.4, 6.3 | Done. The kernel checks soundness and completeness of Unityping on all ten instruction forms and whole functions. Tests infer both functions from 9.30 and check invalid successors, duplicate parameters, type conflicts and error order. |
-| 9.32 | **Next** · RTL type preservation | backend/RTLtyping.v lines 773–1004 | 9.31 | Prove well-typed initial states, preservation by each RTL step and the instruction inversion lemma. |
-| 9.33 | Backward dataflow | backend/Kildall.v lines 798–1076 | 9.6 | Construct predecessors and prove the backward solution property for all nodes. Test a loop without an exit. |
+| 9.32 | RTL type preservation | backend/RTLtyping.v lines 773–1004 | 9.31 | Done. The kernel checks well-typed initial states, preservation across all 13 RTL step rules and finite executions, and instruction inversion. A test executes the generated helper’s assignment and types the return instruction. |
+| 9.33 | **Next** · Backward dataflow | backend/Kildall.v lines 798–1076 | 9.6 | Construct predecessors and prove the backward solution property for all nodes. Test a loop without an exit. |
 | 9.34 | RTL and LTL block matching | backend/Allocation.v through line 360 and Allocproof.v through line 381 | 4.4, 6.4 | Check block shapes, moves, spills, reloads and entry code. Prove that accepted shapes expand to the original instructions and blocks. |
 | 9.35 | Register and location equations | backend/Allocation.v lines 361–928 and Allocproof.v lines 382–1693 | 6.2, 6.3, 9.31, 9.34 | Prove the equation operations preserve their meaning, including overlapping locations, substitutions, builtin arguments and caller-save registers. |
 | 9.36 | Allocation validator | backend/Allocation.v lines 929–1374 and Allocproof.v lines 1694–1779 | 9.33–9.35 | Prove the transfer and entry checks establish the function specification. Test accepted and rejected candidates. |

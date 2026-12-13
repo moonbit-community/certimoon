@@ -10,8 +10,9 @@
 // The jump-table bound is Int.max_unsigned for a 32-bit index on RV64.
 // Type constraints use the existing Unityping instance with default Tint.
 // The *_spec lemmas characterize every solution, combining the two
-// directions of the Coq proofs. State typing and preservation follow
-// separately in the next section of RTLtyping.v.
+// directions of the Coq proofs. The remaining files cover register and
+// stack typing, function lookup, initial states, preservation for a
+// step or a finite execution, and instruction inversion.
 
 ///|
 fn define_rtltyping_spec() -> Unit raise {
