@@ -2,9 +2,8 @@
 // See allocation.mbt for the license.
 
 ///|
-fn allocation_pair_check(goals : Array[String]) -> Unit raise {
-  @compcert_backend.load()
-  let rules = [
+fn allocation_pair_rules() -> Array[@kernel.Thm] raise {
+  [
     "allocation_pair_codes", "allocation_pair_step", "allocation_pair_at", "allocation_pair_entrypoints",
     "allocation_pair_instr_block", "allocation_pair_iop_block", "allocation_pair_extract", "allocation_pair_exit",
     "allocation_extract_moves_ext", "allocation_extract_moves_rec", "allocation_decode_move",
@@ -14,9 +13,15 @@ fn allocation_pair_check(goals : Array[String]) -> Unit raise {
     "ptree_set", "ptree_set'", "ptree_set0", "ptree_empty",
   ].map(@compcert_backend.thm) + [
     @lists.thm("REVERSE"), @lists.thm("APPEND"), @ind_types.distinctness("operation"),
-    @ind_types.distinctness("positive"), @ind_types.distinctness("memory_chunk"),
+    @ind_types.distinctness("positive"), @ind_types.injectivity("positive"), @ind_types.distinctness("memory_chunk"),
     @ind_types.injectivity("signature"), @ind_types.distinctness("xtype"), @ind_types.injectivity("list"),
   ]
+}
+
+///|
+fn allocation_pair_check(goals : Array[String]) -> Unit raise {
+  @compcert_backend.load()
+  let rules = allocation_pair_rules()
   let proof = @tactics.prove(@common.tm(goals.join(" && ")), @simp.rewrite_tac(@list.List(rules)))
   assert_true(@kernel.hyp(proof).is_empty())
   assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())

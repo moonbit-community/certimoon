@@ -1,7 +1,7 @@
 // Kernel computations of forward and backward Kildall on Boolean lattices.
 
 ///|
-fn kildall_test_eval(steps : Int) -> @equal.Conv raise {
+fn kildall_test_eval(steps : Int, extra? : Array[@kernel.Thm] = []) -> @equal.Conv raise {
   let th = @compcert_backend.thm
   let tm = @common.tm
   let limit = debugvar_test_positive(1000000000000)
@@ -35,7 +35,7 @@ fn kildall_test_eval(steps : Int) -> @equal.Conv raise {
     "lboolean_beq", "lboolean_lub", "lboolean_bot", "ptree_empty", "ptree_of_list", "fold_left",
     "ptree_get", "ptree_get'", "ptree_set", "ptree_set'", "ptree_set0",
     "plt", "pos_to_num", "positive_inj", "positive_distinct",
-  ].map(th) + fuel_rules + [@lists.thm("EX"), @pair.thm("FST"), @pair.thm("SND"), @pair.thm("LET_DEF")]
+  ].map(th) + fuel_rules + extra + [@lists.thm("EX"), @pair.thm("FST"), @pair.thm("SND"), @pair.thm("LET_DEF")]
   let cs = @compute.bool_compset(())
   @compute.add_thms(@list.List(rules), cs)
   @equal.top_depth_conv(@equal.orelsec(
