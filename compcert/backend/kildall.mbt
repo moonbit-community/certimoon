@@ -1,9 +1,9 @@
 // CompCert's backend/Kildall.v (v3.18), by Xavier Leroy, INRIA.
 // Copyright INRIA. Distributed under the INRIA Non-Commercial License
 // Agreement. Covers NODE_SET, REACHABLE, DATAFLOW_SOLVER, Dataflow_Solver
-// and the two heap-based node sets. Predecessor, BACKWARD_DATAFLOW_SOLVER,
-// Backward_Dataflow_Solver, and the extended-basic-block solver and its
-// signatures wait for their users.
+// and the two heap-based node sets. kildall_backward.mbt adds Predecessor,
+// BACKWARD_DATAFLOW_SOLVER and Backward_Dataflow_Solver. The extended
+// basic block solver and its signatures wait for their users.
 //
 // The functor takes the lattice and node-set operations it uses as
 // leading arguments. NODE_SET and DATAFLOW_SOLVER are predicates at a

@@ -84,10 +84,10 @@ passes that connect them.
 ## Status
 
 As of 2026-12-13, eleven of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.33 will supply the backward dataflow
-solver for Allocation.
-The kernel verified 5,644 declarations with three HOL axioms and zero
-trusted interfaces. All 41 common and 120 backend tests passed.
+forward simulation proofs. Task 9.34 will check that the proposed LTL
+blocks correspond to their RTL instructions.
+The kernel verified 5,668 declarations with three HOL axioms and zero
+trusted interfaces. All 41 common and 121 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -190,7 +190,7 @@ them; the headers are authoritative.
 | `backend/CleanupLabels.v`, `backend/CleanupLabelsproof.v` | 429 | `backend/cleanuplabels*.mbt` | Removal of unused labels, transformation of functions and programs, and the forward simulation of their Linear semantics |
 | `backend/Debugvar.v`, `backend/Debugvarproof.v` | 929 | `backend/debugvar*.mbt` | Availability analysis, Linear debug live ranges and their forward simulation |
 | `backend/Unusedglob.v`, `backend/Unusedglobproof.v` | 1584 | `backend/unusedglob*.mbt` | Whole-program RTL global reachability, filtering, and the forward simulation through `transf_program_correct`. Commutation with linking is deferred. |
-| `backend/Kildall.v` | 1645 | `backend/kildall*.mbt` | Reachability, the generic forward solver and both heap-based node sets. The predecessor computation, backward solver and extended basic-block solver are deferred. |
+| `backend/Kildall.v` | 1645 | `backend/kildall*.mbt` | Reachability, predecessors, forward and backward solvers and both heap-based node sets. The extended basic-block solver is deferred. |
 | `backend/Linearize.v`, `backend/Linearizeproof.v` | 955 | `backend/linearize*.mbt` | LTL control-flow graph linearization, validation of the enumeration, and forward simulation |
 | `backend/Tunneling.v`, `backend/Tunnelingproof.v` | 906 | `backend/tunneling*.mbt` | LTL branch tunneling, termination and branch-map correctness, and the forward simulation. |
 
@@ -408,8 +408,8 @@ explicit so the proof does not depend on its implementation.
 |---|---|---|---|---|
 | 9.31 | RTL type inference | backend/RTLtyping.v through line 772 | 3.6, 4.4, 6.3 | Done. The kernel checks soundness and completeness of Unityping on all ten instruction forms and whole functions. Tests infer both functions from 9.30 and check invalid successors, duplicate parameters, type conflicts and error order. |
 | 9.32 | RTL type preservation | backend/RTLtyping.v lines 773–1004 | 9.31 | Done. The kernel checks well-typed initial states, preservation across all 13 RTL step rules and finite executions, and instruction inversion. A test executes the generated helper’s assignment and types the return instruction. |
-| 9.33 | **Next** · Backward dataflow | backend/Kildall.v lines 798–1076 | 9.6 | Construct predecessors and prove the backward solution property for all nodes. Test a loop without an exit. |
-| 9.34 | RTL and LTL block matching | backend/Allocation.v through line 360 and Allocproof.v through line 381 | 4.4, 6.4 | Check block shapes, moves, spills, reloads and entry code. Prove that accepted shapes expand to the original instructions and blocks. |
+| 9.33 | Backward dataflow | backend/Kildall.v lines 798–1076 | 9.6 | Done. Both backward solvers satisfy their edge inequalities. Starting at all nodes allows arbitrary transfer at missing instructions. Tests exercise a loop without an exit and a missing successor. |
+| 9.34 | **Next** · RTL and LTL block matching | backend/Allocation.v through line 360 and Allocproof.v through line 381 | 4.4, 6.4 | Check block shapes, moves, spills, reloads and entry code. Prove that accepted shapes expand to the original instructions and blocks. |
 | 9.35 | Register and location equations | backend/Allocation.v lines 361–928 and Allocproof.v lines 382–1693 | 6.2, 6.3, 9.31, 9.34 | Prove the equation operations preserve their meaning, including overlapping locations, substitutions, builtin arguments and caller-save registers. |
 | 9.36 | Allocation validator | backend/Allocation.v lines 929–1374 and Allocproof.v lines 1694–1779 | 9.33–9.35 | Prove the transfer and entry checks establish the function specification. Test accepted and rejected candidates. |
 | 9.37 | Whole-program Allocation | backend/Allocproof.v lines 1780–2545 | 9.32, 9.36 | Prove move execution, stack and state matching, the simulation diagram and forward simulation from RTL to LTL. |
