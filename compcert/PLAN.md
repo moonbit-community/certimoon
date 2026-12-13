@@ -84,9 +84,9 @@ passes that connect them.
 ## Status
 
 As of 2026-12-13, ten of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. RTLgen is in progress at task 9.27. The kernel
-verified 5,305 declarations with three HOL axioms and zero trusted interfaces.
-All 41 common and 96 backend tests passed.
+forward simulation proofs. RTLgen is in progress at task 9.28. The kernel
+verified 5,421 declarations with three HOL axioms and zero trusted interfaces.
+All 41 common and 98 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -181,7 +181,7 @@ them; the headers are authoritative.
 | `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt` | Cshmgen, Cminorgen and Selection, with composed forward simulations from Clight `semantics2` to Cminor and CminorSel. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
-| `backend/RTLgen.v`, `backend/RTLgenspec.v` | 2052 | `backend/rtlgen*.mbt` | Translation state, control-flow graph construction, fresh register allocation and preservation under composition. |
+| `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | Translation state, control-flow graph construction, preservation under composition, variable mappings, temporary register allocation and environment matching through `match_init_env_init_reg`. |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
 | `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Total transformation of functions and programs and the RTL forward simulation through `transf_program_correct`. Commutation with linking is omitted. |
 | `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
@@ -390,8 +390,8 @@ languages whose semantics are already ported.
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
 | 9.26 | RTL generation state | backend/RTLgen.v through `new_reg` and RTLgenspec.v (parts) | 4.3, 4.4 | Done. HOL represents the state separately from the proof of well-formedness. Successful operations preserve the graph invariant, both counter bounds and earlier instructions. The kernel checks a loop, rejects duplicate and out-of-range updates and verifies rollback on error. |
-| 9.27 | **Next** · Variables and registers | backend/RTLgen.v, RTLgenspec.v and RTLgenproof.v (parts) | 7.4, 9.26 | Prove freshness, validity and environment matching for parameters, locals, let bindings and temporary registers. Check lookup failures and shadowing. |
-| 9.28 | Expressions and exits | backend/RTLgen.v, RTLgenspec.v and RTLgenproof.v (parts) | 9.27 | Prove that generated RTL evaluates expressions, argument lists, conditions and exits correctly. Cover moves, builtin operands, calls, branches and jump tables. |
+| 9.27 | Variables and registers | backend/RTLgen.v, RTLgenspec.v and RTLgenproof.v (parts) | 7.4, 9.26 | Done. The kernel checks validity and freshness for parameters, locals, let bindings, temporary registers and return values. It proves environment matching through function entry and register updates. Tests cover shadowing, lookup failures, register reuse and allocation order. |
+| 9.28 | **Next** · Expressions and exits | backend/RTLgen.v, RTLgenspec.v and RTLgenproof.v (parts) | 9.27 | Prove that generated RTL evaluates expressions, argument lists, conditions and exits correctly. Cover moves, builtin operands, calls, branches and jump tables. |
 | 9.29 | Statements and functions | backend/RTLgen.v and RTLgenspec.v (remaining definitions and specifications) | 9.28 | Generate the control-flow graph, reserve labels, translate functions and prove the relational specifications. Test loops, forward jumps and errors. |
 | 9.30 | Whole-program RTLgen | backend/RTLgenproof.v and driver/Compiler.v | 3.5, 9.25, 9.29 | Prove state and continuation matching, the step diagram and forward simulation. Compose Clight through RTL and check the two-function example with the runtime declarations. |
 

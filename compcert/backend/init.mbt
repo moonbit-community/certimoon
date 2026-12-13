@@ -478,6 +478,17 @@ fn prove_package() -> Unit raise {
   prove_rtlgen_state()
   prove_rtlgen_operations()
   prove_rtlgen_monad()
+  define_rtlgen_mapping()
+  define_rtlgen_allocation()
+  define_rtlgen_validity()
+  define_rtlgen_map_wf()
+  prove_rtlgen_mapping()
+  prove_rtlgen_mapping_preserves()
+  define_rtlgen_targets()
+  prove_rtlgen_alloc()
+  prove_rtlgen_alloc_preserves()
+  define_rtlgen_env()
+  prove_rtlgen_env()
 }
 
 ///|

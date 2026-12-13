@@ -12,11 +12,12 @@ fn rtlgen_test_check(goal : String, extra : Array[String]) -> Unit raise {
   ]
   let rules = (defs + extra).map(th) + [
     @pair.thm("FST"), @pair.thm("SND"), @ind_types.distinctness("positive"),
-    @ind_types.injectivity("positive"), @ind_types.distinctness("option"),
+    @ind_types.injectivity("positive"), @ind_types.distinctness("option"), @ind_types.injectivity("option"),
+    @theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
   ]
   let eval = @equal.top_depth_conv(@equal.first_conv(@list.List([
     @equal.changed_conv(@simp.rewrite_conv(@list.List(rules))),
-    @ind_types.match_conv, @equal.beta_conv, @int.int_red_conv, @calc_num.num_red_conv,
+    @ind_types.match_conv, @equal.changed_conv(@ind_types.unwind_conv), @equal.beta_conv, @int.int_red_conv, @calc_num.num_red_conv,
   ])))
   let proof = @tactics.prove(@common.tm(goal), @tactics.conv_tac(eval))
   assert_true(@kernel.hyp(proof).is_empty())
