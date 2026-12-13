@@ -13,7 +13,8 @@
 // proof and the 32-bit argument conversion lemmas. The makelong move
 // lemma explicitly excludes pointers in the affected equations, since
 // RV64 Tlong includes pointers. CompCert disables this move on RV64.
-// Program matching and the forward simulation remain.
+// allocation_simulation.mbt proves the whole-program forward simulation
+// by a nonempty sequence of LTL steps per RTL transition.
 //
 // The Alloc_ prefix keeps the constructors distinct from RTL and LTL.
 // The indices on operation_kind become a theorem about classification.

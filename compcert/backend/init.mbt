@@ -587,6 +587,16 @@ fn prove_package() -> Unit raise {
   define_allocation_validator()
   define_allocation_function_spec()
   prove_allocation_validator()
+  define_allocation_program()
+  prove_allocation_program()
+  define_allocation_states()
+  prove_allocation_states()
+  prove_allocation_exec_moves()
+  prove_allocation_frame()
+  prove_allocation_endpoints()
+  prove_allocation_return()
+  prove_allocation_step()
+  prove_allocation_correct()
 }
 
 ///|

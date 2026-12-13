@@ -1,4 +1,4 @@
-// CompCert v3.18, backend/Allocation.v, whole-function validation.
+// CompCert v3.18, backend/Allocation.v, function validation and program simulation.
 // See allocation.mbt for the license.
 
 ///|
@@ -73,6 +73,22 @@ test "Allocation validates the compiled helper and rejects wrong registers and c
       let spec = @drule.match_mp(th("allocation_transf_function_inv"))(proof)
       assert_true(@kernel.hyp(spec).is_empty())
       assert_true(@basics.aconv(@kernel.concl(spec), tm("allocation_transf_function_spec(\{rtl}, \{ltl})")))
+      // Use the accepted helper as main to exercise whole-program correctness.
+      let program = (f : String, ty : String) =>
+        "(Mkprogram([(XH, Gfun(Internal(\{f})))], [XH], XH) : Program[Fundef[\{ty}], Unit])"
+      let p = program(rtl, "Rtl_function")
+      let tp = program(ltl, "Ltl_function")
+      let translated = @tactics.prove(tm("allocation_transf_program(\{ra}, \{p}) == OK(\{tp})"),
+        @simp.rewrite_tac(@list.List([proof] + [
+          "allocation_transf_program", "allocation_transf_fundef", "transform_partial_program",
+          "transform_partial_program2", "transf_globdefs", "transf_partial_fundef",
+          "prog_defs", "prog_main", "prog_public", "bind",
+        ].map(th))))
+      let correct = @drule.match_mp(th("allocation_transf_program_correct"))(translated)
+      let expected_sim = tm("smallstep_forward_simulation(rtl_semantics(\{p}), ltl_semantics(\{tp}))")
+      assert_true(@basics.aconv(@kernel.concl(correct), expected_sim))
+      assert_true(@kernel.hyp(correct).is_empty())
+      assert_true(@kernel.frees(@kernel.concl(correct)).is_empty())
     }
   }
   let at = (pc : String, text : String) =>

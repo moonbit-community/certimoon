@@ -1,6 +1,6 @@
 // CompCert v3.18, backend/Allocproof.v through matching_instr_block.
-// See allocation.mbt for the license. Program matching depends
-// on the complete validator and follows in the whole-program proof.
+// See allocation.mbt for the license. allocation_program.mbt proves
+// program matching after the validator has been defined.
 
 ///|
 // After parsing an initial sequence of moves, split the residual block

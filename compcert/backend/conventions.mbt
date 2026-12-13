@@ -10,12 +10,12 @@
 //
 // tailcall_is_possible_correct is proved in rtltyping_proof.mbt.
 // loc_arguments_acceptable_2 is proved in allocation_call_proof.mbt.
+// locmap_get_set_loc_result and locmap_get_set_loc_result_callee_save
+// are proved in allocation_step_frame.mbt.
 // Omitted Coq declarations:
 // - zero_size_arguments_tailcall_possible waits for Tailcall.
-// - fold_max_outgoing_above,
-//   size_arguments_above, loc_arguments_bounded, incoming_slot_in_parameters,
-//   locmap_get_set_loc_result and locmap_get_set_loc_result_callee_save wait
-//   for the backend passes that use them (Allocation, Stacking, Asmgen).
+// - fold_max_outgoing_above, size_arguments_above, loc_arguments_bounded
+//   and incoming_slot_in_parameters wait for Stacking and Asmgen.
 
 ///|
 fn define_conventions() -> Unit raise {

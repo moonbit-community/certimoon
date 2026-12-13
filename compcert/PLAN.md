@@ -7,17 +7,17 @@ to port and check a proof.
 
 ## Prioritized roadmap
 
-**Current goal — validate register allocation and reach Linear.**
+**Current goal — compose the verified passes through Linear.**
 [`compiler_clight_to_rtl_correct`](backend/compiler_rtlgen.mbt) composes
 Cshmgen, Cminorgen, RV64 Selection and RTLgen. It starts at Clight
-`semantics2`, after SimplLocals. Next prove the [RTL to LTL simulation](#allocation-tasks)
-and compose it with the verified passes through Linear.
+`semantics2`, after SimplLocals. Next compose [Allocation](#allocation-tasks)
+with the verified passes through Linear.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
 | 1 | **Selection** · Cminor → CminorSel | Done. The kernel checks [`selection_transf_program_correct`](backend/selection_simulation.mbt) for every successful RV64 translation. |
 | 2 | **RTLgen** · CminorSel → RTL | Done. The kernel checks [RTLgen](backend/rtlgen_simulation.mbt) and the composed Clight → RTL simulation. The [two-function example](backend/compiler_rtlgen_test.mbt) includes all 15 runtime declarations and checks both RTL graphs. |
-| 3 | **Allocation** · RTL → LTL | The [validator proof](backend/allocation_validator_proof.mbt) covers individual functions. Next prove the whole-program simulation, then compose with Tunneling, Linearize, CleanupLabels and Debugvar to reach Linear. |
+| 3 | **Allocation** · RTL → LTL | The [whole-program simulation](backend/allocation_simulation.mbt) holds for every accepted allocation. Next compose with Tunneling, Linearize, CleanupLabels and Debugvar to reach Linear. |
 | 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | Prove stack layout and instruction generation correct, then compose a Clight → Asm simulation. |
 | 5 | **SimplLocals and SimplExpr** · CompCert C → Clight | Connect the two Clight entry conventions with SimplLocals, then prepend SimplExpr from Cstrategy. Prove the composed translation through Asm for this subset of passes. |
 | 6 | **RTL optimizations** · Inlining, Constprop, CSE and Deadcode | Prove the four passes and integrate them with Tailcall, Renumber and Unusedglob in upstream order, including the second Renumber when constant propagation runs. |
@@ -83,11 +83,11 @@ passes that connect them.
 
 ## Status
 
-As of 2026-12-13, eleven of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.37 will use the validator’s function
-and block specifications to prove that RTL and LTL executions match.
-The kernel verified 5,951 declarations with three HOL axioms and zero
-trusted interfaces. All 41 common and 153 backend tests passed.
+As of 2026-12-14, twelve of the 20 distinct passes in CompCert v3.18 have
+forward simulation proofs. Task 9.38 will compose the verified passes
+from Clight through Linear and check both settings of Debugvar.
+The kernel verified 5,990 declarations with three HOL axioms and zero
+trusted interfaces. All 41 common and 154 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -184,7 +184,7 @@ them; the headers are authoritative.
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | CminorSel to RTL translation, graph specifications and forward simulation for any branch-order heuristic. The HOL state and its preservation proof are separate. |
 | `backend/RTLtyping.v` | 1004 | `backend/rtltyping*.mbt` | Type inference, soundness and completeness, initial-state typing, subject reduction and instruction inversion. |
-| `backend/Allocation.v`, `backend/Allocproof.v` | 3919 | `backend/allocation*.mbt`, `backend/allocproof.mbt` | RV64 block matching, register and location equations, move and builtin constraints, calling conventions and entry compatibility. The validator checks a supplied allocation and establishes the function specification. Whole-program simulation remains in 9.37. |
+| `backend/Allocation.v`, `backend/Allocproof.v` | 3919 | `backend/allocation*.mbt`, `backend/allocproof.mbt` | RV64 block matching, register and location equations, move and builtin constraints, calling conventions and entry compatibility. The validator and its whole-program forward simulation cover every accepted candidate. |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
 | `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Total transformation of functions and programs and the RTL forward simulation through `transf_program_correct`. Commutation with linking is omitted. |
 | `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
@@ -325,7 +325,7 @@ In `compcert/backend` (INRIA). Each needs only Op, which is done.
 |---|---|---|---|---|
 | 6.1 | Machine registers | riscV/Machregs.v (274) | — | Done for RISC-V. Includes register names, clobbers, builtin constraints, and the register map using Maps.v's `EMap`. |
 | 6.2 | Locations and location maps | backend/Locations.v (586) | 6.1 | Done for RISC-V. Includes stack slot sizes and alignments, location overlap, and location map updates. The location order and its bounds characterize disjoint locations, including partially overlapping stack slots. |
-| 6.3 | Calling conventions | riscV/Conventions1.v (443), backend/Conventions.v (223) | 6.2 | Done for RISC-V. Includes register allocation preferences, argument and result locations, tail-call eligibility, and `fe_ofs_arg` for Mach and Asm. The lemmas wait for Tailcall and the later backend passes. The rest of Stacklayout.v needs Bounds and Separation and waits for Stacking. |
+| 6.3 | Calling conventions | riscV/Conventions1.v (443), backend/Conventions.v (223) | 6.2 | Done for RISC-V. Includes register allocation preferences, argument and result locations, tail-call eligibility, and `fe_ofs_arg` for Mach and Asm. Allocation also proves the result location and callee-save lemmas. The rest of Stacklayout.v needs Bounds and Separation and waits for Stacking. |
 | 6.4 | LTL | backend/LTL.v (322) | 6.3 | Done. Includes all 16 transition rules and the kernel-checked run of a closed program with a call, stack-slot accesses and memory accesses. |
 | 6.5 | Linear | backend/Linear.v (267) | 6.4 | Done. Includes all 17 transition rules and the kernel-checked run of a closed program with a call, stack-slot and memory accesses, and label-based control flow. `is_label_correct` is used by Linearize. |
 | 6.6 | Mach | backend/Mach.v (504) | 6.5 | Done. Includes all 18 transition rules and the kernel-checked run of a closed program with a call, linked stack frames, stack accesses, and label-based control flow. Section `WF_STATES` waits for the passes that use it. |
@@ -402,8 +402,8 @@ languages whose semantics are already ported.
 
 CompCert v3.18 runs RTL type inference before asking an external allocator
 for an LTL function. The validator checks the proposed code. The proof
-must cover every candidate the validator accepts. Keep the allocator
-explicit so the proof does not depend on its implementation.
+quantifies over the allocator and covers every candidate the validator
+accepts.
 
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
@@ -413,8 +413,8 @@ explicit so the proof does not depend on its implementation.
 | 9.34 | RTL and LTL block matching | backend/Allocation.v through line 360 and Allocproof.v through line 381 | 4.4, 6.4 | Done. The kernel checks that accepted pairs reconstruct the RTL instruction and LTL block, and that the entry moves reach the RTL entry point. Tests include spills, reloads, live and dead instructions, and rejected candidates. |
 | 9.35 | Register and location equations | backend/Allocation.v lines 361–928 and Allocproof.v lines 382–1693 | 6.2, 6.3, 9.31, 9.34 | Done. The kernel checks both orders and overlap bounds, substitutions, parallel assignments, builtins, caller-save restrictions, and entry and return values. A single finite set gives two sorted views with identical membership. |
 | 9.36 | Allocation validator | backend/Allocation.v lines 929–1374 and Allocproof.v lines 1694–1779 | 9.33–9.35 | Done. The validator handles all 20 block shapes. The kernel checks propagation to successors and proves that every accepted candidate satisfies the function specification. The generated helper passes with `R10`. Rejections cover a wrong register, a missing return, the entry branch, stack size and signature. |
-| 9.37 | **Next** · Whole-program Allocation | backend/Allocproof.v lines 1780–2545 | 9.32, 9.36 | Prove move execution, stack and state matching, the simulation diagram and forward simulation from RTL to LTL. |
-| 9.38 | Compose through Linear | driver/Compiler.v (parts) | 9.2, 9.3, 9.7, 9.9, 9.30, 9.37 | Compose the smaller compiler through Allocation, Tunneling, Linearize, CleanupLabels and optional Debugvar. Check the two-function example and propagation of a validator error. |
+| 9.37 | Whole-program Allocation | backend/Allocproof.v lines 1780–2545 | 9.32, 9.36 | Done. The kernel checks the 16 RV64 simulation cases, including moves, frames, calls and returns. Tests execute a copy, spill and reload of 42 and apply the theorem to an allocated helper. |
+| 9.38 | **Next** · Compose through Linear | driver/Compiler.v (parts) | 9.2, 9.3, 9.7, 9.9, 9.30, 9.37 | Compose the smaller compiler through Allocation, Tunneling, Linearize, CleanupLabels and optional Debugvar. Check the two-function example and propagation of a validator error. |
 
 ## Contributing
 
