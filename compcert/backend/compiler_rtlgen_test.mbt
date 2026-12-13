@@ -158,7 +158,7 @@ fn compiler_rtl_translate(p : String, tp : String) -> @kernel.Thm raise {
 }
 
 ///|
-test "Clight through RTL checks the two functions, runtime helpers and generated code" {
+fn compiler_rtl_fixture() -> (String, Array[String], String, @kernel.Thm) raise {
   @compcert_backend.load()
   let th = @compcert_backend.thm
   let tm = @common.tm
@@ -185,6 +185,14 @@ test "Clight through RTL checks the two functions, runtime helpers and generated
     ])))
   assert_true(@kernel.hyp(translation).is_empty())
   assert_true(@kernel.frees(@kernel.concl(translation)).is_empty())
+  (src, helpers, target, translation)
+}
+
+///|
+test "Clight through RTL checks the two functions, runtime helpers and generated code" {
+  let (src, _, target, translation) = compiler_rtl_fixture()
+  let th = @compcert_backend.thm
+  let tm = @common.tm
   let simulation = @drule.match_mp(th("compiler_clight_to_rtl_correct"))(translation)
   let expected = tm("smallstep_forward_simulation(clight_semantics2(\{src}), rtl_semantics(\{target}))")
   assert_true(@basics.aconv(@kernel.concl(simulation), expected))

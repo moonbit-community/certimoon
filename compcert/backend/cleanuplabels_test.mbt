@@ -23,9 +23,7 @@ fn cleanuplabels_test_functions() -> (String, String) {
 }
 
 ///|
-test "CleanupLabels keeps exactly the goto, conditional and jump-table labels" {
-  @compcert_backend.load()
-  let (source, expected) = cleanuplabels_test_functions()
+fn cleanuplabels_compute_function(source : String, expected : String) -> @kernel.Thm raise {
   let rules = [
     "cleanuplabels_transf_function", "linear_fn_sig", "linear_fn_stacksize",
     "linear_fn_code", "cleanuplabels_cleanup_labels",
@@ -34,10 +32,17 @@ test "CleanupLabels keeps exactly the goto, conditional and jump-table labels" {
     "list_fold_right_eq", "fold_left", "pset_empty", "pset_add", "pset_mem",
     "ptree_empty", "ptree_set", "ptree_set'", "ptree_set0", "ptree_get", "ptree_get'",
   ].map(@compcert_backend.thm)
-  let _ = @tactics.prove(
+  @tactics.prove(
     @common.tm("cleanuplabels_transf_function(\{source}) == \{expected}"),
     @simp.rewrite_tac(@list.List(rules + [@lists.thm("ITLIST"), @ind_types.distinctness("option")])),
   )
+}
+
+///|
+test "CleanupLabels keeps exactly the goto, conditional and jump-table labels" {
+  @compcert_backend.load()
+  let (source, expected) = cleanuplabels_test_functions()
+  ignore(cleanuplabels_compute_function(source, expected))
 }
 
 ///|

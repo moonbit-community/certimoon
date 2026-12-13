@@ -50,7 +50,7 @@ fn debugvar_compute_function(source : String, expected : String) -> @kernel.Thm 
   let equations = [
     "debugvar_ana_function", "debugvar_ana_iter", "debugvar_ana_code",
     "debugvar_get_label", "debugvar_update_label", "debugvar_top",
-    "debugvar_kill", "debugvar_kill_res", "debugvar_arg_no_overlap", "loc_diff",
+    "debugvar_kill", "debugvar_kill_res", "debugvar_kill_at_call", "debugvar_arg_no_overlap", "loc_diff",
     "debugvar_set_debug_info", "debugvar_set_state", "debugvar_join", "debugvar_join2",
     "debugvar_transf_code", "debugvar_skip_debug_setvar",
     "debugvar_delta_state", "debugvar_diff",
@@ -75,11 +75,26 @@ fn debugvar_compute_function(source : String, expected : String) -> @kernel.Thm 
   ].map(th)
   let cs = @compute.bool_compset(())
   @compute.add_thms(@list.List(rules), cs)
-  let eval = @equal.top_depth_conv(@equal.orelsec(
+  let redex = @equal.orelsec(
     compute_redex(cs),
     @equal.changed_conv(@simp.once_rewrite_conv(@list.List(matches))),
-  ))
-  let result = eval(tm("debugvar_transf_function(\{source})"))
+  )
+  // In ana_code, each transfer produces both the next label map and the
+  // next availability set. Evaluate this pair once before substituting
+  // it at the two projections in the recursive call.
+  fn step(t : @kernel.Term) -> @kernel.Thm raise {
+    if t is Comb(Comb(Const("LET", _), _), _) {
+      let bound = @equal.rand_conv(@equal.top_depth_conv(step))(t)
+      @kernel.trans(bound, redex(@kernel.rand(@kernel.concl(bound))))
+    } else {
+      redex(t)
+    }
+  }
+  let eval = @equal.top_depth_conv(step)
+  let analysis = eval(tm("debugvar_ana_function(\{source})"))
+  let unfold = @simp.rewrite_conv(@list.List([th("debugvar_transf_function"), analysis]))
+  let apply = @equal.thenc(unfold, eval)
+  let result = apply(tm("debugvar_transf_function(\{source})"))
   if !@basics.aconv(@kernel.rand(@kernel.concl(result)), tm("OK(\{expected})")) {
     raise Failure("unexpected Debugvar result " + @common.show(@kernel.concl(result)))
   }

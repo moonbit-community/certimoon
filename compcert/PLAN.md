@@ -7,18 +7,18 @@ to port and check a proof.
 
 ## Prioritized roadmap
 
-**Current goal — compose the verified passes through Linear.**
-[`compiler_clight_to_rtl_correct`](backend/compiler_rtlgen.mbt) composes
-Cshmgen, Cminorgen, RV64 Selection and RTLgen. It starts at Clight
-`semantics2`, after SimplLocals. Next compose [Allocation](#allocation-tasks)
-with the verified passes through Linear.
+**Current goal — prove Stacking and Asmgen for RV64.**
+[`compiler_clight_to_linear_correct`](backend/compiler_linear.mbt) now
+covers the smaller compiler from Clight `semantics2`, after SimplLocals,
+through Linear. The [next step](#stacking-and-asmgen-tasks) is to prove
+the type checks that Stacking applies to Linear functions.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
 | 1 | **Selection** · Cminor → CminorSel | Done. The kernel checks [`selection_transf_program_correct`](backend/selection_simulation.mbt) for every successful RV64 translation. |
 | 2 | **RTLgen** · CminorSel → RTL | Done. The kernel checks [RTLgen](backend/rtlgen_simulation.mbt) and the composed Clight → RTL simulation. The [two-function example](backend/compiler_rtlgen_test.mbt) includes all 15 runtime declarations and checks both RTL graphs. |
-| 3 | **Allocation** · RTL → LTL | The [whole-program simulation](backend/allocation_simulation.mbt) holds for every accepted allocation. Next compose with Tunneling, Linearize, CleanupLabels and Debugvar to reach Linear. |
-| 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | Prove stack layout and instruction generation correct, then compose a Clight → Asm simulation. |
+| 3 | **Allocation** · RTL → LTL | Done. The [Allocation proof](backend/allocation_simulation.mbt) covers every accepted allocation. The [composed proof](backend/compiler_linear.mbt) reaches Linear via Tunneling, Linearize, CleanupLabels and optional Debugvar. |
+| 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | Prove [Stacking and Asmgen](#stacking-and-asmgen-tasks) correct, then compose a Clight → Asm simulation. |
 | 5 | **SimplLocals and SimplExpr** · CompCert C → Clight | Connect the two Clight entry conventions with SimplLocals, then prepend SimplExpr from Cstrategy. Prove the composed translation through Asm for this subset of passes. |
 | 6 | **RTL optimizations** · Inlining, Constprop, CSE and Deadcode | Prove the four passes and integrate them with Tailcall, Renumber and Unusedglob in upstream order, including the second Renumber when constant propagation runs. |
 | 7 | **Whole-compiler correctness and extraction** | Finish the C strategy and backward simulation proofs, observable behaviors and linking. Prove semantic preservation for the full driver and separate compilation. Extract the pipeline to MoonBit and compare it with HOL computations. |
@@ -84,10 +84,10 @@ passes that connect them.
 ## Status
 
 As of 2026-12-14, twelve of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.38 will compose the verified passes
-from Clight through Linear and check both settings of Debugvar.
-The kernel verified 5,990 declarations with three HOL axioms and zero
-trusted interfaces. All 41 common and 154 backend tests passed.
+forward simulation proofs. Task 9.39 begins the Linear typing proofs
+needed for Stacking.
+The kernel verified 5,994 declarations with three HOL axioms and zero
+trusted interfaces. All 41 common and 155 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -179,7 +179,7 @@ them; the headers are authoritative.
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `cfrontend/Cshmgen.v`, `cfrontend/Cshmgenproof.v` | 2785 | `backend/cshmgen*.mbt` | Translation from Clight to Csharpminor, program matching, signatures, layout, casts, unary and binary operations, memory accesses, call-result normalization, environment matching, expression evaluation, switch selection, continuation and state matching, label resolution, step preservation, and the forward simulation through `transl_program_correct`. |
 | `cfrontend/Cminorgen.v`, `cfrontend/Cminorgenproof.v` | 2511 | `backend/cminorgen*.mbt` | Csharpminor to Cminor translation and forward simulation through `cminorgen_transf_program_correct`. Includes stack layout and memory injections, switch execution, label lookup and all 23 cases of the simulation diagram. |
-| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt`, `backend/compiler_rtlgen*.mbt` | Composed forward simulations from Clight `semantics2` to Cminor, CminorSel and RTL. |
+| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt`, `backend/compiler_rtlgen*.mbt`, `backend/compiler_linear*.mbt` | Composed forward simulations from Clight `semantics2` to Cminor, CminorSel, RTL and Linear, with the RTL-to-Linear simulation available separately. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | CminorSel to RTL translation, graph specifications and forward simulation for any branch-order heuristic. The HOL state and its preservation proof are separate. |
@@ -414,7 +414,27 @@ accepts.
 | 9.35 | Register and location equations | backend/Allocation.v lines 361–928 and Allocproof.v lines 382–1693 | 6.2, 6.3, 9.31, 9.34 | Done. The kernel checks both orders and overlap bounds, substitutions, parallel assignments, builtins, caller-save restrictions, and entry and return values. A single finite set gives two sorted views with identical membership. |
 | 9.36 | Allocation validator | backend/Allocation.v lines 929–1374 and Allocproof.v lines 1694–1779 | 9.33–9.35 | Done. The validator handles all 20 block shapes. The kernel checks propagation to successors and proves that every accepted candidate satisfies the function specification. The generated helper passes with `R10`. Rejections cover a wrong register, a missing return, the entry branch, stack size and signature. |
 | 9.37 | Whole-program Allocation | backend/Allocproof.v lines 1780–2545 | 9.32, 9.36 | Done. The kernel checks the 16 RV64 simulation cases, including moves, frames, calls and returns. Tests execute a copy, spill and reload of 42 and apply the theorem to an allocated helper. |
-| 9.38 | **Next** · Compose through Linear | driver/Compiler.v (parts) | 9.2, 9.3, 9.7, 9.9, 9.30, 9.37 | Compose the smaller compiler through Allocation, Tunneling, Linearize, CleanupLabels and optional Debugvar. Check the two-function example and propagation of a validator error. |
+| 9.38 | Compose through Linear | driver/Compiler.v (parts) | 9.2, 9.3, 9.7, 9.9, 9.30, 9.37 | Done. The kernel checks `compiler_clight_to_linear_correct` for both Debugvar settings. The [two-function example](backend/compiler_linear_test.mbt) includes all 15 runtime declarations and checks that an invalid allocation reports the unmatched block at PC 8 in main. |
+
+#### Stacking and Asmgen tasks
+
+Stacking checks each Linear function before translating it to Mach.
+Its proof uses a parameter for the return address that Asmgen later
+supplies. Keep that parameter explicit until the two simulations compose.
+
+| # | Task | Coq source | Needs | Check |
+|---|---|---|---|---|
+| 9.39 | **Next** · Linear typing | backend/Lineartyping.v | 6.3, 6.5 | Prove initial-state typing and preservation across Linear steps. Check both functions from 9.38 and reject a write to an incoming slot. |
+| 9.40 | Stack bounds | backend/Bounds.v | 9.39 | Prove the computed bounds cover local slots, outgoing arguments, stack data and modified callee-save registers. Test a call with stack arguments. |
+| 9.41 | Memory separation | common/Separation.v (parts) | 2.5–2.8 | Prove the separation, framing and memory injection lemmas used by Stacking. Check that a store preserves a disjoint region. |
+| 9.42 | RV64 frame layout | riscV/Stacklayout.v | 9.40 | Prove that the frame regions are disjoint, aligned and in range. Check mixed-size slots and saved registers. |
+| 9.43 | Linear to Mach | backend/Stacking.v | 6.6, 9.39, 9.42 | Translate instructions, functions and programs. Check the two functions from 9.38 and the errors for ill-typed code and frame overflow. |
+| 9.44 | Stack frames and saved registers | backend/Stackingproof.v through line 1314 | 9.41, 9.43 | Prove register and slot agreement, preservation of frame contents and correctness of saving and restoring callee-save registers. |
+| 9.45 | Whole-program Stacking | backend/Stackingproof.v from line 1315 | 9.44 | Prove the Linear → Mach simulation assuming return offsets exist at call sites. Cover labels, builtins, calls, tail calls and returns. |
+| 9.46 | RV64 code generation and return offsets | riscV/Asmgen.v, backend/Asmgenproof0.v, riscV/Asmgenproof.v (parts) | 6.6, 6.7 | Translate Mach code, prove register agreement properties and supply the return offsets required by 9.45. Check the code size limit. |
+| 9.47 | RV64 instruction sequences | backend/Asmgenproof0.v, riscV/Asmgenproof1.v | 9.46 | Prove the execution lemmas for generated instruction sequences. Check immediate boundaries, branches, loads and stores. |
+| 9.48 | Whole-program Asmgen | riscV/Asmgenproof.v | 9.46, 9.47 | Prove the Mach → RV64 Asm simulation and instantiate it on the Mach program from 9.43. |
+| 9.49 | Compose through RV64 Asm | driver/Compiler.v (parts) | 9.38, 9.45, 9.48 | Compose the smaller compiler from Clight `semantics2` to assembly. Check both Debugvar settings and propagation of a translation error. |
 
 ## Contributing
 

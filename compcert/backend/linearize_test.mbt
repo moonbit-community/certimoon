@@ -37,7 +37,7 @@ fn linearize_test_oracle(nodes : String) -> String {
 }
 
 ///|
-fn linearize_test_eval() -> @equal.Conv raise {
+fn linearize_test_eval(steps? : Int = 5) -> @equal.Conv raise {
   let th = @compcert_backend.thm
   let tm = @common.tm
   let budget = 1000000000000UL
@@ -52,7 +52,7 @@ fn linearize_test_eval() -> @equal.Conv raise {
     ])),
   )
   let fuel_rules = [@simp.rewrite_rule(@list.List([binary]))(th("primiter_iterate"))]
-  for i in 0..<5 {
+  for i in 0..<steps {
     let count = debugvar_test_positive(budget - i.to_uint64())
     let unfold = @bool.ispecl(@list.List([tm("(step : (A) -> Sum[B, A])"), tm(count)]),
       th("primiter_iter_unfold"))

@@ -597,6 +597,8 @@ fn prove_package() -> Unit raise {
   prove_allocation_return()
   prove_allocation_step()
   prove_allocation_correct()
+  prove_compiler_rtl_to_linear()
+  prove_compiler_clight_to_linear()
 }
 
 ///|

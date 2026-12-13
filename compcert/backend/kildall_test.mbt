@@ -38,11 +38,13 @@ fn kildall_test_eval(steps : Int, extra? : Array[@kernel.Thm] = []) -> @equal.Co
   ].map(th) + fuel_rules + extra + [@lists.thm("EX"), @pair.thm("FST"), @pair.thm("SND"), @pair.thm("LET_DEF")]
   let cs = @compute.bool_compset(())
   @compute.add_thms(@list.List(rules), cs)
+  // top_depth_conv already visits each subterm. A recursive fallback
+  // here would rescan the entire analysis after each failed reduction.
   @equal.top_depth_conv(@equal.orelsec(
     compute_redex(cs),
     @equal.orelsec(
-      @equal.changed_conv(@simp.once_rewrite_conv(@list.List(rules))),
-      @equal.changed_conv(@calc_num.num_reduce_conv),
+      @equal.changed_conv(@simp.general_rewrite_conv(false, c => c, @simp.basic_net(), @list.List(rules))),
+      @calc_num.num_red_conv,
     ),
   ))
 }
