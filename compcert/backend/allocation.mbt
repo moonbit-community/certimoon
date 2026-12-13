@@ -3,13 +3,17 @@
 // Distributed under the INRIA Non-Commercial License Agreement. See LICENSE.
 //
 // This file and allocation_pair.mbt cover Allocation.v through
-// pair_entrypoints. allocation_order, allocation_sets, allocation_operands,
-// allocation_assignment and allocation_subst_reg cover ordered equations,
-// register and location ranges, register substitutions, argument and result
-// constraints and their satisfaction lemmas. allocproof.mbt and the move,
-// expansion and pairing lemmas cover the block proofs through
-// matching_instr_block. Location substitutions, builtins, calling conventions,
-// the validator, program translation and simulation remain.
+// pair_entrypoints. The other allocation_*.mbt files cover ordered
+// equation sets, substitutions, builtin operands and results, calling
+// conventions and the local transfer and entry checks (well_typed_move,
+// transfer_use_def and compat_entry). The satisfaction proofs in these
+// files and the block proofs in allocproof.mbt reach Allocproof.v:1693.
+//
+// This is the RV64 configuration. It omits the RV32-only split load
+// proof and the 32-bit argument conversion lemmas. The makelong move
+// lemma explicitly excludes pointers in the affected equations, since
+// RV64 Tlong includes pointers. CompCert disables this move on RV64.
+// Program matching, the full validator, translation and simulation remain.
 //
 // The Alloc_ prefix keeps the constructors distinct from RTL and LTL.
 // The indices on operation_kind become a theorem about classification.

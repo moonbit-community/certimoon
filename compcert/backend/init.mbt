@@ -569,6 +569,18 @@ fn prove_package() -> Unit raise {
   prove_allocation_ranges()
   prove_allocation_assignment()
   prove_allocation_subst_reg()
+  define_allocation_subst_loc()
+  prove_allocation_subst_loc()
+  define_allocation_undef()
+  prove_allocation_undef()
+  prove_allocation_subst_undef()
+  define_allocation_builtin()
+  prove_allocation_builtin()
+  prove_allocation_builtin_res()
+  define_allocation_call()
+  prove_allocation_call()
+  define_allocation_entry()
+  prove_allocation_entry()
 }
 
 ///|

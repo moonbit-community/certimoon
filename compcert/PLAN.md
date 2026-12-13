@@ -84,10 +84,10 @@ passes that connect them.
 ## Status
 
 As of 2026-12-13, eleven of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.35 now covers ordered equation sets and
-register substitutions. Location substitutions and calls come next.
-The kernel verified 5,839 declarations with three HOL axioms and zero
-trusted interfaces. All 41 common and 135 backend tests passed.
+forward simulation proofs. Task 9.36 will connect block matching and the
+backward solver to validate candidate allocations.
+The kernel verified 5,911 declarations with three HOL axioms and zero
+trusted interfaces. All 41 common and 144 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -184,7 +184,7 @@ them; the headers are authoritative.
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | CminorSel to RTL translation, graph specifications and forward simulation for any branch-order heuristic. The HOL state and its preservation proof are separate. |
 | `backend/RTLtyping.v` | 1004 | `backend/rtltyping*.mbt` | Type inference, soundness and completeness, initial-state typing, subject reduction and instruction inversion. |
-| `backend/Allocation.v`, `backend/Allocproof.v` | 3919 | `backend/allocation*.mbt`, `backend/allocproof.mbt` | RV64 block pairing, entry checks and expansion proofs. Ordered equation sets, operand constraints and register substitution are also checked. Validation and simulation follow in 9.36–9.37. |
+| `backend/Allocation.v`, `backend/Allocproof.v` | 3919 | `backend/allocation*.mbt`, `backend/allocproof.mbt` | RV64 block matching, register and location equations, move and builtin constraints, calling conventions and entry compatibility. Validation and simulation follow in 9.36–9.37. |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
 | `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Total transformation of functions and programs and the RTL forward simulation through `transf_program_correct`. Commutation with linking is omitted. |
 | `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
@@ -411,8 +411,8 @@ explicit so the proof does not depend on its implementation.
 | 9.32 | RTL type preservation | backend/RTLtyping.v lines 773–1004 | 9.31 | Done. The kernel checks well-typed initial states, preservation across all 13 RTL step rules and finite executions, and instruction inversion. A test executes the generated helper’s assignment and types the return instruction. |
 | 9.33 | Backward dataflow | backend/Kildall.v lines 798–1076 | 9.6 | Done. Both backward solvers satisfy their edge inequalities. Starting at all nodes allows arbitrary transfer at missing instructions. Tests exercise a loop without an exit and a missing successor. |
 | 9.34 | RTL and LTL block matching | backend/Allocation.v through line 360 and Allocproof.v through line 381 | 4.4, 6.4 | Done. The kernel checks that accepted pairs reconstruct the RTL instruction and LTL block, and that the entry moves reach the RTL entry point. Tests include spills, reloads, live and dead instructions, and rejected candidates. |
-| 9.35 | **Next** · Register and location equations | backend/Allocation.v lines 361–928 and Allocproof.v lines 382–1693 | 6.2, 6.3, 9.31, 9.34 | In progress. The kernel checks ordered sets, exact overlap queries, operand equations, parallel writes and register substitutions. Finish location substitutions, builtins, caller-save registers and entry compatibility. |
-| 9.36 | Allocation validator | backend/Allocation.v lines 929–1374 and Allocproof.v lines 1694–1779 | 9.33–9.35 | Prove the transfer and entry checks establish the function specification. Test accepted and rejected candidates. |
+| 9.35 | Register and location equations | backend/Allocation.v lines 361–928 and Allocproof.v lines 382–1693 | 6.2, 6.3, 9.31, 9.34 | Done. The kernel checks both orders and overlap bounds, substitutions, parallel assignments, builtins, caller-save restrictions, and entry and return values. A single finite set gives two sorted views with identical membership. |
+| 9.36 | **Next** · Allocation validator | backend/Allocation.v lines 929–1374 and Allocproof.v lines 1694–1779 | 9.33–9.35 | Prove the transfer and entry checks establish the function specification. Test accepted and rejected candidates. |
 | 9.37 | Whole-program Allocation | backend/Allocproof.v lines 1780–2545 | 9.32, 9.36 | Prove move execution, stack and state matching, the simulation diagram and forward simulation from RTL to LTL. |
 | 9.38 | Compose through Linear | driver/Compiler.v (parts) | 9.2, 9.3, 9.7, 9.9, 9.30, 9.37 | Compose the smaller compiler through Allocation, Tunneling, Linearize, CleanupLabels and optional Debugvar. Check the two-function example and propagation of a validator error. |
 

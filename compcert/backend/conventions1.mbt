@@ -14,13 +14,7 @@
 // - loc_arguments_rec uses primitive recursion on the argument type list.
 //   Its three location helpers retain the continuation argument.
 //
-// Omitted Coq declarations:
-// - loc_result_type, loc_result_caller_save, loc_result_pair and
-//   loc_result_exten wait for the backend passes that use them
-//   (Allocation, Stacking, Asmgen).
-// - loc_arguments_rec_charact, loc_arguments_acceptable and
-//   loc_arguments_main wait for the backend passes that use them
-//   (Allocation, Stacking, Asmgen).
+// The result and argument lemmas are proved in allocation_call_proof.mbt.
 
 ///|
 fn define_conventions1_registers() -> Unit raise {
