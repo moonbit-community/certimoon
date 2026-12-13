@@ -11,7 +11,7 @@ fn rtlgen_test_check(goal : String, extra : Array[String]) -> Unit raise {
     "bind", "ptree_gsspec", "ptree_gempty", "pos_succ", "plt", "pos_to_num",
   ]
   let rules = (defs + extra).map(th) + [
-    @pair.thm("FST"), @pair.thm("SND"), @ind_types.distinctness("positive"),
+    @lists.thm("MAP"), @pair.thm("FST"), @pair.thm("SND"), @ind_types.distinctness("positive"),
     @ind_types.injectivity("positive"), @ind_types.distinctness("option"), @ind_types.injectivity("option"),
     @theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
   ]
