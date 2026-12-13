@@ -10,16 +10,28 @@ let rtlgen_expr_translators : Array[(String, String, String, String)] = [
 ]
 
 ///|
+fn rtlgen_composition(names : Array[String]) -> @tactics.Tactic raise {
+  let expand = @simp.rewrite_rule(@list.List([thm("rtlgen_preserves")]))
+  let combine = (name : String) => {
+    let joint = @simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm(name))
+    seq([@tactics.match_mp_tac(expand(joint)), rw([])])
+  }
+  let leaves = names.map(name =>
+    @tactics.match_accept_tac(expand(thm("rtlgen_" + name + "_preserves"))))
+  @tactics.repeat_tac(@tactics.first(@list.List(leaves + [
+    @tactics.first_assum(h => @tactics.match_accept_tac(h)),
+    combine("rtlgen_bind_preserves"), combine("rtlgen_bind2_preserves"), combine("rtlgen_handle_error_preserves"),
+    @tactics.conj_tac, @tactics.gen_tac,
+  ])))
+}
+
+///|
 fn prove_rtlgen_expr_preserves() -> Unit raise {
   let pass = thm("rtlgen_preserves")
   let expand = @simp.rewrite_rule(@list.List([pass]))
-  let bind = expand(@simp.rewrite_rule(@list.List([@theorems.thm("IMP_IMP")]))(thm("rtlgen_bind_preserves")))
-  let base = ["find_var", "find_letvar", "new_reg", "alloc_regs", "add_instr", "add_move", "ret", "error"]
-  let leaves = base.map(name => @tactics.match_accept_tac(expand(thm("rtlgen_" + name + "_preserves"))))
-  let solve = @tactics.repeat_tac(@tactics.first(@list.List(leaves + [
-    @tactics.first_assum(h => @tactics.match_accept_tac(h)), seq([@tactics.match_mp_tac(bind), rw([])]),
-    @tactics.conj_tac, @tactics.gen_tac,
-  ])))
+  let solve = rtlgen_composition([
+    "find_var", "find_letvar", "new_reg", "alloc_regs", "add_instr", "add_move", "ret", "error",
+  ])
   let step = (list : Bool) => seq([
     @tactics.repeat_tac(@tactics.strip_tac),
     if list { cases_on("rl", "List[Positive]", "list") } else { @tactics.all_tac },

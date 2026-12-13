@@ -510,6 +510,16 @@ fn prove_package() -> Unit raise {
   prove_rtlgen_exitexpr()
   define_rtlgen_exit_semantics()
   prove_rtlgen_exit_semantics()
+  define_rtlgen_stmt()
+  define_rtlgen_labels()
+  prove_rtlgen_stmt_preserves()
+  prove_rtlgen_labels_preserves()
+  define_rtlgen_stmt_spec()
+  prove_rtlgen_stmt_incr()
+  prove_rtlgen_stmt_charact()
+  define_rtlgen_function()
+  define_rtlgen_function_spec()
+  prove_rtlgen_function()
 }
 
 ///|

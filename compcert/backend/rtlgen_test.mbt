@@ -13,6 +13,7 @@ fn rtlgen_test_check(goal : String, extra : Array[String]) -> Unit raise {
   let rules = (defs + extra).map(th) + [
     @lists.thm("MAP"), @pair.thm("FST"), @pair.thm("SND"), @ind_types.distinctness("positive"),
     @ind_types.injectivity("positive"), @ind_types.distinctness("option"), @ind_types.injectivity("option"),
+    @ind_types.injectivity("res"), @ind_types.distinctness("res"),
     @theorems.thm("EXISTS_UNIQUE_REFL"), @class.thm("SELECT_REFL"),
   ]
   let eval = @equal.top_depth_conv(@equal.first_conv(@list.List([
