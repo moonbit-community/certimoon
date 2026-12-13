@@ -7,16 +7,16 @@ to port and check a proof.
 
 ## Prioritized roadmap
 
-**Current goal — extend the verified Clight → CminorSel translation to RTL.**
-[`compiler_clight_to_cminorsel_correct`](backend/compiler_selection.mbt)
-starts at Clight `semantics2`, after SimplLocals. It composes Cshmgen,
-Cminorgen and RV64 Selection. [RTLgen](#rtlgen-tasks) translates programs
-to RTL. Next prove its simulation and compose it with this result.
+**Current goal — validate register allocation and reach Linear.**
+[`compiler_clight_to_rtl_correct`](backend/compiler_rtlgen.mbt) composes
+Cshmgen, Cminorgen, RV64 Selection and RTLgen. It starts at Clight
+`semantics2`, after SimplLocals. Next prove [Allocation](#allocation-tasks)
+from RTL to LTL and compose it with the verified passes through Linear.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
 | 1 | **Selection** · Cminor → CminorSel | Done. The kernel checks [`selection_transf_program_correct`](backend/selection_simulation.mbt) for every successful RV64 translation. |
-| 2 | **RTLgen** · CminorSel → RTL | Prove RTL generation correct and extend the composed theorem to Clight → RTL. Add the runtime declarations to the [two-function example](backend/compiler_clight_test.mbt) and check it through RTL. |
+| 2 | **RTLgen** · CminorSel → RTL | Done. The kernel checks [RTLgen](backend/rtlgen_simulation.mbt) and the composed Clight → RTL simulation. The [two-function example](backend/compiler_rtlgen_test.mbt) includes all 15 runtime declarations and checks both RTL graphs. |
 | 3 | **Allocation** · RTL → LTL | Prove the register allocation validator sound and compose the translation with Tunneling, Linearize, CleanupLabels and Debugvar to reach Linear. |
 | 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | Prove stack layout and instruction generation correct, then compose a Clight → Asm simulation. |
 | 5 | **SimplLocals and SimplExpr** · CompCert C → Clight | Connect the two Clight entry conventions with SimplLocals, then prepend SimplExpr from Cstrategy. Prove the composed translation through Asm for this subset of passes. |
@@ -83,10 +83,10 @@ passes that connect them.
 
 ## Status
 
-As of 2026-12-13, ten of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. RTLgen is in progress at task 9.30. The kernel
-verified 5,524 declarations with three HOL axioms and zero trusted interfaces.
-All 41 common and 114 backend tests passed.
+As of 2026-12-13, eleven of the 20 distinct passes in CompCert v3.18 have
+forward simulation proofs. Task 9.31 starts RTL type inference for Allocation.
+The kernel verified 5,561 declarations with three HOL axioms and zero
+trusted interfaces. All 41 common and 115 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -178,10 +178,10 @@ them; the headers are authoritative.
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `cfrontend/Cshmgen.v`, `cfrontend/Cshmgenproof.v` | 2785 | `backend/cshmgen*.mbt` | Translation from Clight to Csharpminor, program matching, signatures, layout, casts, unary and binary operations, memory accesses, call-result normalization, environment matching, expression evaluation, switch selection, continuation and state matching, label resolution, step preservation, and the forward simulation through `transl_program_correct`. |
 | `cfrontend/Cminorgen.v`, `cfrontend/Cminorgenproof.v` | 2511 | `backend/cminorgen*.mbt` | Csharpminor to Cminor translation and forward simulation through `cminorgen_transf_program_correct`. Includes stack layout and memory injections, switch execution, label lookup and all 23 cases of the simulation diagram. |
-| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt` | Cshmgen, Cminorgen and Selection, with composed forward simulations from Clight `semantics2` to Cminor and CminorSel. |
+| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt`, `backend/compiler_rtlgen*.mbt` | Composed forward simulations from Clight `semantics2` to Cminor, CminorSel and RTL. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
-| `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | Translation through programs, graph specifications through functions, and execution proofs for expressions, conditions, builtin operands and exits. |
+| `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | CminorSel to RTL translation, graph specifications and forward simulation for any branch-order heuristic. The HOL state and its preservation proof are separate. |
 | `backend/RTL.v` | 610 | `backend/rtl*.mbt` | Instruction syntax, states, successors, instruction-wise function transformation, operational semantics and receptiveness |
 | `backend/Renumber.v`, `backend/Renumberproof.v` | 349 | `backend/renumber*.mbt` | Total transformation of functions and programs and the RTL forward simulation through `transf_program_correct`. Commutation with linking is omitted. |
 | `backend/Tailcall.v`, `backend/Tailcallproof.v` | 714 | `backend/tailcall*.mbt` | Tail-call recognition, transformation of functions and programs, and the forward simulation of their RTL semantics |
@@ -393,7 +393,25 @@ languages whose semantics are already ported.
 | 9.27 | Variables and registers | backend/RTLgen.v, RTLgenspec.v and RTLgenproof.v (parts) | 7.4, 9.26 | Done. The kernel checks validity and freshness for parameters, locals, let bindings, temporary registers and return values. It proves environment matching through function entry and register updates. Tests cover shadowing, lookup failures, register reuse and allocation order. |
 | 9.28 | Expressions and exits | backend/RTLgen.v, RTLgenspec.v and RTLgenproof.v (parts) | 9.27 | Done. Successful translations meet their graph specifications, including assignments and register reuse. Execution proofs cover all 13 expression, list and condition rules and all four exit rules. Tests check argument order, builtin operands, external calls, nested branches and jump tables. |
 | 9.29 | Statements and functions | backend/RTLgen.v and RTLgenspec.v (remaining definitions and specifications) | 9.28 | Done. All 18 statement rules and the function specification hold for every branch-order heuristic. Tests check both orders, loops, forward jumps, label and return errors, register allocation and a whole program returning 42. |
-| 9.30 | **Next** · Whole-program RTLgen | backend/RTLgenproof.v and driver/Compiler.v | 3.5, 9.25, 9.29 | Prove state and continuation matching, the step diagram and forward simulation. Compose Clight through RTL and check the two-function example with the runtime declarations. |
+| 9.30 | Whole-program RTLgen | backend/RTLgenproof.v and driver/Compiler.v | 3.5, 9.25, 9.29 | Done. The kernel checks 25 cases for all 23 CminorSel transitions, including both forms of calls and tail calls. A lexicographic measure handles silent steps. The composed proof checks the two-function example with 15 runtime declarations, eight instructions in the caller and two in the callee. |
+
+#### Allocation tasks
+
+CompCert v3.18 runs RTL type inference before asking an external allocator
+for an LTL function. The validator checks the proposed code. The proof
+must cover every candidate the validator accepts. Keep the allocator
+explicit so the proof does not depend on its implementation.
+
+| # | Task | Coq source | Needs | Check |
+|---|---|---|---|---|
+| 9.31 | **Next** · RTL type inference | backend/RTLtyping.v through line 772 | 3.6, 4.4, 6.3 | Instantiate Unityping for RTL and prove soundness and completeness. Check the two functions from 9.30, invalid successors, duplicate parameters and conflicting register types. |
+| 9.32 | RTL type preservation | backend/RTLtyping.v lines 773–1004 | 9.31 | Prove well-typed initial states, preservation by each RTL step and the instruction inversion lemma. |
+| 9.33 | Backward dataflow | backend/Kildall.v lines 798–1076 | 9.6 | Construct predecessors and prove the backward solution property for all nodes. Test a loop without an exit. |
+| 9.34 | RTL and LTL block matching | backend/Allocation.v through line 360 and Allocproof.v through line 381 | 4.4, 6.4 | Check block shapes, moves, spills, reloads and entry code. Prove that accepted shapes expand to the original instructions and blocks. |
+| 9.35 | Register and location equations | backend/Allocation.v lines 361–928 and Allocproof.v lines 382–1693 | 6.2, 6.3, 9.31, 9.34 | Prove the equation operations preserve their meaning, including overlapping locations, substitutions, builtin arguments and caller-save registers. |
+| 9.36 | Allocation validator | backend/Allocation.v lines 929–1374 and Allocproof.v lines 1694–1779 | 9.33–9.35 | Prove the transfer and entry checks establish the function specification. Test accepted and rejected candidates. |
+| 9.37 | Whole-program Allocation | backend/Allocproof.v lines 1780–2545 | 9.32, 9.36 | Prove move execution, stack and state matching, the simulation diagram and forward simulation from RTL to LTL. |
+| 9.38 | Compose through Linear | driver/Compiler.v (parts) | 9.2, 9.3, 9.7, 9.9, 9.30, 9.37 | Compose the smaller compiler through Allocation, Tunneling, Linearize, CleanupLabels and optional Debugvar. Check the two-function example and propagation of a validator error. |
 
 ## Contributing
 

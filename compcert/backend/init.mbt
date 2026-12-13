@@ -520,6 +520,15 @@ fn prove_package() -> Unit raise {
   define_rtlgen_function()
   define_rtlgen_function_spec()
   prove_rtlgen_function()
+  prove_rtlgen_program()
+  define_rtlgen_states()
+  prove_rtlgen_cont()
+  prove_rtlgen_measure()
+  prove_rtlgen_return()
+  prove_rtlgen_endpoints()
+  prove_rtlgen_step()
+  prove_rtlgen_correct()
+  prove_compiler_clight_to_rtl()
 }
 
 ///|
