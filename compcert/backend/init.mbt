@@ -36,6 +36,8 @@ fn prove_package() -> Unit raise {
   prove_machregs()
   define_locations()
   prove_locations()
+  define_locations_order()
+  prove_locations_order()
   define_locmap()
   prove_locmap()
   define_conventions1()
@@ -554,6 +556,19 @@ fn prove_package() -> Unit raise {
   prove_allocation_pair_codes()
   define_allocation_expand()
   prove_allocation_blocks()
+  define_allocation_order()
+  define_allocation_sets()
+  define_allocation_views()
+  define_allocation_operands()
+  define_allocation_subst_reg()
+  prove_allocation_order()
+  prove_allocation_sets()
+  prove_allocation_elements()
+  prove_allocation_operands()
+  prove_allocation_views()
+  prove_allocation_ranges()
+  prove_allocation_assignment()
+  prove_allocation_subst_reg()
 }
 
 ///|

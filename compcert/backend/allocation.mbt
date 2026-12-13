@@ -3,11 +3,13 @@
 // Distributed under the INRIA Non-Commercial License Agreement. See LICENSE.
 //
 // This file and allocation_pair.mbt cover Allocation.v through
-// pair_entrypoints. Equation sets, transfer functions, validation and
-// program translation follow in later roadmap tasks. allocproof.mbt
-// and the move, expansion and pairing lemmas cover the local proofs
-// through matching_instr_block. The global match and transf_program_match
-// require the validator.
+// pair_entrypoints. allocation_order, allocation_sets, allocation_operands,
+// allocation_assignment and allocation_subst_reg cover ordered equations,
+// register and location ranges, register substitutions, argument and result
+// constraints and their satisfaction lemmas. allocproof.mbt and the move,
+// expansion and pairing lemmas cover the block proofs through
+// matching_instr_block. Location substitutions, builtins, calling conventions,
+// the validator, program translation and simulation remain.
 //
 // The Alloc_ prefix keeps the constructors distinct from RTL and LTL.
 // The indices on operation_kind become a theorem about classification.
