@@ -57,8 +57,23 @@ fn prove_cminortyping_expr() -> Unit raise {
 }
 
 ///|
-fn prove_cminortyping_assign() -> Unit raise {
+fn cmty_discard_move() -> @kernel.Thm raise {
   let env = cmty_env
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  // A variable assignment discards the change flag of Unityping.move.
+  @tactics.prove(@common.tm((
+    $|∀ te : \{cmty_te}, ∀ r : Res[(Bool, \{env})],
+    $|unityping_accept(te, bind2(r, (ch : Bool) => (e : \{env}) => OK(e))) == unityping_move_accept(te, r)
+  )), seq([
+    gens, @tactics.struct_cases_tac(@simp.rewrite_rule(@list.List([@pair.thm("EXISTS_PAIR_THM")]))(
+      @bool.ispec(@common.tm("(r : Res[(Bool, \{env})])"), @ind_types.cases("res")))),
+    rw([thm("bind2"), @pair.thm("FST"), @pair.thm("SND"),
+      thm("unityping_accept_ok"), thm("unityping_accept_error"), thm("unityping_move_ok"), thm("unityping_move_error")]),
+  ]))
+}
+
+///|
+fn prove_cminortyping_assign() -> Unit raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let nil = @lists.thm("NOT_CONS_NIL")
   let cons = @tactics.prove(@common.tm((
@@ -72,16 +87,7 @@ fn prove_cminortyping_assign() -> Unit raise {
         cons, thm("list_forall2_nil_l"), nil, @equal.gsym(nil)]),
       rw([thm("list_forall2_cons_l"), @equal.gsym(nil)]),
     ]))
-  // A variable assignment discards the change flag of Unityping.move.
-  let discard = @tactics.prove(@common.tm((
-    $|∀ te : \{cmty_te}, ∀ r : Res[(Bool, \{env})],
-    $|unityping_accept(te, bind2(r, (ch : Bool) => (e : \{env}) => OK(e))) == unityping_move_accept(te, r)
-  )), seq([
-    gens, @tactics.struct_cases_tac(@simp.rewrite_rule(@list.List([@pair.thm("EXISTS_PAIR_THM")]))(
-      @bool.ispec(@common.tm("(r : Res[(Bool, \{env})])"), @ind_types.cases("res")))),
-    rw([thm("bind2"), @pair.thm("FST"), @pair.thm("SND"),
-      thm("unityping_accept_ok"), thm("unityping_accept_error"), thm("unityping_move_ok"), thm("unityping_move_error")]),
-  ]))
+  let discard = cmty_discard_move()
   cmty_inference("type_assign", "∀ id : Positive, ∀ a : Cminor_expr, ",
     "cminortyping_type_assign(e, id, a)", "cminortyping_wt_expr(te, a, te(id))", seq([
       gens, cases_on("a", "Cminor_expr", "cminor_expr"),

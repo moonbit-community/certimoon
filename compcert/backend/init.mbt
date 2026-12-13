@@ -529,6 +529,14 @@ fn prove_package() -> Unit raise {
   prove_rtlgen_step()
   prove_rtlgen_correct()
   prove_compiler_clight_to_rtl()
+  define_rtltyping_builtin()
+  define_rtltyping_spec()
+  define_rtltyping_instr()
+  define_rtltyping_function()
+  prove_rtltyping_builtin()
+  prove_rtltyping_successors()
+  prove_rtltyping_instr()
+  prove_rtltyping_function()
 }
 
 ///|

@@ -8,9 +8,9 @@
 // - Locations.typesize is locations_typesize, in stack slots.
 // - Require Export Conventions1 is handled by the backend's load order.
 //
+// tailcall_is_possible_correct is proved in rtltyping_proof.mbt.
 // Omitted Coq declarations:
-// - tailcall_is_possible_correct and zero_size_arguments_tailcall_possible
-//   wait for Tailcall.
+// - zero_size_arguments_tailcall_possible waits for Tailcall.
 // - loc_arguments_acceptable_2, fold_max_outgoing_above,
 //   size_arguments_above, loc_arguments_bounded, incoming_slot_in_parameters,
 //   locmap_get_set_loc_result and locmap_get_set_loc_result_callee_save wait
