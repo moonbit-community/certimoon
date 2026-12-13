@@ -472,6 +472,12 @@ fn prove_package() -> Unit raise {
   prove_selection_step()
   prove_selection_correct()
   prove_compiler_clight_to_cminorsel()
+  define_rtlgen_state()
+  define_rtlgen_monad()
+  define_rtlgen_operations()
+  prove_rtlgen_state()
+  prove_rtlgen_operations()
+  prove_rtlgen_monad()
 }
 
 ///|
