@@ -75,12 +75,12 @@ fn prove_bsearch_spec() -> Unit raise {
     "∀ x : \{w}, val(x) < 2147483648 → ival(x) == int_of_num(val(x))",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@words.thm("ival"), @words.thm("DIMINDEX_32")])),
+      @simp.rewrite_tac(ths([@words.thm("ival"), @words.thm("DIMINDEX_32")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.rewrite_tac(ths([@int.thm("INT_OF_NUM_LT")])),
+      @simp.rewrite_tac(ths([@int.thm("INT_OF_NUM_LT")])),
       have("!(2147483648 <= val((x : \{w})))", @int.asm_arith_tac),
       have("val((x : \{w})) < 2147483648", @int.asm_arith_tac),
-      @decl.asm_rewrite_tac(ths([])),
+      @simp.asm_rewrite_tac(ths([])),
     ]),
   )
 
@@ -89,10 +89,10 @@ fn prove_bsearch_spec() -> Unit raise {
     "∀ x : \{w}, ∀ y : \{w}, val(x) < 2147483648 && val(y) < 2147483648 → (word_ilt(x, y) == (val(x) < val(y)))",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@words.thm("word_ilt"), @words.thm("irelational2")])),
-      have("ival((x : \{w})) == int_of_num(val(x))", seq([@decl.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
-      have("ival((y : \{w})) == int_of_num(val(y))", seq([@decl.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
-      @decl.asm_rewrite_tac(ths([@int.thm("INT_OF_NUM_LT")])),
+      @simp.rewrite_tac(ths([@words.thm("word_ilt"), @words.thm("irelational2")])),
+      have("ival((x : \{w})) == int_of_num(val(x))", seq([@tactics.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
+      have("ival((y : \{w})) == int_of_num(val(y))", seq([@tactics.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
+      @simp.asm_rewrite_tac(ths([@int.thm("INT_OF_NUM_LT")])),
     ]),
   )
 
@@ -101,10 +101,10 @@ fn prove_bsearch_spec() -> Unit raise {
     "∀ x : \{w}, ∀ y : \{w}, val(x) < 2147483648 && val(y) < 2147483648 → (word_ile(x, y) == (val(x) <= val(y)))",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@words.thm("word_ile"), @words.thm("irelational2")])),
-      have("ival((x : \{w})) == int_of_num(val(x))", seq([@decl.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
-      have("ival((y : \{w})) == int_of_num(val(y))", seq([@decl.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
-      @decl.asm_rewrite_tac(ths([@int.thm("INT_OF_NUM_LE")])),
+      @simp.rewrite_tac(ths([@words.thm("word_ile"), @words.thm("irelational2")])),
+      have("ival((x : \{w})) == int_of_num(val(x))", seq([@tactics.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
+      have("ival((y : \{w})) == int_of_num(val(y))", seq([@tactics.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
+      @simp.asm_rewrite_tac(ths([@int.thm("INT_OF_NUM_LE")])),
     ]),
   )
 
@@ -113,10 +113,10 @@ fn prove_bsearch_spec() -> Unit raise {
     "∀ x : \{w}, ∀ y : \{w}, val(x) < 2147483648 && val(y) < 2147483648 → (word_ige(x, y) == (val(y) <= val(x)))",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@words.thm("word_ige"), @words.thm("irelational2")])),
-      have("ival((x : \{w})) == int_of_num(val(x))", seq([@decl.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
-      have("ival((y : \{w})) == int_of_num(val(y))", seq([@decl.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
-      @decl.asm_rewrite_tac(ths([@int.thm("INT_OF_NUM_GE"), @int.thm("INT_OF_NUM_LE")])),
+      @simp.rewrite_tac(ths([@words.thm("word_ige"), @words.thm("irelational2")])),
+      have("ival((x : \{w})) == int_of_num(val(x))", seq([@tactics.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
+      have("ival((y : \{w})) == int_of_num(val(y))", seq([@tactics.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
+      @simp.asm_rewrite_tac(ths([@int.thm("INT_OF_NUM_GE"), @int.thm("INT_OF_NUM_LE")])),
       @int.arith_tac,
     ]),
   )
@@ -127,7 +127,7 @@ fn prove_bsearch_spec() -> Unit raise {
     "∀ a : \{w}, ∀ b : \{w}, word_ige(a, b) == word_ile(b, a)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([@words.thm("word_ige"), @words.thm("word_ile"), @words.thm("irelational2"), @int.thm("INT_GE")])),
+      @simp.rewrite_tac(ths([@words.thm("word_ige"), @words.thm("word_ile"), @words.thm("irelational2"), @int.thm("INT_GE")])),
     ]),
   )
 
@@ -137,7 +137,7 @@ fn prove_bsearch_spec() -> Unit raise {
     "∀ x : \{w}, word_jshl(x, word(2)) == word_mul(x, word(4))",
     seq([
       @tactics.gen_tac,
-      @decl.rewrite_tac(
+      @simp.rewrite_tac(
         ths([
           @equal.gsym(@words.thm("VAL_EQ")),
           @words.thm("word_jshl"),
@@ -146,7 +146,7 @@ fn prove_bsearch_spec() -> Unit raise {
         ] + val_word),
       ),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.rewrite_tac(ths([@arith.thm("MULT_SYM")])),
+      @simp.rewrite_tac(ths([@arith.thm("MULT_SYM")])),
     ]),
   )
 
@@ -156,15 +156,15 @@ fn prove_bsearch_spec() -> Unit raise {
     "∀ x : \{w}, val(x) < 2147483648 → val(word_jshr(x, word(1))) == DIV(val(x), 2)",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([@words.thm("word_jshr"), @words.thm("DIMINDEX_32"), @words.thm("VAL_WORD")])),
+      @simp.rewrite_tac(ths([@words.thm("word_jshr"), @words.thm("DIMINDEX_32"), @words.thm("VAL_WORD")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.rewrite_tac(ths([@words.thm("word_ishr")])),
-      have("ival((x : \{w})) == int_of_num(val(x))", seq([@decl.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
-      @decl.asm_rewrite_tac(ths([@int.thm("INT_OF_NUM_POW")])),
+      @simp.rewrite_tac(ths([@words.thm("word_ishr")])),
+      have("ival((x : \{w})) == int_of_num(val(x))", seq([@tactics.match_mp_tac(thm("bsearch_ival_nonneg")), @int.asm_arith_tac])),
+      @simp.asm_rewrite_tac(ths([@int.thm("INT_OF_NUM_POW")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.rewrite_tac(ths([@int.thm("INT_OF_NUM_DIV"), @equal.gsym(@words.thm("WORD_IWORD")), @words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")])),
+      @simp.rewrite_tac(ths([@int.thm("INT_OF_NUM_DIV"), @equal.gsym(@words.thm("WORD_IWORD")), @words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.match_mp_tac(@arith.thm("MOD_LT")),
+      @tactics.match_mp_tac(@arith.thm("MOD_LT")),
       have("DIV(val((x : \{w})), 2) <= val(x)", seq([@tactics.mp_tac(@bool.ispecl(@list.List([tm("val((x : \{w}))"), tm("2")]), @arith.thm("DIV_LE"))), @int.arith_tac])),
       @int.asm_arith_tac,
     ]),
@@ -180,9 +180,9 @@ fn prove_bsearch_spec() -> Unit raise {
       have(
         "val(word_sub((hi : \{w}), (lo : \{w}))) == val(hi) - val(lo)",
         seq([
-          @decl.rewrite_tac(ths([@words.thm("VAL_WORD_SUB_CASES")])),
+          @simp.rewrite_tac(ths([@words.thm("VAL_WORD_SUB_CASES")])),
           have("val((lo : \{w})) <= val((hi : \{w}))", @int.asm_arith_tac),
-          @decl.asm_rewrite_tac(ths([])),
+          @simp.asm_rewrite_tac(ths([])),
         ]),
       ),
       have(
@@ -190,7 +190,7 @@ fn prove_bsearch_spec() -> Unit raise {
         seq([
           have("val(word_sub((hi : \{w}), (lo : \{w}))) < 2147483648", @int.asm_arith_tac),
           @tactics.mp_tac(@bool.ispec(tm("word_sub((hi : \{w}), (lo : \{w}))"), thm("bsearch_jshr_1_nonneg"))),
-          @decl.asm_rewrite_tac(ths([])),
+          @simp.asm_rewrite_tac(ths([])),
         ]),
       ),
       have(
@@ -204,14 +204,14 @@ fn prove_bsearch_spec() -> Unit raise {
       have(
         "val(word_add((lo : \{w}), word_jshr(word_sub((hi : \{w}), lo), word(1)))) == val(lo) + DIV(val(hi) - val(lo), 2)",
         seq([
-          @decl.rewrite_tac(ths([@words.thm("VAL_WORD_ADD"), @words.thm("DIMINDEX_32")])),
+          @simp.rewrite_tac(ths([@words.thm("VAL_WORD_ADD"), @words.thm("DIMINDEX_32")])),
           @tactics.conv_tac(@calc_num.num_reduce_conv),
-          @decl.asm_rewrite_tac(ths([])),
-          @decl.match_mp_tac(@arith.thm("MOD_LT")),
+          @simp.asm_rewrite_tac(ths([])),
+          @tactics.match_mp_tac(@arith.thm("MOD_LT")),
           @int.asm_arith_tac,
         ]),
       ),
-      @decl.asm_rewrite_tac(ths([])),
+      @simp.asm_rewrite_tac(ths([])),
       @int.asm_arith_tac,
     ]),
   )
@@ -227,7 +227,7 @@ fn prove_bsearch_spec() -> Unit raise {
         @list.List([
           seq([
             subst_vars(),
-            @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@words.thm("WORD_ULT"), @equal.gsym(@words.thm("VAL_EQ"))]))),
+            @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@words.thm("WORD_ULT"), @equal.gsym(@words.thm("VAL_EQ"))]))),
             @int.asm_arith_tac,
           ]),
           seq([
@@ -236,12 +236,12 @@ fn prove_bsearch_spec() -> Unit raise {
               "word_ule(EL((j : Num), (xs : \{lw})), EL((mid : Num), xs))",
               seq([
                 @tactics.undisch_then(tm("bsearch_sorted((xs : \{lw}))"), th => @tactics.mp_tac(th)),
-                @decl.rewrite_tac(ths([thm("bsearch_sorted")])),
-                @tactics.disch_then(th => @decl.match_mp_tac(th)),
-                @decl.asm_rewrite_tac(ths([])),
+                @simp.rewrite_tac(ths([thm("bsearch_sorted")])),
+                @tactics.disch_then(th => @tactics.match_mp_tac(th)),
+                @simp.asm_rewrite_tac(ths([])),
               ]),
             ),
-            @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@words.thm("WORD_ULE"), @words.thm("WORD_ULT"), @equal.gsym(@words.thm("VAL_EQ"))]))),
+            @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@words.thm("WORD_ULE"), @words.thm("WORD_ULT"), @equal.gsym(@words.thm("VAL_EQ"))]))),
             @int.asm_arith_tac,
           ]),
         ]),
@@ -257,19 +257,19 @@ fn prove_bsearch_spec() -> Unit raise {
       @tactics.thenl(
         @class.asm_cases_tac(tm("(j : Num) == (mid : Num)")),
         @list.List([
-          seq([subst_vars(), @tactics.rule_assum_tac(@decl.rewrite_rule(ths([]))), @decl.asm_rewrite_tac(ths([]))]),
+          seq([subst_vars(), @tactics.rule_assum_tac(@simp.rewrite_rule(ths([]))), @simp.asm_rewrite_tac(ths([]))]),
           seq([
             have("(mid : Num) < (j : Num)", @int.asm_arith_tac),
             have(
               "word_ule(EL((mid : Num), (xs : \{lw})), EL((j : Num), xs))",
               seq([
                 @tactics.undisch_then(tm("bsearch_sorted((xs : \{lw}))"), th => @tactics.mp_tac(th)),
-                @decl.rewrite_tac(ths([thm("bsearch_sorted")])),
-                @tactics.disch_then(th => @decl.match_mp_tac(th)),
-                @decl.asm_rewrite_tac(ths([])),
+                @simp.rewrite_tac(ths([thm("bsearch_sorted")])),
+                @tactics.disch_then(th => @tactics.match_mp_tac(th)),
+                @simp.asm_rewrite_tac(ths([])),
               ]),
             ),
-            @tactics.rule_assum_tac(@decl.rewrite_rule(ths([@words.thm("WORD_ULE"), @words.thm("WORD_ULT"), @equal.gsym(@words.thm("VAL_EQ"))]))),
+            @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@words.thm("WORD_ULE"), @words.thm("WORD_ULT"), @equal.gsym(@words.thm("VAL_EQ"))]))),
             @int.asm_arith_tac,
           ]),
         ]),
@@ -356,7 +356,7 @@ fn prove_bsearch_module() -> Unit raise {
     "∀ v : List[Value], ∀ l : List[Value], ∀ P : \{w}, ∀ xs : \{lw}, ∀ fp : \{rty}, ∀ J : \{w}, ∀ al : Num, val(P) + 4 * LENGTH(xs) < 4294967296 && val(J) < LENGTH(xs) → sl_triple(st(APPEND(v, [\{i("word_add(P, word_jshl(J, word(2)))")}]), l, \{eta_region}), [Load(T_i32, NONE, al, 0)], st(APPEND(v, [\{i("EL(val(J), xs)")}]), l, \{eta_region}))",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
-      @decl.rewrite_tac(ths([thm("bsearch_jshl_2")])),
+      @simp.rewrite_tac(ths([thm("bsearch_jshl_2")])),
       @tactics.mp_tac(
         @bool.ispecl(
           @list.List(
@@ -373,7 +373,7 @@ fn prove_bsearch_module() -> Unit raise {
           thm("st_arr_load_at"),
         ),
       ),
-      @decl.asm_rewrite_tac(ths([@class.thm("ETA_AX")])),
+      @simp.asm_rewrite_tac(ths([@class.thm("ETA_AX")])),
     ]),
   )
 
@@ -393,12 +393,12 @@ fn prove_bsearch_module() -> Unit raise {
     "∀ inst : Inst, ∀ p : \{w}, ∀ n : \{w}, ∀ R : \{rty}, bsearch_spec(inst, sfunc_ind(inst, 0), \{p_len}, \{q_len})",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("bsearch_spec")])),
+      @simp.rewrite_tac(ths([thm("bsearch_spec")])),
       @tactics.disj1_tac,
       @tactics.exists_tac(tm("(p : \{w})")),
       @tactics.exists_tac(tm("(n : \{w})")),
       @tactics.exists_tac(tm("(R : \{rty})")),
-      @decl.rewrite_tac(ths([])),
+      @simp.rewrite_tac(ths([])),
     ]),
   )
 
@@ -407,14 +407,14 @@ fn prove_bsearch_module() -> Unit raise {
     "∀ inst : Inst, ∀ idx : \{w}, ∀ lo : \{w}, ∀ hi : \{w}, ∀ R : \{rty}, bsearch_spec(inst, sfunc_ind(inst, 1), \{p_range}, \{q_range})",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("bsearch_spec")])),
+      @simp.rewrite_tac(ths([thm("bsearch_spec")])),
       @tactics.disj2_tac,
       @tactics.disj1_tac,
       @tactics.exists_tac(tm("(idx : \{w})")),
       @tactics.exists_tac(tm("(lo : \{w})")),
       @tactics.exists_tac(tm("(hi : \{w})")),
       @tactics.exists_tac(tm("(R : \{rty})")),
-      @decl.rewrite_tac(ths([])),
+      @simp.rewrite_tac(ths([])),
     ]),
   )
 
@@ -423,14 +423,14 @@ fn prove_bsearch_module() -> Unit raise {
     "∀ inst : Inst, ∀ p : \{w}, ∀ target : \{w}, ∀ xs : \{lw}, ∀ fp : \{rty}, bsearch_spec(inst, sfunc_ind(inst, 2), \{p_search}, \{q_search})",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("bsearch_spec")])),
+      @simp.rewrite_tac(ths([thm("bsearch_spec")])),
       @tactics.disj2_tac,
       @tactics.disj2_tac,
       @tactics.exists_tac(tm("(p : \{w})")),
       @tactics.exists_tac(tm("(target : \{w})")),
       @tactics.exists_tac(tm("(xs : \{lw})")),
       @tactics.exists_tac(tm("(fp : \{rty})")),
-      @decl.rewrite_tac(ths([])),
+      @simp.rewrite_tac(ths([])),
     ]),
   )
 
@@ -515,8 +515,8 @@ fn prove_bsearch_module() -> Unit raise {
 
   let star_rearrange = seq([
     @tactics.repeat_tac(@tactics.strip_tac),
-    @decl.once_rewrite_tac(ths([thm("star_left_comm")])),
-    @decl.asm_rewrite_tac(ths([])),
+    @simp.once_rewrite_tac(ths([thm("star_left_comm")])),
+    @simp.asm_rewrite_tac(ths([])),
   ])
 
   let length_lt_half = have(
@@ -526,9 +526,9 @@ fn prove_bsearch_module() -> Unit raise {
   let val_len_eq = have(
     "val((word(LENGTH((xs : \{lw}))) : \{w})) == LENGTH(xs)",
     seq([
-      @decl.rewrite_tac(ths([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")])),
+      @simp.rewrite_tac(ths([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")])),
       @tactics.conv_tac(@calc_num.num_reduce_conv),
-      @decl.match_mp_tac(@arith.thm("MOD_LT")),
+      @tactics.match_mp_tac(@arith.thm("MOD_LT")),
       @int.asm_arith_tac,
     ]),
   )
@@ -538,13 +538,13 @@ fn prove_bsearch_module() -> Unit raise {
       "val((lo : \{w})) < val((hi : \{w}))",
       seq([
         @tactics.mp_tac(@bool.ispecl(@list.List([tm("(lo : \{w})"), tm("(hi : \{w})")]), thm("bsearch_word_ilt_nonneg"))),
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
       ]),
     ),
     have(
       "val(\{mid_expr}) == val((lo : \{w})) + DIV(val((hi : \{w})) - val(lo), 2) && val(lo) <= val(\{mid_expr}) && val(\{mid_expr}) < val(hi)",
       seq([
-        @decl.match_mp_tac(thm("bsearch_mid_bounds")),
+        @tactics.match_mp_tac(thm("bsearch_mid_bounds")),
         @int.asm_arith_tac,
       ]),
     ),
@@ -562,7 +562,7 @@ fn prove_bsearch_module() -> Unit raise {
         @tactics.exists_tac(tm("(k : Num) => \{z}")),
         @tactics.conv_tac(@equal.top_depth_conv(@equal.beta_conv)),
         val_len_eq,
-        @decl.asm_rewrite_tac(ths([@words.thm("VAL_WORD_0")])),
+        @simp.asm_rewrite_tac(ths([@words.thm("VAL_WORD_0")])),
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.first(
           @list.List([
@@ -582,10 +582,10 @@ fn prove_bsearch_module() -> Unit raise {
         have(
           "val(word_sub((\{len_w} : \{w}), word(1))) == LENGTH((xs : \{lw})) - 1",
           seq([
-            @decl.rewrite_tac(ths([@words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD_1")])),
-            @decl.asm_rewrite_tac(ths([])),
+            @simp.rewrite_tac(ths([@words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD_1")])),
+            @simp.asm_rewrite_tac(ths([])),
             have("1 <= LENGTH((xs : \{lw}))", @int.asm_arith_tac),
-            @decl.asm_rewrite_tac(ths([])),
+            @simp.asm_rewrite_tac(ths([])),
           ]),
         ),
         @tactics.thenl(
@@ -595,12 +595,12 @@ fn prove_bsearch_module() -> Unit raise {
               have(
                 "word_ige(\{mid_expr}, word(0)) == (val((word(0) : \{w})) <= val(\{mid_expr}))",
                 seq([
-                  @decl.match_mp_tac(thm("bsearch_word_ige_nonneg")),
-                  @decl.rewrite_tac(ths([@words.thm("VAL_WORD_0")])),
+                  @tactics.match_mp_tac(thm("bsearch_word_ige_nonneg")),
+                  @simp.rewrite_tac(ths([@words.thm("VAL_WORD_0")])),
                   @int.asm_arith_tac,
                 ]),
               ),
-              @decl.asm_rewrite_tac(ths([@words.thm("VAL_WORD_0")])),
+              @simp.asm_rewrite_tac(ths([@words.thm("VAL_WORD_0")])),
               @int.asm_arith_tac,
             ]),
             @tactics.thenl(
@@ -610,11 +610,11 @@ fn prove_bsearch_module() -> Unit raise {
                   have(
                     "word_ile(\{mid_expr}, word_sub((\{len_w} : \{w}), word(1))) == (val(\{mid_expr}) <= val(word_sub((\{len_w} : \{w}), word(1))))",
                     seq([
-                      @decl.match_mp_tac(thm("bsearch_word_ile_nonneg")),
+                      @tactics.match_mp_tac(thm("bsearch_word_ile_nonneg")),
                       @int.asm_arith_tac,
                     ]),
                   ),
-                  @decl.asm_rewrite_tac(ths([])),
+                  @simp.asm_rewrite_tac(ths([])),
                   @int.asm_arith_tac,
                 ]),
                 star_rearrange,
@@ -635,11 +635,11 @@ fn prove_bsearch_module() -> Unit raise {
         mid_facts,
         @tactics.exists_tac(tm("(NIL : List[Value])")),
         @tactics.exists_tac(tm("[\{i(mid_expr)}]")),
-        @decl.rewrite_tac(ths([@lists.thm("APPEND")])),
+        @simp.rewrite_tac(ths([@lists.thm("APPEND")])),
         @tactics.exists_tac(tm(mid_expr)),
-        @decl.rewrite_tac(ths([thm("bsearch_post")])),
+        @simp.rewrite_tac(ths([thm("bsearch_post")])),
         @tactics.disj2_tac,
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
         @int.asm_arith_tac,
       ]),
       // VC 7: `v < target` -> lo := mid + 1 preserves after_eq_if
@@ -665,7 +665,7 @@ fn prove_bsearch_module() -> Unit raise {
         ),
         @tactics.conv_tac(@equal.top_depth_conv(@equal.beta_conv)),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.rewrite_tac(ths([])),
+        @simp.rewrite_tac(ths([])),
         have(
           "val(word_add(\{mid_expr}, word(1))) == val(\{mid_expr}) + 1",
           seq([
@@ -675,21 +675,21 @@ fn prove_bsearch_module() -> Unit raise {
                 @words.thm("VAL_WORD_ADD"),
               ),
             ),
-            @decl.rewrite_tac(ths([@words.thm("VAL_WORD_1"), @words.thm("DIMINDEX_32")])),
+            @simp.rewrite_tac(ths([@words.thm("VAL_WORD_1"), @words.thm("DIMINDEX_32")])),
             @tactics.conv_tac(@calc_num.num_reduce_conv),
-            @tactics.disch_then(th => @decl.rewrite_tac(ths([th]))),
-            @decl.match_mp_tac(@arith.thm("MOD_LT")),
+            @tactics.disch_then(th => @simp.rewrite_tac(ths([th]))),
+            @tactics.match_mp_tac(@arith.thm("MOD_LT")),
             @int.asm_arith_tac,
           ]),
         ),
-        @tactics.pop_assum(th => @decl.rewrite_tac(ths([th]))),
+        @tactics.pop_assum(th => @simp.rewrite_tac(ths([th]))),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
             @int.asm_arith_tac,
             seq([
-              @decl.match_mp_tac(thm("bsearch_narrow_right")),
-              @decl.asm_rewrite_tac(ths([])),
+              @tactics.match_mp_tac(thm("bsearch_narrow_right")),
+              @simp.asm_rewrite_tac(ths([])),
               @int.asm_arith_tac,
             ]),
           ]),
@@ -718,7 +718,7 @@ fn prove_bsearch_module() -> Unit raise {
         ),
         @tactics.conv_tac(@equal.top_depth_conv(@equal.beta_conv)),
         @tactics.conv_tac(@calc_num.num_reduce_conv),
-        @decl.rewrite_tac(ths([])),
+        @simp.rewrite_tac(ths([])),
         @tactics.thenl(
           @tactics.conj_tac,
           @list.List([
@@ -728,8 +728,8 @@ fn prove_bsearch_module() -> Unit raise {
               @list.List([
                 @int.asm_arith_tac,
                 seq([
-                  @decl.match_mp_tac(thm("bsearch_narrow_left")),
-                  @decl.asm_rewrite_tac(ths([])),
+                  @tactics.match_mp_tac(thm("bsearch_narrow_left")),
+                  @simp.asm_rewrite_tac(ths([])),
                   @int.asm_arith_tac,
                 ]),
               ]),
@@ -740,7 +740,7 @@ fn prove_bsearch_module() -> Unit raise {
       // VC 9: `br 1` back to loop header from after_eq_if
       seq([
         @tactics.exists_tac(tm("(s1 : (Num) -> Value)")),
-        @decl.rewrite_tac(ths([])),
+        @simp.rewrite_tac(ths([])),
       ]),
       // VC 10: loop exit (`!(lo <_s hi)`) implies after_loop (target absent everywhere)
       seq([
@@ -750,28 +750,28 @@ fn prove_bsearch_module() -> Unit raise {
           seq([
             @tactics.mp_tac(@bool.ispecl(@list.List([tm("(lo : \{w})"), tm("(hi : \{w})")]), thm("bsearch_word_ilt_nonneg"))),
             have("val((lo : \{w})) < 2147483648 && val((hi : \{w})) < 2147483648", @int.asm_arith_tac),
-            @decl.asm_rewrite_tac(ths([])),
+            @simp.asm_rewrite_tac(ths([])),
             @int.asm_arith_tac,
           ]),
         ),
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
         @tactics.repeat_tac(@tactics.strip_tac),
         @tactics.thenl(
           @class.asm_cases_tac(tm("(j : Num) < val((lo : \{w}))")),
           @list.List([
-            @decl.asm_meson_tac(ths([])),
+            @meson.asm_meson_tac(ths([])),
             seq([
               have("val((hi : \{w})) <= (j : Num)", @int.asm_arith_tac),
-              @decl.asm_meson_tac(ths([])),
+              @meson.asm_meson_tac(ths([])),
             ]),
           ]),
         ),
       ]),
       // VC 11: post-loop `i32.const 4294967295` meets qb2
       seq([
-        @decl.rewrite_tac(ths([thm("bsearch_post")])),
+        @simp.rewrite_tac(ths([thm("bsearch_post")])),
         @tactics.disj1_tac,
-        @decl.asm_rewrite_tac(ths([])),
+        @simp.asm_rewrite_tac(ths([])),
       ]),
     ],
     afters=[after_loop, after_eq_if],
@@ -830,11 +830,11 @@ fn prove_bsearch_module() -> Unit raise {
           ),
           solve(
             seq([
-              @decl.rewrite_tac(ths(zeros_rws)),
+              @simp.rewrite_tac(ths(zeros_rws)),
               @tactics.repeat_tac(
                 seq([
                   @tactics.conv_tac(@equal.changed_conv(@equal.top_depth_conv(x => @ind_types.match_conv(x)))),
-                  @decl.rewrite_tac(ths(zeros_rws)),
+                  @simp.rewrite_tac(ths(zeros_rws)),
                 ]),
               ),
             ]),
@@ -842,9 +842,9 @@ fn prove_bsearch_module() -> Unit raise {
           solve(
             seq([
               @tactics.repeat_tac(@tactics.gen_tac),
-              @decl.rewrite_tac(ths([])),
+              @simp.rewrite_tac(ths([])),
               @tactics.repeat_tac(@tactics.strip_tac),
-              @decl.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
+              @simp.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
             ]),
           ),
         ]),
@@ -857,9 +857,9 @@ fn prove_bsearch_module() -> Unit raise {
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @decl.match_mp_tac(thm("sl_funs_g")),
+      @tactics.match_mp_tac(thm("sl_funs_g")),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @decl.rewrite_tac(ths([thm("bsearch_spec")])),
+      @simp.rewrite_tac(ths([thm("bsearch_spec")])),
       @tactics.thenl(
         @tactics.repeat_tac(@tactics.strip_tac),
         @list.List([
@@ -889,35 +889,35 @@ fn prove_bsearch_module() -> Unit raise {
 
   let simple = seq([
     @tactics.repeat_tac(@tactics.gen_tac),
-    @decl.rewrite_tac(ths([])),
+    @simp.rewrite_tac(ths([])),
     @tactics.repeat_tac(@tactics.strip_tac),
     subst_vars(),
     @tactics.try_tac(@tactics.exists_tac(tm("[\{i("(p : \{w})")}, \{i("(target : \{w})")}]"))),
     @tactics.try_tac(@tactics.exists_tac(tm("(r : \{w})"))),
-    @decl.asm_rewrite_tac(ths([])),
+    @simp.asm_rewrite_tac(ths([])),
   ])
-  let call_th = @decl.prove(
+  let call_th = @tactics.prove(
     tm(
       "∀ fs : List[Cl], ∀ tabs : List[(Tab_t, List[V_ref])], ∀ inst : Inst, ∀ p : \{w}, ∀ target : \{w}, ∀ xs : \{lw}, ∀ fp : \{rty}, ∀ vs0 : List[Value], ∀ lc0 : List[Value], \{natives} && 4 <= val(p) && val(p) + 4 * LENGTH(xs) < 4294967296 && bsearch_sorted(xs) → sl_triple_m(fs, tabs, inst, \{pre_m}, [Call(2)], \{post_m}, NIL)",
     ),
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-      @decl.match_mp_tac(thm("sl_triple_m_of_g")),
+      @tactics.match_mp_tac(thm("sl_triple_m_of_g")),
       @tactics.exists_tac(tm("bsearch_spec((inst : Inst))")),
       @tactics.thenl(
         @tactics.conj_tac,
         @list.List([
-          seq([@decl.match_mp_tac(specs_th), @decl.asm_rewrite_tac(ths([]))]),
+          seq([@tactics.match_mp_tac(specs_th), @simp.asm_rewrite_tac(ths([]))]),
           seq([
-            @decl.match_mp_tac(thm("sl_conseq_g")),
+            @tactics.match_mp_tac(thm("sl_conseq_g")),
             @tactics.exists_tac(tm(call_pre("(\{p_search})", "vs0", "lc0"))),
             @tactics.exists_tac(tm(call_post("(\{q_search})", "vs0", "lc0"))),
             @tactics.exists_tac(tm("(NIL : List[\{sassn}])")),
             @tactics.repeat_tac(@tactics.conj_tac),
             @tactics.first(
               @list.List([
-                solve(seq([@decl.match_mp_tac(thm("sl_call_g")), @decl.match_accept_tac(search_call)])),
+                solve(seq([@tactics.match_mp_tac(thm("sl_call_g")), @tactics.match_accept_tac(search_call)])),
                 solve(simple),
               ]),
             ),
@@ -1003,9 +1003,9 @@ fn prove_bsearch_closed(call_th : @kernel.Thm, natives : String) -> Unit raise {
       have(
         "val(word_sub((p : \{w}), word(4))) == val(p) - 4",
         seq([
-          @decl.rewrite_tac(ths([@words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")])),
+          @simp.rewrite_tac(ths([@words.thm("VAL_WORD_SUB_CASES"), @words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")])),
           @tactics.conv_tac(@calc_num.num_reduce_conv),
-          @decl.asm_rewrite_tac(ths([])),
+          @simp.asm_rewrite_tac(ths([])),
         ]),
       ),
       @tactics.mp_tac(
@@ -1026,14 +1026,14 @@ fn prove_bsearch_closed(call_th : @kernel.Thm, natives : String) -> Unit raise {
       @tactics.thenl(
         @tactics.ants_tac,
         @list.List([
-          seq([@decl.rewrite_tac(ths([])), @int.asm_arith_tac]),
+          seq([@simp.rewrite_tac(ths([])), @int.asm_arith_tac]),
           seq([
-            @decl.rewrite_tac(ths([thm("arr_cons"), thm("star_assoc"), thm("words_bytes"), @lists.thm("APPEND_ASSOC"), @lists.thm("LENGTH")])),
+            @simp.rewrite_tac(ths([thm("arr_cons"), thm("star_assoc"), thm("words_bytes"), @lists.thm("APPEND_ASSOC"), @lists.thm("LENGTH")])),
             have("(val((p : \{w})) - 4) + 4 == val(p)", @int.asm_arith_tac),
             have("(val((p : \{w})) - 4) + 4 * SUC(LENGTH((xs : \{lw}))) == val(p) + 4 * LENGTH(xs)", @int.asm_arith_tac),
-            @decl.asm_rewrite_tac(ths([])),
+            @simp.asm_rewrite_tac(ths([])),
             @tactics.disch_then(th => seq([
-              @tactics.conv_tac(@equal.land_conv(@decl.once_rewrite_conv(ths([thm("star_left_comm")])))),
+              @tactics.conv_tac(@equal.land_conv(@simp.once_rewrite_conv(ths([thm("star_left_comm")])))),
               @tactics.accept_tac(th),
             ])),
           ]),
@@ -1051,14 +1051,14 @@ fn prove_bsearch_closed(call_th : @kernel.Thm, natives : String) -> Unit raise {
         "∀ m : \{mem_ty}, star(arr(val((p : \{w})), (xs : \{lw})), star(pts(val(word_sub(p, word(4))), serialise_i32(word(LENGTH(xs)))), \{rest}), heap_of(m)) == (SND(m) == \{layout})",
         seq([
           @tactics.gen_tac,
-          @decl.match_mp_tac(mem_layout),
-          @decl.asm_rewrite_tac(ths([])),
+          @tactics.match_mp_tac(mem_layout),
+          @simp.asm_rewrite_tac(ths([])),
         ]),
       ),
       @tactics.mp_tac(triple),
       @tactics.thenl(
         @tactics.ants_tac,
-        @list.List([@decl.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
+        @list.List([@simp.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
       ),
       @tactics.mp_tac(adequate),
       @tactics.thenl(
@@ -1068,11 +1068,11 @@ fn prove_bsearch_closed(call_th : @kernel.Thm, natives : String) -> Unit raise {
             @tactics.repeat_tac(@tactics.conj_tac),
             @tactics.first(
               @list.List([
-                solve(@decl.asm_rewrite_tac(ths([@lists.thm("MAP")]))),
+                solve(@simp.asm_rewrite_tac(ths([@lists.thm("MAP")]))),
                 solve(
                   seq([
-                    @decl.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), thm("star_pure_r"), @class.thm("ETA_AX")])),
-                    @decl.asm_rewrite_tac(ths([thm("star_assoc")])),
+                    @simp.rewrite_tac(ths([@equal.gsym(thm("star_assoc")), thm("star_pure_r"), @class.thm("ETA_AX")])),
+                    @simp.asm_rewrite_tac(ths([thm("star_assoc")])),
                   ]),
                 ),
               ]),
@@ -1083,9 +1083,9 @@ fn prove_bsearch_closed(call_th : @kernel.Thm, natives : String) -> Unit raise {
             @list.List([
               seq([
                 @tactics.rule_assum_tac(
-                  @decl.rewrite_rule(ths([@equal.gsym(thm("star_assoc")), thm("star_pure_r"), @class.thm("ETA_AX")])),
+                  @simp.rewrite_rule(ths([@equal.gsym(thm("star_assoc")), thm("star_pure_r"), @class.thm("ETA_AX")])),
                 ),
-                @tactics.rule_assum_tac(@decl.rewrite_rule(ths([thm("star_assoc")]))),
+                @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("star_assoc")]))),
                 @tactics.repeat_tac(
                   @tactics.first_x_assum(th =>
                     if @basics.is_conj(@kernel.concl(th)) {
@@ -1097,7 +1097,7 @@ fn prove_bsearch_closed(call_th : @kernel.Thm, natives : String) -> Unit raise {
                 ),
                 @tactics.disj1_tac,
                 @tactics.exists_tac(tm("(r : \{w})")),
-                @decl.asm_rewrite_tac(ths([])),
+                @simp.asm_rewrite_tac(ths([])),
                 @tactics.mp_tac(
                   @bool.ispecl(
                     @list.List(
@@ -1112,7 +1112,7 @@ fn prove_bsearch_closed(call_th : @kernel.Thm, natives : String) -> Unit raise {
                     mem_layout,
                   ),
                 ),
-                @decl.asm_rewrite_tac(ths([])),
+                @simp.asm_rewrite_tac(ths([])),
               ]),
               seq([
                 @tactics.disj2_tac,
@@ -1209,10 +1209,10 @@ test "bsearch_closed non-vacuity on concrete hit and miss runs" {
     ] +
     @logic.program_defs(),
   )
-  let sorted_th = @decl.prove(
+  let sorted_th = @tactics.prove(
     tm("bsearch_sorted(\{xs})"),
     seq([
-      @decl.rewrite_tac(ths([thm("bsearch_sorted"), @lists.thm("LENGTH")])),
+      @simp.rewrite_tac(ths([thm("bsearch_sorted"), @lists.thm("LENGTH")])),
       @tactics.repeat_tac(@tactics.strip_tac),
       have("(i : Num) == 0 || i == 1", @int.asm_arith_tac),
       have("(j : Num) == 1 || j == 2", @int.asm_arith_tac),
@@ -1225,7 +1225,7 @@ test "bsearch_closed non-vacuity on concrete hit and miss runs" {
           solve(
             seq([
               subst_vars(),
-              @decl.rewrite_tac(
+              @simp.rewrite_tac(
                 ths([
                   @int.arith_rule(tm("1 == SUC(0)")),
                   @int.arith_rule(tm("2 == SUC(SUC(0))")),
@@ -1234,7 +1234,7 @@ test "bsearch_closed non-vacuity on concrete hit and miss runs" {
                   @lists.thm("TL"),
                 ]),
               ),
-              @decl.rewrite_tac(
+              @simp.rewrite_tac(
                 ths([
                   @words.thm("WORD_ULE"),
                   @words.thm("VAL_WORD"),
@@ -1242,7 +1242,7 @@ test "bsearch_closed non-vacuity on concrete hit and miss runs" {
                 ]),
               ),
               @tactics.conv_tac(@calc_num.num_reduce_conv),
-              @decl.rewrite_tac(ths([])),
+              @simp.rewrite_tac(ths([])),
             ]),
           ),
         ]),
@@ -1304,7 +1304,7 @@ test "bsearch_closed non-vacuity on concrete hit and miss runs" {
         // Re-associate APPEND(MAP(v_to_e, APPEND(NIL, [8, target])), [Call(2)]) to match `run`.
         let eq_cfg = @kernel.eq_mp(
           @equal.sym(
-            @decl.rewrite_conv(
+            @simp.rewrite_conv(
               ths([@lists.thm("APPEND"), @lists.thm("MAP"), @wasm.thm("v_to_e")]),
             )(h),
           ),
