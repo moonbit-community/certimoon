@@ -182,6 +182,17 @@ fn prove_package() -> Unit raise {
   define_smallstep_eventually_run()
   prove_smallstep_forward_eventually()
   prove_smallstep_eventually_diagrams()
+  define_massert()
+  define_sepconj()
+  prove_separation_laws()
+  define_sep_range()
+  define_sep_contains()
+  prove_sep_range()
+  prove_sep_contains()
+  define_minjection()
+  prove_separation_parallel()
+  define_separation_global()
+  prove_separation_global()
 }
 
 ///|
