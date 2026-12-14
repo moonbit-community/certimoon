@@ -7,18 +7,20 @@ to port and check a proof.
 
 ## Prioritized roadmap
 
-**Current goal — compose the smaller Clight compiler through RV64 Asm.**
-The kernel now proves that every successful [Asmgen translation](backend/asmgen_simulation.mbt)
-gives a forward simulation from Mach to RV64 Asm. The [next task](#stacking-and-asmgen-tasks)
-is to compose it with [`compiler_clight_to_mach_rv64_correct`](backend/compiler_mach.mbt).
-Both proofs use the same relocation decisions and return offsets.
+**Current goal — connect Clight's two function entry conventions.**
+The smaller compiler now has a [forward simulation from Clight `semantics2`
+to RV64 Asm](backend/compiler_asm.mbt). It starts after SimplLocals and
+passes RTLgen's output directly to Allocation. The [next task](#simpllocals-tasks)
+is to implement SimplLocals. It moves eligible locals into temporaries
+and rewrites functions so their parameters arrive in temporaries
+as required by `semantics2`.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
 | 1 | **Selection** · Cminor → CminorSel | Done. The kernel checks [`selection_transf_program_correct`](backend/selection_simulation.mbt) for every successful RV64 translation. |
 | 2 | **RTLgen** · CminorSel → RTL | Done. The kernel checks [RTLgen](backend/rtlgen_simulation.mbt) and the composed Clight → RTL simulation. The [two-function example](backend/compiler_rtlgen_test.mbt) includes all 15 runtime declarations and checks both RTL graphs. |
 | 3 | **Allocation** · RTL → LTL | Done. The [Allocation proof](backend/allocation_simulation.mbt) covers every accepted allocation. The [composed proof](backend/compiler_linear.mbt) reaches Linear via Tunneling, Linearize, CleanupLabels and optional Debugvar. |
-| 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | [Stacking](backend/stacking_simulation.mbt) and [Asmgen](backend/asmgen_simulation.mbt) both have forward simulations. Compose the Clight → Asm simulation. |
+| 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | Done. The [composed proof](backend/compiler_asm.mbt) reaches RV64 Asm from Clight `semantics2`. It uses the same relocation function for Selection and Asmgen. |
 | 5 | **SimplLocals and SimplExpr** · CompCert C → Clight | Connect the two Clight entry conventions with SimplLocals, then prepend SimplExpr from Cstrategy. Prove the composed translation through Asm for this subset of passes. |
 | 6 | **RTL optimizations** · Inlining, Constprop, CSE and Deadcode | Prove the four passes and integrate them with Tailcall, Renumber and Unusedglob in upstream order, including the second Renumber when constant propagation runs. |
 | 7 | **Whole-compiler correctness and extraction** | Finish the C strategy and backward simulation proofs, observable behaviors and linking. Prove semantic preservation for the full driver and separate compilation. Extract the pipeline to MoonBit and compare it with HOL computations. |
@@ -84,10 +86,10 @@ passes that connect them.
 ## Status
 
 As of 2026-12-14, fourteen of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.48 proves the Mach to RV64 Asm
-simulation. Task 9.49 will compose it with the existing driver from
-Clight `semantics2` to Mach.
-The kernel verified 6,809 declarations with three HOL axioms and zero
+forward simulation proofs. Task 9.49 composes the smaller compiler
+from Clight `semantics2` to RV64 Asm. The next pass is SimplLocals,
+which connects Clight `semantics1` to `semantics2`.
+The kernel verified 6,812 declarations with three HOL axioms and zero
 trusted interfaces. All 43 common and 187 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
@@ -181,7 +183,7 @@ them; the headers are authoritative.
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `cfrontend/Cshmgen.v`, `cfrontend/Cshmgenproof.v` | 2785 | `backend/cshmgen*.mbt` | Translation from Clight to Csharpminor, program matching, signatures, layout, casts, unary and binary operations, memory accesses, call-result normalization, environment matching, expression evaluation, switch selection, continuation and state matching, label resolution, step preservation, and the forward simulation through `transl_program_correct`. |
 | `cfrontend/Cminorgen.v`, `cfrontend/Cminorgenproof.v` | 2511 | `backend/cminorgen*.mbt` | Csharpminor to Cminor translation and forward simulation through `cminorgen_transf_program_correct`. Includes stack layout and memory injections, switch execution, label lookup and all 23 cases of the simulation diagram. |
-| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt`, `backend/compiler_rtlgen*.mbt`, `backend/compiler_linear*.mbt`, `backend/compiler_mach.mbt` | Composed forward simulations from Clight `semantics2` to Cminor, CminorSel, RTL, Linear and Mach. The RV64 theorem instantiates the Mach semantics with Asmgen's return offsets. |
+| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt`, `backend/compiler_rtlgen*.mbt`, `backend/compiler_linear*.mbt`, `backend/compiler_mach.mbt`, `backend/compiler_asm.mbt` | Composed forward simulations from Clight `semantics2` to Cminor, CminorSel, RTL, Linear, Mach and RV64 Asm. The final driver preserves errors on both sides of the Mach boundary. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | CminorSel to RTL translation, graph specifications and forward simulation for any branch-order heuristic. The HOL state and its preservation proof are separate. |
@@ -445,13 +447,29 @@ uses Asmgen's offsets for the translated continuations.
 | 9.46 | RV64 code generation and return offsets | riscV/Asmgen.v, backend/Asmgenproof0.v, riscV/Asmgenproof.v (parts) | 6.6, 6.7, 9.45 | Done. The translator handles all 14 Mach instruction forms and 94 operation cases. The kernel proves register agreement properties, the code size bound, translator equivalence and label preservation. [The example](backend/asmgen_program_test.mbt) calls at PC 8 and resumes at PC 9. [The compiler tests](backend/compiler_linear_test.mbt) use the proved RV64 offsets with Debugvar on and off. |
 | 9.47 | RV64 instruction sequences | backend/Asmgenproof0.v, riscV/Asmgenproof1.v, riscV/Asmgenproof.v (parts) | 9.46 | Done. The kernel connects straight-line execution to Asm steps and proves the operation, branch, memory access and epilogue lemmas. Tests cover [immediate boundaries and casts](backend/asmgen_immediate_exec_test.mbt), [signed zeros](backend/asmgen_op_exec_test.mbt), [both branch outcomes](backend/asmgen_branch_test.mbt) and [a store at offset 2³², a reload and frame restoration](backend/asmgen_memory_exec_test.mbt). |
 | 9.48 | Whole-program Asmgen | riscV/Asmgenproof.v | 9.46, 9.47 | Done. [`asmgen_transf_program_correct`](backend/asmgen_simulation.mbt) covers all 18 Mach step rules and preserves event traces. The [driver test](backend/compiler_linear_test.mbt) checks the theorem on both functions and all 15 runtime declarations. The [return test](backend/asmgen_resume_test.mbt) checks that Mach resumes the caller while the RV64 PC stays at 9, just after the call at PC 8. |
-| 9.49 | **Next** · Compose through RV64 Asm | driver/Compiler.v (parts) | 9.38, 9.45, 9.48 | Compose `compiler_clight_to_mach_rv64_correct` with the Mach → Asm simulation. Check both Debugvar settings and propagation of a translation error. |
+| 9.49 | Compose through RV64 Asm | driver/Compiler.v (parts) | 9.38, 9.45, 9.48 | Done. [`compiler_clight_to_asm_correct`](backend/compiler_asm.mbt) proves the forward simulation from Clight `semantics2` for every successful run of the smaller compiler. The [driver test](backend/compiler_linear_test.mbt) checks both Debugvar settings, the generated RV64 functions and preservation of the allocation error at PC 8. The error theorem covers failures in Asmgen as well. |
 
-For **9.49**, extend the [Mach driver](backend/compiler_mach.mbt) by
-binding its result to `asmgen_transf_program`. Compose the two simulations
-with the same relocation function. Apply the theorem in the
-[driver test](backend/compiler_linear_test.mbt) with Debugvar on and off,
-and check that the rejected allocation still reports the same error.
+#### SimplLocals tasks
+
+[Clight](common/cfrontend/clight.mbt) has two function entry conventions.
+In `semantics1` parameters are local variables in memory. In `semantics2`
+they arrive in temporaries. [SimplLocals](https://github.com/AbsInt/CompCert/blob/v3.18/cfrontend/SimplLocals.v)
+also moves eligible local variables to temporaries. Its [proof](https://github.com/AbsInt/CompCert/blob/v3.18/cfrontend/SimplLocalsproof.v)
+relates the two memories by injection.
+
+| # | Task | Coq source | Needs | Check |
+|---|---|---|---|---|
+| 9.50 | **Next** · SimplLocals translation | cfrontend/SimplLocals.v, SimplLocalsproof.v lines 24–76 and 493–585 | 8.6 | Translate programs and prove the properties of the compilation environment and global lookups. Test a lifted scalar, an address-taken parameter, debug annotations and a rejected temporary. |
+| 9.51 | Variables and temporary values | SimplLocalsproof.v lines 77–492 | 9.50 | Relate environments before and after lifting. Prove cast, debug and assignment lemmas, including preservation by external calls. |
+| 9.52 | Function entry and exit | SimplLocalsproof.v lines 586–1372 | 9.51 | Prove that allocation, parameter stores and freeing local blocks preserve the injection. Test a function that retains a parameter in memory. |
+| 9.53 | Expressions, continuations and states | SimplLocalsproof.v lines 1373–2029 | 9.52 | Prove expression evaluation and label lookup, then relate continuations and execution states. |
+| 9.54 | Whole-program SimplLocals | SimplLocalsproof.v lines 2032–2319, driver/Compiler.v (parts) | 9.49, 9.53 | Prove the simulation from `semantics1` to `semantics2`. Compose it with the smaller compiler through RV64 Asm and check both debug settings before starting SimplExpr. |
+
+For **9.50**, start with `addr_taken_expr`, `addr_taken_stmt` and
+`cenv_for`. A local or parameter may be lifted only when its access mode
+is `By_value` and its address is never taken. Check the rewritten body
+and the new lists of variables and temporaries together. Use the same
+debug flag for SimplLocals and Debugvar in the driver.
 
 ## Contributing
 

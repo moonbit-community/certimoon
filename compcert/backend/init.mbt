@@ -717,6 +717,7 @@ fn prove_package() -> Unit raise {
   prove_asmgen_inversion()
   prove_asmgen_diagram()
   prove_asmgen_simulation()
+  prove_compiler_clight_to_asm()
 }
 
 ///|

@@ -1,8 +1,8 @@
 // CompCert v3.18, driver/Compiler.v. See compiler_linear.mbt.
 // Check the same two functions and fifteen external declarations at
 // every program boundary, including both settings of the debug flag.
-// Check the Clight to Mach simulation with RV64 return addresses,
-// then the Mach to Asm simulation on the generated program.
+// Apply the Mach to Asm simulation and check the full composition
+// from Clight semantics2 to the two RV64 functions.
 
 ///|
 fn compiler_linear_check(
@@ -47,7 +47,7 @@ fn compiler_rejected_allocation() -> (String, String, @kernel.Thm) raise {
 }
 
 ///|
-test "Clight through Mach preserves both functions and reports rejected allocation at main PC 8" {
+test "Clight through RV64 Asm preserves both functions and reports rejected allocation at main PC 8" {
   let (src, helpers, rtl, translated) = compiler_rtl_fixture()
   let th = @compcert_backend.thm
   let tm = @common.tm
@@ -137,6 +137,13 @@ test "Clight through Mach preserves both functions and reports rejected allocati
       [th("compiler_clight_to_mach"), ok, th("bind"), to_mach])
     conditional("clight_semantics2(\{src})", @drule.match_mp(th("compiler_clight_to_mach_correct"))(result))
     rv64("clight_semantics2(\{src})", @drule.match_mp(th("compiler_clight_to_mach_rv64_correct"))(result))
+    let code = compiler_linear_check("\{call("asm", ra, flag)} == OK(\{target})",
+      [th("compiler_clight_to_asm"), result, th("bind"), assembled])
+    let full = @drule.match_mp(th("compiler_clight_to_asm_correct"))(code)
+    let expected_full = tm("smallstep_forward_simulation(clight_semantics2(\{src}), asm_semantics(\{target}))")
+    assert_true(@basics.aconv(@kernel.concl(full), expected_full))
+    assert_true(@kernel.hyp(full).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(full)).is_empty())
     let sim = @drule.match_mp(th("compiler_clight_to_linear_correct"))(ok)
     let goal = tm("smallstep_forward_simulation(clight_semantics2(\{src}), linear_semantics(\{expected}))")
     assert_true(@basics.aconv(@kernel.concl(sim), goal))
@@ -147,7 +154,12 @@ test "Clight through Mach preserves both functions and reports rejected allocati
   let prefix = "MSG(\{@lib.coq_string("In function ")}), CTX(XH), MSG(\{@lib.coq_string(": ")})"
   let failure = "Error([\{prefix}, \{err}])"
   let stopped = compiler_linear_check("allocation_transf_program(\{bad}, \{rtl}) == \{failure}", alloc + [rejected])
-  let error = compiler_linear_check("\{call("linear", bad, "T")} == \{failure}", rules + [stopped])
-  ignore(compiler_linear_check("\{call("mach", bad, "T")} == \{failure}",
-    [th("compiler_clight_to_mach"), error, th("bind")]))
+  for flag in ["F", "T"] {
+    let error = compiler_linear_check("\{call("linear", bad, flag)} == \{failure}", rules + [stopped])
+    let rejected_mach = compiler_linear_check("\{call("mach", bad, flag)} == \{failure}",
+      [th("compiler_clight_to_mach"), error, th("bind")])
+    let failed = "\{call("asm", bad, flag)} == \{failure}"
+    ignore(compiler_linear_check(failed, [th("compiler_clight_to_asm"), rejected_mach, th("bind")]))
+    ignore(compiler_linear_check(failed, [th("compiler_clight_to_asm_error"), rejected_mach]))
+  }
 }
