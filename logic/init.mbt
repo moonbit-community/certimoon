@@ -111,6 +111,8 @@ fn build_logic() -> Unit raise {
     prove_disjunctive_triple()
     prove_call_g()
     prove_sym_g()
+    section("Loops with parameters (loop_params.mbt)")
+    prove_loop_params()
     section("Indirect calls (indirect.mbt)")
     prove_call_indirect_steps()
     prove_call_indirect_g()

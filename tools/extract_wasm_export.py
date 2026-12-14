@@ -354,13 +354,21 @@ def format_memarg(op: str, rest: str) -> str:
     return f"{op} offset={offset} align=2**{exp}"
 
 
-def parse_block_type(rest: str) -> str:
+def parse_block_type(rest: str) -> tuple[str, int | None]:
+    """A block type as `@wasm.code_of_wat` reads it, and the module type
+    index it refers to (for `(type N)`, a block with parameters)."""
     rest = rest.strip()
     if not rest:
-        return ""
+        return "", None
     m = re.fullmatch(r"\(result\s+(i32|i64)\)", rest)
     if m:
-        return f" (result {m.group(1)})"
+        return f" (result {m.group(1)})", None
+    m = re.fullmatch(
+        r"\(type\s+(\d+)\)(?:\s+\(param(?:\s+(?:i32|i64))*\))*(?:\s+\(result(?:\s+(?:i32|i64))*\))*",
+        rest,
+    )
+    if m:
+        return f" (type {m.group(1)})", int(m.group(1))
     raise ValueError(f"unsupported block type for CertiMoon code_of_wat: {rest!r}")
 
 
@@ -368,11 +376,13 @@ def normalize_body(
     func: WasmFunc,
     func_names: dict[str, int],
     index_map: dict[int, int],
-) -> tuple[str, list[int]]:
-    """Normalize a function body into CertiMoon `@wasm.code_of_wat` text and collect called original indices."""
+) -> tuple[str, list[int], list[int]]:
+    """Normalize a function body into CertiMoon `@wasm.code_of_wat` text and
+    collect the called original indices and the block types' type indices."""
     out: list[str] = []
     labels: list[str | None] = []
     callees: list[int] = []
+    type_refs: list[int] = []
     indent = 0
 
     for raw in func.raw_lines:
@@ -390,7 +400,9 @@ def normalize_body(
                 rest = (label_m.group(2) or "").strip()
             else:
                 labels.append(None)
-            bt = parse_block_type(rest)
+            bt, tref = parse_block_type(rest)
+            if tref is not None:
+                type_refs.append(tref)
             out.append("  " * indent + op + bt)
             indent += 1
             continue
@@ -458,14 +470,14 @@ def normalize_body(
     if indent != 0 or labels:
         raise ValueError(f"unclosed block/loop/if in func {func.index}")
 
-    return "\n".join(out), callees
+    return "\n".join(out), callees, type_refs
 
 
 def extract_export_closure(
     wat: str,
     export_name: str,
 ) -> tuple[list[ExtractedFunc], int, str | None]:
-    _, func_names, exports, funcs, producer = parse_module_wat(wat)
+    types, func_names, exports, funcs, producer = parse_module_wat(wat)
     if export_name not in exports:
         available = ", ".join(sorted(exports)) or "(none)"
         raise ValueError(
@@ -489,7 +501,7 @@ def extract_export_closure(
                 f"function index {cur} called from {export_name!r} is imported (host/external calls unsupported)"
             )
         visited.add(cur)
-        _, callees = normalize_body(funcs[cur], func_names, {})
+        _, callees, _ = normalize_body(funcs[cur], func_names, {})
         for callee in callees:
             if callee not in visited:
                 stack.append(callee)
@@ -498,6 +510,7 @@ def extract_export_closure(
     index_map = {orig: new for new, orig in enumerate(ordered)}
 
     extracted: list[ExtractedFunc] = []
+    used_types: set[int] = set()
     for orig in ordered:
         fn = funcs[orig]
         for t in fn.params + fn.results + fn.locals:
@@ -505,7 +518,8 @@ def extract_export_closure(
                 raise ValueError(
                     f"unsupported value type {t!r} in func {orig} (only i32/i64 supported)"
                 )
-        body_wat, _ = normalize_body(fn, func_names, index_map)
+        body_wat, _, type_refs = normalize_body(fn, func_names, index_map)
+        used_types.update(type_refs)
         extracted.append(
             ExtractedFunc(
                 new_index=index_map[orig],
@@ -518,7 +532,20 @@ def extract_export_closure(
             )
         )
 
-    return extracted, index_map[root_idx], producer
+    # Block types refer to the module's type section by index: keep the
+    # types up to the largest used, so an instance's inst_types can list them.
+    block_types: list[WasmType] = []
+    if used_types:
+        for tidx in range(max(used_types) + 1):
+            if tidx not in types:
+                raise ValueError(f"block type index {tidx} not in the type section")
+            ty = types[tidx]
+            for t in ty.params + ty.results:
+                if t not in ("i32", "i64"):
+                    raise ValueError(f"unsupported value type {t!r} in type {tidx}")
+            block_types.append(ty)
+
+    return extracted, index_map[root_idx], producer, block_types
 
 
 def render_moonbit_code(
@@ -528,6 +555,7 @@ def render_moonbit_code(
     prefix: str,
     wasm_rel: str,
     producer: str | None,
+    block_types: list[WasmType] | None = None,
 ) -> str:
     def str_arr(items: tuple[str, ...]) -> str:
         if not items:
@@ -552,6 +580,23 @@ def render_moonbit_code(
             "",
         ]
     )
+
+    if block_types:
+        lines.append("// The module's types 0..k (block types `(type N)` index them)")
+        lines.append("///|")
+        lines.append(
+            f"let {prefix}_type_params : Array[Array[String]] = ["
+            + ", ".join(str_arr(t.params) for t in block_types)
+            + "]"
+        )
+        lines.append("")
+        lines.append("///|")
+        lines.append(
+            f"let {prefix}_type_results : Array[Array[String]] = ["
+            + ", ".join(str_arr(t.results) for t in block_types)
+            + "]"
+        )
+        lines.append("")
 
     for fn in funcs:
         tag = f"{prefix}_func_{fn.new_index}"
@@ -629,7 +674,7 @@ def main(argv: list[str] | None = None) -> int:
 
     wasm_path = Path(args.wasm)
     wat = disassemble_wasm(wasm_path)
-    funcs, export_index, producer = extract_export_closure(wat, args.export)
+    funcs, export_index, producer, block_types = extract_export_closure(wat, args.export)
 
     try:
         wasm_rel = os.path.relpath(wasm_path.resolve(), Path.cwd().resolve())
@@ -643,6 +688,7 @@ def main(argv: list[str] | None = None) -> int:
         prefix=args.prefix,
         wasm_rel=wasm_rel,
         producer=producer,
+        block_types=block_types,
     )
 
     if args.write:

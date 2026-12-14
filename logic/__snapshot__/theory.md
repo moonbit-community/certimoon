@@ -6733,6 +6733,220 @@ then
   sl_triple_g(G, fs, tabs, inst, rp, st(v, l, R), CONS(Return, rest), r, ls)
 ```
 
+## Loops with parameters (loop_params.mbt)
+
+lemma `arity_simple_loop_p`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(APPEND(suf, [Basic(Loop((tb : Tb), (bs : List[B_e])))]), e2)
+  2. ALL(is_val, suf)
+then
+  false
+```
+
+lemma `loop_p_base`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr]) (tb : Tb)
+  (bs : List[B_e])
+if
+  1. reduce_base(s, f, APPEND(suf, [Basic(Loop(tb, bs))]), s2, f2, e2)
+  2. ALL(is_val, suf)
+then
+  s2 == s
+  && f2 == f
+  && ∃ vcs : List[Value],
+       ∃ u1s : List[Valtype],
+         ∃ u2s : List[Valtype],
+           suf == MAP(v_to_e, vcs)
+           && tb_tf(f_inst(f), tb) == Tf(u1s, u2s)
+           && LENGTH(vcs) == LENGTH(u1s)
+           && e2 == [
+                Label(
+                  LENGTH(vcs),
+                  [Basic(Loop(tb, bs))],
+                  APPEND(MAP(v_to_e, vcs), MAP(Basic, bs)))]
+```
+
+lemma `map_v_to_e_eq_append`
+
+```
+∀ (ws : List[Value]) (pre sfx : List[Einstr])
+if
+  1. MAP(v_to_e, ws) == APPEND(pre, sfx)
+then
+  ∃ (w1 w2 : List[Value]),
+    ws == APPEND(w1, w2)
+    && pre == MAP(v_to_e, w1)
+    && sfx == MAP(v_to_e, w2)
+```
+
+lemma `loop_p_steps`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (ws : List[Value]) (tb : Tb) (bs : List[B_e])
+  (es2 : List[Einstr])
+if
+  1. reduce(s, f, APPEND(MAP(v_to_e, ws), [Basic(Loop(tb, bs))]), s2, f2, es2)
+then
+  s2 == s
+  && f2 == f
+  && ∃ ws0 : List[Value],
+       ∃ wa : List[Value],
+         ∃ u1s : List[Valtype],
+           ∃ u2s : List[Valtype],
+             ws == APPEND(ws0, wa)
+             && tb_tf(f_inst(f), tb) == Tf(u1s, u2s)
+             && LENGTH(wa) == LENGTH(u1s)
+             && es2 == APPEND(
+                  MAP(v_to_e, ws0),
+                  [
+                    Label(
+                      LENGTH(wa),
+                      [Basic(Loop(tb, bs))],
+                      APPEND(MAP(v_to_e, wa), MAP(Basic, bs)))])
+```
+
+lemma `loop_p_cases`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (vs0 args : List[Value]) (tb : Tb)
+  (bs : List[B_e]) (t1s t2s : List[Valtype]) (es2 : List[Einstr])
+if
+  1. tb_tf(f_inst(f), tb) == Tf(t1s, t2s)
+  2. LENGTH(args) == LENGTH(t1s)
+  3. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         APPEND(MAP(v_to_e, args), [Basic(Loop(tb, bs))])),
+       s2,
+       f2,
+       es2)
+then
+  s2 == s
+  && f2 == f
+  && es2 == APPEND(
+       MAP(v_to_e, vs0),
+       [
+         Label(
+           LENGTH(args),
+           [Basic(Loop(tb, bs))],
+           APPEND(MAP(v_to_e, args), MAP(Basic, bs)))])
+```
+
+lemma `loop_p_step`
+
+```
+∀ (s : Wstore) (f : Wframe) (vs0 args : List[Value]) (tb : Tb) (bs : List[B_e])
+  (t1s t2s : List[Valtype])
+if
+  1. tb_tf(f_inst(f), tb) == Tf(t1s, t2s)
+  2. LENGTH(args) == LENGTH(t1s)
+then
+  reduce(
+    s,
+    f,
+    APPEND(MAP(v_to_e, vs0), APPEND(MAP(v_to_e, args), [Basic(Loop(tb, bs))])),
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, vs0),
+      [
+        Label(
+          LENGTH(args),
+          [Basic(Loop(tb, bs))],
+          APPEND(MAP(v_to_e, args), MAP(Basic, bs)))]))
+```
+
+lemma `sl_loop_p_g`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp linv qb : SAssn)
+  (tb : Tb) (bs : List[B_e]) (t1s t2s : List[Valtype]) (ls : List[SAssn])
+  (vs0 : List[Value])
+if
+  1. tb_tf(inst, tb) == Tf(t1s, t2s)
+  2. ∀ vs : List[Value],
+       ∀ lc : List[Value],
+         ∀ gs : List[Value],
+           ∀ ms : Num,
+             ∀ h : Heap, linv(vs, lc, gs, ms, h) → LENGTH(vs) == LENGTH(t1s)
+  3. sl_triple_g(G, fs, tabs, inst, rp, linv, bs, qb, CONS(linv, ls))
+then
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(vs0, args) && linv(args, lc, gs, ms, h),
+    [Loop(tb, bs)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ r : List[Value], vs == APPEND(vs0, r) && qb(r, lc, gs, ms, h),
+    ls)
+```
+
+lemma `sl_loop_p_st_g`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp linv r : SAssn)
+  (tb : Tb) (t1s t2s : List[Valtype]) (v args l : List[Value]) (R : GProp)
+  (bs : List[B_e]) (ls : List[SAssn])
+if
+  1. tb_tf(inst, tb) == Tf(t1s, t2s)
+  2. ∀ vs : List[Value],
+       ∀ lc : List[Value],
+         ∀ gs : List[Value],
+           ∀ ms : Num,
+             ∀ h : Heap, linv(vs, lc, gs, ms, h) → LENGTH(vs) == LENGTH(t1s)
+  3. ∀ gs : List[Value],
+       ∀ ms : Num, ∀ h : Heap, R(gs, ms, h) → linv(args, l, gs, ms, h)
+  4. sl_triple_g(
+       G,
+       fs,
+       tabs,
+       inst,
+       rp,
+       linv,
+       bs,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         r(APPEND(v, vs), lc, gs, ms, h),
+       CONS(linv, ls))
+then
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    st(APPEND(v, args), l, R),
+    [Loop(tb, bs)],
+    r,
+    ls)
+```
+
+lemma `sl_br_top_st_g`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp r : SAssn)
+  (v top l : List[Value]) (R : GProp) (i : Num) (ls : List[SAssn])
+if
+  1. i < LENGTH(ls)
+  2. ∀ gs : List[Value],
+       ∀ ms : Num, ∀ h : Heap, R(gs, ms, h) → EL(i, ls, top, l, gs, ms, h)
+then
+  sl_triple_g(G, fs, tabs, inst, rp, st(APPEND(v, top), l, R), [Br(i)], r, ls)
+```
+
 ## Indirect calls (indirect.mbt)
 
 lemma `arity_simple_call_indirect`

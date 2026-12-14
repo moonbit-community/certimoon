@@ -714,7 +714,20 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         sym_tac(sym),
       ])(g)
     }
+    let br_k = if name == "Br" { br_label_arity(g.1, instr) } else { None }
     match name {
+      "Br" if br_k is Some(k) => {
+        // a label that takes values (a loop with parameters): its
+        // assertion holds of the top k values
+        need_last("br")
+        seq([
+          renorm,
+          split_tac(k),
+          @tactics.match_mp_tac(rule_of(g.1, "sl_br_top_st")),
+          @tactics.conj_tac,
+          vc_tac(sym),
+        ])(g)
+      }
       "Br" => {
         need_last("br")
         seq([
@@ -763,6 +776,9 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         }
         guard inv is Some(inv) else {
           raise Failure("certimoon/logic: sym: no invariant for " + show(instr))
+        }
+        if args_of(instr, "Loop", 2) is Some([tb, _]) && head_name(tb) == "Tbf" {
+          return loop_params_tac(sym, tb, inv)(g)
         }
         @tactics.thenl(
           seq([
@@ -861,6 +877,118 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         }
       }
     }
+  }
+}
+
+///|
+/// The number of values a `br i` passes when the i-th label of a g
+/// triple is a loop's with parameters: its assertion fixes them as
+/// `vs == [x1, ..., xk]`, k > 0 (under ∃s and conjunctions). None for
+/// any other label (a br to it is as before).
+fn br_label_arity(goal : @kernel.Term, instr : @kernel.Term) -> Int? raise {
+  if !is_g(goal) {
+    return None
+  }
+  guard args_of(instr, "Br", 1) is Some([it]) else { return None }
+  guard (try Some(@nums.dest_small_numeral(it)) catch { _ => None })
+    is Some(i) else {
+    return None
+  }
+  let (_, _, _, ls) = triple_l_terms(goal)
+  let mut cur = ls
+  for _ in 0L..<i {
+    guard args_of(cur, "CONS", 2) is Some([_, rest]) else { return None }
+    cur = rest
+  }
+  guard args_of(cur, "CONS", 2) is Some([lab, _]) else { return None }
+  let (bvs, body) = @basics.strip_abs(lab)
+  guard bvs.to_array() is [vs, _, _, _, _] else { return None }
+  let mut b = body
+  while @basics.is_exists(b) {
+    b = @basics.dest_exists(b).1
+  }
+  for c in @basics.conjuncts(b) {
+    if args_of(c, "=", 2) is Some([a, l]) && a == vs && @basics.is_list(l) {
+      let k = @basics.dest_list(l).length()
+      if k > 0 {
+        return Some(k)
+      }
+    }
+  }
+  None
+}
+
+///|
+/// A loop with parameters (block type Tbf(i)) in a g triple
+/// (sl_loop_p_st_g): its type from the assumptions (`EL(i,
+/// inst_types(inst)) == Tf(t1s, t2s)` or `tb_tf(inst, tb) == ...`), its
+/// args the top LENGTH(t1s) values, and `inv` the invariant on the args
+/// and the locals (`λ vs lc gs ms h. ...`, which must fix vs as a list:
+/// that its length is LENGTH(t1s) is proved here). Leaves the condition
+/// that the state before the loop has inv, then runs the body from inv.
+fn loop_params_tac(
+  sym : Sym,
+  tb : @kernel.Term,
+  inv : @kernel.Term,
+) -> @tactics.Tactic {
+  g => {
+    if !is_g(g.1) {
+      raise Failure(
+        "certimoon/logic: sym: a loop with parameters needs a g triple: " +
+        show(tb),
+      )
+    }
+    let inst = @basics.strip_comb(g.1).1.to_array()[3]
+    let t = @basics.list_mk_icomb("tb_tf", @list.List([inst, tb]))
+    let facts = g.0
+      .to_array()
+      .map(a => a.1)
+      .filter(th => {
+        guard args_of(@kernel.concl(th), "=", 2) is Some([l, _]) else {
+          return false
+        }
+        head_name(l) == "tb_tf" || show(l).contains("inst_types")
+      })
+    let tf_th = @equal.thenc(
+      @simp.rewrite_conv(ths([@wasm.thm("tb_tf")] + facts)),
+      norm_conv(),
+    )(t)
+    guard args_of(@equal.rhs(@kernel.concl(tf_th)), "Tf", 2) is Some([t1s, _]) &&
+      @basics.is_list(t1s) else {
+      raise Failure(
+        "certimoon/logic: sym: no type for the loop's " +
+        show(tb) +
+        " (assume EL(i, inst_types(inst)) == Tf(...)): " +
+        show(@kernel.concl(tf_th)),
+      )
+    }
+    let k = @basics.dest_list(t1s).length()
+    let rule = @bool.ispec(
+      inv,
+      @drule.match_mp(rule_of(g.1, "sl_loop_p_st"))(tf_th),
+    )
+    // inv fixes the args as a list of the loop's arity
+    let arity = seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
+      @simp.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
+    ])
+    @tactics.thenl(
+      seq([
+        @tactics.conv_tac(pre_conv(norm_conv())),
+        split_tac(k),
+        @tactics.match_mp_tac(rule),
+        beta_goal(),
+        @tactics.conj_tac,
+      ]),
+      @list.List([
+        arity,
+        @tactics.thenl(
+          @tactics.conj_tac,
+          @list.List([vc_tac(sym), sym_tac(sym)]),
+        ),
+      ]),
+    )(g)
   }
 }
 

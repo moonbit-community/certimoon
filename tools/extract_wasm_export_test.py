@@ -47,7 +47,8 @@ SAMPLE_WAT = """\
 
 class ExtractWasmExportTest(unittest.TestCase):
     def test_closure_prunes_unreachable_and_remaps_calls(self):
-        funcs, exp_idx, producer = ext.extract_export_closure(SAMPLE_WAT, "entry")
+        funcs, exp_idx, producer, block_types = ext.extract_export_closure(SAMPLE_WAT, "entry")
+        self.assertEqual(block_types, [])
         self.assertEqual(producer, "moonc test-ver")
         self.assertEqual(exp_idx, 1)
         self.assertEqual([f.orig_index for f in funcs], [0, 2])
@@ -74,6 +75,46 @@ class ExtractWasmExportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported"):
             ext.extract_export_closure(bad_wat, "bad")
 
+    def test_loop_with_params_keeps_type_index(self):
+        wat = """\
+(module
+  (type (;0;) (func (param i32) (result i32)))
+  (type (;1;) (func (param i32 i32) (result i32)))
+  (export "count" (func 0))
+  (func (;0;) (type 0) (param i32) (result i32)
+    (local i32)
+    i32.const 0
+    local.get 0
+    loop (type 1) (param i32 i32) (result i32) ;; label = @1
+      local.set 1
+      local.tee 0
+      local.get 1
+      i32.lt_s
+      if (result i32) ;; label = @2
+        local.get 0
+        i32.const 1
+        i32.add
+        local.get 1
+        br 1 (;@1;)
+      else
+        local.get 0
+      end
+    end
+  )
+)
+"""
+        funcs, _, _, block_types = ext.extract_export_closure(wat, "count")
+        self.assertIn("loop (type 1)", funcs[0].wat)
+        self.assertIn("if (result i32)", funcs[0].wat)
+        self.assertIn("br 1", funcs[0].wat)
+        self.assertEqual(
+            block_types,
+            [ext.WasmType(("i32",), ("i32",)), ext.WasmType(("i32", "i32"), ("i32",))],
+        )
+        rendered = ext.render_moonbit_code(funcs, 0, "count", "cnt", "x.wasm", None, block_types)
+        self.assertIn('let cnt_type_params : Array[Array[String]] = [["i32"], ["i32", "i32"]]', rendered)
+        self.assertIn('let cnt_type_results : Array[Array[String]] = [["i32"], ["i32"]]', rendered)
+
     def test_write_and_check_roundtrip(self):
         with tempfile.TemporaryDirectory() as td:
             wat_file = Path(td) / "sample.wat"
@@ -96,7 +137,7 @@ class ExtractWasmExportTest(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertTrue(out_file.exists())
 
-            funcs, _, _ = ext.extract_export_closure(SAMPLE_WAT, "entry")
+            funcs, _, _, _ = ext.extract_export_closure(SAMPLE_WAT, "entry")
             indented_0 = "\n".join("  " + ln for ln in funcs[0].wat.splitlines())
             indented_1 = "\n".join("  " + ln for ln in funcs[1].wat.splitlines())
             theory_file.write_text(
