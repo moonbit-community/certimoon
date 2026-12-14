@@ -1,8 +1,7 @@
 // Kernel checks for CompCert v3.18, backend/Stacking.v. See stacking.mbt.
 
 ///|
-test "Stacking saves integer and float registers and restores them before returning" {
-  @compcert_backend.load()
+fn stacking_mixed_fixture() -> (String, String) {
   // The padded 96-byte frame in stacklayout_test.mbt has a local
   // area at 48, two saved registers at 32 and 40, and data at 72.
   let src = (
@@ -23,6 +22,13 @@ test "Stacking saves integer and float registers and restores them before return
     #|  Mach_Mgetstack(integers_repr(int_of_num(40)), Tany64, F8), Mach_Mreturn],
     #| int_of_num(96), integers_repr(int_of_num(16)), integers_repr(int_of_num(24)))
   )
+  (src, dest)
+}
+
+///|
+test "Stacking saves integer and float registers and restores them before returning" {
+  @compcert_backend.load()
+  let (src, dest) = stacking_mixed_fixture()
   let ok = stacking_check_function(src, "OK(\{dest})")
   for name in ["stacking_transf_function_well_typed", "stacking_size_no_overflow", "stacking_unfold_transf_function"] {
     let proof = @drule.match_mp(@compcert_backend.thm(name))(ok)

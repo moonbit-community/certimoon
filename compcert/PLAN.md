@@ -14,8 +14,9 @@ through Linear. The kernel checks [Linear type preservation](backend/lineartypin
 and [stack bounds](backend/bounds_proof.mbt), along with the
 [memory separation rules](common/common/separation.mbt) and
 [RV64 frame layout](backend/stacklayout.mbt). The [Stacking translation](backend/stacking_program.mbt)
-now reaches Mach. The [next step](#stacking-and-asmgen-tasks) is to prove
-that stack slots retain their values and callee-save registers are restored.
+now reaches Mach. The kernel checks [frame accesses](backend/stacking_frame_access.mbt)
+and [register restoration](backend/stacking_epilogue.mbt). The
+[next step](#stacking-and-asmgen-tasks) is to prove the Linear → Mach simulation.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
@@ -88,11 +89,10 @@ passes that connect them.
 ## Status
 
 As of 2026-12-14, twelve of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.44 will prove that Stacking preserves frame
-contents and restores callee-save registers. The whole-program Linear
-to Mach simulation follows in 9.45.
-The kernel verified 6,288 declarations with three HOL axioms and zero
-trusted interfaces. All 43 common and 167 backend tests passed.
+forward simulation proofs. Task 9.45 will prove the Linear → Mach
+simulation under the return-offset hypothesis needed at calls.
+The kernel verified 6,385 declarations with three HOL axioms and zero
+trusted interfaces. All 43 common and 169 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -202,7 +202,7 @@ them; the headers are authoritative.
 | `backend/Bounds.v` | 475 | `backend/bounds*.mbt` | Stack bounds for all Linear instructions, a sorted set of callee-save registers, saved-area size and the frame environment record. |
 | `riscV/Stacklayout.v` | 147 | `backend/stacklayout*.mbt` | RV64 frame offsets, ordered and disjoint regions, alignment, and bounds on the stack data. |
 | `backend/Stacking.v` | 220 | `backend/stacking.mbt`, `backend/stacking_program.mbt` | Linear to Mach translation for RV64, including the type and frame size checks. |
-| `backend/Stackingproof.v` | 2227 | `backend/stacking_unfold.mbt` | Lines 100–131 prove the function shape, input typing and size bound for every successful translation. Remaining proof in 9.44–9.45. |
+| `backend/Stackingproof.v` | 2227 | `backend/stacking_*.mbt` | Through line 1314. Successful translations, stack slots and register agreement, callee-save loops and the function prologue and epilogue. Whole-program simulation in 9.45. |
 | `backend/Linearize.v`, `backend/Linearizeproof.v` | 955 | `backend/linearize*.mbt` | LTL control-flow graph linearization, validation of the enumeration, and forward simulation |
 | `backend/Tunneling.v`, `backend/Tunnelingproof.v` | 906 | `backend/tunneling*.mbt` | LTL branch tunneling, termination and branch-map correctness, and the forward simulation. |
 
@@ -440,26 +440,25 @@ supplies. Keep that parameter explicit until the two simulations compose.
 | 9.41 | Memory separation | common/Separation.v | 2.5–2.8, 3.3, 3.4 | Done. The kernel checks assertion invariants, separation and framing, typed loads and stores, and parallel memory operations and external calls under injection. Tests write two adjacent words and read both back, and distinguish adjacency from a one-byte overlap. |
 | 9.42 | RV64 frame layout | riscV/Stacklayout.v | 9.40, 9.41 | Done. The kernel proves disjointness, bounds, slot alignment and 16-byte frame size alignment. Tests check the exact byte ranges of a 16-byte frame and a 96-byte frame with three outgoing words, mixed local slots, saved R18 and F8, and 13 bytes of data. |
 | 9.43 | Linear to Mach | backend/Stacking.v | 6.6, 9.39, 9.42 | Done. All 13 Linear instruction forms, nested builtin operands, functions and programs translate to Mach. The kernel checks both 9.38 variants with all 15 runtime declarations, saves and restores, tail calls, the largest aligned RV64 frame, overflow and the priority of typing errors. |
-| 9.44 | **Next** · Stack frames and saved registers | backend/Stackingproof.v through line 1314 | 9.41, 9.43 | Prove register and slot agreement, preservation of frame contents and correctness of saving and restoring callee-save registers. |
-| 9.45 | Whole-program Stacking | backend/Stackingproof.v from line 1315 | 9.44 | Prove the Linear → Mach simulation assuming return offsets exist at call sites. Cover labels, builtins, calls, tail calls and returns. |
+| 9.44 | Stack frames and saved registers | backend/Stackingproof.v through line 1314 | 9.41, 9.43 | Done. The kernel checks register and slot agreement, frame contents, and the prologue and epilogue. [Tests](backend/stacking_frame_test.mbt) recover R18 and F8 after clobbering both, read the saved parent and return address and free the entire frame, including padding. A second case uses no callee-save registers. |
+| 9.45 | **Next** · Whole-program Stacking | backend/Stackingproof.v from line 1315 | 9.44 | Prove the Linear → Mach simulation assuming return offsets exist at call sites. Cover labels, builtins, calls, tail calls and returns. |
 | 9.46 | RV64 code generation and return offsets | riscV/Asmgen.v, backend/Asmgenproof0.v, riscV/Asmgenproof.v (parts) | 6.6, 6.7 | Translate Mach code, prove register agreement properties and supply the return offsets required by 9.45. Check the code size limit. |
 | 9.47 | RV64 instruction sequences | backend/Asmgenproof0.v, riscV/Asmgenproof1.v | 9.46 | Prove the execution lemmas for generated instruction sequences. Check immediate boundaries, branches, loads and stores. |
 | 9.48 | Whole-program Asmgen | riscV/Asmgenproof.v | 9.46, 9.47 | Prove the Mach → RV64 Asm simulation and instantiate it on the Mach program from 9.43. |
 | 9.49 | Compose through RV64 Asm | driver/Compiler.v (parts) | 9.38, 9.45, 9.48 | Compose the smaller compiler from Clight `semantics2` to assembly. Check both Debugvar settings and propagation of a translation error. |
 
-For **9.44**, use [Stackingproof.v](https://github.com/AbsInt/CompCert/blob/v3.18/backend/Stackingproof.v#L26-L1314)
-and the [properties of successful function translation](backend/stacking_unfold.mbt).
+For **9.45**, continue [Stackingproof.v](https://github.com/AbsInt/CompCert/blob/v3.18/backend/Stackingproof.v#L1315-L2227).
 
-1. Through line 559, relate the two programs and connect slot sizes in
-   words to chunk sizes in bytes. Prove the access rules for local and
-   outgoing slots, saved registers, the parent link and the return address.
-   Reuse `bounds_stack_data_bound` and `stacklayout_frame_env_separated`.
-2. Lines 560–905 define register and location agreement. Prove that
-   updates, clobbers, calls and returns preserve the required relations.
-3. Lines 906–1314 prove the save and restore loops correct. Use
-   `alloc_parallel_rule_2` for the prologue and `free_parallel_rule` for
-   the epilogue. Check both on the [mixed frame](backend/stacking_instructions_test.mbt)
-   and a function with no callee-save registers.
+1. Through line 1628, prove load and store simplification, relate the two
+   call stacks and show that the translation preserves labels, code
+   suffixes, symbols and function lookup.
+2. Lines 1629–1853 cover external and builtin arguments and the matching
+   states. Keep the current frame separate from the saved frames and the
+   injected Linear memory.
+3. Simulate all 17 Linear step rules. Use the [prologue](backend/stacking_prologue_run.mbt)
+   and [epilogue](backend/stacking_epilogue.mbt) for sequences of Mach steps.
+   Combine this with Linear type preservation and the initial and final
+   states. Keep the return-offset hypothesis explicit until 9.46.
 
 ## Contributing
 
