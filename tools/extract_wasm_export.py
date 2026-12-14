@@ -4,17 +4,17 @@ compiled .wasm (or .wat) module into CertiMoon's `@wasm.code_of_wat` format.
 
 Usage:
     python3 tools/extract_wasm_export.py \
-        --wasm _build/wasm/release/build/moonbit-community/certimoon/bsearch/bsearch.wasm \
+        --wasm _build/wasm/release/build/moonbit-community/certimoon/binverify/bsearch/bsearch.wasm \
         --export binary_search \
         --prefix bsearch \
-        --write bsearch/bsearch_code_test.mbt
+        --write binverify/bsearch/bsearch_code_test.mbt
 
     python3 tools/extract_wasm_export.py \
-        --wasm _build/wasm/release/build/moonbit-community/certimoon/bsearch/bsearch.wasm \
+        --wasm _build/wasm/release/build/moonbit-community/certimoon/binverify/bsearch/bsearch.wasm \
         --export binary_search \
         --prefix bsearch \
-        --check bsearch/bsearch_code_test.mbt \
-        --theory bsearch/__snapshot__/theory.md
+        --check binverify/bsearch/bsearch_code_test.mbt \
+        --theory binverify/bsearch/__snapshot__/theory.md
 """
 
 from __future__ import annotations

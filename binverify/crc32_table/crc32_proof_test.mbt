@@ -3,12 +3,12 @@
 // data segment and referenced via immutable `global 0` (10032).
 //
 // Everything here is test-only (`*_test.mbt` and `for "test"` imports):
-// `moon build crc32tab --target wasm --release` emits a self-contained 1,462-byte
+// `moon build binverify/crc32_table --target wasm --release` emits a self-contained 1,462-byte
 // Wasm module with zero HOL Light, CertiMoon, allocator, or decref code.
 //
 // Two things are proved in the HOL Light kernel with zero new axioms:
 // 1. `crc32tab_data_ok`: the exact 1,028 bytes extracted from `(data (;0;))`
-//    at offset 10028..11056 of `crc32tab.wasm` equal
+//    at offset 10028..11056 of `crc32_table.wasm` equal
 //    `serialise_i32(word(256)) ++ words_bytes(crc32tab_table0)`, where
 //    `crc32tab_table0` is defined directly from package `crc32`'s bitwise
 //    `crc_bits(8, word(i))`.
@@ -54,7 +54,7 @@ fn crc32tab_extension() -> @logic.Extension raise {
     None => {
       @crc32.load()
       let ext = @logic.extend_theory(
-        "crc32tab",
+        "crc32_table",
         fn() raise { build_crc32tab_theory() },
         title="Compiled MoonBit Table-Driven CRC-32",
       )

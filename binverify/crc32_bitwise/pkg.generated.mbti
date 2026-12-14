@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbit-community/certimoon/bsearch"
+package "moonbit-community/certimoon/binverify/crc32_bitwise"
 
 // Values
-pub fn binary_search(FixedArray[UInt32], UInt32) -> Int32
+pub fn crc32(Bytes) -> UInt32
 
 // Errors
 

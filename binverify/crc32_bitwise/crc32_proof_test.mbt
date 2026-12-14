@@ -1,9 +1,9 @@
 // Binary verification of the compiled MoonBit `crc32` function.
 //
 // Everything here is test-only (`*_test.mbt` and `for "test"` imports):
-// `moon build crc32bin --target wasm --release` never compiles HOL Light or
+// `moon build binverify/crc32_bitwise --target wasm --release` never compiles HOL Light or
 // CertiMoon. The Wasm code comes from `crc32_code_test.mbt`, extracted from
-// `_build/wasm/release/.../crc32bin.wasm` by tools/extract_wasm_export.py,
+// `_build/wasm/release/.../binverify/crc32_bitwise/crc32_bitwise.wasm` by tools/extract_wasm_export.py,
 // and is read into HOL terms with `@wasm.code_of_wat`.
 //
 // The specification is package crc32's bitwise CRC-32 (`crc32(bs)`, from
@@ -53,9 +53,9 @@ fn crc32bin_extension() -> @logic.Extension raise {
     None => {
       @crc32.load()
       let ext = @logic.extend_theory(
-        "crc32bin",
+        "crc32_bitwise",
         fn() raise { build_crc32bin_theory() },
-        title="Compiled MoonBit CRC-32",
+        title="Compiled MoonBit Bitwise CRC-32",
       )
       crc32bin_theory_ref.val = Some(ext)
       ext

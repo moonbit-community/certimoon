@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbit-community/certimoon/crc32bin"
+package "moonbit-community/certimoon/binverify/crc32_table"
 
 // Values
 pub fn crc32(Bytes) -> UInt32

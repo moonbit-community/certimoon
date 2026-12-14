@@ -1,9 +1,9 @@
 // Binary verification of the compiled MoonBit `binary_search` function.
 //
 // Everything in this file is test-only (`*_test.mbt` + `for "test"` imports):
-// `moon build bsearch --target wasm --release` never compiles, links, or runs
+// `moon build binverify/bsearch --target wasm --release` never compiles, links, or runs
 // HOL Light or CertiMoon. The Wasm code terms are loaded directly from
-// `bsearch_code_test.mbt` (extracted from `_build/wasm/release/.../bsearch.wasm`)
+// `bsearch_code_test.mbt` (extracted from `_build/wasm/release/.../binverify/bsearch/bsearch.wasm`)
 // through `@wasm.code_of_wat` and `@logic.program`.
 
 ///|
