@@ -18,24 +18,13 @@
 let trace_props : Ref[Bool] = Ref::{ val: false }
 
 ///|
-let props_loaded : Ref[Bool] = Ref::{ val: false }
-
-///|
-/// The WasmCert port: the definitions, then the facts about reduction
-/// (`props`), raising rather than aborting on a failure.
-pub fn build() -> Unit raise {
-  load()
-  props()
+/// Ensure the WasmCert definitions and facts about reduction are loaded.
+pub fn props() -> Unit raise {
+  build()
 }
 
 ///|
-/// Prove the facts about reduction (once), after the definitions.
-pub fn props() -> Unit raise {
-  if props_loaded.val {
-    return
-  }
-  load()
-  props_loaded.val = true
+fn prove_props_body() -> Unit raise {
   section("Facts about reduction (props.mbt)")
   define_props()
   prove_values()

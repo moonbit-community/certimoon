@@ -117,7 +117,12 @@ fn define_float_ops() -> Unit raise {
     )
     let spec = @nums.new_specification(@list.List(["serialise_" + name]))(exists)
     record("serialise_" + name + "_len", spec)
-    list_entry("specification", "serialise_" + name, spec)
+    list_entry(
+      "specification",
+      "serialise_" + name,
+      spec,
+      thm_name="serialise_" + name + "_len",
+    )
   }
 }
 

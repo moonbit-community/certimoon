@@ -10,6 +10,7 @@
 priv struct Entry {
   kind : String
   name : String
+  thm_name : String
   th : @kernel.Thm?
   text : String
   defines : Array[String]
@@ -24,11 +25,19 @@ let entries : Array[Entry] = []
 let curry_rules : Array[@render.Curry] = []
 
 ///|
-fn register_curry(th : @kernel.Thm, groups : Array[Int32]) -> Unit raise {
+let curry_specs : Array[@render.CurrySpec] = []
+
+///|
+fn register_curry(
+  thm_name : String,
+  th : @kernel.Thm,
+  groups : Array[Int32],
+) -> Unit raise {
   let first = @basics.conjuncts(@kernel.concl(th)).to_array()[0]
   let lhs = @kernel.dest_eq(@basics.strip_forall(first).1).0
   let head = @basics.strip_comb(lhs).0
   curry_rules.push(@render.Curry::new(head, groups~))
+  curry_specs.push({ thm_name, groups })
 }
 
 ///|
@@ -37,6 +46,7 @@ fn section(title : String) -> Unit {
   entries.push({
     kind: "section",
     name: title,
+    thm_name: "",
     th: None,
     text: "",
     defines: [],
@@ -51,6 +61,7 @@ fn list_entry(
   kind : String,
   name : String,
   th : @kernel.Thm,
+  thm_name~ : String = name,
   doc~ : String = "",
   loc~ : SourceLoc,
 ) -> Unit {
@@ -63,6 +74,7 @@ fn list_entry(
   entries.push({
     kind,
     name,
+    thm_name,
     th: Some(th),
     text: "",
     defines,
@@ -84,12 +96,53 @@ fn list_text(
   entries.push({
     kind,
     name,
+    thm_name: "",
     th: None,
     text,
     defines,
     loc: loc.to_string(),
     doc,
   })
+}
+
+///|
+fn export_meta() -> String {
+  @render.encode_meta(
+    entries.map(e => {
+      kind: e.kind,
+      name: e.name,
+      thm_name: e.thm_name,
+      text: e.text,
+      defines: e.defines,
+      loc: e.loc,
+      doc: e.doc,
+    }),
+    curries=curry_specs,
+  )
+}
+
+///|
+fn restore_meta(text : String) -> Unit raise {
+  let (meta_entries, meta_curries) = @render.decode_meta(text)
+  for m in meta_entries {
+    let th = if m.thm_name == "" { None } else { Some(wasm_store.get(m.thm_name)) }
+    entries.push({
+      kind: m.kind,
+      name: m.name,
+      thm_name: m.thm_name,
+      th,
+      text: m.text,
+      defines: m.defines,
+      loc: m.loc,
+      doc: m.doc,
+    })
+  }
+  for c in meta_curries {
+    register_curry(c.thm_name, wasm_store.get(c.thm_name), c.groups)
+  }
+  for th in wasm_store.get_list("def_thms") {
+    def_thms.push(th)
+  }
 }
 
 ///|

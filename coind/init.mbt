@@ -17,14 +17,7 @@ pub fn load() -> Unit {
     return
   }
   loaded.val = true
-  @theory.begin_theory("Coinduction")
-  in_load.val = true
-  (fn() raise {
-    section("Infinite sequences of steps (examples.mbt)")
-    prove_forever()
-    section("Mutual coinduction: alternating steps (examples.mbt)")
-    prove_alternating()
-  })() catch {
+  build_coind() catch {
     e => {
       let msg = match e {
         Failure(m) => m
@@ -34,6 +27,50 @@ pub fn load() -> Unit {
       abort("certimoon/coind: loading failed: " + msg)
     }
   }
-  in_load.val = false
-  @theory.end_theory()
+}
+
+///|
+fn build_coind() -> Unit raise {
+  if @theory.fast_load.val &&
+    store.try_fast_load(() => restore_meta(interface_meta)) {
+    return
+  }
+  store.mark_proof_start()
+  @theory.begin_theory("Coinduction")
+  in_load.val = true
+  {
+    defer {
+      in_load.val = false
+      @theory.end_theory()
+    }
+    section("Infinite sequences of steps (examples.mbt)")
+    prove_forever()
+    section("Mutual coinduction: alternating steps (examples.mbt)")
+    prove_alternating()
+  }
+  store.mark_proof_end()
+  if @theory.fast_load.val &&
+    @theory.lookup_interface("Coinduction") is Some(expected) {
+    interface_matches.val = Some(store.export_interface() == expected)
+  }
+}
+
+///|
+/// Prove this package and check its interface and metadata in a fresh process.
+pub fn check_interface() -> Unit raise {
+  let name = store.theory()
+  if @kernel.trusted_theories().any(t => t == name) {
+    raise Failure(name + ": checking an interface requires a fresh process")
+  }
+  @theory.force_prove(name)
+  load()
+  let matches = match interface_matches.val {
+    Some(result) => result
+    None => @theory.lookup_interface(name) == Some(store.export_interface())
+  }
+  if !matches || export_meta() != interface_meta {
+    raise Failure(
+      name + " interface is out of date. Run python3 tools/gen_interface.py coind",
+    )
+  }
 }

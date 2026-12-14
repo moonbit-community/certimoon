@@ -23,11 +23,90 @@ let entries : Array[Entry] = []
 let curry_rules : Array[@render.Curry] = []
 
 ///|
-fn register_curry(th : @kernel.Thm, groups : Array[Int32]) -> Unit raise {
+let curry_specs : Array[@render.CurrySpec] = []
+
+///|
+fn make_curry(
+  th : @kernel.Thm,
+  groups : Array[Int32],
+) -> @render.Curry raise {
   let first = @basics.conjuncts(@kernel.concl(th)).to_array()[0]
   let lhs = @kernel.dest_eq(@basics.strip_forall(first).1).0
   let head = @basics.strip_comb(lhs).0
-  curry_rules.push(@render.Curry::new(head, groups~))
+  @render.Curry::new(head, groups~)
+}
+
+///|
+fn register_curry(
+  thm_name : String,
+  th : @kernel.Thm,
+  groups : Array[Int32],
+) -> Unit raise {
+  curry_rules.push(make_curry(th, groups))
+  curry_specs.push({ thm_name, groups })
+}
+
+///|
+fn export_meta_for(
+  view : Array[Entry],
+  specs : Array[@render.CurrySpec],
+) -> String {
+  @render.encode_meta(
+    view.map(e => {
+      kind: e.kind,
+      name: e.name,
+      thm_name: match e.th {
+        Some(_) => e.name
+        None => ""
+      },
+      text: "",
+      defines: e.defines,
+      loc: e.loc,
+      doc: e.doc,
+    }),
+    curries=specs,
+  )
+}
+
+///|
+fn export_meta() -> String {
+  export_meta_for(entries, curry_specs)
+}
+
+///|
+fn restore_meta_into(
+  store : @theory.Store,
+  text : String,
+  out_entries : Array[Entry],
+  out_curries : Array[@render.Curry],
+  out_specs : Array[@render.CurrySpec],
+) -> Unit raise {
+  for entry in store.iter() {
+    let (name, th) = entry
+    if thms.contains(name) {
+      abort("certimoon/logic: " + name + " recorded twice")
+    }
+    thms[name] = th
+  }
+  let (meta_entries, meta_curries) = @render.decode_meta(text)
+  for m in meta_entries {
+    let th = if m.thm_name == "" { None } else { Some(store.get(m.thm_name)) }
+    if m.kind == "program" && th is Some(prog) {
+      programs.push(prog)
+    }
+    out_entries.push({
+      kind: m.kind,
+      name: m.name,
+      th,
+      defines: m.defines,
+      loc: m.loc,
+      doc: m.doc,
+    })
+  }
+  for c in meta_curries {
+    out_curries.push(make_curry(store.get(c.thm_name), c.groups))
+    out_specs.push(c)
+  }
 }
 
 ///|

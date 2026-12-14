@@ -29,6 +29,8 @@ pub fn call_post(String, String, String) -> String
 
 pub fn call_pre(String, String, String) -> String
 
+pub fn check_interface() -> Unit raise
+
 #callsite(autofill(loc))
 pub fn def(String, String, groups? : Array[Int32], doc? : String, loc~ : SourceLoc) -> Unit raise
 
@@ -38,7 +40,7 @@ pub fn depends_on(Array[String]) -> (Array[(String, String)], Array[String]) rai
 
 pub fn eq_of(@hol_light_kernel.Term, String) -> Bool
 
-pub fn extend_theory(String, () -> Unit raise, title? : String) -> Extension raise
+pub fn extend_theory(String, () -> Unit raise, title? : String, meta? : String) -> Extension raise
 
 pub fn forward2(@hol_light_kernel.Thm) -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
 
@@ -116,6 +118,8 @@ pub fn sym_prove(String, String, Array[String], Array[((@list.List[(String, @hol
 #callsite(autofill(loc))
 pub fn sym_prove_term(String, @hol_light_kernel.Term, Array[String], Array[((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise], afters? : Array[String], rules? : Array[String], chunks? : Array[@hol_light_kernel.Thm], rws? : Array[@hol_light_kernel.Thm], specs? : Array[@hol_light_kernel.Thm], calls? : Array[(Int32, Array[String])], kind? : String, doc? : String, loc~ : SourceLoc) -> @hol_light_kernel.Thm raise
 
+pub let theory_interface : String
+
 pub fn thm(String) -> @hol_light_kernel.Thm
 
 pub fn ths(Array[@hol_light_kernel.Thm]) -> @list.List[@hol_light_kernel.Thm]
@@ -136,7 +140,10 @@ pub let w8 : String
 
 // Types and methods
 type Extension
+pub fn Extension::check_interface(Self, String) -> Unit raise
 pub fn Extension::dependencies(Self) -> String raise
+pub fn Extension::export_interface(Self) -> String
+pub fn Extension::export_meta(Self) -> String
 pub fn Extension::listing(Self) -> String raise
 pub fn Extension::listing_json(Self) -> String raise
 pub fn Extension::names(Self) -> Array[String]

@@ -15,7 +15,12 @@ pub fn load() -> Unit {
   }
   loaded.val = true
   theory.val = Some(
-    @logic.extend_theory("crc32", fn() raise { build_crc32() }, title="CRC-32") catch {
+    @logic.extend_theory(
+      "crc32",
+      fn() raise { build_crc32() },
+      title="CRC-32",
+      meta=interface_meta,
+    ) catch {
       e => {
         let message = "certimoon/crc32: " + e.to_string()
         println(message)
@@ -95,4 +100,14 @@ pub fn listing_json() -> String raise {
 ///|
 pub fn dependencies() -> String raise {
   extension().dependencies()
+}
+
+///|
+/// Prove this package and check its interface and metadata in a fresh process.
+pub fn check_interface() -> Unit raise {
+  if @kernel.trusted_theories().any(t => t == "crc32") {
+    raise Failure("crc32: checking an interface requires a fresh process")
+  }
+  @theory.force_prove("crc32")
+  extension().check_interface(interface_meta)
 }

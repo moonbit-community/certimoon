@@ -112,7 +112,7 @@ fn prove_alternating() -> Unit raise {
 ///|
 /// A theorem recorded earlier in load() (`thm` would load again).
 fn thm_now(name : String) -> @kernel.Thm {
-  match thms.get(name) {
+  match store.get_opt(name) {
     Some(th) => th
     None => abort("certimoon/coind: no theorem " + name)
   }

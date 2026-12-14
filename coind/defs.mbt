@@ -3,13 +3,16 @@
 // name, read back with `thm`; those load() makes are the theory listing.
 
 ///|
-let thms : Map[String, @kernel.Thm] = Map([])
+let store : @theory.Store = @theory.store("Coinduction")
+
+///|
+let interface_matches : Ref[Bool?] = Ref::{ val: None }
 
 ///|
 /// A definition or lemma of the examples, by name.
 pub fn thm(name : String) -> @kernel.Thm {
   load()
-  match thms.get(name) {
+  match store.get_opt(name) {
     Some(th) => th
     None => abort("certimoon/coind: no theorem " + name)
   }
@@ -19,7 +22,7 @@ pub fn thm(name : String) -> @kernel.Thm {
 /// The names `thm` knows, in no particular order.
 pub fn names() -> Array[String] {
   load()
-  thms.keys().collect()
+  store.iter().map(e => e.0).collect()
 }
 
 ///|
@@ -28,6 +31,7 @@ pub fn names() -> Array[String] {
 priv struct Entry {
   kind : String
   name : String
+  thm_name : String
   th : @kernel.Thm?
   doc : String
 }
@@ -44,19 +48,49 @@ fn record(
   kind~ : String = "lemma",
   doc~ : String = "",
 ) -> Unit {
-  if thms.contains(name) {
+  if store.get_opt(name) is Some(_) {
     abort("certimoon/coind: " + name + " recorded twice")
   }
-  thms[name] = th
+  store.set(name, th)
   if in_load.val {
-    entries.push({ kind, name, th: Some(th), doc })
+    entries.push({ kind, name, thm_name: name, th: Some(th), doc })
   }
 }
 
 ///|
 /// A heading for the entries that follow.
 fn section(title : String) -> Unit {
-  entries.push({ kind: "section", name: title, th: None, doc: "" })
+  entries.push({ kind: "section", name: title, thm_name: "", th: None, doc: "" })
+}
+
+///|
+fn export_meta() -> String {
+  @render.encode_meta(
+    entries.map(e => {
+      kind: e.kind,
+      name: e.name,
+      thm_name: e.thm_name,
+      text: "",
+      defines: [],
+      loc: "",
+      doc: e.doc,
+    }),
+  )
+}
+
+///|
+fn restore_meta(text : String) -> Unit raise {
+  let (meta_entries, _) = @render.decode_meta(text)
+  for m in meta_entries {
+    let th = if m.thm_name == "" { None } else { Some(store.get(m.thm_name)) }
+    entries.push({
+      kind: m.kind,
+      name: m.name,
+      thm_name: m.thm_name,
+      th,
+      doc: m.doc,
+    })
+  }
 }
 
 ///|

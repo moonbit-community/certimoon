@@ -33,13 +33,25 @@ pub fn load() -> Unit {
 ///|
 fn build_logic() -> Unit raise {
   @wasm.build()
-  @theory.begin_theory("WasmLogic")
-  in_load.val = true
-  defer {
-    in_load.val = false
-    @theory.end_theory()
+  if @theory.fast_load.val &&
+    logic_store.try_fast_load(() => restore_meta_into(
+      logic_store,
+      interface_meta,
+      entries,
+      curry_rules,
+      curry_specs,
+    )) {
+    return
   }
+  logic_store.mark_proof_start()
+  @theory.begin_theory("WasmLogic")
+  active_store.val = logic_store
+  in_load.val = true
   {
+    defer {
+      in_load.val = false
+      @theory.end_theory()
+    }
     section("Lists and words (facts.mbt)")
     prove_list_facts()
     prove_word_facts()
@@ -147,5 +159,31 @@ fn build_logic() -> Unit raise {
     prove_abort_symbolic_examples()
     prove_g_chunk_example()
     prove_disjunctive_example()
+  }
+  logic_store.mark_proof_end()
+  if @theory.fast_load.val &&
+    @theory.lookup_interface("WasmLogic") is Some(expected) {
+    interface_matches.val = Some(logic_store.export_interface() == expected)
+  }
+}
+
+///|
+/// Prove this package and check its interface and metadata in a fresh process.
+pub fn check_interface() -> Unit raise {
+  let name = logic_store.theory()
+  if @kernel.trusted_theories().any(t => t == name) {
+    raise Failure(name + ": checking an interface requires a fresh process")
+  }
+  @theory.force_prove(name)
+  load()
+  let matches = match interface_matches.val {
+    Some(result) => result
+    None =>
+      @theory.lookup_interface(name) == Some(logic_store.export_interface())
+  }
+  if !matches || export_meta() != interface_meta {
+    raise Failure(
+      name + " interface is out of date. Run python3 tools/gen_interface.py logic",
+    )
   }
 }

@@ -83,18 +83,25 @@ ulimit -s 65520 && moon test -p moonbit-community/certimoon/logic
 ulimit -s 65520 && moon test -p moonbit-community/certimoon/tlsf
 ```
 
-Loading a package proves its theorems; `wasm`, `logic`, `tlsf` and
-`crc32` have no theorem cache. The `logic` package contains the general
-program logic and examples. The `tlsf` package loads that logic and then
-verifies the allocator. Loading `logic` alone does not prove TLSF.
+The `logic` package contains the general program logic and examples on top of
+`wasm`. The `tlsf` and `crc32` packages extend `logic` with the allocator and
+CRC-32 proofs. Loading `logic` alone does not load TLSF or CRC-32.
 
-Incremental verification comes from hol_light's `.holi` theory
-interfaces: a theory with a registered interface is fast-loaded from it
-(and the kernel records it as trusted) instead of being proved. The
-CompCert packages use them, so a change to one package reproves only
-that package ([compcert/PLAN.md](compcert/PLAN.md#updating-theory-interfaces)).
-`wasm`, `logic`, `tlsf` and `crc32` have no interfaces of their own, so
-every run proves them in full.
+Incremental verification comes from hol_light's `.holi` theory interfaces:
+every theory package (`coind`, `wasm`, `logic`, `crc32`, `tlsf`, and the five
+CompCert packages) checks in a generated `interface.mbt` containing its `.holi`
+export. A theory with a registered interface is fast-loaded from it (and the
+kernel records it as trusted) instead of being proved. Each package's black-box
+tests force-prove that package from scratch while fast-loading its upstream
+dependencies, and compare the export byte-for-byte with `interface.mbt`. After
+changing declarations, regenerate affected interfaces in dependency order:
+
+```bash
+python3 tools/gen_interface.py wasm logic
+python3 tools/gen_interface.py --all
+```
+
+See also [compcert/PLAN.md](compcert/PLAN.md#updating-theory-interfaces).
 
 Full verification is a separate command:
 
@@ -104,12 +111,13 @@ moon run cmd/tlsf --target wasm-gc -- verify
 ```
 
 It turns `.holi` fast-loading off, so every theory is proved from scratch
-(hol_light's libraries included). It requires every TLSF theorem to have
-no hypotheses, fails if the kernel trusted any interface, and audits the
-three approved upstream axioms. `moon test -p
-moonbit-community/certimoon/tlsf` proves the same theorems and also runs
-the concrete executions and the snapshot tests. `moon run cmd/crc32
---target wasm-gc -- verify` does the same for CRC-32.
+(hol_light's libraries, `wasm`, `logic`, and `tlsf` included). It requires
+every TLSF theorem to have no hypotheses, fails if the kernel trusted any
+interface, and audits the three approved upstream axioms. `moon test -p
+moonbit-community/certimoon/tlsf` proves TLSF against fast-loaded `wasm` and
+`logic` interfaces, checks `tlsf/interface.mbt`, and runs the concrete
+executions and snapshot tests. `moon run cmd/crc32 --target wasm-gc -- verify`
+does the same for CRC-32.
 
 The API equivalent is `@tlsf.verify()`. It needs a fresh process, since
 kernel definitions cannot be rolled back. Set `WASMCERT_PROOF_TRACE=1` for

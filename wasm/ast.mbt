@@ -71,7 +71,7 @@ fn define_ast() -> Unit raise {
     )
     let def_th = @class.new_type_definition(name, ("mk_" + name, "dest_" + name), exists)
     record(name + "_typedef", def_th)
-    list_entry("type definition", name, def_th)
+    list_entry("type definition", name, def_th, thm_name=name + "_typedef")
   }
   // The vector operators are opaque (Isabelle: typedefs of unspecified
   // finite sets of numbers; their finiteness only serves code export).

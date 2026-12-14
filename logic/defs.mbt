@@ -2,6 +2,15 @@
 // recorded under a name, read back with `thm` (as in package wasm).
 
 ///|
+let logic_store : @theory.Store = @theory.store("WasmLogic")
+
+///|
+let active_store : Ref[@theory.Store] = Ref::{ val: logic_store }
+
+///|
+let interface_matches : Ref[Bool?] = Ref::{ val: None }
+
+///|
 let thms : Map[String, @kernel.Thm] = Map([])
 
 ///|
@@ -41,6 +50,7 @@ pub fn record(
   thms[name] = th
   // what load() proves is the theory listing; a user's theorems are not
   if in_load.val {
+    active_store.val.set(name, th)
     let defines = @wasm.defined_constants(kind, th)
     entries.push({ kind, name, th: Some(th), defines, loc: loc.to_string(), doc, })
   }
@@ -70,7 +80,7 @@ pub fn def(
       raise Failure("certimoon/logic: defining " + name + ": " + e.to_string())
   }
   if in_load.val && !groups.is_empty() {
-    register_curry(th, groups)
+    register_curry(name, th, groups)
   }
   record(name, th, kind="definition", doc~, loc~)
 }

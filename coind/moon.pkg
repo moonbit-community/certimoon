@@ -17,6 +17,7 @@ import {
 import {
   "moonbitlang/hol_light/testkit",
   "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/theory",
   "moonbitlang/hol_light/term_syntax",
   "moonbitlang/hol_light/bool",
   "moonbitlang/hol_light/tactics",
@@ -26,3 +27,7 @@ import {
   "moonbitlang/core/list",
   "moonbitlang/core/test",
 } for "test"
+
+import {
+  "moonbitlang/hol_light/testkit",
+} for "wbtest"
