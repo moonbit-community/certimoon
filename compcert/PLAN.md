@@ -7,20 +7,20 @@ to port and check a proof.
 
 ## Prioritized roadmap
 
-**Current goal — generate RV64 assembly and prove Asmgen correct.**
-[`compiler_clight_to_mach_correct`](backend/compiler_mach.mbt) covers the
-smaller compiler from Clight `semantics2`, after SimplLocals, through Mach.
-The [Stacking proof](backend/stacking_simulation.mbt) covers all 17 Linear
-step rules. It assumes that each Mach call has a return offset for its
-continuation. The [next task](#stacking-and-asmgen-tasks) is to generate
-RV64 instructions and prove that those offsets exist.
+**Current goal — prove that the generated RV64 code preserves behavior.**
+[`compiler_clight_to_mach_rv64_correct`](backend/compiler_mach.mbt)
+covers the smaller compiler from Clight `semantics2`, after SimplLocals,
+through Mach. [Asmgen](backend/asmgen.mbt) translates Mach to RV64 Asm.
+The kernel now proves that [every call has a return offset](backend/asmgen_return.mbt).
+The [next task](#stacking-and-asmgen-tasks) is to prove the effects of
+the instruction sequences that Asmgen emits.
 
 | Priority | Work | What the kernel should establish |
 |---|---|---|
 | 1 | **Selection** · Cminor → CminorSel | Done. The kernel checks [`selection_transf_program_correct`](backend/selection_simulation.mbt) for every successful RV64 translation. |
 | 2 | **RTLgen** · CminorSel → RTL | Done. The kernel checks [RTLgen](backend/rtlgen_simulation.mbt) and the composed Clight → RTL simulation. The [two-function example](backend/compiler_rtlgen_test.mbt) includes all 15 runtime declarations and checks both RTL graphs. |
 | 3 | **Allocation** · RTL → LTL | Done. The [Allocation proof](backend/allocation_simulation.mbt) covers every accepted allocation. The [composed proof](backend/compiler_linear.mbt) reaches Linear via Tunneling, Linearize, CleanupLabels and optional Debugvar. |
-| 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | The kernel checks [Stacking](backend/stacking_simulation.mbt) given return offsets. Prove [Asmgen](#stacking-and-asmgen-tasks) correct and compose the Clight → Asm simulation. |
+| 4 | **Stacking and Asmgen** · Linear → Mach → RV64 Asm | [Stacking](backend/stacking_simulation.mbt) now uses [proved RV64 return offsets](backend/asmgen_return.mbt). Prove [Asmgen](#stacking-and-asmgen-tasks) correct and compose the Clight → Asm simulation. |
 | 5 | **SimplLocals and SimplExpr** · CompCert C → Clight | Connect the two Clight entry conventions with SimplLocals, then prepend SimplExpr from Cstrategy. Prove the composed translation through Asm for this subset of passes. |
 | 6 | **RTL optimizations** · Inlining, Constprop, CSE and Deadcode | Prove the four passes and integrate them with Tailcall, Renumber and Unusedglob in upstream order, including the second Renumber when constant propagation runs. |
 | 7 | **Whole-compiler correctness and extraction** | Finish the C strategy and backward simulation proofs, observable behaviors and linking. Prove semantic preservation for the full driver and separate compilation. Extract the pipeline to MoonBit and compare it with HOL computations. |
@@ -86,10 +86,11 @@ passes that connect them.
 ## Status
 
 As of 2026-12-14, thirteen of the 20 distinct passes in CompCert v3.18 have
-forward simulation proofs. Task 9.46 will generate RV64 code and prove
-the return-offset property required by Stacking.
-The kernel verified 6,438 declarations with three HOL axioms and zero
-trusted interfaces. All 43 common and 169 backend tests passed.
+forward simulation proofs. Task 9.46 supplies the RV64 return offsets required
+by Stacking. Task 9.47 will prove the effects of generated instruction
+sequences.
+The kernel verified 6,653 declarations with three HOL axioms and zero
+trusted interfaces. All 43 common and 180 backend tests passed.
 [Tracking issue](https://github.com/moonbit-community/certimoon/issues/1).
 
 ### Initial slice results
@@ -182,7 +183,7 @@ them; the headers are authoritative.
 | `cfrontend/Csharpminor.v` | 495 | `backend/csharpminor*.mbt` | All syntax and small-step semantics, including local allocation and labeled switch cases. |
 | `cfrontend/Cshmgen.v`, `cfrontend/Cshmgenproof.v` | 2785 | `backend/cshmgen*.mbt` | Translation from Clight to Csharpminor, program matching, signatures, layout, casts, unary and binary operations, memory accesses, call-result normalization, environment matching, expression evaluation, switch selection, continuation and state matching, label resolution, step preservation, and the forward simulation through `transl_program_correct`. |
 | `cfrontend/Cminorgen.v`, `cfrontend/Cminorgenproof.v` | 2511 | `backend/cminorgen*.mbt` | Csharpminor to Cminor translation and forward simulation through `cminorgen_transf_program_correct`. Includes stack layout and memory injections, switch execution, label lookup and all 23 cases of the simulation diagram. |
-| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt`, `backend/compiler_rtlgen*.mbt`, `backend/compiler_linear*.mbt`, `backend/compiler_mach.mbt` | Composed forward simulations from Clight `semantics2` to Cminor, CminorSel, RTL, Linear and Mach. The last theorem takes a return-offset predicate with a proof of existence at calls. |
+| `driver/Compiler.v` | 481 | `backend/compiler_clight*.mbt`, `backend/compiler_selection*.mbt`, `backend/compiler_rtlgen*.mbt`, `backend/compiler_linear*.mbt`, `backend/compiler_mach.mbt` | Composed forward simulations from Clight `semantics2` to Cminor, CminorSel, RTL, Linear and Mach. The RV64 theorem instantiates the Mach semantics with Asmgen's return offsets. |
 | `backend/Registers.v` | 99 | `backend/registers.mbt` | Pseudo-registers and register maps |
 | `riscV/Op.v` | 1386 | `backend/op*.mbt` | All 94 operations, 12 conditions, three addressing modes, move recognition and builtin argument constraints. The evaluators preserve symbols and respect memory extensions and injections |
 | `backend/RTLgen.v`, `backend/RTLgenspec.v`, `backend/RTLgenproof.v` | 3652 | `backend/rtlgen*.mbt` | CminorSel to RTL translation, graph specifications and forward simulation for any branch-order heuristic. The HOL state and its preservation proof are separate. |
@@ -200,6 +201,9 @@ them; the headers are authoritative.
 | `riscV/Stacklayout.v` | 147 | `backend/stacklayout*.mbt` | RV64 frame offsets, ordered and disjoint regions, alignment, and bounds on the stack data. |
 | `backend/Stacking.v` | 220 | `backend/stacking.mbt`, `backend/stacking_program.mbt` | Linear to Mach translation for RV64, including the type and frame size checks. |
 | `backend/Stackingproof.v` | 2227 | `backend/stacking_*.mbt` | Stack frames, saved registers, matching call stacks, label and argument translation, and the Linear → Mach forward simulation under the return-offset hypothesis. |
+| `riscV/Asmgen.v` | 942 | `backend/asmgen.mbt`, `backend/asmgen_{regs,immediate,cond,op,memory}.mbt` | RV64 translation of instructions, functions and programs. Selection and Asmgen share a symbol relocation parameter. |
+| `backend/Asmgenproof0.v` | 1040 | `backend/asmgen_{regs_proof,agree,undef,args,pc,positions,tail,program,return}.mbt` | Through `tail_nolabel_is_tail`. Includes register agreement, code suffixes, translator equivalence and return addresses. |
+| `riscV/Asmgenproof.v` | 1031 | `backend/asmgen_{program,immediate_labels,cond_labels,memory_proof,op_proof,labels,return}.mbt` | Program matching, global lookups, code size, label preservation, branches to translated continuations and existence of RV64 return offsets. The instruction execution and simulation proofs remain open. |
 | `backend/Linearize.v`, `backend/Linearizeproof.v` | 955 | `backend/linearize*.mbt` | LTL control-flow graph linearization, validation of the enumeration, and forward simulation |
 | `backend/Tunneling.v`, `backend/Tunnelingproof.v` | 906 | `backend/tunneling*.mbt` | LTL branch tunneling, termination and branch-map correctness, and the forward simulation. |
 
@@ -427,8 +431,8 @@ accepts.
 #### Stacking and Asmgen tasks
 
 Stacking checks each Linear function before translating it to Mach.
-Its proof uses a parameter for the return address that Asmgen later
-supplies. Keep that parameter explicit until the two simulations compose.
+Its general proof takes a return-address predicate. The [RV64 proof](backend/compiler_mach.mbt)
+uses Asmgen's offsets for the translated continuations.
 
 | # | Task | Coq source | Needs | Check |
 |---|---|---|---|---|
@@ -439,29 +443,29 @@ supplies. Keep that parameter explicit until the two simulations compose.
 | 9.43 | Linear to Mach | backend/Stacking.v | 6.6, 9.39, 9.42 | Done. All 13 Linear instruction forms, nested builtin operands, functions and programs translate to Mach. The kernel checks both 9.38 variants with all 15 runtime declarations, saves and restores, tail calls, the largest aligned RV64 frame, overflow and the priority of typing errors. |
 | 9.44 | Stack frames and saved registers | backend/Stackingproof.v through line 1314 | 9.41, 9.43 | Done. The kernel checks register and slot agreement, frame contents, and the prologue and epilogue. [Tests](backend/stacking_frame_test.mbt) recover R18 and F8 after clobbering both, read the saved parent and return address and free the entire frame, including padding. A second case uses no callee-save registers. |
 | 9.45 | Whole-program Stacking | backend/Stackingproof.v from line 1315 | 9.44 | Done. The kernel verifies all 17 Linear step rules under the return-offset hypothesis. The [translated program](backend/stacking_run_test.mbt) preserves the empty trace and result of 42. [Clight through Mach](backend/compiler_linear_test.mbt) covers both Debugvar settings, 15 external declarations and the allocation error at PC 8. |
-| 9.46 | **Next** · RV64 code generation and return offsets | riscV/Asmgen.v, backend/Asmgenproof0.v, riscV/Asmgenproof.v (parts) | 6.6, 6.7 | Translate Mach code, prove register agreement properties and supply the return offsets required by 9.45. Check the code size limit. |
-| 9.47 | RV64 instruction sequences | backend/Asmgenproof0.v, riscV/Asmgenproof1.v | 9.46 | Prove the execution lemmas for generated instruction sequences. Check immediate boundaries, branches, loads and stores. |
+| 9.46 | RV64 code generation and return offsets | riscV/Asmgen.v, backend/Asmgenproof0.v, riscV/Asmgenproof.v (parts) | 6.6, 6.7, 9.45 | Done. The translator handles all 14 Mach instruction forms and 94 operation cases. The kernel proves register agreement properties, the code size bound, translator equivalence and label preservation. [The example](backend/asmgen_program_test.mbt) calls at PC 8 and resumes at PC 9. [The compiler tests](backend/compiler_linear_test.mbt) use the proved RV64 offsets with Debugvar on and off. |
+| 9.47 | **Next** · RV64 instruction sequences | backend/Asmgenproof0.v, riscV/Asmgenproof1.v, riscV/Asmgenproof.v (parts) | 9.46 | Prove the execution lemmas for generated instruction sequences. Check immediate boundaries, branches, loads and stores. |
 | 9.48 | Whole-program Asmgen | riscV/Asmgenproof.v | 9.46, 9.47 | Prove the Mach → RV64 Asm simulation and instantiate it on the Mach program from 9.43. |
-| 9.49 | Compose through RV64 Asm | driver/Compiler.v (parts) | 9.38, 9.45, 9.48 | Compose `compiler_clight_to_mach_correct` with Asmgen using the return offsets from 9.46. Check both Debugvar settings and propagation of a translation error. |
+| 9.49 | Compose through RV64 Asm | driver/Compiler.v (parts) | 9.38, 9.45, 9.48 | Compose `compiler_clight_to_mach_rv64_correct` with the Mach → Asm simulation. Check both Debugvar settings and propagation of a translation error. |
 
-For **9.46**, start from the [Mach programs](backend/compiler_linear_test.mbt)
-already checked by the kernel.
+For **9.47**, use the [generated code](backend/asmgen_program_test.mbt)
+and the [RV64 instruction semantics](backend/asm_exec.mbt).
 
-1. Port [Asmgen.v](https://github.com/AbsInt/CompCert/blob/v3.18/riscV/Asmgen.v#L37-L942).
-   Check register classes, immediate expansion, branches and memory
-   accesses. Test both paths for loading a parameter through X30. Compare
-   the two code translators and check the code size limit against
-   `Ptrofs.max_unsigned` on RV64.
-2. Use [Asmgenproof0.v](https://github.com/AbsInt/CompCert/blob/v3.18/backend/Asmgenproof0.v#L37-L737)
-   to prove register agreement and relate code suffixes to instruction
-   offsets. Prove that the continuation-passing translator agrees with
-   the recursive specification.
-3. Use [Asmgenproof.v](https://github.com/AbsInt/CompCert/blob/v3.18/riscV/Asmgenproof.v#L116-L451)
-   to prove that translation preserves labels and that every Mach call
-   has a return offset. Apply that theorem to
-   [`compiler_clight_to_mach_correct`](backend/compiler_mach.mbt) and
-   check the exact continuation of the example's call.
-
+1. Port `exec_straight`, its optional variant and `match_stack` from
+   [Asmgenproof0.v](https://github.com/AbsInt/CompCert/blob/v3.18/backend/Asmgenproof0.v#L834-L1040).
+   Use [code tails](backend/asmgen_pc.mbt) and the code size bound to
+   relate straight-line execution to Asm steps. Prove
+   [`exec_straight_exec` and `exec_straight_at`](https://github.com/AbsInt/CompCert/blob/v3.18/riscV/Asmgenproof.v#L73-L96).
+2. Prove that both immediate decompositions reconstruct their inputs.
+   Follow [Asmgenproof1.v](https://github.com/AbsInt/CompCert/blob/v3.18/riscV/Asmgenproof1.v#L25-L294)
+   through `addptrofs_correct_2`. Check one-instruction, high/low and
+   large loads at the [immediate boundaries](backend/asmgen_immediate_test.mbt).
+3. Prove the [branch, comparison and operation lemmas](https://github.com/AbsInt/CompCert/blob/v3.18/riscV/Asmgenproof1.v#L295-L1101).
+   Exercise both branch outcomes and check which registers survive a
+   sequence that uses X31.
+4. Prove the [memory access and epilogue lemmas](https://github.com/AbsInt/CompCert/blob/v3.18/riscV/Asmgenproof1.v#L1104-L1401).
+   Check small and large offsets, the load and store effects, and
+   restoration of the parent stack pointer and return address.
 ## Contributing
 
 ### Setup

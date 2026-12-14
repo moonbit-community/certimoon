@@ -1,6 +1,8 @@
 // CompCert v3.18, driver/Compiler.v. See compiler_linear.mbt.
 // Check the same two functions and fifteen external declarations at
 // every program boundary, including both settings of the debug flag.
+// Apply the simulation through Mach with RV64 return addresses and
+// separately check the translation of that Mach program to assembly.
 
 ///|
 fn compiler_linear_check(
@@ -84,6 +86,16 @@ test "Clight through Mach preserves both functions and reports rejected allocati
   let mach = program(mach_funcs, "Mach_function")
   let to_mach = compiler_linear_check("stacking_transf_program(\{clean}) == OK(\{mach})",
     partial + ["stacking_transf_program", "stacking_transf_fundef"].map(th) + stacked)
+  // Translate both internal functions and carry all external declarations
+  // unchanged through the partial program traversal.
+  let reloc = "((id : Positive) => F)"
+  let (asm_funcs, generated) = compiler_asm_fixture()
+  let target = program(asm_funcs, "Asm_function")
+  let assembled = compiler_linear_check("asmgen_transf_program(\{reloc}, \{mach}) == OK(\{target})",
+    partial + ["asmgen_transf_program", "asmgen_transf_fundef"].map(th) + generated)
+  let matched = @drule.match_mp(th("asmgen_transf_program_match"))(assembled)
+  assert_true(@basics.aconv(@kernel.concl(matched), tm("asmgen_match_prog(\{reloc}, \{mach}, \{target})")))
+  assert_true(@kernel.hyp(matched).is_empty())
   let opts = selection_test_options()
   let call = (stage : String, allocator : String, flag : String) =>
     "compiler_clight_to_\{stage}(\{opts}, \{rtlgen_function_order}, \{allocator}, \{order}, \{flag}, \{src})"
@@ -100,12 +112,23 @@ test "Clight through Mach preserves both functions and reports rejected allocati
     assert_true(@kernel.frees(@kernel.concl(sim)).is_empty())
   }
   conditional("linear_semantics(\{clean})", @drule.match_mp(th("stacking_transf_program_correct"))(to_mach))
+  let rv64 = (from : String, sim : @kernel.Thm) => {
+    let goal = tm((
+      $|smallstep_forward_simulation(\{from}, mach_semantics(asmgen_return_address_offset(\{reloc}), \{mach}))
+    ))
+    assert_true(@basics.aconv(@kernel.concl(sim), goal))
+    assert_true(@kernel.hyp(sim).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(sim)).is_empty())
+  }
+  rv64("linear_semantics(\{clean})",
+    @drule.match_mp(@bool.spec(tm(reloc), th("stacking_transf_program_rv64_correct")))(to_mach))
   let rules = [translated, th("compiler_clight_to_linear"), th("compiler_rtl_to_linear"), th("bind")]
   for (flag, expected) in [("F", clean), ("T", debug)] {
     let ok = compiler_linear_check("\{call("linear", ra, flag)} == OK(\{expected})", rules + stages)
     let result = compiler_linear_check("\{call("mach", ra, flag)} == OK(\{mach})",
       [th("compiler_clight_to_mach"), ok, th("bind"), to_mach])
     conditional("clight_semantics2(\{src})", @drule.match_mp(th("compiler_clight_to_mach_correct"))(result))
+    rv64("clight_semantics2(\{src})", @drule.match_mp(th("compiler_clight_to_mach_rv64_correct"))(result))
     let sim = @drule.match_mp(th("compiler_clight_to_linear_correct"))(ok)
     let goal = tm("smallstep_forward_simulation(clight_semantics2(\{src}), linear_semantics(\{expected}))")
     assert_true(@basics.aconv(@kernel.concl(sim), goal))
