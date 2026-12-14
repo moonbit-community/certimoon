@@ -2,9 +2,9 @@
 // See asmgen.mbt for the license. Reloc is fixed for a whole program.
 // First relate the tail-recursive translator to structural recursion,
 // including the case where translation fails in the middle of a body.
-// The asmgen_* files also cover Asmgenproof0, the instruction sequences
-// in Asmgenproof1 and Asmgenproof through return_address_exists. The
-// remaining simulation relates Mach states to complete Asm executions.
+// The asmgen_* files cover Asmgenproof0, Asmgenproof1 and Asmgenproof.
+// asmgen_simulation.mbt establishes the whole-program forward simulation
+// from Mach with RV64 return offsets to the generated Asm program.
 
 ///|
 let asmgen_translated : String = asmgen_reloc + asmgen_function +

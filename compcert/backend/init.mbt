@@ -703,6 +703,20 @@ fn prove_package() -> Unit raise {
   prove_asmgen_memory_exec()
   prove_asmgen_memory_access()
   prove_asmgen_epilogue()
+
+  // Whole-program Mach to RV64 Asm simulation.
+  define_asmgen_match_states()
+  prove_asmgen_continue()
+  prove_asmgen_goto()
+  prove_asmgen_jumps()
+  prove_asmgen_regular()
+  prove_asmgen_calls()
+  prove_asmgen_entry()
+  prove_asmgen_resume()
+  prove_asmgen_endpoints()
+  prove_asmgen_inversion()
+  prove_asmgen_diagram()
+  prove_asmgen_simulation()
 }
 
 ///|

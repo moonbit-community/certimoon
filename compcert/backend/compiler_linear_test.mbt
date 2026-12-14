@@ -1,8 +1,8 @@
 // CompCert v3.18, driver/Compiler.v. See compiler_linear.mbt.
 // Check the same two functions and fifteen external declarations at
 // every program boundary, including both settings of the debug flag.
-// Apply the simulation through Mach with RV64 return addresses and
-// separately check the translation of that Mach program to assembly.
+// Check the Clight to Mach simulation with RV64 return addresses,
+// then the Mach to Asm simulation on the generated program.
 
 ///|
 fn compiler_linear_check(
@@ -96,6 +96,14 @@ test "Clight through Mach preserves both functions and reports rejected allocati
   let matched = @drule.match_mp(th("asmgen_transf_program_match"))(assembled)
   assert_true(@basics.aconv(@kernel.concl(matched), tm("asmgen_match_prog(\{reloc}, \{mach}, \{target})")))
   assert_true(@kernel.hyp(matched).is_empty())
+  let asm_sim = @drule.match_mp(th("asmgen_transf_program_correct"))(assembled)
+  let expected_asm = tm((
+    $|smallstep_forward_simulation(mach_semantics(asmgen_return_address_offset(\{reloc}), \{mach}),
+    $|  asm_semantics(\{target}))
+  ))
+  assert_true(@basics.aconv(@kernel.concl(asm_sim), expected_asm))
+  assert_true(@kernel.hyp(asm_sim).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(asm_sim)).is_empty())
   let opts = selection_test_options()
   let call = (stage : String, allocator : String, flag : String) =>
     "compiler_clight_to_\{stage}(\{opts}, \{rtlgen_function_order}, \{allocator}, \{order}, \{flag}, \{src})"
