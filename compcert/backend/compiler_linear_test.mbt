@@ -78,12 +78,20 @@ test "Clight through Linear preserves both functions and reports rejected alloca
     compiler_linear_check("debugvar_transf_program(\{clean}) == OK(\{debug})",
       partial + ["debugvar_transf_program", "debugvar_transf_fundef"].map(th) + annotated),
   ]
+  // Debugvar leaves this fixture unchanged. Carry both driver results
+  // through the whole-program Stacking traversal, including externals.
+  let (mach_funcs, stacked) = compiler_stacking_fixture(clean_funcs)
+  let mach = program(mach_funcs, "Mach_function")
+  let to_mach = compiler_linear_check("stacking_transf_program(\{clean}) == OK(\{mach})",
+    partial + ["stacking_transf_program", "stacking_transf_fundef"].map(th) + stacked)
   let opts = selection_test_options()
   let call = (allocator : String, flag : String) =>
     "compiler_clight_to_linear(\{opts}, \{rtlgen_function_order}, \{allocator}, \{order}, \{flag}, \{src})"
   let rules = [translated, th("compiler_clight_to_linear"), th("compiler_rtl_to_linear"), th("bind")]
   for (flag, expected) in [("F", clean), ("T", debug)] {
     let ok = compiler_linear_check("\{call(ra, flag)} == OK(\{expected})", rules + stages)
+    ignore(compiler_linear_check("bind(\{call(ra, flag)}, stacking_transf_program) == OK(\{mach})",
+      [ok, th("bind"), to_mach]))
     let sim = @drule.match_mp(th("compiler_clight_to_linear_correct"))(ok)
     let goal = tm("smallstep_forward_simulation(clight_semantics2(\{src}), linear_semantics(\{expected}))")
     assert_true(@basics.aconv(@kernel.concl(sim), goal))

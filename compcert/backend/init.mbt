@@ -620,6 +620,9 @@ fn prove_package() -> Unit raise {
   define_stacklayout_make_env()
   prove_stacklayout()
   prove_stacklayout_separated()
+  define_stacking_instructions()
+  define_stacking_program()
+  prove_stacking_unfold()
 }
 
 ///|

@@ -6,7 +6,7 @@ fn lineartyping_eval(extra : Array[@kernel.Thm]) -> @equal.Conv raise {
   let rules = [
     "lineartyping_wt_function", "lineartyping_wt_code", "lineartyping_wt_instr",
     "lineartyping_slot_valid", "lineartyping_slot_writable", "linear_fn_code", "linear_fn_sig",
-    "mreg_type", "archi_ptr64", "subtype", "typealign", "archi_align_int64",
+    "mreg_type", "archi_ptr64", "subtype", "typealign", "archi_align_int64", "archi_align_float64",
   ].map(@compcert_backend.thm) + [
     @lists.thm("ALL"), @ind_types.distinctness("slot"), @equal.gsym(@int.thm("INT_REM_EQ_0")),
   ] + extra
@@ -101,6 +101,8 @@ test "Lineartyping enforces alignment and checks nested builtin locations" {
   lineartyping_check([
     (instr("Linear_Lsetstack(R10, Local, int_of_num(2), Tlong)"), true),
     (instr("Linear_Lsetstack(R10, Local, int_of_num(1), Tlong)"), false),
+    (instr("Linear_Lsetstack(F8, Local, int_of_num(2), Tfloat)"), true),
+    (instr("Linear_Lsetstack(F8, Local, int_of_num(1), Tfloat)"), false),
     (instr("Linear_Lgetstack(Local, -int_of_num(1), Tint, R10)"), false),
     (builtin("Local"), true), (builtin("Outgoing"), false),
   ], extra=[
