@@ -1,0 +1,25 @@
+pkgtype(kind: "foreign_library")
+
+import {
+  "moonbitlang/hol_light/meson",
+  "moonbitlang/hol_light/simp",
+  "moonbit-community/certimoon/wasm",
+  "moonbit-community/certimoon/logic",
+  "moonbit-community/certimoon/crc32",
+  "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/basics",
+  "moonbitlang/hol_light/equal",
+  "moonbitlang/hol_light/bool",
+  "moonbitlang/hol_light/tactics",
+  "moonbitlang/hol_light/class",
+  "moonbitlang/hol_light/arith",
+  "moonbitlang/hol_light/calc_num",
+  "moonbitlang/hol_light/ind_types",
+  "moonbitlang/hol_light/lists",
+  "moonbitlang/hol_light/int",
+  "moonbitlang/hol_light/term_syntax",
+  "moonbitlang/hol_light/testkit",
+  "moonbitlang/hol_light_library/words",
+  "moonbitlang/core/list",
+  "moonbitlang/core/test",
+} for "test"
