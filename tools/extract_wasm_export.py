@@ -128,6 +128,21 @@ class WasmFunc:
 
 
 @dataclass(frozen=True)
+class WasmGlobal:
+    index: int
+    valtype: str
+    mutable: bool
+    init: int
+
+
+@dataclass(frozen=True)
+class WasmDataSegment:
+    index: int
+    offset: int
+    data: bytes
+
+
+@dataclass(frozen=True)
 class ExtractedFunc:
     new_index: int
     orig_index: int
@@ -548,6 +563,139 @@ def extract_export_closure(
     return extracted, index_map[root_idx], producer, block_types
 
 
+def parse_wat_string_literals(text: str) -> bytes:
+    """Decode one or more WAT double-quoted string literals into raw bytes."""
+    out = bytearray()
+    i = 0
+    n = len(text)
+    found = False
+    while i < n:
+        while i < n and text[i].isspace():
+            i += 1
+        if i >= n:
+            break
+        if text[i] != '"':
+            raise ValueError(f"expected '\"' in WAT data string at {text[i:]!r}")
+        found = True
+        i += 1
+        while i < n and text[i] != '"':
+            ch = text[i]
+            if ch != "\\":
+                out.extend(ch.encode("utf-8"))
+                i += 1
+                continue
+            i += 1
+            if i >= n:
+                raise ValueError("unterminated escape in WAT string")
+            esc = text[i]
+            if esc == "t":
+                out.append(0x09)
+                i += 1
+            elif esc == "n":
+                out.append(0x0A)
+                i += 1
+            elif esc == "r":
+                out.append(0x0D)
+                i += 1
+            elif esc == '"':
+                out.append(0x22)
+                i += 1
+            elif esc == "'":
+                out.append(0x27)
+                i += 1
+            elif esc == "\\":
+                out.append(0x5C)
+                i += 1
+            elif esc == "u" and i + 1 < n and text[i + 1] == "{":
+                end = text.index("}", i + 2)
+                cp = int(text[i + 2 : end], 16)
+                out.extend(chr(cp).encode("utf-8"))
+                i = end + 1
+            elif i + 1 < n and all(c in "0123456789abcdefABCDEF" for c in text[i : i + 2]):
+                out.append(int(text[i : i + 2], 16))
+                i += 2
+            else:
+                raise ValueError(f"unsupported WAT string escape: \\{esc}")
+        if i >= n or text[i] != '"':
+            raise ValueError("unterminated WAT string literal")
+        i += 1
+    if not found:
+        raise ValueError("empty WAT data string")
+    return bytes(out)
+
+
+def parse_globals_and_data(
+    wat: str,
+) -> tuple[dict[int, WasmGlobal], list[WasmDataSegment]]:
+    """Parse constant-initialized globals and active i32-offset data segments from WAT."""
+    globals_: dict[int, WasmGlobal] = {}
+    data_segs: list[WasmDataSegment] = []
+    next_glob_idx = 0
+    next_data_idx = 0
+
+    for raw in wat.splitlines():
+        stripped = raw.strip()
+        if stripped.startswith("(global "):
+            idx_m = re.search(r"\(;(\d+);\)", stripped)
+            gidx = int(idx_m.group(1)) if idx_m else next_glob_idx
+            next_glob_idx = max(next_glob_idx, gidx + 1)
+            gm = re.search(
+                r"(?:\(mut\s+(i32|i64)\)|(i32|i64))\s+(?:\()?(i32|i64)\.const\s+(-?(?:0x[0-9a-fA-F]+|\d+))",
+                stripped,
+            )
+            if gm:
+                mutable = gm.group(1) is not None
+                valtype = gm.group(1) or gm.group(2)
+                bits = 32 if valtype == "i32" else 64
+                init_val = int(gm.group(4), 0) % (1 << bits)
+                globals_[gidx] = WasmGlobal(
+                    index=gidx,
+                    valtype=valtype,
+                    mutable=mutable,
+                    init=init_val,
+                )
+        elif stripped.startswith("(data "):
+            idx_m = re.search(r"\(;(\d+);\)", stripped)
+            didx = int(idx_m.group(1)) if idx_m else next_data_idx
+            next_data_idx = max(next_data_idx, didx + 1)
+            dm = re.match(
+                r'\(data\s+(?:\(;(\d+);\)\s+)?(?:\$[^\s()]+\s+)?\(i32\.const\s+(-?(?:0x[0-9a-fA-F]+|\d+))\)\s+(.*)\)$',
+                stripped,
+            )
+            if dm:
+                offset = int(dm.group(2), 0) % (1 << 32)
+                payload = parse_wat_string_literals(dm.group(3))
+                data_segs.append(
+                    WasmDataSegment(index=didx, offset=offset, data=payload)
+                )
+
+    return globals_, data_segs
+
+
+def extract_globals_and_data(
+    wat: str,
+    funcs: list[ExtractedFunc],
+) -> tuple[list[WasmGlobal], list[WasmDataSegment]]:
+    """If the extracted function closure uses globals, return globals 0..max_used
+    and active data segments from the module."""
+    used_globals: set[int] = set()
+    for fn in funcs:
+        for line in fn.wat.splitlines():
+            m = re.match(r"^\s*global\.(?:get|set)\s+(\d+)$", line)
+            if m:
+                used_globals.add(int(m.group(1)))
+    if not used_globals:
+        return [], []
+
+    all_globals, data_segs = parse_globals_and_data(wat)
+    selected_globals: list[WasmGlobal] = []
+    for gidx in range(max(used_globals) + 1):
+        if gidx not in all_globals:
+            raise ValueError(f"global index {gidx} not found or has unsupported initializer")
+        selected_globals.append(all_globals[gidx])
+    return selected_globals, data_segs
+
+
 def render_moonbit_code(
     funcs: list[ExtractedFunc],
     export_index: int,
@@ -556,6 +704,8 @@ def render_moonbit_code(
     wasm_rel: str,
     producer: str | None,
     block_types: list[WasmType] | None = None,
+    globals_: list[WasmGlobal] | None = None,
+    data_segs: list[WasmDataSegment] | None = None,
 ) -> str:
     def str_arr(items: tuple[str, ...]) -> str:
         if not items:
@@ -597,6 +747,32 @@ def render_moonbit_code(
             + "]"
         )
         lines.append("")
+
+    if globals_:
+        lines.append("// The module's globals 0..k referenced by the closure")
+        lines.append("///|")
+        lines.append(
+            f"let {prefix}_global_inits : Array[Int] = ["
+            + ", ".join(str(g.init) for g in globals_)
+            + "]"
+        )
+        lines.append("")
+
+    if data_segs:
+        for seg in data_segs:
+            lines.append(
+                f"// Active data segment {seg.index} (offset {seg.offset}, {len(seg.data)} bytes)"
+            )
+            lines.append("///|")
+            lines.append(f"let {prefix}_data_{seg.index}_offset : Int = {seg.offset}")
+            lines.append("")
+            lines.append("///|")
+            lines.append(f"let {prefix}_data_{seg.index}_bytes : Array[Int] = [")
+            for start in range(0, len(seg.data), 16):
+                chunk = ", ".join(str(b) for b in seg.data[start : start + 16])
+                lines.append(f"  {chunk},")
+            lines.append("]")
+            lines.append("")
 
     for fn in funcs:
         tag = f"{prefix}_func_{fn.new_index}"
@@ -675,6 +851,7 @@ def main(argv: list[str] | None = None) -> int:
     wasm_path = Path(args.wasm)
     wat = disassemble_wasm(wasm_path)
     funcs, export_index, producer, block_types = extract_export_closure(wat, args.export)
+    globals_, data_segs = extract_globals_and_data(wat, funcs)
 
     try:
         wasm_rel = os.path.relpath(wasm_path.resolve(), Path.cwd().resolve())
@@ -689,6 +866,8 @@ def main(argv: list[str] | None = None) -> int:
         wasm_rel=wasm_rel,
         producer=producer,
         block_types=block_types,
+        globals_=globals_,
+        data_segs=data_segs,
     )
 
     if args.write:

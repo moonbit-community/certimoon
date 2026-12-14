@@ -115,6 +115,34 @@ class ExtractWasmExportTest(unittest.TestCase):
         self.assertIn('let cnt_type_params : Array[Array[String]] = [["i32"], ["i32", "i32"]]', rendered)
         self.assertIn('let cnt_type_results : Array[Array[String]] = [["i32"], ["i32"]]', rendered)
 
+    def test_globals_and_data_segments_extracted(self):
+        wat = """\
+(module
+  (type (;0;) (func (result i32)))
+  (memory (;0;) 1)
+  (global (;0;) i32 i32.const 10032)
+  (export "read_tbl" (func 0))
+  (func (;0;) (type 0) (result i32)
+    global.get 0
+    i32.load align=1
+  )
+  (data (;0;) (i32.const 10028) "\\00\\01\\00\\00\\960\\07w")
+)
+"""
+        funcs, _, _, block_types = ext.extract_export_closure(wat, "read_tbl")
+        globals_, data_segs = ext.extract_globals_and_data(wat, funcs)
+        self.assertEqual(len(globals_), 1)
+        self.assertEqual(globals_[0].init, 10032)
+        self.assertEqual(len(data_segs), 1)
+        self.assertEqual(data_segs[0].offset, 10028)
+        self.assertEqual(list(data_segs[0].data), [0, 1, 0, 0, 0x96, ord("0"), 0x07, ord("w")])
+        rendered = ext.render_moonbit_code(
+            funcs, 0, "read_tbl", "tbl", "x.wasm", None, block_types, globals_, data_segs
+        )
+        self.assertIn("let tbl_global_inits : Array[Int] = [10032]", rendered)
+        self.assertIn("let tbl_data_0_offset : Int = 10028", rendered)
+        self.assertIn("0, 1, 0, 0, 150, 48, 7, 119,", rendered)
+
     def test_write_and_check_roundtrip(self):
         with tempfile.TemporaryDirectory() as td:
             wat_file = Path(td) / "sample.wat"
