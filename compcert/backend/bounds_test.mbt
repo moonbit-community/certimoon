@@ -1,20 +1,25 @@
 // Closed computations of CompCert v3.18's stack bounds. See bounds.mbt.
 
 ///|
-fn bounds_check(
-  f : String, saves : String, locals : Int, outgoing : Int, data : Int,
-  extra? : Array[@kernel.Thm] = [],
-) -> Unit raise {
-  let th = @compcert_backend.thm
-  let tm = @common.tm
-  let rules = [
+fn bounds_rules() -> Array[@kernel.Thm] raise {
+  [
     "bounds_function_bounds_fields", "bounds_max_over_slots_of_funct", "bounds_max_over_slots_of_instr",
     "bounds_max_over_instrs", "bounds_max_over_list", "bounds_slots_of_instr", "bounds_slots_of_locs",
     "bounds_local_slot", "bounds_outgoing_slot", "bounds_outgoing_space", "bounds_record_regs_of_function",
     "bounds_record_regs_of_instr", "bounds_record_reg", "bounds_insert_reg", "is_callee_save", "linear_fn_code",
     "linear_fn_stacksize", "locations_typesize", "size_arguments", "max_outgoing_1", "max_outgoing_2",
     "fold_left", "loc_arguments_main",
-  ].map(th) + [@ind_types.distinctness("slot")] + extra
+  ].map(@compcert_backend.thm) + [@ind_types.distinctness("slot")]
+}
+
+///|
+fn bounds_check(
+  f : String, saves : String, locals : Int, outgoing : Int, data : Int,
+  extra? : Array[@kernel.Thm] = [],
+) -> Unit raise {
+  let th = @compcert_backend.thm
+  let tm = @common.tm
+  let rules = bounds_rules() + extra
   let eval = @equal.top_depth_conv(@equal.orelsec(
     @int.int_red_conv, @equal.changed_conv(@simp.rewrite_conv(@list.List(rules))),
   ))

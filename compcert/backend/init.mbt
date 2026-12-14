@@ -617,6 +617,9 @@ fn prove_package() -> Unit raise {
   define_bounds_within()
   prove_bounds_within()
   define_bounds_frame_env()
+  define_stacklayout_make_env()
+  prove_stacklayout()
+  prove_stacklayout_separated()
 }
 
 ///|
