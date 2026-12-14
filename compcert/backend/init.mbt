@@ -681,6 +681,28 @@ fn prove_package() -> Unit raise {
   prove_asmgen_return_address_exists()
   prove_asmgen_goto_label()
   prove_compiler_mach_rv64()
+
+  // RV64 straight-line execution and the sequences emitted by Asmgen.
+  define_asmgen_straight()
+  prove_asmgen_steps()
+  prove_asmgen_straight_at()
+  prove_asmgen_stack()
+  prove_asmgen_freeframe()
+  prove_asmgen_immediate_sound()
+  prove_asmgen_immediate_exec()
+  prove_asmgen_branch()
+  prove_asmgen_cbranch()
+  prove_asmgen_cond_int()
+  prove_asmgen_condimm()
+  prove_asmgen_cond_op()
+  prove_asmgen_cast()
+  prove_asmgen_shrx()
+  define_asmgen_op_result()
+  prove_asmgen_select()
+  prove_asmgen_op_exec()
+  prove_asmgen_memory_exec()
+  prove_asmgen_memory_access()
+  prove_asmgen_epilogue()
 }
 
 ///|

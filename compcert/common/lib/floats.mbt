@@ -1,6 +1,6 @@
 // CompCert's lib/Floats.v (v3.18), as far as the slice needs it: the type
 // of floats, their comparisons, their bit encoding, and the arithmetic and
-// conversions as uninterpreted constants (compcert/PLAN.md, decision 4).
+// most conversions as uninterpreted constants (compcert/PLAN.md, decision 4).
 //
 // Differences from Coq:
 // - float is Word[64] and float32 is Word[32]: a float is its IEEE 754 bit
@@ -14,8 +14,10 @@
 //   the widths of the mantissa and of the exponent (52 and 11 for float,
 //   23 and 8 for float32).
 // - The arithmetic (neg, abs, add, sub, mul, div, float_sqrt), the conversions (to_int,
-//   of_int, of_single, ...) are declared with new_constant, which adds no
-//   axiom: the lemmas hold for every IEEE 754 implementation of them.
+//   of_single, ...) use new_constant and add no axioms. Float.of_int and
+//   Float32.of_int map signed integer zero to positive zero, as required
+//   by Asmgen's use of fcvt.d.w and fcvt.s.w with X0. Both conversions
+//   remain abstract for nonzero inputs.
 // - Coq's Datatypes.comparison is Coq_comparison (Eq, Lt, Gt), and CompOpp
 //   is comp_opp. cmp_of_comparison's or-patterns are disjunctions.
 // - Not ported: the NaN payloads (quiet_nan_64, expand_nan, binop_nan,
@@ -68,7 +70,12 @@ fn define_floats() -> Unit raise {
     constant("\{f}_to_intu", "(\{t}) -> Option[Word[32]]")
     constant("\{f}_to_long", "(\{t}) -> Option[Word[64]]")
     constant("\{f}_to_longu", "(\{t}) -> Option[Word[64]]")
-    constant("\{f}_of_int", "(Word[32]) -> \{t}")
+    constant("\{f}_of_int_nonzero", "(Word[32]) -> \{t}")
+    let convert = def("\{f}_of_int", (
+      $|∀ n : Word[32], \{f}_of_int(n) ==
+      $|  (if n == integers_zero { \{f}_zero } else { \{f}_of_int_nonzero(n) })
+    ))
+    let _ = lemma("\{f}_of_int_zero", "\{f}_of_int(integers_zero) == \{f}_zero", rw([convert]))
     constant("\{f}_of_intu", "(Word[32]) -> \{t}")
     constant("\{f}_of_long", "(Word[64]) -> \{t}")
     constant("\{f}_of_longu", "(Word[64]) -> \{t}")
