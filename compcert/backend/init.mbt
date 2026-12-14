@@ -646,6 +646,18 @@ fn prove_package() -> Unit raise {
   prove_stacking_restore_rec()
   prove_stacking_restore()
   prove_stacking_epilogue()
+  prove_stacking_simplify()
+  define_stacking_stacks()
+  prove_stacking_stacks()
+  prove_stacking_labels()
+  prove_stacking_globalenvs()
+  prove_stacking_external()
+  prove_stacking_builtin()
+  define_stacking_states()
+  prove_stacking_step()
+  prove_stacking_endpoints()
+  prove_stacking_program_correct()
+  prove_compiler_clight_to_mach()
 }
 
 ///|

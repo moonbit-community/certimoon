@@ -1,7 +1,9 @@
 // CompCert v3.18, backend/Stackingproof.v, program matching, type sizes
 // and elementary stack accesses. See stacking_program.mbt for the license.
 // The stack data bound is already available as bounds_stack_data_bound.
-// The stacking_* files cover the proof through FRAME_PROPERTIES.
+// The stacking_* files cover the full proof. stacking_unfold.mbt
+// already supplies the shape of translated functions. The three
+// LTL_undef_regs lemmas have the lowercase prefix stacking_ltl_.
 // The record agree_locs is a conjunction with an introduction rule and
 // both projections. The Mach step relation takes the return-address
 // predicate explicitly. Existence of return addresses is needed later

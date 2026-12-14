@@ -2,7 +2,7 @@
 /// Main jumps over an early return, passes 42 through a local slot,
 /// and branches to the call only if R10 holds 42. The callee copies
 /// the value through its allocated stack memory and returns it in R10.
-test "a closed Linear program returns 42 after branches, a call and stack accesses" {
+test "Linear and its Stacking translation return 42 after branches, a call and stack accesses" {
   @compcert_backend.load()
   let th = @compcert_backend.thm
   let term = @common.tm
@@ -316,4 +316,5 @@ test "a closed Linear program returns 42 after branches, a call and stack access
   }
   assert_true(@kernel.hyp(proof).is_empty())
   assert_true(@kernel.frees(@kernel.concl(proof)).is_empty())
+  stacking_check_run(program, main, callee, retcode, proof)
 }

@@ -45,7 +45,7 @@ fn compiler_rejected_allocation() -> (String, String, @kernel.Thm) raise {
 }
 
 ///|
-test "Clight through Linear preserves both functions and reports rejected allocation at main PC 8" {
+test "Clight through Mach preserves both functions and reports rejected allocation at main PC 8" {
   let (src, helpers, rtl, translated) = compiler_rtl_fixture()
   let th = @compcert_backend.thm
   let tm = @common.tm
@@ -85,13 +85,27 @@ test "Clight through Linear preserves both functions and reports rejected alloca
   let to_mach = compiler_linear_check("stacking_transf_program(\{clean}) == OK(\{mach})",
     partial + ["stacking_transf_program", "stacking_transf_fundef"].map(th) + stacked)
   let opts = selection_test_options()
-  let call = (allocator : String, flag : String) =>
-    "compiler_clight_to_linear(\{opts}, \{rtlgen_function_order}, \{allocator}, \{order}, \{flag}, \{src})"
+  let call = (stage : String, allocator : String, flag : String) =>
+    "compiler_clight_to_\{stage}(\{opts}, \{rtlgen_function_order}, \{allocator}, \{order}, \{flag}, \{src})"
+  // Keep the actual promise required of Asmgen visible in each theorem.
+  let conditional = (from : String, sim : @kernel.Thm) => {
+    let goal = tm((
+      #|∀ rao : (Mach_function, Mach_code, Word[64]) -> Bool,
+      #|(∀ f : Mach_function, ∀ sg : Signature, ∀ ros : Sum[Mreg, Positive], ∀ c : Mach_code,
+      #|  is_tail(CONS(Mach_Mcall(sg, ros), c), mach_fn_code(f)) → (∃ ofs : Word[64], rao(f, c, ofs))) →
+      $|smallstep_forward_simulation(\{from}, mach_semantics(rao, \{mach}))
+    ))
+    assert_true(@basics.aconv(@kernel.concl(sim), goal))
+    assert_true(@kernel.hyp(sim).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(sim)).is_empty())
+  }
+  conditional("linear_semantics(\{clean})", @drule.match_mp(th("stacking_transf_program_correct"))(to_mach))
   let rules = [translated, th("compiler_clight_to_linear"), th("compiler_rtl_to_linear"), th("bind")]
   for (flag, expected) in [("F", clean), ("T", debug)] {
-    let ok = compiler_linear_check("\{call(ra, flag)} == OK(\{expected})", rules + stages)
-    ignore(compiler_linear_check("bind(\{call(ra, flag)}, stacking_transf_program) == OK(\{mach})",
-      [ok, th("bind"), to_mach]))
+    let ok = compiler_linear_check("\{call("linear", ra, flag)} == OK(\{expected})", rules + stages)
+    let result = compiler_linear_check("\{call("mach", ra, flag)} == OK(\{mach})",
+      [th("compiler_clight_to_mach"), ok, th("bind"), to_mach])
+    conditional("clight_semantics2(\{src})", @drule.match_mp(th("compiler_clight_to_mach_correct"))(result))
     let sim = @drule.match_mp(th("compiler_clight_to_linear_correct"))(ok)
     let goal = tm("smallstep_forward_simulation(clight_semantics2(\{src}), linear_semantics(\{expected}))")
     assert_true(@basics.aconv(@kernel.concl(sim), goal))
@@ -102,5 +116,7 @@ test "Clight through Linear preserves both functions and reports rejected alloca
   let prefix = "MSG(\{@lib.coq_string("In function ")}), CTX(XH), MSG(\{@lib.coq_string(": ")})"
   let failure = "Error([\{prefix}, \{err}])"
   let stopped = compiler_linear_check("allocation_transf_program(\{bad}, \{rtl}) == \{failure}", alloc + [rejected])
-  ignore(compiler_linear_check("\{call(bad, "T")} == \{failure}", rules + [stopped]))
+  let error = compiler_linear_check("\{call("linear", bad, "T")} == \{failure}", rules + [stopped])
+  ignore(compiler_linear_check("\{call("mach", bad, "T")} == \{failure}",
+    [th("compiler_clight_to_mach"), error, th("bind")]))
 }
