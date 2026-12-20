@@ -1,8 +1,33 @@
-// RFC 1950 and 1951 as a separate HOL theory. No machine state or
-// implementation parameters occur in the definitions.
+// The RFC 1950 and 1951 definitions are independent of the machine.
+// The binary refinement below relates their results to the release export.
 
 ///|
-using @logic {def, lemma, section, seq, ths, tm, have, arith}
+using @logic {
+  body_post,
+  body_pre,
+  call_post,
+  call_pre,
+  fprop,
+  heap,
+  hprop,
+  program,
+  rty,
+  sassn,
+  solve,
+  subst_vars,
+  sym_prove,
+  thm,
+  w32,
+  w8,
+  def,
+  lemma,
+  section,
+  seq,
+  ths,
+  tm,
+  have,
+  arith,
+}
 
 ///|
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
@@ -42,6 +67,7 @@ fn build() -> Unit raise {
   define_witness()
   prove_walk_capacity()
   prove_member_capacity()
+  build_binary()
 }
 
 ///|
@@ -110,4 +136,34 @@ fn prim(
     e => raise Failure("defining " + name + ": " + e.to_string())
   }
   @logic.record(name, th, kind="definition", doc~, loc~)
+}
+
+///|
+/// Replay the complete transitive proof in a fresh process.
+/// Returns the declaration count and the number of axioms added after
+/// loading HOL Light's word library. Both axiom sets are audited.
+pub fn verify() -> (Int32, Int32) raise {
+  @theory.fast_load.val = false
+  @words.load()
+  @testkit.check_axioms()
+  let foundations = @kernel.axioms().length()
+  load()
+  let declarations = names()
+  if !declarations.contains("zlib_inflate_total") {
+    raise Failure("missing zlib_inflate_total")
+  }
+  for name in declarations {
+    if !@kernel.hyp(thm(name)).is_empty() {
+      raise Failure("open hypotheses in " + name)
+    }
+  }
+  if !@kernel.trusted_theories().is_empty() {
+    raise Failure("unexpected fast-loaded theories")
+  }
+  @testkit.check_axioms()
+  let added = @kernel.axioms().length() - foundations
+  if added != 0 {
+    raise Failure("unexpected axioms added during CertiMoon replay")
+  }
+  (declarations.length(), added)
 }

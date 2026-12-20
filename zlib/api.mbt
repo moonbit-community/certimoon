@@ -2,7 +2,7 @@
 // See zlib/PLAN.md for the full ABI, specification, and milestone roadmap.
 
 ///|
-/// Minimum caller-provided scratch workspace size in bytes (1,024 i32 words).
+/// Workspace reserved by the safe API. The stored-only kernel needs 16 bytes.
 pub const WORKSPACE_BYTES : Int = 4096
 
 ///|

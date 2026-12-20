@@ -1259,3 +1259,7355 @@ then
   && !has_dictionary(input)
   && overflow_witness(zwindow(input), input, 16, cap)
 ```
+
+## Byte-aligned stored commands and refinement to the bit-level decoder
+
+lemma `zbyte_bound`
+
+```
+∀ (input : List[Byte]) (i : Num), zbyte(input, i) < 256
+```
+
+lemma `zbit`
+
+```
+∀ (x : Num), MOD(x, 2) + 2 * DIV(x, 2) == x
+```
+
+lemma `zdiv8`
+
+```
+∀ (i : Num),
+  DIV(8 * i, 8) == i
+  && MOD(8 * i, 8) == 0
+  && DIV(8 * i + 7, 8) == i
+  && align_byte(8 * i + 3) == 8 * (i + 1)
+```
+
+lemma `zlast`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  stream_bit(input, 8 * i) == MOD(zbyte(input, i), 2)
+```
+
+lemma `zread8`
+
+```
+∀ (input : List[Byte]) (i : Num), le_bits(input, 8 * i, 8) == zbyte(input, i)
+```
+
+lemma `zread_split`
+
+```
+∀ (n i k : Num) (input : List[Byte]),
+  le_bits(input, i, n + k)
+    == le_bits(input, i, n) + EXP(2, n) * le_bits(input, i + n, k)
+```
+
+lemma `zread16`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  le_bits(input, 8 * i, 16) == zbyte(input, i) + 256 * zbyte(input, i + 1)
+```
+
+lemma `ztag_bits`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  le_bits(input, 8 * i + 1, 2) == MOD(DIV(zbyte(input, i), 2), 4)
+```
+
+definition `ztype`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  ztype(input, i) == MOD(DIV(zbyte(input, i), 2), 4)
+```
+
+definition `zfinal`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  zfinal(input, i) == (MOD(zbyte(input, i), 2) == 1)
+```
+
+definition `zlen`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  zlen(input, i) == zbyte(input, i + 1) + 256 * zbyte(input, i + 2)
+```
+
+definition `zcompl`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  zcompl(input, i) == zbyte(input, i + 3) + 256 * zbyte(input, i + 4)
+```
+
+datatype `StoredResult`
+
+```
+StoredResultOf(Num, Num, List[Byte])
+```
+
+lemma `storedResult_induct`
+
+```
+∀ (P : (StoredResult) -> Bool) (x : StoredResult)
+if
+  1. ∀ a0 : Num, ∀ a1 : Num, ∀ a2 : List[Byte], P(StoredResultOf(a0, a1, a2))
+then
+  P(x)
+```
+
+lemma `storedResult_recursion`
+
+```
+∀ (f : (Num, Num, List[Byte]) -> Z),
+  ∃ fn_ : (StoredResult) -> Z,
+    ∀ a0 : Num,
+      ∀ a1 : Num,
+        ∀ a2 : List[Byte], fn_(StoredResultOf(a0, a1, a2)) == f(a0, a1, a2)
+```
+
+definition `zkind`
+
+```
+∀ (code i : Num) (hist : List[Byte]),
+  zkind(StoredResultOf(code, i, hist)) == code
+```
+
+definition `zpos`
+
+```
+∀ (code i : Num) (hist : List[Byte]), zpos(StoredResultOf(code, i, hist)) == i
+```
+
+definition `zout`
+
+```
+∀ (code i : Num) (hist : List[Byte]),
+  zout(StoredResultOf(code, i, hist)) == REVERSE(hist)
+```
+
+definition `ztrailer`
+
+```
+∀ (input hist : List[Byte]) (i : Num),
+  ztrailer(input, i, hist) == (
+    if i + 4 <= LENGTH(input) { StoredResultOf(0, i, hist) } else {
+      StoredResultOf(1, i, hist) })
+```
+
+definition `zscan`
+
+```
+∀ (input hist : List[Byte]) (cap i fuel : Num),
+  zscan(0, input, cap, i, hist) == StoredResultOf(6, i, hist)
+  && zscan(SUC(fuel), input, cap, i, hist) == (
+       if !(i < LENGTH(input)) { StoredResultOf(1, i, hist) } else {
+         if !(ztype(input, i) == 0) { StoredResultOf(5, i, hist) } else {
+           if !(
+             i + 5 <= LENGTH(input)
+             && i + 5 + zlen(input, i) <= LENGTH(input)
+             && zlen(input, i) + zcompl(input, i) == 65535) {
+             StoredResultOf(1, i, hist) } else {
+             if !(LENGTH(hist) + zlen(input, i) <= cap) {
+               StoredResultOf(2, i, hist) } else {
+               if zfinal(input, i) {
+                 ztrailer(
+                   input,
+                   i + 5 + zlen(input, i),
+                   stored_bytes(zlen(input, i), input, i + 5, hist)) } else {
+                 zscan(
+                   fuel,
+                   input,
+                   cap,
+                   i + 5 + zlen(input, i),
+                   stored_bytes(zlen(input, i), input, i + 5, hist)) } } } } })
+```
+
+definition `stored_member`
+
+```
+∀ (input : List[Byte]) (cap size : Num),
+  stored_member(input, cap, size) == (
+    if size < 16 { StoredResultOf(4, 0, NIL) } else {
+      if !zheader_valid(input) { StoredResultOf(1, 0, NIL) } else {
+        if has_dictionary(input) { StoredResultOf(3, 0, NIL) } else {
+          zscan(SUC(8 * LENGTH(input) - 16), input, cap, 2, NIL) } } })
+```
+
+definition `stored_observe`
+
+```
+∀ (input : List[Byte]) (res : StoredResult),
+  stored_observe(input, res) == (
+    if zkind(res) == 0 { check_trailer(input, zout(res), zpos(res)) } else {
+      if zkind(res) == 2 { OutputFull } else {
+        if zkind(res) == 3 { UnsupportedDictionary } else {
+          if zkind(res) == 6 { Exhausted } else { Invalid } } } })
+```
+
+lemma `stored_length`
+
+```
+∀ (n i : Num) (input hist : List[Byte]),
+  LENGTH(stored_bytes(n, input, i, hist)) == LENGTH(hist) + n
+```
+
+lemma `zlen_bounds`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  zlen(input, i) < 65536 && zcompl(input, i) < 65536
+```
+
+lemma `zstep_end`
+
+```
+∀ (input hist : List[Byte]) (i cap window : Num)
+if
+  1. !(i < LENGTH(input))
+then
+  step(SOME(cap), window, input, ZState(8 * i, hist, Header)) == Halt(Invalid)
+```
+
+lemma `zstep_stored`
+
+```
+∀ (input hist : List[Byte]) (i cap window : Num)
+if
+  1. i < LENGTH(input)
+  2. ztype(input, i) == 0
+then
+  step(SOME(cap), window, input, ZState(8 * i, hist, Header)) == (
+    if !(
+      i + 5 <= LENGTH(input)
+      && i + 5 + zlen(input, i) <= LENGTH(input)
+      && zlen(input, i) + zcompl(input, i) == 65535) { Halt(Invalid) } else {
+      if !(LENGTH(hist) + zlen(input, i) <= cap) { Halt(OutputFull) } else {
+        if zfinal(input, i) {
+          Halt(
+            Ok(
+              REVERSE(stored_bytes(zlen(input, i), input, i + 5, hist)),
+              8 * (i + 5 + zlen(input, i)))) } else {
+          Next(
+            ZState(
+              8 * (i + 5 + zlen(input, i)),
+              stored_bytes(zlen(input, i), input, i + 5, hist),
+              Header)) } } })
+```
+
+lemma `ztrailer_observe`
+
+```
+∀ (input hist : List[Byte]) (i : Num),
+  stored_observe(input, ztrailer(input, i, hist))
+    == check_trailer(input, REVERSE(hist), i)
+```
+
+theorem `zscan_refines_walk`
+
+```
+∀ (n i cap window : Num) (input hist : List[Byte]),
+  zkind(zscan(n, input, cap, i, hist)) == 5
+  || stored_observe(input, zscan(n, input, cap, i, hist)) == finish_member(
+       walk(n, SOME(cap), window, input, ZState(8 * i, hist, Header)),
+       input)
+```
+
+theorem `stored_refines_spec`
+
+```
+∀ (input : List[Byte]) (cap size : Num)
+if
+  1. 16 <= size
+then
+  zkind(stored_member(input, cap, size)) == 5
+or
+  stored_observe(input, stored_member(input, cap, size))
+    == spec_decode_into(input, cap)
+```
+
+## Committed output, unsigned arithmetic and ABI
+
+definition `zrest`
+
+```
+∀ (buf : List[Byte]) (n : Num),
+  zrest(0, buf) == buf
+  && zrest(SUC(n), buf) == TL(zrest(n, buf))
+```
+
+definition `zbuffer`
+
+```
+∀ (buf hist : List[Byte]),
+  zbuffer(buf, hist) == APPEND(REVERSE(hist), zrest(LENGTH(hist), buf))
+```
+
+lemma `zrest_length`
+
+```
+∀ (n : Num) (buf : List[Byte])
+if
+  1. n <= LENGTH(buf)
+then
+  LENGTH(zrest(n, buf)) == LENGTH(buf) - n
+```
+
+lemma `zbuffer_length`
+
+```
+∀ (buf hist : List[Byte])
+if
+  1. LENGTH(hist) <= LENGTH(buf)
+then
+  LENGTH(zbuffer(buf, hist)) == LENGTH(buf)
+```
+
+lemma `zbuffer_nil`
+
+```
+∀ (buf : List[Byte]), zbuffer(buf, NIL) == buf
+```
+
+lemma `zbuffer_store`
+
+```
+∀ (buf hist : List[Byte]) (x : Byte)
+if
+  1. LENGTH(hist) < LENGTH(buf)
+then
+  list_update(zbuffer(buf, hist), LENGTH(hist), x)
+    == zbuffer(buf, CONS(x, hist))
+```
+
+lemma `zstore`
+
+```
+∀ (v l : List[Value]) (src dst j x : W32) (input xs : List[Byte]) (fp : GProp)
+if
+  1. val(dst) + LENGTH(xs) <= 4294967296
+  2. val(j) < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((dst +₃₂ j))), V_num(ConstInt32(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(src), input) * pts(val(dst), xs) * fp(gs, ms))),
+    [Store(T_i32, SOME(Tp_i8), 0, 0)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (
+          pts(val(src), input)
+          * pts(val(dst), list_update(xs, val(j), word_zx(x)))
+          * fp(gs, ms))))
+```
+
+lemma `zval`
+
+```
+∀ (m : Num)
+if
+  1. m < 4294967296
+then
+  (val : (W32) -> Num)((word : (Num) -> W32)(m)) == m
+```
+
+lemma `zmod`
+
+```
+∀ (a : Num)
+if
+  1. a < 4294967296
+then
+  word_umod(word(a), 65521w) == word(MOD(a, 65521))
+```
+
+lemma `zand_bool`
+
+```
+∀ (p q : Bool), ((wasm_bool(p) &₃₂ wasm_bool(q)) == 0w) == !(p && q)
+```
+
+lemma `zmask_1`
+
+```
+∀ (x : W32), val((x &₃₂ 1w)) == MOD(val(x), 2)
+```
+
+lemma `zmask_3`
+
+```
+∀ (x : W32), val((x &₃₂ 3w)) == MOD(val(x), 4)
+```
+
+lemma `zmask_15`
+
+```
+∀ (x : W32), val((x &₃₂ 15w)) == MOD(val(x), 16)
+```
+
+lemma `zmask_65535`
+
+```
+∀ (x : W32), val((x &₃₂ 65535w)) == MOD(val(x), 65536)
+```
+
+lemma `znlen`
+
+```
+∀ (x y : W32)
+if
+  1. val(y) < 65536
+then
+  ((x ^₃₂ y) == 65535w) == (val(x) + val(y) == 65535)
+```
+
+lemma `adler_byte`
+
+```
+∀ (xs : List[Byte]) (a b : Num) (x : Byte)
+if
+  1. adler_chunk(xs, 1, 0) == (MOD(a, 65521), MOD(b, 65521))
+then
+  adler_chunk(APPEND(xs, [x]), 1, 0)
+    == (MOD(a + val(x), 65521), MOD(b + (a + val(x)), 65521))
+```
+
+definition `adler_bound`
+
+```
+∀ (k : Num), adler_bound(k) == 65520 * (k + 1) + DIV(255 * k * (k + 1), 2)
+```
+
+lemma `adler_bound_step`
+
+```
+∀ (k : Num), adler_bound(k + 1) == adler_bound(k) + (65520 + 255 * (k + 1))
+```
+
+lemma `adler_byte_bound`
+
+```
+∀ (a b k : Num) (x : Byte)
+if
+  1. a <= 65520 + 255 * k
+  2. b <= adler_bound(k)
+  3. k < 5552
+then
+  a + val(x) <= 65520 + 255 * (k + 1)
+  && b + (a + val(x)) <= adler_bound(k + 1)
+  && a + val(x) < 4294967296
+  && b + (a + val(x)) < 4294967296
+```
+
+definition `zcheck`
+
+```
+∀ (out : List[Byte]) (tag : W32),
+  zcheck(out, tag)
+    == (if tag == word(adler32(out)) { word(LENGTH(out)) } else { 4294967295w })
+```
+
+definition `zmeta`
+
+```
+∀ (nw work m0 m1 : W32),
+  zmeta(nw, work, m0, m1) == (
+    if val(nw) < 16 { emp } else {
+      (
+        pts(val(work), serialise_i32(m0))
+        * pts(val(work) + 4, serialise_i32(m1))) })
+```
+
+definition `zfits`
+
+```
+∀ (input buf : List[Byte]) (nw : W32) (res : StoredResult),
+  zfits(input, buf, nw, res) == (
+    !(zkind(res) == 6)
+    && (zkind(res) == 4 → val(nw) < 16)
+    && LENGTH(zout(res)) <= LENGTH(buf)
+    && (zkind(res) == 0 → !(val(nw) < 16) && zpos(res) + 4 <= LENGTH(input)))
+```
+
+definition `zdata`
+
+```
+∀ (buf out : List[Byte]),
+  zdata(buf, out) == APPEND(out, zrest(LENGTH(out), buf))
+```
+
+definition `zcount`
+
+```
+∀ (res : StoredResult) (m0 : W32),
+  zcount(res, m0) == (if zkind(res) == 0 { word(zpos(res) + 4) } else { m0 })
+```
+
+definition `zexpected`
+
+```
+∀ (input : List[Byte]) (res : StoredResult) (m1 : W32),
+  zexpected(input, res, m1) == (
+    if zkind(res) == 0 { word(adler_trailer(input, zpos(res))) } else { m1 })
+```
+
+definition `zmember_ret`
+
+```
+∀ (res : StoredResult),
+  zmember_ret(res) == (
+    if zkind(res) == 0 { word(LENGTH(zout(res))) } else {
+      if zkind(res) == 2 { 4294967294w } else {
+        if zkind(res) == 3 { 4294967293w } else {
+          if zkind(res) == 4 { 4294967292w } else { 4294967295w } } } })
+```
+
+definition `zreturn`
+
+```
+∀ (input : List[Byte]) (res : StoredResult),
+  zreturn(input, res) == (
+    if zkind(res) == 0 {
+      zcheck(zout(res), word(adler_trailer(input, zpos(res)))) } else {
+      zmember_ret(res) })
+```
+
+lemma `zadler_range`
+
+```
+∀ (xs : List[Byte]) (a b : Num)
+if
+  1. a < 65521
+  2. b < 65521
+then
+  FST(adler_chunk(xs, a, b)) < 65521
+  && SND(adler_chunk(xs, a, b)) < 65521
+```
+
+lemma `ztag_equal`
+
+```
+∀ (input out : List[Byte]) (i : Num),
+  (
+    (word : (Num) -> W32)(adler_trailer(input, i))
+      == (word : (Num) -> W32)(adler32(out)))
+    == (adler_trailer(input, i) == adler32(out))
+```
+
+definition `zreported`
+
+```
+∀ (out bytes : List[Byte]) (k : Num) (status consumed : W32),
+  zreported(Ok(out, k), status, bytes, consumed)
+    == (status == word(LENGTH(out)) && bytes == out && consumed == word(k))
+  && zreported(Invalid, status, bytes, consumed) == (status == 4294967295w)
+  && zreported(OutputFull, status, bytes, consumed) == (status == 4294967294w)
+  && zreported(UnsupportedDictionary, status, bytes, consumed)
+       == (status == 4294967293w)
+  && zreported(Exhausted, status, bytes, consumed) == false
+```
+
+lemma `zreported_member`
+
+```
+∀ (input buf : List[Byte]) (nw m0 : W32) (res : StoredResult)
+if
+  1. zfits(input, buf, nw, res)
+  2. !(val(nw) < 16)
+then
+  zreported(
+    stored_observe(input, res),
+    zreturn(input, res),
+    zout(res),
+    zcount(res, m0))
+```
+
+lemma `zoutput_size`
+
+```
+∀ (input buf : List[Byte]) (nw : W32) (res : StoredResult)
+if
+  1. zfits(input, buf, nw, res)
+then
+  LENGTH(zdata(buf, zout(res))) == LENGTH(buf)
+```
+
+theorem `zlib_refinement`
+
+```
+∀ (input buf : List[Byte]) (nw m0 : W32)
+if
+  1. zfits(input, buf, nw, stored_member(input, LENGTH(buf), val(nw)))
+then
+  if val(nw) < 16 {
+    zreturn(input, stored_member(input, LENGTH(buf), val(nw))) == 4294967292w } else {
+    if zkind(stored_member(input, LENGTH(buf), val(nw))) == 5 {
+      zreturn(input, stored_member(input, LENGTH(buf), val(nw)))
+        == 4294967295w } else {
+      zreported(
+        spec_decode_into(input, LENGTH(buf)),
+        zreturn(input, stored_member(input, LENGTH(buf), val(nw))),
+        zout(stored_member(input, LENGTH(buf), val(nw))),
+        zcount(stored_member(input, LENGTH(buf), val(nw)), m0)) } }
+```
+
+## Release Wasm closure
+
+program `zlib_length_code`
+
+```
+zlib_length_code ==
+  local.get 0
+  i32.const 4
+  i32.sub
+  i32.load offset=0 align=2**0
+```
+
+program `zlib_finish_code`
+
+```
+zlib_finish_code ==
+  i32.const 1
+  local.set 3
+  loop
+    loop
+      local.get 6
+      i32.const 5552
+      i32.lt_u
+      local.get 1
+      local.get 4
+      i32.gt_u
+      i32.and
+      if
+        local.get 5
+        local.get 3
+        local.get 0
+        local.get 4
+        i32.add
+        i32.load8_u offset=0 align=2**0
+        i32.add
+        local.tee 3
+        i32.add
+        local.set 5
+        local.get 4
+        i32.const 1
+        i32.add
+        local.set 4
+        local.get 6
+        i32.const 1
+        i32.add
+        local.set 6
+        br 1
+      end
+    end
+    local.get 3
+    i32.const 65521
+    i32.rem_u
+    local.set 3
+    local.get 5
+    i32.const 65521
+    i32.rem_u
+    local.set 5
+    i32.const 0
+    local.set 6
+    local.get 1
+    local.get 4
+    i32.gt_u
+    br_if 0
+  end
+  i32.const 4294967295
+  local.get 1
+  local.get 2
+  i32.load offset=4 align=2**0
+  local.get 5
+  i32.const 16
+  i32.shl
+  local.get 3
+  i32.or
+  i32.ne
+  select
+```
+
+program `zlib_member_code`
+
+```
+zlib_member_code ==
+  block (result i32)
+    i32.const 4294967292
+    local.get 5
+    i32.const 16
+    i32.lt_u
+    br_if 0
+    drop
+    i32.const 4294967295
+    local.get 1
+    i32.const 2
+    i32.lt_u
+    br_if 0
+    drop
+    i32.const 4294967295
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=0 align=2**0
+    i32.const 15
+    i32.and
+    i32.const 8
+    i32.ne
+    br_if 0
+    drop
+    i32.const 4294967295
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=0 align=2**0
+    i32.const 4
+    i32.shr_u
+    i32.const 7
+    i32.gt_u
+    br_if 0
+    drop
+    i32.const 4294967295
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=1 align=2**0
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=0 align=2**0
+    i32.const 8
+    i32.shl
+    i32.add
+    i32.const 31
+    i32.rem_u
+    br_if 0
+    drop
+    i32.const 4294967293
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=1 align=2**0
+    i32.const 5
+    i32.shr_u
+    i32.const 1
+    i32.and
+    br_if 0
+    drop
+    i32.const 2
+    local.set 6
+    loop
+      i32.const 4294967295
+      local.get 1
+      local.get 6
+      i32.le_u
+      br_if 1
+      drop
+      i32.const 4294967295
+      local.get 0
+      local.get 6
+      i32.add
+      i32.load8_u offset=0 align=2**0
+      local.tee 9
+      i32.const 1
+      i32.shr_u
+      i32.const 3
+      i32.and
+      br_if 1
+      drop
+      i32.const 4294967295
+      local.get 1
+      local.get 6
+      i32.sub
+      i32.const 5
+      i32.lt_u
+      br_if 1
+      drop
+      i32.const 4294967295
+      local.get 0
+      local.get 6
+      i32.add
+      i32.load8_u offset=1 align=2**0
+      local.get 0
+      local.get 6
+      i32.add
+      i32.load8_u offset=2 align=2**0
+      i32.const 8
+      i32.shl
+      i32.add
+      local.tee 7
+      local.get 0
+      local.get 6
+      i32.add
+      i32.load8_u offset=3 align=2**0
+      local.get 0
+      local.get 6
+      i32.add
+      i32.load8_u offset=4 align=2**0
+      i32.const 8
+      i32.shl
+      i32.add
+      i32.xor
+      i32.const 65535
+      i32.ne
+      br_if 1
+      drop
+      i32.const 4294967295
+      local.get 1
+      local.get 6
+      i32.const 5
+      i32.add
+      local.tee 6
+      i32.sub
+      local.get 7
+      i32.lt_u
+      br_if 1
+      drop
+      i32.const 4294967294
+      local.get 3
+      local.get 8
+      i32.sub
+      local.get 7
+      i32.lt_u
+      br_if 1
+      drop
+      loop
+        local.get 7
+        if
+          local.get 2
+          local.get 8
+          i32.add
+          local.get 0
+          local.get 6
+          i32.add
+          i32.load8_u offset=0 align=2**0
+          i32.store8 offset=0 align=2**0
+          local.get 6
+          i32.const 1
+          i32.add
+          local.set 6
+          local.get 8
+          i32.const 1
+          i32.add
+          local.set 8
+          local.get 7
+          i32.const 1
+          i32.sub
+          local.set 7
+          br 1
+        end
+      end
+      local.get 9
+      i32.const 1
+      i32.and
+      i32.eqz
+      br_if 0
+    end
+    i32.const 4294967295
+    local.get 1
+    local.get 6
+    i32.sub
+    i32.const 4
+    i32.lt_u
+    br_if 0
+    drop
+    local.get 4
+    local.get 6
+    i32.const 4
+    i32.add
+    i32.store offset=0 align=2**0
+    local.get 4
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=3 align=2**0
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=0 align=2**0
+    i32.const 24
+    i32.shl
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=1 align=2**0
+    i32.const 16
+    i32.shl
+    i32.add
+    local.get 0
+    local.get 6
+    i32.add
+    i32.load8_u offset=2 align=2**0
+    i32.const 8
+    i32.shl
+    i32.add
+    i32.add
+    i32.store offset=4 align=2**0
+    local.get 8
+  end
+```
+
+program `zlib_inflate_code`
+
+```
+zlib_inflate_code ==
+  local.get 0
+  local.get 1
+  local.get 2
+  call 4
+```
+
+program `zlib_dispatch_code`
+
+```
+zlib_dispatch_code ==
+  local.get 0
+  local.get 0
+  call 0
+  local.get 1
+  local.get 1
+  call 0
+  local.get 2
+  local.get 2
+  call 0
+  call 2
+  local.tee 3
+  i32.const 0
+  i32.lt_s
+  if (result i32)
+    local.get 3
+  else
+    local.get 1
+    local.get 3
+    local.get 2
+    call 1
+  end
+```
+
+lemma `zsmall_sign`
+
+```
+∀ (n : Num)
+if
+  1. n < 2147483648
+then
+  !word_ilt(word(n), 0w)
+```
+
+lemma `zmember_sign`
+
+```
+∀ (res : StoredResult)
+if
+  1. LENGTH(zout(res)) < 2147483648
+then
+  word_ilt(zmember_ret(res), 0w) == !(zkind(res) == 0)
+```
+
+definition `zlib_spec`
+
+```
+∀ (inst : Inst) (a : Num) (P Q : FProp),
+  zlib_spec(inst, a, P, Q) == (
+    a == sfunc_ind(inst, 0)
+    && (
+         ∃ p : W32,
+           ∃ n : W32,
+             ∃ zfact : Bool,
+               ∃ fp : GProp,
+                 P == (
+                   (args : List[Value]) => (gs : List[Value]) =>
+                   (ms : Num) => (h : Heap) =>
+                     args == [V_num(ConstInt32(p))]
+                     && zfact
+                     && (
+                          (
+                            pts(val((p −₃₂ 4w)), serialise_i32(n))
+                            * fp(gs, ms))(h)))
+                 && Q == (
+                      (args : List[Value]) => (gs : List[Value]) =>
+                      (ms : Num) => (h : Heap) =>
+                        args == [V_num(ConstInt32(n))]
+                        && zfact
+                        && (
+                             (
+                               pts(val((p −₃₂ 4w)), serialise_i32(n))
+                               * fp(gs, ms))(h))))
+    || a == sfunc_ind(inst, 1)
+       && (
+            ∃ dst : W32,
+              ∃ work : W32,
+                ∃ out : List[Byte],
+                  ∃ tag : W32,
+                    ∃ upper : Num,
+                      ∃ zfact : Bool,
+                        ∃ fp : GProp,
+                          P == (
+                            (args : List[Value]) => (gs : List[Value]) =>
+                            (ms : Num) => (h : Heap) =>
+                              args == [V_num(ConstInt32(dst)),
+                               V_num(ConstInt32(word(LENGTH(out)))),
+                               V_num(ConstInt32(work))]
+                              && (
+                                   zfact
+                                   && LENGTH(out) <= upper
+                                   && LENGTH(out) < 2147483648
+                                   && val(dst) + LENGTH(out) <= 4294967296)
+                              && (
+                                   (
+                                     pts(val(dst), out)
+                                     * pts(
+                                         val(work) + 4,
+                                         serialise_i32(tag))
+                                     * fp(gs, ms))(h)))
+                          && Q == (
+                               (args : List[Value]) => (gs : List[Value]) =>
+                               (ms : Num) => (h : Heap) =>
+                                 args
+                                   == [V_num(ConstInt32(zcheck(out, tag)))]
+                                 && zfact
+                                 && (
+                                      (
+                                        pts(val(dst), out)
+                                        * pts(
+                                            val(work) + 4,
+                                            serialise_i32(tag))
+                                        * fp(gs, ms))(h))))
+    || a == sfunc_ind(inst, 2)
+       && (
+            ∃ src : W32,
+              ∃ dst : W32,
+                ∃ work : W32,
+                  ∃ nw : W32,
+                    ∃ input : List[Byte],
+                      ∃ buf : List[Byte],
+                        ∃ m0 : W32,
+                          ∃ m1 : W32,
+                            ∃ fp : GProp,
+                              P == (
+                                (args : List[Value]) => (gs : List[Value]) =>
+                                (ms : Num) => (h : Heap) =>
+                                  args == [V_num(ConstInt32(src)),
+                                   V_num(ConstInt32(word(LENGTH(input)))),
+                                   V_num(ConstInt32(dst)),
+                                   V_num(ConstInt32(word(LENGTH(buf)))),
+                                   V_num(ConstInt32(work)),
+                                   V_num(ConstInt32(nw))]
+                                  && (
+                                       LENGTH(input) < 2147483648
+                                       && LENGTH(buf) < 2147483648
+                                       && val(src) + LENGTH(input) <= 4294967296
+                                       && val(dst) + LENGTH(buf) <= 4294967296)
+                                  && (
+                                       (
+                                         pts(val(src), input)
+                                         * pts(val(dst), buf)
+                                         * zmeta(nw, work, m0, m1)
+                                         * pts(
+                                             val((src −₃₂ 4w)),
+                                             serialise_i32(
+                                               word(LENGTH(input))))
+                                         * pts(
+                                             val((dst −₃₂ 4w)),
+                                             serialise_i32(
+                                               word(LENGTH(buf))))
+                                         * pts(
+                                             val((work −₃₂ 4w)),
+                                             serialise_i32(nw))
+                                         * fp(gs, ms))(h)))
+                              && Q == (
+                                   (args : List[Value]) =>
+                                   (gs : List[Value]) => (ms : Num) =>
+                                   (h : Heap) =>
+                                     args == [
+                                       V_num(
+                                         ConstInt32(
+                                           zmember_ret(
+                                             stored_member(
+                                               input,
+                                               LENGTH(buf),
+                                               val(nw)))))]
+                                     && (
+                                          LENGTH(input) < 2147483648
+                                          && LENGTH(buf) < 2147483648
+                                          && val(src) + LENGTH(input) <= 4294967296
+                                          && val(dst) + LENGTH(buf) <= 4294967296
+                                          && zfits(
+                                               input,
+                                               buf,
+                                               nw,
+                                               stored_member(
+                                                 input,
+                                                 LENGTH(buf),
+                                                 val(nw))))
+                                     && (
+                                          (
+                                            pts(val(src), input)
+                                            * pts(
+                                                val(dst),
+                                                zdata(
+                                                  buf,
+                                                  zout(
+                                                    stored_member(
+                                                      input,
+                                                      LENGTH(buf),
+                                                      val(nw)))))
+                                            * zmeta(
+                                                nw,
+                                                work,
+                                                zcount(
+                                                  stored_member(
+                                                    input,
+                                                    LENGTH(buf),
+                                                    val(nw)),
+                                                  m0),
+                                                zexpected(
+                                                  input,
+                                                  stored_member(
+                                                    input,
+                                                    LENGTH(buf),
+                                                    val(nw)),
+                                                  m1))
+                                            * pts(
+                                                val((src −₃₂ 4w)),
+                                                serialise_i32(
+                                                  word(LENGTH(input))))
+                                            * pts(
+                                                val((dst −₃₂ 4w)),
+                                                serialise_i32(
+                                                  word(LENGTH(buf))))
+                                            * pts(
+                                                val((work −₃₂ 4w)),
+                                                serialise_i32(nw))
+                                            * fp(gs, ms))(h))))
+    || a == sfunc_ind(inst, 3)
+       && (
+            ∃ src : W32,
+              ∃ dst : W32,
+                ∃ work : W32,
+                  ∃ nw : W32,
+                    ∃ input : List[Byte],
+                      ∃ buf : List[Byte],
+                        ∃ m0 : W32,
+                          ∃ m1 : W32,
+                            ∃ fp : GProp,
+                              P == (
+                                (args : List[Value]) => (gs : List[Value]) =>
+                                (ms : Num) => (h : Heap) =>
+                                  args == [V_num(ConstInt32(src)),
+                                   V_num(ConstInt32(dst)),
+                                   V_num(ConstInt32(work))]
+                                  && (
+                                       LENGTH(input) < 2147483648
+                                       && LENGTH(buf) < 2147483648
+                                       && val(src) + LENGTH(input) <= 4294967296
+                                       && val(dst) + LENGTH(buf) <= 4294967296)
+                                  && (
+                                       (
+                                         pts(val(src), input)
+                                         * pts(val(dst), buf)
+                                         * zmeta(nw, work, m0, m1)
+                                         * pts(
+                                             val((src −₃₂ 4w)),
+                                             serialise_i32(
+                                               word(LENGTH(input))))
+                                         * pts(
+                                             val((dst −₃₂ 4w)),
+                                             serialise_i32(
+                                               word(LENGTH(buf))))
+                                         * pts(
+                                             val((work −₃₂ 4w)),
+                                             serialise_i32(nw))
+                                         * fp(gs, ms))(h)))
+                              && Q == (
+                                   (args : List[Value]) =>
+                                   (gs : List[Value]) => (ms : Num) =>
+                                   (h : Heap) =>
+                                     args == [
+                                       V_num(
+                                         ConstInt32(
+                                           zreturn(
+                                             input,
+                                             stored_member(
+                                               input,
+                                               LENGTH(buf),
+                                               val(nw)))))]
+                                     && (
+                                          LENGTH(input) < 2147483648
+                                          && LENGTH(buf) < 2147483648
+                                          && val(src) + LENGTH(input) <= 4294967296
+                                          && val(dst) + LENGTH(buf) <= 4294967296
+                                          && zfits(
+                                               input,
+                                               buf,
+                                               nw,
+                                               stored_member(
+                                                 input,
+                                                 LENGTH(buf),
+                                                 val(nw))))
+                                     && (
+                                          (
+                                            pts(val(src), input)
+                                            * pts(
+                                                val(dst),
+                                                zdata(
+                                                  buf,
+                                                  zout(
+                                                    stored_member(
+                                                      input,
+                                                      LENGTH(buf),
+                                                      val(nw)))))
+                                            * zmeta(
+                                                nw,
+                                                work,
+                                                zcount(
+                                                  stored_member(
+                                                    input,
+                                                    LENGTH(buf),
+                                                    val(nw)),
+                                                  m0),
+                                                zexpected(
+                                                  input,
+                                                  stored_member(
+                                                    input,
+                                                    LENGTH(buf),
+                                                    val(nw)),
+                                                  m1))
+                                            * pts(
+                                                val((src −₃₂ 4w)),
+                                                serialise_i32(
+                                                  word(LENGTH(input))))
+                                            * pts(
+                                                val((dst −₃₂ 4w)),
+                                                serialise_i32(
+                                                  word(LENGTH(buf))))
+                                            * pts(
+                                                val((work −₃₂ 4w)),
+                                                serialise_i32(nw))
+                                            * fp(gs, ms))(h))))
+    || a == sfunc_ind(inst, 4)
+       && (
+            ∃ src : W32,
+              ∃ dst : W32,
+                ∃ work : W32,
+                  ∃ nw : W32,
+                    ∃ input : List[Byte],
+                      ∃ buf : List[Byte],
+                        ∃ m0 : W32,
+                          ∃ m1 : W32,
+                            ∃ fp : GProp,
+                              P == (
+                                (args : List[Value]) => (gs : List[Value]) =>
+                                (ms : Num) => (h : Heap) =>
+                                  args == [V_num(ConstInt32(src)),
+                                   V_num(ConstInt32(dst)),
+                                   V_num(ConstInt32(work))]
+                                  && (
+                                       LENGTH(input) < 2147483648
+                                       && LENGTH(buf) < 2147483648
+                                       && val(src) + LENGTH(input) <= 4294967296
+                                       && val(dst) + LENGTH(buf) <= 4294967296)
+                                  && (
+                                       (
+                                         pts(val(src), input)
+                                         * pts(val(dst), buf)
+                                         * zmeta(nw, work, m0, m1)
+                                         * pts(
+                                             val((src −₃₂ 4w)),
+                                             serialise_i32(
+                                               word(LENGTH(input))))
+                                         * pts(
+                                             val((dst −₃₂ 4w)),
+                                             serialise_i32(
+                                               word(LENGTH(buf))))
+                                         * pts(
+                                             val((work −₃₂ 4w)),
+                                             serialise_i32(nw))
+                                         * fp(gs, ms))(h)))
+                              && Q == (
+                                   (args : List[Value]) =>
+                                   (gs : List[Value]) => (ms : Num) =>
+                                   (h : Heap) =>
+                                     args == [
+                                       V_num(
+                                         ConstInt32(
+                                           zreturn(
+                                             input,
+                                             stored_member(
+                                               input,
+                                               LENGTH(buf),
+                                               val(nw)))))]
+                                     && (
+                                          LENGTH(input) < 2147483648
+                                          && LENGTH(buf) < 2147483648
+                                          && val(src) + LENGTH(input) <= 4294967296
+                                          && val(dst) + LENGTH(buf) <= 4294967296
+                                          && zfits(
+                                               input,
+                                               buf,
+                                               nw,
+                                               stored_member(
+                                                 input,
+                                                 LENGTH(buf),
+                                                 val(nw))))
+                                     && (
+                                          (
+                                            pts(val(src), input)
+                                            * pts(
+                                                val(dst),
+                                                zdata(
+                                                  buf,
+                                                  zout(
+                                                    stored_member(
+                                                      input,
+                                                      LENGTH(buf),
+                                                      val(nw)))))
+                                            * zmeta(
+                                                nw,
+                                                work,
+                                                zcount(
+                                                  stored_member(
+                                                    input,
+                                                    LENGTH(buf),
+                                                    val(nw)),
+                                                  m0),
+                                                zexpected(
+                                                  input,
+                                                  stored_member(
+                                                    input,
+                                                    LENGTH(buf),
+                                                    val(nw)),
+                                                  m1))
+                                            * pts(
+                                                val((src −₃₂ 4w)),
+                                                serialise_i32(
+                                                  word(LENGTH(input))))
+                                            * pts(
+                                                val((dst −₃₂ 4w)),
+                                                serialise_i32(
+                                                  word(LENGTH(buf))))
+                                            * pts(
+                                                val((work −₃₂ 4w)),
+                                                serialise_i32(nw))
+                                            * fp(gs, ms))(h)))))
+```
+
+lemma `zlib_length_spec`
+
+```
+∀ (inst : Inst) (p n : W32) (zfact : Bool) (fp : GProp),
+  zlib_spec(
+    inst,
+    sfunc_ind(inst, 0),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(p))]
+      && zfact
+      && ((pts(val((p −₃₂ 4w)), serialise_i32(n)) * fp(gs, ms))(h)),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(n))]
+      && zfact
+      && ((pts(val((p −₃₂ 4w)), serialise_i32(n)) * fp(gs, ms))(h)))
+```
+
+lemma `zlib_finish_spec`
+
+```
+∀ (inst : Inst) (dst work tag : W32) (out : List[Byte]) (upper : Num)
+  (zfact : Bool) (fp : GProp),
+  zlib_spec(
+    inst,
+    sfunc_ind(inst, 1),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(dst)), V_num(ConstInt32(word(LENGTH(out)))),
+       V_num(ConstInt32(work))]
+      && (
+           zfact
+           && LENGTH(out) <= upper
+           && LENGTH(out) < 2147483648
+           && val(dst) + LENGTH(out) <= 4294967296)
+      && (
+           (
+             pts(val(dst), out)
+             * pts(val(work) + 4, serialise_i32(tag))
+             * fp(gs, ms))(h)),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(zcheck(out, tag)))]
+      && zfact
+      && (
+           (
+             pts(val(dst), out)
+             * pts(val(work) + 4, serialise_i32(tag))
+             * fp(gs, ms))(h)))
+```
+
+lemma `zlib_member_spec`
+
+```
+∀ (inst : Inst) (src dst work nw m0 m1 : W32) (input buf : List[Byte])
+  (fp : GProp),
+  zlib_spec(
+    inst,
+    sfunc_ind(inst, 2),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(input)))),
+       V_num(ConstInt32(dst)), V_num(ConstInt32(word(LENGTH(buf)))),
+       V_num(ConstInt32(work)), V_num(ConstInt32(nw))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296)
+      && (
+           (
+             pts(val(src), input)
+             * pts(val(dst), buf)
+             * zmeta(nw, work, m0, m1)
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)))
+```
+
+lemma `zlib_inflate_spec`
+
+```
+∀ (inst : Inst) (src dst work nw m0 m1 : W32) (input buf : List[Byte])
+  (fp : GProp),
+  zlib_spec(
+    inst,
+    sfunc_ind(inst, 3),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+       V_num(ConstInt32(work))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296)
+      && (
+           (
+             pts(val(src), input)
+             * pts(val(dst), buf)
+             * zmeta(nw, work, m0, m1)
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [
+        V_num(
+          ConstInt32(
+            zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)))
+```
+
+lemma `zlib_dispatch_spec`
+
+```
+∀ (inst : Inst) (src dst work nw m0 m1 : W32) (input buf : List[Byte])
+  (fp : GProp),
+  zlib_spec(
+    inst,
+    sfunc_ind(inst, 4),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+       V_num(ConstInt32(work))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296)
+      && (
+           (
+             pts(val(src), input)
+             * pts(val(dst), buf)
+             * zmeta(nw, work, m0, m1)
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+      args == [
+        V_num(
+          ConstInt32(
+            zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)))
+```
+
+lemma `zlib_inflate_body`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, NIL)
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+              V_num(ConstInt32(work))]
+             && (
+                  LENGTH(input) < 2147483648
+                  && LENGTH(buf) < 2147483648
+                  && val(src) + LENGTH(input) <= 4294967296
+                  && val(dst) + LENGTH(buf) <= 4294967296)
+             && (
+                  (
+                    pts(val(src), input)
+                    * pts(val(dst), buf)
+                    * zmeta(nw, work, m0, m1)
+                    * pts(
+                        val((src −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(input))))
+                    * pts(
+                        val((dst −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(buf))))
+                    * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                    * fp(gs, ms))(h)))(args, gs, ms, h),
+    zlib_inflate_code,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_dispatch_body`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, [V_num(ConstInt32(0w))])
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+              V_num(ConstInt32(work))]
+             && (
+                  LENGTH(input) < 2147483648
+                  && LENGTH(buf) < 2147483648
+                  && val(src) + LENGTH(input) <= 4294967296
+                  && val(dst) + LENGTH(buf) <= 4294967296)
+             && (
+                  (
+                    pts(val(src), input)
+                    * pts(val(dst), buf)
+                    * zmeta(nw, work, m0, m1)
+                    * pts(
+                        val((src −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(input))))
+                    * pts(
+                        val((dst −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(buf))))
+                    * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                    * fp(gs, ms))(h)))(args, gs, ms, h),
+    zlib_dispatch_code,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_length_body`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p n : W32) (zfact : Bool)
+  (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [V_num(ConstInt32(n))]
+          && zfact
+          && ((pts(val((p −₃₂ 4w)), serialise_i32(n)) * fp(gs, ms))(h)))(
+        vs,
+        gs,
+        ms,
+        h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, NIL)
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(p))]
+             && zfact
+             && ((pts(val((p −₃₂ 4w)), serialise_i32(n)) * fp(gs, ms))(h)))(
+           args,
+           gs,
+           ms,
+           h),
+    zlib_length_code,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [V_num(ConstInt32(n))]
+          && zfact
+          && ((pts(val((p −₃₂ 4w)), serialise_i32(n)) * fp(gs, ms))(h)))(
+        vs,
+        gs,
+        ms,
+        h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [V_num(ConstInt32(n))]
+            && zfact
+            && ((pts(val((p −₃₂ 4w)), serialise_i32(n)) * fp(gs, ms))(h)))(
+          vs,
+          gs,
+          ms,
+          h)])
+```
+
+## Ranked loops and deferred Adler-32
+
+lemma `zloop_safe`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp q p : SAssn)
+  (
+    ranked smaller : (Num, List[Value], List[Value], List[Value], Num, Heap) -> Bool)
+  (bs : List[B_e]) (ls : List[SAssn]) (limit : Num)
+if
+  1. ∀ r : Num,
+       sl_triple_g(
+         G,
+         fs,
+         tabs,
+         inst,
+         rp,
+         ranked(r),
+         bs,
+         q,
+         CONS(smaller(r), ls))
+  2. ∀ r : Num,
+       ∀ vs : List[Value],
+         ∀ lc : List[Value],
+           ∀ gs : List[Value],
+             ∀ ms : Num,
+               ∀ h : Heap,
+                 smaller(r, vs, lc, gs, ms, h) → vs == NIL
+                 && (∃ t : Num, t < r && ranked(t, NIL, lc, gs, ms, h))
+  3. ∀ vs : List[Value],
+       ∀ lc : List[Value],
+         ∀ gs : List[Value],
+           ∀ ms : Num,
+             ∀ h : Heap,
+               p(vs, lc, gs, ms, h) → vs == NIL
+               && (∃ t : Num, t < limit + 1 && ranked(t, NIL, lc, gs, ms, h))
+then
+  sl_triple_g(G, fs, tabs, inst, rp, p, [Loop(Tbv(NONE), bs)], q, ls)
+```
+
+definition `adler_at`
+
+```
+∀ (out : List[Byte]) (i a b : Num),
+  adler_at(out, i, a, b) == (
+    i <= LENGTH(out)
+    && a < 65521
+    && b < 65521
+    && (
+         ∃ ys : List[Byte],
+           ∃ zs : List[Byte],
+             APPEND(ys, zs) == out
+             && LENGTH(ys) == i
+             && adler_chunk(ys, 1, 0) == (a, b)))
+```
+
+definition `adler_deferred`
+
+```
+∀ (out : List[Byte]) (i k a b : Num),
+  adler_deferred(out, i, k, a, b) == (
+    adler_at(out, i, MOD(a, 65521), MOD(b, 65521))
+    && k <= 5552
+    && a <= 65520 + 255 * k
+    && b <= adler_bound(k)
+    && a < 4294967296
+    && b < 4294967296)
+```
+
+lemma `adler_start`
+
+```
+∀ (out : List[Byte]), adler_at(out, 0, 1, 0)
+```
+
+lemma `adler_enter`
+
+```
+∀ (out : List[Byte]) (i a b : Num)
+if
+  1. adler_at(out, i, a, b)
+then
+  adler_deferred(out, i, 0, a, b)
+```
+
+lemma `adler_next`
+
+```
+∀ (out : List[Byte]) (i a b k : Num)
+if
+  1. adler_deferred(out, i, k, a, b)
+  2. k < 5552
+  3. i < LENGTH(out)
+then
+  adler_deferred(
+    out,
+    i + 1,
+    k + 1,
+    a + val(EL(i, out)),
+    b + (a + val(EL(i, out))))
+```
+
+lemma `adler_end`
+
+```
+∀ (out : List[Byte]) (i a b : Num)
+if
+  1. adler_at(out, i, a, b)
+  2. LENGTH(out) <= i
+then
+  i == LENGTH(out)
+  && adler32(out) == 65536 * b + a
+```
+
+lemma `zpush`
+
+```
+∀ (v l ys vs lc gs : List[Value]) (R : GProp) (ms : Num) (h : Heap),
+  (∃ xs : List[Value], vs == APPEND(xs, ys) && st(v, l, R)(xs, lc, gs, ms, h))
+    == st(APPEND(v, ys), l, R)(vs, lc, gs, ms, h)
+```
+
+lemma `zselect`
+
+```
+∀ (v l : List[Value]) (c : W32) (y x : Value) (R : GProp),
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      st(APPEND(v, [x, y, V_num(ConstInt32(c))]), l, R)(vs, ls, gs, ms, h),
+    [Select(NONE)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      st(APPEND(v, [if c == 0w { y } else { x }]), l, R)(vs, ls, gs, ms, h))
+```
+
+lemma `adler_pack`
+
+```
+∀ (a b : Num)
+if
+  1. a < 65521
+then
+  (word(b) <<₃₂ 16w |₃₂ word(a)) == word(65536 * b + a)
+```
+
+lemma `adler_byte_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (dst work tag : W32)
+  (out : List[Byte]) (upper outer r : Num) (zfact : Bool) (fp : GProp)
+  (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   zfact
+                   && LENGTH(out) <= upper
+                   && LENGTH(out) < 2147483648
+                   && val(dst) + LENGTH(out) <= 4294967296
+                   && adler_deferred(out, i, k, a, b)
+                   && LENGTH(out) - i + k == outer
+                   && 5552 - k == r
+                   && lc == [V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(out)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                       V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                       V_num(ConstInt32(word(k)))]
+                   && (
+                        (
+                          pts(val(dst), out)
+                          * pts(val(work) + 4, serialise_i32(tag))
+                          * fp(gs, ms))(h))),
+    [
+      Local_get(6),
+      EConstNum(ConstInt32(5552w)),
+      Relop(T_i32, Relop_i(Lt(U))),
+      Local_get(1),
+      Local_get(4),
+      Relop(T_i32, Relop_i(Gt(U))),
+      Binop(T_i32, Binop_i(And)),
+      If(
+        Tbv(NONE),
+        [Local_get(5), Local_get(3), Local_get(0), Local_get(4),
+         Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+         Binop(T_i32, Binop_i(Add)), Local_tee(3),
+         Binop(T_i32, Binop_i(Add)), Local_set(5), Local_get(4),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)), Local_set(4),
+         Local_get(6), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+         Local_set(6), Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   zfact
+                   && LENGTH(out) <= upper
+                   && LENGTH(out) < 2147483648
+                   && val(dst) + LENGTH(out) <= 4294967296
+                   && adler_deferred(out, i, k, a, b)
+                   && LENGTH(out) - i + k == outer
+                   && !(k < 5552 && i < LENGTH(out))
+                   && lc == [V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(out)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                       V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                       V_num(ConstInt32(word(k)))]
+                   && (
+                        (
+                          pts(val(dst), out)
+                          * pts(val(work) + 4, serialise_i32(tag))
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ k : Num,
+                     zfact
+                     && LENGTH(out) <= upper
+                     && LENGTH(out) < 2147483648
+                     && val(dst) + LENGTH(out) <= 4294967296
+                     && adler_deferred(out, i, k, a, b)
+                     && LENGTH(out) - i + k == outer
+                     && 5552 - k < r
+                     && lc == [V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(out)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(b))),
+                         V_num(ConstInt32(word(k)))]
+                     && (
+                          (
+                            pts(val(dst), out)
+                            * pts(val(work) + 4, serialise_i32(tag))
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   zfact
+                   && LENGTH(out) <= upper
+                   && LENGTH(out) < 2147483648
+                   && val(dst) + LENGTH(out) <= 4294967296
+                   && adler_at(out, i, a, b)
+                   && LENGTH(out) - i < outer
+                   && lc == [V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(out)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                       V_num(ConstInt32(word(i))),
+                       V_num(ConstInt32(word(b))), V_num(ConstInt32(0w))]
+                   && (
+                        (
+                          pts(val(dst), out)
+                          * pts(val(work) + 4, serialise_i32(tag))
+                          * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_byte_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (zfact : Bool)
+  (upper outer : Num) (dst work tag : W32) (out : List[Byte]) (fp : GProp)
+  (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 zfact
+                 && LENGTH(out) <= upper
+                 && LENGTH(out) < 2147483648
+                 && val(dst) + LENGTH(out) <= 4294967296
+                 && adler_at(out, i, a, b)
+                 && LENGTH(out) - i == outer
+                 && lc == [V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(out)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                     V_num(ConstInt32(0w))]
+                 && (
+                      (
+                        pts(val(dst), out)
+                        * pts(val(work) + 4, serialise_i32(tag))
+                        * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(6),
+          EConstNum(ConstInt32(5552w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Local_get(1),
+          Local_get(4),
+          Relop(T_i32, Relop_i(Gt(U))),
+          Binop(T_i32, Binop_i(And)),
+          If(
+            Tbv(NONE),
+            [Local_get(5), Local_get(3), Local_get(0), Local_get(4),
+             Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+             Binop(T_i32, Binop_i(Add)), Local_tee(3),
+             Binop(T_i32, Binop_i(Add)), Local_set(5), Local_get(4),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(4), Local_get(6), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Add)), Local_set(6), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   zfact
+                   && LENGTH(out) <= upper
+                   && LENGTH(out) < 2147483648
+                   && val(dst) + LENGTH(out) <= 4294967296
+                   && adler_deferred(out, i, k, a, b)
+                   && LENGTH(out) - i + k == outer
+                   && !(k < 5552 && i < LENGTH(out))
+                   && lc == [V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(out)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                       V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                       V_num(ConstInt32(word(k)))]
+                   && (
+                        (
+                          pts(val(dst), out)
+                          * pts(val(work) + 4, serialise_i32(tag))
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   zfact
+                   && LENGTH(out) <= upper
+                   && LENGTH(out) < 2147483648
+                   && val(dst) + LENGTH(out) <= 4294967296
+                   && adler_at(out, i, a, b)
+                   && LENGTH(out) - i < outer
+                   && lc == [V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(out)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                       V_num(ConstInt32(word(i))),
+                       V_num(ConstInt32(word(b))), V_num(ConstInt32(0w))]
+                   && (
+                        (
+                          pts(val(dst), out)
+                          * pts(val(work) + 4, serialise_i32(tag))
+                          * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_reduce`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (dst work tag : W32)
+  (out : List[Byte]) (upper outer : Num) (zfact : Bool) (fp : GProp)
+  (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   zfact
+                   && LENGTH(out) <= upper
+                   && LENGTH(out) < 2147483648
+                   && val(dst) + LENGTH(out) <= 4294967296
+                   && adler_deferred(out, i, k, a, b)
+                   && LENGTH(out) - i + k == outer
+                   && !(k < 5552 && i < LENGTH(out))
+                   && lc == [V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(out)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                       V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                       V_num(ConstInt32(word(k)))]
+                   && (
+                        (
+                          pts(val(dst), out)
+                          * pts(val(work) + 4, serialise_i32(tag))
+                          * fp(gs, ms))(h))),
+    [Local_get(3), EConstNum(ConstInt32(65521w)),
+     Binop(T_i32, Binop_i(Rem(U))), Local_set(3), Local_get(5),
+     EConstNum(ConstInt32(65521w)), Binop(T_i32, Binop_i(Rem(U))),
+     Local_set(5), EConstNum(ConstInt32(0w)), Local_set(6), Local_get(1),
+     Local_get(4), Relop(T_i32, Relop_i(Gt(U))), Br_if(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 zfact
+                 && LENGTH(out) <= upper
+                 && LENGTH(out) < 2147483648
+                 && val(dst) + LENGTH(out) <= 4294967296
+                 && adler_at(out, i, a, b)
+                 && LENGTH(out) <= i
+                 && lc == [V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(out)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                     V_num(ConstInt32(0w))]
+                 && (
+                      (
+                        pts(val(dst), out)
+                        * pts(val(work) + 4, serialise_i32(tag))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   zfact
+                   && LENGTH(out) <= upper
+                   && LENGTH(out) < 2147483648
+                   && val(dst) + LENGTH(out) <= 4294967296
+                   && adler_at(out, i, a, b)
+                   && LENGTH(out) - i < outer
+                   && lc == [V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(out)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                       V_num(ConstInt32(word(i))),
+                       V_num(ConstInt32(word(b))), V_num(ConstInt32(0w))]
+                   && (
+                        (
+                          pts(val(dst), out)
+                          * pts(val(work) + 4, serialise_i32(tag))
+                          * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_chunks`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (zfact : Bool)
+  (upper : Num) (dst work tag : W32) (out : List[Byte]) (fp : GProp)
+  (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 zfact
+                 && LENGTH(out) <= upper
+                 && LENGTH(out) < 2147483648
+                 && val(dst) + LENGTH(out) <= 4294967296
+                 && adler_at(out, i, a, b)
+                 && LENGTH(out) - i < upper + 1
+                 && lc == [V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(out)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                     V_num(ConstInt32(0w))]
+                 && (
+                      (
+                        pts(val(dst), out)
+                        * pts(val(work) + 4, serialise_i32(tag))
+                        * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Loop(
+            Tbv(NONE),
+            [
+              Local_get(6),
+              EConstNum(ConstInt32(5552w)),
+              Relop(T_i32, Relop_i(Lt(U))),
+              Local_get(1),
+              Local_get(4),
+              Relop(T_i32, Relop_i(Gt(U))),
+              Binop(T_i32, Binop_i(And)),
+              If(
+                Tbv(NONE),
+                [Local_get(5), Local_get(3), Local_get(0), Local_get(4),
+                 Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                 Binop(T_i32, Binop_i(Add)), Local_tee(3),
+                 Binop(T_i32, Binop_i(Add)), Local_set(5), Local_get(4),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+                 Local_set(4), Local_get(6), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Add)), Local_set(6), Br(1)],
+                NIL)]),
+          Local_get(3),
+          EConstNum(ConstInt32(65521w)),
+          Binop(T_i32, Binop_i(Rem(U))),
+          Local_set(3),
+          Local_get(5),
+          EConstNum(ConstInt32(65521w)),
+          Binop(T_i32, Binop_i(Rem(U))),
+          Local_set(5),
+          EConstNum(ConstInt32(0w)),
+          Local_set(6),
+          Local_get(1),
+          Local_get(4),
+          Relop(T_i32, Relop_i(Gt(U))),
+          Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 zfact
+                 && LENGTH(out) <= upper
+                 && LENGTH(out) < 2147483648
+                 && val(dst) + LENGTH(out) <= 4294967296
+                 && adler_at(out, i, a, b)
+                 && LENGTH(out) <= i
+                 && lc == [V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(out)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                     V_num(ConstInt32(0w))]
+                 && (
+                      (
+                        pts(val(dst), out)
+                        * pts(val(work) + 4, serialise_i32(tag))
+                        * fp(gs, ms))(h))),
+    [rp])
+```
+
+lemma `adler_init`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (dst work tag : W32)
+  (out : List[Byte]) (upper : Num) (zfact : Bool) (fp : GProp) (rp : SAssn)
+  (args : List[Value]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(
+           args,
+           [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+            V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(dst)),
+              V_num(ConstInt32(word(LENGTH(out)))), V_num(ConstInt32(work))]
+             && (
+                  zfact
+                  && LENGTH(out) <= upper
+                  && LENGTH(out) < 2147483648
+                  && val(dst) + LENGTH(out) <= 4294967296)
+             && (
+                  (
+                    pts(val(dst), out)
+                    * pts(val(work) + 4, serialise_i32(tag))
+                    * fp(gs, ms))(h)))(args, gs, ms, h),
+    [EConstNum(ConstInt32(1w)), Local_set(3)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 zfact
+                 && LENGTH(out) <= upper
+                 && LENGTH(out) < 2147483648
+                 && val(dst) + LENGTH(out) <= 4294967296
+                 && adler_at(out, i, a, b)
+                 && LENGTH(out) - i < upper + 1
+                 && lc == [V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(out)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                     V_num(ConstInt32(0w))]
+                 && (
+                      (
+                        pts(val(dst), out)
+                        * pts(val(work) + 4, serialise_i32(tag))
+                        * fp(gs, ms))(h))),
+    [rp])
+```
+
+lemma `adler_compare`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (dst work tag : W32)
+  (out : List[Byte]) (upper : Num) (zfact : Bool) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 zfact
+                 && LENGTH(out) <= upper
+                 && LENGTH(out) < 2147483648
+                 && val(dst) + LENGTH(out) <= 4294967296
+                 && adler_at(out, i, a, b)
+                 && LENGTH(out) <= i
+                 && lc == [V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(out)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(word(a))),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(word(b))),
+                     V_num(ConstInt32(0w))]
+                 && (
+                      (
+                        pts(val(dst), out)
+                        * pts(val(work) + 4, serialise_i32(tag))
+                        * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(4294967295w)), Local_get(1), Local_get(2),
+     Load(T_i32, NONE, 0, 4), Local_get(5), EConstNum(ConstInt32(16w)),
+     Binop(T_i32, Binop_i(Shl)), Local_get(3), Binop(T_i32, Binop_i(Or)),
+     Relop(T_i32, Relop_i(Ne)), Select(NONE)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [V_num(ConstInt32(zcheck(out, tag)))]
+          && zfact
+          && (
+               (
+                 pts(val(dst), out)
+                 * pts(val(work) + 4, serialise_i32(tag))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    [rp])
+```
+
+lemma `zlib_finish_body`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (dst work tag : W32)
+  (out : List[Byte]) (upper : Num) (zfact : Bool) (fp : GProp)
+  (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [V_num(ConstInt32(zcheck(out, tag)))]
+          && zfact
+          && (
+               (
+                 pts(val(dst), out)
+                 * pts(val(work) + 4, serialise_i32(tag))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(
+           args,
+           [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+            V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(dst)),
+              V_num(ConstInt32(word(LENGTH(out)))), V_num(ConstInt32(work))]
+             && (
+                  zfact
+                  && LENGTH(out) <= upper
+                  && LENGTH(out) < 2147483648
+                  && val(dst) + LENGTH(out) <= 4294967296)
+             && (
+                  (
+                    pts(val(dst), out)
+                    * pts(val(work) + 4, serialise_i32(tag))
+                    * fp(gs, ms))(h)))(args, gs, ms, h),
+    zlib_finish_code,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [V_num(ConstInt32(zcheck(out, tag)))]
+          && zfact
+          && (
+               (
+                 pts(val(dst), out)
+                 * pts(val(work) + 4, serialise_i32(tag))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [V_num(ConstInt32(zcheck(out, tag)))]
+            && zfact
+            && (
+                 (
+                   pts(val(dst), out)
+                   * pts(val(work) + 4, serialise_i32(tag))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+## Header, stored blocks and big-endian trailer
+
+lemma `zhalf`
+
+```
+∀ (x y : Byte),
+  (word_zx(x) +₃₂ (word_zx(y) <<₃₂ 8w)) == word(val(x) + 256 * val(y))
+```
+
+lemma `zsub_lt`
+
+```
+∀ (x y z : Num)
+if
+  1. y <= x
+  2. x < 4294967296
+  3. z < 4294967296
+then
+  word_ult((word(x) −₃₂ word(y)), word(z)) == (x < y + z)
+```
+
+lemma `zshr_1`
+
+```
+∀ (x : W32), val((x >>>₃₂ 1w)) == DIV(val(x), 2)
+```
+
+lemma `zshr_4`
+
+```
+∀ (x : W32), val((x >>>₃₂ 4w)) == DIV(val(x), 16)
+```
+
+lemma `zshr_5`
+
+```
+∀ (x : W32), val((x >>>₃₂ 5w)) == DIV(val(x), 32)
+```
+
+lemma `zlow`
+
+```
+∀ (x : Num), !(MOD(x, 2) == 0) == (MOD(x, 2) == 1)
+```
+
+lemma `zlen_test`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  ((word(zlen(input, i)) ^₃₂ word(zcompl(input, i))) == 65535w)
+    == (zlen(input, i) + zcompl(input, i) == 65535)
+```
+
+lemma `stored_header`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (src dst work nw m0 m1 : W32) (input buf : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(input)))),
+          V_num(ConstInt32(dst)), V_num(ConstInt32(word(LENGTH(buf)))),
+          V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(0w))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296)
+      && (
+           (
+             pts(val(src), input)
+             * pts(val(dst), buf)
+             * zmeta(nw, work, m0, m1)
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    [EConstNum(ConstInt32(4294967292w)), Local_get(5),
+     EConstNum(ConstInt32(16w)), Relop(T_i32, Relop_i(Lt(U))), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(1),
+     EConstNum(ConstInt32(2w)), Relop(T_i32, Relop_i(Lt(U))), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+     EConstNum(ConstInt32(15w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(8w)), Relop(T_i32, Relop_i(Ne)), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+     EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(7w)), Relop(T_i32, Relop_i(Gt(U))), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 1),
+     Local_get(0), Local_get(6), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 0), EConstNum(ConstInt32(8w)),
+     Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+     EConstNum(ConstInt32(31w)), Binop(T_i32, Binop_i(Rem(U))), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967293w)), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 1),
+     EConstNum(ConstInt32(5w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)), Br_if(0), Drop,
+     EConstNum(ConstInt32(2w)), Local_set(6)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   LENGTH(input) < 2147483648
+                   && LENGTH(buf) < 2147483648
+                   && val(src) + LENGTH(input) <= 4294967296
+                   && val(dst) + LENGTH(buf) <= 4294967296
+                   && !(val(nw) < 16)
+                   && i <= LENGTH(input)
+                   && LENGTH(hist) <= LENGTH(buf)
+                   && LENGTH(input) - i <= fuel
+                   && zscan(SUC(fuel), input, LENGTH(buf), i, hist)
+                        == stored_member(input, LENGTH(buf), val(nw))
+                   && LENGTH(input) - i < LENGTH(input) + 1
+                   && lc == [V_num(ConstInt32(src)),
+                       V_num(ConstInt32(word(LENGTH(input)))),
+                       V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(buf)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                       V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                       V_num(ConstInt32(word(LENGTH(hist)))),
+                       V_num(ConstInt32(hdr))]
+                   && (
+                        (
+                          pts(val(src), input)
+                          * pts(val(dst), zbuffer(buf, hist))
+                          * pts(val(work), serialise_i32(m0))
+                          * pts(val(work) + 4, serialise_i32(m1))
+                          * pts(
+                              val((src −₃₂ 4w)),
+                              serialise_i32(word(LENGTH(input))))
+                          * pts(
+                              val((dst −₃₂ 4w)),
+                              serialise_i32(word(LENGTH(buf))))
+                          * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h)),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))])
+```
+
+definition `zafter`
+
+```
+∀ (input hist : List[Byte]) (cap fuel i : Num) (hdr : W32),
+  zafter(input, cap, fuel, hdr, i, hist) == (
+    if MOD(val(hdr), 2) == 1 { ztrailer(input, i, hist) } else {
+      zscan(fuel, input, cap, i, hist) })
+```
+
+lemma `zdec`
+
+```
+∀ (n : Num), (word(SUC(n)) −₃₂ 1w) == word(n)
+```
+
+lemma `stored_copy_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (src dst work nw m0 m1 : W32) (input buf : List[Byte]) (fp : GProp)
+  (outer r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   ∃ n : Num,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i + n <= LENGTH(input)
+                     && LENGTH(hist) + n <= LENGTH(buf)
+                     && LENGTH(input) - (i + n) < fuel
+                     && LENGTH(input) - (i + n) < outer
+                     && zafter(
+                          input,
+                          LENGTH(buf),
+                          fuel,
+                          hdr,
+                          i + n,
+                          stored_bytes(n, input, i, hist))
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && n == r
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(n))),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+    [
+      Local_get(7),
+      If(
+        Tbv(NONE),
+        [Local_get(2), Local_get(8), Binop(T_i32, Binop_i(Add)),
+         Local_get(0), Local_get(6), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+         Store(T_i32, SOME(Tp_i8), 0, 0), Local_get(6),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)), Local_set(6),
+         Local_get(8), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+         Local_set(8), Local_get(7), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Sub)), Local_set(7), Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   ∃ n : Num,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i + n <= LENGTH(input)
+                     && LENGTH(hist) + n <= LENGTH(buf)
+                     && LENGTH(input) - (i + n) < fuel
+                     && LENGTH(input) - (i + n) < outer
+                     && zafter(
+                          input,
+                          LENGTH(buf),
+                          fuel,
+                          hdr,
+                          i + n,
+                          stored_bytes(n, input, i, hist))
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && n == 0
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(n))),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ hist : List[Byte],
+                 ∃ fuel : Num,
+                   ∃ hdr : W32,
+                     ∃ n : Num,
+                       LENGTH(input) < 2147483648
+                       && LENGTH(buf) < 2147483648
+                       && val(src) + LENGTH(input) <= 4294967296
+                       && val(dst) + LENGTH(buf) <= 4294967296
+                       && !(val(nw) < 16)
+                       && i + n <= LENGTH(input)
+                       && LENGTH(hist) + n <= LENGTH(buf)
+                       && LENGTH(input) - (i + n) < fuel
+                       && LENGTH(input) - (i + n) < outer
+                       && zafter(
+                            input,
+                            LENGTH(buf),
+                            fuel,
+                            hdr,
+                            i + n,
+                            stored_bytes(n, input, i, hist))
+                            == stored_member(input, LENGTH(buf), val(nw))
+                       && n < r
+                       && lc == [V_num(ConstInt32(src)),
+                           V_num(ConstInt32(word(LENGTH(input)))),
+                           V_num(ConstInt32(dst)),
+                           V_num(ConstInt32(word(LENGTH(buf)))),
+                           V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(n))),
+                           V_num(ConstInt32(word(LENGTH(hist)))),
+                           V_num(ConstInt32(hdr))]
+                       && (
+                            (
+                              pts(val(src), input)
+                              * pts(val(dst), zbuffer(buf, hist))
+                              * pts(val(work), serialise_i32(m0))
+                              * pts(val(work) + 4, serialise_i32(m1))
+                              * pts(
+                                  val((src −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(input))))
+                              * pts(
+                                  val((dst −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(buf))))
+                              * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                              * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ hist : List[Byte],
+                 ∃ fuel : Num,
+                   ∃ hdr : W32,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i <= LENGTH(input)
+                     && LENGTH(hist) <= LENGTH(buf)
+                     && LENGTH(input) - i <= fuel
+                     && zscan(SUC(fuel), input, LENGTH(buf), i, hist)
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && LENGTH(input) - i < outer
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h)),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))])
+```
+
+lemma `stored_copy_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (outer : Num)
+  (m0 m1 src dst work nw : W32) (input buf : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   ∃ n : Num,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i + n <= LENGTH(input)
+                     && LENGTH(hist) + n <= LENGTH(buf)
+                     && LENGTH(input) - (i + n) < fuel
+                     && LENGTH(input) - (i + n) < outer
+                     && zafter(
+                          input,
+                          LENGTH(buf),
+                          fuel,
+                          hdr,
+                          i + n,
+                          stored_bytes(n, input, i, hist))
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && n < LENGTH(buf) + 1
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(n))),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(7),
+          If(
+            Tbv(NONE),
+            [Local_get(2), Local_get(8), Binop(T_i32, Binop_i(Add)),
+             Local_get(0), Local_get(6), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+             Store(T_i32, SOME(Tp_i8), 0, 0), Local_get(6),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(6), Local_get(8), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Add)), Local_set(8), Local_get(7),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Sub)),
+             Local_set(7), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   ∃ n : Num,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i + n <= LENGTH(input)
+                     && LENGTH(hist) + n <= LENGTH(buf)
+                     && LENGTH(input) - (i + n) < fuel
+                     && LENGTH(input) - (i + n) < outer
+                     && zafter(
+                          input,
+                          LENGTH(buf),
+                          fuel,
+                          hdr,
+                          i + n,
+                          stored_bytes(n, input, i, hist))
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && n == 0
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(n))),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ hist : List[Byte],
+                 ∃ fuel : Num,
+                   ∃ hdr : W32,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i <= LENGTH(input)
+                     && LENGTH(hist) <= LENGTH(buf)
+                     && LENGTH(input) - i <= fuel
+                     && zscan(SUC(fuel), input, LENGTH(buf), i, hist)
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && LENGTH(input) - i < outer
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h)),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))])
+```
+
+lemma `stored_check`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (src dst work nw m0 m1 : W32) (input buf : List[Byte]) (fp : GProp)
+  (outer : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   LENGTH(input) < 2147483648
+                   && LENGTH(buf) < 2147483648
+                   && val(src) + LENGTH(input) <= 4294967296
+                   && val(dst) + LENGTH(buf) <= 4294967296
+                   && !(val(nw) < 16)
+                   && i <= LENGTH(input)
+                   && LENGTH(hist) <= LENGTH(buf)
+                   && LENGTH(input) - i <= fuel
+                   && zscan(SUC(fuel), input, LENGTH(buf), i, hist)
+                        == stored_member(input, LENGTH(buf), val(nw))
+                   && LENGTH(input) - i == outer
+                   && lc == [V_num(ConstInt32(src)),
+                       V_num(ConstInt32(word(LENGTH(input)))),
+                       V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(buf)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                       V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                       V_num(ConstInt32(word(LENGTH(hist)))),
+                       V_num(ConstInt32(hdr))]
+                   && (
+                        (
+                          pts(val(src), input)
+                          * pts(val(dst), zbuffer(buf, hist))
+                          * pts(val(work), serialise_i32(m0))
+                          * pts(val(work) + 4, serialise_i32(m1))
+                          * pts(
+                              val((src −₃₂ 4w)),
+                              serialise_i32(word(LENGTH(input))))
+                          * pts(
+                              val((dst −₃₂ 4w)),
+                              serialise_i32(word(LENGTH(buf))))
+                          * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                          * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(4294967295w)), Local_get(1), Local_get(6),
+     Relop(T_i32, Relop_i(Le(U))), Br_if(1), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+     Local_tee(9), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(3w)), Binop(T_i32, Binop_i(And)), Br_if(1), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(1), Local_get(6),
+     Binop(T_i32, Binop_i(Sub)), EConstNum(ConstInt32(5w)),
+     Relop(T_i32, Relop_i(Lt(U))), Br_if(1), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 1),
+     Local_get(0), Local_get(6), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 2), EConstNum(ConstInt32(8w)),
+     Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)), Local_tee(7),
+     Local_get(0), Local_get(6), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 3), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 4),
+     EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Binop(T_i32, Binop_i(Xor)),
+     EConstNum(ConstInt32(65535w)), Relop(T_i32, Relop_i(Ne)), Br_if(1), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(1), Local_get(6),
+     EConstNum(ConstInt32(5w)), Binop(T_i32, Binop_i(Add)), Local_tee(6),
+     Binop(T_i32, Binop_i(Sub)), Local_get(7), Relop(T_i32, Relop_i(Lt(U))),
+     Br_if(1), Drop, EConstNum(ConstInt32(4294967294w)), Local_get(3),
+     Local_get(8), Binop(T_i32, Binop_i(Sub)), Local_get(7),
+     Relop(T_i32, Relop_i(Lt(U))), Br_if(1), Drop],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   ∃ n : Num,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i + n <= LENGTH(input)
+                     && LENGTH(hist) + n <= LENGTH(buf)
+                     && LENGTH(input) - (i + n) < fuel
+                     && LENGTH(input) - (i + n) < outer
+                     && zafter(
+                          input,
+                          LENGTH(buf),
+                          fuel,
+                          hdr,
+                          i + n,
+                          stored_bytes(n, input, i, hist))
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && n < LENGTH(buf) + 1
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(n))),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ hist : List[Byte],
+                 ∃ fuel : Num,
+                   ∃ hdr : W32,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i <= LENGTH(input)
+                     && LENGTH(hist) <= LENGTH(buf)
+                     && LENGTH(input) - i <= fuel
+                     && zscan(SUC(fuel), input, LENGTH(buf), i, hist)
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && LENGTH(input) - i < outer
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h)),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))])
+```
+
+lemma `stored_next`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (src dst work nw m0 m1 : W32) (input buf : List[Byte]) (fp : GProp)
+  (outer : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   ∃ n : Num,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i + n <= LENGTH(input)
+                     && LENGTH(hist) + n <= LENGTH(buf)
+                     && LENGTH(input) - (i + n) < fuel
+                     && LENGTH(input) - (i + n) < outer
+                     && zafter(
+                          input,
+                          LENGTH(buf),
+                          fuel,
+                          hdr,
+                          i + n,
+                          stored_bytes(n, input, i, hist))
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && n == 0
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(n))),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+    [Local_get(9), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+     Testop(T_i32, Eqz), Br_if(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ hdr : W32,
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && !(val(nw) < 16)
+                 && i <= LENGTH(input)
+                 && LENGTH(hist) <= LENGTH(buf)
+                 && ztrailer(input, i, hist)
+                      == stored_member(input, LENGTH(buf), val(nw))
+                 && lc == [V_num(ConstInt32(src)),
+                     V_num(ConstInt32(word(LENGTH(input)))),
+                     V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(buf)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                     V_num(ConstInt32(word(LENGTH(hist)))),
+                     V_num(ConstInt32(hdr))]
+                 && (
+                      (
+                        pts(val(src), input)
+                        * pts(val(dst), zbuffer(buf, hist))
+                        * pts(val(work), serialise_i32(m0))
+                        * pts(val(work) + 4, serialise_i32(m1))
+                        * pts(
+                            val((src −₃₂ 4w)),
+                            serialise_i32(word(LENGTH(input))))
+                        * pts(
+                            val((dst −₃₂ 4w)),
+                            serialise_i32(word(LENGTH(buf))))
+                        * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ hist : List[Byte],
+                 ∃ fuel : Num,
+                   ∃ hdr : W32,
+                     LENGTH(input) < 2147483648
+                     && LENGTH(buf) < 2147483648
+                     && val(src) + LENGTH(input) <= 4294967296
+                     && val(dst) + LENGTH(buf) <= 4294967296
+                     && !(val(nw) < 16)
+                     && i <= LENGTH(input)
+                     && LENGTH(hist) <= LENGTH(buf)
+                     && LENGTH(input) - i <= fuel
+                     && zscan(SUC(fuel), input, LENGTH(buf), i, hist)
+                          == stored_member(input, LENGTH(buf), val(nw))
+                     && LENGTH(input) - i < outer
+                     && lc == [V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(input)))),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(word(LENGTH(buf)))),
+                         V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                         V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(hdr))]
+                     && (
+                          (
+                            pts(val(src), input)
+                            * pts(val(dst), zbuffer(buf, hist))
+                            * pts(val(work), serialise_i32(m0))
+                            * pts(val(work) + 4, serialise_i32(m1))
+                            * pts(
+                                val((src −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(input))))
+                            * pts(
+                                val((dst −₃₂ 4w)),
+                                serialise_i32(word(LENGTH(buf))))
+                            * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h)),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))])
+```
+
+lemma `stored_blocks`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (m0 m1 src dst work nw : W32) (input buf : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ fuel : Num,
+                 ∃ hdr : W32,
+                   LENGTH(input) < 2147483648
+                   && LENGTH(buf) < 2147483648
+                   && val(src) + LENGTH(input) <= 4294967296
+                   && val(dst) + LENGTH(buf) <= 4294967296
+                   && !(val(nw) < 16)
+                   && i <= LENGTH(input)
+                   && LENGTH(hist) <= LENGTH(buf)
+                   && LENGTH(input) - i <= fuel
+                   && zscan(SUC(fuel), input, LENGTH(buf), i, hist)
+                        == stored_member(input, LENGTH(buf), val(nw))
+                   && LENGTH(input) - i < LENGTH(input) + 1
+                   && lc == [V_num(ConstInt32(src)),
+                       V_num(ConstInt32(word(LENGTH(input)))),
+                       V_num(ConstInt32(dst)),
+                       V_num(ConstInt32(word(LENGTH(buf)))),
+                       V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                       V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                       V_num(ConstInt32(word(LENGTH(hist)))),
+                       V_num(ConstInt32(hdr))]
+                   && (
+                        (
+                          pts(val(src), input)
+                          * pts(val(dst), zbuffer(buf, hist))
+                          * pts(val(work), serialise_i32(m0))
+                          * pts(val(work) + 4, serialise_i32(m1))
+                          * pts(
+                              val((src −₃₂ 4w)),
+                              serialise_i32(word(LENGTH(input))))
+                          * pts(
+                              val((dst −₃₂ 4w)),
+                              serialise_i32(word(LENGTH(buf))))
+                          * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                          * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          EConstNum(ConstInt32(4294967295w)),
+          Local_get(1),
+          Local_get(6),
+          Relop(T_i32, Relop_i(Le(U))),
+          Br_if(1),
+          Drop,
+          EConstNum(ConstInt32(4294967295w)),
+          Local_get(0),
+          Local_get(6),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+          Local_tee(9),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Shr(U))),
+          EConstNum(ConstInt32(3w)),
+          Binop(T_i32, Binop_i(And)),
+          Br_if(1),
+          Drop,
+          EConstNum(ConstInt32(4294967295w)),
+          Local_get(1),
+          Local_get(6),
+          Binop(T_i32, Binop_i(Sub)),
+          EConstNum(ConstInt32(5w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Br_if(1),
+          Drop,
+          EConstNum(ConstInt32(4294967295w)),
+          Local_get(0),
+          Local_get(6),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i8, U)), 0, 1),
+          Local_get(0),
+          Local_get(6),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i8, U)), 0, 2),
+          EConstNum(ConstInt32(8w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_tee(7),
+          Local_get(0),
+          Local_get(6),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i8, U)), 0, 3),
+          Local_get(0),
+          Local_get(6),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i8, U)), 0, 4),
+          EConstNum(ConstInt32(8w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Binop(T_i32, Binop_i(Xor)),
+          EConstNum(ConstInt32(65535w)),
+          Relop(T_i32, Relop_i(Ne)),
+          Br_if(1),
+          Drop,
+          EConstNum(ConstInt32(4294967295w)),
+          Local_get(1),
+          Local_get(6),
+          EConstNum(ConstInt32(5w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_tee(6),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_get(7),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Br_if(1),
+          Drop,
+          EConstNum(ConstInt32(4294967294w)),
+          Local_get(3),
+          Local_get(8),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_get(7),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Br_if(1),
+          Drop,
+          Loop(
+            Tbv(NONE),
+            [
+              Local_get(7),
+              If(
+                Tbv(NONE),
+                [Local_get(2), Local_get(8), Binop(T_i32, Binop_i(Add)),
+                 Local_get(0), Local_get(6), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                 Store(T_i32, SOME(Tp_i8), 0, 0), Local_get(6),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+                 Local_set(6), Local_get(8), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Add)), Local_set(8), Local_get(7),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Sub)),
+                 Local_set(7), Br(1)],
+                NIL)]),
+          Local_get(9),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(And)),
+          Testop(T_i32, Eqz),
+          Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ hdr : W32,
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && !(val(nw) < 16)
+                 && i <= LENGTH(input)
+                 && LENGTH(hist) <= LENGTH(buf)
+                 && ztrailer(input, i, hist)
+                      == stored_member(input, LENGTH(buf), val(nw))
+                 && lc == [V_num(ConstInt32(src)),
+                     V_num(ConstInt32(word(LENGTH(input)))),
+                     V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(buf)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                     V_num(ConstInt32(word(LENGTH(hist)))),
+                     V_num(ConstInt32(hdr))]
+                 && (
+                      (
+                        pts(val(src), input)
+                        * pts(val(dst), zbuffer(buf, hist))
+                        * pts(val(work), serialise_i32(m0))
+                        * pts(val(work) + 4, serialise_i32(m1))
+                        * pts(
+                            val((src −₃₂ 4w)),
+                            serialise_i32(word(LENGTH(input))))
+                        * pts(
+                            val((dst −₃₂ 4w)),
+                            serialise_i32(word(LENGTH(buf))))
+                        * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h)),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))])
+```
+
+lemma `zload`
+
+```
+∀ (v l : List[Value]) (j src : W32) (off : Num) (other_cell : HProp)
+  (input : List[Byte]) (fp : GProp)
+if
+  1. val(src) + LENGTH(input) <= 4294967296
+  2. val(j) + off < LENGTH(input)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((src +₃₂ j)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (other_cell * pts(val(src), input) * fp(gs, ms))),
+    [Load(T_i32, SOME((Tp_i8, U)), 0, off)],
+    st(
+      APPEND(v, [V_num(ConstInt32(word_zx(EL(val(j) + off, input))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (other_cell * pts(val(src), input) * fp(gs, ms))))
+```
+
+lemma `stored_trailer`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (src dst work nw m0 m1 : W32) (input buf : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ hist : List[Byte],
+               ∃ hdr : W32,
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && !(val(nw) < 16)
+                 && i <= LENGTH(input)
+                 && LENGTH(hist) <= LENGTH(buf)
+                 && ztrailer(input, i, hist)
+                      == stored_member(input, LENGTH(buf), val(nw))
+                 && lc == [V_num(ConstInt32(src)),
+                     V_num(ConstInt32(word(LENGTH(input)))),
+                     V_num(ConstInt32(dst)),
+                     V_num(ConstInt32(word(LENGTH(buf)))),
+                     V_num(ConstInt32(work)), V_num(ConstInt32(nw)),
+                     V_num(ConstInt32(word(i))), V_num(ConstInt32(0w)),
+                     V_num(ConstInt32(word(LENGTH(hist)))),
+                     V_num(ConstInt32(hdr))]
+                 && (
+                      (
+                        pts(val(src), input)
+                        * pts(val(dst), zbuffer(buf, hist))
+                        * pts(val(work), serialise_i32(m0))
+                        * pts(val(work) + 4, serialise_i32(m1))
+                        * pts(
+                            val((src −₃₂ 4w)),
+                            serialise_i32(word(LENGTH(input))))
+                        * pts(
+                            val((dst −₃₂ 4w)),
+                            serialise_i32(word(LENGTH(buf))))
+                        * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                        * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(4294967295w)), Local_get(1), Local_get(6),
+     Binop(T_i32, Binop_i(Sub)), EConstNum(ConstInt32(4w)),
+     Relop(T_i32, Relop_i(Lt(U))), Br_if(0), Drop, Local_get(4), Local_get(6),
+     EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Add)),
+     Store(T_i32, NONE, 0, 0), Local_get(4), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 3),
+     Local_get(0), Local_get(6), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 0), EConstNum(ConstInt32(24w)),
+     Binop(T_i32, Binop_i(Shl)), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 1),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Local_get(0), Local_get(6),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 2),
+     EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Binop(T_i32, Binop_i(Add)),
+     Store(T_i32, NONE, 0, 4), Local_get(8)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+      && (
+           LENGTH(input) < 2147483648
+           && LENGTH(buf) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(dst) + LENGTH(buf) <= 4294967296
+           && zfits(
+                input,
+                buf,
+                nw,
+                stored_member(input, LENGTH(buf), val(nw))))
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(dst),
+                 zdata(
+                   buf,
+                   zout(stored_member(input, LENGTH(buf), val(nw)))))
+             * zmeta(
+                 nw,
+                 work,
+                 zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                 zexpected(
+                   input,
+                   stored_member(input, LENGTH(buf), val(nw)),
+                   m1))
+             * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+             * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+             * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+             * fp(gs, ms))(h)),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h)),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             LENGTH(input) < 2147483648
+             && LENGTH(buf) < 2147483648
+             && val(src) + LENGTH(input) <= 4294967296
+             && val(dst) + LENGTH(buf) <= 4294967296
+             && zfits(
+                  input,
+                  buf,
+                  nw,
+                  stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))])
+```
+
+lemma `zlib_member_body`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(
+           args,
+           [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+            V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(src)),
+              V_num(ConstInt32(word(LENGTH(input)))), V_num(ConstInt32(dst)),
+              V_num(ConstInt32(word(LENGTH(buf)))), V_num(ConstInt32(work)),
+              V_num(ConstInt32(nw))]
+             && (
+                  LENGTH(input) < 2147483648
+                  && LENGTH(buf) < 2147483648
+                  && val(src) + LENGTH(input) <= 4294967296
+                  && val(dst) + LENGTH(buf) <= 4294967296)
+             && (
+                  (
+                    pts(val(src), input)
+                    * pts(val(dst), buf)
+                    * zmeta(nw, work, m0, m1)
+                    * pts(
+                        val((src −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(input))))
+                    * pts(
+                        val((dst −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(buf))))
+                    * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                    * fp(gs, ms))(h)))(args, gs, ms, h),
+    zlib_member_code,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+## Native functions and direct call bounds
+
+lemma `zlib_module_specs`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (n : Num)
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+then
+  specs_ok(n, zlib_spec(inst), fs, tabs, inst)
+```
+
+theorem `zlib_inflate_call`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (vs0 lc0 : List[Value])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+then
+  sl_triple_m(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(vs0, args)
+        && lc == lc0
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+                V_num(ConstInt32(work))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(val(src), input)
+                      * pts(val(dst), buf)
+                      * zmeta(nw, work, m0, m1)
+                      * pts(
+                          val((src −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(input))))
+                      * pts(
+                          val((dst −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(buf))))
+                      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * fp(gs, ms))(h)))(args, gs, ms, h),
+    [Call(3)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ res : List[Value],
+        vs == APPEND(vs0, res)
+        && lc == lc0
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [
+                 V_num(
+                   ConstInt32(
+                     zreturn(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)))))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296
+                    && zfits(
+                         input,
+                         buf,
+                         nw,
+                         stored_member(input, LENGTH(buf), val(nw))))
+               && (
+                    (
+                      pts(val(src), input)
+                      * pts(
+                          val(dst),
+                          zdata(
+                            buf,
+                            zout(
+                              stored_member(input, LENGTH(buf), val(nw)))))
+                      * zmeta(
+                          nw,
+                          work,
+                          zcount(
+                            stored_member(input, LENGTH(buf), val(nw)),
+                            m0),
+                          zexpected(
+                            input,
+                            stored_member(input, LENGTH(buf), val(nw)),
+                            m1))
+                      * pts(
+                          val((src −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(input))))
+                      * pts(
+                          val((dst −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(buf))))
+                      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * fp(gs, ms))(h)))(res, gs, ms, h),
+    NIL)
+```
+
+lemma `zlib_length_call_term`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p n : W32) (zfact : Bool)
+  (fp : GProp) (vs0 lc0 : List[Value])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(vs0, args)
+        && lc == lc0
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(p))]
+               && zfact
+               && ((pts(val((p −₃₂ 4w)), serialise_i32(n)) * fp(gs, ms))(h)))(
+             args,
+             gs,
+             ms,
+             h),
+    [Call(0)],
+    7)
+```
+
+lemma `zlib_finish_call_term`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (dst work tag : W32)
+  (out : List[Byte]) (upper : Num) (zfact : Bool) (fp : GProp)
+  (vs0 lc0 : List[Value])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(vs0, args)
+        && lc == lc0
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(dst)),
+                V_num(ConstInt32(word(LENGTH(out)))), V_num(ConstInt32(work))]
+               && (
+                    zfact
+                    && LENGTH(out) <= upper
+                    && LENGTH(out) < 2147483648
+                    && val(dst) + LENGTH(out) <= 4294967296)
+               && (
+                    (
+                      pts(val(dst), out)
+                      * pts(val(work) + 4, serialise_i32(tag))
+                      * fp(gs, ms))(h)))(args, gs, ms, h),
+    [Call(1)],
+    4 + (1 + (upper + 1) * 155497 + 9))
+```
+
+lemma `zlib_member_call_term`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (vs0 lc0 : List[Value])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(vs0, args)
+        && lc == lc0
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(src)),
+                V_num(ConstInt32(word(LENGTH(input)))),
+                V_num(ConstInt32(dst)), V_num(ConstInt32(word(LENGTH(buf)))),
+                V_num(ConstInt32(work)), V_num(ConstInt32(nw))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(val(src), input)
+                      * pts(val(dst), buf)
+                      * zmeta(nw, work, m0, m1)
+                      * pts(
+                          val((src −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(input))))
+                      * pts(
+                          val((dst −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(buf))))
+                      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * fp(gs, ms))(h)))(args, gs, ms, h),
+    [Call(2)],
+    4 + (
+      2 + (
+        46 + (LENGTH(input) + 1) * (64 + (LENGTH(buf) + 1) * 23 + 4 + 2) + 35)))
+```
+
+lemma `zlib_dispatch_args_0`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, [V_num(ConstInt32(0w))])
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+              V_num(ConstInt32(work))]
+             && (
+                  LENGTH(input) < 2147483648
+                  && LENGTH(buf) < 2147483648
+                  && val(src) + LENGTH(input) <= 4294967296
+                  && val(dst) + LENGTH(buf) <= 4294967296)
+             && (
+                  (
+                    pts(val(src), input)
+                    * pts(val(dst), buf)
+                    * zmeta(nw, work, m0, m1)
+                    * pts(
+                        val((src −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(input))))
+                    * pts(
+                        val((dst −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(buf))))
+                    * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                    * fp(gs, ms))(h)))(args, gs, ms, h),
+    [Local_get(0), Local_get(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND([V_num(ConstInt32(src))], args)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work)), V_num(ConstInt32(0w))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(src))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(
+                        val((src −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(input))))
+                      * (
+                          (gs : List[Value]) => (ms : Num) =>
+                            (
+                              pts(val(src), input)
+                              * pts(val(dst), buf)
+                              * zmeta(nw, work, m0, m1)
+                              * pts(
+                                  val((dst −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(buf))))
+                              * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                              * fp(gs, ms)))(gs, ms))(h)))(args, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_dispatch_args_1`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ res : List[Value],
+        vs == APPEND([V_num(ConstInt32(src))], res)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work)), V_num(ConstInt32(0w))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(word(LENGTH(input))))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(
+                        val((src −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(input))))
+                      * (
+                          (gs : List[Value]) => (ms : Num) =>
+                            (
+                              pts(val(src), input)
+                              * pts(val(dst), buf)
+                              * zmeta(nw, work, m0, m1)
+                              * pts(
+                                  val((dst −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(buf))))
+                              * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                              * fp(gs, ms)))(gs, ms))(h)))(res, gs, ms, h),
+    [Local_get(1), Local_get(1)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(
+          [V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(input)))),
+           V_num(ConstInt32(dst))],
+          args)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work)), V_num(ConstInt32(0w))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(dst))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(
+                        val((dst −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(buf))))
+                      * (
+                          (gs : List[Value]) => (ms : Num) =>
+                            (
+                              pts(val(src), input)
+                              * pts(val(dst), buf)
+                              * zmeta(nw, work, m0, m1)
+                              * pts(
+                                  val((src −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(input))))
+                              * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                              * fp(gs, ms)))(gs, ms))(h)))(args, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_dispatch_args_2`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ res : List[Value],
+        vs == APPEND(
+          [V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(input)))),
+           V_num(ConstInt32(dst))],
+          res)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work)), V_num(ConstInt32(0w))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(word(LENGTH(buf))))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(
+                        val((dst −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(buf))))
+                      * (
+                          (gs : List[Value]) => (ms : Num) =>
+                            (
+                              pts(val(src), input)
+                              * pts(val(dst), buf)
+                              * zmeta(nw, work, m0, m1)
+                              * pts(
+                                  val((src −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(input))))
+                              * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                              * fp(gs, ms)))(gs, ms))(h)))(res, gs, ms, h),
+    [Local_get(2), Local_get(2)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(
+          [V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(input)))),
+           V_num(ConstInt32(dst)), V_num(ConstInt32(word(LENGTH(buf)))),
+           V_num(ConstInt32(work))],
+          args)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work)), V_num(ConstInt32(0w))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(work))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * (
+                          (gs : List[Value]) => (ms : Num) =>
+                            (
+                              pts(val(src), input)
+                              * pts(val(dst), buf)
+                              * zmeta(nw, work, m0, m1)
+                              * pts(
+                                  val((src −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(input))))
+                              * pts(
+                                  val((dst −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(buf))))
+                              * fp(gs, ms)))(gs, ms))(h)))(args, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_dispatch_args_3`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ res : List[Value],
+        vs == APPEND(
+          [V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(input)))),
+           V_num(ConstInt32(dst)), V_num(ConstInt32(word(LENGTH(buf)))),
+           V_num(ConstInt32(work))],
+          res)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work)), V_num(ConstInt32(0w))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(nw))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * (
+                          (gs : List[Value]) => (ms : Num) =>
+                            (
+                              pts(val(src), input)
+                              * pts(val(dst), buf)
+                              * zmeta(nw, work, m0, m1)
+                              * pts(
+                                  val((src −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(input))))
+                              * pts(
+                                  val((dst −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(buf))))
+                              * fp(gs, ms)))(gs, ms))(h)))(res, gs, ms, h),
+    NIL,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(NIL, args)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work)), V_num(ConstInt32(0w))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(src)),
+                V_num(ConstInt32(word(LENGTH(input)))),
+                V_num(ConstInt32(dst)), V_num(ConstInt32(word(LENGTH(buf)))),
+                V_num(ConstInt32(work)), V_num(ConstInt32(nw))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(val(src), input)
+                      * pts(val(dst), buf)
+                      * zmeta(nw, work, m0, m1)
+                      * pts(
+                          val((src −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(input))))
+                      * pts(
+                          val((dst −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(buf))))
+                      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * fp(gs, ms))(h)))(args, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_dispatch_error`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    st(
+      NIL,
+      [
+        V_num(ConstInt32(src)),
+        V_num(ConstInt32(dst)),
+        V_num(ConstInt32(work)),
+        V_num(
+          ConstInt32(
+            zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))],
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          LENGTH(input) < 2147483648
+          && LENGTH(buf) < 2147483648
+          && val(src) + LENGTH(input) <= 4294967296
+          && val(dst) + LENGTH(buf) <= 4294967296
+          && zfits(
+               input,
+               buf,
+               nw,
+               stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))),
+    [Local_get(3)],
+    st(
+      [
+        V_num(
+          ConstInt32(
+            zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))],
+      [
+        V_num(ConstInt32(src)),
+        V_num(ConstInt32(dst)),
+        V_num(ConstInt32(work)),
+        V_num(
+          ConstInt32(
+            zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))],
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          LENGTH(input) < 2147483648
+          && LENGTH(buf) < 2147483648
+          && val(src) + LENGTH(input) <= 4294967296
+          && val(dst) + LENGTH(buf) <= 4294967296
+          && zfits(
+               input,
+               buf,
+               nw,
+               stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_dispatch_finish`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value])
+if
+  1. wasm_bool(
+       word_ilt(zmember_ret(stored_member(input, LENGTH(buf), val(nw))), 0w))
+       == 0w
+then
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    st(
+      NIL,
+      [
+        V_num(ConstInt32(src)),
+        V_num(ConstInt32(dst)),
+        V_num(ConstInt32(work)),
+        V_num(
+          ConstInt32(
+            zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))],
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          LENGTH(input) < 2147483648
+          && LENGTH(buf) < 2147483648
+          && val(src) + LENGTH(input) <= 4294967296
+          && val(dst) + LENGTH(buf) <= 4294967296
+          && zfits(
+               input,
+               buf,
+               nw,
+               stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))),
+    [Local_get(1), Local_get(3), Local_get(2)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(NIL, args)
+        && lc == [
+             V_num(ConstInt32(src)),
+             V_num(ConstInt32(dst)),
+             V_num(ConstInt32(work)),
+             V_num(
+               ConstInt32(
+                 zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [
+                 V_num(ConstInt32(dst)),
+                 V_num(
+                   ConstInt32(
+                     word(
+                       LENGTH(
+                         zout(stored_member(input, LENGTH(buf), val(nw))))))),
+                 V_num(ConstInt32(work))]
+               && (
+                    (
+                      LENGTH(input) < 2147483648
+                      && LENGTH(buf) < 2147483648
+                      && val(src) + LENGTH(input) <= 4294967296
+                      && val(dst) + LENGTH(buf) <= 4294967296
+                      && zfits(
+                           input,
+                           buf,
+                           nw,
+                           stored_member(input, LENGTH(buf), val(nw))))
+                    && LENGTH(
+                         zout(stored_member(input, LENGTH(buf), val(nw)))) <= LENGTH(
+                         buf)
+                    && LENGTH(
+                         zout(stored_member(input, LENGTH(buf), val(nw)))) < 2147483648
+                    && val(dst) + LENGTH(
+                         zout(stored_member(input, LENGTH(buf), val(nw)))) <= 4294967296)
+               && (
+                    (
+                      pts(
+                        val(dst),
+                        zout(stored_member(input, LENGTH(buf), val(nw))))
+                      * pts(
+                          val(work) + 4,
+                          serialise_i32(
+                            word(
+                              adler_trailer(
+                                input,
+                                zpos(
+                                  stored_member(
+                                    input,
+                                    LENGTH(buf),
+                                    val(nw)))))))
+                      * (
+                          (gs : List[Value]) => (ms : Num) =>
+                            (
+                              pts(val(src), input)
+                              * pts(
+                                  val(dst) + LENGTH(
+                                    zout(
+                                      stored_member(
+                                        input,
+                                        LENGTH(buf),
+                                        val(nw)))),
+                                  zrest(
+                                    LENGTH(
+                                      zout(
+                                        stored_member(
+                                          input,
+                                          LENGTH(buf),
+                                          val(nw)))),
+                                    buf))
+                              * pts(
+                                  val(work),
+                                  serialise_i32(
+                                    word(
+                                      zpos(
+                                        stored_member(
+                                          input,
+                                          LENGTH(buf),
+                                          val(nw))) + 4)))
+                              * pts(
+                                  val((src −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(input))))
+                              * pts(
+                                  val((dst −₃₂ 4w)),
+                                  serialise_i32(word(LENGTH(buf))))
+                              * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                              * fp(gs, ms)))(gs, ms))(h)))(args, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_dispatch_sign`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ res : List[Value],
+        vs == APPEND(NIL, res)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work)), V_num(ConstInt32(0w))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [
+                 V_num(
+                   ConstInt32(
+                     zmember_ret(
+                       stored_member(input, LENGTH(buf), val(nw)))))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296
+                    && zfits(
+                         input,
+                         buf,
+                         nw,
+                         stored_member(input, LENGTH(buf), val(nw))))
+               && (
+                    (
+                      pts(val(src), input)
+                      * pts(
+                          val(dst),
+                          zdata(
+                            buf,
+                            zout(
+                              stored_member(input, LENGTH(buf), val(nw)))))
+                      * zmeta(
+                          nw,
+                          work,
+                          zcount(
+                            stored_member(input, LENGTH(buf), val(nw)),
+                            m0),
+                          zexpected(
+                            input,
+                            stored_member(input, LENGTH(buf), val(nw)),
+                            m1))
+                      * pts(
+                          val((src −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(input))))
+                      * pts(
+                          val((dst −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(buf))))
+                      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * fp(gs, ms))(h)))(res, gs, ms, h),
+    [Local_tee(3), EConstNum(ConstInt32(0w)), Relop(T_i32, Relop_i(Lt(S)))],
+    st(
+      [
+        V_num(
+          ConstInt32(
+            wasm_bool(
+              word_ilt(
+                zmember_ret(stored_member(input, LENGTH(buf), val(nw))),
+                0w))))],
+      [
+        V_num(ConstInt32(src)),
+        V_num(ConstInt32(dst)),
+        V_num(ConstInt32(work)),
+        V_num(
+          ConstInt32(
+            zmember_ret(stored_member(input, LENGTH(buf), val(nw)))))],
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          LENGTH(input) < 2147483648
+          && LENGTH(buf) < 2147483648
+          && val(src) + LENGTH(input) <= 4294967296
+          && val(dst) + LENGTH(buf) <= 4294967296
+          && zfits(
+               input,
+               buf,
+               nw,
+               stored_member(input, LENGTH(buf), val(nw))))
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(dst),
+                   zdata(
+                     buf,
+                     zout(stored_member(input, LENGTH(buf), val(nw)))))
+               * zmeta(
+                   nw,
+                   work,
+                   zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                   zexpected(
+                     input,
+                     stored_member(input, LENGTH(buf), val(nw)),
+                     m1))
+               * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+               * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+               * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+               * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_dispatch_call_term`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (vs0 lc0 : List[Value])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(vs0, args)
+        && lc == lc0
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+                V_num(ConstInt32(work))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(val(src), input)
+                      * pts(val(dst), buf)
+                      * zmeta(nw, work, m0, m1)
+                      * pts(
+                          val((src −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(input))))
+                      * pts(
+                          val((dst −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(buf))))
+                      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * fp(gs, ms))(h)))(args, gs, ms, h),
+    [Call(4)],
+    4 + (
+      2 + (
+        7 + (
+          2 + (
+            7 + (
+              2 + (
+                7 + (
+                  0 + (
+                    4 + (
+                      2 + (
+                        46 + (LENGTH(input) + 1) * (
+                          64 + (LENGTH(buf) + 1) * 23 + 4 + 2) + 35)) + (
+                      3 + (
+                        3 + (
+                          if 1 <= 3 + (
+                            4 + (
+                              1 + (LENGTH(buf) + 1) * 155497 + 9)) {
+                            3 + (
+                              4 + (
+                                1 + (LENGTH(buf) + 1) * 155497 + 9)) } else {
+                            1 }))))))))))))
+```
+
+lemma `zlib_inflate_args_0`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    zlib_spec(inst),
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args == [
+            V_num(
+              ConstInt32(
+                zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]
+          && (
+               LENGTH(input) < 2147483648
+               && LENGTH(buf) < 2147483648
+               && val(src) + LENGTH(input) <= 4294967296
+               && val(dst) + LENGTH(buf) <= 4294967296
+               && zfits(
+                    input,
+                    buf,
+                    nw,
+                    stored_member(input, LENGTH(buf), val(nw))))
+          && (
+               (
+                 pts(val(src), input)
+                 * pts(
+                     val(dst),
+                     zdata(
+                       buf,
+                       zout(stored_member(input, LENGTH(buf), val(nw)))))
+                 * zmeta(
+                     nw,
+                     work,
+                     zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                     zexpected(
+                       input,
+                       stored_member(input, LENGTH(buf), val(nw)),
+                       m1))
+                 * pts(
+                     val((src −₃₂ 4w)),
+                     serialise_i32(word(LENGTH(input))))
+                 * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+                 * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                 * fp(gs, ms))(h)))(vs, gs, ms, h),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, NIL)
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+              V_num(ConstInt32(work))]
+             && (
+                  LENGTH(input) < 2147483648
+                  && LENGTH(buf) < 2147483648
+                  && val(src) + LENGTH(input) <= 4294967296
+                  && val(dst) + LENGTH(buf) <= 4294967296)
+             && (
+                  (
+                    pts(val(src), input)
+                    * pts(val(dst), buf)
+                    * zmeta(nw, work, m0, m1)
+                    * pts(
+                        val((src −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(input))))
+                    * pts(
+                        val((dst −₃₂ 4w)),
+                        serialise_i32(word(LENGTH(buf))))
+                    * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                    * fp(gs, ms))(h)))(args, gs, ms, h),
+    [Local_get(0), Local_get(1), Local_get(2)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(NIL, args)
+        && lc == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+            V_num(ConstInt32(work))]
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+                V_num(ConstInt32(work))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(val(src), input)
+                      * pts(val(dst), buf)
+                      * zmeta(nw, work, m0, m1)
+                      * pts(
+                          val((src −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(input))))
+                      * pts(
+                          val((dst −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(buf))))
+                      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * fp(gs, ms))(h)))(args, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        (
+          (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+          (h : Heap) =>
+            args == [
+              V_num(
+                ConstInt32(
+                  zreturn(
+                    input,
+                    stored_member(input, LENGTH(buf), val(nw)))))]
+            && (
+                 LENGTH(input) < 2147483648
+                 && LENGTH(buf) < 2147483648
+                 && val(src) + LENGTH(input) <= 4294967296
+                 && val(dst) + LENGTH(buf) <= 4294967296
+                 && zfits(
+                      input,
+                      buf,
+                      nw,
+                      stored_member(input, LENGTH(buf), val(nw))))
+            && (
+                 (
+                   pts(val(src), input)
+                   * pts(
+                       val(dst),
+                       zdata(
+                         buf,
+                         zout(stored_member(input, LENGTH(buf), val(nw)))))
+                   * zmeta(
+                       nw,
+                       work,
+                       zcount(
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m0),
+                       zexpected(
+                         input,
+                         stored_member(input, LENGTH(buf), val(nw)),
+                         m1))
+                   * pts(
+                       val((src −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(input))))
+                   * pts(
+                       val((dst −₃₂ 4w)),
+                       serialise_i32(word(LENGTH(buf))))
+                   * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                   * fp(gs, ms))(h)))(vs, gs, ms, h)])
+```
+
+lemma `zlib_inflate_call_term`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src dst work nw m0 m1 : W32)
+  (input buf : List[Byte]) (fp : GProp) (vs0 lc0 : List[Value])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(vs0, args)
+        && lc == lc0
+        && (
+             (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+             (h : Heap) =>
+               args == [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+                V_num(ConstInt32(work))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && LENGTH(buf) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && val(dst) + LENGTH(buf) <= 4294967296)
+               && (
+                    (
+                      pts(val(src), input)
+                      * pts(val(dst), buf)
+                      * zmeta(nw, work, m0, m1)
+                      * pts(
+                          val((src −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(input))))
+                      * pts(
+                          val((dst −₃₂ 4w)),
+                          serialise_i32(word(LENGTH(buf))))
+                      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+                      * fp(gs, ms))(h)))(args, gs, ms, h),
+    [Call(3)],
+    4 + (
+      3 + (
+        4 + (
+          2 + (
+            7 + (
+              2 + (
+                7 + (
+                  2 + (
+                    7 + (
+                      0 + (
+                        4 + (
+                          2 + (
+                            46 + (LENGTH(input) + 1) * (
+                              64 + (LENGTH(buf) + 1) * 23 + 4 + 2) + 35)) + (
+                          3 + (
+                            3 + (
+                              if 1 <= 3 + (
+                                4 + (
+                                  1 + (LENGTH(buf) + 1) * 155497 + 9)) {
+                                3 + (
+                                  4 + (
+                                    1 + (LENGTH(buf) + 1) * 155497 + 9)) } else {
+                                1 }))))))))))))))
+```
+
+## Whole memory and total binary correctness
+
+definition `zlib_image`
+
+All bytes in address order. For a short workspace the entire payload is framed. Otherwise only the first eight bytes may change.
+
+```
+∀ (input buf before between1 between2 after : List[Byte]) (nw m0 m1 : W32),
+  zlib_image(input, buf, nw, m0, m1, before, between1, between2, after) == APPEND(
+    before,
+    APPEND(
+      serialise_i32(word(LENGTH(input))),
+      APPEND(
+        input,
+        APPEND(
+          between1,
+          APPEND(
+            serialise_i32(word(LENGTH(buf))),
+            APPEND(
+              buf,
+              APPEND(
+                between2,
+                APPEND(
+                  serialise_i32(nw),
+                  if val(nw) < 16 { after } else {
+                    APPEND(
+                      serialise_i32(m0),
+                      APPEND(serialise_i32(m1), after)) }))))))))
+```
+
+lemma `zempty`
+
+```
+∀ (p : HProp), (emp * p) == p
+```
+
+lemma `zlib_header_address`
+
+```
+∀ (p : W32) (a : Num)
+if
+  1. a + 4 == val(p)
+then
+  val((p −₃₂ 4w)) == a
+```
+
+lemma `zlib_cells`
+
+```
+∀ (src dst work nw m0 m1 : W32)
+  (input buf dest before between1 between2 after : List[Byte])
+if
+  1. LENGTH(dest) == LENGTH(buf)
+  2. LENGTH(before) + 4 == val(src)
+  3. val(src) + LENGTH(input) + LENGTH(between1) + 4 == val(dst)
+  4. val(dst) + LENGTH(buf) + LENGTH(between2) + 4 == val(work)
+then
+  (
+    pts(val(src), input)
+    * pts(val(dst), dest)
+    * zmeta(nw, work, m0, m1)
+    * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+    * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+    * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+    * pts(0, before)
+    * pts(val(src) + LENGTH(input), between1)
+    * pts(val(dst) + LENGTH(buf), between2)
+    * pts(val(work) + (if val(nw) < 16 { 0 } else { 8 }), after)) == pts(
+    0,
+    zlib_image(input, dest, nw, m0, m1, before, between1, between2, after))
+```
+
+lemma `zlib_mem_layout`
+
+```
+∀ (src dst work nw m0 m1 : W32)
+  (input buf dest before between1 between2 after : List[Byte]) (m : Mem)
+if
+  1. LENGTH(dest) == LENGTH(buf)
+  2. LENGTH(before) + 4 == val(src)
+  3. val(src) + LENGTH(input) + LENGTH(between1) + 4 == val(dst)
+  4. val(dst) + LENGTH(buf) + LENGTH(between2) + 4 == val(work)
+then
+  (
+    (
+      pts(val(src), input)
+      * pts(val(dst), dest)
+      * zmeta(nw, work, m0, m1)
+      * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+      * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+      * pts(0, before)
+      * pts(val(src) + LENGTH(input), between1)
+      * pts(val(dst) + LENGTH(buf), between2)
+      * pts(val(work) + (if val(nw) < 16 { 0 } else { 8 }), after))(heap_of(m))) == (
+    SND(m)
+      == zlib_image(input, dest, nw, m0, m1, before, between1, between2, after))
+```
+
+lemma `zlib_frame`
+
+```
+∀ (src dst work nw m0 m1 : W32) (input buf dest : List[Byte]) (c : Bool)
+  (fr : HProp) (h : Heap),
+  (
+    (
+      pts(val(src), input)
+      * pts(val(dst), dest)
+      * zmeta(nw, work, m0, m1)
+      * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+      * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+      * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+      * ((h1 : Heap) => c && fr(h1)))(h)) == (
+    c
+    && (
+         (
+           pts(val(src), input)
+           * pts(val(dst), dest)
+           * zmeta(nw, work, m0, m1)
+           * pts(val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input))))
+           * pts(val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf))))
+           * pts(val((work −₃₂ 4w)), serialise_i32(nw))
+           * fr)(h)))
+```
+
+theorem `zlib_inflate_closed`
+
+Every reachable state can step or has the specified result and exact whole memory. The stored decoder commits complete blocks atomically. It rejects non-stored blocks at the first such header and checks the Adler-32 trailer on structural success.
+
+```
+∀ (fs : List[Cl]) (inst : Inst) (s s2 : Wstore) (f f2 : Wframe) (j : Num)
+  (src dst work nw m0 m1 : W32)
+  (input buf before between1 between2 after : List[Byte]) (vs0 : List[Value])
+  (es2 : List[Einstr])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+  6. s_funcs(s) == fs
+  7. f_inst(f) == inst
+  8. smem_ind(inst) == SOME(j)
+  9. j < LENGTH(s_mems(s))
+  10. globs_ok(s, f)
+  11. LENGTH(input) < 2147483648
+      && LENGTH(buf) < 2147483648
+      && val(src) + LENGTH(input) <= 4294967296
+      && val(dst) + LENGTH(buf) <= 4294967296
+  12. LENGTH(before) + 4 == val(src)
+  13. val(src) + LENGTH(input) + LENGTH(between1) + 4 == val(dst)
+  14. val(dst) + LENGTH(buf) + LENGTH(between2) + 4 == val(work)
+  15. SND(EL(j, s_mems(s)))
+        == zlib_image(input, buf, nw, m0, m1, before, between1, between2, after)
+  16. reduce_trans(
+        (
+          s,
+          f,
+          APPEND(
+            MAP(
+              v_to_e,
+              APPEND(
+                vs0,
+                [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+                 V_num(ConstInt32(work))])),
+            [Basic(Call(3))])),
+        (s2, f2, es2))
+then
+  es2 == MAP(
+    v_to_e,
+    APPEND(
+      vs0,
+      [
+        V_num(
+          ConstInt32(
+            zreturn(input, stored_member(input, LENGTH(buf), val(nw)))))]))
+  && s_funcs(s2) == fs
+  && s_tabs(s2) == s_tabs(s)
+  && f_inst(f2) == inst
+  && f_locs(f2) == f_locs(f)
+  && j < LENGTH(s_mems(s2))
+  && globs_ok(s2, f2)
+  && gvals(s2, f2) == gvals(s, f)
+  && mem_length(EL(j, s_mems(s2))) == mem_length(EL(j, s_mems(s)))
+  && SND(EL(j, s_mems(s2))) == zlib_image(
+       input,
+       zdata(buf, zout(stored_member(input, LENGTH(buf), val(nw)))),
+       nw,
+       zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+       zexpected(input, stored_member(input, LENGTH(buf), val(nw)), m1),
+       before,
+       between1,
+       between2,
+       after)
+  && if val(nw) < 16 {
+       zreturn(input, stored_member(input, LENGTH(buf), val(nw)))
+         == 4294967292w } else {
+       if zkind(stored_member(input, LENGTH(buf), val(nw))) == 5 {
+         zreturn(input, stored_member(input, LENGTH(buf), val(nw)))
+           == 4294967295w } else {
+         zreported(
+           spec_decode_into(input, LENGTH(buf)),
+           zreturn(input, stored_member(input, LENGTH(buf), val(nw))),
+           zout(stored_member(input, LENGTH(buf), val(nw))),
+           zcount(stored_member(input, LENGTH(buf), val(nw)), m0)) } }
+or
+  ∃ (s3 : Wstore) (f3 : Wframe) (es3 : List[Einstr]),
+    reduce(s2, f2, es2, s3, f3, es3)
+```
+
+definition `zlib_step_bound`
+
+A conservative reduction budget for input length n and destination capacity cap, including the exported call.
+
+```
+∀ (n cap : Num),
+  zlib_step_bound(n, cap)
+    == 148 + (n + 1) * (93 + 23 * cap) + 155497 * (cap + 1)
+```
+
+lemma `zlib_inflate_bound`
+
+```
+∀ (fs : List[Cl]) (inst : Inst) (s : Wstore) (f : Wframe) (j : Num)
+  (src dst work nw m0 m1 : W32)
+  (input buf before between1 between2 after : List[Byte]) (vs0 : List[Value])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+  6. s_funcs(s) == fs
+  7. f_inst(f) == inst
+  8. smem_ind(inst) == SOME(j)
+  9. j < LENGTH(s_mems(s))
+  10. globs_ok(s, f)
+  11. LENGTH(input) < 2147483648
+      && LENGTH(buf) < 2147483648
+      && val(src) + LENGTH(input) <= 4294967296
+      && val(dst) + LENGTH(buf) <= 4294967296
+  12. LENGTH(before) + 4 == val(src)
+  13. val(src) + LENGTH(input) + LENGTH(between1) + 4 == val(dst)
+  14. val(dst) + LENGTH(buf) + LENGTH(between2) + 4 == val(work)
+  15. SND(EL(j, s_mems(s)))
+        == zlib_image(input, buf, nw, m0, m1, before, between1, between2, after)
+then
+  bounded(
+    zlib_step_bound(LENGTH(input), LENGTH(buf)),
+    (
+      s,
+      f,
+      APPEND(
+        MAP(
+          v_to_e,
+          APPEND(
+            vs0,
+            [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+             V_num(ConstInt32(work))])),
+        [Basic(Call(3))])))
+```
+
+theorem `zlib_inflate_total`
+
+Every execution of the extracted export is bounded by zlib_step_bound. A final state exists. Every reachable irreducible state satisfies the whole-memory postcondition and reports the spec_decode_into result, with explicit cases for a short workspace and unsupported block types.
+
+```
+∀ (fs : List[Cl]) (inst : Inst) (s : Wstore) (f : Wframe) (j : Num)
+  (src dst work nw m0 m1 : W32)
+  (input buf before between1 between2 after : List[Byte]) (vs0 : List[Value])
+if
+  1. EL(sfunc_ind(inst, 0), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_length_code)
+  2. EL(sfunc_ind(inst, 1), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_finish_code)
+  3. EL(sfunc_ind(inst, 2), fs) == Func_native(
+       inst,
+       Tf(
+         [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+          T_num(T_i32), T_num(T_i32)],
+         [T_num(T_i32)]),
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+       zlib_member_code)
+  4. EL(sfunc_ind(inst, 3), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       NIL,
+       zlib_inflate_code)
+  5. EL(sfunc_ind(inst, 4), fs) == Func_native(
+       inst,
+       Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+       [T_num(T_i32)],
+       zlib_dispatch_code)
+  6. s_funcs(s) == fs
+  7. f_inst(f) == inst
+  8. smem_ind(inst) == SOME(j)
+  9. j < LENGTH(s_mems(s))
+  10. globs_ok(s, f)
+  11. LENGTH(input) < 2147483648
+      && LENGTH(buf) < 2147483648
+      && val(src) + LENGTH(input) <= 4294967296
+      && val(dst) + LENGTH(buf) <= 4294967296
+  12. LENGTH(before) + 4 == val(src)
+  13. val(src) + LENGTH(input) + LENGTH(between1) + 4 == val(dst)
+  14. val(dst) + LENGTH(buf) + LENGTH(between2) + 4 == val(work)
+  15. SND(EL(j, s_mems(s)))
+        == zlib_image(input, buf, nw, m0, m1, before, between1, between2, after)
+then
+  ∀ k : Num,
+    ∀ out : (Wstore, Wframe, List[Einstr]),
+      run_k(
+        (
+          s,
+          f,
+          APPEND(
+            MAP(
+              v_to_e,
+              APPEND(
+                vs0,
+                [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+                 V_num(ConstInt32(work))])),
+            [Basic(Call(3))])),
+        k,
+        out) → k <= zlib_step_bound(LENGTH(input), LENGTH(buf))
+  && ∃ s2 : Wstore,
+       ∃ f2 : Wframe,
+         ∃ es2 : List[Einstr],
+           reduce_trans(
+             (
+               s,
+               f,
+               APPEND(
+                 MAP(
+                   v_to_e,
+                   APPEND(
+                     vs0,
+                     [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+                      V_num(ConstInt32(work))])),
+                 [Basic(Call(3))])),
+             (s2, f2, es2))
+           && es2 == MAP(
+                v_to_e,
+                APPEND(
+                  vs0,
+                  [
+                    V_num(
+                      ConstInt32(
+                        zreturn(
+                          input,
+                          stored_member(input, LENGTH(buf), val(nw)))))]))
+           && s_funcs(s2) == fs
+           && s_tabs(s2) == s_tabs(s)
+           && f_inst(f2) == inst
+           && f_locs(f2) == f_locs(f)
+           && j < LENGTH(s_mems(s2))
+           && globs_ok(s2, f2)
+           && gvals(s2, f2) == gvals(s, f)
+           && mem_length(EL(j, s_mems(s2))) == mem_length(EL(j, s_mems(s)))
+           && SND(EL(j, s_mems(s2))) == zlib_image(
+                input,
+                zdata(buf, zout(stored_member(input, LENGTH(buf), val(nw)))),
+                nw,
+                zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                zexpected(
+                  input,
+                  stored_member(input, LENGTH(buf), val(nw)),
+                  m1),
+                before,
+                between1,
+                between2,
+                after)
+           && (
+                if val(nw) < 16 {
+                  zreturn(input, stored_member(input, LENGTH(buf), val(nw)))
+                    == 4294967292w } else {
+                  if zkind(stored_member(input, LENGTH(buf), val(nw))) == 5 {
+                    zreturn(
+                      input,
+                      stored_member(input, LENGTH(buf), val(nw)))
+                      == 4294967295w } else {
+                    zreported(
+                      spec_decode_into(input, LENGTH(buf)),
+                      zreturn(
+                        input,
+                        stored_member(input, LENGTH(buf), val(nw))),
+                      zout(stored_member(input, LENGTH(buf), val(nw))),
+                      zcount(stored_member(input, LENGTH(buf), val(nw)), m0)) } })
+  && ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce_trans(
+             (
+               s,
+               f,
+               APPEND(
+                 MAP(
+                   v_to_e,
+                   APPEND(
+                     vs0,
+                     [V_num(ConstInt32(src)), V_num(ConstInt32(dst)),
+                      V_num(ConstInt32(work))])),
+                 [Basic(Call(3))])),
+             (s2, f2, es2))
+           && irreducible((s2, f2, es2)) → es2 == MAP(
+                v_to_e,
+                APPEND(
+                  vs0,
+                  [
+                    V_num(
+                      ConstInt32(
+                        zreturn(
+                          input,
+                          stored_member(input, LENGTH(buf), val(nw)))))]))
+           && s_funcs(s2) == fs
+           && s_tabs(s2) == s_tabs(s)
+           && f_inst(f2) == inst
+           && f_locs(f2) == f_locs(f)
+           && j < LENGTH(s_mems(s2))
+           && globs_ok(s2, f2)
+           && gvals(s2, f2) == gvals(s, f)
+           && mem_length(EL(j, s_mems(s2))) == mem_length(EL(j, s_mems(s)))
+           && SND(EL(j, s_mems(s2))) == zlib_image(
+                input,
+                zdata(buf, zout(stored_member(input, LENGTH(buf), val(nw)))),
+                nw,
+                zcount(stored_member(input, LENGTH(buf), val(nw)), m0),
+                zexpected(
+                  input,
+                  stored_member(input, LENGTH(buf), val(nw)),
+                  m1),
+                before,
+                between1,
+                between2,
+                after)
+           && (
+                if val(nw) < 16 {
+                  zreturn(input, stored_member(input, LENGTH(buf), val(nw)))
+                    == 4294967292w } else {
+                  if zkind(stored_member(input, LENGTH(buf), val(nw))) == 5 {
+                    zreturn(
+                      input,
+                      stored_member(input, LENGTH(buf), val(nw)))
+                      == 4294967295w } else {
+                    zreported(
+                      spec_decode_into(input, LENGTH(buf)),
+                      zreturn(
+                        input,
+                        stored_member(input, LENGTH(buf), val(nw))),
+                      zout(stored_member(input, LENGTH(buf), val(nw))),
+                      zcount(stored_member(input, LENGTH(buf), val(nw)), m0)) } })
+```

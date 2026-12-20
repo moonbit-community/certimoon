@@ -1,4 +1,9 @@
 import {
+  "moonbitlang/hol_light/term_syntax",
+  "moonbit-community/certimoon/wasm",
+  "moonbitlang/hol_light/theory",
+  "moonbitlang/hol_light/testkit",
+  "moonbitlang/hol_light_library/words",
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/drule",
@@ -21,9 +26,7 @@ import {
 }
 
 import {
-  "moonbitlang/hol_light/testkit",
   "moonbitlang/hol_light/theorems",
-  "moonbitlang/hol_light_library/words",
   "moonbitlang/core/test",
   "moonbitlang/core/string",
 } for "test"

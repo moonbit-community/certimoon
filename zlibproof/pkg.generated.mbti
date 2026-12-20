@@ -12,6 +12,8 @@ pub fn load() -> Unit raise
 
 pub fn names() -> Array[String] raise
 
+pub fn verify() -> (Int32, Int32) raise
+
 // Errors
 
 // Types and methods
