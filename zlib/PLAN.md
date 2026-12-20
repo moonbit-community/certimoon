@@ -2,7 +2,7 @@
 
 This document specifies the architecture, formal specification, termination strategy, CertiMoon prerequisites, and milestone roadmap for a formally verified RFC 1950 (`zlib`) + RFC 1951 (`DEFLATE`) decompressor (`inflate`) targeting MoonBit's linear WebAssembly backend (`--target wasm`).
 
-> **Current status:** Milestone **M0** is **Done** ([logic/interface.mbt](../logic/interface.mbt) regenerated, cross-extension dependency tracking fixed in [logic/extension.mbt](../logic/extension.mbt) & [logic/listing.mbt](../logic/listing.mbt), and [tools/extract_wasm_export.py](../tools/extract_wasm_export.py) hardened with `wasm-tools validate`, unconditional active data extraction, full module metadata, and signature/local theory checks). Next up: **M1 — Runtime & chunk spike** *(Gate A)*.
+> **Current status:** Milestones **M0** and **M1 (Gate A)** are **Done** (`logic/sym.mbt` + `logic/sym_g_chunks.mbt` now support occurrence-path-indexed `invs`/`afters` and subtree-consuming chunk matching; `zlib/internal/kernel/` + `binverify/zlib/` proved the two-leaf `#borrow` `extern "wasm"` architecture end-to-end with zero RC/allocator/`br_table` noise and `zlib_inflate_closed` + 5 concrete `@wasm.run` witnesses). Next up: **M2 — Termination infra** *(Gate B)*.
 
 ---
 
@@ -200,7 +200,7 @@ No precondition assumes `input` is a valid zlib stream. `FINAL_OK` connects ever
 | Milestone | Status | Deliverable | Acceptance Gate |
 |---|---|---|---|
 | **M0 — Repair baseline** | **Done** | Fresh `logic/interface.mbt`, passing `binverify/*`, hardened `extract_wasm_export.py`, cross-extension `dependencies.md` fix | All `binverify/*` & `logic` tests pass; constant-address data-segment drift test fails extraction |
-| **M1 — Runtime & chunk spike** *(Gate A)* | Pending | `#export_name` `#borrow` MoonBit dispatcher + 2 `extern "wasm"` leaves; 2 identical refill loops in different contexts; early error return; occurrence-path chunk composition | Zero RC/allocator calls in extracted closure; closed theorem on exported call |
+| **M1 — Runtime & chunk spike** *(Gate A)* | **Done** | `#export_name` `#borrow` MoonBit dispatcher + 2 `extern "wasm"` leaves; 2 identical refill loops in different contexts; early error return; occurrence-path chunk composition | Zero RC/allocator calls in extracted closure; closed theorem on exported call |
 | **M2 — Termination infra** *(Gate B)* | Pending | `logic/termination*.mbt` (`bounded`, `sl_term`, `sl_loop_term`, structural bound prover) | Nested countdown loop + direct call proved total; `loop { br 0 }` passes safety but fails termination |
 | **M3 — Byte/arith library & Pure HOL spec** | Pending | `logic/` byte/slice/`rem_u` library + ~265-line primitive-recursive RFC 1950/1951 spec | `walk_never_exhausted`, capacity & overflow-witness theorems, exhaustive equivalence for all 137 RFC table entries |
 | **M4 — Stored-only `zlib_inflate_total`** | Pending | Vertical slice: zlib header, Adler-32 (scalar → deferred `NMAX=5552`), stored blocks, trailer, all error paths | First end-to-end `zlib_inflate_total` binary theorem + `@wasm.run` witnesses + engine corpus tests |

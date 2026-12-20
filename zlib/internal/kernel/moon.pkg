@@ -1,0 +1,7 @@
+options(
+  targets: {
+    "entry.mbt": [ "wasm" ],
+    "inflate.wasm.mbt": [ "wasm" ],
+    "adler.wasm.mbt": [ "wasm" ],
+  },
+)

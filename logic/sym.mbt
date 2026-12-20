@@ -335,12 +335,36 @@ fn prove_sym_derived(g : Bool) -> Unit raise {
 // ---------------------------------------------------------------------------
 
 ///|
-/// What `sym_tac` needs besides the goal: the loops' invariants (each
-/// Loop instruction with its linv) and rewrites for the verification
-/// conditions.
+/// Position in the original instruction tree, independent of goal order.
+/// Splitting a control from its continuation keeps the control at this
+/// position. Splitting the precondition reuses it in every subgoal.
+priv struct SymPos {
+  parent : String
+  index : Int32
+}
+
+///|
+fn SymPos::key(self : SymPos) -> String {
+  "\{self.parent}/\{self.index}"
+}
+
+///|
+fn SymPos::advance(self : SymPos, n : Int32) -> SymPos {
+  { ..self, index: self.index + n, }
+}
+
+///|
+fn SymPos::child(self : SymPos, branch : String) -> SymPos {
+  { parent: self.key() + "/" + branch, index: 0, }
+}
+
+///|
+let sym_root : SymPos = { parent: "", index: 0, }
+
+///|
 priv struct Sym {
-  loops : Array[(@kernel.Term, @kernel.Term)]
-  afters : Array[(@kernel.Term, @kernel.Term)]
+  loops : Map[String, @kernel.Term]
+  afters : Map[String, @kernel.Term]
   rules : Array[String]
   chunks : Array[@kernel.Thm]
   rws : Array[@kernel.Thm]
@@ -654,8 +678,20 @@ fn vc_tac(sym : Sym) -> @tactics.Tactic raise {
 }
 
 ///|
+fn block_body_tac(sym : Sym, body : SymPos) -> @tactics.Tactic {
+  g => {
+    seq([
+      @tactics.conv_tac(pre_conv(norm_conv())),
+      @tactics.match_mp_tac(rule_of(g.1, "sl_block_st")),
+      beta_goal(),
+      sym_tac(sym, body),
+    ])(g)
+  }
+}
+
+///|
 /// Runs the goal's code (see the file comment).
-fn sym_tac(sym : Sym) -> @tactics.Tactic {
+fn sym_tac(sym : Sym, pos : SymPos) -> @tactics.Tactic {
   g => {
     let (p, code, _, _) = triple_l_terms(g.1)
     // the precondition, written out as the next step will see it
@@ -668,7 +704,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
       )
     }
     if args_of(p, "st", 3) is None {
-      return @tactics.then_tac(intro_tac(), sym_tac(sym))(g)
+      return @tactics.then_tac(intro_tac(), sym_tac(sym, pos))(g)
     }
     if @basics.is_list(code) && @basics.dest_list(code).is_empty() {
       return seq([
@@ -682,7 +718,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
         "certimoon/logic: sym: the code is not a list: " + show(code),
       )
     }
-    if chunk_step(sym, p, code, g.1) is Some(tac) {
+    if !sym.chunks.is_empty() && chunk_step(sym, pos, p, code, g.1) is Some(tac) {
       return seq([renorm, tac])(g)
     }
     let last = @basics.is_list(rest) && @basics.dest_list(rest).is_empty()
@@ -696,22 +732,19 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
     let name = head_name(instr)
     if !last && (name == "Block" || name == "If" || name == "Loop") {
       // [instr] to the state the caller gives, then the rest from it
-      let mut after = None
-      for a in sym.afters {
-        if @basics.aconv(a.0, instr) {
-          after = Some(a.1)
-        }
-      }
-      guard after is Some(q) else {
+      guard sym.afters.get(pos.key()) is Some(q) else {
         raise Failure(
-          "certimoon/logic: sym: no state given for after " + show(instr),
+          "certimoon/logic: sym: no state given at \{pos.key()} for after " +
+          show(instr),
         )
       }
       return seq([
         renorm,
         @tactics.match_mp_tac(@bool.ispec(q, rule_of(g.1, "sl_cons_l"))),
-        @tactics.conj_tac,
-        sym_tac(sym),
+        @tactics.thenl(
+          @tactics.conj_tac,
+          @list.List([sym_tac(sym, pos), sym_tac(sym, pos.advance(1))]),
+        ),
       ])(g)
     }
     let br_k = if name == "Br" { br_label_arity(g.1, instr) } else { None }
@@ -744,41 +777,45 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
           @tactics.match_mp_tac(rule_of(g.1, "sl_br_if_st")),
           @tactics.conj_tac,
           fact_tac(),
-          @tactics.first(@list.List([contra_tac(), sym_tac(sym)])),
+          @tactics.first(
+            @list.List([contra_tac(), sym_tac(sym, pos.advance(1))]),
+          ),
         ])(g)
       "If" => {
         need_last("if")
+        // sl_if_st wraps each arm in a synthetic Block. Open that
+        // wrapper directly so it consumes no source position.
+        let arm = (branch : String) => {
+          seq([
+            fact_tac(),
+            @tactics.first(
+              @list.List([contra_tac(), block_body_tac(sym, pos.child(branch))]),
+            ),
+          ])
+        }
         seq([
           renorm,
           split_tac(1),
           @tactics.match_mp_tac(rule_of(g.1, "sl_if_st")),
-          @tactics.conj_tac,
-          fact_tac(),
-          @tactics.first(@list.List([contra_tac(), sym_tac(sym)])),
+          @tactics.thenl(
+            @tactics.conj_tac,
+            @list.List([arm("then"), arm("else")]),
+          ),
         ])(g)
       }
       "Block" => {
         need_last("block")
-        seq([
-          renorm,
-          @tactics.match_mp_tac(rule_of(g.1, "sl_block_st")),
-          beta_goal(),
-          sym_tac(sym),
-        ])(g)
+        block_body_tac(sym, pos.child("block"))(g)
       }
       "Loop" => {
         need_last("loop")
-        let mut inv = None
-        for l in sym.loops {
-          if @basics.aconv(l.0, instr) {
-            inv = Some(l.1)
-          }
-        }
-        guard inv is Some(inv) else {
-          raise Failure("certimoon/logic: sym: no invariant for " + show(instr))
+        guard sym.loops.get(pos.key()) is Some(inv) else {
+          raise Failure(
+            "certimoon/logic: sym: no invariant at \{pos.key()} for " + show(instr),
+          )
         }
         if args_of(instr, "Loop", 2) is Some([tb, _]) && head_name(tb) == "Tbf" {
-          return loop_params_tac(sym, tb, inv)(g)
+          return loop_params_tac(sym, pos.child("loop"), tb, inv)(g)
         }
         @tactics.thenl(
           seq([
@@ -787,7 +824,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
             beta_goal(),
             @tactics.conj_tac,
           ]),
-          @list.List([vc_tac(sym), sym_tac(sym)]),
+          @list.List([vc_tac(sym), sym_tac(sym, pos.child("loop"))]),
         )(g)
       }
       "Return" if is_g(g.1) =>
@@ -811,7 +848,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
           ]),
           @list.List([
             seq([beta_goal(), vc_tac(sym)]),
-            seq([beta_goal(), sym_tac(sym)]),
+            seq([beta_goal(), sym_tac(sym, pos.advance(1))]),
           ]),
         )(g)
       }
@@ -840,7 +877,7 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
             @tactics.match_mp_tac(rule),
             @tactics.conj_tac,
           ]),
-          @list.List([vc_tac(sym), sym_tac(sym)]),
+          @list.List([vc_tac(sym), sym_tac(sym, pos.advance(1))]),
         )(g)
       }
       "Call" if is_g(g.1) => {
@@ -853,11 +890,11 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
             @tactics.match_mp_tac(rule),
             @tactics.conj_tac,
           ]),
-          @list.List([vc_tac(sym), sym_tac(sym)]),
+          @list.List([vc_tac(sym), sym_tac(sym, pos.advance(1))]),
         )(g)
       }
       _ if cell_step(sym, instr, p, g.1) is Some(tac) =>
-        seq([renorm, tac, sym_tac(sym)])(g)
+        seq([renorm, tac, sym_tac(sym, pos.advance(1))])(g)
       _ => {
         let th = step_rule(sym.rules, instr, p)
         let c = @kernel.concl(th)
@@ -870,10 +907,10 @@ fn sym_tac(sym : Sym) -> @tactics.Tactic {
                 step_tac(@bool.mp(th, hth), p, g.1)
               }),
             ]),
-            @list.List([vc_tac(sym), sym_tac(sym)]),
+            @list.List([vc_tac(sym), sym_tac(sym, pos.advance(1))]),
           )(g)
         } else {
-          seq([renorm, step_tac(th, p, g.1), sym_tac(sym)])(g)
+          seq([renorm, step_tac(th, p, g.1), sym_tac(sym, pos.advance(1))])(g)
         }
       }
     }
@@ -928,6 +965,7 @@ fn br_label_arity(goal : @kernel.Term, instr : @kernel.Term) -> Int? raise {
 /// that the state before the loop has inv, then runs the body from inv.
 fn loop_params_tac(
   sym : Sym,
+  body : SymPos,
   tb : @kernel.Term,
   inv : @kernel.Term,
 ) -> @tactics.Tactic {
@@ -985,7 +1023,7 @@ fn loop_params_tac(
         arity,
         @tactics.thenl(
           @tactics.conj_tac,
-          @list.List([vc_tac(sym), sym_tac(sym)]),
+          @list.List([vc_tac(sym), sym_tac(sym, body)]),
         ),
       ]),
     )(g)
@@ -1166,41 +1204,26 @@ fn step_tac(
 // precondition, side condition, and postcondition before execution continues.
 fn chunk_step(
   sym : Sym,
+  pos : SymPos,
   p : @kernel.Term,
   code : @kernel.Term,
   goal : @kernel.Term,
 ) -> @tactics.Tactic? raise {
-  if g_chunk_step(sym, p, code, goal) is Some(tac) {
+  guard @basics.is_list(code) else { return None }
+  let instructions = @basics.dest_list(code).to_array()
+  let avoid = @kernel.frees(goal)
+  if g_chunk_step(sym, pos, p, instructions, goal, avoid) is Some(tac) {
     return Some(tac)
   }
-  if !@basics.is_list(code) {
-    return None
-  }
-  let instructions = @basics.dest_list(code).to_array()
   for original in sym.chunks {
-    let fresh = fresh_spec(original, @kernel.frees(goal))
-    let c = @kernel.concl(fresh)
-    let tr = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
-    guard args_of(tr, "sl_triple", 3) is Some([_, chunk, _]) else { continue }
-    let defs = match program_def(chunk) {
-      Some(d) => [d]
-      None => []
-    }
-    let th = @simp.rewrite_rule(ths(defs + [@class.thm("ETA_AX")]))(fresh)
-    let c = @kernel.concl(th)
-    let tr = if @basics.is_imp(c) { @basics.dest_imp(c).1 } else { c }
-    guard args_of(tr, "sl_triple", 3) is Some([pp, chunk, _]) else { continue }
-    if !@basics.is_list(chunk) {
+    guard chunk_terms(original, avoid, false)
+      is Some((th, [pp, chunk, _])) else {
       continue
     }
     let count = @basics.dest_list(chunk).length()
-    if count < 1 || count > instructions.length() {
+    guard chunk_prefix(instructions, 0, count) is Some(prefix) else {
       continue
     }
-    let prefix = @lists.mk_list(
-      @list.List(instructions[:count].to_owned()),
-      @kernel.type_of(instructions[0]),
-    )
     let pair = @pair.mk_pair((pp, chunk))
     let wanted = @pair.mk_pair((p, prefix))
     guard (Some(@drule.term_match(@list.List([]), pair, wanted)) catch {
@@ -1268,7 +1291,7 @@ fn chunk_step(
                 @tactics.accept_tac(closed),
               ])
             },
-            sym_tac(sym),
+            sym_tac(sym, pos.advance(count)),
           ]),
         ),
       ])
@@ -1572,41 +1595,91 @@ fn subst_facts_tac() -> @tactics.Tactic {
 }
 
 ///|
-/// The Loop instructions in `code`, and the Block, If and Loop
-/// instructions with more code after them, each outermost and first first.
+/// Collect annotations in source order. A chunk consumes a nonempty
+/// prefix of *this list*, including its controls and their subtrees.
+/// Symbolic execution still checks the precondition and control context.
 fn structure_of(
   code : @kernel.Term,
-) -> (Array[@kernel.Term], Array[@kernel.Term]) raise {
+  chunks : Array[@kernel.Thm],
+  general : Bool,
+) -> (Array[String], Array[String]) raise {
+  let patterns = []
+  let avoid = if chunks.is_empty() { @list.List([]) } else { @kernel.frees(code) }
+  // Use the same priority as chunk_step: general before ordinary.
+  for g in [true, false] {
+    if g && !general {
+      continue
+    }
+    for th in chunks {
+      if chunk_terms(th, avoid, g) is Some((_, args)) {
+        let bs = args[if g { 6 } else { 1 }]
+        let count = @basics.dest_list(bs).length()
+        if count > 0 {
+          patterns.push((bs, count))
+        }
+      }
+    }
+  }
   let loops = []
   let afters = []
-  fn walk(t : @kernel.Term) -> Unit raise {
+  fn walk(t : @kernel.Term, start : SymPos) -> Unit raise {
     if !@basics.is_list(t) {
       return
     }
     let instrs = @basics.dest_list(t).to_array()
-    for k, i in instrs {
-      let (_, args) = @basics.strip_comb(i)
+    for k = 0; k < instrs.length(); {
+      let i = instrs[k]
+      let mut skip = 0
+      for (bs, count) in patterns {
+        guard chunk_prefix(instrs, k, count) is Some(prefix) else { continue }
+        if (try {
+            ignore(@drule.term_match(@list.List([]), bs, prefix))
+            true
+          } catch {
+            _ => false
+          }) {
+          skip = count
+          break
+        }
+      }
+      if skip > 0 {
+        continue k + skip
+      }
+      let pos = start.advance(k)
       let name = head_name(i)
       if k + 1 < instrs.length() &&
         (name == "Block" || name == "If" || name == "Loop") {
-        afters.push(i)
+        afters.push(pos.key())
       }
       match name {
         "Loop" => {
-          loops.push(i)
-          walk(args.to_array()[1])
+          loops.push(pos.key())
+          walk(@kernel.rand(i), pos.child("loop"))
         }
-        "Block" => walk(args.to_array()[1])
+        "Block" => walk(@kernel.rand(i), pos.child("block"))
         "If" => {
-          walk(args.to_array()[1])
-          walk(args.to_array()[2])
+          walk(@kernel.rand(@kernel.rator(i)), pos.child("then"))
+          walk(@kernel.rand(i), pos.child("else"))
         }
         _ => ()
       }
+      continue k + 1
     }
   }
-  walk(code)
+  walk(code, sym_root)
   (loops, afters)
+}
+
+///|
+fn annotations(
+  paths : Array[String],
+  terms : Array[String],
+) -> Map[String, @kernel.Term] raise {
+  let result = Map([])
+  for k, path in paths {
+    result[path] = tm(terms[k])
+  }
+  result
 }
 
 ///|
@@ -1633,9 +1706,10 @@ fn structure_of(
 /// - `calls`: for each call in order, if given, a spec (its index in
 ///   `specs`) and the terms for its ∀s: the call then leaves "P of its
 ///   arguments" to prove, and the code after it starts from Q;
-/// - `chunks`: previously proved ordinary triples for exact, contiguous
-///   instruction fragments; their preconditions and code must match, and
-///   their premises become verification conditions;
+/// - `chunks`: ordinary or general triples for contiguous fragments. Omit
+///   loop and join annotations covered by their code (legacy full lists
+///   also work). Preconditions and context must match, and their premises
+///   become verification conditions;
 /// - `kind`: how load()'s listing shows it ("example" or "lemma").
 #callsite(autofill(loc))
 pub fn sym_prove(
@@ -1711,7 +1785,21 @@ pub fn sym_prove_term(
       )
     None => (code, [])
   }
-  let (loops, after) = structure_of(code)
+  let (loops, after) = structure_of(code, chunks, g)
+  // Older callers annotated even the insides of chunks (often with
+  // false for unreachable paths). Keep their original source positions.
+  let (loops, after) = if !chunks.is_empty() &&
+    (loops.length() != invs.length() || after.length() != afters.length()) {
+    let (all_loops, all_after) = structure_of(code, [], g)
+    if all_loops.length() == invs.length() &&
+      all_after.length() == afters.length() {
+      (all_loops, all_after)
+    } else {
+      (loops, after)
+    }
+  } else {
+    (loops, after)
+  }
   if loops.length() != invs.length() || after.length() != afters.length() {
     raise Failure(
       "certimoon/logic: sym_prove " +
@@ -1728,8 +1816,8 @@ pub fn sym_prove_term(
     )
   }
   let sym = {
-    loops: loops.mapi((k, l) => (l, tm(invs[k]))),
-    afters: after.mapi((k, a) => (a, tm(afters[k]))),
+    loops: annotations(loops, invs),
+    afters: annotations(after, afters),
     rules,
     chunks,
     rws,
@@ -1751,7 +1839,7 @@ pub fn sym_prove_term(
     } else {
       @tactics.match_mp_tac(thm("sl_triple_of_l"))
     },
-    sym_tac(sym),
+    sym_tac(sym, sym_root),
   ])
   let th = @tactics.prove(goal, @tactics.thenl(run, @list.List(vcs))) catch {
     e => {
