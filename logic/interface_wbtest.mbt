@@ -11,3 +11,14 @@ test "fast-loaded theory" {
   assert_true(curry_rules.length() > 0)
   assert_eq(export_meta(), interface_meta)
 }
+
+///|
+test "fast-loaded WasmLogic exposes parameterized loop rules" {
+  load()
+  assert_true(@kernel.trusted_theories().any(t => t == "WasmLogic"))
+  let exported = names()
+  for name in ["sl_loop_p_st_g", "sl_br_top_st_g"] {
+    assert_true(exported.contains(name), msg=name)
+    assert_true(@kernel.hyp(thm(name)).is_empty(), msg=name)
+  }
+}
