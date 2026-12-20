@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/certimoon/logic"
 
 import {
@@ -36,6 +36,9 @@ pub fn call_term(@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel
 pub fn check_interface() -> Unit raise
 
 #callsite(autofill(loc))
+pub fn datatype(String, Array[(String, Array[String])], doc? : String, loc~ : SourceLoc) -> Unit raise
+
+#callsite(autofill(loc))
 pub fn def(String, String, groups? : Array[Int32], doc? : String, loc~ : SourceLoc) -> Unit raise
 
 pub fn dependencies() -> String raise
@@ -45,6 +48,8 @@ pub fn depends_on(Array[String]) -> (Array[(String, String)], Array[String]) rai
 pub fn eq_of(@hol_light_kernel.Term, String) -> Bool
 
 pub fn extend_theory(String, () -> Unit raise, title? : String, meta? : String) -> Extension raise
+
+pub fn focus_region(Int32) -> (@hol_light_kernel.Term) -> @hol_light_kernel.Thm raise
 
 pub fn forward2(@hol_light_kernel.Thm) -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
 

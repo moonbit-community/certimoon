@@ -549,8 +549,9 @@ fn fresh_spec(
 ///|
 /// The st_ rules sym_tac runs straight-line code with.
 pub let step_rules : Array[String] = [
-  "st_const", "st_binop", "st_unop", "st_testop", "st_relop", "st_local_get", "st_local_set",
-  "st_local_tee", "st_drop", "st_arr_store", "st_arr_load", "st_arr_load_at", "st_arr_store_at",
+  "st_const", "st_rem_u", "st_binop", "st_unop", "st_testop", "st_relop", "st_local_get", "st_local_set",
+  "st_local_tee", "st_drop", "st_load_byte_at", "st_store_byte_at", "st_load_byte_offset",
+  "st_store_byte_offset", "st_arr_load_offset", "st_arr_store_offset", "st_arr_store", "st_arr_load", "st_arr_load_at", "st_arr_store_at",
 ]
 
 ///|

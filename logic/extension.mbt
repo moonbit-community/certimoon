@@ -186,3 +186,55 @@ pub fn Extension::listing_json(self : Extension) -> String raise {
 pub fn Extension::dependencies(self : Extension) -> String raise {
   dependencies_for(self.entries, self.pkg, self.definitions())
 }
+
+///|
+/// Define a monomorphic HOL datatype. As in WasmCert, the type syntax
+/// capitalizes the first letter of the kernel name. Record the constructors
+/// as one declaration, plus the two derived principles as named theorems.
+#callsite(autofill(loc))
+pub fn datatype(
+  name : String,
+  ctors : Array[(String, Array[String])],
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> Unit raise {
+  if name.is_empty() || ctors.is_empty() {
+    raise Failure("datatype requires a name and at least one constructor")
+  }
+  let chars = name.to_array()
+  let self = chars[0].to_string().to_upper() + String::from_array(chars[1:])
+  for (ctor, args) in ctors {
+    for arg in args {
+      for v in @kernel.tyvars(@term_syntax.parse_type(arg)) {
+        if !(v is Tyvar(n) && n == self) {
+          raise Failure(
+            "datatype " + name + ", " + ctor + ": unknown type in " + arg,
+          )
+        }
+      }
+    }
+  }
+  let alts = ctors.map(c => {
+    if c.1.is_empty() {
+      c.0
+    } else {
+      c.0 + "(" + c.1.join(", ") + ")"
+    }
+  })
+  let (induct, recursion) = @ind_types.define_type(
+    "enum " + self + " { " + alts.join("; ") + " }",
+  )
+  if in_load.val {
+    entries.push({
+      kind: "datatype",
+      name: self,
+      th: None,
+      text: abbreviate(alts.join(" | ")),
+      defines: ctors.map(c => c.0),
+      loc: loc.to_string(),
+      doc,
+    })
+  }
+  record(name + "_induct", induct, loc~)
+  record(name + "_recursion", recursion, loc~)
+}

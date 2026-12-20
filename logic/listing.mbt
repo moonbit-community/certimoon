@@ -10,6 +10,7 @@ priv struct Entry {
   kind : String
   name : String
   th : @kernel.Thm?
+  text : String
   defines : Array[String]
   loc : String
   doc : String
@@ -59,7 +60,7 @@ fn export_meta_for(
         Some(_) => e.name
         None => ""
       },
-      text: "",
+      text: e.text,
       defines: e.defines,
       loc: e.loc,
       doc: e.doc,
@@ -98,6 +99,7 @@ fn restore_meta_into(
       kind: m.kind,
       name: m.name,
       th,
+      text: m.text,
       defines: m.defines,
       loc: m.loc,
       doc: m.doc,
@@ -116,6 +118,7 @@ pub fn section(title : String) -> Unit {
     kind: "section",
     name: title,
     th: None,
+    text: "",
     defines: [],
     loc: "",
     doc: "",
@@ -207,7 +210,7 @@ fn entry_rendering(
       )
     }
     Some(th) => statement(th, curries~, bind_frees=e.kind == "definition")
-    None => @render.Statement::plain("")
+    None => @render.Statement::plain(e.text)
   }
 }
 
@@ -250,10 +253,12 @@ fn append_definitions(
   view : Array[Entry],
 ) -> Unit {
   for e in view {
-    if !e.defines.is_empty() && e.th is Some(th) {
-      out.push(
-        (pkg, e.name, e.defines, @render.term_constants(@kernel.concl(th))),
-      )
+    if !e.defines.is_empty() {
+      let uses = match e.th {
+        Some(th) => @render.term_constants(@kernel.concl(th))
+        None => []
+      }
+      out.push((pkg, e.name, e.defines, uses))
     }
   }
 }
@@ -361,6 +366,14 @@ fn dependencies_for(
   let theorems = []
   let examples = []
   let contributors : Set[String] = Set([])
+  // A datatype defines one family of constructors. Keep the declaration
+  // count and include its constructor names on the same audit line.
+  let declarations : Map[(String, String), String] = Map([])
+  for e in view {
+    if e.kind == "datatype" {
+      declarations[(pkg, e.name)] = e.name + " (" + e.defines.join(", ") + ")"
+    }
+  }
   for e in view {
     guard (e.kind == "theorem" || e.kind == "example") && e.th is Some(th) else {
       continue
@@ -403,7 +416,7 @@ fn dependencies_for(
   for (name, deps, outside) in theorems {
     buf.write_string("\n## Theorem `\{name}`\n\n\{summary(deps)}.\n")
     for pkg in sections {
-      let names = deps.filter(d => d.0 == pkg).map(d => d.1)
+      let names = deps.filter(d => d.0 == pkg).map(d => declarations.get(d).unwrap_or(d.1))
       buf.write_string(
         "\n### From \{pkg} (\{names.length()})\n\n```\n" +
         names.join("\n") +

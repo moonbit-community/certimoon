@@ -197,6 +197,8 @@ fn norm_thms() -> Array[@kernel.Thm] raise {
     @wasm.thm("app_binop"),
     @wasm.thm("app_binop_i_v"),
     @wasm.thm("app_binop_i"),
+    @wasm.thm("int_rem_u"),
+    thm("int_rem_u_literal"),
     @wasm.thm("map_option"),
     @wasm.thm("app_relop"),
     @wasm.thm("app_relop_i_v"),

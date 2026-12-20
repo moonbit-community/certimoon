@@ -52,7 +52,7 @@ pub fn record(
   if in_load.val {
     active_store.val.set(name, th)
     let defines = @wasm.defined_constants(kind, th)
-    entries.push({ kind, name, th: Some(th), defines, loc: loc.to_string(), doc, })
+    entries.push({ kind, name, th: Some(th), text: "", defines, loc: loc.to_string(), doc, })
   }
 }
 

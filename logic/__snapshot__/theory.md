@@ -4276,6 +4276,439 @@ then
         ((pts(a, serialise_i32(x)) * fp(gs, ms))(h))))
 ```
 
+## Unsigned arithmetic and packed bytes (unsigned.mbt, bytes.mbt, slices.mbt)
+
+lemma `val_add_nowrap`
+
+```
+∀ (x y : W32)
+if
+  1. val(x) + val(y) < 4294967296
+then
+  val((x +₃₂ y)) == val(x) + val(y)
+```
+
+lemma `val_sub_nowrap`
+
+```
+∀ (x y : W32)
+if
+  1. val(y) <= val(x)
+then
+  val((x −₃₂ y)) == val(x) - val(y)
+```
+
+lemma `val_ult`
+
+```
+∀ (x y : W32), word_ult(x, y) == (val(x) < val(y))
+```
+
+lemma `val_ule`
+
+```
+∀ (x y : W32), word_ule(x, y) == (val(x) <= val(y))
+```
+
+lemma `val_ugt`
+
+```
+∀ (x y : W32), word_ugt(x, y) == (val(x) > val(y))
+```
+
+lemma `val_uge`
+
+```
+∀ (x y : W32), word_uge(x, y) == (val(x) >= val(y))
+```
+
+lemma `val_jshl`
+
+```
+∀ (x y : W32)
+if
+  1. val(y) < 32
+then
+  val((x <<₃₂ y)) == MOD(EXP(2, val(y)) * val(x), 4294967296)
+```
+
+lemma `val_jushr`
+
+```
+∀ (x y : W32)
+if
+  1. val(y) < 32
+then
+  val((x >>>₃₂ y)) == DIV(val(x), EXP(2, val(y)))
+```
+
+lemma `val_low_mask`
+
+```
+∀ (x : W32) (k : Num),
+  val((x &₃₂ word(EXP(2, k) - 1))) == MOD(val(x), EXP(2, k))
+```
+
+lemma `val_byte_bound`
+
+```
+∀ (b : Byte), val(b) < 256
+```
+
+lemma `val_byte_zx`
+
+```
+∀ (b : Byte),
+  (val : (W32) -> Num)((word_zx : (Byte) -> W32)(b)) == (val : (Byte) -> Num)(b)
+```
+
+lemma `val_low_byte`
+
+```
+∀ (x : W32),
+  (val : (Byte) -> Num)((word_zx : (W32) -> Byte)(x))
+    == MOD((val : (W32) -> Num)(x), 256)
+```
+
+lemma `byte_roundtrip`
+
+```
+∀ (b : Byte), (word_zx : (W32) -> Byte)((word_zx : (Byte) -> W32)(b)) == b
+```
+
+lemma `val_pack_le2`
+
+```
+∀ (a b : Byte), val(deserialise_i32([a, b])) == val(a) + 256 * val(b)
+```
+
+lemma `val_pack_le4`
+
+```
+∀ (a b c d : Byte),
+  val(deserialise_i32([a, b, c, d]))
+    == val(a) + 256 * (val(b) + 256 * (val(c) + 256 * val(d)))
+```
+
+lemma `val_rem_u`
+
+```
+∀ (x y : W32), val(word_umod(x, y)) == MOD(val(x), val(y))
+```
+
+lemma `int_rem_u_nonzero`
+
+```
+∀ (x y : W32)
+if
+  1. !(val(y) == 0)
+then
+  int_rem_u(x, y) == SOME(word_umod(x, y))
+```
+
+lemma `int_rem_u_literal`
+
+```
+∀ (x : W32) (n : Num),
+  int_rem_u(x, word(n)) == (
+    if MOD(n, 4294967296) == 0 { NONE } else { SOME(word_umod(x, word(n))) })
+```
+
+lemma `st_rem_u`
+
+```
+∀ (v l : List[Value]) (r : GProp) (x y : W32)
+if
+  1. !(val(y) == 0)
+then
+  sl_triple(
+    st(APPEND(v, [V_num(ConstInt32(x)), V_num(ConstInt32(y))]), l, r),
+    [Binop(T_i32, Binop_i(Rem(U)))],
+    st(APPEND(v, [V_num(ConstInt32(word_umod(x, y)))]), l, r))
+```
+
+lemma `load8_zx`
+
+```
+∀ (b : Byte), deserialise_i32(sign_extend(U, 4, [b])) == word_zx(b)
+```
+
+lemma `store8_low`
+
+```
+∀ (x : W32),
+  bytes_takefill(zero_byte, tp_num_length(Tp_i8), serialise_i32(x))
+    == [word_zx(x)]
+```
+
+lemma `pts_cons_byte`
+
+```
+∀ (a : Num) (b : Byte) (bs : List[Byte]),
+  pts(a, CONS(b, bs)) == (pts(a, [b]) * pts(a + 1, bs))
+```
+
+lemma `pts_byte_focus`
+
+```
+∀ (a : Num) (ys zs : List[Byte]) (b : Byte),
+  pts(a, APPEND(ys, CONS(b, zs)))
+    == (pts(a + LENGTH(ys), [b]) * pts(a, ys) * pts(a + LENGTH(ys) + 1, zs))
+```
+
+lemma `st_load_byte_split`
+
+```
+∀ (v l : List[Value]) (a al off : Num) (ys zs : List[Byte]) (b : Byte)
+  (fp : GProp) (k : W32)
+if
+  1. val(k) + off == a + LENGTH(ys)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32(k))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(a, APPEND(ys, CONS(b, zs))) * fp(gs, ms))(h))),
+    [Load(T_i32, SOME((Tp_i8, U)), al, off)],
+    st(
+      APPEND(v, [V_num(ConstInt32(word_zx(b)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(a, APPEND(ys, CONS(b, zs))) * fp(gs, ms))(h))))
+```
+
+lemma `st_store_byte_split`
+
+```
+∀ (v l : List[Value]) (a al off : Num) (ys zs : List[Byte]) (b : Byte)
+  (fp : GProp) (k x : W32)
+if
+  1. val(k) + off == a + LENGTH(ys)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32(k)), V_num(ConstInt32(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(a, APPEND(ys, CONS(b, zs))) * fp(gs, ms))(h))),
+    [Store(T_i32, SOME(Tp_i8), al, off)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(a, APPEND(ys, CONS(word_zx(x), zs))) * fp(gs, ms))(h))))
+```
+
+lemma `byte_offset_addr`
+
+```
+∀ (P J : W32) (N off : Num)
+if
+  1. val(P) + N <= 4294967296
+  2. val(J) + off < N
+then
+  val((P +₃₂ J)) + off == val(P) + (val(J) + off)
+```
+
+lemma `array_offset_addr`
+
+```
+∀ (P J : W32) (N off : Num)
+if
+  1. val(P) + 4 * N <= 4294967296
+  2. MOD(off, 4) == 0
+  3. val(J) + DIV(off, 4) < N
+then
+  val((P +₃₂ (J <<₃₂ 2w))) + off == val(P) + 4 * (val(J) + DIV(off, 4))
+```
+
+lemma `st_load_byte_offset`
+
+```
+∀ (v l : List[Value]) (P J : W32) (xs : List[Byte]) (fp : GProp) (al off : Num)
+if
+  1. val(P) + LENGTH(xs) <= 4294967296
+  2. val(J) + off < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(val(P), xs) * fp(gs, ms))(h))),
+    [Load(T_i32, SOME((Tp_i8, U)), al, off)],
+    st(
+      APPEND(v, [V_num(ConstInt32(word_zx(EL(val(J) + off, xs))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(val(P), xs) * fp(gs, ms))(h))))
+```
+
+lemma `st_store_byte_offset`
+
+```
+∀ (v l : List[Value]) (P J x : W32) (xs : List[Byte]) (fp : GProp)
+  (al off : Num)
+if
+  1. val(P) + LENGTH(xs) <= 4294967296
+  2. val(J) + off < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J))), V_num(ConstInt32(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(val(P), xs) * fp(gs, ms))(h))),
+    [Store(T_i32, SOME(Tp_i8), al, off)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          (
+            pts(val(P), list_update(xs, val(J) + off, word_zx(x)))
+            * fp(gs, ms))(h))))
+```
+
+lemma `st_load_byte_at`
+
+```
+∀ (al : Num) (v l : List[Value]) (J P : W32) (xs : List[Byte]) (fp : GProp)
+if
+  1. val(P) + LENGTH(xs) <= 4294967296
+  2. val(J) < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(val(P), xs) * fp(gs, ms))(h))),
+    [Load(T_i32, SOME((Tp_i8, U)), al, 0)],
+    st(
+      APPEND(v, [V_num(ConstInt32(word_zx(EL(val(J), xs))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(val(P), xs) * fp(gs, ms))(h))))
+```
+
+lemma `st_store_byte_at`
+
+```
+∀ (al : Num) (v l : List[Value]) (P J x : W32) (xs : List[Byte]) (fp : GProp)
+if
+  1. val(P) + LENGTH(xs) <= 4294967296
+  2. val(J) < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J))), V_num(ConstInt32(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(val(P), xs) * fp(gs, ms))(h))),
+    [Store(T_i32, SOME(Tp_i8), al, 0)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(val(P), list_update(xs, val(J), word_zx(x))) * fp(gs, ms))(h))))
+```
+
+lemma `st_arr_load_offset`
+
+```
+∀ (v l : List[Value]) (P J : W32) (xs : List[W32]) (fp : GProp) (al off : Num)
+if
+  1. val(P) + 4 * LENGTH(xs) <= 4294967296
+  2. MOD(off, 4) == 0
+  3. val(J) + DIV(off, 4) < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ (J <<₃₂ 2w))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((arr(val(P), xs) * fp(gs, ms))(h))),
+    [Load(T_i32, NONE, al, off)],
+    st(
+      APPEND(v, [V_num(ConstInt32(EL(val(J) + DIV(off, 4), xs)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((arr(val(P), xs) * fp(gs, ms))(h))))
+```
+
+lemma `st_arr_store_offset`
+
+```
+∀ (v l : List[Value]) (P J x : W32) (xs : List[W32]) (fp : GProp) (al off : Num)
+if
+  1. val(P) + 4 * LENGTH(xs) <= 4294967296
+  2. MOD(off, 4) == 0
+  3. val(J) + DIV(off, 4) < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32((P +₃₂ (J <<₃₂ 2w)))), V_num(ConstInt32(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((arr(val(P), xs) * fp(gs, ms))(h))),
+    [Store(T_i32, NONE, al, off)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          (
+            arr(val(P), list_update(xs, val(J) + DIV(off, 4), x))
+            * fp(gs, ms))(h))))
+```
+
+lemma `prefix_append_byte`
+
+```
+∀ (out tail : List[Byte]) (u b : Byte),
+  list_update(APPEND(out, CONS(u, tail)), LENGTH(out), b)
+    == APPEND(APPEND(out, [b]), tail)
+```
+
+lemma `prefix_untouched_suffix`
+
+```
+∀ (out tail : List[Byte]) (u b : Byte) (i : Num)
+if
+  1. i < LENGTH(tail)
+then
+  EL(
+    LENGTH(out) + 1 + i,
+    list_update(APPEND(out, CONS(u, tail)), LENGTH(out), b))
+    == EL(i, tail)
+```
+
+lemma `st_store_byte_append`
+
+```
+∀ (v l : List[Value]) (dst al off : Num) (out tail : List[Byte]) (u b : Byte)
+  (fp : GProp) (k : W32)
+if
+  1. val(k) + off == dst + LENGTH(out)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32(k)), V_num(ConstInt32(word_zx(b)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(dst, APPEND(out, CONS(u, tail))) * fp(gs, ms))(h))),
+    [Store(T_i32, SOME(Tp_i8), al, off)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((pts(dst, APPEND(APPEND(out, [b]), tail)) * fp(gs, ms))(h))))
+```
+
 ## Symbolic execution (sym.mbt)
 
 lemma `sl_pre_l`
@@ -9008,6 +9441,67 @@ then
     st(APPEND(v, [V_num(ConstInt32(k))]), l, R),
     [Load(T_i32, NONE, a, off)],
     st(APPEND(v, [V_num(ConstInt32(x))]), l, R))
+```
+
+definition `has_byte`
+
+```
+∀ (h : Heap) (a : Num) (x : Byte),
+  has_byte(h, a, x) == (∃ q : HProp, ((pts(a, [x]) * q)(h)))
+```
+
+lemma `has_byte_star`
+
+```
+∀ (p r : HProp) (h : Heap) (a : Num) (x : Byte)
+if
+  1. (((h0 : Heap) => p(h0) && has_byte(h0, a, x)) * r)(h)
+then
+  has_byte(h, a, x)
+```
+
+lemma `has_byte_load`
+
+```
+∀ (m : Mem) (n off : Num) (x : Byte)
+if
+  1. has_byte(heap_of(m), n + off, x)
+then
+  load(m, n, off, 1) == SOME([x])
+```
+
+lemma `sl_load_byte_read`
+
+```
+∀ (p : SAssn) (k : W32) (x : Byte) (a off : Num),
+  sl_triple(
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_num(ConstInt32(k))])
+        && p(vs0, lc, gs, ms, h)
+        && has_byte(h, val(k) + off, x),
+    [Load(T_i32, SOME((Tp_i8, U)), a, off)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_num(ConstInt32(word_zx(x)))])
+        && p(vs0, lc, gs, ms, h)
+        && has_byte(h, val(k) + off, x))
+```
+
+lemma `st_load_byte_read`
+
+```
+∀ (v l : List[Value]) (R : GProp) (k : W32) (x : Byte) (a off : Num)
+if
+  1. ∀ gs : List[Value],
+       ∀ ms : Num, ∀ h : Heap, R(gs, ms, h) → has_byte(h, val(k) + off, x)
+then
+  sl_triple(
+    st(APPEND(v, [V_num(ConstInt32(k))]), l, R),
+    [Load(T_i32, SOME((Tp_i8, U)), a, off)],
+    st(APPEND(v, [V_num(ConstInt32(word_zx(x)))]), l, R))
 ```
 
 ## Composing verified instruction fragments (chunks.mbt)
