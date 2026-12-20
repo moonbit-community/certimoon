@@ -4,7 +4,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ## Theorem `crcbin_closed`
 
-239 definitions: 234 in wasm, 2 in logic, 3 in crc32_bitwise.
+244 definitions: 234 in wasm, 2 in logic, 5 in crc32, 3 in crc32_bitwise.
 
 ### From logic (2)
 
@@ -252,6 +252,16 @@ reduce
 reduce_trans
 ```
 
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
 ### From crc32_bitwise (3)
 
 ```
@@ -299,7 +309,6 @@ NONE
 SOME
 UNIV
 word
-crc32
 APPEND
 LENGTH
 _MATCH
@@ -334,6 +343,7 @@ word_jshl
 word_jshr
 word_udiv
 word_umod
+word_ushr
 word_jushr
 _SEQPATTERN
 word_popcount
@@ -344,6 +354,6 @@ _UNGUARDED_PATTERN
 
 Triples of verified programs, with what their statements depend on.
 
-| Example | Definitions | In wasm | In logic | In crc32_bitwise |
-|---|---|---|---|---|
-| `crcbin_call` | 251 | 235 | 13 | 3 |
+| Example | Definitions | In wasm | In logic | In crc32 | In crc32_bitwise |
+|---|---|---|---|---|---|
+| `crcbin_call` | 256 | 235 | 13 | 5 | 3 |

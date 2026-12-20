@@ -13,6 +13,11 @@ struct Extension {
 }
 
 ///|
+/// Successful loads in insertion order. Keep these separate from the core
+/// listing, whose definitions must be independent of its clients.
+let loaded_extensions : Map[String, Array[Entry]] = Map([])
+
+///|
 /// Prove (or fast-load) a client theory and capture its listing. The kernel
 /// and named theorem/program registries are shared, so existing proof tactics
 /// work across packages. Core listings stay independent of loaded extensions.
@@ -39,6 +44,7 @@ pub fn extend_theory(
         ext_curries,
         ext_specs,
       )) {
+      loaded_extensions[pkg] = ext_entries
       return {
         pkg,
         title,
@@ -94,6 +100,7 @@ pub fn extend_theory(
   } else {
     None
   }
+  loaded_extensions[pkg] = ext_entries
   {
     pkg,
     title,
@@ -154,13 +161,14 @@ fn Extension::definitions(
   self : Extension,
 ) -> Array[(String, String, Array[String], Array[String])] raise {
   let out = all_definitions()
-  for e in self.entries {
-    if !e.defines.is_empty() && e.th is Some(th) {
-      out.push(
-        (self.pkg, e.name, e.defines, @wasm.term_constants(@kernel.concl(th))),
-      )
+  // Stop at this package so loading a later client cannot change its audit.
+  for pkg, view in loaded_extensions {
+    if pkg == self.pkg {
+      break
     }
+    append_definitions(out, pkg, view)
   }
+  append_definitions(out, self.pkg, self.entries)
   out
 }
 

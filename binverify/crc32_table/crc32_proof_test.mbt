@@ -3,7 +3,7 @@
 // data segment and referenced via immutable `global 0` (10032).
 //
 // Everything here is test-only (`*_test.mbt` and `for "test"` imports):
-// `moon build binverify/crc32_table --target wasm --release` emits a self-contained 1,462-byte
+// `moon build binverify/crc32_table --target wasm --release` emits a self-contained
 // Wasm module with zero HOL Light, CertiMoon, allocator, or decref code.
 //
 // Two things are proved in the HOL Light kernel with zero new axioms:
@@ -1671,8 +1671,13 @@ test "crc32tab proofs are closed, axiom-clean, and preserve core logic listing" 
   assert_eq(@logic.listing_json(), core)
   assert_eq(crc32tab_export_name, "crc32")
   assert_eq(crc32tab_export_index, 2)
+  assert_eq(crc32tab_func_indices, [0, 1, 2])
+  assert_eq(crc32tab_memory_min, 1)
+  assert_true(crc32tab_memory_max is None)
   assert_eq(crc32tab_type_params, [["i32"], ["i32", "i32", "i32"], ["i32", "i32"]])
   assert_eq(crc32tab_type_results, [["i32"], [], ["i32"]])
+  assert_eq(crc32tab_global_types, ["i32"])
+  assert_eq(crc32tab_global_mutable, [false])
   assert_eq(crc32tab_global_inits, [10032])
   assert_eq(crc32tab_data_0_offset, 10000)
   assert_eq(crc32tab_data_0_bytes.length(), 1056)

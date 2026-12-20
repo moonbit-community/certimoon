@@ -19,3 +19,7 @@ import {
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/testkit",
 }
+
+import {
+  "moonbitlang/core/test",
+} for "test"

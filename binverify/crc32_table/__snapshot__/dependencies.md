@@ -4,7 +4,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ## Theorem `crc32tab_closed`
 
-245 definitions: 234 in wasm, 2 in logic, 9 in crc32_table.
+250 definitions: 234 in wasm, 2 in logic, 5 in crc32, 9 in crc32_table.
 
 ### From logic (2)
 
@@ -252,6 +252,16 @@ reduce
 reduce_trans
 ```
 
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
 ### From crc32_table (9)
 
 ```
@@ -305,7 +315,6 @@ NONE
 SOME
 UNIV
 word
-crc32
 APPEND
 LENGTH
 _MATCH
@@ -340,6 +349,7 @@ word_jshl
 word_jshr
 word_udiv
 word_umod
+word_ushr
 word_jushr
 _SEQPATTERN
 word_popcount
@@ -348,7 +358,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `crc32tab_closed_10032`
 
-245 definitions: 234 in wasm, 2 in logic, 9 in crc32_table.
+250 definitions: 234 in wasm, 2 in logic, 5 in crc32, 9 in crc32_table.
 
 ### From logic (2)
 
@@ -596,6 +606,16 @@ reduce
 reduce_trans
 ```
 
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
 ### From crc32_table (9)
 
 ```
@@ -649,7 +669,6 @@ NONE
 SOME
 UNIV
 word
-crc32
 APPEND
 LENGTH
 _MATCH
@@ -684,6 +703,7 @@ word_jshl
 word_jshr
 word_udiv
 word_umod
+word_ushr
 word_jushr
 _SEQPATTERN
 word_popcount
@@ -694,6 +714,6 @@ _UNGUARDED_PATTERN
 
 Triples of verified programs, with what their statements depend on.
 
-| Example | Definitions | In wasm | In logic | In crc32_table |
-|---|---|---|---|---|
-| `crc32tab_call` | 254 | 235 | 15 | 4 |
+| Example | Definitions | In wasm | In logic | In crc32 | In crc32_table |
+|---|---|---|---|---|---|
+| `crc32tab_call` | 259 | 235 | 15 | 5 | 4 |

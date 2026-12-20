@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Unit tests for tools/extract_wasm_export.py."""
 
+from contextlib import redirect_stderr, redirect_stdout
+import hashlib
+import io
 from pathlib import Path
+import subprocess
 import tempfile
+import textwrap
 import unittest
+from unittest import mock
 
 import extract_wasm_export as ext
 
@@ -12,6 +18,7 @@ SAMPLE_WAT = """\
 (module $sample
   (type (;0;) (func (param i32) (result i32)))
   (type (;1;) (func (param i32 i32) (result i32)))
+  (memory 1)
   (export "entry" (func 2))
   (func (;0;) (type 0) (param i32) (result i32)
     local.get 0
@@ -46,7 +53,41 @@ SAMPLE_WAT = """\
 
 
 class ExtractWasmExportTest(unittest.TestCase):
-    def test_closure_prunes_unreachable_and_remaps_calls(self):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.wat = Path(tmp.name) / "sample.wat"
+        self.output = Path(tmp.name) / "sample_code_test.mbt"
+        self.theory = Path(tmp.name) / "theory.md"
+
+    def cli(self, mode, *options, path=None, expected=0):
+        with redirect_stderr(io.StringIO()) as errors, redirect_stdout(io.StringIO()):
+            rc = ext.main([
+                "--wasm", str(path or self.wat), "--export", "entry", "--prefix", "sample",
+                mode, str(self.output), *options,
+            ])
+        self.assertEqual(rc, expected, errors.getvalue())
+        return errors.getvalue()
+
+    def write_bindings(self, wat):
+        self.wat.write_text(wat)
+        self.cli("--write")
+        return self.output.read_text()
+
+    def check_mutation(self, original, mutated, expected_diff):
+        # Even replacing the SHA-256 in the old bindings must not hide state drift.
+        old = self.output.read_text()
+        old_hash = hashlib.sha256(original.encode()).hexdigest()
+        new_hash = hashlib.sha256(mutated.encode()).hexdigest()
+        self.assertIn(old_hash, old)
+        self.wat.write_text(mutated)
+        self.assertIn("out of sync", self.cli("--check", expected=1))
+        self.output.write_text(old.replace(old_hash, new_hash))
+        diff = self.cli("--check", expected=1)
+        self.assertIn(expected_diff, diff)
+        self.output.write_text(old)
+
+    def test_closure_prunes_unreachable_functions(self):
         funcs, exp_idx, producer, block_types = ext.extract_export_closure(SAMPLE_WAT, "entry")
         self.assertEqual(block_types, [])
         self.assertEqual(producer, "moonc test-ver")
@@ -143,70 +184,213 @@ class ExtractWasmExportTest(unittest.TestCase):
         self.assertIn("let tbl_data_0_offset : Int = 10028", rendered)
         self.assertIn("0, 1, 0, 0, 150, 48, 7, 119,", rendered)
 
+    def test_original_indices_survive_imports_and_unreachable_functions(self):
+        wat = """(module
+          (import "unused" "external" (func))
+          (func)
+          (func $helper (result i32) i32.const 3)
+          (func (export "entry") (result i32) call $helper))"""
+        funcs, idx, _, _ = ext.extract_export_closure(wat, "entry")
+        self.assertEqual(idx, 1)
+        self.assertEqual([f.orig_index for f in funcs], [2, 3])
+        self.assertEqual(funcs[1].wat, "call 2")
+        bindings = self.write_bindings(wat)
+        self.assertIn("sample_func_indices : Array[Int] = [2, 3]", bindings)
+        self.assertIn("#|call 2", bindings)
+
+    def test_constant_address_data_mutation(self):
+        wat = """(module
+          (memory 1)
+          (func (export "entry") (result i32) i32.const 100 i32.load8_u)
+          (data (i32.const 100) "a"))"""
+        mutated = wat.replace('"a"', '"b"')
+        original = self.write_bindings(wat)
+        self.assertIn("sample_data_0_offset : Int = 100", original)
+        self.assertIn("sample_data_0_bytes : Array[Int] = [\n  97,", original)
+        self.assertIn("sample_memory_min : Int = 1", original)
+        self.assertIn("sample_memory_max : Int? = None", original)
+        self.check_mutation(wat, mutated, "98,")
+        updated = self.write_bindings(mutated)
+        self.assertIn("sample_data_0_bytes : Array[Int] = [\n  98,", updated)
+        self.assertNotEqual(original, updated)
+
+    def test_multiple_active_segments_preserve_order_offsets_and_literal_bytes(self):
+        wat = r'''(module
+          (memory 1 2) (; (data "ignored") (; nested ;) ;)
+          (func (export "entry"))
+          (data $first (memory 0) (offset (i32.const 100))
+            "(;;)" "\00" "\22")
+          (data (i32.const 100) "b") (data (i32.const 200) ""))'''
+        globals_, segments = ext.parse_globals_and_data(wat)
+        self.assertEqual(globals_, {})
+        self.assertEqual(segments, [
+            ext.WasmDataSegment(0, 100, b'(;;)\x00"'),
+            ext.WasmDataSegment(1, 100, b'b'),
+            ext.WasmDataSegment(2, 200, b''),
+        ])
+        bindings = self.write_bindings(wat)
+        self.assertIn("sample_data_2_offset : Int = 200", bindings)
+        self.assertIn("sample_memory_max : Int? = Some(2)", bindings)
+        self.check_mutation(wat, wat.replace("1 2", "1 3"), "Some(3)")
+        self.check_mutation(wat, wat.replace("1 2", "2 2"), "memory_min : Int = 2")
+
+    def test_global_mutability_type_and_unused_initializer_drift(self):
+        wat = """(module
+          (global i32 (i32.const 42))
+          (global i32 (i32.const 7))
+          (func (export "entry") global.get 0 drop))"""
+        bindings = self.write_bindings(wat)
+        self.assertIn('sample_global_types : Array[String] = ["i32", "i32"]', bindings)
+        self.assertIn("sample_global_mutable : Array[Bool] = [false, false]", bindings)
+        self.assertIn("sample_global_inits : Array[Int] = [42, 7]", bindings)
+        self.check_mutation(wat, wat.replace("global i32", "global (mut i32)", 1),
+                            "global_mutable : Array[Bool] = [true, false]")
+        self.check_mutation(wat, wat.replace("i32", "i64", 2),
+                            'global_types : Array[String] = ["i64", "i32"]')
+        self.check_mutation(wat, wat.replace("const 7", "const 8"),
+                            "global_inits : Array[Int] = [42, 8]")
+
+    def test_global_initializers_retain_all_bits(self):
+        wat = """(module (global (mut i64) (i64.const -1))
+          (global i32 (i32.const -1)) (func (export "entry")))"""
+        self.assertIn(
+            "sample_global_inits : Array[UInt64] = [18446744073709551615UL, 4294967295UL]",
+            self.write_bindings(wat),
+        )
+        self.assertIn("sample_global_inits : Array[Int] = [0xffffffff]",
+                      self.write_bindings(wat.replace("(global (mut i64) (i64.const -1))", "")))
+
+    def test_named_global_references_use_module_indices(self):
+        wat = """(module (global i32 (i32.const 1))
+          (global $counter (mut i32) (i32.const 2))
+          (func (export "entry") global.get $counter global.set $counter))"""
+        bindings = self.write_bindings(wat)
+        self.assertIn("sample_global_inits : Array[Int] = [1, 2]", bindings)
+        self.assertIn("#|global.get 1\n  #|global.set 1", bindings)
+
+    def test_reject_unsupported_module_state_even_if_unreferenced(self):
+        for field, error in [
+            ("(start 0)", "start section"),
+            ("(memory 1) (memory 1)", "multi-memory"),
+            ("(memory i64 1)", "memory64"),
+            ("(memory 1 1 shared)", "shared memory"),
+            ('(import "x" "mem" (memory 1))', "imported memory"),
+            ('(import "x" "g" (global i32))', "imported global"),
+            ("(global f32 (f32.const 1))", "global initializer"),
+            ("(global i32 (i64.const 0))", "global initializer"),
+            ("(global i32 (i32.const 4294967296))", "out of range"),
+            ("(global i32 (global.get 0))", "global initializer"),
+            ("(global i32 i32.const 0 i32.const 1 i32.add)", "global initializer"),
+        ]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, error):
+                ext.extract_export_closure(f'(module {field} (func (export "entry")))', "entry")
+
+    def test_reject_passive_unsupported_or_malformed_data_instead_of_skipping_it(self):
+        for segment in [
+            '(data "passive")',
+            '(data $named "passive")',
+            '(data (global.get 0) "x")',
+            '(data (memory 1) (i32.const 0) "x")',
+            '(data (i64.const 0) "x")',
+            '(data (i32.const 4294967296) "x")',
+            '(data (offset i32.const 0 i32.const 1 i32.add) "x")',
+            '(data (i32.const 0) "x" extra)',
+            '(data (i32.const 0) "\\zz")',
+            '(data (i32.const 0) "unterminated)',
+            '(data (i32.const 0))',
+        ]:
+            with self.subTest(segment=segment), self.assertRaises(ValueError):
+                ext.extract_globals_and_data(
+                    f'(module (memory 1) (data (i32.const 0) "valid") {segment})', []
+                )
+
+    def test_cli_rejects_start_and_passive_data(self):
+        for field, error in [('(start 0)', "start"), ('(data "a")', "passive")]:
+            with self.subTest(field=field):
+                self.wat.write_text(f'(module (func (export "entry")) {field})')
+                self.assertIn(error, self.cli("--write", expected=1))
+                self.assertFalse(self.output.exists())
+
+    @unittest.skipUnless(ext.find_wasm_tools(), "validation requires wasm-tools")
+    def test_validate_rejects_semantically_invalid_wat_and_binary_before_writing(self):
+        # Parsing and printing both succeed. Only validation detects the bad return type.
+        invalid = b'(module (func (export "entry") (result i32) i64.const 0))'
+        self.wat.write_bytes(invalid)
+        binary = self.wat.with_suffix(".wasm")
+        binary.write_bytes(subprocess.check_output(
+            [ext.find_wasm_tools(), "parse", "-"], input=invalid
+        ))
+        for path in (self.wat, binary):
+            with self.subTest(suffix=path.suffix):
+                error = self.cli("--write", path=path, expected=1)
+                self.assertIn("wasm-tools validate failed", error)
+                self.assertFalse(self.output.exists())
+
+    @unittest.skipUnless(ext.find_wasm_tools(), "binary extraction requires wasm-tools")
+    def test_provenance_hashes_the_input_binary(self):
+        binary = self.wat.with_suffix(".wasm")
+        binary.write_bytes(subprocess.check_output(
+            [ext.find_wasm_tools(), "parse", "-"], input=SAMPLE_WAT.encode()
+        ))
+        self.cli("--write", path=binary)
+        bindings = self.output.read_text()
+        self.assertIn("// SHA-256: " + hashlib.sha256(binary.read_bytes()).hexdigest(), bindings)
+        self.assertIn("// Validated and printed by wasm-tools ", bindings)
+
+    @mock.patch.object(ext, "find_wasm_tools", return_value=None)
+    def test_fallback_only_accepts_text_and_still_checks_module_state(self, _):
+        self.assertIn("sample_func_indices", self.write_bindings(SAMPLE_WAT))
+        self.wat.write_text('(module (func (export "entry")) (start 0))')
+        self.assertIn("start section", self.cli("--write", expected=1))
+        binary = self.wat.with_suffix(".wasm")
+        binary.write_bytes(b"\0asm")
+        self.assertIn("wasm-tools is required", self.cli("--write", path=binary, expected=1))
+
     def test_write_and_check_roundtrip(self):
-        with tempfile.TemporaryDirectory() as td:
-            wat_file = Path(td) / "sample.wat"
-            out_file = Path(td) / "sample_code_test.mbt"
-            theory_file = Path(td) / "theory.md"
-            wat_file.write_text(SAMPLE_WAT, encoding="utf-8")
+        original = self.write_bindings(SAMPLE_WAT)
+        funcs, _, _, _ = ext.extract_export_closure(SAMPLE_WAT, "entry")
+        names = ["helper_code", "entry_code"]
+        listing = "".join(
+            f"program `{name}`\n\n```\n{name} ==\n{textwrap.indent(fn.wat, '  ')}\n```\n"
+            for name, fn in zip(names, funcs)
+        )
+        options = ["--theory", str(self.theory), "--theory-programs", ",".join(names)]
+        self.theory.write_text(listing)
+        self.cli("--check", *options)
+        self.theory.write_text(listing.replace("call 0", "call 1"))
+        self.assertIn("snapshot drift for entry_code", self.cli("--check", *options, expected=1))
+        self.output.write_text(original + "\n// drift\n")
+        self.assertIn("out of sync", self.cli("--check", expected=1))
 
-            rc = ext.main(
-                [
-                    "--wasm",
-                    str(wat_file),
-                    "--export",
-                    "entry",
-                    "--prefix",
-                    "sample",
-                    "--write",
-                    str(out_file),
-                ]
-            )
-            self.assertEqual(rc, 0)
-            self.assertTrue(out_file.exists())
+    def test_theory_checks_every_signature_and_local_list(self):
+        wat = """(module (func (export "entry") (param i32 i64) (result i64)
+          (local i32 i64) local.get 1))"""
+        self.write_bindings(wat)
+        listing = "program `entry_code`\n\n```\nentry_code ==\n  local.get 1\n```\n"
+        native = """EL(sfunc_ind(inst, 0), fs) == Func_native(
+          inst, Tf([T_num(T_i32), T_num(T_i64)], [T_num(T_i64)]),
+          [T_num(T_i32),
+           T_num(T_i64)], entry_code)\n"""
+        options = ["--theory", str(self.theory), "--theory-programs", "entry_code"]
+        self.theory.write_text(listing + native)
+        self.cli("--check", *options)
+        for old, new, error in [
+            ("T_i32", "T_i64", "signature drift"),
+            ("[T_num(T_i64)]", "NIL", "signature drift"),
+            ("T_num(T_i32),\n", "T_num(T_i64),\n", "locals drift"),
+            ("T_num(T_i32),\n", "", "locals drift"),
+            ("inst, 0", "inst, 1", "index drift"),
+            ("entry_code)", "entry_code", "malformed Func_native"),
+        ]:
+            with self.subTest(change=(old, new)):
+                self.theory.write_text(listing + native + native.replace(old, new, 1))
+                self.assertIn(error, self.cli("--check", *options, expected=1))
 
-            funcs, _, _, _ = ext.extract_export_closure(SAMPLE_WAT, "entry")
-            indented_0 = "\n".join("  " + ln for ln in funcs[0].wat.splitlines())
-            indented_1 = "\n".join("  " + ln for ln in funcs[1].wat.splitlines())
-            theory_file.write_text(
-                f"program `helper_code`\n\n```\nhelper_code ==\n{indented_0}\n```\n\n"
-                f"program `entry_code`\n\n```\nentry_code ==\n{indented_1}\n```\n",
-                encoding="utf-8",
-            )
-
-            rc_check = ext.main(
-                [
-                    "--wasm",
-                    str(wat_file),
-                    "--export",
-                    "entry",
-                    "--prefix",
-                    "sample",
-                    "--check",
-                    str(out_file),
-                    "--theory",
-                    str(theory_file),
-                    "--theory-programs",
-                    "helper_code,entry_code",
-                ]
-            )
-            self.assertEqual(rc_check, 0)
-
-            # Mutating the output file triggers drift detection.
-            out_file.write_text(out_file.read_text(encoding="utf-8") + "\n// drift\n", encoding="utf-8")
-            rc_fail = ext.main(
-                [
-                    "--wasm",
-                    str(wat_file),
-                    "--export",
-                    "entry",
-                    "--prefix",
-                    "sample",
-                    "--check",
-                    str(out_file),
-                ]
-            )
-            self.assertEqual(rc_fail, 1)
+    def test_theory_rejects_missing_native_declaration(self):
+        funcs, _, _, _ = ext.extract_export_closure(SAMPLE_WAT, "entry")
+        native = "Func_native(inst, Tf([T_num(T_i32)], [T_num(T_i32)]), NIL, helper_code)"
+        with self.assertRaisesRegex(ValueError, "missing Func_native declaration for entry_code"):
+            ext.check_theory_signatures(native, dict(zip(["helper_code", "entry_code"], funcs)))
 
 
 if __name__ == "__main__":

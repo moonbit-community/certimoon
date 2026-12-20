@@ -11,6 +11,13 @@ test "CRC-32 proofs have no hypotheses and preserve the core listing" {
 }
 
 ///|
+/// The review site resolves the binary proofs' CRC-32 dependencies here.
+test "the CRC-32 theory as data" (t : @test.Test) {
+  t.write(@crc32.listing_json())
+  t.snapshot(filename="theory.json")
+}
+
+///|
 /// crc_bit(w) for a word literal w, to a word literal.
 fn crc_bit_conv(t : @kernel.Term) -> @kernel.Thm raise {
   guard @basics.strip_comb(t).0 is Const("crc_bit", _) else {

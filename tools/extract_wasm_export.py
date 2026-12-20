@@ -2,6 +2,10 @@
 """Extract an exported WebAssembly function and its local call closure from a
 compiled .wasm (or .wat) module into CertiMoon's `@wasm.code_of_wat` format.
 
+With wasm-tools installed both formats are validated and printed before
+extraction. Without it only flat WAT is accepted, without Wasm validation.
+Bindings use dense closure ordinals, but call operands retain module indices.
+
 Usage:
     python3 tools/extract_wasm_export.py \
         --wasm _build/wasm/release/build/moonbit-community/certimoon/binverify/bsearch/bsearch.wasm \
@@ -14,22 +18,25 @@ Usage:
         --export binary_search \
         --prefix bsearch \
         --check binverify/bsearch/bsearch_code_test.mbt \
-        --theory binverify/bsearch/__snapshot__/theory.md
+        --theory binverify/bsearch/__snapshot__/theory.md \
+        --theory-programs bsearch_array_length_code,bsearch_check_range_code,bsearch_code
 """
 
 from __future__ import annotations
 
 import argparse
+from collections import deque
 from dataclasses import dataclass
 import difflib
+import hashlib
 import math
-import textwrap
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+import textwrap
 
 NATURAL_ALIGN = {
     "i32.load": 4,
@@ -110,6 +117,8 @@ INDEX_OPS = {
     "call",
 }
 
+Wat = str | list["Wat"]
+
 
 @dataclass(frozen=True)
 class WasmType:
@@ -124,7 +133,7 @@ class WasmFunc:
     params: tuple[str, ...]
     results: tuple[str, ...]
     locals: tuple[str, ...]
-    raw_lines: tuple[str, ...]
+    body: list[Wat]
 
 
 @dataclass(frozen=True)
@@ -153,203 +162,266 @@ class ExtractedFunc:
     wat: str
 
 
-def find_wasm_tools() -> str:
-    found = shutil.which("wasm-tools")
-    if found:
-        return found
-    cargo_candidate = Path.home() / ".cargo" / "bin" / "wasm-tools"
-    if cargo_candidate.exists():
-        return str(cargo_candidate)
-    raise RuntimeError("wasm-tools not found in PATH or ~/.cargo/bin")
+@dataclass(frozen=True)
+class WasmMemory:
+    minimum: int
+    maximum: int | None
 
 
-def disassemble_wasm(path: Path) -> str:
-    if path.suffix == ".wat":
-        return path.read_text(encoding="utf-8")
-    wasm_tools = find_wasm_tools()
-    res = subprocess.run(
-        [wasm_tools, "print", str(path)],
-        check=True,
-        capture_output=True,
-        text=True,
+@dataclass(frozen=True)
+class WasmModule:
+    types: dict[int, WasmType]
+    func_names: dict[str, int]
+    global_names: dict[str, int]
+    exports: dict[str, int]
+    funcs: dict[int, WasmFunc]
+    producer: str | None
+    globals: list[WasmGlobal]
+    data: list[WasmDataSegment]
+    memory: WasmMemory | None
+
+
+def find_wasm_tools() -> str | None:
+    return shutil.which("wasm-tools") or shutil.which(str(Path.home() / ".cargo/bin/wasm-tools"))
+
+
+def disassemble_wasm(
+    path: Path, artifact: bytes | None = None, wasm_tools: str | None = None
+) -> str:
+    """Validate and print exactly the bytes whose SHA-256 goes into the bindings."""
+    if artifact is None:
+        artifact = path.read_bytes()
+    if wasm_tools is None:
+        wasm_tools = find_wasm_tools()
+    if not wasm_tools:
+        if path.suffix == ".wat":
+            print("warning: wasm-tools unavailable, reading unvalidated flat WAT", file=sys.stderr)
+            return artifact.decode("utf-8")
+        raise RuntimeError("wasm-tools is required for binary Wasm input")
+    for command in ("validate", "print"):
+        result = subprocess.run(
+            [wasm_tools, command, "-"], input=artifact, capture_output=True
+        )
+        if result.returncode:
+            detail = result.stderr.decode("utf-8", errors="replace").strip()
+            raise ValueError(f"wasm-tools {command} failed for {path}: {detail}")
+    return result.stdout.decode("utf-8")
+
+
+# Read balanced module fields, never treating comments or parentheses inside
+# data strings as syntax. Index comments in printed WAT are not authoritative:
+# the order of declarations (including imports) determines the indices.
+WAT_TOKEN = re.compile(r';;[^\n]*|\(;|\$?"(?:[^"\\]|\\.)*"|[()]|[^\s();"]+')
+COMMENT_DELIMITER = re.compile(r"\(;|;\)")
+
+
+def module_fields(wat: str) -> list[list[Wat]]:
+    stack: list[list[Wat]] = [[]]
+    pos = 0
+    while pos < len(wat):
+        if wat[pos].isspace():
+            pos += 1
+            continue
+        match = WAT_TOKEN.match(wat, pos)
+        if not match:
+            raise ValueError(f"invalid WAT near {wat[pos:pos + 40]!r}")
+        pos = match.end()
+        token = match[0]
+        if token.startswith(";;"):
+            continue
+        if token == "(;":
+            depth = 1
+            while depth:
+                delimiter = COMMENT_DELIMITER.search(wat, pos)
+                if not delimiter:
+                    raise ValueError("unterminated WAT block comment")
+                depth += 1 if delimiter[0] == "(;" else -1
+                pos = delimiter.end()
+        elif token == "(":
+            stack.append([])
+        elif token == ")":
+            if len(stack) == 1:
+                raise ValueError("unexpected ')' in WAT")
+            item = stack.pop()
+            stack[-1].append(item)
+        else:
+            stack[-1].append(token)
+    if len(stack) != 1 or len(stack[0]) != 1 or stack[0][0][:1] != ["module"]:
+        raise ValueError("expected a single balanced WAT module")
+    fields = stack[0][0][1:]
+    if fields and is_name(fields[0]):
+        fields = fields[1:]
+    if any(not isinstance(f, list) or not f for f in fields):
+        raise ValueError("malformed WAT module field")
+    return fields
+
+
+def is_name(item: Wat) -> bool:
+    return isinstance(item, str) and item.startswith("$")
+
+
+def integer_bits(literal: str, bits: int) -> int:
+    """WAT permits signed or unsigned notation for the same bit pattern."""
+    value = int(literal, 0)
+    if not -(1 << (bits - 1)) <= value < (1 << bits):
+        raise ValueError(f"i{bits} constant out of range: {literal}")
+    return value % (1 << bits)
+
+
+def parse_global(index: int, args: list[Wat]) -> WasmGlobal:
+    if not args:
+        raise ValueError(f"missing global initializer at index {index}")
+    ty, *init = args
+    mutable = isinstance(ty, list) and ty[:1] == ["mut"] and len(ty) == 2
+    if mutable:
+        ty = ty[1]
+    if len(init) == 1 and isinstance(init[0], list):
+        init = init[0]
+    if (
+        ty not in ("i32", "i64")
+        or len(init) != 2
+        or init[0] != f"{ty}.const"
+        or not isinstance(init[1], str)
+    ):
+        raise ValueError(f"unsupported global initializer or type at index {index}: {args!r}")
+    return WasmGlobal(index, ty, mutable, integer_bits(init[1], int(ty[1:])))
+
+
+def parse_data_segment(index: int, args: list[Wat]) -> WasmDataSegment:
+    if args and args[0] == ["memory", "0"]:
+        args = args[1:]
+    if not args or not isinstance(args[0], list):
+        raise ValueError(f"passive data segment {index} is unsupported")
+    offset, *payload = args
+    if offset[:1] == ["offset"]:
+        offset = offset[1:]
+        if len(offset) == 1 and isinstance(offset[0], list):
+            offset = offset[0]
+    if (
+        len(offset) != 2
+        or offset[0] != "i32.const"
+        or not isinstance(offset[1], str)
+        or not all(isinstance(s, str) and s.startswith('"') for s in payload)
+    ):
+        raise ValueError(f"unsupported data segment {index}: {args!r}")
+    data = parse_wat_string_literals(" ".join(payload))
+    return WasmDataSegment(index, integer_bits(offset[1], 32), data)
+
+
+def valtypes(clauses: list[Wat], kind: str) -> tuple[str, ...]:
+    return tuple(
+        t
+        for c in clauses if isinstance(c, list) and c[:1] == [kind]
+        for t in c[1:] if not is_name(t)
     )
-    return res.stdout
 
 
-def strip_comments(line: str) -> str:
-    line = re.sub(r";;.*", "", line)
-    line = re.sub(r"\(;.*?;?\)", "", line)
-    return line.strip()
-
-
-def parse_sexp_clauses(header: str) -> list[tuple[str, list[str]]]:
-    """Extract top-level `(kind arg1 arg2 ...)` clauses inside a type or func header."""
-    clauses: list[tuple[str, list[str]]] = []
-    for kind, body in re.findall(r"\((param|result|local|type)\s+([^()]*)\)", header):
-        tokens = [tok for tok in body.split() if tok]
-        clauses.append((kind, tokens))
-    return clauses
-
-
-def parse_module_wat(
-    wat: str,
-) -> tuple[
-    dict[int, WasmType],
-    dict[str, int],
-    dict[str, int],
-    dict[int, WasmFunc],
-    str | None,
-]:
-    """Parse canonical `wasm-tools print` WAT into types, exports, and defined functions."""
+def parse_module_wat(wat: str) -> WasmModule:
+    """Parse the flat instruction syntax emitted by wasm-tools print."""
     types: dict[int, WasmType] = {}
     type_names: dict[str, int] = {}
-    exports: dict[str, int] = {}
+    export_refs: dict[str, str] = {}
     func_names: dict[str, int] = {}
+    global_names: dict[str, int] = {}
     funcs: dict[int, WasmFunc] = {}
-    imported_func_count = 0
-    producer: str | None = None
-
-    lines = wat.splitlines()
-    i = 0
-    next_type_idx = 0
+    globals_: list[WasmGlobal] = []
+    data: list[WasmDataSegment] = []
+    memory = None
+    producer = None
     next_func_idx = 0
-    while i < len(lines):
-        raw = lines[i]
-        stripped = raw.strip()
-
-        prod_match = re.search(r'\(processed-by\s+"([^"]+)"\s+"([^"]+)"\)', stripped)
-        if prod_match:
-            producer = f"{prod_match.group(1)} {prod_match.group(2)}"
-
-        if stripped.startswith("(type "):
-            name_m = re.match(r'\(type\s+(\$"[^"]+"|\$[^\s()]+)', stripped)
-            idx_m = re.search(r"\(;(\d+);\)", stripped)
-            tidx = int(idx_m.group(1)) if idx_m else next_type_idx
-            next_type_idx = max(next_type_idx, tidx + 1)
-            if name_m:
-                type_names[name_m.group(1)] = tidx
-            params: list[str] = []
-            results: list[str] = []
-            for kind, toks in parse_sexp_clauses(stripped):
-                vals = [t for t in toks if not t.startswith("$")]
-                if kind == "param":
-                    params.extend(vals)
-                elif kind == "result":
-                    results.extend(vals)
-            types[tidx] = WasmType(tuple(params), tuple(results))
-            i += 1
-            continue
-
-        if stripped.startswith("(import ") and "(func" in stripped:
-            idx_m = re.search(r"\(;(\d+);\)", stripped)
-            fidx = int(idx_m.group(1)) if idx_m else next_func_idx
-            next_func_idx = max(next_func_idx, fidx + 1)
-            imported_func_count += 1
-            name_m = re.search(r'\(func\s+(\$"[^"]+"|\$[^\s()]+)', stripped)
-            if name_m:
-                func_names[name_m.group(1)] = fidx
-            i += 1
-            continue
-
-        exp_m = re.match(
-            r'\(export\s+"([^"]+)"\s+\(func\s+(\$"[^"]+"|\$[^\s()]+|\d+)\)\)',
-            stripped,
-        )
-        if exp_m:
-            exp_name, ref = exp_m.group(1), exp_m.group(2)
-            if ref.startswith("$"):
-                if ref not in func_names:
-                    # Resolve after all functions are parsed if forward-referenced.
-                    exports[exp_name] = -1  # placeholder resolved below
-                else:
-                    exports[exp_name] = func_names[ref]
-            else:
-                exports[exp_name] = int(ref)
-            i += 1
-            continue
-
-        if stripped.startswith("(func "):
-            idx_m = re.search(r"\(;(\d+);\)", stripped)
-            fidx = int(idx_m.group(1)) if idx_m else next_func_idx
-            next_func_idx = max(next_func_idx, fidx + 1)
-            name_m = re.match(r'\(func\s+(\$"[^"]+"|\$[^\s()]+)', stripped)
-            fname = name_m.group(1) if name_m else None
-            if fname:
-                func_names[fname] = fidx
-
-            # Collect full function block until matching closing `)` at indentation level 2.
-            func_indent = len(raw) - len(raw.lstrip(" "))
-            header_lines = [stripped]
-            body_lines: list[str] = []
-            i += 1
-            in_header = True
-            while i < len(lines):
-                cur = lines[i]
-                cur_stripped = cur.strip()
-                cur_indent = len(cur) - len(cur.lstrip(" "))
-                if cur_stripped == ")" and cur_indent == func_indent:
-                    i += 1
-                    break
-                if in_header and cur_stripped.startswith("(local "):
-                    header_lines.append(cur_stripped)
-                else:
-                    in_header = False
-                    body_lines.append(cur)
-                i += 1
-
-            header_text = " ".join(header_lines)
-            params = []
-            results = []
-            locals_ = []
-            type_ref: int | None = None
-            for kind, toks in parse_sexp_clauses(header_text):
-                if kind == "type" and toks:
-                    tref = toks[0]
-                    type_ref = type_names[tref] if tref.startswith("$") else int(tref)
-                else:
-                    vals = [t for t in toks if not t.startswith("$")]
-                    if kind == "param":
-                        params.extend(vals)
-                    elif kind == "result":
-                        results.extend(vals)
-                    elif kind == "local":
-                        locals_.extend(vals)
-            if not params and not results and type_ref is not None and type_ref in types:
-                params = list(types[type_ref].params)
-                results = list(types[type_ref].results)
-
-            funcs[fidx] = WasmFunc(
-                index=fidx,
-                name=fname,
-                params=tuple(params),
-                results=tuple(results),
-                locals=tuple(locals_),
-                raw_lines=tuple(body_lines),
-            )
-            continue
-
-        i += 1
-
-    # Second pass for forward-referenced named exports.
-    for raw in lines:
-        stripped = raw.strip()
-        exp_m = re.match(
-            r'\(export\s+"([^"]+)"\s+\(func\s+(\$"[^"]+"|\$[^\s()]+)\)\)',
-            stripped,
-        )
-        if exp_m:
-            exp_name, ref = exp_m.group(1), exp_m.group(2)
-            if ref in func_names:
-                exports[exp_name] = func_names[ref]
-
-    return types, func_names, exports, funcs, producer
+    for field in module_fields(wat):
+        kind, *args = field
+        imported = kind == "import"
+        if imported:
+            _, _, desc = args
+            kind, *args = desc
+            if kind in ("memory", "global"):
+                raise ValueError(f"imported {kind} is unsupported")
+        name = args.pop(0) if args and is_name(args[0]) else None
+        if kind == "start":
+            raise ValueError("Wasm start section is unsupported")
+        if kind == "memory":
+            if memory is not None:
+                raise ValueError("multi-memory modules are unsupported")
+            if "i64" in args:
+                raise ValueError("memory64 is unsupported")
+            if "shared" in args:
+                raise ValueError("shared memory is unsupported")
+            if len(args) not in (1, 2) or not all(isinstance(a, str) for a in args):
+                raise ValueError(f"unsupported memory declaration: {field!r}")
+            memory = WasmMemory(int(args[0], 0), int(args[1], 0) if len(args) == 2 else None)
+        elif kind == "global":
+            if name:
+                global_names[name] = len(globals_)
+            globals_.append(parse_global(len(globals_), args))
+        elif kind == "data":
+            data.append(parse_data_segment(len(data), args))
+        elif kind == "rec":
+            raise ValueError("recursive Wasm type groups are unsupported")
+        elif kind == "type":
+            if len(args) != 1 or args[0][:1] != ["func"]:
+                raise ValueError(f"unsupported Wasm type: {field!r}")
+            if name:
+                type_names[name] = len(types)
+            types[len(types)] = WasmType(valtypes(args[0], "param"), valtypes(args[0], "result"))
+        elif kind == "export":
+            export, desc = args
+            if desc[:1] == ["func"]:
+                export_refs[export[1:-1]] = desc[1]
+        elif kind == "func":
+            idx = next_func_idx
+            next_func_idx += 1
+            if name:
+                func_names[name] = idx
+            if imported:
+                continue
+            end = 0
+            while end < len(args) and isinstance(args[end], list) and args[end][0] in (
+                "type", "param", "result", "local", "export",
+            ):
+                end += 1
+            header = args[:end]
+            params = valtypes(header, "param")
+            results = valtypes(header, "result")
+            for clause in header:
+                if clause[0] == "export":
+                    export_refs[clause[1][1:-1]] = str(idx)
+                if clause[0] == "type":
+                    ref = clause[1]
+                    tidx = resolve_ref("type", ref, type_names)
+                    if tidx not in types:
+                        raise ValueError(f"unknown function type: {ref}")
+                    ty = types[tidx]
+                    if not params and not results:
+                        params, results = ty.params, ty.results
+                    elif (params, results) != (ty.params, ty.results):
+                        raise ValueError(f"inconsistent signature for function {idx}")
+            funcs[idx] = WasmFunc(idx, name, params, results, valtypes(header, "local"), args[end:])
+        elif kind == "@producers":
+            for key, tool, version in args:
+                if key == "processed-by":
+                    producer = f"{tool[1:-1]} {version[1:-1]}"
+    if data and memory is None:
+        raise ValueError("active data segments require a memory")
+    exports = {name: resolve_ref("function", ref, func_names) for name, ref in export_refs.items()}
+    return WasmModule(
+        types=types,
+        func_names=func_names,
+        global_names=global_names,
+        exports=exports,
+        funcs=funcs,
+        producer=producer,
+        globals=globals_,
+        data=data,
+        memory=memory,
+    )
 
 
-def resolve_func_ref(ref: str, func_names: dict[str, int]) -> int:
+def resolve_ref(kind: str, ref: str, names: dict[str, int]) -> int:
     if ref.startswith("$"):
-        if ref not in func_names:
-            raise ValueError(f"unknown function reference: {ref}")
-        return func_names[ref]
+        if ref not in names:
+            raise ValueError(f"unknown {kind} reference: {ref}")
+        return names[ref]
     return int(ref)
 
 
@@ -389,8 +461,7 @@ def parse_block_type(rest: str) -> tuple[str, int | None]:
 
 def normalize_body(
     func: WasmFunc,
-    func_names: dict[str, int],
-    index_map: dict[int, int],
+    module: WasmModule,
 ) -> tuple[str, list[int], list[int]]:
     """Normalize a function body into CertiMoon `@wasm.code_of_wat` text and
     collect the called original indices and the block types' type indices."""
@@ -400,22 +471,25 @@ def normalize_body(
     type_refs: list[int] = []
     indent = 0
 
-    for raw in func.raw_lines:
-        line = strip_comments(raw)
-        if not line:
-            continue
-        parts = line.split(None, 1)
-        op = parts[0]
-        rest = parts[1].strip() if len(parts) > 1 else ""
+    body = deque(func.body)
+    while body:
+        op = body.popleft()
+        if not isinstance(op, str):
+            raise ValueError(f"unsupported folded instruction in func {func.index}: {op!r}")
+        if op in INDEX_OPS or op in ("i32.const", "i64.const"):
+            if not body or not isinstance(body[0], str):
+                raise ValueError(f"missing operand for {op} in func {func.index}")
+            rest = body.popleft()
 
         if op in ("block", "loop", "if"):
-            label_m = re.match(r'^(\$"[^"]+"|\$[^\s()]+)(?:\s+(.*))?$', rest)
-            if label_m:
-                labels.append(label_m.group(1))
-                rest = (label_m.group(2) or "").strip()
-            else:
-                labels.append(None)
-            bt, tref = parse_block_type(rest)
+            labels.append(body.popleft() if body and is_name(body[0]) else None)
+            clauses = []
+            while body and isinstance(body[0], list):
+                clause = body.popleft()
+                if not all(isinstance(t, str) for t in clause):
+                    raise ValueError(f"unsupported block type: {clause!r}")
+                clauses.append("(" + " ".join(clause) + ")")
+            bt, tref = parse_block_type(" ".join(clauses))
             if tref is not None:
                 type_refs.append(tref)
             out.append("  " * indent + op + bt)
@@ -441,12 +515,15 @@ def normalize_body(
 
         if op in ("i32.const", "i64.const"):
             bits = 32 if op == "i32.const" else 64
-            val = int(rest, 0) % (1 << bits)
+            val = integer_bits(rest, bits)
             out.append("  " * indent + f"{op} {val}")
             continue
 
         if op in NATURAL_ALIGN:
-            out.append("  " * indent + format_memarg(op, rest))
+            args = []
+            while body and isinstance(body[0], str) and body[0].startswith(("offset=", "align=")):
+                args.append(body.popleft())
+            out.append("  " * indent + format_memarg(op, " ".join(args)))
             continue
 
         if op in ("br", "br_if"):
@@ -460,26 +537,28 @@ def normalize_body(
             continue
 
         if op == "call":
-            target = resolve_func_ref(rest, func_names)
+            target = resolve_ref("function", rest, module.func_names)
             callees.append(target)
-            mapped = index_map.get(target, target)
-            out.append("  " * indent + f"call {mapped}")
+            out.append("  " * indent + f"call {target}")
+            continue
+
+        if op in ("global.get", "global.set"):
+            idx = resolve_ref("global", rest, module.global_names)
+            out.append("  " * indent + f"{op} {idx}")
             continue
 
         if op in INDEX_OPS:
             if rest.startswith("$"):
-                raise ValueError(
-                    f"named local/global operand unsupported without numeric index: {op} {rest}"
-                )
+                raise ValueError(f"named local operand unsupported: {op} {rest}")
             out.append("  " * indent + f"{op} {int(rest)}")
             continue
 
-        if op in SUPPORTED_PLAIN and not rest:
+        if op in SUPPORTED_PLAIN:
             out.append("  " * indent + op)
             continue
 
         raise ValueError(
-            f"unsupported Wasm instruction in func {func.index}: {line!r}"
+            f"unsupported Wasm instruction in func {func.index}: {op!r}"
         )
 
     if indent != 0 or labels:
@@ -489,10 +568,11 @@ def normalize_body(
 
 
 def extract_export_closure(
-    wat: str,
+    wat: str | WasmModule,
     export_name: str,
-) -> tuple[list[ExtractedFunc], int, str | None]:
-    types, func_names, exports, funcs, producer = parse_module_wat(wat)
+) -> tuple[list[ExtractedFunc], int, str | None, list[WasmType]]:
+    module = parse_module_wat(wat) if isinstance(wat, str) else wat
+    exports, funcs, types = module.exports, module.funcs, module.types
     if export_name not in exports:
         available = ", ".join(sorted(exports)) or "(none)"
         raise ValueError(
@@ -504,48 +584,42 @@ def extract_export_closure(
             f"exported function {export_name!r} (index {root_idx}) is imported, not defined"
         )
 
-    # Discover transitive local call closure.
-    visited: set[int] = set()
+    # Only binding names use dense closure ordinals. Wasm calls and the
+    # function indices in the proof must still refer to the original module.
+    bodies: dict[int, str] = {}
+    used_types: set[int] = set()
     stack = [root_idx]
     while stack:
         cur = stack.pop()
-        if cur in visited:
+        if cur in bodies:
             continue
         if cur not in funcs:
             raise ValueError(
                 f"function index {cur} called from {export_name!r} is imported (host/external calls unsupported)"
             )
-        visited.add(cur)
-        _, callees, _ = normalize_body(funcs[cur], func_names, {})
-        for callee in callees:
-            if callee not in visited:
-                stack.append(callee)
-
-    ordered = sorted(visited)
-    index_map = {orig: new for new, orig in enumerate(ordered)}
-
-    extracted: list[ExtractedFunc] = []
-    used_types: set[int] = set()
-    for orig in ordered:
-        fn = funcs[orig]
+        fn = funcs[cur]
         for t in fn.params + fn.results + fn.locals:
             if t not in ("i32", "i64"):
                 raise ValueError(
-                    f"unsupported value type {t!r} in func {orig} (only i32/i64 supported)"
+                    f"unsupported value type {t!r} in func {cur} (only i32/i64 supported)"
                 )
-        body_wat, _, type_refs = normalize_body(fn, func_names, index_map)
+        bodies[cur], callees, type_refs = normalize_body(fn, module)
+        stack.extend(callees)
         used_types.update(type_refs)
-        extracted.append(
-            ExtractedFunc(
-                new_index=index_map[orig],
-                orig_index=orig,
-                export_name=export_name if orig == root_idx else None,
-                params=fn.params,
-                results=fn.results,
-                locals=fn.locals,
-                wat=body_wat,
-            )
+
+    ordered = sorted(bodies)
+    extracted = [
+        ExtractedFunc(
+            new_index=i,
+            orig_index=orig,
+            export_name=export_name if orig == root_idx else None,
+            params=funcs[orig].params,
+            results=funcs[orig].results,
+            locals=funcs[orig].locals,
+            wat=bodies[orig],
         )
+        for i, orig in enumerate(ordered)
+    ]
 
     # Block types refer to the module's type section by index: keep the
     # types up to the largest used, so an instance's inst_types can list them.
@@ -560,7 +634,7 @@ def extract_export_closure(
                     raise ValueError(f"unsupported value type {t!r} in type {tidx}")
             block_types.append(ty)
 
-    return extracted, index_map[root_idx], producer, block_types
+    return extracted, ordered.index(root_idx), module.producer, block_types
 
 
 def parse_wat_string_literals(text: str) -> bytes:
@@ -627,73 +701,22 @@ def parse_wat_string_literals(text: str) -> bytes:
 def parse_globals_and_data(
     wat: str,
 ) -> tuple[dict[int, WasmGlobal], list[WasmDataSegment]]:
-    """Parse constant-initialized globals and active i32-offset data segments from WAT."""
-    globals_: dict[int, WasmGlobal] = {}
-    data_segs: list[WasmDataSegment] = []
-    next_glob_idx = 0
-    next_data_idx = 0
-
-    for raw in wat.splitlines():
-        stripped = raw.strip()
-        if stripped.startswith("(global "):
-            idx_m = re.search(r"\(;(\d+);\)", stripped)
-            gidx = int(idx_m.group(1)) if idx_m else next_glob_idx
-            next_glob_idx = max(next_glob_idx, gidx + 1)
-            gm = re.search(
-                r"(?:\(mut\s+(i32|i64)\)|(i32|i64))\s+(?:\()?(i32|i64)\.const\s+(-?(?:0x[0-9a-fA-F]+|\d+))",
-                stripped,
-            )
-            if gm:
-                mutable = gm.group(1) is not None
-                valtype = gm.group(1) or gm.group(2)
-                bits = 32 if valtype == "i32" else 64
-                init_val = int(gm.group(4), 0) % (1 << bits)
-                globals_[gidx] = WasmGlobal(
-                    index=gidx,
-                    valtype=valtype,
-                    mutable=mutable,
-                    init=init_val,
-                )
-        elif stripped.startswith("(data "):
-            idx_m = re.search(r"\(;(\d+);\)", stripped)
-            didx = int(idx_m.group(1)) if idx_m else next_data_idx
-            next_data_idx = max(next_data_idx, didx + 1)
-            dm = re.match(
-                r'\(data\s+(?:\(;(\d+);\)\s+)?(?:\$[^\s()]+\s+)?\(i32\.const\s+(-?(?:0x[0-9a-fA-F]+|\d+))\)\s+(.*)\)$',
-                stripped,
-            )
-            if dm:
-                offset = int(dm.group(2), 0) % (1 << 32)
-                payload = parse_wat_string_literals(dm.group(3))
-                data_segs.append(
-                    WasmDataSegment(index=didx, offset=offset, data=payload)
-                )
-
-    return globals_, data_segs
+    """Read indexed globals and active data independently of an export."""
+    module = parse_module_wat(wat)
+    return {g.index: g for g in module.globals}, module.data
 
 
 def extract_globals_and_data(
-    wat: str,
+    wat: str | WasmModule,
     funcs: list[ExtractedFunc],
 ) -> tuple[list[WasmGlobal], list[WasmDataSegment]]:
-    """If the extracted function closure uses globals, return globals 0..max_used
-    and active data segments from the module."""
-    used_globals: set[int] = set()
+    """Include the whole initial state, even when no global is referenced."""
+    module = parse_module_wat(wat) if isinstance(wat, str) else wat
     for fn in funcs:
-        for line in fn.wat.splitlines():
-            m = re.match(r"^\s*global\.(?:get|set)\s+(\d+)$", line)
-            if m:
-                used_globals.add(int(m.group(1)))
-    if not used_globals:
-        return [], []
-
-    all_globals, data_segs = parse_globals_and_data(wat)
-    selected_globals: list[WasmGlobal] = []
-    for gidx in range(max(used_globals) + 1):
-        if gidx not in all_globals:
-            raise ValueError(f"global index {gidx} not found or has unsupported initializer")
-        selected_globals.append(all_globals[gidx])
-    return selected_globals, data_segs
+        for operand in re.findall(r"global\.(?:get|set) (\d+)", fn.wat):
+            if int(operand) >= len(module.globals):
+                raise ValueError(f"global index {operand} not found")
+    return module.globals, module.data
 
 
 def render_moonbit_code(
@@ -706,18 +729,29 @@ def render_moonbit_code(
     block_types: list[WasmType] | None = None,
     globals_: list[WasmGlobal] | None = None,
     data_segs: list[WasmDataSegment] | None = None,
+    memory: WasmMemory | None = None,
+    artifact_sha256: str | None = None,
+    tools_version: str | None = None,
 ) -> str:
     def str_arr(items: tuple[str, ...]) -> str:
         if not items:
             return "[]"
         return "[" + ", ".join(f'"{x}"' for x in items) + "]"
 
+    def i32_literal(n: int) -> str:
+        # MoonBit accepts the entire 32-bit range as hexadecimal Int literals.
+        return str(n) if n < 2**31 else hex(n)
+
     lines = [
         f"// Generated by tools/extract_wasm_export.py from {wasm_rel}",
         f'// Export: "{export_name}" (closure index {export_index})',
     ]
+    if artifact_sha256:
+        lines.append(f"// SHA-256: {artifact_sha256}")
     if producer:
         lines.append(f"// Producer: {producer}")
+    if tools_version:
+        lines.append(f"// Validated and printed by {tools_version}")
     lines.extend(
         [
             "// Do not edit by hand; regenerate with tools/extract_wasm_export.py --write.",
@@ -728,8 +762,24 @@ def render_moonbit_code(
             "///|",
             f"let {prefix}_export_index : Int = {export_index}",
             "",
+            "// Original module indices in closure order. Calls use these indices.",
+            "///|",
+            f"let {prefix}_func_indices : Array[Int] = {[fn.orig_index for fn in funcs]}",
+            "",
         ]
     )
+
+    if memory is not None:
+        maximum = "None" if memory.maximum is None else f"Some({memory.maximum})"
+        lines.extend([
+            "// Memory limits in 64 KiB pages",
+            "///|",
+            f"let {prefix}_memory_min : Int = {memory.minimum}",
+            "",
+            "///|",
+            f"let {prefix}_memory_max : Int? = {maximum}",
+            "",
+        ])
 
     if block_types:
         lines.append("// The module's types 0..k (block types `(type N)` index them)")
@@ -749,14 +799,26 @@ def render_moonbit_code(
         lines.append("")
 
     if globals_:
-        lines.append("// The module's globals 0..k referenced by the closure")
-        lines.append("///|")
-        lines.append(
-            f"let {prefix}_global_inits : Array[Int] = ["
-            + ", ".join(str(g.init) for g in globals_)
-            + "]"
-        )
-        lines.append("")
+        types = tuple(g.valtype for g in globals_)
+        mutable = ", ".join("true" if g.mutable else "false" for g in globals_)
+        if "i64" in types:
+            width = "UInt64"
+            inits = ", ".join(f"{g.init}UL" for g in globals_)
+        else:
+            width = "Int"
+            inits = ", ".join(i32_literal(g.init) for g in globals_)
+        lines.extend([
+            "// All globals in module order",
+            "///|",
+            f"let {prefix}_global_types : Array[String] = {str_arr(types)}",
+            "",
+            "///|",
+            f"let {prefix}_global_mutable : Array[Bool] = [{mutable}]",
+            "",
+            "///|",
+            f"let {prefix}_global_inits : Array[{width}] = [{inits}]",
+            "",
+        ])
 
     if data_segs:
         for seg in data_segs:
@@ -764,7 +826,7 @@ def render_moonbit_code(
                 f"// Active data segment {seg.index} (offset {seg.offset}, {len(seg.data)} bytes)"
             )
             lines.append("///|")
-            lines.append(f"let {prefix}_data_{seg.index}_offset : Int = {seg.offset}")
+            lines.append(f"let {prefix}_data_{seg.index}_offset : Int = {i32_literal(seg.offset)}")
             lines.append("")
             lines.append("///|")
             lines.append(f"let {prefix}_data_{seg.index}_bytes : Array[Int] = [")
@@ -790,12 +852,71 @@ def render_moonbit_code(
         lines.append(f"let {tag}_locals : Array[String] = {str_arr(fn.locals)}")
         lines.append("")
         lines.append("///|")
-        lines.append(f"let {tag}_wat : String =")
+        lines.append(f"let {tag}_wat : String =" + ("" if fn.wat else ' ""'))
         for wline in fn.wat.splitlines():
             lines.append(f"  #|{wline}")
         lines.append("")
 
     return "\n".join(lines)
+
+
+def native_arguments(md: str, start: int) -> list[str]:
+    """Split Func_native arguments at top-level commas, including wrapped lists."""
+    args = []
+    closing = [")"]
+    for i in range(start, len(md)):
+        ch = md[i]
+        if ch in "([":
+            closing.append(")" if ch == "(" else "]")
+        elif ch in ")]" and ch != closing[-1]:
+            break
+        elif (ch == "," or ch == ")") and len(closing) == 1:
+            args.append(re.sub(r"\s+", "", md[start:i]))
+            if ch == ")":
+                if len(args) == 4:
+                    return args
+                break
+            start = i + 1
+        elif ch in ")]":
+            closing.pop()
+    raise ValueError("malformed Func_native declaration in theory snapshot")
+
+
+def check_theory_signatures(md: str, programs: dict[str, ExtractedFunc]) -> None:
+    """Check every occurrence, including repeated assumptions in closed theorems."""
+
+    def type_list(types: tuple[str, ...]) -> str:
+        if not types:
+            return "NIL"
+        return "[" + ",".join(f"T_num(T_{t})" for t in types) + "]"
+
+    native = re.compile(
+        r"(?:EL\s*\(\s*sfunc_ind\s*\(\s*\w+\s*,\s*(\d+)\s*\)\s*,\s*\w+\s*\)\s*==\s*)?"
+        r"\bFunc_native\s*\("
+    )
+    seen = set()
+    for match in native.finditer(md):
+        _, signature, locals_, prog = native_arguments(md, match.end())
+        if prog not in programs:
+            raise ValueError(f"unexpected Func_native program {prog!r} in theory snapshot")
+        fn = programs[prog]
+        seen.add(prog)
+        if match[1] is not None and int(match[1]) != fn.orig_index:
+            raise ValueError(f"theory function index drift for {prog}: expected {fn.orig_index}")
+        expected = f"Tf({type_list(fn.params)},{type_list(fn.results)})"
+        for kind, listed, actual in (
+            ("signature", signature, expected),
+            ("locals", locals_, type_list(fn.locals)),
+        ):
+            listed = listed.replace("(NIL:List[Valtype])", "NIL").replace("[]", "NIL")
+            if listed != actual:
+                raise ValueError(f"theory {kind} drift for {prog}: {listed} != {actual}")
+
+    # Some listings contain only programs. Once native functions are listed,
+    # a missing declaration must not silently turn off its signature check.
+    if seen and seen != programs.keys():
+        missing = ", ".join(sorted(programs.keys() - seen))
+        raise ValueError(f"missing Func_native declaration for {missing}")
 
 
 def check_theory_programs(
@@ -807,7 +928,10 @@ def check_theory_programs(
         raise ValueError(
             f"--theory-programs count ({len(program_names)}) must match extracted function count ({len(funcs)})"
         )
+    if len(set(program_names)) != len(program_names):
+        raise ValueError("--theory-programs must name distinct programs")
     md = theory_path.read_text(encoding="utf-8")
+    check_theory_signatures(md, dict(zip(program_names, funcs)))
     for fn, prog in zip(funcs, program_names):
         marker = f"program `{prog}`"
         if marker not in md:
@@ -847,11 +971,23 @@ def main(argv: list[str] | None = None) -> int:
         help="Comma-separated CertiMoon program names matching closure functions 0..k-1",
     )
     args = parser.parse_args(argv)
+    try:
+        return run(args)
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
 
+
+def run(args: argparse.Namespace) -> int:
     wasm_path = Path(args.wasm)
-    wat = disassemble_wasm(wasm_path)
-    funcs, export_index, producer, block_types = extract_export_closure(wat, args.export)
-    globals_, data_segs = extract_globals_and_data(wat, funcs)
+    artifact = wasm_path.read_bytes()
+    wasm_tools = find_wasm_tools()
+    module = parse_module_wat(disassemble_wasm(wasm_path, artifact, wasm_tools))
+    funcs, export_index, producer, block_types = extract_export_closure(module, args.export)
+    globals_, data_segs = extract_globals_and_data(module, funcs)
+    tools_version = None
+    if wasm_tools:
+        tools_version = subprocess.check_output([wasm_tools, "--version"], text=True).strip()
 
     try:
         wasm_rel = os.path.relpath(wasm_path.resolve(), Path.cwd().resolve())
@@ -868,7 +1004,17 @@ def main(argv: list[str] | None = None) -> int:
         block_types=block_types,
         globals_=globals_,
         data_segs=data_segs,
+        memory=module.memory,
+        artifact_sha256=hashlib.sha256(artifact).hexdigest(),
+        tools_version=tools_version,
     )
+
+    if args.theory:
+        if not args.theory_programs:
+            print("error: --theory requires --theory-programs", file=sys.stderr)
+            return 1
+        prog_names = [p.strip() for p in args.theory_programs.split(",") if p.strip()]
+        check_theory_programs(Path(args.theory), funcs, prog_names)
 
     if args.write:
         out_path = Path(args.write)
@@ -896,13 +1042,6 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"error: {check_path} is out of sync with {wasm_rel}:\n{diff}", file=sys.stderr)
         return 1
-
-    if args.theory:
-        if not args.theory_programs:
-            print("error: --theory requires --theory-programs", file=sys.stderr)
-            return 1
-        prog_names = [p.strip() for p in args.theory_programs.split(",") if p.strip()]
-        check_theory_programs(Path(args.theory), funcs, prog_names)
 
     print(
         f"ok: {check_path} matches {wasm_rel} ({len(funcs)} function(s), export '{args.export}' -> func {export_index})"
