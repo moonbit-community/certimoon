@@ -68,6 +68,8 @@ test "closed and total theorems apply on concrete success and errors" {
   let multi = [
     120, 1, 0, 1, 0, 254, 255, 65, 1, 2, 0, 253, 255, 66, 67, 1, 141, 0, 199,
   ]
+  let fixed = [120, 156, 115, 4, 2, 0, 2, 142, 1, 5]
+  let mixed = [120, 156, 0, 1, 0, 254, 255, 65, 3, 2, 0, 2, 142, 1, 5]
   let meta = le(0x01234567) + le(0x76543210)
   let tail = le(0x33333333) + le(0x77777777)
   // Expected bytes include untouched destination tails, reference counts,
@@ -75,6 +77,12 @@ test "closed and total theorems apply on concrete success and errors" {
   for
     (src, cap, nw, expected, copied, tag) in [
       (empty, 0, 16, "0", [], 1),
+      ([120, 156, 3, 0, 0, 0, 0, 1], 0, 16, "0", [], 1),
+      ([120, 156, 115, 4, 0, 0, 66, 0, 66], 1, 16, "1", [65], 0x00420042),
+      (fixed, 4, 16, "4", [65, 65, 65, 65], 0x028e0105),
+      (fixed, 3, 16, "4294967294", [65], 0),
+      ([120, 156, 3, 2, 0, 0, 0, 0, 1], 0, 16, "4294967295", [], 0),
+      (mixed, 4, 16, "4", [65, 65, 65, 65], 0x028e0105),
       (stream, 3, 16, "3", abc, 0x018d00c7),
       (multi, 4, 16, "3", abc, 0x018d00c7),
       (stream, 2, 16, "4294967294", [], 0),
@@ -110,7 +118,7 @@ test "closed and total theorems apply on concrete success and errors" {
     let es2 = "[Basic(EConstNum(ConstInt32(word(\{expected}))))]"
     assert_true(
       @basics.aconv(@kernel.rand(@kernel.concl(run)), tm("(\{s2},\{f},\{es2})")),
-      msg="src=\{src} cap=\{cap} work=\{nw}",
+      msg="src=\{src.length()} bytes, cap=\{cap} work=\{nw}",
     )
     let framed = [
       le(11),

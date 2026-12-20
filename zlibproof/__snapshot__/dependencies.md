@@ -1081,7 +1081,7 @@ list_of_seq
 
 ## Theorem `zscan_refines_walk`
 
-76 definitions: 0 in wasm, 0 in logic, 76 in zlibproof.
+75 definitions: 0 in wasm, 0 in logic, 75 in zlibproof.
 
 ### From logic (0)
 
@@ -1095,7 +1095,7 @@ list_of_seq
 
 ```
 
-### From zlibproof (76)
+### From zlibproof (75)
 
 ```
 stream_bit
@@ -1160,20 +1160,19 @@ walk
 adler_chunk
 adler32
 zbyte
+zwindow
 adler_trailer
 check_trailer
 finish_member
-ztype
-zfinal
-zlen
-zcompl
-StoredResult (StoredResultOf)
+MemberResult (MemberResultOf)
 zkind
 zpos
 zout
 ztrailer
+zdynamic
+zcommit
 zscan
-stored_observe
+zobserve
 ```
 
 ### From hol_light (41 constants)
@@ -1222,9 +1221,9 @@ REPLICATE
 list_of_seq
 ```
 
-## Theorem `stored_refines_spec`
+## Theorem `zmember_refines_spec`
 
-83 definitions: 0 in wasm, 0 in logic, 83 in zlibproof.
+81 definitions: 0 in wasm, 0 in logic, 81 in zlibproof.
 
 ### From logic (0)
 
@@ -1238,7 +1237,7 @@ list_of_seq
 
 ```
 
-### From zlibproof (83)
+### From zlibproof (81)
 
 ```
 stream_bit
@@ -1312,18 +1311,16 @@ check_trailer
 finish_member
 decode
 spec_decode_into
-ztype
-zfinal
-zlen
-zcompl
-StoredResult (StoredResultOf)
+MemberResult (MemberResultOf)
 zkind
 zpos
 zout
 ztrailer
+zdynamic
+zcommit
 zscan
-stored_member
-stored_observe
+zmember
+zobserve
 ```
 
 ### From hol_light (42 constants)
@@ -1375,7 +1372,7 @@ list_of_seq
 
 ## Theorem `zlib_refinement`
 
-88 definitions: 0 in wasm, 0 in logic, 88 in zlibproof.
+86 definitions: 0 in wasm, 0 in logic, 86 in zlibproof.
 
 ### From logic (0)
 
@@ -1389,7 +1386,7 @@ list_of_seq
 
 ```
 
-### From zlibproof (88)
+### From zlibproof (86)
 
 ```
 stream_bit
@@ -1463,17 +1460,15 @@ check_trailer
 finish_member
 decode
 spec_decode_into
-ztype
-zfinal
-zlen
-zcompl
-StoredResult (StoredResultOf)
+MemberResult (MemberResultOf)
 zkind
 zpos
 zout
 ztrailer
+zdynamic
+zcommit
 zscan
-stored_member
+zmember
 zcheck
 zfits
 zcount
@@ -1531,7 +1526,7 @@ list_of_seq
 
 ## Theorem `zlib_inflate_call`
 
-281 definitions: 235 in wasm, 14 in logic, 32 in zlibproof.
+331 definitions: 235 in wasm, 14 in logic, 82 in zlibproof.
 
 ### From logic (14)
 
@@ -1792,27 +1787,77 @@ lfill
 lh_depth
 ```
 
-### From zlibproof (32)
+### From zlibproof (82)
 
 ```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
 stored_bytes
+stored_command
+dynamic_command
+block_command
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+advances
 adler_chunk
 adler32
 zbyte
 zheader_valid
+zwindow
 has_dictionary
 adler_trailer
-ztype
-zfinal
-zlen
-zcompl
-StoredResult (StoredResultOf)
+MemberResult (MemberResultOf)
 zkind
 zpos
 zout
 ztrailer
+zdynamic
+zcommit
 zscan
-stored_member
+zmember
 zrest
 zcheck
 zmeta
@@ -1829,7 +1874,7 @@ zlib_inflate_code
 zlib_dispatch_code
 ```
 
-### From hol_light (77 constants)
+### From hol_light (81 constants)
 
 ```
 *
@@ -1846,10 +1891,12 @@ T
 /\
 <=
 EL
+HD
 TL
 \/
 _0
 ==>
+ALL
 DIV
 EXP
 FST
@@ -1871,6 +1918,7 @@ SOME
 UNIV
 word
 APPEND
+FILTER
 LENGTH
 _MATCH
 forall
@@ -1907,13 +1955,14 @@ word_udiv
 word_umod
 word_jushr
 _SEQPATTERN
+list_of_seq
 word_popcount
 _UNGUARDED_PATTERN
 ```
 
 ## Theorem `zlib_inflate_closed`
 
-332 definitions: 234 in wasm, 2 in logic, 96 in zlibproof.
+330 definitions: 234 in wasm, 2 in logic, 94 in zlibproof.
 
 ### From logic (2)
 
@@ -2161,7 +2210,7 @@ reduce
 reduce_trans
 ```
 
-### From zlibproof (96)
+### From zlibproof (94)
 
 ```
 stream_bit
@@ -2235,17 +2284,15 @@ check_trailer
 finish_member
 decode
 spec_decode_into
-ztype
-zfinal
-zlen
-zcompl
-StoredResult (StoredResultOf)
+MemberResult (MemberResultOf)
 zkind
 zpos
 zout
 ztrailer
+zdynamic
+zcommit
 zscan
-stored_member
+zmember
 zrest
 zcheck
 zdata
@@ -2350,7 +2397,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_inflate_total`
 
-335 definitions: 234 in wasm, 4 in logic, 97 in zlibproof.
+333 definitions: 234 in wasm, 4 in logic, 95 in zlibproof.
 
 ### From logic (4)
 
@@ -2600,7 +2647,7 @@ reduce
 reduce_trans
 ```
 
-### From zlibproof (97)
+### From zlibproof (95)
 
 ```
 stream_bit
@@ -2674,17 +2721,15 @@ check_trailer
 finish_member
 decode
 spec_decode_into
-ztype
-zfinal
-zlen
-zcompl
-StoredResult (StoredResultOf)
+MemberResult (MemberResultOf)
 zkind
 zpos
 zout
 ztrailer
+zdynamic
+zcommit
 zscan
-stored_member
+zmember
 zrest
 zcheck
 zdata

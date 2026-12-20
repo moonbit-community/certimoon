@@ -64,13 +64,13 @@ fn prove_refinement() -> Unit raise {
   )
   let reported = lemma(
     "zreported_member",
-    "∀ input : \{bs}, ∀ buf : \{bs}, ∀ nw : Word[32], ∀ m0 : Word[32], ∀ res : StoredResult, zfits(input,buf,nw,res) && !(val(nw) < 16) → zreported(stored_observe(input,res),zreturn(input,res),zout(res),zcount(res,m0))",
+    "∀ input : \{bs}, ∀ buf : \{bs}, ∀ nw : Word[32], ∀ m0 : Word[32], ∀ res : MemberResult, zfits(input,buf,nw,res) && !(val(nw) < 16) → zreported(zobserve(input,res),zreturn(input,res),zout(res),zcount(res,m0))",
     seq([
       rw([thm("zfits")]),
       strip(),
       rw(
         [
-          "stored_observe", "zreturn", "zcheck", "zcount", "check_trailer", "ztag_equal",
+          "zobserve", "zreturn", "zcheck", "zcount", "check_trailer", "ztag_equal",
           "zmember_ret",
         ].map(thm),
       ),
@@ -81,7 +81,7 @@ fn prove_refinement() -> Unit raise {
   )
   let _ = lemma(
     "zoutput_size",
-    "∀ input : \{bs}, ∀ buf : \{bs}, ∀ nw : Word[32], ∀ res : StoredResult, zfits(input,buf,nw,res) → LENGTH(zdata(buf,zout(res))) == LENGTH(buf)",
+    "∀ input : \{bs}, ∀ buf : \{bs}, ∀ nw : Word[32], ∀ res : MemberResult, zfits(input,buf,nw,res) → LENGTH(zdata(buf,zout(res))) == LENGTH(buf)",
     seq([
       rw([thm("zfits")]),
       strip(),
@@ -99,7 +99,7 @@ fn prove_refinement() -> Unit raise {
         @list.List([
           solve(
             seq([
-              arw(["stored_member", "zreturn", "zmember_ret", "zkind"].map(thm)),
+              arw(["zmember", "zreturn", "zmember_ret", "zkind"].map(thm)),
               calc(),
               rw([]),
             ]),
@@ -118,7 +118,7 @@ fn prove_refinement() -> Unit raise {
                 seq([
                   have("16 <= val((nw : Word[32]))", @int.asm_arith_tac),
                   @tactics.mp_tac(
-                    at("stored_refines_spec", [
+                    at("zmember_refines_spec", [
                       "(input : \{bs})",
                       "LENGTH((buf : \{bs}))",
                       "val((nw : Word[32]))",

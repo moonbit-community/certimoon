@@ -1,326 +1,12 @@
-// The outer rank counts bytes still available at a block boundary.
-// During the copy the already validated command's prospective result
-// is invariant: advancing by one byte unfolds stored_bytes once.
-
 ///|
 fn history_mem() -> String {
   memory(["zbuffer(buf,hist)", "m0", "m1"], frame, open_work=true)
 }
 
 ///|
-fn member_state(fields : String, fact : String, regs : Array[String]) -> String {
-  state_lambda +
-  "vs == NIL && (∃ i : Num, ∃ hist : \{bs}, \{fields}\{limits} && !(val((nw : Word[32])) < 16) && \{fact} && lc == \{values(reg_vars+regs)} && \{history_mem()}(h))"
-}
-
-///|
-fn blocks(rank : String) -> String {
-  member_state(
-    "∃ fuel : Num, ∃ hdr : Word[32], ",
-    "i <= LENGTH(input) && LENGTH(hist) <= LENGTH(buf) && LENGTH(input)-i <= fuel && zscan(SUC(fuel),input,LENGTH(buf),i,hist) == \{res} && \{rank}",
-    ["word(i)", zero, "word(LENGTH(hist))", "hdr"],
-  )
-}
-
-///|
-fn copying(rank : String) -> String {
-  member_state(
-    "∃ fuel : Num, ∃ hdr : Word[32], ∃ n : Num, ",
-    "i+n <= LENGTH(input) && LENGTH(hist)+n <= LENGTH(buf) && LENGTH(input)-(i+n) < fuel && LENGTH(input)-(i+n) < (outer : Num) && zafter(input,LENGTH(buf),fuel,hdr,i+n,stored_bytes(n,input,i,hist)) == \{res} && \{rank}",
-    ["word(i)", "word(n)", "word(LENGTH(hist))", "hdr"],
-  )
-}
-
-///|
-fn member_loop() -> Fragment raise {
-  def(
-    "zafter", "zafter(input,cap,fuel,(hdr : Word[32]),i,hist) == (if MOD(val(hdr),2) == 1 { ztrailer(input,i,hist) } else { zscan(fuel,input,cap,i,hist) })",
-  )
-  let code = @wasm.code_of_wat(zlib_func_2_wat)
-  let (_, outer, _) = split_loop(
-    @kernel.rand(@basics.dest_list(code).head().unwrap()),
-  )
-  let (check, inner, last) = split_loop(outer)
-  let q = member_q()
-  let vars = zvars + "∀ outer : Num, "
-  let back = blocks("LENGTH(input)-i < outer")
-  let ib = copying("n < r")
-  let after = copying("n == 0")
-  let body = fragment(
-    "stored_copy_body",
-    vars + "∀ r : Num, ",
-    q,
-    copying("n == r"),
-    @basics.dest_list(inner).to_array(),
-    after,
-    "[\{ib},\{back},\{q},\{q}]",
-    copy_vcs(),
-    rules=["zstore"] + @logic.step_rules,
-  )
-  let start = copying("n < LENGTH(buf)+1")
-  let copies = body.ranked(
-    "stored_copy_loop",
-    "r",
-    "LENGTH((buf : \{bs}))",
-    start,
-    copy_rank(),
-    copy_rank(),
-  )
-  let checked = fragment(
-    "stored_check",
-    vars,
-    q,
-    blocks("LENGTH(input)-i == outer"),
-    check,
-    start,
-    "[\{back},\{q},\{q}]",
-    block_vcs(),
-  )
-  let end = fragment(
-    "stored_next",
-    vars,
-    q,
-    after,
-    last,
-    trailer_start(),
-    "[\{back},\{q},\{q}]",
-    next_vcs(),
-  )
-  let first = blocks("LENGTH(input)-i < LENGTH(input)+1")
-  let rank = seq([
-    strip(),
-    arw([]),
-    exs(["LENGTH((input : \{bs}))-(i : Num)"]),
-    @tactics.conj_tac,
-    @tactics.first(
-      @list.List([
-        solve(@int.asm_arith_tac),
-        seq([
-          exs([
-            "(i : Num)",
-            "(hist : \{bs})",
-            "(fuel : Num)",
-            "(hdr : Word[32])",
-          ]),
-          arw([]),
-        ]),
-      ]),
-    ),
-  ])
-  checked
-  .then_(copies)
-  .then_(end)
-  .ranked(
-    "stored_blocks",
-    "outer",
-    "LENGTH((input : \{bs}))",
-    first,
-    rank,
-    rank,
-  )
-}
-
-///|
 fn member_q() -> String {
   state_lambda +
   "vs == \{values([member_result])} && (\{post_facts}) && \{memory(written,frame)}(h)"
-}
-
-///|
-fn trailer_start() -> String {
-  member_state(
-    "∃ hdr : Word[32], ",
-    "i <= LENGTH(input) && LENGTH(hist) <= LENGTH(buf) && ztrailer(input,i,hist) == \{res}",
-    ["word(i)", zero, "word(LENGTH(hist))", "hdr"],
-  )
-}
-
-///|
-fn next_vcs() -> Array[@tactics.Tactic] raise {
-  let facts = seq([
-    both([
-      @equal.gsym(@words.thm("VAL_EQ_0")),
-      thm("zmask_1"),
-      @arith.thm("ADD_CLAUSES"),
-      thm("stored_bytes"),
-    ]),
-  ])
-  let back = seq([
-    facts,
-    exs(["(i : Num)", "(hist : \{bs})", "(fuel : Num)-1"]),
-    have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
-    have("!(MOD(val((hdr : Word[32])),2) == 1)", @int.asm_arith_tac),
-    resolve_by("zafter", [thm("zafter")]),
-    arw([]),
-    @int.asm_arith_tac,
-  ])
-  let done = seq([
-    facts,
-    exs(["(i : Num)", "(hist : \{bs})"]),
-    both([thm("zlow")]),
-    resolve_by("zafter", [thm("zafter")]),
-    arw([]),
-  ])
-  [back, done]
-}
-
-///|
-fn copy_vcs() -> Array[@tactics.Tactic] raise {
-  let base = seq([
-    @tactics.rule_assum_tac(
-      @simp.rewrite_rule(ths([@equal.gsym(@words.thm("VAL_EQ_0"))])),
-    ),
-    val_words_tac(),
-  ])
-  let bounds = seq([
-    base,
-    have("LENGTH((hist : \{bs})) < LENGTH((buf : \{bs}))", @int.asm_arith_tac),
-    have("LENGTH((hist : \{bs})) <= LENGTH((buf : \{bs}))", @int.asm_arith_tac),
-  ])
-  let dec = lemma(
-    "zdec",
-    "∀ n : Num, word_sub((word(SUC(n)) : Word[32]),word(1)) == word(n)",
-    seq([
-      gen(),
-      rw([@arith.thm("ADD1"), @words.thm("WORD_ADD")]),
-      g => @tactics.accept_tac(@words.word_rule(g.1))(g),
-    ]),
-  )
-  let byte = "EL((i : Num),(input : \{bs}))"
-  let next = seq([
-    bounds,
-    have(
-      "∃ j : Num, (r : Num) == SUC(j)",
-      seq([exs(["(r : Num)-1"]), @int.asm_arith_tac]),
-    ),
-    @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
-    @logic.subst_only("r"),
-    exs([
-      "(i : Num)+1",
-      "CONS(\{byte},(hist : \{bs}))",
-      "(fuel : Num)",
-      "(j : Num)",
-    ]),
-    both([
-      thm("stored_bytes"),
-      dec,
-      @equal.gsym(@words.thm("WORD_ADD")),
-      thm("byte_roundtrip"),
-      @lists.thm("LENGTH"),
-      arith("∀ i : Num, ∀ j : Num, i+1+j == i+SUC(j)"),
-    ]),
-    take_star(),
-    asimp([thm("zbuffer_store")]),
-    strip(),
-    arw([]),
-    rw([@arith.thm("ADD1")]),
-    @int.asm_arith_tac,
-  ])
-  let done = seq([
-    base,
-    have("(r : Num) == 0", @int.asm_arith_tac),
-    @logic.subst_only("r"),
-    exs(["(i : Num)", "(hist : \{bs})", "(fuel : Num)"]),
-    arw([]),
-  ])
-  [
-    seq([base, @int.asm_arith_tac]),
-    seq([bounds, asimp([thm("zbuffer_length")])]),
-    next,
-    done,
-  ]
-}
-
-///|
-fn copy_rank() -> @tactics.Tactic raise {
-  seq([
-    strip(),
-    arw([]),
-    exs(["(n : Num)"]),
-    @tactics.conj_tac,
-    @tactics.first(
-      @list.List([
-        solve(@int.asm_arith_tac),
-        seq([
-          exs([
-            "(i : Num)",
-            "(hist : \{bs})",
-            "(fuel : Num)",
-            "(hdr : Word[32])",
-            "(n : Num)",
-          ]),
-          arw([]),
-        ]),
-      ]),
-    ),
-  ])
-}
-
-///|
-fn check_facts(stage : Int32) -> @tactics.Tactic raise {
-  let ts = [
-    both([
-      thm("val_ule"),
-      thm("zhalf"),
-      @equal.gsym(@words.thm("WORD_ADD")),
-      @equal.gsym(@words.thm("VAL_EQ_0")),
-      thm("zmask_3"),
-      thm("zshr_1"),
-      thm("val_byte_zx"),
-      @equal.gsym(thm("zbyte")),
-    ]),
-    val_words_tac(),
-    both([
-      @equal.gsym(thm("ztype")),
-      @equal.gsym(thm("zlen")),
-      @equal.gsym(thm("zcompl")),
-      thm("zlen_test"),
-    ]),
-  ]
-  let vi = "(i : Num)"
-  let input = "(input : \{bs})"
-  let n = "LENGTH(\{input})"
-  let cap = "LENGTH((buf : \{bs}))"
-  let op = (x : String, y : String, z : String) => {
-    let rule = at("zsub_lt", [x, y, z])
-    seq([
-      @tactics.mp_tac(rule),
-      @tactics.thenl(
-        @tactics.ants_tac,
-        @list.List([@int.asm_arith_tac, @tactics.disch_then(t => both([t]))]),
-      ),
-    ])
-  }
-  if stage >= 2 {
-    ts.push(have("\{vi} < \{n}", @int.asm_arith_tac))
-  }
-  if stage >= 3 {
-    ts.push(op(n, vi, "5"))
-  }
-  if stage >= 4 {
-    ts.push(have("\{vi}+5 <= \{n}", @int.asm_arith_tac))
-    ts.push(@tactics.strip_assume_tac(at("zlen_bounds", [input, vi])))
-  }
-  let len = "zlen(\{input},\{vi})"
-  if stage >= 5 {
-    ts.push(op(n, "\{vi}+5", len))
-  }
-  if stage >= 6 {
-    ts.push(have("\{vi}+5+\{len} <= \{n}", @int.asm_arith_tac))
-    ts.push(op(cap, "LENGTH((hist : \{bs}))", len))
-  }
-  let condition = match stage {
-    1 => "!(\{vi} < \{n})"
-    3 => "!(\{vi}+5 <= \{n})"
-    5 => "!(\{vi}+5+\{len} <= \{n})"
-    6 => "!(LENGTH((hist : \{bs}))+\{len} <= \{cap})"
-    7 => "LENGTH((hist : \{bs}))+\{len} <= \{cap}"
-    _ => ""
-  }
-  if condition != "" {
-    ts.push(have(condition, @int.asm_arith_tac))
-  }
-  seq(ts)
 }
 
 ///|
@@ -343,7 +29,7 @@ fn member_done() -> @tactics.Tactic raise {
         "zmember_ret", "zexpected", "zcount", "zout", "zpos", "zkind", "zfits", "zdata",
         "zmeta", "zbuffer",
       ].map(thm) +
-      [@lists.thm("LENGTH_REVERSE"), thm("star_assoc")],
+      [@lists.thm("LENGTH_REVERSE"), @arith.thm("LE_REFL"), thm("star_assoc")],
     ),
     calc(),
     arw([]),
@@ -351,42 +37,247 @@ fn member_done() -> @tactics.Tactic raise {
 }
 
 ///|
-fn block_vcs() -> Array[@tactics.Tactic] raise {
-  let read = seq([check_facts(0), @int.asm_arith_tac])
-  let read_offset = seq([check_facts(4), @int.asm_arith_tac])
-  let fail = (k : Int32) => {
-    seq([check_facts(k), resolve_by("zscan", [thm("zscan")]), member_done()])
+fn phase_cut() -> Fragment raise {
+  let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
+  let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
+  let (ops, _, _) = split_loop(head)
+  let go = (n : Int32) => {
+    seq([
+      comparisons(),
+      have("(mode : Num) == \{n}", @int.asm_arith_tac),
+      @logic.subst_only("mode"),
+      both([arith("!(1 == 0)")]),
+      witnesses({}),
+      arw([]),
+      calc(),
+      arw([]),
+      @int.asm_arith_tac,
+    ])
+  }
+  cut(
+    "zphase_switch",
+    blocks("\{remaining} == outer"),
+    ops,
+    header_start(),
+    [tokens(), end_block()] + outer_labels(),
+    [go(1), go(0)],
+  )
+}
+
+///|
+fn header_start() -> String {
+  registers(
+    [],
+    "b < 8 && \{remaining} <= fuel && \{remaining} == outer && \{head_scan} == \{res}",
+    [(16, "0")],
+  )
+}
+
+///|
+fn member_loop() -> Fragment raise {
+  // Header and Tokens are the two phases of a single ranked loop.
+  // A fixed header can fall through directly to its first token.
+  let header = phase_cut()
+    .then_(header_refill())
+    .then_(block_tag())
+    .then_(stored_checks())
+    .then_(copy_loop(false))
+    .block()
+  let body = header.then_(fixed_tokens()).block().then_(block_end_cut())
+  let rank = ranked_by("\{bit_end}-(p : Num)")
+  body.ranked("zcommand_loop", "outer", bit_end, initial_blocks(), rank, rank)
+}
+
+///|
+fn header_refill() -> Fragment raise {
+  let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
+  let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
+  let (_, code, _) = split_loop(head)
+  Field::BlockHeader.refill(code)
+}
+
+///|
+fn header_parts() -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
+  let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
+  let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
+  let (_, _, tail) = split_loop(head)
+  let code = @lists.mk_list(@list.List(tail), @kernel.type_of(tail[0]))
+  split_loop(code)
+}
+
+///|
+fn stored_at() -> String {
+  registers(
+    [],
+    "b == 0 && \{remaining} < fuel && \{remaining} < outer && zstored(input,LENGTH(buf),fuel,i,hist,last) == \{res}",
+    [(16, "0")],
+  )
+}
+
+///|
+fn block_tag() -> Fragment raise {
+  let (ops, _, _) = header_parts()
+  let tag = "le_bits(\{source},(p : Num)+1,2)"
+  let bit = "stream_bit(\{source},(p : Num))"
+  let args = [source, "(p : Num)", "(b : Num)"]
+  let facts = seq([
+    get_fact("zconsume_bit", args),
+    get_fact("zconsume_tag", args),
+    get_fact("zconsume", args + ["3"]),
+    @tactics.assume_tac(at("stream_bit_bound", [source, "(p : Num)"])),
+    @tactics.mp_tac(at("le_bits_bound", ["2", source, "(p : Num)+1"])),
+    calc(),
+    @tactics.disch_tac,
+    use_words(),
+    comparisons(),
+    have("(p : Num)+3 <= \{bit_end}", @int.asm_arith_tac),
+  ])
+  let fail = seq([
+    facts,
+    have("\{tag} == 2 || \{tag} == 3", @int.asm_arith_tac),
+    @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
+    resolve_by("zscan", header_rules() + commit_rules()),
+    calc(),
+    rw(commit_rules()),
+    member_done(),
+  ])
+  let fixed = seq([
+    facts,
+    have("\{tag} == 1", @int.asm_arith_tac),
+    have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
+    witnesses({
+      "p": "(p : Num)+3",
+      "b": "(b : Num)-3",
+      "last": bit,
+      "fuel": "(fuel : Num)-1",
+    }),
+    arw([]),
+    resolve_by("zscan", header_rules() + commit_rules()),
+    calc(),
+    arw(commit_rules()),
+    @int.asm_arith_tac,
+  ])
+  let stored = seq([
+    facts,
+    have("\{tag} == 0", @int.asm_arith_tac),
+    get_fact("zalign", ["(p : Num)+3", "(b : Num)-3", "(i : Num)"]),
+    witnesses({ "p": "8*(i : Num)", "b": "0", "last": bit }),
+    resolve_by("zscan", []),
+    asimp([thm("zstored_scan"), thm("le_bits")]),
+    @int.asm_arith_tac,
+  ])
+  cut(
+    "zblock_tag",
+    Field::BlockHeader.ready(),
+    ops[:37].to_owned(),
+    stored_at(),
+    [tokens(), end_block()] + outer_labels(),
+    [fail, fixed, stored],
+  )
+}
+
+///|
+fn sub_test(x : String, y : String, z : String) -> @tactics.Tactic raise {
+  seq([
+    @tactics.mp_tac(at("zsub_lt", [x, y, z])),
+    @tactics.thenl(
+      @tactics.ants_tac,
+      @list.List([@int.asm_arith_tac, @tactics.disch_then(t => both([t]))]),
+    ),
+  ])
+}
+
+///|
+fn stored_checks() -> Fragment raise {
+  let (ops, _, _) = header_parts()
+  let i = "(i : Num)"
+  let len = "zlen(\{source},\{i})"
+  let size = "LENGTH(\{source})"
+  let cap = "LENGTH(\{history})"
+  let before = seq([sub_test(size, i, "4"), val_words_tac()])
+  let read = seq([before, @int.asm_arith_tac])
+  let packed = seq([
+    before,
+    have("\{i}+4 <= \{size}", @int.asm_arith_tac),
+    @tactics.strip_assume_tac(at("zlen_bounds", [source, i])),
+    both([
+      thm("zhalf"),
+      @equal.gsym(@words.thm("WORD_ADD")),
+      @equal.gsym(thm("zbyte")),
+      @equal.gsym(thm("zlen")),
+      @equal.gsym(thm("zcompl")),
+      thm("zcompl_read"),
+      thm("zlen_test"),
+    ]),
+  ])
+  let fits = seq([packed, sub_test(size, "\{i}+4", len)])
+  let space = seq([
+    fits,
+    have("\{i}+4+\{len} <= \{size}", @int.asm_arith_tac),
+    sub_test(capacity, cap, len),
+  ])
+  let fail = (tac : @tactics.Tactic, test_ : String) => {
+    seq([
+      tac,
+      have(test_, @int.asm_arith_tac),
+      resolve_by("zstored", [thm("zstored")]),
+      member_done(),
+    ])
   }
   let start = seq([
-    check_facts(7),
-    exs([
-      "(i : Num)+5",
-      "(hist : \{bs})",
-      "(fuel : Num)",
-      "zlen((input : \{bs}),(i : Num))",
-    ]),
-    rw([
-      thm("zafter"),
-      thm("val_byte_zx"),
-      @equal.gsym(thm("zbyte")),
-      @equal.gsym(thm("zfinal")),
-    ]),
-    resolve_by("zscan", [thm("zscan")]),
+    space,
+    have("\{cap}+\{len} <= \{capacity}", @int.asm_arith_tac),
+    witnesses({ "i": "\{i}+4", "p": "8*(\{i}+4)", "n": len }),
+    resolve_by("zstored", [thm("zstored")]),
+    arw([thm("le_bits")]),
+    @int.asm_arith_tac,
+  ])
+  cut(
+    "zstored_checks",
+    stored_at(),
+    ops[37:].to_owned(),
+    copy_state(false, "n < LENGTH(buf)+1"),
+    [tokens(), end_block()] + outer_labels(),
+    [
+      fail(before, "!(\{i}+4 <= \{size})"),
+      read,
+      read,
+      read,
+      read,
+      seq([packed, resolve_by("zstored", [thm("zstored")]), member_done()]),
+      fail(fits, "!(\{i}+4+\{len} <= \{size})"),
+      fail(space, "!(\{cap}+\{len} <= \{capacity})"),
+      start,
+    ],
+  )
+}
+
+///|
+fn block_end_cut() -> Fragment raise {
+  let ops = @basics.dest_list(member_ops()).to_array()
+  let more = seq([
+    comparisons(),
+    have("!((last : Num) == 1)", @int.asm_arith_tac),
+    have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
+    witnesses({ "mode": "0", "fuel": "(fuel : Num)-1" }),
+    resolve_by("zafter", [thm("zafter")]),
     arw([]),
     @int.asm_arith_tac,
   ])
-  [
-    fail(1),
-    read,
-    fail(2),
-    fail(3),
-    read_offset,
-    read_offset,
-    read_offset,
-    read_offset,
-    fail(4),
-    fail(5),
-    fail(6),
-    start,
-  ]
+  let stop = seq([
+    comparisons(),
+    have("(last : Num) == 1", @int.asm_arith_tac),
+    get_fact("zalign", ["(p : Num)", "(b : Num)", "(i : Num)"]),
+    witnesses({}),
+    resolve_by("zafter", [thm("zafter")]),
+    arw([]),
+  ])
+  cut(
+    "zblock_end",
+    end_block(),
+    ops[1:].to_owned(),
+    trailer_start(),
+    outer_labels(),
+    [more, stop],
+  )
 }

@@ -84,3 +84,89 @@ test "12000 maximal bytes require two full NMAX chunks and a tail" {
   assert_eq(dst[12000], b'\xdd')
   assert_eq(Bytes::from_array(work[:8]), b"\xeb\x2e\x00\x00\xd3\xb3\xb1\x09")
 }
+
+///|
+test "fixed codes, both length 258 encodings, mixed blocks and trailer alignment" {
+  let zero = b"\x78\x9c\xfb\xff\x7f\x40\xc0\xf7\x1f\x03\x63\x2f\x26\x00\x00\x00\x00\x00\x00"
+  let large = b"\x78\x01\x73\x74\x1c" +
+    b"\x05\xa3\x60\x14\x8c\x82\x51\x30\x0a\x46\xc1\x28\x18" +
+    b"\x05\xa3\x60\x14\x8c\x82\x51\x30\x0a\x46\xc1\x28\x18" +
+    b"\x05\xa3\x60\x14\x8c\x82\x51\x30\x0a\x46\xc1\x28\x18" +
+    b"\x05\xa3\x60\x14\x8c\x82\x51\x30\x0a\x46\xc1\x28\x18" +
+    b"\x05\xa3\x60\x14\x8c\x82\x51\x30\x0a\x46\xc1\x28\x18" +
+    b"\x05\xa3\x60\x14\x8c\x82\x51\x30\x0a\x06\x1e\x00\x00\x9d\xd7\xe7\x86"
+  for
+    (src, output) in [
+      (b"\x78\x9c\x03\x00\x00\x00\x00\x01", b""),
+    (b"\x78\x9c\x03\xfc\x00\x00\x00\x01", b""),
+      (b"\x78\x9c\x73\x04\x00\x00\x42\x00\x42", b"A"),
+      (b"\x78\x9c\x73\x04\x02\x00\x02\x8e\x01\x05", b"AAAA"),
+      (b"\x78\x9c\x00\x01\x00\xfe\xffA\x03\x02\x00\x02\x8e\x01\x05", b"AAAA"),
+      // The next header begins at bit 18, immediately after the first EOB.
+      (b"\x78\x01\x72\x04\x0c\x08\x00\x02\x8e\x01\x05", b"AAAA"),
+      (b"\x78\x01\x72\x04\x04\x02\x00\xfd\xffBC\x01\x8d\x00\xc7", b"ABC"),
+      (b"\x78\x9c\x73\x1c\x05\x00\x67\xf8\x41\xc4", Bytes::make(259, b'A')),
+      (b"\x78\x9c\x73\x1c\xf9\x00\x00\x67\xf8\x41\xc4", Bytes::make(259, b'A')),
+      (
+        zero,
+        Bytes::make(119, b'\xff') + b"\xf7\xf8" + Bytes::make(136, b'\xff'),
+      ),
+      (large, Bytes::make(12000, b'A')),
+    ] {
+    let n = output.length()
+    for i in 0..<src.length() {
+      assert_eq(inflate(src[:i].to_owned(), FixedArray::make(n, b'\xdd')), -1)
+    }
+    if n > 0 {
+      assert_eq(inflate(src, FixedArray::make(n - 1, b'\xdd')), -2)
+    }
+    let dst = FixedArray::make(n, b'\xdd')
+    let work = FixedArray::make(@inflate.WORKSPACE_BYTES, b'\xee')
+    assert_eq(@zlib.zlib_inflate(src + b"tail", dst, work), n)
+    assert_eq(Bytes::from_array(dst[:]), output)
+    for i in 0..<4 {
+      assert_eq(work[i].to_int(), (src.length() >> (8 * i)) & 255)
+      assert_eq(work[i + 4], src[src.length() - 1 - i])
+    }
+    assert_eq(
+      Bytes::from_array(work[8:]),
+      Bytes::make(work.length() - 8, b'\xee'),
+    )
+    let bad = src[:src.length() - 1].to_owned() +
+      Bytes::make(1, src[src.length() - 1] ^ b'\x01')
+    let corrupt = FixedArray::make(n, b'\xdd')
+    assert_eq(inflate(bad, corrupt), -1)
+    assert_eq(Bytes::from_array(corrupt[:]), output)
+  }
+}
+
+///|
+test "invalid codes and history precede capacity, matches are atomic" {
+  for
+    src in [
+      b"\x78\x01\x1b\x03\x00\x00\x00\x00\x01", // 286
+      b"\x78\x01\x1b\x07\x00\x00\x00\x00\x01", // 287
+      b"\x78\x01\x03\x3e\x00\x00\x00\x00\x01", // distance code 30
+      b"\x78\x01\x03\x7e\x00\x00\x00\x00\x01", // distance code 31
+      b"\x78\x9c\x03\x02\x00\x00\x00\x00\x01", // empty history
+    ] {
+    for cap in [0, 4] {
+      let dst = FixedArray::make(cap, b'\xdd')
+      assert_eq(inflate(src, dst), -1)
+      assert_eq(Bytes::from_array(dst[:]), Bytes::make(cap, b'\xdd'))
+    }
+  }
+  let dst = FixedArray::make(3, b'\xdd')
+  assert_eq(inflate(b"\x78\x9c\x73\x04\x02\x00\x02\x8e\x01\x05", dst), -2)
+  assert_eq(Bytes::from_array(dst[:]), b"A\xdd\xdd")
+  // CINFO=0 permits 256 bytes, even with a longer stored history.
+  let head = b"\x08\x1d\x00\x01\x01\xfe\xfe" + Bytes::make(257, b'A')
+  let good = head + b"\x03\xfa\x1f\x00\xa9\xfd\x42\x05"
+  let bad = head + b"\x03\x06\x00\x00\xa9\xfd\x42\x05"
+  let dst = FixedArray::make(260, b'\xdd')
+  assert_eq(inflate(bad, dst), -1)
+  assert_eq(Bytes::from_array(dst[:]), Bytes::make(257, b'A') + b"\xdd\xdd\xdd")
+  assert_eq(inflate(bad, FixedArray::make(257, b'\xdd')), -1)
+  assert_eq(inflate(good, dst), 260)
+  assert_eq(Bytes::from_array(dst[:]), Bytes::make(260, b'A'))
+}

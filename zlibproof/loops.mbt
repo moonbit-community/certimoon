@@ -248,3 +248,153 @@ fn Fragment::ranked(
   @logic.record(name, @bool.gen_all(safe))
   { safe, term, }
 }
+
+///|
+/// Expose the (otherwise existential) locals at block entry to the
+/// exact-state termination rule. The outer frame remains arbitrary.
+fn block_rules() -> Unit raise {
+  let env = "∀ G : \{@logic.specs_ty}, \{module_vars}∀ rp : \{sassn}, ∀ p : \{sassn}, ∀ bs : List[B_e], ∀ q : \{sassn}, ∀ ls : List[\{sassn}], "
+  let nil = "(NIL : List[Value])"
+  let ot = "(NONE : Option[Valtype])"
+  let args = [
+    "(G : \{@logic.specs_ty})",
+    "(fs : List[Cl])",
+    "(tabs : List[(Tab_t,List[V_ref])])",
+    "(inst : Inst)",
+    "(rp : \{sassn})",
+  ]
+  let p = "(p : \{sassn})"
+  let q = "(q : \{sassn})"
+  let code = "(bs : List[B_e])"
+  let ls = "(ls : List[\{sassn}])"
+  let label = "CONS(\{q},\{ls})"
+  let needs = (s : String) => "(\{state_all}\{s}(vs,lc,gs,ms,h) → vs == NIL)"
+  let block = "[Block(Tbv(NONE),bs)]"
+  let rule = at("sl_block_g", args + [ot, code, p, q, q, ls, nil])
+  let (pre, _, post, _) = @logic.triple_l_terms(
+    @basics.dest_imp(@kernel.concl(rule)).1,
+  )
+  let _ = lemma(
+    "zblock_safe",
+    env +
+    "\{needs("p")} && \{needs("q")} && sl_triple_g(G,fs,tabs,inst,rp,p,bs,q,CONS(q,ls)) → sl_triple_g(G,fs,tabs,inst,rp,p,\{block},q,ls)",
+    seq([
+      strip(),
+      @tactics.match_mp_tac(thm("sl_conseq_g")),
+      @tactics.exists_tac(pre),
+      @tactics.exists_tac(post),
+      exs([ls]),
+      @tactics.repeat_tac(@tactics.conj_tac),
+      @tactics.first(
+        @list.List([
+          solve(
+            seq([
+              @tactics.match_mp_tac(rule),
+              arw([
+                thm("tbv_results"),
+                @lists.thm("LENGTH_EQ_NIL"),
+                @lists.thm("LENGTH"),
+              ]),
+            ]),
+          ),
+          seq([rw([@lists.thm("APPEND")]), @meson.asm_meson_tac(ths([]))]),
+        ]),
+      ),
+    ]),
+  )
+  let exact = "st(NIL,(lc0 : List[Value]),\{p}(NIL,lc0))"
+  let term = at(
+    "sl_term_block",
+    args +
+    [
+      nil,
+      "(lc0 : List[Value])",
+      "\{p}(NIL,(lc0 : List[Value]))",
+      code,
+      ot,
+      q,
+      label,
+      "(b : Num)",
+    ],
+  )
+  let hyps = "(∀ n : Num, specs_ok(n,G,fs,tabs,inst)) && sl_total_g(G,fs,tabs,inst,rp,p,bs,q,CONS(q,ls),b)"
+  let entail = seq([exs([p]), arw([thm("st")]), strip(), subst_vars(), arw([])])
+  let exact_bound = lemma(
+    "zblock_exact",
+    env +
+    "∀ b : Num, ∀ lc0 : List[Value], \{hyps} → sl_term(fs,tabs,inst,\{exact},\{block},2+b)",
+    seq([
+      rw([thm("sl_total_g")]),
+      strip(),
+      @tactics.match_mp_tac(term),
+      arw([thm("sl_total_g")]),
+      @tactics.thenl(
+        @tactics.conj_tac,
+        @list.List([
+          seq([@tactics.match_mp_tac(thm("sl_pre_g")), entail]),
+          seq([@tactics.match_mp_tac(thm("sl_term_pre")), entail]),
+        ]),
+      ),
+    ]),
+  )
+  let exact_bound = specialize(
+    exact_bound,
+    args + [p, code, q, ls, "(b : Num)", "f_locs((f : Wframe))"],
+  )
+  let rw_term = [
+    thm("sl_term"),
+    thm("keep"),
+    thm("lift"),
+    thm("star"),
+    thm("st"),
+  ]
+  let _ = lemma(
+    "zblock_term",
+    env +
+    "∀ b : Num, \{needs("p")} && \{hyps} → sl_term(fs,tabs,inst,p,\{block},2+b)",
+    seq([
+      gen(),
+      @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
+      rw(rw_term),
+      strip(),
+      have("(vs : List[Value]) == NIL", @meson.asm_meson_tac(ths([]))),
+      @logic.subst_only("vs"),
+      @tactics.mp_tac(exact_bound),
+      arw(rw_term),
+      @tactics.disch_then(t => @tactics.match_mp_tac(t)),
+      exs(["(fr : \{hprop})"]),
+      arw([]),
+      exs(["(j : Num)"]),
+      arw([]),
+      exs(["(h1 : \{heap})", "(h2 : \{heap})"]),
+      arw([]),
+    ]),
+  )
+}
+
+///|
+fn Fragment::block(body : Fragment) -> Fragment raise {
+  let a = @basics.strip_comb(@kernel.concl(body.safe)).1.to_array()
+  let args = a[:8].to_owned() + [@kernel.rand(a[8])]
+  let safe = @bool.ispecl(@list.List(args), thm("zblock_safe"))
+  let term = @bool.ispecl(
+    @list.List(args + [@kernel.rand(@kernel.concl(body.term))]),
+    thm("zblock_term"),
+  )
+  let (p, rest) = @basics.dest_conj(@basics.dest_imp(@kernel.concl(safe)).0)
+  let q = @basics.dest_conj(rest).0
+  let empty = (x : @kernel.Term) => {
+    @tactics.prove(x, seq([@logic.beta_goal(), strip(), arw([])]))
+  }
+  let ep = empty(p)
+  {
+    safe: @bool.mp(safe, @bool.conj(ep, @bool.conj(empty(q), body.safe))),
+    term: @bool.mp(
+      term,
+      @bool.conj(
+        ep,
+        @bool.conj(ok_specs(), @logic.total_g(body.safe, body.term)),
+      ),
+    ),
+  }
+}

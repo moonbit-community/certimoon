@@ -84,7 +84,7 @@ fn sign_rule() -> Unit raise {
   )
   let _ = lemma(
     "zmember_sign",
-    "∀ res : StoredResult, LENGTH(zout(res)) < 2147483648 → (word_ilt(zmember_ret(res),word(0)) == !(zkind(res) == 0))",
+    "∀ res : MemberResult, LENGTH(zout(res)) < 2147483648 → (word_ilt(zmember_ret(res),word(0)) == !(zkind(res) == 0))",
     seq([
       strip(),
       rw([thm("zmember_ret")]),

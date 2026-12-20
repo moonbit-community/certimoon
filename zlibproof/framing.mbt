@@ -2,7 +2,7 @@
 
 ///|
 fn initial_locals() -> String {
-  values(reg_vars + Array::make(4, zero))
+  values(reg_vars + Array::make(13, zero))
 }
 
 ///|
@@ -49,11 +49,7 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
     val_words_tac(),
     both([arith("∀ x : Num, ∀ y : Num, y+256*x == 256*x+y")]),
   ])
-  let simplify = [
-    thm("stored_member"),
-    thm("zheader_valid"),
-    thm("has_dictionary"),
-  ]
+  let simplify = [thm("zmember"), thm("zheader_valid"), thm("has_dictionary")]
   let err = (k : Int32) => {
     let cs = if k == 0 {
       []
@@ -95,11 +91,26 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
     basic,
     have(conds[1], @int.asm_arith_tac),
     have(conds[2], @int.asm_arith_tac),
-    exs(["2", "(NIL : \{bs})", "8*\{len}-16"]),
+    @tactics.mp_tac(at("zwindow_word", ["EL(0,\{input})"])),
+    arw([@equal.gsym(thm("zbyte"))]),
+    strip(),
+    witnesses({
+      "i": "2",
+      "p": "16",
+      "b": "0",
+      "hist": "(NIL : \{bs})",
+      "fuel": "8*\{len}-16",
+      "last": "0",
+      "mode": "0",
+    }),
     take_star(),
     arw(
       simplify +
       [
+        thm("initial_state"),
+        thm("le_bits"),
+        thm("zwindow"),
+        @equal.gsym(thm("zbyte")),
         thm("zmeta"),
         thm("zbuffer_nil"),
         @lists.thm("LENGTH"),
@@ -123,6 +134,7 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
     err(4),
     read,
     err(5),
+    read,
     start,
   ]
 }
@@ -135,12 +147,12 @@ fn member_header() -> Fragment raise {
   )
   let q = member_q()
   fragment(
-    "stored_header",
+    "zmember_header",
     zvars,
     q,
     member_pre(),
     ops,
-    blocks("LENGTH(input)-i < LENGTH(input)+1"),
+    initial_blocks(),
     "[\{q},\{q}]",
     header_vcs(),
   )
@@ -151,6 +163,8 @@ fn trailer_vcs() -> Array[@tactics.Tactic] raise {
   let input = "(input : \{bs})"
   let scan = at("zsub_lt", ["LENGTH(\{input})", "(i : Num)", "4"])
   let bounds = seq([
+    get_fact("zalign", ["(p : Num)", "(b : Num)", "(i : Num)"]),
+    @tactics.pop_assum(t => both([t])),
     @tactics.mp_tac(scan),
     @tactics.thenl(
       @tactics.ants_tac,
@@ -233,7 +247,7 @@ fn member_trailer() -> Fragment raise {
   )
   let q = member_q()
   fragment(
-    "stored_trailer",
+    "zmember_trailer",
     zvars,
     q,
     trailer_start(),

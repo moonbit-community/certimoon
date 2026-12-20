@@ -80,7 +80,10 @@ fn module_bounds(
       } else {
         caller_bound(table, ok, safety[i], bodies[i], specs, f)
       }
-      @simp.pure_rewrite_rule(ths([@equal.gsym(thm(f.code()))]))(raw)
+      // sl_term has the body as its penultimate argument. Fold just
+      // that occurrence, avoiding a rewrite net over the full Wasm AST.
+      let code = @equal.sym(thm(f.code()))
+      @equal.conv_rule(@equal.rator_conv(@equal.rand_conv(_ => code)), raw)
     }
     let total = @bool.gen(
       tm("(args : List[Value])"),

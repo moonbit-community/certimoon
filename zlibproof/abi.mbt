@@ -175,7 +175,7 @@ let zvars : String = abi_vars.map(v => "∀ \{typed(v)}, ").join("") +
 let limits : String = "LENGTH((input : List[Word[8]])) < 2147483648 && LENGTH((buf : List[Word[8]])) < 2147483648 && val((src : Word[32]))+LENGTH(input) <= 4294967296 && val((dst : Word[32]))+LENGTH(buf) <= 4294967296"
 
 ///|
-let res : String = "stored_member((input : List[Word[8]]),LENGTH((buf : List[Word[8]])),val((nw : Word[32])))"
+let res : String = "zmember((input : List[Word[8]]),LENGTH((buf : List[Word[8]])),val((nw : Word[32])))"
 
 ///|
 let member_result : String = "zmember_ret(\{res})"
@@ -246,7 +246,7 @@ fn functions() -> Array[FunctionSpec] {
       "member",
       abi_vars,
       reg_vars,
-      4,
+      13,
       before,
       member_result,
       after,

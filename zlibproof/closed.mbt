@@ -129,13 +129,14 @@ fn prove_closed(
       ),
     ]),
     kind="theorem",
-    doc="Every reachable state can step or has the specified result and exact whole memory. The stored decoder commits complete blocks atomically. It rejects non-stored blocks at the first such header and checks the Adler-32 trailer on structural success.",
+    doc="Every reachable state can step or has the specified result and exact whole memory. Each stored block, literal or match commits atomically. Dynamic and reserved headers return Invalid. Structural success checks the Adler-32 trailer.",
   )
-  // The inner copy can execute at most cap iterations per block.
+  // Each command consumes at least one bit. Bound both syntactic copy
+  // loops by cap and the prefix and refill loops by their field widths.
   // The checksum contributes one 5552-byte loop bound per outer rank.
   def(
     "zlib_step_bound",
-    "zlib_step_bound(n,cap) == 148 + (n+1)*(93+23*cap) + 155497*(cap+1)",
+    "zlib_step_bound(n,cap) == 161 + (8*n+1)*(2157+45*cap) + 155497*(cap+1)",
     doc="A conservative reduction budget for input length n and destination capacity cap, including the exported call.",
   )
   let call_bound = @equal.conv_rule(
@@ -220,6 +221,6 @@ fn prove_closed(
       ),
     ]),
     kind="theorem",
-    doc="Every execution of the extracted export is bounded by zlib_step_bound. A final state exists. Every reachable irreducible state satisfies the whole-memory postcondition and reports the spec_decode_into result, with explicit cases for a short workspace and unsupported block types.",
+    doc="Every execution of the extracted export is bounded by zlib_step_bound. A final state exists. Every reachable irreducible state satisfies the whole-memory postcondition and reports the spec_decode_into result, with explicit cases for a short workspace and a dynamic header.",
   )
 }

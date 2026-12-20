@@ -1,0 +1,330 @@
+// A token commits only after its entire command has been checked.
+// The bit position start is retained so every successful back edge
+// strictly decreases the remaining input, even when EOB emits no bytes.
+
+///|
+fn decoded(test_ : String) -> String {
+  registers(
+    ["start", "j"],
+    "\{prior} && start < p && b < 8 && j <= 285 && ztoken(\{task_args},(j,p)) == \{res} && \{test_}",
+    [(7, "j"), (16, "1")],
+  )
+}
+
+///|
+fn token_rules() -> Array[@kernel.Thm] raise {
+  [thm("ztoken"), thm("token_command")] + commit_rules()
+}
+
+///|
+fn symbol_cut() -> Fragment raise {
+  let normalize = seq([
+    get_fact("zlit_rank", ["(d : Num)", "(c : Num)"]),
+    use_words(),
+    comparisons(),
+  ])
+  let invalid = seq([
+    normalize,
+    resolve_by("ztoken", token_rules() + [arith("∀ n : Num, !(SUC(n) <= n)")]),
+    member_done(),
+  ])
+  let found = seq([
+    normalize,
+    witnesses({ "j": "zlit_symbol((d : Num),(c : Num))" }),
+    arw([]),
+    @int.asm_arith_tac,
+  ])
+  cut(
+    "zlit_symbol_check",
+    Alphabet::Literal.hit(),
+    token_parts(1).0[:30].to_owned(),
+    decoded("true"),
+    [end_block()] + outer_labels(),
+    [invalid, found],
+    rules=["zselect32"],
+  )
+}
+
+///|
+fn token_facts() -> @tactics.Tactic raise {
+  seq([
+    comparisons(),
+    have(
+      "!((p : Num) == 0) && !(285 < (j : Num)) && p <= \{bit_end}",
+      @int.asm_arith_tac,
+    ),
+    @logic.split_conjs(),
+  ])
+}
+
+///|
+fn eob_cut() -> Fragment raise {
+  let done = seq([
+    token_facts(),
+    have("(j : Num) == 256", @int.asm_arith_tac),
+    @logic.subst_only("j"),
+    witnesses({}),
+    resolve_by("ztoken", token_rules() + [thm("zafter"), arith("!(256 < 256)")]),
+    arw([]),
+    @int.asm_arith_tac,
+  ])
+  let more = seq([comparisons(), witnesses({}), arw([]), @int.asm_arith_tac])
+  cut(
+    "zeob",
+    decoded("true"),
+    token_parts(1).0[30:34].to_owned(),
+    decoded("!(j == 256)"),
+    [end_block()] + outer_labels(),
+    [done, more],
+  )
+}
+
+///|
+fn literal_cut() -> Fragment raise {
+  let full = seq([
+    token_facts(),
+    have("!(SUC(LENGTH(\{history})) <= \{capacity})", @int.asm_arith_tac),
+    resolve_by("ztoken", token_rules() + [arith("∀ n : Num, !(SUC(n) <= n)")]),
+    member_done(),
+  ])
+  let space = seq([
+    token_facts(),
+    have(
+      "LENGTH(\{history}) < \{capacity} && SUC(LENGTH(hist)) <= \{capacity}",
+      @int.asm_arith_tac,
+    ),
+    @logic.split_conjs(),
+  ])
+  let store = seq([space, asimp([thm("zbuffer_length")])])
+  let literal = seq([
+    space,
+    have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
+    witnesses({
+      "mode": "1",
+      "fuel": "(fuel : Num)-1",
+      "hist": "CONS(word((j : Num)),\{history})",
+    }),
+    take_star(),
+    asimp([
+      thm("zbuffer_store"),
+      @words.thm("WORD_ZX_WORD_SIMPLE"),
+      @words.thm("DIMINDEX_8"),
+      @words.thm("DIMINDEX_32"),
+      arith("8 <= 32"),
+    ]),
+    strip(),
+    arw([
+      @equal.gsym(@words.thm("WORD_ADD")),
+      @lists.thm("LENGTH"),
+      arith("!(1 == 0)"),
+    ]),
+    resolve_by("ztoken", token_rules()),
+    arw([@arith.thm("ADD1")]),
+    @int.asm_arith_tac,
+  ])
+  let match_ = seq([comparisons(), witnesses({}), arw([]), @int.asm_arith_tac])
+  cut(
+    "zliteral",
+    decoded("!(j == 256)"),
+    token_parts(1).0[34:38].to_owned(),
+    decoded("257 <= j"),
+    [end_block()] + outer_labels(),
+    [full, store, literal, match_],
+    rules=["zstore"],
+  )
+}
+
+///|
+fn length_cut() -> Fragment raise {
+  let j = "(j : Num)-257"
+  let apply = seq([
+    get_fact("zword_sub", ["(j : Num)", "257"]),
+    use_words(),
+    get_fact("zlength_field", [j]),
+    use_words(),
+    have(
+      "!((p : Num) == 0) && !(285 < (j : Num)) && !(j < 256) && !(j == 256)", @int.asm_arith_tac,
+    ),
+    @logic.split_conjs(),
+    witnesses({ "j": j }),
+    resolve_by("ztoken", [
+      thm("ztoken"),
+      thm("token_command"),
+      thm("zlength"),
+      @pair.thm("FST"),
+      @pair.thm("SND"),
+    ]),
+    @int.asm_arith_tac,
+  ])
+  cut(
+    "zlength_base",
+    decoded("257 <= j"),
+    token_parts(1).0[38:].to_owned(),
+    Field::LengthExtra.entry(),
+    [end_block()] + outer_labels(),
+    [apply],
+    rules=["zselect32"],
+  )
+}
+
+///|
+fn distance_cut() -> Fragment raise {
+  let base = seq([
+    comparisons(),
+    get_fact("zdistance_field", ["(c : Num)"]),
+    use_words(),
+    witnesses({ "j": "(c : Num)" }),
+    arw([]),
+    @int.asm_arith_tac,
+  ])
+  let fail = seq([
+    comparisons(),
+    have("30 <= (c : Num)", @int.asm_arith_tac),
+    resolve_by(
+      "zdistance",
+      [thm("zdistance"), thm("distance_command")] + commit_rules(),
+    ),
+    member_done(),
+  ])
+  cut(
+    "zdistance_base",
+    Alphabet::Distance.hit(),
+    token_parts(3).0,
+    Field::DistanceExtra.entry(),
+    [end_block()] + outer_labels(),
+    [fail, base],
+    rules=["zselect32"],
+  )
+}
+
+///|
+fn match_ready() -> String {
+  registers(
+    ["start", "n", "offset"],
+    "\{prior} && start < p && b < 8 && n <= 258 && 1 <= offset && offset <= 32768 && zmatch(\{task_args},n,p,offset) == \{res}",
+    [(11, "n"), (15, "offset"), (16, "1")],
+  )
+}
+
+///|
+fn extra_cut(is_len : Bool) -> Fragment raise {
+  let j = "(j : Num)"
+  let table = if is_len { "len" } else { "dist" }
+  let name = if is_len { "zlength" } else { "zdistance" }
+  let k = "EL(\{j},\{table}_extra)"
+  let value = "EL(\{j},\{table}_base)+le_bits(\{source},(p : Num),\{k})"
+  let changes = { "p": "(p : Num)+\{k}", "b": "(b : Num)-\{k}" }
+  let (pre, ops, post, rules) = if is_len {
+    changes["n"] = value
+    changes["c"] = "0"
+    changes["d"] = "0"
+    (
+      Field::LengthExtra.ready(),
+      token_parts(2).0,
+      Alphabet::Distance.entry(),
+      ["zlength", "length_command", "zdistance", "zsearch_start"],
+    )
+  } else {
+    changes["offset"] = value
+    (
+      Field::DistanceExtra.ready(),
+      token_parts(4).0[:18].to_owned(),
+      match_ready(),
+      ["zdistance", "distance_command", "zmatch"],
+    )
+  }
+  let read = seq([
+    get_fact(name + "_field", [j]),
+    get_fact("zconsume", [source, "(p : Num)", "(b : Num)", k]),
+    use_words(),
+    @tactics.assume_tac(at("le_bits_bound", [k, source, "(p : Num)"])),
+    have(
+      "(p : Num)+\{k} <= \{bit_end} && !(p == 0) && !(30 <= \{j})",
+      @int.asm_arith_tac,
+    ),
+    @logic.split_conjs(),
+    witnesses(changes),
+    resolve_by(
+      name,
+      rules.map(thm) +
+      [
+        thm("in_bits"),
+        @pair.thm("FST"),
+        @pair.thm("SND"),
+        @equal.gsym(@words.thm("WORD_ADD")),
+      ],
+    ),
+    calc(),
+    arw([thm("zsearch_start")]),
+    @int.asm_arith_tac,
+  ])
+  cut(name + "_extra", pre, ops, post, [end_block()] + outer_labels(), [read])
+}
+
+///|
+fn match_cut() -> Fragment raise {
+  let rules = [thm("zmatch"), thm("match_command")] + commit_rules()
+  let d = "(offset : Num)"
+  let out = "LENGTH(\{history})"
+  let invalid = (test_ : String) => {
+    seq([
+      comparisons(),
+      have(test_, @int.asm_arith_tac),
+      resolve_by("zmatch", rules),
+      member_done(),
+    ])
+  }
+  let header = seq([
+    sub_test(capacity, out, "(n : Num)"),
+    comparisons(),
+    have(
+      "\{d} <= \{out} && offset <= zwindow(\{source}) && (p : Num) <= \{bit_end}",
+      @int.asm_arith_tac,
+    ),
+    @logic.split_conjs(),
+  ])
+  let full = seq([
+    header,
+    have("!(\{out}+(n : Num) <= \{capacity})", @int.asm_arith_tac),
+    resolve_by("zmatch", rules),
+    member_done(),
+  ])
+  let copy = seq([
+    header,
+    have("\{out}+(n : Num) <= \{capacity}", @int.asm_arith_tac),
+    witnesses({}),
+    resolve_by("zmatch", rules),
+    @int.asm_arith_tac,
+  ])
+  cut(
+    "zmatch_check",
+    match_ready(),
+    token_parts(4).0[18:].to_owned(),
+    copy_state(true, "n < LENGTH(buf)+1"),
+    [end_block()] + outer_labels(),
+    [
+      invalid("!(\{d} <= \{out})"),
+      invalid("!(\{d} <= zwindow(\{source}))"),
+      full,
+      copy,
+    ],
+  )
+}
+
+///|
+fn fixed_tokens() -> Fragment raise {
+  literal_start()
+  .then_(Alphabet::Literal.decode())
+  .then_(symbol_cut())
+  .then_(eob_cut())
+  .then_(literal_cut())
+  .then_(length_cut())
+  .then_(Field::LengthExtra.refill(token_parts(1).1))
+  .then_(extra_cut(true))
+  .then_(Alphabet::Distance.decode())
+  .then_(distance_cut())
+  .then_(Field::DistanceExtra.refill(token_parts(3).1))
+  .then_(extra_cut(false))
+  .then_(match_cut())
+  .then_(copy_loop(true))
+}

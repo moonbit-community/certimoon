@@ -1,6 +1,5 @@
-// Full verification of stored-block zlib: `verify` proves WasmCert, the core logic and
-// stored-block zlib with no theory fast-loaded from its `.holi` interface, and prints a
-// JSON line.
+// Replay WasmCert, the core logic and stored/fixed zlib in a fresh
+// process with interface fast loading disabled. Emit one JSON record.
 
 ///|
 fn main {

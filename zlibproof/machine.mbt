@@ -31,7 +31,7 @@ fn exs(xs : Array[String]) -> @tactics.Tactic raise {
 }
 
 ///|
-fn prove_m4() -> Unit raise {
+fn machine_rules() -> Unit raise {
   let w = @words.thm
   let num = [w("VAL_WORD"), w("DIMINDEX_32")]
   let small = lemma(

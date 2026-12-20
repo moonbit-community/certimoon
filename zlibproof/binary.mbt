@@ -1,16 +1,13 @@
 ///|
 fn build_binary() -> Unit raise {
   check_closure()
-  section(
-    "Byte-aligned stored commands and refinement to the bit-level decoder",
-  )
+  section("Committed prefixes and refinement to the bit-level decoder")
   bit_rules()
-  define_stored()
-  stored_step()
-  prove_stored_refinement()
+  define_member()
+  prove_member_refinement()
   section("Committed output, unsigned arithmetic and ABI")
   output_rules()
-  prove_m4()
+  machine_rules()
   define_abi()
   prove_refinement()
   let bodies = [
@@ -28,11 +25,19 @@ fn build_binary() -> Unit raise {
   let len = sym_prove("zlib_length_body", funcs[0].body(), [], [], kind="lemma")
   section("Ranked loops and deferred Adler-32")
   rank_safety()
+  block_rules()
   prove_adler_cursor()
   select_rule()
   let (sum, finish) = prove_leaf(funcs[1], prove_finish_loops())
-  section("Header, stored blocks and big-endian trailer")
+  section("Bit buffer, canonical ranges and fixed fields")
   cursor_rules()
+  bitbuf_rules()
+  fixed_tables()
+  field_rules()
+  canonical_rules()
+  command_rules()
+  section("Stored and fixed blocks, LZ77 and trailer")
+  copy_rules()
   let (scan, inflate) = prove_leaf(funcs[2], member_block())
   section("Native functions and direct call bounds")
   let safety = [len, sum, scan, export_body, dispatch]
