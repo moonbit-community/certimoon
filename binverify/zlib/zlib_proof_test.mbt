@@ -1,4 +1,4 @@
-// Gate A proves a fixed-size test member, not RFC 1950. The five programs
+// Gates A and B cover a fixed-size test member. The five programs
 // are exactly the release closure in zlib_code_test.mbt. In particular,
 // function 3 is a real call-through wrapper and function 0 reads lengths.
 
@@ -40,7 +40,7 @@ fn zlib_extension() -> @logic.Extension raise {
   let ext = @logic.extend_theory(
     "zlib",
     build_zlib,
-    title="Gate A · compiled two-leaf zlib spike",
+    title="Gates A and B · compiled two-leaf zlib spike",
   )
   zlib_theory.val = Some(ext)
   ext
@@ -225,6 +225,72 @@ fn prove_refill(
 }
 
 ///|
+/// The frozen variant is the number of back edges left. A rank-one
+/// iteration has the input word in scratch. Rank zero has the high half.
+fn refill_bound(
+  code : @kernel.Term,
+  rules : Array[@kernel.Thm],
+) -> @kernel.Thm raise {
+  let regs = ["v0", "v1", "v2", "v3", "v4", "v5"]
+  let vars = regs.map(v => "∀ \{v} : Value, ").join("") +
+    "∀ x : \{w32}, ∀ R : \{rty}, "
+  let env = "∀ G : \{@logic.specs_ty}, \{module_vars}"
+  let prefix = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => vs == NIL && "
+  let before = refill_locals(regs, "x", 0)
+  let half = refill_locals(regs, "x", 1)
+  let pre = prefix +
+    "((lc == \{before} && r == 1) || (lc == \{half} && r == 0)) && R(gs,ms,h)"
+  let back = prefix + "lc == \{half} && r == 1 && R(gs,ms,h)"
+  let q = "st(NIL,\{refill_locals(regs,"x",2)},R)"
+  let loop_op = @basics.dest_list(code)
+    .to_array()
+    .filter(t => @logic.head_name(t) == "Loop")[0]
+  let bs = @term_syntax.print_term(@kernel.rand(loop_op))
+  let safe = sym_prove(
+    "zlib_refill_rank",
+    "\{env}\{vars}∀ r : Num, sl_triple_g(G,fs,tabs,inst,\{@logic.sa_false},\{pre},\{bs},\{q},[\{back}])",
+    [],
+    refill_vcs(),
+    rws=rules,
+    kind="lemma",
+  )
+  let all = @basics.strip_forall(@kernel.concl(safe)).0.to_array()
+  let ok = tm(
+    "∀ n : Num, specs_ok(n,(G : \{@logic.specs_ty}),(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst))",
+  )
+  let specs = @kernel.assume_rule(ok)
+  let safe = @bool.spec_all(safe)
+  let initial = tm(
+    "st(NIL,\{refill_locals(regs.map(v => "(\{v} : Value)"),as_word("x"),0)},(R : \{rty}))",
+  )
+  let enter = (i : String) => {
+    seq([
+      @simp.rewrite_tac(ths([thm("st")])),
+      @tactics.repeat_tac(@tactics.strip_tac),
+      @tactics.exists_tac(tm(i)),
+      @simp.asm_rewrite_tac(ths([])),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      @simp.rewrite_tac(ths([])),
+    ])
+  }
+  let bound = @logic.loop_term(
+    specs,
+    @logic.total_g(safe, @logic.term_of_bound(specs, safe)),
+    tm("(r : Num)"),
+    tm("1"),
+    initial,
+    enter("0"),
+    enter("1"),
+  )
+  let result = @bool.genl(
+    @list.List(all[:all.length() - 1].to_owned()),
+    @bool.disch(ok, bound),
+  )
+  @logic.record("zlib_refill_term", result)
+  result
+}
+
+///|
 fn build_zlib() -> Unit raise {
   section("Release Wasm and the two-step refill")
   let bodies = [
@@ -236,6 +302,7 @@ fn build_zlib() -> Unit raise {
   }
   let rules = refill_rules()
   let chunk = prove_refill(bodies[2], rules)
+  let refill = refill_bound(bodies[2], rules)
   section("Gate A contracts and function bodies")
   define_model()
   let specs = define_specs(funcs)
@@ -250,10 +317,13 @@ fn build_zlib() -> Unit raise {
   let member_body = prove_member(funcs[2], chunk, rules)
   let export_body = prove_export(funcs[3], specs)
   let dispatch_body = prove_dispatch(funcs[4], specs)
-  let module_th = prove_module(funcs, [
+  let safety = [
     length_body, finish_body, member_body, export_body, dispatch_body,
-  ])
+  ]
+  let module_th = prove_module(funcs, safety)
   let call_th = prove_call(funcs, module_th, specs[zlib_export_index])
+  section("Gate B · reduction bounds for the release closure")
+  module_bounds(funcs, bodies, safety, specs, module_th, chunk, refill)
   section("Whole-memory adequacy of the exported call")
   let layout = prove_layout()
   let framed = prove_frame()
@@ -569,13 +639,13 @@ fn guard_states() -> Array[String] {
 }
 
 ///|
-fn prove_member(
-  f : FunctionSpec,
-  chunk : @kernel.Thm,
-  rules : Array[@kernel.Thm],
-) -> @kernel.Thm raise {
-  let rws = star_rules() +
-    [thm("zlib_payload"), thm("zlib_ready"), thm("zlib_member_result")]
+fn member_rules() -> Array[@kernel.Thm] {
+  star_rules() +
+  [thm("zlib_payload"), thm("zlib_ready"), thm("zlib_member_result")]
+}
+
+///|
+fn member_vcs() -> Array[@tactics.Tactic] raise {
   let payload_case = seq([
     @tactics.first_x_assum(th => {
       if @logic.head_name(@kernel.concl(th)) == "star" {
@@ -587,7 +657,17 @@ fn prove_member(
     @simp.asm_rewrite_tac(ths([@lists.thm("APPEND")] + star_rules())),
   ])
   let ret = seq([@tactics.exists_tac(tm("(NIL : List[Value])")), payload_case])
-  let returns = [ret, ret, ret, payload_case]
+  [ret, ret, ret, payload_case]
+}
+
+///|
+fn prove_member(
+  f : FunctionSpec,
+  chunk : @kernel.Thm,
+  rules : Array[@kernel.Thm],
+) -> @kernel.Thm raise {
+  let rws = member_rules()
+  let returns = member_vcs()
   let joins = guard_states()
   let body = sym_prove(
     "zlib_member_body",
@@ -624,12 +704,7 @@ fn prove_member(
 }
 
 ///|
-/// A length call borrows just the selected header, leaving both other
-/// headers and all payloads in its frame. Finish borrows three words.
-fn prove_dispatch(
-  f : FunctionSpec,
-  specs : Array[@kernel.Thm],
-) -> @kernel.Thm raise {
+fn dispatch_calls(f : FunctionSpec) -> Array[(Int32, Array[String])] {
   let inst = "(inst : Inst)"
   let calls = []
   for k in 0..<3 {
@@ -650,17 +725,17 @@ fn prove_dispatch(
       [region(stars(rest, frame))],
     ),
   )
-  let sign = @tactics.rule_assum_tac(
-    @simp.rewrite_rule(ths([thm("zlib_member_negative")])),
-  )
-  let post = seq([
-    sign,
-    @simp.asm_rewrite_tac(
-      ths([thm("zlib_result"), thm("zlib_payload")] + star_rules()),
+  calls
+}
+
+///|
+fn finish_pre() -> @tactics.Tactic raise {
+  seq([
+    @tactics.rule_assum_tac(
+      @simp.rewrite_rule(
+        ths([thm("wasm_bool_zero"), thm("zlib_member_negative")]),
+      ),
     ),
-  ])
-  let finish_pre = seq([
-    sign,
     have(
       "\{member_result} == word(8)",
       seq([
@@ -677,11 +752,30 @@ fn prove_dispatch(
     }),
     @simp.asm_rewrite_tac(ths([thm("zlib_payload")] + star_rules())),
   ])
+}
+
+///|
+/// A length call borrows just the selected header, leaving both other
+/// headers and all payloads in its frame. Finish borrows three words.
+fn prove_dispatch(
+  f : FunctionSpec,
+  specs : Array[@kernel.Thm],
+) -> @kernel.Thm raise {
+  let calls = dispatch_calls(f)
+  let sign = @tactics.rule_assum_tac(
+    @simp.rewrite_rule(ths([thm("zlib_member_negative")])),
+  )
+  let post = seq([
+    sign,
+    @simp.asm_rewrite_tac(
+      ths([thm("zlib_result"), thm("zlib_payload")] + star_rules()),
+    ),
+  ])
   sym_prove(
     "zlib_dispatch_body",
     f.body(),
     [],
-    [post, finish_pre, post],
+    [post, finish_pre(), post],
     specs~,
     calls~,
     rws=star_rules(),
@@ -732,7 +826,7 @@ fn specialize(th : @kernel.Thm, args : Array[String]) -> @kernel.Thm raise {
 }
 
 ///|
-fn prove_native(f : FunctionSpec, body : @kernel.Thm) -> @tactics.Tactic raise {
+fn zeros_tac() -> @tactics.Tactic raise {
   let zeros = ths([
     @wasm.thm("n_zeros"),
     @lists.thm("MAP"),
@@ -741,6 +835,34 @@ fn prove_native(f : FunctionSpec, body : @kernel.Thm) -> @tactics.Tactic raise {
     @wasm.thm("those"),
     @wasm.thm("map_option"),
   ])
+
+  seq([
+    @simp.rewrite_tac(zeros),
+    @tactics.repeat_tac(
+      seq([
+        @tactics.conv_tac(
+          @equal.changed_conv(
+            @equal.top_depth_conv(x => @ind_types.match_conv(x)),
+          ),
+        ),
+        @simp.rewrite_tac(zeros),
+      ]),
+    ),
+  ])
+}
+
+///|
+fn arity_tac() -> @tactics.Tactic raise {
+  seq([
+    @tactics.repeat_tac(@tactics.gen_tac),
+    @simp.rewrite_tac(ths([])),
+    @tactics.repeat_tac(@tactics.strip_tac),
+    @simp.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
+  ])
+}
+
+///|
+fn prove_native(f : FunctionSpec, body : @kernel.Thm) -> @tactics.Tactic raise {
   let args = "(args : List[Value])"
   let actual = specialize(
     body,
@@ -766,29 +888,8 @@ fn prove_native(f : FunctionSpec, body : @kernel.Thm) -> @tactics.Tactic raise {
           solve(
             seq([@tactics.x_gen_tac(tm(args)), @tactics.accept_tac(actual)]),
           ),
-          solve(
-            seq([
-              @simp.rewrite_tac(zeros),
-              @tactics.repeat_tac(
-                seq([
-                  @tactics.conv_tac(
-                    @equal.changed_conv(
-                      @equal.top_depth_conv(x => @ind_types.match_conv(x)),
-                    ),
-                  ),
-                  @simp.rewrite_tac(zeros),
-                ]),
-              ),
-            ]),
-          ),
-          solve(
-            seq([
-              @tactics.repeat_tac(@tactics.gen_tac),
-              @simp.rewrite_tac(ths([])),
-              @tactics.repeat_tac(@tactics.strip_tac),
-              @simp.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
-            ]),
-          ),
+          solve(zeros_tac()),
+          solve(arity_tac()),
         ]),
       ),
     ],
@@ -850,6 +951,346 @@ fn prove_call(
     ]),
     kind="theorem",
   )
+}
+
+///|
+/// A cut in the extracted body. Keep the same module, return assertion
+/// and labels as its safety proof, including the early error returns.
+fn segment(
+  name : String,
+  body : @kernel.Thm,
+  p : @kernel.Term,
+  ops : Array[@kernel.Term],
+  q : @kernel.Term,
+  afters~ : Array[String] = [],
+  vcs~ : Array[@tactics.Tactic] = [],
+  rws~ : Array[@kernel.Thm] = [],
+  condition~ : @kernel.Term? = None,
+) -> @kernel.Thm raise {
+  let (vars, triple) = @basics.strip_forall(@kernel.concl(body))
+  let a = @basics.strip_comb(triple).1.to_array()
+  let bs = @lists.mk_list(@list.List(ops), @kernel.type_of(ops[0]))
+  let goal = @basics.list_mk_icomb(
+    "sl_triple_g",
+    @list.List(a[:5].to_owned() + [p, bs, q, a[8]]),
+  )
+  let goal = match condition {
+    Some(t) => @bool.mk_imp(t, goal)
+    None => goal
+  }
+  @bool.spec_all(
+    @logic.sym_prove_term(
+      "zlib_" + name,
+      @bool.list_mk_forall(vars, goal),
+      [],
+      vcs,
+      afters~,
+      rws~,
+      kind="lemma",
+    ),
+  )
+}
+
+///|
+fn member_bound(
+  ok : @kernel.Thm,
+  body : @kernel.Thm,
+  code : @kernel.Term,
+  chunk : @kernel.Thm,
+  refill : @kernel.Thm,
+) -> @kernel.Thm raise {
+  let a = @basics.strip_comb(@kernel.concl(@bool.spec_all(body))).1.to_array()
+  let ops = @basics.dest_list(code).to_array()
+  let regs = reg_vars.map(i32)
+  let mut start = 0
+  let mut pre = a[5]
+  let steps = []
+  for i, op in ops {
+    if @logic.head_name(op) != "Loop" {
+      continue
+    }
+    let first = start == 0
+    let x = if first { "x" } else { "y" }
+    let old = if first { old_words } else { ["x", "v", "m0", "m1"] }
+    let mem = region(stars(headers() + cells(old), frame))
+    let args = (regs + [as_word(x), mem]).map(tm)
+    let safe = @simp.pure_rewrite_rule(ths([thm("zlib_refill_code")]))(
+      @bool.ispecl(@list.List(a[:5].to_owned() + [a[8]] + args), chunk),
+    )
+    let bound = @bool.mp(
+      @bool.ispecl(@list.List(a[:4].to_owned() + args), refill),
+      ok,
+    )
+    let (entry, _, exit, _) = @logic.triple_l_terms(@kernel.concl(safe))
+    let prefix = if first {
+      segment(
+        "guards",
+        body,
+        pre,
+        ops[start:i].to_owned(),
+        entry,
+        afters=guard_states(),
+        vcs=member_vcs(),
+        rws=member_rules(),
+      )
+    } else {
+      segment(
+        "between_refills",
+        body,
+        pre,
+        ops[start:i].to_owned(),
+        entry,
+        rws=star_rules(),
+      )
+    }
+    steps.push((prefix, @logic.term_of_bound(ok, prefix)))
+    steps.push((safe, bound))
+    start = i + 1
+    pre = exit
+  }
+  let lc = refill_locals(regs, as_word("y"), 2)
+  let q = tm(
+    "st(\{values([eight])},\{lc},\{region(stars(headers()+cells(written),frame))})",
+  )
+  let tail = segment(
+    "member_stores",
+    body,
+    pre,
+    ops[start:].to_owned(),
+    q,
+    rws=star_rules(),
+  )
+  prepend_bounds(ok, steps, @logic.term_of_bound(ok, tail))
+}
+
+///|
+/// At each cut only normal completion reaches the remainder. For a
+/// return the safety proof for the prefix already handles the exit.
+fn prepend_bounds(
+  ok : @kernel.Thm,
+  steps : Array[(@kernel.Thm, @kernel.Thm)],
+  tail : @kernel.Thm,
+) -> @kernel.Thm raise {
+  let mut result = tail
+  for i = steps.length() - 1; i >= 0; i = i - 1 {
+    result = @logic.term_seq(ok, steps[i].0, steps[i].1, result)
+  }
+  result
+}
+
+///|
+/// Prove termination bottom up. The hypothesis discharged at each call
+/// is the same five native equations used to establish module safety.
+fn module_bounds(
+  funcs : Array[FunctionSpec],
+  bodies : Array[@kernel.Term],
+  safety : Array[@kernel.Thm],
+  specs : Array[@kernel.Thm],
+  module_th : @kernel.Thm,
+  chunk : @kernel.Thm,
+  refill : @kernel.Thm,
+) -> Unit raise {
+  let mod_th = @bool.spec_all(module_th)
+  let table = @kernel.assume_rule(@basics.dest_imp(@kernel.concl(mod_th)).0)
+  let ok = @bool.mp(mod_th, table)
+  let ns = @bool.conjuncts_rule(table).to_array()
+  let vs = tm("(vs0 : List[Value])")
+  let lc = tm("(lc0 : List[Value])")
+  for i in [0, 1, 2, 4, 3] {
+    let f = funcs[i]
+    let safe = @bool.spec_all(safety[i])
+    let term = if i >= 2 {
+      let raw = if i == 2 {
+        member_bound(ok, safety[i], bodies[i], chunk, refill)
+      } else {
+        caller_bound(table, ok, safety[i], bodies[i], specs, f)
+      }
+      @simp.pure_rewrite_rule(ths([@equal.gsym(thm(f.code()))]))(raw)
+    } else {
+      @logic.term_of_bound(ok, safe)
+    }
+    let total = @bool.gen(
+      tm("(args : List[Value])"),
+      @logic.total_g(safe, term),
+    )
+    let call = @logic.call_term(
+      ok,
+      @bool.spec_all(specs[i]),
+      ns[i],
+      total,
+      vs,
+      lc,
+      tm("(\{f.zeros()} : List[Value])"),
+      zeros_tac(),
+      arity_tac(),
+    )
+    let vars = @basics.strip_forall(@kernel.concl(safety[i])).0.to_array()
+    let closed = @bool.genl(
+      @list.List(vars[:vars.length() - 1].to_owned() + [vs, lc]),
+      @bool.disch(@kernel.concl(table), call),
+    )
+    @logic.record("zlib_" + f.name + "_call_term", closed)
+  }
+}
+
+///|
+/// Instantiate the callee at exactly the same frame as in Gate A.
+fn bounded_call(
+  table : @kernel.Thm,
+  body : @kernel.Thm,
+  specs : Array[@kernel.Thm],
+  call : (Int32, Array[String]),
+  locals : Array[String],
+) -> (@kernel.Thm, @kernel.Thm) raise {
+  let a = @basics.strip_comb(@kernel.concl(@bool.spec_all(body))).1.to_array()
+  let (j, args) = call
+  let spec = specialize(specs[j], args)
+  let pq = @basics.strip_comb(@kernel.concl(spec)).1.to_array()
+  let stack = tm("(NIL : List[Value])")
+  let lc = tm(values(locals))
+  let inst = a[1:4].to_owned() + args[1:].to_owned().map(tm) + [stack, lc]
+  let term = @bool.mp(
+    @bool.ispecl(
+      @list.List(inst),
+      thm("zlib_" + functions()[j].name + "_call_term"),
+    ),
+    table,
+  )
+  let rule = @bool.ispecl(
+    @list.List(
+      a[:5].to_owned() + [tm(j.to_string()), pq[2], pq[3], stack, lc, a[8]],
+    ),
+    thm("sl_call_g"),
+  )
+  (@bool.mp(rule, spec), term)
+}
+
+///|
+/// On the negative path the dispatcher simply returns the member error.
+/// Only the other path owns the cells required by the finish call.
+fn dispatch_if(
+  table : @kernel.Thm,
+  ok : @kernel.Thm,
+  body : @kernel.Thm,
+  op : @kernel.Term,
+  specs : Array[@kernel.Thm],
+  finish : (Int32, Array[String]),
+  locals : Array[String],
+) -> @kernel.Thm raise {
+  let ins = @basics.strip_comb(op).1.to_array()
+  let ot = @kernel.rand(ins[0])
+  let nil = tm("(NIL : List[Value])")
+  let lc = values(locals)
+  let mem = region(memory(written, frame))
+  let p = tm("st(NIL,\{lc},\{mem})")
+  let c = "wasm_bool(word_ilt(\{member_result},word(0)))"
+  let cond = tm("\{c} == word(0)")
+  let yes = segment(
+    "dispatch_error",
+    body,
+    p,
+    @basics.dest_list(ins[1]).to_array(),
+    tm("st(\{values([member_result])},\{lc},\{mem})"),
+  )
+  let yes = @logic.block_term(
+    ok,
+    @logic.total_g(yes, @logic.term_of_bound(ok, yes)),
+    nil,
+    ot,
+  )
+  let (safe, term) = bounded_call(table, body, specs, finish, locals)
+  let ops = @basics.dest_list(ins[2]).to_array()
+  let pre = @logic.triple_l_terms(@kernel.concl(safe)).0
+  let no = @bool.undisch(
+    segment(
+      "dispatch_finish",
+      body,
+      p,
+      ops[:ops.length() - 1].to_owned(),
+      pre,
+      condition=Some(cond),
+      vcs=[finish_pre()],
+      rws=star_rules(),
+    ),
+  )
+  let arm = @logic.total_seq(
+    ok,
+    @logic.total_g(no, @logic.term_of_bound(ok, no)),
+    @logic.total_g(safe, term),
+  )
+  let no = @logic.block_term(ok, arm, nil, ot)
+  let bound = @logic.if_term(
+    @bool.disch(@bool.mk_neg(cond), yes),
+    @bool.disch(cond, no),
+  )
+  @simp.pure_rewrite_rule(ths([@lists.thm("APPEND")]))(bound)
+}
+
+///|
+/// Both MoonBit-generated functions consist of scalar prefixes and
+/// direct calls. The dispatcher ends in a conditional with one more call.
+fn caller_bound(
+  table : @kernel.Thm,
+  ok : @kernel.Thm,
+  body : @kernel.Thm,
+  code : @kernel.Term,
+  specs : Array[@kernel.Thm],
+  f : FunctionSpec,
+) -> @kernel.Thm raise {
+  let dispatch = f.name == "dispatch"
+  let calls = if dispatch {
+    dispatch_calls(f)
+  } else {
+    [(4, ["(inst : Inst)"] + f.terms())]
+  }
+  let locals = ["src", "dst", "work"] + Array::make(f.locals, zero)
+  let ops = @basics.dest_list(code).to_array()
+  let mut pre = @logic.triple_l_terms(@kernel.concl(@bool.spec_all(body))).0
+  let steps = []
+  let mut start = 0
+  let mut k = 0
+  for i, op in ops {
+    if @logic.head_name(op) != "Call" {
+      continue
+    }
+    if k > 0 && k < 4 {
+      locals[3 + k] = reg_vars[2 * k - 1]
+    }
+    let (safe, term) = bounded_call(table, body, specs, calls[k], locals)
+    let (entry, _, exit, _) = @logic.triple_l_terms(@kernel.concl(safe))
+    let prefix = segment(
+      f.name + "_args_\{k}",
+      body,
+      pre,
+      ops[start:i].to_owned(),
+      entry,
+      rws=star_rules(),
+    )
+    steps.push((prefix, @logic.term_of_bound(ok, prefix)))
+    steps.push((safe, term))
+    pre = exit
+    start = i + 1
+    k += 1
+  }
+  let tail = if dispatch {
+    locals[3] = member_result
+    let at = ops.length() - 1
+    let arm = dispatch_if(table, ok, body, ops[at], specs, calls[k], locals)
+    let entry = @basics.strip_comb(@kernel.concl(arm)).1.to_array()[3]
+    let sign = segment(
+      "dispatch_sign",
+      body,
+      pre,
+      ops[start:at].to_owned(),
+      entry,
+      rws=star_rules(),
+    )
+    steps.push((sign, @logic.term_of_bound(ok, sign)))
+    arm
+  } else {
+    steps.pop().unwrap().1
+  }
+  prepend_bounds(ok, steps, tail)
 }
 
 ///|
@@ -1040,7 +1481,7 @@ fn prove_frame() -> @kernel.Thm raise {
 ///|
 /// Specialize whole-store adequacy to the actual export. Every reachable
 /// configuration is either the specified final result or can step again.
-/// Gate A proves safety and partial correctness, not termination.
+/// Combine that progress theorem with the independently derived bound.
 fn prove_closed(
   funcs : Array[FunctionSpec],
   call_th : @kernel.Thm,
@@ -1051,15 +1492,10 @@ fn prove_closed(
   let fp = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (gs == gvals((s : Wstore),(f : Wframe)) && ms == mem_length(\{m0})) && \{gap_frame()}(h)"
   let env = ["(fs : List[Cl])", "s_tabs((s : Wstore))", "(inst : Inst)"]
   let beta = @equal.try_conv(@equal.redepth_conv(@equal.beta_conv))
-  let call = @equal.conv_rule(
-    beta,
-    specialize(
-      call_th,
-      env +
-      abi_vars.map(as_word) +
-      [fp, "(vs0 : List[Value])", "f_locs((f : Wframe))"],
-    ),
-  )
+  let call_args = env +
+    abi_vars.map(as_word) +
+    [fp, "(vs0 : List[Value])", "f_locs((f : Wframe))"]
+  let call = @equal.conv_rule(beta, specialize(call_th, call_args))
   let a = @basics.strip_comb(@basics.dest_imp(@kernel.concl(call)).1).1.to_array()
   let args = values(["src", "dst", "work"])
   let stack = "APPEND((vs0 : List[Value]),\{args})"
@@ -1114,14 +1550,17 @@ fn prove_closed(
     @tactics.exists_tac(tm("(es3 : List[Einstr])")),
     @tactics.first_assum(th => @tactics.accept_tac(th)),
   ])
-  let vars = "∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, \{quantified(abi_vars)}\{gap_vars()}∀ vs0 : List[Value], ∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], "
+  let initial = "∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, \{quantified(abi_vars)}\{gap_vars()}∀ vs0 : List[Value], "
+  let vars = initial +
+    "∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], "
   let store = "s_funcs(s) == fs && f_inst(f) == inst && smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f)"
   let start = "(s,f,APPEND(MAP(v_to_e,\{stack}),[Basic(Call(\{zlib_export_index}))]))"
   let stop = "es2 == MAP(v_to_e,APPEND(vs0,[\{i32(result)}])) && s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst && f_locs(f2) == f_locs(f) && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) && gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(\{m0}) && SND(EL(j,s_mems(s2))) == \{image_of(written)}"
   let more = "∃ s3 : Wstore, ∃ f3 : Wframe, ∃ es3 : List[Einstr], reduce(s2,f2,es2,s3,f3,es3)"
-  let _ = lemma(
+  let assumptions = "\{natives(funcs)} && \{store} && \{geometry()} && SND(\{m0}) == \{image_of(old_words)}"
+  let closed = lemma(
     "zlib_inflate_closed",
-    "\{vars}\{natives(funcs)} && \{store} && \{geometry()} && SND(\{m0}) == \{image_of(old_words)} && reduce_trans(\{start},(s2,f2,es2)) → (\{stop}) || (\{more})",
+    "\{vars}\{assumptions} && reduce_trans(\{start},(s2,f2,es2)) → (\{stop}) || (\{more})",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
       mem_eq(old_words),
@@ -1153,6 +1592,79 @@ fn prove_closed(
     ]),
     kind="theorem",
     doc="Every reachable state can step or has the specified result and exact whole memory. The three early failures preserve every byte. A tag mismatch reports invalid after copying the two words and recording consumed length 12 and the tag.",
+  )
+  // Keep the numerical cost inferred by the composition rules visible
+  // in the public theorem, so a client need not choose existential fuel.
+  let call_bound = @equal.conv_rule(
+    beta,
+    specialize(thm("zlib_inflate_call_term"), call_args),
+  )
+  let term = @basics.strip_comb(@basics.dest_imp(@kernel.concl(call_bound)).1).1.to_array()
+  let b = @logic.show(term[5])
+  let init = ["(j : Num)", "(s : Wstore)", "(f : Wframe)", stack]
+  let whole = @equal.conv_rule(
+    beta,
+    @bool.ispecl(@list.List(term + init.map(tm)), thm("sl_term_whole")),
+  )
+  let bound = lemma(
+    "zlib_inflate_bound",
+    "\{initial}\{assumptions} → bounded(\{b},\{start})",
+    seq([
+      @tactics.repeat_tac(@tactics.strip_tac),
+      mem_eq(old_words),
+      @tactics.mp_tac(call_bound),
+      @tactics.thenl(
+        @tactics.ants_tac,
+        @list.List([@simp.asm_rewrite_tac(ths([])), @tactics.disch_tac]),
+      ),
+      @tactics.match_mp_tac(
+        @simp.pure_rewrite_rule(ths([@lists.thm("MAP")]))(whole),
+      ),
+      @tactics.repeat_tac(@tactics.conj_tac),
+      @tactics.first(
+        @list.List([solve(@simp.asm_rewrite_tac(ths([]))), solve(pre)]),
+      ),
+    ]),
+  )
+  let ok = "(s2 : Wstore) => (f2 : Wframe) => (es2 : List[Einstr]) => \{stop}"
+  let start_tm = @kernel.rand(
+    @basics.dest_imp(@kernel.concl(@bool.spec_all(bound))).1,
+  )
+  let progress = @equal.conv_rule(
+    beta,
+    @bool.ispecl(
+      @list.List([term[5], start_tm, tm(ok)]),
+      thm("bounded_progress"),
+    ),
+  )
+  let ends = "∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], "
+  let reached = "reduce_trans(\{start},(s2,f2,es2))"
+  let _ = lemma(
+    "zlib_inflate_total",
+    "\{initial}\{assumptions} → (∀ k : Num, ∀ out : (Wstore,Wframe,List[Einstr]), run_k(\{start},k,out) → k <= \{b}) && (∃ s2 : Wstore, ∃ f2 : Wframe, ∃ es2 : List[Einstr], \{reached} && (\{stop})) && (\{ends}\{reached} && irreducible((s2,f2,es2)) → (\{stop}))",
+    seq([
+      @tactics.repeat_tac(@tactics.gen_tac),
+      @tactics.disch_tac,
+      @tactics.match_mp_tac(progress),
+      @tactics.thenl(
+        @tactics.conj_tac,
+        @list.List([
+          seq([
+            @tactics.match_mp_tac(@bool.spec_all(bound)),
+            @tactics.first_assum(th => @tactics.accept_tac(th)),
+          ]),
+          seq([
+            @tactics.repeat_tac(@tactics.gen_tac),
+            @tactics.disch_tac,
+            @tactics.match_mp_tac(@bool.spec_all(closed)),
+            @logic.split_conjs(),
+            @simp.asm_rewrite_tac(ths([])),
+          ]),
+        ]),
+      ),
+    ]),
+    kind="theorem",
+    doc="Every execution of the extracted export takes at most \{b} Wasm reductions. A final state exists, and every irreducible state reachable from the call has the specified result and exact whole memory.",
   )
 }
 
@@ -1240,7 +1752,7 @@ fn discharge(
 }
 
 ///|
-test "zlib_inflate_closed non-vacuity on concrete success and errors" {
+test "closed and total theorems apply on concrete success and errors" {
   let _ = zlib_extension()
   let inst = "Inst(NIL,[0,1,2,3,4],NIL,[0],NIL,NIL,NIL)"
   let bodies = [
@@ -1306,13 +1818,17 @@ test "zlib_inflate_closed non-vacuity on concrete success and errors" {
     } else {
       [le(11), src + le(22), out + le(33), meta + reserved]
     }
-    let closed = specialize(
-      thm("zlib_inflate_closed"),
-      [fs, inst, s, f, "0"] +
+    let inputs = [fs, inst, s, f, "0"] +
       ([8, ni, 28, nd, 44, nw, x, y, tag] + dirty).map(word) +
       framed.map(byte_terms) +
-      ["(NIL : List[Value])", s2, f, es2],
+      ["(NIL : List[Value])"]
+    let total = specialize(thm("zlib_inflate_total"), inputs)
+    let total_run = @bool.mp(
+      total,
+      discharge(@basics.dest_imp(@kernel.concl(total)).0, run, conv),
     )
+    assert_true(@kernel.hyp(total_run).is_empty())
+    let closed = specialize(thm("zlib_inflate_closed"), inputs + [s2, f, es2])
     let h = @basics.dest_imp(@kernel.concl(closed)).0
     let derived = @bool.mp(closed, discharge(h, run, conv))
     assert_true(@kernel.hyp(derived).is_empty())

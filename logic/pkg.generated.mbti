@@ -17,6 +17,8 @@ pub let assn : String
 
 pub fn beta_goal() -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
 
+pub fn block_term(@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Term, @hol_light_kernel.Term) -> @hol_light_kernel.Thm raise
+
 pub fn body_post(String) -> String
 
 pub fn body_pre(String, String, String) -> String
@@ -28,6 +30,8 @@ pub fn call_free_tac() -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_l
 pub fn call_post(String, String, String) -> String
 
 pub fn call_pre(String, String, String) -> String
+
+pub fn call_term(@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Term, @hol_light_kernel.Term, @hol_light_kernel.Term, ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise, ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) -> @hol_light_kernel.Thm raise
 
 pub fn check_interface() -> Unit raise
 
@@ -54,6 +58,8 @@ pub let heap : String
 
 pub let hprop : String
 
+pub fn if_term(@hol_light_kernel.Thm, @hol_light_kernel.Thm) -> @hol_light_kernel.Thm raise
+
 pub fn intro_tac() -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
 
 #callsite(autofill(loc))
@@ -69,6 +75,8 @@ pub fn listing() -> String raise
 pub fn listing_json() -> String raise
 
 pub fn load() -> Unit
+
+pub fn loop_term(@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Term, @hol_light_kernel.Term, @hol_light_kernel.Term, ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise, ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) -> @hol_light_kernel.Thm raise
 
 pub fn names() -> Array[String]
 
@@ -106,6 +114,8 @@ pub let specs_ty : String
 
 pub fn split_conjs() -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
 
+pub fn step_bound(@hol_light_kernel.Term) -> @hol_light_kernel.Thm raise
+
 pub let step_rules : Array[String]
 
 pub fn subst_only(String) -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
@@ -118,6 +128,10 @@ pub fn sym_prove(String, String, Array[String], Array[((@list.List[(String, @hol
 #callsite(autofill(loc))
 pub fn sym_prove_term(String, @hol_light_kernel.Term, Array[String], Array[((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise], afters? : Array[String], rules? : Array[String], chunks? : Array[@hol_light_kernel.Thm], rws? : Array[@hol_light_kernel.Thm], specs? : Array[@hol_light_kernel.Thm], calls? : Array[(Int32, Array[String])], kind? : String, doc? : String, loc~ : SourceLoc) -> @hol_light_kernel.Thm raise
 
+pub fn term_of_bound(@hol_light_kernel.Thm, @hol_light_kernel.Thm) -> @hol_light_kernel.Thm raise
+
+pub fn term_seq(@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Thm) -> @hol_light_kernel.Thm raise
+
 pub let theory_interface : String
 
 pub fn thm(String) -> @hol_light_kernel.Thm
@@ -125,6 +139,10 @@ pub fn thm(String) -> @hol_light_kernel.Thm
 pub fn ths(Array[@hol_light_kernel.Thm]) -> @list.List[@hol_light_kernel.Thm]
 
 pub fn tm(String) -> @hol_light_kernel.Term raise
+
+pub fn total_g(@hol_light_kernel.Thm, @hol_light_kernel.Thm) -> @hol_light_kernel.Thm raise
+
+pub fn total_seq(@hol_light_kernel.Thm, @hol_light_kernel.Thm, @hol_light_kernel.Thm) -> @hol_light_kernel.Thm raise
 
 pub fn triple_l_terms(@hol_light_kernel.Term) -> (@hol_light_kernel.Term, @hol_light_kernel.Term, @hol_light_kernel.Term, @hol_light_kernel.Term) raise
 

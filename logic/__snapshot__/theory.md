@@ -10148,3 +10148,1115 @@ example `example_general_disjunction`
     st(NIL, locals, R),
     ls)
 ```
+
+## Bounded reduction and total correctness (termination.mbt)
+
+definition `irreducible`
+
+```
+∀ (c : (Wstore, Wframe, List[Einstr])),
+  irreducible(c) == (
+    ∀ d : (Wstore, Wframe, List[Einstr]),
+      !reduce(
+        FST(c),
+        FST(SND(c)),
+        SND(SND(c)),
+        FST(d),
+        FST(SND(d)),
+        SND(SND(d))))
+```
+
+definition `bounded`
+
+A bound covers every possible successor, including all choices made by nondeterministic instructions. A configuration with no successor needs zero reductions.
+
+```
+∀ (c : (Wstore, Wframe, List[Einstr])) (n : Num),
+  bounded(0, c) == irreducible(c)
+  && bounded(SUC(n), c) == (
+       ∀ d : (Wstore, Wframe, List[Einstr]),
+         reduce(
+           FST(c),
+           FST(SND(c)),
+           SND(SND(c)),
+           FST(d),
+           FST(SND(d)),
+           SND(SND(d))) → bounded(n, d))
+```
+
+definition `run_k`
+
+Exactly k applications of WasmCert reduce. A run may end before reaching a final configuration.
+
+```
+∀ (c e : (Wstore, Wframe, List[Einstr])) (k : Num),
+  run_k(c, 0, e) == (c == e)
+  && run_k(c, SUC(k), e) == (
+       ∃ d : (Wstore, Wframe, List[Einstr]),
+         reduce(
+           FST(c),
+           FST(SND(c)),
+           SND(SND(c)),
+           FST(d),
+           FST(SND(d)),
+           SND(SND(d)))
+         && run_k(d, k, e))
+```
+
+lemma `irreducible_eq`
+
+```
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr]),
+  irreducible((s, f, es)) == (
+    ∀ s2 : Wstore,
+      ∀ f2 : Wframe, ∀ es2 : List[Einstr], !reduce(s, f, es, s2, f2, es2))
+```
+
+lemma `bounded_suc`
+
+```
+∀ (n : Num) (s : Wstore) (f : Wframe) (es : List[Einstr]),
+  bounded(SUC(n), (s, f, es)) == (
+    ∀ s2 : Wstore,
+      ∀ f2 : Wframe,
+        ∀ es2 : List[Einstr],
+          reduce(s, f, es, s2, f2, es2) → bounded(n, (s2, f2, es2)))
+```
+
+lemma `bounded_zero`
+
+```
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr]),
+  bounded(0, (s, f, es)) == (
+    ∀ s2 : Wstore,
+      ∀ f2 : Wframe, ∀ es2 : List[Einstr], !reduce(s, f, es, s2, f2, es2))
+```
+
+lemma `bounded_mono`
+
+```
+∀ (m n : Num) (c : (Wstore, Wframe, List[Einstr]))
+if
+  1. m <= n
+  2. bounded(m, c)
+then
+  bounded(n, c)
+```
+
+lemma `bounded_run_k`
+
+```
+∀ (b k : Num) (c e : (Wstore, Wframe, List[Einstr]))
+if
+  1. bounded(b, c)
+  2. run_k(c, k, e)
+then
+  k <= b
+```
+
+lemma `run_k_trans`
+
+```
+∀ (k : Num) (c e : (Wstore, Wframe, List[Einstr]))
+if
+  1. run_k(c, k, e)
+then
+  reduce_trans(c, e)
+```
+
+lemma `bounded_terminates`
+
+```
+∀ (b : Num) (c : (Wstore, Wframe, List[Einstr]))
+if
+  1. bounded(b, c)
+then
+  ∃ (e : (Wstore, Wframe, List[Einstr])),
+    reduce_trans(c, e)
+    && irreducible(e)
+```
+
+theorem `bounded_adequate`
+
+For a bounded configuration it suffices to establish the result on reachable irreducible states. The same bound covers every finite run, and a result exists.
+
+```
+∀ (b : Num) (c : (Wstore, Wframe, List[Einstr]))
+  (ok : ((Wstore, Wframe, List[Einstr])) -> Bool)
+if
+  1. bounded(b, c)
+  2. ∀ e : (Wstore, Wframe, List[Einstr]),
+       reduce_trans(c, e) && irreducible(e) → ok(e)
+then
+  ∀ k : Num, ∀ e : (Wstore, Wframe, List[Einstr]), run_k(c, k, e) → k <= b
+  && ∃ e : (Wstore, Wframe, List[Einstr]), reduce_trans(c, e) && ok(e)
+  && ∀ e : (Wstore, Wframe, List[Einstr]),
+       reduce_trans(c, e) && irreducible(e) → ok(e)
+```
+
+lemma `safer_step`
+
+```
+∀ (n : Num) (s s2 : Wstore) (f f2 : Wframe) (es es2 : List[Einstr])
+  (q rq : Assn) (l : List[Assn])
+if
+  1. safer(SUC(n), s, f, es, q, l, rq)
+  2. reduce(s, f, es, s2, f2, es2)
+then
+  safer(n, s2, f2, es2, q, l, rq)
+```
+
+lemma `safer_run`
+
+```
+∀ (c d : (Wstore, Wframe, List[Einstr])) (q rq : Assn) (l : List[Assn])
+  (n : Num)
+if
+  1. reduce_trans(c, d)
+  2. ∀ n : Num, safer(n, FST(c), FST(SND(c)), SND(SND(c)), q, l, rq)
+then
+  safer(n, FST(d), FST(SND(d)), SND(SND(d)), q, l, rq)
+```
+
+lemma `safer_reached`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (es es2 : List[Einstr]) (q rq : Assn)
+  (l : List[Assn]) (n : Num)
+if
+  1. ∀ n : Num, safer(n, s, f, es, q, l, rq)
+  2. reduce_trans((s, f, es), (s2, f2, es2))
+then
+  safer(n, s2, f2, es2, q, l, rq)
+```
+
+lemma `safer_adequate`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (es es2 : List[Einstr]) (q rq : Assn)
+  (l : List[Assn])
+if
+  1. ∀ n : Num, safer(n, s, f, es, q, l, rq)
+  2. reduce_trans((s, f, es), (s2, f2, es2))
+  3. irreducible((s2, f2, es2))
+then
+  ∃ (vs : List[Value]),
+    es2 == MAP(v_to_e, vs)
+    && q(s2, f2, vs)
+or
+  ∃ (i : Num) (vs : List[Value]) (lh : Lholed),
+    i < LENGTH(l)
+    && es2 == lfill(lh, APPEND(MAP(v_to_e, vs), [Basic(Br(i + lh_depth(lh)))]))
+    && EL(i, l, s2, f2, vs)
+or
+  ∃ (vs : List[Value]) (lh : Lholed),
+    es2 == lfill(lh, APPEND(MAP(v_to_e, vs), [Basic(Return)]))
+    && rq(s2, f2, vs)
+```
+
+lemma `safer_values`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (es : List[Einstr]) (q rq : Assn)
+  (l : List[Assn]) (vs : List[Value])
+if
+  1. ∀ n : Num, safer(n, s, f, es, q, l, rq)
+  2. reduce_trans((s, f, es), (s2, f2, MAP(v_to_e, vs)))
+then
+  q(s2, f2, vs)
+```
+
+lemma `safer_back_edge`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (es : List[Einstr]) (q lb rq : Assn)
+  (l : List[Assn]) (hole : Lholed)
+if
+  1. ∀ n : Num, safer(n, s, f, es, q, CONS(lb, l), rq)
+  2. reduce_trans(
+       (s, f, es),
+       (
+         s2,
+         f2,
+         lfill(hole, APPEND(MAP(v_to_e, NIL), [Basic(Br(lh_depth(hole)))]))))
+then
+  ∃ (vs : List[Value]), lb(s2, f2, vs)
+```
+
+definition `no_trap_run`
+
+```
+∀ (c : (Wstore, Wframe, List[Einstr])),
+  no_trap_run(c)
+    == (∀ s2 : Wstore, ∀ f2 : Wframe, !reduce_trans(c, (s2, f2, [Trap])))
+```
+
+lemma `safer_no_trap`
+
+```
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr]) (q rq : Assn) (l : List[Assn])
+if
+  1. ∀ n : Num, safer(n, s, f, es, q, l, rq)
+then
+  no_trap_run((s, f, es))
+```
+
+definition `sl_term`
+
+The bound holds for every state satisfying the precondition and every disjoint heap frame. Branches and returns stop at the boundary of the fragment.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p : SAssn) (bs : List[B_e])
+  (b : Num),
+  sl_term(fs, tabs, inst, p, bs, b) == (
+    ∀ fr : HProp,
+      ∀ s : Wstore,
+        ∀ f : Wframe,
+          ∀ vs : List[Value],
+            keep(fs, tabs, inst, lift(p, fr), s, f, vs) → bounded(
+              b,
+              (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs)))))
+```
+
+definition `sl_total_g`
+
+Pair an existing safety triple with a reduction bound for the same precondition and code. The step index used for safety remains independent of the bound.
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp p q : SAssn)
+  (bs : List[B_e]) (ls : List[SAssn]) (b : Num),
+  sl_total_g(G, fs, tabs, inst, rp, p, bs, q, ls, b) == (
+    sl_triple_g(G, fs, tabs, inst, rp, p, bs, q, ls)
+    && sl_term(fs, tabs, inst, p, bs, b))
+```
+
+lemma `sl_open_safe`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp p q : SAssn)
+  (bs : List[B_e]) (ls : List[SAssn]) (fr : HProp) (s : Wstore) (f : Wframe)
+  (vs : List[Value]) (n : Num)
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+  2. sl_triple_g(G, fs, tabs, inst, rp, p, bs, q, ls)
+  3. keep(fs, tabs, inst, lift(p, fr), s, f, vs)
+then
+  safer(
+    n,
+    s,
+    f,
+    APPEND(MAP(v_to_e, vs), MAP(Basic, bs)),
+    keep(fs, tabs, inst, lift(q, fr)),
+    MAP(keep(fs, tabs, inst), MAP((x : SAssn) => lift(x, fr), ls)),
+    keep(fs, tabs, inst, lift(rp, fr)))
+```
+
+lemma `sl_term_whole`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p : SAssn) (bs : List[B_e])
+  (b j : Num) (s : Wstore) (f : Wframe) (vs : List[Value])
+if
+  1. sl_term(fs, tabs, inst, p, bs, b)
+  2. s_funcs(s) == fs
+  3. s_tabs(s) == tabs
+  4. f_inst(f) == inst
+  5. smem_ind(inst) == SOME(j)
+  6. j < LENGTH(s_mems(s))
+  7. globs_ok(s, f)
+  8. p(
+       vs,
+       f_locs(f),
+       gvals(s, f),
+       mem_length(EL(j, s_mems(s))),
+       heap_of(EL(j, s_mems(s))))
+then
+  bounded(b, (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))))
+```
+
+lemma `bounded_progress`
+
+```
+∀ (b : Num) (c : (Wstore, Wframe, List[Einstr]))
+  (ok : (Wstore, Wframe, List[Einstr]) -> Bool)
+if
+  1. bounded(b, c)
+  2. ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce_trans(c, (s2, f2, es2)) → ok(s2, f2, es2)
+           || (
+                ∃ s3 : Wstore,
+                  ∃ f3 : Wframe,
+                    ∃ es3 : List[Einstr], reduce(s2, f2, es2, s3, f3, es3))
+then
+  ∀ k : Num, ∀ out : (Wstore, Wframe, List[Einstr]), run_k(c, k, out) → k <= b
+  && ∃ s2 : Wstore,
+       ∃ f2 : Wframe,
+         ∃ es2 : List[Einstr], reduce_trans(c, (s2, f2, es2)) && ok(s2, f2, es2)
+  && ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce_trans(c, (s2, f2, es2))
+           && irreducible((s2, f2, es2)) → ok(s2, f2, es2)
+```
+
+lemma `sl_total_adequate_whole`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p q : SAssn) (bs : List[B_e])
+  (b j : Num) (s : Wstore) (f : Wframe) (vs : List[Value])
+if
+  1. sl_triple_m(fs, tabs, inst, p, bs, q, NIL)
+  2. s_funcs(s) == fs
+  3. s_tabs(s) == tabs
+  4. f_inst(f) == inst
+  5. smem_ind(inst) == SOME(j)
+  6. j < LENGTH(s_mems(s))
+  7. globs_ok(s, f)
+  8. p(
+       vs,
+       f_locs(f),
+       gvals(s, f),
+       mem_length(EL(j, s_mems(s))),
+       heap_of(EL(j, s_mems(s))))
+  9. bounded(b, (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))))
+then
+  ∀ k : Num,
+    ∀ out : (Wstore, Wframe, List[Einstr]),
+      run_k((s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))), k, out) → k <= b
+  && ∃ s2 : Wstore,
+       ∃ f2 : Wframe,
+         ∃ es2 : List[Einstr],
+           reduce_trans(
+             (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))),
+             (s2, f2, es2))
+           && (
+                ∃ vs2 : List[Value],
+                  es2 == MAP(v_to_e, vs2)
+                  && s_funcs(s2) == fs
+                  && s_tabs(s2) == tabs
+                  && f_inst(f2) == inst
+                  && j < LENGTH(s_mems(s2))
+                  && globs_ok(s2, f2)
+                  && q(
+                       vs2,
+                       f_locs(f2),
+                       gvals(s2, f2),
+                       mem_length(EL(j, s_mems(s2))),
+                       heap_of(EL(j, s_mems(s2)))))
+  && ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce_trans(
+             (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))),
+             (s2, f2, es2))
+           && irreducible((s2, f2, es2)) → (
+                ∃ vs2 : List[Value],
+                  es2 == MAP(v_to_e, vs2)
+                  && s_funcs(s2) == fs
+                  && s_tabs(s2) == tabs
+                  && f_inst(f2) == inst
+                  && j < LENGTH(s_mems(s2))
+                  && globs_ok(s2, f2)
+                  && q(
+                       vs2,
+                       f_locs(f2),
+                       gvals(s2, f2),
+                       mem_length(EL(j, s_mems(s2))),
+                       heap_of(EL(j, s_mems(s2)))))
+```
+
+lemma `reduce_trans_chain`
+
+```
+∀ (c d e : (Wstore, Wframe, List[Einstr]))
+if
+  1. reduce_trans(c, d)
+  2. reduce_trans(d, e)
+then
+  reduce_trans(c, e)
+```
+
+lemma `no_trap_step`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (es es2 : List[Einstr])
+if
+  1. no_trap_run((s, f, es))
+  2. reduce(s, f, es, s2, f2, es2)
+then
+  no_trap_run((s2, f2, es2))
+```
+
+lemma `no_trap_top`
+
+```
+∀ (s : Wstore) (f : Wframe) (es : List[Einstr])
+if
+  1. no_trap_run((s, f, es))
+then
+  !trap_top(es)
+```
+
+lemma `bounded_values`
+
+```
+∀ (b : Num) (s : Wstore) (f : Wframe) (es : List[Einstr])
+if
+  1. ALL(is_val, es)
+then
+  bounded(b, (s, f, es))
+```
+
+lemma `run_append`
+
+```
+∀ (c d : (Wstore, Wframe, List[Einstr])) (rest : List[Einstr])
+if
+  1. reduce_trans(c, d)
+then
+  reduce_trans(
+    (FST(c), FST(SND(c)), APPEND(SND(SND(c)), rest)),
+    (FST(d), FST(SND(d)), APPEND(SND(SND(d)), rest)))
+```
+
+lemma `no_trap_prefix`
+
+```
+∀ (s : Wstore) (f : Wframe) (es rest : List[Einstr])
+if
+  1. no_trap_run((s, f, APPEND(es, rest)))
+then
+  no_trap_run((s, f, es))
+```
+
+lemma `bounded_seq`
+
+```
+∀ (b k : Num) (s : Wstore) (f : Wframe) (es rest : List[Einstr])
+if
+  1. bounded(b, (s, f, es))
+  2. no_trap_run((s, f, es))
+  3. ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ vs : List[Value],
+           reduce_trans((s, f, es), (s2, f2, MAP(v_to_e, vs))) → bounded(
+             k,
+             (s2, f2, APPEND(MAP(v_to_e, vs), rest)))
+then
+  bounded(b + k, (s, f, APPEND(es, rest)))
+```
+
+lemma `no_trap_reached`
+
+```
+∀ (c d : (Wstore, Wframe, List[Einstr]))
+if
+  1. no_trap_run(c)
+  2. reduce_trans(c, d)
+then
+  no_trap_run(d)
+```
+
+lemma `run_label`
+
+```
+∀ (c d : (Wstore, Wframe, List[Einstr])) (vs0 : List[Value]) (m : Num)
+  (e0 : List[Einstr])
+if
+  1. reduce_trans(c, d)
+then
+  reduce_trans(
+    (
+      FST(c),
+      FST(SND(c)),
+      APPEND(MAP(v_to_e, vs0), [Label(m, e0, SND(SND(c)))])),
+    (
+      FST(d),
+      FST(SND(d)),
+      APPEND(MAP(v_to_e, vs0), [Label(m, e0, SND(SND(d)))])))
+```
+
+lemma `no_trap_label_body`
+
+```
+∀ (s : Wstore) (f : Wframe) (es e0 : List[Einstr]) (vs0 : List[Value]) (m : Num)
+if
+  1. no_trap_run((s, f, APPEND(MAP(v_to_e, vs0), [Label(m, e0, es)])))
+then
+  no_trap_run((s, f, es))
+```
+
+lemma `bounded_label`
+
+```
+∀ (b m k : Num) (s : Wstore) (f : Wframe) (es e0 : List[Einstr])
+  (vs0 : List[Value])
+if
+  1. bounded(b, (s, f, es))
+  2. no_trap_run((s, f, es))
+  3. ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ vs : List[Value],
+           ∀ i : Num,
+             ∀ lh : Lholed,
+               ∀ li : List[Einstr],
+                 reduce_trans((s, f, es), (s2, f2, li))
+                 && LENGTH(vs) == m
+                 && Lfilled(i, lh, APPEND(MAP(v_to_e, vs), [Basic(Br(i))]), li) → bounded(
+                      k,
+                      (
+                        s2,
+                        f2,
+                        APPEND(MAP(v_to_e, vs0), APPEND(MAP(v_to_e, vs), e0))))
+then
+  bounded(SUC(b + k), (s, f, APPEND(MAP(v_to_e, vs0), [Label(m, e0, es)])))
+```
+
+lemma `bounded_block_label`
+
+```
+∀ (b m : Num) (s : Wstore) (f : Wframe) (es : List[Einstr]) (vs0 : List[Value])
+if
+  1. bounded(b, (s, f, es))
+  2. no_trap_run((s, f, es))
+then
+  bounded(SUC(b), (s, f, APPEND(MAP(v_to_e, vs0), [Label(m, NIL, es)])))
+```
+
+lemma `bounded_frame`
+
+```
+∀ (b m : Num) (s : Wstore) (f caller : Wframe) (es : List[Einstr])
+  (vs0 : List[Value])
+if
+  1. bounded(b, (s, f, es))
+  2. no_trap_run((s, caller, APPEND(MAP(v_to_e, vs0), [Frame(m, f, es)])))
+then
+  bounded(SUC(b), (s, caller, APPEND(MAP(v_to_e, vs0), [Frame(m, f, es)])))
+```
+
+definition `step_bound`
+
+An operand-independent bound on runs that cannot reach a trap. Safety supplies this premise. A trap with a stack prefix would otherwise require an extra propagation step.
+
+```
+∀ (bs : List[B_e]) (b : Num),
+  step_bound(bs, b) == (
+    ∀ s : Wstore,
+      ∀ f : Wframe,
+        ∀ vs : List[Value],
+          no_trap_run((s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs)))) → bounded(
+            b,
+            (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs)))))
+```
+
+lemma `step_bound_seq`
+
+```
+∀ (bs rest : List[B_e]) (b k : Num)
+if
+  1. step_bound(bs, b)
+  2. step_bound(rest, k)
+then
+  step_bound(APPEND(bs, rest), b + k)
+```
+
+lemma `step_bound_nil`
+
+```
+step_bound(NIL, 0)
+```
+
+lemma `step_bound_const`
+
+```
+∀ (c : V_num), step_bound([EConstNum(c)], 0)
+```
+
+lemma `step_bound_br`
+
+```
+∀ (i : Num), step_bound([Br(i)], 0)
+```
+
+lemma `step_bound_return`
+
+```
+step_bound([Return], 0)
+```
+
+lemma `bound_basic_cases`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (vs : List[Value]) (x : B_e)
+  (es2 : List[Einstr])
+if
+  1. no_trap_run((s, f, APPEND(MAP(v_to_e, vs), [Basic(x)])))
+  2. reduce(s, f, APPEND(MAP(v_to_e, vs), [Basic(x)]), s2, f2, es2)
+then
+  ∃ (pre : List[Value]) (suf out : List[Einstr]),
+    ALL(is_val, suf)
+    && reduce_base(s, f, APPEND(suf, [Basic(x)]), s2, f2, out)
+    && es2 == APPEND(MAP(v_to_e, pre), out)
+    && !(out == [Trap])
+    && no_trap_run((s2, f2, es2))
+```
+
+lemma `step_bound_local_get`
+
+```
+∀ (i : Num), step_bound([Local_get(i)], 1)
+```
+
+lemma `step_bound_local_set`
+
+```
+∀ (i : Num), step_bound([Local_set(i)], 1)
+```
+
+lemma `step_bound_global_get`
+
+```
+∀ (i : Num), step_bound([Global_get(i)], 1)
+```
+
+lemma `step_bound_global_set`
+
+```
+∀ (i : Num), step_bound([Global_set(i)], 1)
+```
+
+lemma `step_bound_binop`
+
+```
+∀ (t : T_num) (op : Binop), step_bound([Binop(t, op)], 1)
+```
+
+lemma `step_bound_unop`
+
+```
+∀ (t : T_num) (op : Unop), step_bound([Unop(t, op)], 1)
+```
+
+lemma `step_bound_testop`
+
+```
+∀ (t : T_num) (op : Testop), step_bound([Testop(t, op)], 1)
+```
+
+lemma `step_bound_relop`
+
+```
+∀ (t : T_num) (op : Relop), step_bound([Relop(t, op)], 1)
+```
+
+lemma `step_bound_cvtop`
+
+```
+∀ (t u : T_num) (op : Cvtop) (sat : Option[(Sat, Sx)]),
+  step_bound([Cvtop(t, op, u, sat)], 1)
+```
+
+lemma `step_bound_load`
+
+```
+∀ (t : T_num) (w : Option[(Tp_num, Sx)]) (a off : Num),
+  step_bound([Load(t, w, a, off)], 1)
+```
+
+lemma `step_bound_store`
+
+```
+∀ (t : T_num) (w : Option[Tp_num]) (a off : Num),
+  step_bound([Store(t, w, a, off)], 1)
+```
+
+lemma `step_bound_nop`
+
+```
+step_bound([Nop], 1)
+```
+
+lemma `step_bound_drop`
+
+```
+step_bound([Drop], 1)
+```
+
+lemma `step_bound_select`
+
+```
+∀ (ot : Option[Valtype]), step_bound([Select(ot)], 1)
+```
+
+lemma `step_bound_memory_size`
+
+```
+step_bound([Memory_size], 1)
+```
+
+lemma `step_bound_memory_grow`
+
+```
+step_bound([Memory_grow], 1)
+```
+
+lemma `step_bound_br_if`
+
+```
+∀ (i : Num), step_bound([Br_if(i)], 1)
+```
+
+lemma `step_bound_local_tee`
+
+```
+∀ (i : Num), step_bound([Local_tee(i)], 2)
+```
+
+lemma `step_bound_block`
+
+```
+∀ (tb : Tb) (bs : List[B_e]) (b : Num)
+if
+  1. step_bound(bs, b)
+then
+  step_bound([Block(tb, bs)], 2 + b)
+```
+
+lemma `step_bound_if`
+
+```
+∀ (tb : Tb) (bs1 bs2 : List[B_e]) (b1 b2 : Num)
+if
+  1. step_bound(bs1, b1)
+  2. step_bound(bs2, b2)
+then
+  step_bound([If(tb, bs1, bs2)], 3 + MAX(b1, b2))
+```
+
+lemma `sl_open_no_trap`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp p q : SAssn)
+  (bs : List[B_e]) (ls : List[SAssn]) (fr : HProp) (s : Wstore) (f : Wframe)
+  (vs : List[Value])
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+  2. sl_triple_g(G, fs, tabs, inst, rp, p, bs, q, ls)
+  3. keep(fs, tabs, inst, lift(p, fr), s, f, vs)
+then
+  no_trap_run((s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))))
+```
+
+lemma `sl_total_entry`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp p q : SAssn)
+  (bs : List[B_e]) (ls : List[SAssn]) (b : Num) (fr : HProp) (s : Wstore)
+  (f : Wframe) (vs : List[Value])
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+  2. sl_total_g(G, fs, tabs, inst, rp, p, bs, q, ls, b)
+  3. keep(fs, tabs, inst, lift(p, fr), s, f, vs)
+then
+  no_trap_run((s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))))
+  && bounded(b, (s, f, APPEND(MAP(v_to_e, vs), MAP(Basic, bs))))
+```
+
+lemma `sl_term_of_bound`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp p q : SAssn)
+  (bs : List[B_e]) (ls : List[SAssn]) (b : Num)
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+  2. sl_triple_g(G, fs, tabs, inst, rp, p, bs, q, ls)
+  3. step_bound(bs, b)
+then
+  sl_term(fs, tabs, inst, p, bs, b)
+```
+
+lemma `sl_term_pre`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p p2 : SAssn) (bs : List[B_e])
+  (b : Num)
+if
+  1. ∀ vs : List[Value],
+       ∀ lc : List[Value],
+         ∀ gs : List[Value],
+           ∀ ms : Num, ∀ h : Heap, p2(vs, lc, gs, ms, h) → p(vs, lc, gs, ms, h)
+  2. sl_term(fs, tabs, inst, p, bs, b)
+then
+  sl_term(fs, tabs, inst, p2, bs, b)
+```
+
+lemma `sl_term_seq`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp p q : SAssn)
+  (bs rest : List[B_e]) (ls : List[SAssn]) (b k : Num)
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+  2. sl_triple_g(G, fs, tabs, inst, rp, p, bs, q, ls)
+  3. sl_term(fs, tabs, inst, p, bs, b)
+  4. sl_term(fs, tabs, inst, q, rest, k)
+then
+  sl_term(fs, tabs, inst, p, APPEND(bs, rest), b + k)
+```
+
+lemma `sl_total_seq`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp p q r : SAssn)
+  (bs rest : List[B_e]) (ls : List[SAssn]) (b k : Num)
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+  2. sl_total_g(G, fs, tabs, inst, rp, p, bs, q, ls, b)
+  3. sl_total_g(G, fs, tabs, inst, rp, q, rest, r, ls, k)
+then
+  sl_total_g(G, fs, tabs, inst, rp, p, APPEND(bs, rest), r, ls, b + k)
+```
+
+lemma `bounded_call`
+
+```
+∀ (s : Wstore) (f : Wframe) (vs0 args zs : List[Value]) (j b : Num)
+  (inst : Inst) (t1s t2s ts : List[Valtype]) (bs : List[B_e])
+if
+  1. EL(sfunc_ind(f_inst(f), j), s_funcs(s))
+       == Func_native(inst, Tf(t1s, t2s), ts, bs)
+  2. n_zeros(ts) == SOME(zs)
+  3. LENGTH(args) == LENGTH(t1s)
+  4. no_trap_run(
+       (s, f, APPEND(MAP(v_to_e, APPEND(vs0, args)), [Basic(Call(j))])))
+  5. no_trap_run((s, Wframe(APPEND(args, zs), inst), MAP(Basic, bs)))
+  6. bounded(b, (s, Wframe(APPEND(args, zs), inst), MAP(Basic, bs)))
+then
+  bounded(
+    4 + b,
+    (s, f, APPEND(MAP(v_to_e, APPEND(vs0, args)), [Basic(Call(j))])))
+```
+
+lemma `sl_call_term`
+
+Use a total body proof for the callee. The four extra steps cover Call, Invoke, label exit and frame exit. An explicit return can exit sooner.
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (j b : Num)
+  (P Q : FProp) (vs0 lc0 zs : List[Value]) (t1s t2s ts : List[Valtype])
+  (bs : List[B_e])
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+  2. G(sfunc_ind(inst, j), P, Q)
+  3. EL(sfunc_ind(inst, j), fs) == Func_native(inst, Tf(t1s, t2s), ts, bs)
+  4. n_zeros(ts) == SOME(zs)
+  5. ∀ args : List[Value],
+       ∀ gs : List[Value],
+         ∀ ms : Num,
+           ∀ h : Heap, P(args, gs, ms, h) → LENGTH(args) == LENGTH(t1s)
+  6. ∀ args : List[Value],
+       sl_total_g(
+         G,
+         fs,
+         tabs,
+         inst,
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           Q(vs, gs, ms, h),
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == NIL && lc == APPEND(args, zs) && P(args, gs, ms, h),
+         bs,
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           Q(vs, gs, ms, h),
+         [
+           (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+           (ms : Num) => (h : Heap) =>
+             Q(vs, gs, ms, h)],
+         b)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ args : List[Value],
+        vs == APPEND(vs0, args) && lc == lc0 && P(args, gs, ms, h),
+    [Call(j)],
+    4 + b)
+```
+
+lemma `bounded_loop_step`
+
+```
+∀ (b k : Num) (bs : List[B_e]) (vs0 : List[Value]) (s : Wstore) (f : Wframe)
+if
+  1. bounded(b, (s, f, MAP(Basic, bs)))
+  2. no_trap_run((s, f, MAP(Basic, bs)))
+  3. ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ hole : Lholed,
+           reduce_trans(
+             (s, f, MAP(Basic, bs)),
+             (
+               s2,
+               f2,
+               lfill(
+                 hole,
+                 APPEND(MAP(v_to_e, NIL), [Basic(Br(lh_depth(hole)))])))) → bounded(
+             k,
+             (s2, f2, APPEND(MAP(v_to_e, vs0), [Basic(Loop(Tbv(NONE), bs))])))
+then
+  bounded(
+    b + 2 + k,
+    (s, f, APPEND(MAP(v_to_e, vs0), [Basic(Loop(Tbv(NONE), bs))])))
+```
+
+lemma `bounded_loop_rank`
+
+```
+∀ (n b r : Num) (ranked : (Num, Wstore, Wframe) -> Bool) (bs : List[B_e])
+  (vs0 : List[Value]) (s : Wstore) (f : Wframe)
+if
+  1. ∀ r : Num,
+       ∀ s : Wstore,
+         ∀ f : Wframe,
+           r < n
+           && ranked(r, s, f) → bounded(b, (s, f, MAP(Basic, bs)))
+           && no_trap_run((s, f, MAP(Basic, bs)))
+           && (
+                ∀ s2 : Wstore,
+                  ∀ f2 : Wframe,
+                    ∀ hole : Lholed,
+                      reduce_trans(
+                        (s, f, MAP(Basic, bs)),
+                        (
+                          s2,
+                          f2,
+                          lfill(
+                            hole,
+                            APPEND(
+                              MAP(v_to_e, NIL),
+                              [Basic(Br(lh_depth(hole)))])))) → (
+                        ∃ t : Num, t < r && ranked(t, s2, f2)))
+  2. r < n
+  3. ranked(r, s, f)
+then
+  bounded(
+    n * (b + 2),
+    (s, f, APPEND(MAP(v_to_e, vs0), [Basic(Loop(Tbv(NONE), bs))])))
+```
+
+lemma `keep_rank`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (ranked : (Num, List[Value], List[Value], List[Value], Num, Heap) -> Bool)
+  (n : Num) (p : SAssn) (fr : HProp) (s : Wstore) (f : Wframe)
+  (vs : List[Value])
+if
+  1. ∀ vs : List[Value],
+       ∀ lc : List[Value],
+         ∀ gs : List[Value],
+           ∀ ms : Num,
+             ∀ h : Heap,
+               p(vs, lc, gs, ms, h) → (
+                 ∃ t : Num, t < n && ranked(t, NIL, lc, gs, ms, h))
+  2. keep(fs, tabs, inst, lift(p, fr), s, f, vs)
+then
+  ∃ (t : Num),
+    t < n
+    && keep(fs, tabs, inst, lift(ranked(t), fr), s, f, NIL)
+```
+
+lemma `sl_loop_term`
+
+Freeze the rank at entry to each iteration. The head label must recover the invariant at a strictly smaller rank. Each iteration pays for the body, entering the loop, and leaving or restarting its label.
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp q p : SAssn)
+  (
+    ranked smaller : (Num, List[Value], List[Value], List[Value], Num, Heap) -> Bool)
+  (bs : List[B_e]) (ls : List[SAssn]) (limit b : Num)
+if
+  1. (∀ n : Num, specs_ok(n, G, fs, tabs, inst))
+     && (
+          ∀ r : Num,
+            r <= limit → sl_total_g(
+              G,
+              fs,
+              tabs,
+              inst,
+              rp,
+              ranked(r),
+              bs,
+              q,
+              CONS(smaller(r), ls),
+              b))
+     && (
+          ∀ r : Num,
+            ∀ vs : List[Value],
+              ∀ lc : List[Value],
+                ∀ gs : List[Value],
+                  ∀ ms : Num,
+                    ∀ h : Heap,
+                      smaller(r, vs, lc, gs, ms, h) → (
+                        ∃ t : Num, t < r && ranked(t, NIL, lc, gs, ms, h)))
+  2. ∀ vs : List[Value],
+       ∀ lc : List[Value],
+         ∀ gs : List[Value],
+           ∀ ms : Num,
+             ∀ h : Heap,
+               p(vs, lc, gs, ms, h) → (
+                 ∃ t : Num, t < limit + 1 && ranked(t, NIL, lc, gs, ms, h))
+then
+  sl_term(fs, tabs, inst, p, [Loop(Tbv(NONE), bs)], (limit + 1) * (b + 2))
+```
+
+lemma `sl_term_block`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp q : SAssn)
+  (vs0 lc0 : List[Value]) (R : GProp) (bs : List[B_e]) (ot : Option[Valtype])
+  (ls : List[SAssn]) (b : Num)
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+  2. sl_total_g(G, fs, tabs, inst, rp, st(NIL, lc0, R), bs, q, ls, b)
+then
+  sl_term(fs, tabs, inst, st(vs0, lc0, R), [Block(Tbv(ot), bs)], 2 + b)
+```
+
+lemma `sl_term_if`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (vs0 lc0 : List[Value])
+  (R : GProp) (c : W32) (tb : Tb) (bs1 bs2 : List[B_e]) (b1 b2 : Num)
+if
+  1. !(c == 0w) → sl_term(
+       fs,
+       tabs,
+       inst,
+       st(vs0, lc0, R),
+       [Block(tb, bs1)],
+       2 + b1)
+  2. c == 0w → sl_term(
+       fs,
+       tabs,
+       inst,
+       st(vs0, lc0, R),
+       [Block(tb, bs2)],
+       2 + b2)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    st(APPEND(vs0, [V_num(ConstInt32(c))]), lc0, R),
+    [If(tb, bs1, bs2)],
+    3 + MAX(b1, b2))
+```

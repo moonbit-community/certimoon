@@ -1,4 +1,4 @@
-# Gate A · two-leaf Wasm spike
+# Gates A and B · two-leaf Wasm spike
 
 This package exercises the [planned ABI](../../zlib/PLAN.md) with a fixed
 12-byte test member. It does not decode DEFLATE. Use three disjoint buffers.
@@ -40,10 +40,18 @@ different loop invariants and joins at the two occurrences.
 correctness for `Call(3)`. It presents whole memory in source, destination,
 workspace order with arbitrary bytes before, between, and after the owned
 regions. The underlying `zlib_inflate_call` separation-logic theorem allows
-any disjoint placement. The five concrete kernel runs use small Wasm
-memories with explicit headers and canaries. Each discharges the entire
-antecedent of the closed theorem. Termination and the RFC checksum belong
-to later milestones.
+any disjoint placement.
+
+[`zlib_inflate_total`](__snapshot__/theory.md) proves that every run of
+`Call(3)` takes at most **174 Wasm reductions** under the same initial
+conditions. A final state exists and every reachable irreducible state
+satisfies the result and whole-memory postcondition. Both refills use the
+same rank proof. Each starts with one possible back edge and has none left
+after the first iteration. The bound includes native call and return steps.
+
+The five concrete kernel runs use small Wasm memories with explicit headers
+and canaries. Each discharges the premises of both the partial and total
+theorems. The RFC checksum belongs to a later milestone.
 
 ## Replay from the repository root
 
@@ -51,7 +59,7 @@ to later milestones.
 ulimit -s 65520
 moon build binverify/zlib --target wasm --release
 moon test binverify/zlib --target wasm --release
-moon test binverify/zlib --target wasm-gc
+moon test binverify/zlib --target wasm-gc --release
 
 wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/zlib/zlib.wasm
 wasm-tools print "$wasm"

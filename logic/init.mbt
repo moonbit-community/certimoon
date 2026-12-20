@@ -159,6 +159,18 @@ fn build_logic() -> Unit raise {
     prove_abort_symbolic_examples()
     prove_g_chunk_example()
     prove_disjunctive_example()
+    section("Bounded reduction and total correctness (termination.mbt)")
+    prove_termination()
+    prove_term_adequacy()
+    prove_term_whole()
+    prove_bound_contexts()
+    prove_bound_labels()
+    prove_step_bounds()
+    prove_term_composition()
+    prove_call_term()
+    prove_ranked_loop()
+    prove_sl_loop_term()
+    prove_term_arms()
   }
   logic_store.mark_proof_end()
   if @theory.fast_load.val &&
