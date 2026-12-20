@@ -1,0 +1,2 @@
+// Formally verified RFC 1950 (zlib) + RFC 1951 (DEFLATE) decompressor.
+// See PLAN.md for the architecture, verification roadmap, and trust boundary.
