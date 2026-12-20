@@ -13,7 +13,7 @@
 // projecting an opaque inhabitant of a subtype. asm_step.mbt makes ge
 // explicit and uses genv_to_senv for builtin arguments and external calls.
 // asm_determ.mbt proves determinacy. Coq has no receptiveness theorem here.
-// is_label_correct waits for Asmgen's label proofs. All instruction cases,
+// asmgen_tail.mbt proves is_label_correct. All instruction cases,
 // including the Stuck cases for instructions Asmgen does not emit, are kept.
 
 ///|

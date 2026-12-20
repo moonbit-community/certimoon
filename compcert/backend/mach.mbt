@@ -12,12 +12,11 @@
 // lead mach_step(rao, ge, s, t, s'); mach_semantics(rao, p) takes rao
 // and supplies ge from p. Empty traces use NIL. Builtins and external
 // calls use Genv's explicit coercion to Senv.
-// undef_regs_other and undef_regs_same wait for Stacking and Asmgen's
-// register agreement proofs. is_label_correct, find_label_tail and
-// find_label_incl wait for the label and code-suffix proofs in the
-// backend passes, including Asmgen. The WF_STATES relations wf_frame
-// and wf_state, preservation lemma wf_step and initialization lemma
-// wf_initial wait for the passes that use the call-stack invariant.
+// asmgen_undef.mbt proves undef_regs_other and undef_regs_same.
+// asmgen_positions.mbt proves is_label_correct, find_label_tail and
+// find_label_incl. The WF_STATES relations wf_frame and wf_state,
+// preservation lemma wf_step and initialization lemma wf_initial
+// wait for the passes that use the call-stack invariant.
 // Coq proves no receptiveness or determinacy for Mach. There are no
 // additional HOL lemmas.
 

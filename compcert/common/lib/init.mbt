@@ -50,6 +50,7 @@ pub fn verify() -> Int raise {
 ///|
 fn build_lib() -> Unit raise {
   @words.load()
+  @permuted.load()
   port.load(interface_aliases, prove_package)
 }
 
@@ -65,6 +66,8 @@ fn prove_package() -> Unit raise {
     define_coqlib_is_tail()
     define_zbits()
     prove_zbits()
+    prove_z_one_bits()
+    prove_z_power2()
     define_integers()
     prove_integers()
     prove_integers_div_bits()
@@ -75,6 +78,9 @@ fn prove_package() -> Unit raise {
     prove_integers_cmp()
     define_integers_int64()
     prove_integers_int64()
+    prove_integers_one_bits()
+    prove_integers_power2()
+    prove_integers_pow2_ops()
     define_maps_ptree()
     prove_maps_ptree()
     define_pset()
@@ -101,6 +107,7 @@ fn prove_package() -> Unit raise {
     define_iteration()
     prove_iteration()
     define_postorder_sort()
+    prove_postorder_sort_permutation()
     prove_postorder_sort()
     define_postorder()
     prove_postorder_decreases()

@@ -25,7 +25,10 @@ fn op_scalar_rules(goal : @kernel.Term) -> Array[@kernel.Thm] raise {
 }
 
 ///|
-fn prove_op_typing() -> Unit raise {
+/// RISC-V and Cminor use the same scalar Val operations. First reduce
+/// known result types and then split just the operands of the operation
+/// that remains. The evaluator's result variable is named v in both.
+fn op_scalar_typing() -> @tactics.Tactic raise {
   let gens = @tactics.repeat_tac(@tactics.gen_tac)
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
   let none = @ind_types.distinctness("option")
@@ -53,7 +56,6 @@ fn prove_op_typing() -> Unit raise {
       seq([gens, cases_on("r", "Option[\{width}]", "option"), rw([thm("option_map"), none, some]), strip, op_subst_vars(), rw([ht])]),
     ))
   }
-  let shapes = @bool.ispec(@common.tm("(vl : List[Val])"), val_list_shapes())
   let scalar : @tactics.Tactic = g => {
     let rules = op_scalar_rules(g.1)
     let inputs = @kernel.frees(g.1).to_array().filter(v =>
@@ -62,12 +64,23 @@ fn prove_op_typing() -> Unit raise {
     seq(split + [rw(rules + ptr + [none, some]), @tactics.repeat_tac(@class.cond_cases_tac),
       rw([none, some]), strip, op_subst_vars(), @tactics.try_tac(seq([rw([ht] + ptr), @tactics.no_tac])), @meson.asm_meson_tac(@list.List(converted))])(g)
   }
+  seq([
+    @tactics.try_tac(seq([strip, op_subst_vars(), rw([sym, sel, cmp, thm("type_add"), thm("type_addl")]), @tactics.no_tac])),
+    scalar,
+  ])
+}
+
+///|
+fn prove_op_typing() -> Unit raise {
+  let gens = @tactics.repeat_tac(@tactics.gen_tac)
+  let none = @ind_types.distinctness("option")
+  let some = @ind_types.injectivity("option")
+  let shapes = @bool.ispec(@common.tm("(vl : List[Val])"), val_list_shapes())
   lemma(
     "type_of_operation_sound",
     "∀ ge : Genv[F, V], ∀ op : Operation, ∀ vl : List[Val], ∀ sp : Val, ∀ v : Val, ∀ m : Mem, !(op == Omove) → eval_operation(ge, sp, op, vl, m) == SOME(v) → val_has_type(v, SND(type_of_operation(op)))",
     seq([gens, cases_on("op", "Operation", "operation"), rw([thm("eval_operation"), thm("eval_operation_with_symbols"), thm("type_of_operation"), @pair.thm("SND")]),
       @tactics.struct_cases_tac(shapes), rw([none, some]),
-      @tactics.try_tac(seq([strip, op_subst_vars(), rw([sym, sel, cmp, thm("type_add"), thm("type_addl")]), @tactics.no_tac])),
-      scalar]),
+      op_scalar_typing()]),
   )
 }

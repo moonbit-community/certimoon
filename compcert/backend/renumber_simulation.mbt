@@ -1,6 +1,8 @@
 // CompCert's backend/Renumberproof.v, step_simulation. The state and
 // frame maps below give the witnesses constructed by the Coq proof.
-// Their characterizations are proved from the original inductive rules.
+// The HOL helpers map_frame, valid_frame, map_state, valid_state,
+// frame_map, stack_map, state_map and step_image give their
+// characterizations and the simulation step for the canonical witness.
 
 ///|
 fn define_renumber_state_map() -> Unit raise {

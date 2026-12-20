@@ -56,6 +56,7 @@ pub fn verify() -> Int raise {
 ///|
 fn build_common() -> Unit raise {
   @lib.build()
+  @rstc.load()
   port.load(interface_aliases, prove_package)
 }
 
@@ -158,6 +159,40 @@ fn prove_package() -> Unit raise {
   prove_smallstep_simulations()
   define_smallstep_history()
   prove_smallstep_history()
+  define_switch_tree()
+  define_switch_validate()
+  prove_switch_splits()
+  prove_switch_jumptable()
+  prove_switch_validate()
+  prove_smallstep_run_induction()
+  prove_smallstep_sequences()
+  prove_smallstep_composition()
+  define_unityping()
+  prove_unityping_satisf()
+  prove_unityping_set()
+  prove_unityping_set_list()
+  prove_unityping_move()
+  prove_unityping_solve_rec()
+  prove_unityping_progress()
+  prove_unityping_round()
+  prove_unityping_recursion()
+  prove_unityping_solve()
+  define_smallstep_eventually()
+  prove_smallstep_eventually()
+  define_smallstep_eventually_run()
+  prove_smallstep_forward_eventually()
+  prove_smallstep_eventually_diagrams()
+  define_massert()
+  define_sepconj()
+  prove_separation_laws()
+  define_sep_range()
+  define_sep_contains()
+  prove_sep_range()
+  prove_sep_contains()
+  define_minjection()
+  prove_separation_parallel()
+  define_separation_global()
+  prove_separation_global()
 }
 
 ///|

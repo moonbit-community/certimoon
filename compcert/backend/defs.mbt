@@ -60,3 +60,11 @@ fn subst_vars() -> @tactics.Tactic {
     }),
   )
 }
+
+///|
+fn rec_def(name : String, recursion : @kernel.Thm, statement : String) -> Unit raise {
+  let equations = @recursion.new_recursive_definition(recursion)(@common.tm(statement)) catch {
+    e => raise Failure("compcert/backend: defining " + name + ": " + e.to_string())
+  }
+  record(name, equations, "definition")
+}

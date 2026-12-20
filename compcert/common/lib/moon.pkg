@@ -26,6 +26,8 @@ import {
   "moonbitlang/hol_light/recursion",
   "moonbitlang/hol_light/wf",
   "moonbitlang/hol_light_library/words",
+  "moonbitlang/hol_light_theories/permutation/morelist",
+  "moonbitlang/hol_light_theories/permutation/permuted",
   "moonbitlang/hol_light/cart",
   "moonbitlang/core/list",
 }

@@ -1,5 +1,5 @@
 // CompCert's backend/CminorSel.v (v3.18), lifting of let-bound variables.
-// See cminorsel.mbt for the license and the lemmas waiting for Selection.
+// See cminorsel.mbt for the license and cminorsel_lift_proof.mbt for preservation.
 // HOL's mutual datatype recursion theorem supplies the three lifting
 // functions at once and also supplies the exprlist recursions.
 // The cutoff comparison uses HOL's natural order.

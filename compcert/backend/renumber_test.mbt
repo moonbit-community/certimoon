@@ -19,6 +19,59 @@ test "Renumber rewrites a loop and removes an unnumbered node" {
 }
 
 ///|
+test "Renumber computes a branching main and proves its forward simulation" {
+  // Node 1 initializes a register before the branch at 6. The true edge
+  // goes to 5 and the false edge to 3. Both join at 7.
+  // Postorder visits 3 first, numbering 7, 3, 5, 6, 1 as 1, 2, 3, 4, 5.
+  let source_code = (
+    #|ptree_of_list([(XH, Iop(Ointconst(word(0)), NIL, XH, XO(XI(XH)))),
+    #|  (XO(XH), Ireturn(NONE)), (XI(XH), Inop(XI(XI(XH)))),
+    #|  (XI(XO(XH)), Iop(Omove, [XH], XH, XI(XI(XH)))),
+    #|  (XO(XI(XH)), Icond(Ccomp(Ceq), [XH, XH], XI(XO(XH)), XI(XH))),
+    #|  (XI(XI(XH)), Ireturn(SOME(XH)))])
+  )
+  let target_code = (
+    #|ptree_of_list([(XH, Ireturn(SOME(XH))), (XO(XH), Inop(XH)),
+    #|  (XI(XH), Iop(Omove, [XH], XH, XH)),
+    #|  (XO(XO(XH)), Icond(Ccomp(Ceq), [XH, XH], XI(XH), XO(XH))),
+    #|  (XI(XO(XH)), Iop(Ointconst(word(0)), NIL, XH, XO(XO(XH))))])
+  )
+  let program_type = "Program[Fundef[Rtl_function], Unit]"
+  let program = (code : String, entry : String) =>
+    "(Mkprogram([(XH, Gfun(Internal(Mkfunction(signature_main, NIL, int_of_num(0), \{code}, \{entry}))))], [XH], XH) : \{program_type})"
+  let source = program(source_code, "XH")
+  let target = program(target_code, "XI(XO(XH))")
+  let th = @compcert_backend.thm
+  let term = @common.tm
+  // Reuse the executable equations derived from the well-founded iterator.
+  let rules = renumber_extraction().rules + [
+    th("ptree_of_list"), th("fold_left"), @pair.thm("FST"), @pair.thm("SND"),
+  ]
+  let eval = renumber_test_eval(rules)
+  let result = eval(term("renumber_transf_program(\{source})"))
+  let expected_result = eval(term(target))
+  let actual = @kernel.rand(@kernel.concl(result))
+  guard @basics.aconv(actual, @kernel.rand(@kernel.concl(expected_result))) else {
+    raise Failure("unexpected Renumber result: " + @common.show(actual))
+  }
+  let computation = @kernel.trans(result, @equal.sym(expected_result))
+  assert_true(@kernel.hyp(computation).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(computation)).is_empty())
+  assert_true(@basics.aconv(
+    @kernel.concl(computation),
+    term("renumber_transf_program(\{source}) == \{target}"),
+  ))
+  let matching = @simp.rewrite_rule(@list.List([computation]))(
+    @bool.ispec(term(source), th("renumber_transf_program_match")),
+  )
+  let correct = @drule.match_mp(th("renumber_transf_program_correct"))(matching)
+  let expected = term("smallstep_forward_simulation(rtl_semantics(\{source}), rtl_semantics(\{target}))")
+  assert_true(@kernel.hyp(correct).is_empty())
+  assert_true(@kernel.frees(@kernel.concl(correct)).is_empty())
+  assert_true(@basics.aconv(@kernel.concl(correct), expected))
+}
+
+///|
 /// main calls the second internal function, which returns to node 2.
 /// Its back edge returns control to the call at node 1.
 test "a closed RTL program with a loop and a call has a forward simulation" {

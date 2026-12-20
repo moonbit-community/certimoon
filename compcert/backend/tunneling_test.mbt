@@ -1,26 +1,8 @@
 // Kernel evaluation of the v3.18 total Tunneling pass.
 
 ///|
-test "Tunneling collapses two conditional targets through a branch chain" {
-  @compcert_backend.load()
+fn tunneling_test_eval() -> @equal.Conv raise {
   let th = @compcert_backend.thm
-  let tm = @common.tm
-  let n2 = "XO(XH)"
-  let n3 = "XI(XH)"
-  let n4 = "XO(XO(XH))"
-  let entry = "XI(XO(XH))"
-  let clear = "Lop(Ointconst(integers_zero), NIL, R10)"
-  let ret = "[\{clear}, Lreturn]"
-  let cond = "[Lcond(Ccompimm(Ceq, integers_zero), [R10], \{n2}, \{n3})]"
-  let program = (dst : String, b1 : String, b2 : String, b3 : String) => (
-    $|(Mkprogram([(XH, Gfun(Internal(Ltl_Mkfunction(signature_main, int_of_num(0),
-    $| ptree_of_list([(XH, \{b1}), (\{n2}, \{b2}), (\{n3}, \{b3}), (\{n4}, \{ret}),
-    $|   (\{entry}, [\{clear}, Lbranch(\{dst})])]), \{entry}))))],
-    $| [XH], XH) : Ltl_program)
-  )
-  let source = program("XH", cond, "[Lbranch(\{n3})]", "[Lbranch(\{n4})]")
-  let branch = "[Lbranch(\{n4})]"
-  let target = program(n4, branch, branch, branch)
   let rules = [
     "tunneling_tunnel_program", "transform_program", "tunneling_tunnel_fundef",
     "transf_fundef", "tunneling_tunnel_function", "tunneling_tunnel_block",
@@ -52,9 +34,33 @@ test "Tunneling collapses two conditional targets through a branch chain" {
       @kernel.rand(@kernel.concl(first)))
     @kernel.trans(eq, @kernel.trans(first, branch))
   }
-  let eval = @equal.top_depth_conv(@equal.orelsec(rewrite, eval_conds))
+  @equal.top_depth_conv(@equal.orelsec(rewrite, eval_conds))
+}
+
+///|
+test "Tunneling collapses two conditional targets through a branch chain" {
+  @compcert_backend.load()
+  let th = @compcert_backend.thm
+  let tm = @common.tm
+  let n2 = "XO(XH)"
+  let n3 = "XI(XH)"
+  let n4 = "XO(XO(XH))"
+  let entry = "XI(XO(XH))"
+  let clear = "Lop(Ointconst(integers_zero), NIL, R10)"
+  let ret = "[\{clear}, Lreturn]"
+  let cond = "[Lcond(Ccompimm(Ceq, integers_zero), [R10], \{n2}, \{n3})]"
+  let program = (dst : String, b1 : String, b2 : String, b3 : String) => (
+    $|(Mkprogram([(XH, Gfun(Internal(Ltl_Mkfunction(signature_main, int_of_num(0),
+    $| ptree_of_list([(XH, \{b1}), (\{n2}, \{b2}), (\{n3}, \{b3}), (\{n4}, \{ret}),
+    $|   (\{entry}, [\{clear}, Lbranch(\{dst})])]), \{entry}))))],
+    $| [XH], XH) : Ltl_program)
+  )
+  let source = program("XH", cond, "[Lbranch(\{n3})]", "[Lbranch(\{n4})]")
+  let branch = "[Lbranch(\{n4})]"
+  let target = program(n4, branch, branch, branch)
+  let eval = tunneling_test_eval()
   let actual = eval(tm("tunneling_tunnel_program(\{source})"))
-  let expected = reduce(tm(target))
+  let expected = eval(tm(target))
   guard @basics.aconv(@kernel.rand(@kernel.concl(actual)), @kernel.rand(@kernel.concl(expected))) else {
     raise Failure("unexpected Tunneling result: " + @common.show(@kernel.rand(@kernel.concl(actual))))
   }

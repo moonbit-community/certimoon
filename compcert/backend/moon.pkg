@@ -11,6 +11,8 @@ import {
   "moonbitlang/hol_light/nums",
   "moonbitlang/hol_light/arith",
   "moonbitlang/hol_light_library/words",
+  "moonbitlang/hol_light_theories/permutation/morelist",
+  "moonbitlang/hol_light_theories/permutation/permuted",
   "moonbitlang/hol_light/theory",
   "moonbitlang/hol_light/define",
   "moonbitlang/hol_light/recursion",

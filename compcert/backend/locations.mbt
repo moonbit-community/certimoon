@@ -1,4 +1,4 @@
-// CompCert's backend/Locations.v (v3.18), lines 1–430, by Xavier Leroy
+// CompCert's backend/Locations.v (v3.18), by Xavier Leroy
 // (INRIA). Copyright INRIA. Distributed under the INRIA Non-Commercial
 // License Agreement. See LICENSE.
 //
@@ -10,15 +10,14 @@
 //   the original names for sizes in bytes.
 // - Locmap.t is the type abbreviation Locmap_t for (Loc) -> Val.
 // - locmap_undef_preserves_vundef is the local assertion P in Locmap.gus.
+// - locations_order.mbt defines the type, slot and location orders,
+//   including the interval characterization of Loc.diff.
 //
 // Omitted Coq declarations:
 // - slot_eq, Loc.eq, Loc.diff_dec, Loc.notin_dec and Loc.norepet_dec
 //   are decision procedures. HOL's if takes the proposition directly.
 // - The locs hint database, Set Implicit Arguments and the scope
 //   directive are Coq proof and elaboration settings.
-// - IndexedTyp, OrderedTyp, IndexedSlot, OrderedSlot and OrderedLoc
-//   (lines 431–586) wait for the passes that use them (Allocation and
-//   Stacking).
 
 ///|
 fn define_locations() -> Unit raise {
