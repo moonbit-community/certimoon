@@ -20,6 +20,8 @@ fn plain_instrs() -> Array[(String, String)] {
     ("Return", "return"),
     ("Memory_size", "memory.size"),
     ("Memory_grow", "memory.grow"),
+    ("Memory_copy", "memory.copy"),
+    ("Memory_fill", "memory.fill"),
   ]
   let signed = (op : String, name : String) => [
     (op + "(S)", name + "_s"),

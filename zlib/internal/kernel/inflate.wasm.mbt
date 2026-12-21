@@ -242,61 +242,26 @@ extern "wasm" fn inflate_member(
   #|          i32.lt_u
   #|          br_if 4
   #|          drop
-  #|          ;; Copy whole words only inside the validated payload.
-  #|          loop
-  #|            local.get 17
-  #|            i32.const 4
-  #|            i32.ge_u
-  #|            if
-  #|              local.get 2
-  #|              local.get 7
-  #|              i32.add
-  #|              local.get 0
-  #|              local.get 6
-  #|              i32.add
-  #|              i32.load
-  #|              i32.store
-  #|              local.get 6
-  #|              i32.const 4
-  #|              i32.add
-  #|              local.set 6
-  #|              local.get 7
-  #|              i32.const 4
-  #|              i32.add
-  #|              local.set 7
-  #|              local.get 17
-  #|              i32.const 4
-  #|              i32.sub
-  #|              local.set 17
-  #|              br 1
-  #|            end
-  #|          end
-  #|          loop
-  #|            local.get 17
-  #|            if
-  #|              local.get 2
-  #|              local.get 7
-  #|              i32.add
-  #|              local.get 0
-  #|              local.get 6
-  #|              i32.add
-  #|              i32.load8_u
-  #|              i32.store8
-  #|              local.get 6
-  #|              i32.const 1
-  #|              i32.add
-  #|              local.set 6
-  #|              local.get 7
-  #|              i32.const 1
-  #|              i32.add
-  #|              local.set 7
-  #|              local.get 17
-  #|              i32.const 1
-  #|              i32.sub
-  #|              local.set 17
-  #|              br 1
-  #|            end
-  #|          end
+  #|          ;; The whole payload and its destination have passed their bounds checks.
+  #|          local.get 17
+  #|          i32.eqz
+  #|          br_if 2
+  #|          local.get 2
+  #|          local.get 7
+  #|          i32.add
+  #|          local.get 0
+  #|          local.get 6
+  #|          i32.add
+  #|          local.get 17
+  #|          memory.copy
+  #|          local.get 6
+  #|          local.get 17
+  #|          i32.add
+  #|          local.set 6
+  #|          local.get 7
+  #|          local.get 17
+  #|          i32.add
+  #|          local.set 7
   #|          br 2
   #|        end
   #|        ;; Read HLIT, HDIST and HCLEN. Refill separately to keep the buffer below 21 bits.
@@ -2476,46 +2441,15 @@ extern "wasm" fn inflate_member(
   #|      i32.lt_u
   #|      br_if 2
   #|      drop
-  #|      ;; Four bytes are already committed at the source.
-  #|      loop
-  #|        local.get 17
-  #|        i32.const 4
-  #|        i32.ge_u
-  #|        local.get 18
-  #|        i32.const 4
-  #|        i32.ge_u
-  #|        i32.and
-  #|        if
-  #|          local.get 2
-  #|          local.get 7
-  #|          i32.add
-  #|          local.get 2
-  #|          local.get 7
-  #|          local.get 18
-  #|          i32.sub
-  #|          i32.add
-  #|          i32.load
-  #|          i32.store
-  #|          local.get 7
-  #|          i32.const 4
-  #|          i32.add
-  #|          local.set 7
-  #|          local.get 17
-  #|          i32.const 4
-  #|          i32.sub
-  #|          local.set 17
-  #|          br 1
-  #|        end
-  #|      end
-  #|      ;; Distance one repeats the previous byte in every lane.
-  #|      loop
-  #|        local.get 17
-  #|        i32.const 4
-  #|        i32.ge_u
+  #|      ;; Avoid bulk instruction overhead on short matches.
+  #|      local.get 17
+  #|      i32.const 16
+  #|      i32.ge_u
+  #|      if
+  #|        ;; Distance one repeats the last committed byte.
   #|        local.get 18
   #|        i32.const 1
   #|        i32.eq
-  #|        i32.and
   #|        if
   #|          local.get 2
   #|          local.get 7
@@ -2526,19 +2460,60 @@ extern "wasm" fn inflate_member(
   #|          i32.sub
   #|          i32.add
   #|          i32.load8_u
-  #|          i32.const 16843009
-  #|          i32.mul
-  #|          i32.store
+  #|          local.get 17
+  #|          memory.fill
   #|          local.get 7
-  #|          i32.const 4
+  #|          local.get 17
   #|          i32.add
   #|          local.set 7
-  #|          local.get 17
-  #|          i32.const 4
-  #|          i32.sub
-  #|          local.set 17
-  #|          br 1
+  #|          br 3
   #|        end
+  #|        ;; Grow the committed period, keeping the source address fixed.
+  #|        loop
+  #|          local.get 17
+  #|          local.get 18
+  #|          i32.gt_u
+  #|          if
+  #|            local.get 2
+  #|            local.get 7
+  #|            i32.add
+  #|            local.get 2
+  #|            local.get 7
+  #|            local.get 18
+  #|            i32.sub
+  #|            i32.add
+  #|            local.get 18
+  #|            memory.copy
+  #|            local.get 7
+  #|            local.get 18
+  #|            i32.add
+  #|            local.set 7
+  #|            local.get 17
+  #|            local.get 18
+  #|            i32.sub
+  #|            local.set 17
+  #|            local.get 18
+  #|            local.get 18
+  #|            i32.add
+  #|            local.set 18
+  #|            br 1
+  #|          end
+  #|        end
+  #|        local.get 2
+  #|        local.get 7
+  #|        i32.add
+  #|        local.get 2
+  #|        local.get 7
+  #|        local.get 18
+  #|        i32.sub
+  #|        i32.add
+  #|        local.get 17
+  #|        memory.copy
+  #|        local.get 7
+  #|        local.get 17
+  #|        i32.add
+  #|        local.set 7
+  #|        br 2
   #|      end
   #|      ;; Each read sees earlier writes, including those in this match.
   #|      loop

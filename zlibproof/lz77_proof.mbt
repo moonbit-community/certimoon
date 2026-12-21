@@ -86,34 +86,20 @@ fn copy_rules() -> Unit raise {
 }
 
 ///|
-fn copy_vcs(match_ : Bool) -> Array[@tactics.Tactic] raise {
+fn short_vcs() -> Array[@tactics.Tactic] raise {
   let base = seq([
     comparisons(),
-    if match_ {
-      seq([
-        asimp([thm("zword_sub")]),
-        val_words_tac(),
-        asimp([thm("zbuffer_read")]),
-      ])
-    } else {
-      @tactics.all_tac
-    },
+    asimp([thm("zword_sub")]),
+    val_words_tac(),
+    asimp([thm("zbuffer_read")]),
   ])
   let bounds = seq([
     base,
     have("LENGTH(\{history}) < \{capacity}", @int.asm_arith_tac),
     have("LENGTH(\{history}) <= \{capacity}", @int.asm_arith_tac),
   ])
-  let byte = if match_ {
-    "EL((offset : Num)-1,\{history})"
-  } else {
-    "EL((i : Num),\{source})"
-  }
+  let byte = "EL((offset : Num)-1,\{history})"
   let changes = { "hist": "CONS(\{byte},\{history})", "n": "(j : Num)" }
-  if !match_ {
-    changes["i"] = "(i : Num)+1"
-    changes["p"] = "8*((i : Num)+1)"
-  }
   let next = seq([
     bounds,
     have(
@@ -124,14 +110,11 @@ fn copy_vcs(match_ : Bool) -> Array[@tactics.Tactic] raise {
     @logic.subst_only("r"),
     witnesses(changes),
     both([
-      thm("stored_bytes"),
       thm("copy"),
-      thm("le_bits"),
       thm("zdec"),
       @equal.gsym(@words.thm("WORD_ADD")),
       thm("byte_roundtrip"),
       @lists.thm("LENGTH"),
-      arith("∀ i : Num, ∀ j : Num, i+1+j == i+SUC(j)"),
     ]),
     take_star(),
     asimp([thm("zword_sub")]),
@@ -158,71 +141,148 @@ fn copy_vcs(match_ : Bool) -> Array[@tactics.Tactic] raise {
 }
 
 ///|
-fn copy_loop(match_ : Bool) -> Fragment raise {
-  let name = if match_ { "zmatch" } else { "zstored" }
-  let labels = (if match_ { [] } else { [dyn_entry(), tokens()] }) +
-    [end_block()] +
-    outer_labels()
-  let (_, wide, rest) = if match_ { token_parts(4) } else { header_parts() }
-  let first = wide_loop(match_, false, wide, labels)
-  let (_, body, tail) = loop_parts(rest)
-  let (words, body, tail) = if match_ {
-    let (_, bytes, tail) = loop_parts(tail)
-    (first.then_(wide_loop(true, true, body, labels)), bytes, tail)
-  } else {
-    (first, body, tail)
-  }
+fn match_copy() -> Fragment raise {
+  let labels = [end_block()] + outer_labels()
+  let (ops, body, tail) = token_parts(4)
+  let pre = copy_state(true, "n <= 258")
+  let small = copy_state(true, "n < 16")
+  let large = copy_state(true, "16 <= n && n <= 258")
+  let gate = cut(
+    "zmatch_size",
+    pre,
+    ops[ops.length()-4:ops.length()-1].to_owned(),
+    guarded_pre(large, small),
+    labels,
+    [
+      seq([
+        rw([thm("wasm_bool_zero"), thm("val_uge")]),
+        val_words_tac(),
+        @class.cond_cases_tac,
+        witnesses({}),
+        arw([]),
+        @int.asm_arith_tac,
+      ]),
+    ],
+  )
+  let bulk = long_match(
+    split_loop(if_ops(ops.last().unwrap())), large, small, [small] + labels,
+  ).guarded()
   let rank = ranked_by("(n : Num)")
-  let done = copy_state(match_, "n == 0")
-  let loop_ = cut(
-    name + "_copy_step",
-    copy_state(match_, "n == r"),
+  let done = copy_state(true, "n == 0")
+  let short = cut(
+    "zmatch_byte_step",
+    copy_state(true, "n == r"),
     @basics.dest_list(body).to_array(),
     done,
-    [copy_state(match_, "n < r")] + labels,
-    copy_vcs(match_),
+    [copy_state(true, "n < r")] + labels,
+    short_vcs(),
     inner=true,
-    rules=(if match_ { ["zhistory_load"] } else { [] }) + ["zstore"],
-  ).ranked(
-    name + "_copy",
-    "r",
-    capacity,
-    copy_state(match_, "n < LENGTH(buf)+1"),
-    rank,
-    rank,
+    rules=["zhistory_load", "zstore"],
+  ).ranked("zmatch_byte", "r", "15", small, rank, rank)
+  let more = seq([
+    have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
+    witnesses({ "fuel": "(fuel : Num)-1" }),
+    both([thm("copy")]),
+    arw([]),
+    @int.asm_arith_tac,
+  ])
+  gate.then_(bulk).then_(short).then_(
+    cut("zmatch_commit", done, tail, end_block(), labels, [more]),
   )
-  let more = if match_ {
+}
+
+///|
+/// Each copy reads only committed data. The loop appends one full
+/// period, doubling its length while decreasing the remaining count.
+/// The last copy can therefore handle any positive remainder in one go.
+fn long_match(
+  parts : (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]),
+  large : String,
+  post : String,
+  labels : Array[String],
+) -> Fragment raise {
+  let (prefix, body, tail) = parts
+  let d = "(offset : Num)"
+  let n = "(n : Num)"
+  let r = "(r : Num)"
+  let dest = "(buf : \{bs})"
+  let side = seq([
+    comparisons(),
+    asimp([thm("zword_sub"), thm("zbuffer_length")]),
+    val_words_tac(),
+    @int.asm_arith_tac,
+  ])
+  let commit = (rle : Bool) => {
+    let offset = if rle { "1" } else { d }
     seq([
+      comparisons(),
       have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
-      witnesses({ "fuel": "(fuel : Num)-1" }),
-      both([thm("copy")]),
-      arw([]),
-      @int.asm_arith_tac,
-    ])
-  } else {
-    seq([
-      have("(p : Num) == 8*(i : Num)", @int.asm_arith_tac),
-      @logic.subst_only("p"),
-      witnesses({ "p": "8*(i : Num)", "b": "0" }),
-      both([thm("stored_bytes"), @arith.thm("ADD_CLAUSES")]),
+      if rle {
+        seq([
+          have("\{d} == 1", @int.asm_arith_tac),
+          @logic.subst_only("offset"),
+          get_fact("zbuffer_read", [dest, history, "1"]),
+          get_fact("zrle_bulk", [dest, history, n]),
+        ])
+      } else {
+        get_fact("zmatch_bulk", [dest, history, n, d])
+      },
+      witnesses({ "hist": "copy(\{n},\{offset},\{history})", "fuel": "(fuel : Num)-1" }),
+      take_star(),
+      asimp([thm("zword_sub"), thm("byte_roundtrip")]),
+      val_words_tac(),
+      arw([
+        @arith.thm("SUB_REFL"), thm("copy_length"),
+        @equal.gsym(@words.thm("WORD_ADD")),
+      ]),
+      strip(),
       arw([]),
       @int.asm_arith_tac,
     ])
   }
-  words
-  .then_(loop_)
-  .then_(
-    cut(
-      name + "_commit",
-      done,
-      tail,
-      if match_ {
-        end_block()
-      } else {
-        dyn_entry()
-      },
-      labels,
-      [more],
-    ),
+  let positive = copy_state(true, "0 < n && n <= 258")
+  let fill = cut(
+    "zmatch_fill",
+    large,
+    prefix,
+    positive,
+    labels,
+    [side, side, commit(true), seq([witnesses({}), arw([]), @int.asm_arith_tac])],
+    rules=["zhistory_load", "zfill"],
+  )
+  let step = seq([
+    comparisons(),
+    have("\{d} <= \{r} && LENGTH(\{history})+\{d} <= \{capacity}", @int.asm_arith_tac),
+    @logic.split_conjs(),
+    get_fact("zmatch_bulk", [dest, history, d, d]),
+    get_fact("zcopy_double", [r, d, history]),
+    witnesses({
+      "hist": "copy(\{d},\{d},\{history})",
+      "n": "\{r}-\{d}",
+      "offset": "\{d}+\{d}",
+    }),
+    take_star(),
+    asimp([thm("zword_sub")]),
+    val_words_tac(),
+    arw([thm("copy_length"), @equal.gsym(@words.thm("WORD_ADD"))]),
+    strip(),
+    arw([]),
+    @int.asm_arith_tac,
+  ])
+  let stop = seq([comparisons(), witnesses({ "n": r }), arw([]), @int.asm_arith_tac])
+  let rank = ranked_by(n)
+  let last_copy = copy_state(true, "0 < n && n <= offset")
+  let double = cut(
+    "zmatch_double_step",
+    copy_state(true, "0 < n && n == r"),
+    @basics.dest_list(body).to_array(),
+    last_copy,
+    [copy_state(true, "0 < n && n < r")] + labels,
+    [side, step, stop],
+    inner=true,
+    rules=["zwithin"],
+  ).ranked("zmatch_double", "r", "258", positive, rank, rank)
+  fill.then_(double).then_(
+    cut("zmatch_final", last_copy, tail, post, labels, [side, commit(false)], rules=["zwithin"]),
   )
 }

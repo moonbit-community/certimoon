@@ -521,36 +521,7 @@ fn prove_step_bounds() -> Unit raise {
       term_rw(lists),
     ]),
   )
-  let invert = (rel : String) => {
-    @tactics.first_x_assum(th => {
-      if head_name(@kernel.concl(th)) == rel {
-        @tactics.strip_assume_tac(
-          @equal.conv_rule(
-            @equal.thenc(
-              @simp.pure_once_rewrite_conv(ths([@wasm.thm(rel + "_cases")])),
-              arity_conv,
-            ),
-            th,
-          ),
-        )
-      } else {
-        @tactics.no_tac
-      }
-    })
-  }
-  let invert_step = seq([
-    forward2(thm("bound_basic_cases")),
-    @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
-    invert("reduce_base"),
-    @tactics.try_tac(invert("reduce_simple")),
-    subst_vars(),
-    @tactics.try_tac(
-      @tactics.first_assum(th => {
-        @tactics.contr_tac(@simp.rewrite_rule(ths([]))(th))
-      }),
-    ),
-    @tactics.try_tac(solve(seq([forward2(thm("no_trap")), term_rw([])]))),
-  ])
+  let invert_step = invert_basic_step()
   let one = arith("1 == SUC(0)")
   let enter = seq([
     term_rw([sb, one] + lists),
@@ -1234,4 +1205,38 @@ fn prove_term_arms() -> Unit raise {
       @tactics.first(@list.List([solve(arm("b1")), arm("b2")])),
     ]),
   )
+}
+
+///|
+fn invert_basic_step() -> @tactics.Tactic raise {
+  let invert = (rel : String) => {
+    @tactics.first_x_assum(th => {
+      if head_name(@kernel.concl(th)) == rel {
+        @tactics.strip_assume_tac(
+          @equal.conv_rule(
+            @equal.thenc(
+              @simp.pure_once_rewrite_conv(ths([@wasm.thm(rel + "_cases")])),
+              arity_conv,
+            ),
+            th,
+          ),
+        )
+      } else {
+        @tactics.no_tac
+      }
+    })
+  }
+  seq([
+    forward2(thm("bound_basic_cases")),
+    @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
+    invert("reduce_base"),
+    @tactics.try_tac(invert("reduce_simple")),
+    subst_vars(),
+    @tactics.try_tac(
+      @tactics.first_assum(th => {
+        @tactics.contr_tac(@simp.rewrite_rule(ths([]))(th))
+      }),
+    ),
+    @tactics.try_tac(solve(seq([forward2(thm("no_trap")), term_rw([])]))),
+  ])
 }

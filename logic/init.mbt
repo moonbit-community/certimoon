@@ -176,6 +176,13 @@ fn build_logic() -> Unit raise {
     prove_ranked_loop()
     prove_sl_loop_term()
     prove_term_arms()
+    section("Bulk memory, framed slices and linear reduction bounds")
+    prove_bulk_steps()
+    prove_bulk_byte()
+    prove_bulk_induction()
+    prove_bulk_regions()
+    prove_bulk_slices()
+    prove_bulk_termination()
   }
   logic_store.mark_proof_end()
   if @theory.fast_load.val &&

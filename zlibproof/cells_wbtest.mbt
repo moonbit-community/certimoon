@@ -339,6 +339,10 @@ fn MemoryRules::access(
   b : @kernel.Term,
   vals : Array[@kernel.Term],
 ) -> @kernel.Thm raise {
+  let op = @logic.head_name(b)
+  if op == "Memory_copy" || op == "Memory_fill" {
+    return r.bulk(root.val, s, f, op, vals)
+  }
   let args = @basics.strip_comb(b).1.to_array()
   let write = @logic.head_name(b) == "Store"
   let packed = @logic.head_name(args[1]) == "SOME"
@@ -454,4 +458,58 @@ fn image_conv(prefix : @kernel.Thm, suffix : @kernel.Thm) -> @equal.Conv {
     1,
     arg_rewrite(1, arg_rewrite(3, arg_rewrite(1, @equal.rand_conv(data)))),
   )
+}
+
+///|
+/// Only the initial bounds check needs the size of the tree. The ordinary
+/// packed operations produced by each unfolding use access above.
+fn MemoryRules::bulk(
+  r : MemoryRules,
+  root : Cell,
+  s : @kernel.Term,
+  f : @kernel.Term,
+  op : String,
+  vals : Array[@kernel.Term],
+) -> @kernel.Thm raise {
+  let words = vals[vals.length()-3:].to_owned().map(v => @kernel.rand(@kernel.rand(v)))
+  let num = (w : @kernel.Term) => @nums.dest_small_numeral(@kernel.rand(w))
+  let n = num(words[2])
+  let direction = if n == 0L {
+    "zero"
+  } else if op == "Memory_fill" || num(words[0]) <= num(words[1]) {
+    "up"
+  } else {
+    "down"
+  }
+  let args = words + (if n == 0L { [] } else { [tm("\{n - 1L}")] })
+  let store = "Wstore((fs : List[Cl]),NIL,[(Limit_t(0,NONE),(data : \{bs}))],NIL,NIL,NIL)"
+  let frame = "Wframe((ls : List[Value]),\{witness_inst})"
+  let rule = @bool.ispecl(
+    @list.List(args + [tm("(NIL : List[Value])"), tm(store), tm(frame), tm("0")]),
+    thm(op.to_lower() + "_" + direction + "_step"),
+  )
+  let need = @basics.dest_imp(@kernel.concl(rule)).0
+  let len = tm("LENGTH((data : \{bs})) == \{root.size}")
+  let side = @tactics.prove(
+    @bool.mk_imp(len, need),
+    seq([
+      @tactics.disch_tac,
+      arw([
+        @wasm.thm("s_mems"), @wasm.thm("mem_length"), @lists.thm("EL"),
+        @lists.thm("HD"), @pair.thm("SND"),
+      ]),
+      @tactics.conv_tac(r.compute),
+    ]),
+  )
+  let step = @bool.conjunct1(@bool.mp(rule, @bool.undisch(side)))
+  let step = @equal.conv_rule(
+    @equal.thenc(arg_rewrite(3, r.compute), @equal.rand_conv(r.compute)),
+    step,
+  )
+  let concrete = subst_named(@bool.disch(len, step), {
+    "data": root.bytes,
+    "fs": @basics.strip_comb(s).1.to_array()[0],
+    "ls": @basics.strip_comb(f).1.to_array()[0],
+  })
+  @bool.mp(concrete, root.length)
 }

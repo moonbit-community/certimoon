@@ -41,6 +41,14 @@ test "code is printed as WebAssembly text, and reads back" {
 }
 
 ///|
+test "bulk memory round-trips as plain single-memory instructions" {
+  load()
+  let code = @term_syntax.parse_term("[Memory_copy, Memory_fill]")
+  inspect(wat_of_code(code), content="memory.copy\nmemory.fill")
+  assert_true(code_of_wat(wat_of_code(code)) == code)
+}
+
+///|
 test "symbolic linked indices print and read back" {
   load()
   let code = @term_syntax.parse_term(

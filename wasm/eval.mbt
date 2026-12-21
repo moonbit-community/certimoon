@@ -1241,8 +1241,9 @@ fn memory(s : @kernel.Term, f : @kernel.Term) -> (@kernel.Term, @kernel.Term) ra
 /// local.get/set need the frame written out (`Wframe([...], inst)`).
 /// Raises if a step has no rule here (see the top of this file) or after
 /// `max_steps` steps.
-/// A memory_step can supply a proved Load or Store reduction for compact
-/// memories. This mode expects numeric locals, a single instance and
+/// For compact memories, memory_step supplies proved Load, Store,
+/// Memory_copy and Memory_fill reductions. This mode expects numeric
+/// locals, a single instance and
 /// explicit instruction lists. Every step is checked by reduce_trans.
 pub fn run(
   cfg : @kernel.Term,

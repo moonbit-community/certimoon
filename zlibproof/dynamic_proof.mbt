@@ -158,7 +158,7 @@ fn plain_choose() -> Fragment raise {
   cut(
     "zplain_choose",
     plain_entry(),
-    header_parts().0[:12].to_owned(),
+    stored_ops()[:12].to_owned(),
     stored_at(),
     plain_labels(),
     [fixed, stored],
@@ -167,5 +167,5 @@ fn plain_choose() -> Fragment raise {
 
 ///|
 fn plain_arm() -> Fragment raise {
-  plain_choose().then_(stored_checks()).then_(copy_loop(false)).guarded()
+  plain_choose().then_(stored_checks()).then_(stored_copy()).guarded()
 }

@@ -47,7 +47,17 @@ fn registers(
       (27, "last"),
     ] +
     live {
-    mutable[k - 6] = "word(\{v})"
+    // The proof's register numbers are stable across compiler builds.
+    // Map them to the optimized member function's actual local indices.
+    let slot = match k {
+      8 => 9
+      9 => 8
+      18 => 19
+      19 => 20
+      20 => 18
+      _ => k
+    }
+    mutable[slot - 6] = "word(\{v})"
   }
   let mut bind = "∃ ws : \{ws_ty}, ∃ hist : \{bs}, " +
     fields

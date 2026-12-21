@@ -269,6 +269,25 @@ test "memory.fill and memory.copy" {
     [I32Val(0x0302_0101)],
   )
   |> ignore
+  computes_in(
+    st,
+    [I32Const(0), I32Const(1), I32Const(3), MemoryCopy, I32Const(0), Load(I32, 0)],
+    [I32Val(0x0404_0302)],
+  )
+  |> ignore
+  // Zero bytes may start exactly one past the last byte, on either side.
+  computes_in(
+    st,
+    [
+      I32Const(8), I32Const(8), I32Const(0), MemoryCopy,
+      I32Const(8), I32Const(255), I32Const(0), MemoryFill,
+      I32Const(0), Load(I32, 0),
+    ],
+    [I32Val(0x0403_0201)],
+  )
+  |> ignore
+  traps_in(st, [I32Const(9), I32Const(0), I32Const(0), MemoryFill])
+  traps_in(st, [I32Const(0), I32Const(9), I32Const(0), MemoryCopy])
   traps_in(st, [I32Const(6), I32Const(0), I32Const(3), MemoryFill])
 }
 

@@ -289,6 +289,7 @@ fn extra_cut(is_len : Bool) -> Fragment raise {
 
 ///|
 fn match_cut() -> Fragment raise {
+  let ops = token_parts(4).0
   let rules = [thm("zmatch"), thm("match_command")] + commit_rules()
   let d = "(offset : Num)"
   let out = "LENGTH(\{history})"
@@ -325,8 +326,8 @@ fn match_cut() -> Fragment raise {
   cut(
     "zmatch_check",
     match_ready(),
-    token_parts(4).0[18:].to_owned(),
-    copy_state(true, "n < LENGTH(buf)+1"),
+    ops[18:ops.length()-4].to_owned(),
+    copy_state(true, "n <= 258"),
     [end_block()] + outer_labels(),
     [
       invalid("!(\{d} <= \{out})"),
@@ -351,5 +352,5 @@ fn compressed_tokens() -> Fragment raise {
   .then_(Field::DistanceExtra.refill(token_parts(3).1))
   .then_(extra_cut(false))
   .then_(match_cut())
-  .then_(copy_loop(true))
+  .then_(match_copy())
 }

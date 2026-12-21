@@ -68,6 +68,8 @@ SUPPORTED_PLAIN = {
     "return",
     "memory.size",
     "memory.grow",
+    "memory.copy",
+    "memory.fill",
 }
 for _ty in ("i32", "i64"):
     for _op in (
@@ -552,6 +554,16 @@ def normalize_body(
                 raise ValueError(f"named local operand unsupported: {op} {rest}")
             out.append("  " * indent + f"{op} {int(rest)}")
             continue
+
+        # wasm-tools omits the default memory. Accept explicit indices
+        # only when the complete immediate names memory zero throughout.
+        if op in ("memory.copy", "memory.fill"):
+            indices = []
+            while body and isinstance(body[0], str) and re.fullmatch(r"[$+\-0-9].*", body[0]):
+                indices.append(body.popleft())
+            expected = ["0", "0"] if op == "memory.copy" else ["0"]
+            if indices and indices != expected:
+                raise ValueError(f"unsupported memory indices for {op}: {indices}")
 
         if op in SUPPORTED_PLAIN:
             out.append("  " * indent + op)

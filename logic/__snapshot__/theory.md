@@ -11754,3 +11754,1260 @@ then
     [If(tb, bs1, bs2)],
     3 + MAX(b1, b2))
 ```
+
+## Bulk memory, framed slices and linear reduction bounds
+
+lemma `bulk_val`
+
+```
+∀ (n : Num)
+if
+  1. n < 4294967296
+then
+  (val : (W32) -> Num)((word : (Num) -> W32)(n)) == n
+```
+
+lemma `bulk_limit`
+
+```
+∀ (x : W32), val(x) < 4294967296
+```
+
+lemma `bulk_st`
+
+```
+∀ (v l : List[Value]) (R : GProp) (bs : List[B_e]) (q : SAssn),
+  sl_triple(st(v, l, R), bs, q) == (
+    ∀ r : HProp,
+      ∀ s : Wstore,
+        ∀ f : Wframe,
+          ∀ j : Num,
+            ∀ b : Num,
+              smem_ind(f_inst(f)) == SOME(j)
+              && j < LENGTH(s_mems(s))
+              && globs_ok(s, f)
+              && f_locs(f) == l
+              && (
+                   (R(gvals(s, f), mem_length(EL(j, s_mems(s)))) * r)(
+                     heap_of(EL(j, s_mems(s))))) → safe(
+                   b,
+                   s,
+                   f,
+                   APPEND(MAP(v_to_e, v), MAP(Basic, bs)),
+                   lift(q, r)))
+```
+
+lemma `bulk_safe_step`
+
+```
+∀ (b : Num) (s : Wstore) (f : Wframe) (es out : List[Einstr]) (q : Assn)
+if
+  1. reduce(s, f, es, s, f, out)
+     && (
+          ∀ s2 : Wstore,
+            ∀ f2 : Wframe,
+              ∀ es2 : List[Einstr],
+                reduce(s, f, es, s2, f2, es2) → s2 == s
+                && f2 == f
+                && es2 == out)
+  2. ∀ a : Num, safe(a, s, f, out, q)
+then
+  safe(b, s, f, es, q)
+```
+
+lemma `bulk_frame`
+
+```
+∀ (R : GProp) (gs : List[Value]) (ms : Num) (fr : HProp) (h : Heap)
+if
+  1. (R(gs, ms) * fr)(h)
+then
+  ∃ (part : Heap), R(gs, ms, part)
+```
+
+lemma `arity_simple_memory_fill`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(APPEND(suf, [Basic(Memory_fill)]), e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 3
+```
+
+lemma `arity_memory_fill`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(s, f, APPEND(suf, [Basic(Memory_fill)]), s2, f2, e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 3
+```
+
+lemma `prefix_memory_fill`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstNum(ConstInt32((d : W32)))),
+          Basic(EConstNum(ConstInt32((x : W32)))),
+          Basic(EConstNum(ConstInt32((k : W32)))), Basic(Memory_fill)]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstNum(ConstInt32((d : W32)))),
+          Basic(EConstNum(ConstInt32((x : W32)))),
+          Basic(EConstNum(ConstInt32((k : W32)))), Basic(Memory_fill)],
+         s2,
+         f2,
+         e)
+```
+
+lemma `st_memory_fill_const`
+
+```
+∀ (d x k : W32) (v l : List[Value]) (R : GProp) (q : SAssn),
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      R),
+    [Memory_fill],
+    q) == sl_triple(
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_fill],
+    q)
+```
+
+lemma `memory_fill_zero_step`
+
+```
+∀ (d x k : W32) (v : List[Value]) (s : Wstore) (f : Wframe) (j : Num)
+if
+  1. smem_ind(f_inst(f)) == SOME(j)
+  2. val(d) + val(k) <= mem_length(EL(j, s_mems(s)))
+  3. val(k) == 0
+then
+  reduce(
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, v),
+      [Basic(EConstNum(ConstInt32(d))), Basic(EConstNum(ConstInt32(x))),
+       Basic(EConstNum(ConstInt32(k))), Basic(Memory_fill)]),
+    s,
+    f,
+    APPEND(MAP(v_to_e, v), NIL))
+  && ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce(
+             s,
+             f,
+             APPEND(
+               MAP(v_to_e, v),
+               [Basic(EConstNum(ConstInt32(d))),
+                Basic(EConstNum(ConstInt32(x))),
+                Basic(EConstNum(ConstInt32(k))), Basic(Memory_fill)]),
+             s2,
+             f2,
+             es2) → s2
+             == s
+           && f2 == f
+           && es2 == APPEND(MAP(v_to_e, v), NIL)
+```
+
+lemma `memory_fill_zero`
+
+```
+∀ (d x k : W32) (v l : List[Value]) (R : GProp) (q : SAssn)
+if
+  1. val(k) == 0
+  2. ∀ gs : List[Value],
+       ∀ ms : Num, ∀ h : Heap, R(gs, ms, h) → val(d) + val(k) <= ms
+  3. sl_triple(st(v, l, R), NIL, q)
+then
+  sl_triple(
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_fill],
+    q)
+```
+
+lemma `memory_fill_up_step`
+
+```
+∀ (d x k : W32) (n j : Num) (v : List[Value]) (s : Wstore) (f : Wframe)
+if
+  1. smem_ind(f_inst(f)) == SOME(j)
+  2. val(d) + val(k) <= mem_length(EL(j, s_mems(s)))
+  3. val(k) == n + 1
+then
+  reduce(
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, v),
+      [Basic(EConstNum(ConstInt32(d))), Basic(EConstNum(ConstInt32(x))),
+       Basic(EConstNum(ConstInt32(k))), Basic(Memory_fill)]),
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, v),
+      MAP(
+        Basic,
+        APPEND(
+          [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+           Store(T_i32, SOME(Tp_i8), 0, 0)],
+          [EConstNum(ConstInt32(word(val(d) + 1))),
+           EConstNum(ConstInt32(x)), EConstNum(ConstInt32(word(n))),
+           Memory_fill]))))
+  && ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce(
+             s,
+             f,
+             APPEND(
+               MAP(v_to_e, v),
+               [Basic(EConstNum(ConstInt32(d))),
+                Basic(EConstNum(ConstInt32(x))),
+                Basic(EConstNum(ConstInt32(k))), Basic(Memory_fill)]),
+             s2,
+             f2,
+             es2) → s2
+             == s
+           && f2 == f
+           && es2 == APPEND(
+                MAP(v_to_e, v),
+                MAP(
+                  Basic,
+                  APPEND(
+                    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+                     Store(T_i32, SOME(Tp_i8), 0, 0)],
+                    [EConstNum(ConstInt32(word(val(d) + 1))),
+                     EConstNum(ConstInt32(x)),
+                     EConstNum(ConstInt32(word(n))), Memory_fill])))
+```
+
+lemma `memory_fill_up`
+
+```
+∀ (d x k : W32) (n : Num) (v l : List[Value]) (R : GProp) (q : SAssn)
+if
+  1. val(k) == n + 1
+  2. ∀ gs : List[Value],
+       ∀ ms : Num, ∀ h : Heap, R(gs, ms, h) → val(d) + val(k) <= ms
+  3. sl_triple(
+       st(v, l, R),
+       APPEND(
+         [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+          Store(T_i32, SOME(Tp_i8), 0, 0)],
+         [EConstNum(ConstInt32(word(val(d) + 1))), EConstNum(ConstInt32(x)),
+          EConstNum(ConstInt32(word(n))), Memory_fill]),
+       q)
+then
+  sl_triple(
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_fill],
+    q)
+```
+
+lemma `arity_simple_memory_copy`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(APPEND(suf, [Basic(Memory_copy)]), e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 3
+```
+
+lemma `arity_memory_copy`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(s, f, APPEND(suf, [Basic(Memory_copy)]), s2, f2, e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 3
+```
+
+lemma `prefix_memory_copy`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstNum(ConstInt32((d : W32)))),
+          Basic(EConstNum(ConstInt32((x : W32)))),
+          Basic(EConstNum(ConstInt32((k : W32)))), Basic(Memory_copy)]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstNum(ConstInt32((d : W32)))),
+          Basic(EConstNum(ConstInt32((x : W32)))),
+          Basic(EConstNum(ConstInt32((k : W32)))), Basic(Memory_copy)],
+         s2,
+         f2,
+         e)
+```
+
+lemma `st_memory_copy_const`
+
+```
+∀ (d x k : W32) (v l : List[Value]) (R : GProp) (q : SAssn),
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      R),
+    [Memory_copy],
+    q) == sl_triple(
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_copy],
+    q)
+```
+
+lemma `memory_copy_zero_step`
+
+```
+∀ (d x k : W32) (v : List[Value]) (s : Wstore) (f : Wframe) (j : Num)
+if
+  1. smem_ind(f_inst(f)) == SOME(j)
+  2. val(d) + val(k) <= mem_length(EL(j, s_mems(s)))
+  3. val(x) + val(k) <= mem_length(EL(j, s_mems(s)))
+  4. val(k) == 0
+then
+  reduce(
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, v),
+      [Basic(EConstNum(ConstInt32(d))), Basic(EConstNum(ConstInt32(x))),
+       Basic(EConstNum(ConstInt32(k))), Basic(Memory_copy)]),
+    s,
+    f,
+    APPEND(MAP(v_to_e, v), NIL))
+  && ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce(
+             s,
+             f,
+             APPEND(
+               MAP(v_to_e, v),
+               [Basic(EConstNum(ConstInt32(d))),
+                Basic(EConstNum(ConstInt32(x))),
+                Basic(EConstNum(ConstInt32(k))), Basic(Memory_copy)]),
+             s2,
+             f2,
+             es2) → s2
+             == s
+           && f2 == f
+           && es2 == APPEND(MAP(v_to_e, v), NIL)
+```
+
+lemma `memory_copy_zero`
+
+```
+∀ (d x k : W32) (v l : List[Value]) (R : GProp) (q : SAssn)
+if
+  1. val(k) == 0
+  2. ∀ gs : List[Value],
+       ∀ ms : Num,
+         ∀ h : Heap,
+           R(gs, ms, h) → val(d) + val(k) <= ms && val(x) + val(k) <= ms
+  3. sl_triple(st(v, l, R), NIL, q)
+then
+  sl_triple(
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_copy],
+    q)
+```
+
+lemma `memory_copy_up_step`
+
+```
+∀ (d x k : W32) (n j : Num) (v : List[Value]) (s : Wstore) (f : Wframe)
+if
+  1. smem_ind(f_inst(f)) == SOME(j)
+  2. val(d) + val(k) <= mem_length(EL(j, s_mems(s)))
+  3. val(x) + val(k) <= mem_length(EL(j, s_mems(s)))
+  4. val(k) == n + 1
+  5. val(d) <= val(x)
+then
+  reduce(
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, v),
+      [Basic(EConstNum(ConstInt32(d))), Basic(EConstNum(ConstInt32(x))),
+       Basic(EConstNum(ConstInt32(k))), Basic(Memory_copy)]),
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, v),
+      MAP(
+        Basic,
+        APPEND(
+          [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+           Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+           Store(T_i32, SOME(Tp_i8), 0, 0)],
+          [EConstNum(ConstInt32(word(val(d) + 1))),
+           EConstNum(ConstInt32(word(val(x) + 1))),
+           EConstNum(ConstInt32(word(n))), Memory_copy]))))
+  && ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce(
+             s,
+             f,
+             APPEND(
+               MAP(v_to_e, v),
+               [Basic(EConstNum(ConstInt32(d))),
+                Basic(EConstNum(ConstInt32(x))),
+                Basic(EConstNum(ConstInt32(k))), Basic(Memory_copy)]),
+             s2,
+             f2,
+             es2) → s2
+             == s
+           && f2 == f
+           && es2 == APPEND(
+                MAP(v_to_e, v),
+                MAP(
+                  Basic,
+                  APPEND(
+                    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+                     Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                     Store(T_i32, SOME(Tp_i8), 0, 0)],
+                    [EConstNum(ConstInt32(word(val(d) + 1))),
+                     EConstNum(ConstInt32(word(val(x) + 1))),
+                     EConstNum(ConstInt32(word(n))), Memory_copy])))
+```
+
+lemma `memory_copy_up`
+
+```
+∀ (d x k : W32) (n : Num) (v l : List[Value]) (R : GProp) (q : SAssn)
+if
+  1. val(k) == n + 1
+  2. val(d) <= val(x)
+  3. ∀ gs : List[Value],
+       ∀ ms : Num,
+         ∀ h : Heap,
+           R(gs, ms, h) → val(d) + val(k) <= ms && val(x) + val(k) <= ms
+  4. sl_triple(
+       st(v, l, R),
+       APPEND(
+         [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+          Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+          Store(T_i32, SOME(Tp_i8), 0, 0)],
+         [EConstNum(ConstInt32(word(val(d) + 1))),
+          EConstNum(ConstInt32(word(val(x) + 1))),
+          EConstNum(ConstInt32(word(n))), Memory_copy]),
+       q)
+then
+  sl_triple(
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_copy],
+    q)
+```
+
+lemma `memory_copy_down_step`
+
+```
+∀ (d x k : W32) (n j : Num) (v : List[Value]) (s : Wstore) (f : Wframe)
+if
+  1. smem_ind(f_inst(f)) == SOME(j)
+  2. val(d) + val(k) <= mem_length(EL(j, s_mems(s)))
+  3. val(x) + val(k) <= mem_length(EL(j, s_mems(s)))
+  4. val(k) == n + 1
+  5. val(d) > val(x)
+then
+  reduce(
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, v),
+      [Basic(EConstNum(ConstInt32(d))), Basic(EConstNum(ConstInt32(x))),
+       Basic(EConstNum(ConstInt32(k))), Basic(Memory_copy)]),
+    s,
+    f,
+    APPEND(
+      MAP(v_to_e, v),
+      MAP(
+        Basic,
+        APPEND(
+          [EConstNum(ConstInt32(word(val(d) + n))),
+           EConstNum(ConstInt32(word(val(x) + n))),
+           Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+           Store(T_i32, SOME(Tp_i8), 0, 0)],
+          [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+           EConstNum(ConstInt32(word(n))), Memory_copy]))))
+  && ∀ s2 : Wstore,
+       ∀ f2 : Wframe,
+         ∀ es2 : List[Einstr],
+           reduce(
+             s,
+             f,
+             APPEND(
+               MAP(v_to_e, v),
+               [Basic(EConstNum(ConstInt32(d))),
+                Basic(EConstNum(ConstInt32(x))),
+                Basic(EConstNum(ConstInt32(k))), Basic(Memory_copy)]),
+             s2,
+             f2,
+             es2) → s2
+             == s
+           && f2 == f
+           && es2 == APPEND(
+                MAP(v_to_e, v),
+                MAP(
+                  Basic,
+                  APPEND(
+                    [EConstNum(ConstInt32(word(val(d) + n))),
+                     EConstNum(ConstInt32(word(val(x) + n))),
+                     Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                     Store(T_i32, SOME(Tp_i8), 0, 0)],
+                    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+                     EConstNum(ConstInt32(word(n))), Memory_copy])))
+```
+
+lemma `memory_copy_down`
+
+```
+∀ (d x k : W32) (n : Num) (v l : List[Value]) (R : GProp) (q : SAssn)
+if
+  1. val(k) == n + 1
+  2. val(d) > val(x)
+  3. ∀ gs : List[Value],
+       ∀ ms : Num,
+         ∀ h : Heap,
+           R(gs, ms, h) → val(d) + val(k) <= ms && val(x) + val(k) <= ms
+  4. sl_triple(
+       st(v, l, R),
+       APPEND(
+         [EConstNum(ConstInt32(word(val(d) + n))),
+          EConstNum(ConstInt32(word(val(x) + n))),
+          Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+          Store(T_i32, SOME(Tp_i8), 0, 0)],
+         [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+          EConstNum(ConstInt32(word(n))), Memory_copy]),
+       q)
+then
+  sl_triple(
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_copy],
+    q)
+```
+
+lemma `memory_fill_byte`
+
+```
+∀ (v l : List[Value]) (d x : W32) (a : Byte) (fp : GProp),
+  sl_triple(
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) => (fp(gs, ms) * pts(val(d), [a]))),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     Store(T_i32, SOME(Tp_i8), 0, 0)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (fp(gs, ms) * pts(val(d), [word_zx(x)]))))
+```
+
+lemma `memory_copy_byte`
+
+```
+∀ (v l : List[Value]) (d x : W32) (a b : Byte) (fp : GProp),
+  sl_triple(
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (fp(gs, ms) * pts(val(d), [a]) * pts(val(x), [b]))),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 0), Store(T_i32, SOME(Tp_i8), 0, 0)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (fp(gs, ms) * pts(val(d), [b]) * pts(val(x), [b]))))
+```
+
+lemma `bulk_cons`
+
+```
+∀ (xs : List[Byte]) (n : Num)
+if
+  1. LENGTH(xs) == SUC(n)
+then
+  ∃ (b : Byte) (ys : List[Byte]),
+    xs == CONS(b, ys)
+    && LENGTH(ys) == n
+```
+
+lemma `bulk_snoc`
+
+```
+∀ (xs : List[Byte]) (n : Num)
+if
+  1. LENGTH(xs) == SUC(n)
+then
+  ∃ (b : Byte) (ys : List[Byte]),
+    xs == APPEND(ys, [b])
+    && LENGTH(ys) == n
+```
+
+lemma `memory_fill_induct`
+
+```
+∀ (n d : Num) (v l : List[Value]) (x : W32) (old : List[Byte]) (fp : GProp)
+if
+  1. LENGTH(old) == n
+  2. n < 4294967296
+  3. d + n <= 4294967296
+  4. ∀ gs : List[Value], ∀ ms : Num, ∀ h : Heap, fp(gs, ms, h) → d + n <= ms
+then
+  sl_triple(
+    st(v, l, (gs : List[Value]) => (ms : Num) => (pts(d, old) * fp(gs, ms))),
+    [EConstNum(ConstInt32(word(d))), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(word(n))), Memory_fill],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(d, REPLICATE(n, word_zx(x))) * fp(gs, ms))))
+```
+
+lemma `memory_copy_induct`
+
+```
+∀ (n d t : Num) (v l : List[Value]) (data old : List[Byte]) (fp : GProp)
+if
+  1. LENGTH(old) == n
+  2. LENGTH(data) == n
+  3. n < 4294967296
+  4. d + n <= 4294967296
+  5. t + n <= 4294967296
+  6. ∀ gs : List[Value],
+       ∀ ms : Num, ∀ h : Heap, fp(gs, ms, h) → d + n <= ms && t + n <= ms
+then
+  sl_triple(
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(d, old) * pts(t, data) * fp(gs, ms))),
+    [EConstNum(ConstInt32(word(d))), EConstNum(ConstInt32(word(t))),
+     EConstNum(ConstInt32(word(n))), Memory_copy],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(d, data) * pts(t, data) * fp(gs, ms))))
+```
+
+lemma `bulk_inside`
+
+```
+∀ (a : Num) (xs : List[Byte]) (r : HProp) (m : Mem)
+if
+  1. (pts(a, xs) * r)(heap_of(m))
+  2. 0 < LENGTH(xs)
+then
+  a + LENGTH(xs) <= mem_length(m)
+```
+
+lemma `st_memory_fill`
+
+```
+∀ (d x k : W32) (v l : List[Value]) (old : List[Byte]) (fp : GProp)
+if
+  1. LENGTH(old) == val(k)
+  2. val(d) + val(k) <= 4294967296
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        val(d) + val(k) <= ms && ((pts(val(d), old) * fp(gs, ms))(h))),
+    [Memory_fill],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(d), REPLICATE(val(k), word_zx(x))) * fp(gs, ms))))
+```
+
+lemma `st_memory_fill_nonempty`
+
+```
+∀ (d x k : W32) (v l : List[Value]) (old : List[Byte]) (fp : GProp)
+if
+  1. 0 < val(k)
+  2. LENGTH(old) == val(k)
+  3. val(d) + val(k) <= 4294967296
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(d), old) * fp(gs, ms))),
+    [Memory_fill],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(d), REPLICATE(val(k), word_zx(x))) * fp(gs, ms))))
+```
+
+lemma `st_memory_copy`
+
+```
+∀ (d x k : W32) (v l : List[Value]) (old data : List[Byte]) (fp : GProp)
+if
+  1. LENGTH(old) == val(k)
+  2. LENGTH(data) == val(k)
+  3. val(d) + val(k) <= 4294967296
+  4. val(x) + val(k) <= 4294967296
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (val(d) + val(k) <= ms && val(x) + val(k) <= ms)
+        && ((pts(val(d), old) * pts(val(x), data) * fp(gs, ms))(h))),
+    [Memory_copy],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(d), data) * pts(val(x), data) * fp(gs, ms))))
+```
+
+lemma `st_memory_copy_nonempty`
+
+```
+∀ (d x k : W32) (v l : List[Value]) (old data : List[Byte]) (fp : GProp)
+if
+  1. 0 < val(k)
+  2. LENGTH(old) == val(k)
+  3. LENGTH(data) == val(k)
+  4. val(d) + val(k) <= 4294967296
+  5. val(x) + val(k) <= 4294967296
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(d), old) * pts(val(x), data) * fp(gs, ms))),
+    [Memory_copy],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(d), data) * pts(val(x), data) * fp(gs, ms))))
+```
+
+lemma `bulk_join`
+
+```
+∀ (xs : List[Byte]) (i : Num), APPEND(take(i, xs), drop(i, xs)) == xs
+```
+
+lemma `bulk_splice`
+
+```
+∀ (a i n : Num) (xs ys : List[Byte])
+if
+  1. i <= LENGTH(xs)
+  2. LENGTH(ys) == n
+then
+  pts(a, APPEND(take(i, xs), APPEND(ys, drop(n, drop(i, xs))))) == (
+    pts(a + i, ys) * pts(a, take(i, xs)) * pts(a + i + n, drop(n, drop(i, xs))))
+```
+
+lemma `bulk_slice_length`
+
+```
+∀ (xs : List[Byte]) (i n : Num)
+if
+  1. i + n <= LENGTH(xs)
+then
+  LENGTH(take(n, drop(i, xs))) == n
+```
+
+lemma `bulk_focus`
+
+```
+∀ (a i n : Num) (xs : List[Byte])
+if
+  1. i + n <= LENGTH(xs)
+then
+  pts(a, xs) == (
+    pts(a + i, take(n, drop(i, xs)))
+    * pts(a, take(i, xs))
+    * pts(a + i + n, drop(n, drop(i, xs))))
+```
+
+lemma `st_memory_fill_slice`
+
+```
+∀ (v l : List[Value]) (P J x K : W32) (xs : List[Byte]) (fp : GProp)
+if
+  1. 0 < val(K)
+  2. val(P) + LENGTH(xs) <= 4294967296
+  3. val(J) + val(K) <= LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32((P +₃₂ J))), V_num(ConstInt32(x)),
+         V_num(ConstInt32(K))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P), xs) * fp(gs, ms))),
+    [Memory_fill],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (
+          pts(
+            val(P),
+            APPEND(
+              take(val(J), xs),
+              APPEND(
+                REPLICATE(val(K), word_zx(x)),
+                drop(val(K), drop(val(J), xs)))))
+          * fp(gs, ms))))
+```
+
+lemma `st_memory_copy_slice`
+
+```
+∀ (v l : List[Value]) (P J Src Ix K : W32) (xs ys : List[Byte]) (fp : GProp)
+if
+  1. 0 < val(K)
+  2. val(P) + LENGTH(xs) <= 4294967296
+  3. val(J) + val(K) <= LENGTH(xs)
+  4. val(Src) + LENGTH(ys) <= 4294967296
+  5. val(Ix) + val(K) <= LENGTH(ys)
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32((P +₃₂ J))), V_num(ConstInt32((Src +₃₂ Ix))),
+         V_num(ConstInt32(K))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(Src), ys) * pts(val(P), xs) * fp(gs, ms))),
+    [Memory_copy],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (
+          pts(val(Src), ys)
+          * pts(
+              val(P),
+              APPEND(
+                take(val(J), xs),
+                APPEND(
+                  take(val(K), drop(val(Ix), ys)),
+                  drop(val(K), drop(val(J), xs)))))
+          * fp(gs, ms))))
+```
+
+lemma `st_memory_copy_within`
+
+```
+∀ (v l : List[Value]) (P J Ix K : W32) (xs : List[Byte]) (fp : GProp)
+if
+  1. 0 < val(K)
+  2. val(P) + LENGTH(xs) <= 4294967296
+  3. val(J) + val(K) <= LENGTH(xs)
+  4. val(Ix) + val(K) <= val(J)
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32((P +₃₂ J))), V_num(ConstInt32((P +₃₂ Ix))),
+         V_num(ConstInt32(K))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P), xs) * fp(gs, ms))),
+    [Memory_copy],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (
+          pts(
+            val(P),
+            APPEND(
+              take(val(J), xs),
+              APPEND(
+                take(val(K), drop(val(Ix), take(val(J), xs))),
+                drop(val(K), drop(val(J), xs)))))
+          * fp(gs, ms))))
+```
+
+lemma `memory_fill_recur_bound`
+
+```
+∀ (n i : Num) (s : Wstore) (f : Wframe) (vs : List[Value]) (u y d x : W32)
+if
+  1. ∀ d : W32,
+       ∀ x : W32,
+         ∀ k : W32,
+           val(k) <= n → step_bound(
+             [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+              EConstNum(ConstInt32(k)), Memory_fill],
+             2 * n + 1)
+  2. i <= n
+  3. no_trap_run(
+       (
+         s,
+         f,
+         APPEND(
+           MAP(v_to_e, vs),
+           MAP(
+             Basic,
+             APPEND(
+               [EConstNum(ConstInt32(u)), EConstNum(ConstInt32(y)),
+                Store(T_i32, SOME(Tp_i8), 0, 0)],
+               [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+                EConstNum(ConstInt32(word(i))), Memory_fill])))))
+then
+  bounded(
+    2 * SUC(n),
+    (
+      s,
+      f,
+      APPEND(
+        MAP(v_to_e, vs),
+        MAP(
+          Basic,
+          APPEND(
+            [EConstNum(ConstInt32(u)), EConstNum(ConstInt32(y)),
+             Store(T_i32, SOME(Tp_i8), 0, 0)],
+            [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+             EConstNum(ConstInt32(word(i))), Memory_fill])))))
+```
+
+lemma `memory_fill_bound`
+
+```
+∀ (n : Num) (d x k : W32)
+if
+  1. val(k) <= n
+then
+  step_bound(
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_fill],
+    2 * n + 1)
+```
+
+lemma `step_bound_memory_fill`
+
+```
+step_bound([Memory_fill], 2 * SUC(4294967294) + 1)
+```
+
+lemma `sl_term_memory_fill_const`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (d x k : W32) (v l : List[Value])
+  (R : GProp) (q : SAssn)
+if
+  1. sl_triple(
+       st(
+         APPEND(
+           v,
+           [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+         l,
+         R),
+       [Memory_fill],
+       q)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_fill],
+    2 * val(k) + 1)
+```
+
+lemma `sl_term_memory_fill`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (d x k : W32) (v l : List[Value])
+  (R : GProp) (q : SAssn)
+if
+  1. sl_triple(
+       st(
+         APPEND(
+           v,
+           [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+         l,
+         R),
+       [Memory_fill],
+       q)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      R),
+    [Memory_fill],
+    2 * val(k) + 1)
+```
+
+lemma `sl_total_memory_fill`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp q : SAssn)
+  (ls : List[SAssn]) (d x k : W32) (v l : List[Value]) (R : GProp)
+if
+  1. sl_triple(
+       st(
+         APPEND(
+           v,
+           [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+         l,
+         R),
+       [Memory_fill],
+       q)
+then
+  sl_total_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      R),
+    [Memory_fill],
+    q,
+    ls,
+    2 * val(k) + 1)
+```
+
+lemma `memory_copy_recur_bound`
+
+```
+∀ (n i : Num) (s : Wstore) (f : Wframe) (vs : List[Value]) (u y d x : W32)
+if
+  1. ∀ d : W32,
+       ∀ x : W32,
+         ∀ k : W32,
+           val(k) <= n → step_bound(
+             [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+              EConstNum(ConstInt32(k)), Memory_copy],
+             3 * n + 1)
+  2. i <= n
+  3. no_trap_run(
+       (
+         s,
+         f,
+         APPEND(
+           MAP(v_to_e, vs),
+           MAP(
+             Basic,
+             APPEND(
+               [EConstNum(ConstInt32(u)), EConstNum(ConstInt32(y)),
+                Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                Store(T_i32, SOME(Tp_i8), 0, 0)],
+               [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+                EConstNum(ConstInt32(word(i))), Memory_copy])))))
+then
+  bounded(
+    3 * SUC(n),
+    (
+      s,
+      f,
+      APPEND(
+        MAP(v_to_e, vs),
+        MAP(
+          Basic,
+          APPEND(
+            [EConstNum(ConstInt32(u)), EConstNum(ConstInt32(y)),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+             Store(T_i32, SOME(Tp_i8), 0, 0)],
+            [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+             EConstNum(ConstInt32(word(i))), Memory_copy])))))
+```
+
+lemma `memory_copy_bound`
+
+```
+∀ (n : Num) (d x k : W32)
+if
+  1. val(k) <= n
+then
+  step_bound(
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_copy],
+    3 * n + 1)
+```
+
+lemma `step_bound_memory_copy`
+
+```
+step_bound([Memory_copy], 3 * SUC(4294967294) + 1)
+```
+
+lemma `sl_term_memory_copy_const`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (d x k : W32) (v l : List[Value])
+  (R : GProp) (q : SAssn)
+if
+  1. sl_triple(
+       st(
+         APPEND(
+           v,
+           [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+         l,
+         R),
+       [Memory_copy],
+       q)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    st(v, l, R),
+    [EConstNum(ConstInt32(d)), EConstNum(ConstInt32(x)),
+     EConstNum(ConstInt32(k)), Memory_copy],
+    3 * val(k) + 1)
+```
+
+lemma `sl_term_memory_copy`
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (d x k : W32) (v l : List[Value])
+  (R : GProp) (q : SAssn)
+if
+  1. sl_triple(
+       st(
+         APPEND(
+           v,
+           [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+         l,
+         R),
+       [Memory_copy],
+       q)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      R),
+    [Memory_copy],
+    3 * val(k) + 1)
+```
+
+lemma `sl_total_memory_copy`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp q : SAssn)
+  (ls : List[SAssn]) (d x k : W32) (v l : List[Value]) (R : GProp)
+if
+  1. sl_triple(
+       st(
+         APPEND(
+           v,
+           [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+         l,
+         R),
+       [Memory_copy],
+       q)
+then
+  sl_total_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(d)), V_num(ConstInt32(x)), V_num(ConstInt32(k))]),
+      l,
+      R),
+    [Memory_copy],
+    q,
+    ls,
+    3 * val(k) + 1)
+```

@@ -566,6 +566,12 @@ fn step_rule(
     raise Failure("step_rule")
   }
   let avoid = @kernel.frees(p) + @kernel.frees(instr)
+  // Prefer client-specific views of the heap, then try the general slices.
+  let rules = match head_name(instr) {
+    "Memory_copy" => rules + ["st_memory_copy_within", "st_memory_copy_slice", "st_memory_copy_nonempty", "st_memory_copy"]
+    "Memory_fill" => rules + ["st_memory_fill_slice", "st_memory_fill_nonempty", "st_memory_fill"]
+    _ => rules
+  }
   for name in rules {
     let th = @simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(
       fresh_spec(thm(name), avoid),

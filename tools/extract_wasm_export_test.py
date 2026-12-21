@@ -99,6 +99,21 @@ class ExtractWasmExportTest(unittest.TestCase):
         self.assertIn("i32.const 4294967295", funcs[1].wat)
         self.assertEqual(funcs[1].locals, ("i32",))
 
+    def test_bulk_memory_indices(self):
+        def normalize(op):
+            operands = "local.get 0\n    local.get 1\n    i32.const 4"
+            wat = SAMPLE_WAT.replace("local.tee 2", f"{operands}\n    {op}\n    local.tee 2")
+            return ext.extract_export_closure(wat, "entry")[0][-1].wat
+
+        for op, indices in (("memory.copy", "0 0"), ("memory.fill", "0")):
+            with self.subTest(op=op):
+                self.assertIn(op, normalize(op).splitlines())
+                self.assertEqual(normalize(f"{op} {indices}"), normalize(op))
+        for op in ("memory.copy 0 1", "memory.copy 1 0", "memory.copy 0",
+                   "memory.fill 1", "memory.fill 0 0", "memory.fill $other"):
+            with self.subTest(op=op), self.assertRaisesRegex(ValueError, "memory indices"):
+                normalize(op)
+
     def test_missing_export_raises(self):
         with self.assertRaisesRegex(ValueError, "not found"):
             ext.extract_export_closure(SAMPLE_WAT, "does_not_exist")

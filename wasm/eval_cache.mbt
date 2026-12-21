@@ -132,13 +132,19 @@ fn StepCache::instruction(
   vals : Array[@kernel.Term],
 ) -> (Int32, @kernel.Thm)? raise {
   let (op, args) = head_args(b)
-  if op == "Load" || op == "Store" {
+  let arity = match op {
+    "Load" => 1
+    "Store" => 2
+    "Memory_copy" | "Memory_fill" => 3
+    _ => 0
+  }
+  if arity != 0 {
     let step = (self.access)(s, f, b, vals)
     guard @kernel.hyp(step).is_empty() &&
       head_args(@kernel.concl(step)).0 == "reduce" else {
       raise Stuck("memory_step must prove an unconditional reduction")
     }
-    return Some((if op == "Load" { 1 } else { 2 }, step))
+    return Some((arity, step))
   }
   if op == "Local_get" || op == "Local_set" {
     guard head_args(f).1 is [ls, i] else {

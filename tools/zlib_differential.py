@@ -198,10 +198,11 @@ def copy_cases():
     for n in (0, 1, 2, 3, 4, 5, 7, 8, 9, 65535):
         data = history[:n]
         yield from valid(member(stored_block(data, True), data), data, n < 10)
-    for d in (1, 2, 3, 4, 5, 7, 8, 32768):
+    for d in (1, 2, 3, 4, 5, 7, 8, 15, 16, 17, 32768):
         # A nonuniform history distinguishes overlapping copies from memcpy.
         prefix = history[:d + 1]
-        for n in (3, 4, 5, 7, 8, 9, 257, 258):
+        # Cross the bulk threshold and both sides of a complete doubled period.
+        for n in (3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 257, 258):
             raw = stored_block(prefix, False) + packed("110" + fixed_match(n, d) + ENCODE[256])
             data = prefix + (prefix[-d:] * ((n + d - 1) // d))[:n]
             yield from valid(member(raw, data), data, d < 32768)

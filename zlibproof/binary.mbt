@@ -61,9 +61,7 @@ fn build_binary() -> Unit raise {
   split_rules()
   section("Stored, fixed and dynamic blocks, LZ77 and trailer")
   copy_rules()
-  wide_memory()
-  wide_access()
-  wide_rules()
+  bulk_rules()
   let (scan, inflate) = prove_leaf(funcs[2], member_block())
   section("Native functions and direct call bounds")
   let safety = [len, sum, scan, export_body, dispatch]

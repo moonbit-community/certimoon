@@ -115,8 +115,20 @@ fn header_refill() -> Fragment raise {
 }
 
 ///|
-fn header_parts() -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
-  split_loop(if_ops(head_tail()[head_if()]))
+fn stored_ops() -> Array[@kernel.Term] raise {
+  @basics.dest_list(if_ops(head_tail()[head_if()])).to_array()
+}
+
+///|
+/// A zero-length branch and seven stack operands precede memory.copy.
+fn stored_parts() -> (Array[@kernel.Term], Array[@kernel.Term]) raise {
+  let ops = stored_ops()
+  for i, op in ops {
+    if @logic.head_name(op) == "Memory_copy" {
+      return (ops[12:i-10].to_owned(), ops[i-10:].to_owned())
+    }
+  }
+  raise Failure("expected stored memory.copy")
 }
 
 ///|
@@ -219,7 +231,7 @@ fn sub_test(x : String, y : String, z : String) -> @tactics.Tactic raise {
 
 ///|
 fn stored_checks() -> Fragment raise {
-  let (ops, _, _) = header_parts()
+  let (ops, _) = stored_parts()
   let i = "(i : Num)"
   let len = "zlen(\{source},\{i})"
   let size = "LENGTH(\{source})"
@@ -265,7 +277,7 @@ fn stored_checks() -> Fragment raise {
   cut(
     "zstored_checks",
     stored_at(),
-    ops[12:].to_owned(),
+    ops,
     copy_state(false, "n < LENGTH(buf)+1"),
     plain_labels(),
     [
@@ -314,5 +326,56 @@ fn block_end_cut() -> Fragment raise {
     trailer_start(),
     outer_labels(),
     [more, stop],
+  )
+}
+
+///|
+/// Do not issue a zero-byte copy. Empty points-to regions are valid even
+/// at addresses outside the memory, while Wasm still checks both pointers.
+fn stored_copy() -> Fragment raise {
+  let i = "(i : Num)"
+  let n = "(n : Num)"
+  let zero = seq([
+    comparisons(),
+    have("\{n} == 0", @int.asm_arith_tac),
+    @logic.subst_only("n"),
+    have("(p : Num) == 8*\{i}", @int.asm_arith_tac),
+    @logic.subst_only("p"),
+    witnesses({ "p": "8*\{i}", "b": "0" }),
+    both([thm("stored_bytes"), @arith.thm("ADD_CLAUSES")]),
+    arw([]),
+    @int.asm_arith_tac,
+  ])
+  let side = seq([
+    comparisons(),
+    asimp([thm("zbuffer_length")]),
+    @int.asm_arith_tac,
+  ])
+  let commit = seq([
+    comparisons(),
+    witnesses({
+      "hist": "stored_bytes(\{n},\{source},\{i},\{history})",
+      "i": "\{i}+\{n}",
+      "p": "8*(\{i}+\{n})",
+      "b": "0",
+    }),
+    take_star(),
+    val_words_tac(),
+    asimp([
+      thm("zstored_bulk"), thm("zstored_slice"), thm("le_bits"),
+      @equal.gsym(@words.thm("WORD_ADD")),
+    ]),
+    strip(),
+    arw([]),
+    @int.asm_arith_tac,
+  ])
+  cut(
+    "zstored_copy",
+    copy_state(false, "n < LENGTH(buf)+1"),
+    stored_parts().1,
+    dyn_entry(),
+    plain_labels(),
+    [zero, side, commit],
+    rules=["st_memory_copy_slice"],
   )
 }
