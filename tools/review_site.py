@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Writes a static site for reviewing what packages wasm, logic and tlsf define
-and prove, from their listings as data (wasm/__snapshot__/theory.json and
-logic/__snapshot__/theory.json and tlsf/__snapshot__/theory.json, kept by
-the packages' tests):
+"""Writes a static site for reviewing what CertiMoon's proof packages define
+and prove, from their listings as data (`<pkg>/__snapshot__/theory.json`,
+kept by each package's tests):
 
     python3 tools/review_site.py [--out _site] [--source-url URL]
 
@@ -33,7 +32,16 @@ import os
 import re
 import sys
 
-PACKAGES = ["wasm", "logic", "tlsf"]
+PACKAGES = [
+    "wasm",
+    "logic",
+    "tlsf",
+    "crc32",
+    "binverify/bsearch",
+    "binverify/crc32_bitwise",
+    "binverify/crc32_table",
+    "zlibproof",
+]
 DEFINING = {"definition", "relation", "datatype", "record", "constant",
             "type definition", "specification", "program"}
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")
@@ -431,11 +439,13 @@ class Site:
                 'Follow each statement to the definitions it depends on.</div>' if self.custom else
                '<div class="note">A theorem here trusts hol_light\'s kernel, the definitions its '
                'statement depends on, and its statement; nothing else. Package <b>wasm</b> is '
-               'WasmCert\'s WebAssembly semantics ported from Isabelle; package <b>logic</b> is a '
-               'separation logic proved sound against it; <b>tlsf</b> verifies MoonBit\'s allocator. '
-               'These packages add no axioms. The proofs are '
-               'checked by the kernel when the packages load, so a review reads definitions and '
-               'statements, not proofs.</div>'),
+               'WasmCert\'s WebAssembly semantics ported from Isabelle (extended with concrete '
+               'SIMD); package <b>logic</b> is a separation and termination logic proved sound '
+               'against it; <b>tlsf</b> verifies MoonBit\'s allocator; <b>crc32</b> and '
+               '<b>binverify/*</b> verify compiled MoonBit binaries; and <b>zlibproof</b> '
+               'verifies RFC 1950/1951 zlib decompression. These packages add no axioms. The '
+               'proofs are checked by the kernel when the packages load, so a review reads '
+               'definitions and statements, not proofs.</div>'),
                f'<p>{n["definition"]} definitions and datatypes, {count(n["relation"], "relation")}, '
                f'{count(n["program"], "program")}, {count(n["lemma"], "lemma")}, {count(n["theorem"], "closed theorem")} and '
                f'{count(n["example"], "example")}.</p>',

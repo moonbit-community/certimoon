@@ -1,5 +1,5 @@
 # Builds the review site from the committed listings
-# (wasm, logic, and tlsf's __snapshot__/theory.json files)
+# (each package's __snapshot__/theory.json file)
 # and publishes it to GitHub Pages. Nothing is proved here: the
 # listings are kept up to date by the packages' tests.
 name: Review site
