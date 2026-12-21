@@ -7,8 +7,8 @@
 // word_jushr, word_jshr, word_jrol, word_jror), signed division and
 // remainder truncate towards zero (word_jdiv, word_jrem: Isabelle's sdiv
 // and smod). Isabelle's class wasm_int states the specification these
-// meet; proving that is left for later. Floats and vector operations are
-// unspecified, as in Isabelle.
+// meet; proving that is left for later. Floats and the remaining vector
+// operator families are unspecified, as in Isabelle.
 
 ///|
 fn define_int_ops() -> Unit raise {
@@ -63,15 +63,10 @@ fn define_float_ops() -> Unit raise {
   for op in ["float_eq", "float_lt", "float_gt", "float_le", "float_ge"] {
     constant(op, "(A, A) -> Bool")
   }
-  // the zeros of f32, f64 and v128 (Isabelle instantiates the zero class
+  // the zeros of f32 and f64 (Isabelle instantiates the zero class
   // for them without defining it)
   constant("zero_f32", "F32")
   constant("zero_f64", "F64")
-  constant("zero_v128", "V128")
-  // vector operations
-  constant("binop_vec_wf", "(Binop_vec) -> Bool")
-  constant("app_unop_vec_v", "(Unop_vec, V128) -> V128")
-  constant("app_binop_vec_v", "(Binop_vec, V128, V128) -> Option[V128]")
   constant("app_shuffle_vec_v", "(List[Num], V128, V128) -> V128")
   constant("app_ternop_vec_v", "(Ternop_vec, V128, V128, V128) -> V128")
   constant("app_test_vec_v", "(Testop_vec, V128) -> \{w32}")
@@ -100,9 +95,8 @@ fn define_float_ops() -> Unit raise {
   constant("wasm_promote", "(F32) -> F64")
   constant("deserialise_f32", "(\{bytes}) -> F32")
   constant("deserialise_f64", "(\{bytes}) -> F64")
-  constant("deserialise_v128", "(\{bytes}) -> V128")
   // serialise_f32 x has 4 bytes, and so on (Isabelle: specification)
-  for p in [("f32", "F32", 4), ("f64", "F64", 8), ("v128", "V128", 16)] {
+  for p in [("f32", "F32", 4), ("f64", "F64", 8)] {
     let (name, t, n) = p
     let exists = @tactics.prove(
       tm(
@@ -140,6 +134,31 @@ fn define_conversions() -> Unit raise {
   def(
     "num_of_bytes",
     "(num_of_bytes : (\{bytes}) -> Num)(NIL) == 0 && num_of_bytes(CONS(b, bs)) == val(b) + 256 * num_of_bytes(bs)",
+  )
+  def("zero_v128", "zero_v128 == mk_v128((word(0) : Word[128]))")
+  def(
+    "deserialise_v128",
+    "deserialise_v128((bs : \{bytes})) == mk_v128((word(num_of_bytes(bs)) : Word[128]))",
+  )
+  def("serialise_v128", "serialise_v128(v) == le_bytes(16, val(dest_v128(v)))")
+  let dest = lemma(
+    "dest_mk_v128",
+    "∀ x : Word[128], dest_v128(mk_v128(x)) == x",
+    @meson.meson_tac(@list.List([thm("v128_typedef"), @sets.thm("IN_UNIV"), @sets.thm("IN")])),
+  )
+  def_thms.push(dest)
+  let length = lemma(
+    "le_bytes_length",
+    "∀ k : Num, ∀ n : Num, LENGTH(le_bytes(k,n)) == k",
+    seq([
+      @nums.induct_tac,
+      @simp.asm_rewrite_tac(@list.List([thm("le_bytes"), @lists.thm("LENGTH")])),
+    ]),
+  )
+  let _ = lemma(
+    "serialise_v128_len",
+    "∀ x : V128, LENGTH(serialise_v128(x)) == 16",
+    @simp.rewrite_tac(@list.List([thm("serialise_v128"), length])),
   )
   def("serialise_i32", "serialise_i32((c : \{w32})) == le_bytes(4, val(c))")
   def("serialise_i64", "serialise_i64((c : \{w64})) == le_bytes(8, val(c))")
@@ -458,6 +477,41 @@ fn define_vec_ops() -> Unit raise {
     "insert_lane_vec_bs",
     "insert_lane_vec_bs(len_lane, i, (bs_lane : \{bytes}), bs_vec) == APPEND(take(i * len_lane, bs_vec), APPEND(take(len_lane, bs_lane), drop((i + 1) * len_lane, bs_vec)))",
   )
+  // the bytes of lane i (Isabelle's let-bound bs_n in app_extract_vec)
+  def(
+    "lane_bytes",
+    "lane_bytes(sv, i, vv) == take(vec_length(sv), drop(i * vec_length(sv), bits_vec(vv)))",
+  )
+  // Lane zero occupies the least significant bytes. le_bytes truncates
+  // each result independently, including carries out of a 16/32-bit add.
+  def("v128_u8", "v128_u8(v,i) == val(EL(i,serialise_v128(v)))")
+  for (width, count) in [(16, 8), (32, 4)] {
+    let lane = "v128_u\{width}"
+    def(lane, "\{lane}(v,i) == num_of_bytes(lane_bytes(Svi(I\{width}_\{count}),i,ConstVec128(v)))")
+    let pack = "v128_pack\{width}"
+    let parts = Array::makei(count, i => "le_bytes(\{width / 8}, f(\{i}))")
+    def(pack, "\{pack}((f : (Num) -> Num)) == deserialise_v128(concat([\{parts.join(", ")}]))")
+  }
+  def(
+    "app_unop_vec_v",
+    (
+      #|app_unop_vec_v(I16x8_extend_low_i8x16_u,x) == v128_pack16((i : Num) => v128_u8(x,i)) &&
+      #|app_unop_vec_v(I16x8_extend_high_i8x16_u,x) == v128_pack16((i : Num) => v128_u8(x,i+8)) &&
+      #|app_unop_vec_v(I16x8_extadd_pairwise_i8x16_u,x) == v128_pack16((i : Num) => v128_u8(x,2*i) + v128_u8(x,2*i+1)) &&
+      #|app_unop_vec_v(I32x4_extadd_pairwise_i16x8_u,x) == v128_pack32((i : Num) => v128_u16(x,2*i) + v128_u16(x,2*i+1))
+    ),
+  )
+  def("binop_vec_wf", "binop_vec_wf((op : Binop_vec)) == true")
+  def(
+    "v128_bin",
+    (
+      #|v128_bin(I16x8_add,x,y) == v128_pack16((i : Num) => v128_u16(x,i) + v128_u16(y,i)) &&
+      #|v128_bin(I32x4_add,x,y) == v128_pack32((i : Num) => v128_u32(x,i) + v128_u32(y,i)) &&
+      #|v128_bin(I32x4_extmul_low_i16x8_u,x,y) == v128_pack32((i : Num) => v128_u16(x,i) * v128_u16(y,i)) &&
+      #|v128_bin(I32x4_extmul_high_i16x8_u,x,y) == v128_pack32((i : Num) => v128_u16(x,i+4) * v128_u16(y,i+4))
+    ),
+  )
+  def("app_binop_vec_v", "app_binop_vec_v(op,x,y) == SOME(v128_bin(op,x,y))")
   def(
     "app_unop_vec",
     "app_unop_vec(uop, ConstVec128(c)) == ConstVec128(app_unop_vec_v(uop, c))",
@@ -485,11 +539,6 @@ fn define_vec_ops() -> Unit raise {
   def(
     "app_splat_vec",
     "app_splat_vec(sv, v) == ConstVec128(deserialise_v128(concat(REPLICATE(vec_num(sv), take(vec_length(sv), bits_num(v))))))",
-  )
-  // the bytes of lane i (Isabelle's let-bound bs_n in app_extract_vec)
-  def(
-    "lane_bytes",
-    "lane_bytes(sv, i, vv) == take(vec_length(sv), drop(i * vec_length(sv), bits_vec(vv)))",
   )
   def(
     "app_extract_vec",

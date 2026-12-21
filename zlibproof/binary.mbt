@@ -30,6 +30,10 @@ fn build_binary() -> Unit raise {
   block_rules()
   branch_rules()
   prove_adler_cursor()
+  adler_rows()
+  adler_lanes()
+  adler_dots()
+  adler_accumulators()
   select_rule()
   let (sum, finish) = prove_leaf(funcs[1], prove_finish_loops())
   section("Bit buffer, canonical ranges and fixed fields")
@@ -96,6 +100,6 @@ fn check_closure() -> Unit raise {
   for k, f in functions() {
     assert_eq(params[k], Array::make(f.params.length(), "i32"))
     assert_eq(results[k], ["i32"])
-    assert_eq(locals[k], Array::make(f.locals, "i32"))
+    assert_eq(locals[k], Array::make(f.locals, "i32") + Array::make(f.vectors, "v128"))
   }
 }

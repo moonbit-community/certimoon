@@ -41,45 +41,6 @@ fn prove_state_rules() -> Unit raise {
       ),
     ]),
   )
-  // the st form of an instruction rule: sl_conseq from `base` (applied to
-  // `args`, its frame p first), with the entailments by `ent`
-  let ent = seq([
-    @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([st])),
-    @tactics.repeat_tac(@tactics.strip_tac),
-    subst_vars(),
-    @simp.asm_rewrite_tac(ths([])),
-    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
-  ])
-  let st_rule = (name : String, stmt : String, base : String, args : Array[String]) => {
-    let inst = @bool.ispecl(@list.List(args.map(tm)), thm(base))
-    let body = @kernel.concl(inst)
-    let triple = if @basics.is_imp(body) { @kernel.rand(body) } else { body }
-    let (_, parts) = @basics.strip_comb(triple)
-    guard parts.to_array() is [p, _, q] else { raise Failure("st_rule: " + base) }
-    lemma(
-      name,
-      stmt,
-      seq([
-        @tactics.repeat_tac(@tactics.strip_tac),
-        @tactics.match_mp_tac(thm("sl_conseq")),
-        @tactics.exists_tac(p),
-        @tactics.exists_tac(q),
-        @tactics.repeat_tac(@tactics.conj_tac),
-        @tactics.first(@list.List([
-          // the base rule (after its hypothesis, if it has one)
-          solve(
-            if @basics.is_imp(body) {
-              seq([@tactics.match_mp_tac(inst), @simp.asm_rewrite_tac(ths([]))])
-            } else {
-              @tactics.accept_tac(inst)
-            },
-          ),
-          solve(ent),
-        ])),
-      ]),
-    )
-  }
   let frame = "st((v : List[Value]), (l : List[Value]), (r : \{rty}))"
   let state = (v : String, l : String) => "st(\{v}, \{l}, r)"
   let vars = "∀ v : List[Value], ∀ l : List[Value], ∀ r : \{rty}"
@@ -89,6 +50,7 @@ fn prove_state_rules() -> Unit raise {
     "sl_const",
     [frame, "(c : V_num)"],
   )
+  prove_simd_states(frame, vars)
   let _ = st_rule(
     "st_binop",
     "\{vars}, ∀ t : T_num, ∀ op : Binop, ∀ c1 : V_num, ∀ c2 : V_num, ∀ c : V_num, app_binop(op, c1, c2) == SOME(c) → sl_triple(\{state("APPEND(v, [V_num(c1), V_num(c2)])", "l")}, [Binop(t, op)], \{state("APPEND(v, [V_num(c)])", "l")})",
@@ -194,6 +156,9 @@ fn norm_thms() -> Array[@kernel.Thm] raise {
     @lists.thm("EL_CONS"),
     @lists.thm("LENGTH"),
     thm("list_update_cons"),
+    thm("v128_splat16"),
+    thm("v128_splat32"),
+    thm("extract_lane32"),
     @wasm.thm("app_binop"),
     @wasm.thm("app_binop_i_v"),
     @wasm.thm("app_binop_i"),
@@ -230,4 +195,53 @@ fn norm(th : @kernel.Thm) -> @kernel.Thm raise {
     cur = next
   }
   raise Failure("certimoon/logic: norm does not settle")
+}
+
+///|
+#callsite(autofill(loc))
+fn st_rule(
+  name : String,
+  stmt : String,
+  base : String,
+  args : Array[String],
+  loc~ : SourceLoc,
+) -> @kernel.Thm raise {
+  // the st form of an instruction rule: sl_conseq from `base` (applied to
+  // `args`, its frame p first), with the entailments by `ent`
+  let ent = seq([
+    @tactics.repeat_tac(@tactics.gen_tac),
+    @simp.rewrite_tac(ths([thm("st")])),
+    @tactics.repeat_tac(@tactics.strip_tac),
+    subst_vars(),
+    @simp.asm_rewrite_tac(ths([])),
+    @tactics.try_tac(@meson.asm_meson_tac(ths([]))),
+  ])
+  let inst = @bool.ispecl(@list.List(args.map(tm)), thm(base))
+  let body = @kernel.concl(inst)
+  let triple = if @basics.is_imp(body) { @kernel.rand(body) } else { body }
+  let (_, parts) = @basics.strip_comb(triple)
+  guard parts.to_array() is [p, _, q] else { raise Failure("st_rule: " + base) }
+  lemma(
+    name,
+    stmt,
+    seq([
+      @tactics.repeat_tac(@tactics.strip_tac),
+      @tactics.match_mp_tac(thm("sl_conseq")),
+      @tactics.exists_tac(p),
+      @tactics.exists_tac(q),
+      @tactics.repeat_tac(@tactics.conj_tac),
+      @tactics.first(@list.List([
+        // the base rule (after its hypothesis, if it has one)
+        solve(
+          if @basics.is_imp(body) {
+            seq([@tactics.match_mp_tac(inst), @simp.asm_rewrite_tac(ths([]))])
+          } else {
+            @tactics.accept_tac(inst)
+          },
+        ),
+        solve(ent),
+      ])),
+    ]),
+    loc~,
+  )
 }

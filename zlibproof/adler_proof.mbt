@@ -175,25 +175,123 @@ let adler_mem : String = "star(pts(val((dst : Word[32])),(out : List[Word[8]])),
 let adler_limits : String = "(zfact : Bool) && LENGTH((out : List[Word[8]])) <= (upper : Num) && LENGTH((out : List[Word[8]])) < 2147483648 && val((dst : Word[32])) + LENGTH(out) <= 4294967296"
 
 ///|
-fn adler_state(inner : Bool, rank : String) -> String {
+let adler_temps : Array[String] = ["(tmp0 : V128)", "(tmp1 : V128)"]
+
+///|
+/// The optimizer uses locals 9 and 14 for the input vectors and reuses
+/// local 9 for the weighted result. Neither temporary is live across rows.
+fn adler_state(inner : Bool, rank : String, vector~ : Bool = false) -> String {
   let k = if inner { "k" } else { "0" }
   let count = if inner { "∃ k : Num, " } else { "" }
+  let bind = if vector { accum_names.map(x => "∃ \{x} : V128, ").join("") } else { "" }
   let fact = if inner {
-    "adler_deferred(out,i,k,a,b) && LENGTH(out)-i+k == (outer : Num)"
+    let cursor = if vector { accum_pred } else { "adler_deferred(out,i,k,a,b)" }
+    "\{cursor} && LENGTH(out)-i+k == (outer : Num)"
   } else {
     "adler_at(out,i,a,b)"
   }
-  let regs = [
-    "dst",
-    "word(LENGTH(out))",
-    "work",
-    "word(a)",
-    "word(i)",
-    "word(b)",
-    "word(\{k})",
-  ]
+  let regs = ["dst","word(LENGTH(out))","work","word(i)","word(a)","word(\{k})","word(b)"]
+  let acc = if vector { accum_names } else { Array::make(6,vec_zero) }
+  let vec = [acc[0],acc[1],"tmp0"] + acc[2:].to_owned() + ["tmp1"]
+  let lc = hol_list(regs.map(i32) + vec.map(v128))
   state_lambda +
-  "vs == NIL && (∃ i : Num, ∃ a : Num, ∃ b : Num, \{count}\{adler_limits} && \{fact} && \{rank} && lc == \{values(regs)} && \{adler_mem}(h))"
+  "vs == NIL && (∃ i : Num, ∃ a : Num, ∃ b : Num, \{count}∃ tmp0 : V128, ∃ tmp1 : V128, \{bind}\{adler_limits} && \{fact} && \{rank} && lc == \{lc} && \{adler_mem}(h))"
+}
+
+///|
+fn vector_state(rank : String) -> String {
+  adler_state(true,rank,vector=true)
+}
+
+///|
+fn vector_facts() -> @tactics.Tactic raise {
+  seq([
+    @tactics.first_assum(t => {
+      if @logic.head_name(@kernel.concl(t)) != "adler_simd" {
+        return @tactics.no_tac
+      }
+      @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("adler_simd")]))(t))
+    }),
+    both([@equal.gsym(@words.thm("WORD_ADD"))]),
+    adler_facts(),
+  ])
+}
+
+///|
+fn vector_vcs() -> Array[@tactics.Tactic] raise {
+  let facts = vector_facts()
+  let load = seq([facts,@int.asm_arith_tac])
+  let x = "deserialise_v128(take(16,drop((i : Num),(out : \{bs}))))"
+  let y = "deserialise_v128(take(16,drop((i : Num)+16,(out : \{bs}))))"
+  let step = seq([
+    facts,
+    exs(["(i : Num)+32","(a : Num)","(b : Num)","(k : Num)+32",x,y]+advance_accum(x,y,typed=true)),
+    val_words_tac(),
+    rw([@arith.thm("ADD_CLAUSES")]),
+    @tactics.repeat_tac(@tactics.conj_tac),
+    @tactics.first(@list.List([
+      solve(seq([@tactics.match_mp_tac(thm("adler_simd_step")),arw([]),@int.asm_arith_tac])),
+      @int.asm_arith_tac,
+    ])),
+  ])
+  let done = seq([
+    facts,
+    exs(["(i : Num)","(a : Num)","(b : Num)","(k : Num)"]+adler_temps+accum_names.map(typed_vec)),
+    arw([]),@int.asm_arith_tac,
+  ])
+  [load,load,step,done]
+}
+
+///|
+fn vector_rank(enter : Bool) -> @tactics.Tactic raise {
+  let vals = ["(i : Num)","(a : Num)","(b : Num)",if enter { "0" } else { "(k : Num)" }] +
+    adler_temps + (if enter { Array::make(6,vec_zero) } else { accum_names.map(typed_vec) })
+  let rows = if enter { @tactics.all_tac } else {
+    seq([
+      @tactics.first_assum(t => {
+        if @logic.head_name(@kernel.concl(t)) != "adler_simd" {
+          return @tactics.no_tac
+        }
+        @tactics.strip_assume_tac(@simp.rewrite_rule(ths([thm("adler_simd"),thm("adler_blocks")]))(t))
+      }),
+    ])
+  }
+  seq([
+    strip(),arw([]),rows,
+    exs([if enter { "173" } else { "173-(rows : Num)" }]),
+    @tactics.thenl(@tactics.conj_tac,@list.List([
+      @int.asm_arith_tac,
+      seq([exs(vals),asimp([@arith.thm("ADD_CLAUSES"),thm("adler_simd_start")]),@int.asm_arith_tac]),
+    ])),
+  ])
+}
+
+///|
+fn fold_vcs() -> Array[@tactics.Tactic] raise {
+  let w = vec_weighted(col_names.map(typed_vec),adler_weights())
+  let a = "(a : Num)+adler_hsum((sums : V128))"
+  let b = "(b : Num)+(a : Num)*(k : Num)+adler_hsum((before : V128))*32+adler_hsum(\{w})"
+  let folded = seq([
+    exs(["(i : Num)",a,b,"(k : Num)",w,adler_temps[1]]),
+    rw([@equal.gsym(@words.thm("WORD_ADD")),@equal.gsym(@words.thm("WORD_MUL")),
+      @words.thm("word_jshl"),@words.thm("VAL_WORD"),@words.thm("DIMINDEX_32")]),
+    calc(),
+    rw([@words.thm("WORD_SHL_WORD")]),calc(),
+    arw([@equal.gsym(@words.thm("WORD_ADD")),@equal.gsym(thm("adler_hsum")),
+      arith("∀ n : Num, 32*n == n*32")]),
+    @tactics.match_mp_tac(thm("adler_simd_fold")),arw([]),
+  ])
+  let empty = seq([
+    vector_facts(),
+    both([@equal.gsym(@words.thm("VAL_EQ"))]),val_words_tac(),
+    @logic.subst_only("k"),
+    both([]),@logic.split_conjs(),
+    seq(accum_names.map(@logic.subst_only)),
+    both([thm("adler_hzero"),thm("adler_dots_zero"),@arith.thm("MULT_CLAUSES"),@arith.thm("ADD_CLAUSES")]),
+    exs(["(i : Num)","(a : Num)","(b : Num)","0"]+adler_temps),
+    arw([@arith.thm("ADD_CLAUSES")]),val_words_tac(),
+  ])
+  [folded,empty]
 }
 
 ///|
@@ -203,12 +301,24 @@ fn prove_finish_loops() -> Fragment raise {
   let post = body_post("(\{f.post})")
   let code = @wasm.code_of_wat(zlib_func_1_wat)
   let (init, outer, finish) = split_loop(code)
-  let (_, inner, reduce) = split_loop(outer)
+  let (_, vector, rest) = split_loop(outer)
+  let (fold, inner, reduce) = split_loop(@lists.mk_list(@list.List(rest),@kernel.type_of(rest[0])))
   let ib = adler_state(true, "5552-k < r")
   let ob = adler_state(false, "LENGTH(out)-i < outer")
   let before = adler_state(true, "5552-k == r")
   let after = adler_state(true, "!(k < 5552 && i < LENGTH(out))")
   let vars = adler_vars + "∀ rp : \{sassn}, ∀ outer : Num, "
+  let start = adler_state(false, "LENGTH(out)-i == (outer : Num)")
+  let exit = vector_state("!(k < 5521 && i+31 < LENGTH(out))")
+  let rows = fragment(
+    "adler_vector_body",vars + "∀ r : Num, ","rp",vector_state("k+32*r == 5536"),
+    @basics.dest_list(vector).to_array(),exit,
+    "[\{vector_state("5536 < k+32*r")},\{ob},rp]",vector_vcs(),
+  ).ranked("adler_vector_loop","r","173",start,vector_rank(false),vector_rank(true))
+  let tail = adler_state(true,"true")
+  let combine = fragment(
+    "adler_fold",vars,"rp",exit,fold,tail,"[\{ob},rp]",fold_vcs(),
+  )
   let body = fragment(
     "adler_byte_body",
     vars + "∀ r : Num, ",
@@ -219,20 +329,19 @@ fn prove_finish_loops() -> Fragment raise {
     "[\{ib},\{ob},rp]",
     adler_vcs(),
   )
-  let start = adler_state(false, "LENGTH(out)-i == (outer : Num)")
   let bytes = body.ranked(
     "adler_byte_loop",
     "r",
     "5552",
-    start,
-    adler_rank(true, false),
-    adler_rank(true, true),
+    tail,
+    adler_rank(true),
+    adler_rank(true),
   )
   let complete = adler_state(false, "LENGTH(out) <= i")
   let rem = seq([val_words_tac(), @int.asm_arith_tac])
   let reduced_vc = seq([
     adler_facts(),
-    exs(["(i : Num)", "MOD((a : Num),65521)", "MOD((b : Num),65521)"]),
+    exs(["(i : Num)", "MOD((a : Num),65521)", "MOD((b : Num),65521)"] + adler_temps),
     asimp([thm("zmod")]),
     @int.asm_arith_tac,
   ])
@@ -247,18 +356,18 @@ fn prove_finish_loops() -> Fragment raise {
     [rem, rem, reduced_vc, reduced_vc],
   )
   let first = adler_state(false, "LENGTH(out)-i < upper+1")
-  let chunks = bytes
+  let chunks = rows.then_(combine).then_(bytes)
     .then_(reduced)
     .ranked(
       "adler_chunks",
       "outer",
       "(upper : Num)",
       first,
-      adler_rank(false, false),
-      adler_rank(false, true),
+      adler_rank(false),
+      adler_rank(false),
     )
   let start_vc = seq([
-    exs(["0", "1", "0"]),
+    exs(["0", "1", "0", vec_zero, vec_zero]),
     rw([thm("adler_start"), @arith.thm("SUB_0")]),
     @int.asm_arith_tac,
   ])
@@ -335,7 +444,7 @@ fn adler_vcs() -> Array[@tactics.Tactic] raise {
   let a = "(a : Num)+val(EL((i : Num),(out : \{bs})))"
   let next = seq([
     facts,
-    exs(["(i : Num)+1", a, "(b : Num)+(\{a})", "(k : Num)+1"]),
+    exs(["(i : Num)+1", a, "(b : Num)+(\{a})", "(k : Num)+1"] + adler_temps),
     rw([@words.thm("word_zx"), @equal.gsym(@words.thm("WORD_ADD"))]),
     @tactics.repeat_tac(@tactics.conj_tac),
     @tactics.first(
@@ -347,14 +456,14 @@ fn adler_vcs() -> Array[@tactics.Tactic] raise {
   ])
   let done = seq([
     facts,
-    exs(["(i : Num)", "(a : Num)", "(b : Num)", "(k : Num)"]),
+    exs(["(i : Num)", "(a : Num)", "(b : Num)", "(k : Num)"] + adler_temps),
     arw([]),
   ])
   [seq([facts, @int.asm_arith_tac]), next, done]
 }
 
 ///|
-fn adler_rank(inner : Bool, enter : Bool) -> @tactics.Tactic raise {
+fn adler_rank(inner : Bool) -> @tactics.Tactic raise {
   let r = if inner {
     "5552-(k : Num)"
   } else {
@@ -362,18 +471,18 @@ fn adler_rank(inner : Bool, enter : Bool) -> @tactics.Tactic raise {
   }
   let vals = ["(i : Num)", "(a : Num)", "(b : Num)"]
   if inner {
-    vals.push(if enter { "0" } else { "(k : Num)" })
+    vals.push("(k : Num)")
   }
   seq([
     strip(),
     arw([]),
-    @tactics.exists_tac(tm(if inner && enter { "5552" } else { r })),
+    @tactics.exists_tac(tm(r)),
     @tactics.conj_tac,
     @tactics.first(
       @list.List([
         solve(@int.asm_arith_tac),
         seq([
-          exs(vals),
+          exs(vals + adler_temps),
           arw([@arith.thm("ADD_CLAUSES")]),
           calc(),
           asimp([thm("adler_enter")]),

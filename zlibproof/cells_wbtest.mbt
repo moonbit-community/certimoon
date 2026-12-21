@@ -80,9 +80,10 @@ fn access_proof(
   facts : Array[@kernel.Thm],
   write : Bool,
   packed : Bool,
+  vector~ : Bool = false,
 ) -> @kernel.Thm raise {
   let l = @lists.thm
-  let op = 12 + (if packed { 2 } else { 0 }) + (if write { 4 } else { 0 })
+  let op = if vector { 20 } else { 12 + (if packed { 2 } else { 0 }) + (if write { 4 } else { 0 }) }
   let rules = @bool.conjuncts_rule(@wasm.thm("reduce_rules")).to_array()
   let pre = "(pre : \{bs})"
   let mid = "(mid : \{bs})"
@@ -105,11 +106,12 @@ fn access_proof(
     "bs": tm(if packed { "sign_extend(U,4,\{mid})" } else { mid }),
     "sx": tm("U"),
     "tp": tm("Tp_i8"),
+    "lv": tm("Load_128"),
   }
   let raw = subst_named(@bool.spec_all(rules[op]), args)
   let (req, _) = @basics.dest_imp(@kernel.concl(raw))
   let addr = "val((k : Word[32]))"
-  let len = if packed { "1" } else { "4" }
+  let len = if vector { "16" } else if packed { "1" } else { "4" }
   let data = "serialise_i32((v : Word[32]))"
   let values = [pre, mid, post, addr, "(off : Num)", len, data, out]
   let fact = specialize(facts[if write { 1 } else { 0 }], values)
@@ -117,7 +119,7 @@ fn access_proof(
   let applied = @bool.mp(fact, @kernel.assume_rule(h))
   let defs = [
     "smem_ind", "f_inst", "inst_mems", "s_mems", "typeof_num", "bits_num", "t_num_length",
-    "tp_num_length", "store_packed", "load_packed", "map_option",
+    "tp_num_length", "store_packed", "load_packed", "map_option", "load_vec", "t_vec_length",
   ].map(@wasm.thm)
   let cond = @bool.undisch(
     @tactics.prove(
@@ -145,7 +147,8 @@ fn access_proof(
 ///|
 fn all_accesses() -> Array[@kernel.Thm] raise {
   let facts = slice_facts()
-  [0, 1, 2, 3].map(i => access_proof(facts, i >= 2, i % 2 == 1))
+  [0, 1, 2, 3].map(i => access_proof(facts, i >= 2, i % 2 == 1)) +
+  [access_proof(facts,false,false,vector=true)]
 }
 
 ///|
@@ -163,6 +166,7 @@ priv struct MemoryRules {
   leaf : @kernel.Thm
   left : @kernel.Thm
   right : @kernel.Thm
+  across : @kernel.Thm
   add : @kernel.Thm
   compute : @equal.Conv
   memo : Map[@kernel.Term, @kernel.Thm]
@@ -210,6 +214,10 @@ fn MemoryRules::new() -> MemoryRules raise {
     leaf: @tactics.prove(
       tm("\{mid} == APPEND(NIL,APPEND(mid,NIL))"),
       rw([@lists.thm("APPEND_NIL"), @lists.thm("APPEND")]),
+    ),
+    across: @tactics.prove(
+      tm("\{parent} == APPEND(\{pre},APPEND(\{mid},NIL)) && \{sibling} == APPEND(NIL,APPEND((rest : \{bs}),\{post})) → APPEND(parent,sibling) == APPEND(pre,APPEND(APPEND(mid,rest),post))"),
+      seq([strip(),arw([assoc,@lists.thm("APPEND_NIL"),@lists.thm("APPEND")])]),
     ),
     left: proof(
       "APPEND(parent,\{sibling}) == APPEND(pre,APPEND(mid,APPEND(post,sibling)))",
@@ -279,10 +287,27 @@ fn MemoryRules::focus(
   r : MemoryRules,
   t : Cell,
   offset : Int32,
+  count~ : Int32 = 0,
 ) -> (Cell, Cell, @kernel.Term, @kernel.Thm) raise {
+  if offset == 0 && t.size == count {
+    return (r.empty, t, r.empty.bytes, subst_named(r.leaf, { "mid": t.bytes }))
+  }
   guard t.children is Some((a, b)) else {
+    assert_true(count == 0 || count == t.size)
     assert_eq(offset, 0)
     return (r.empty, t, r.empty.bytes, subst_named(r.leaf, { "mid": t.bytes }))
+  }
+  // A vector read can span both subtrees. Reassociate just the two
+  // exposed slices, keeping the rest of the memory opaque.
+  if offset < a.size && a.size < offset + count {
+    let n = a.size - offset
+    let (pre, x, _, l) = r.focus(a,offset,count=n)
+    let (_, y, post, h) = r.focus(b,0,count=count-n)
+    let rule = subst_named(r.across,{
+      "parent": a.bytes, "sibling": b.bytes, "pre": pre.bytes,
+      "mid": x.bytes, "rest": y.bytes, "post": post,
+    })
+    return (pre,r.join(x,y),post,@bool.mp(rule,@bool.conj(l,h)))
   }
   let left = offset < a.size
   let (target, sibling, at) = if left {
@@ -290,7 +315,7 @@ fn MemoryRules::focus(
   } else {
     (b, a, offset - a.size)
   }
-  let (pre, mid, post, eq) = r.focus(target, at)
+  let (pre, mid, post, eq) = r.focus(target, at, count~)
   let rule = subst_named(if left { r.left } else { r.right }, {
     "pre": pre.bytes,
     "mid": mid.bytes,
@@ -344,19 +369,19 @@ fn MemoryRules::access(
     return r.bulk(root.val, s, f, op, vals)
   }
   let args = @basics.strip_comb(b).1.to_array()
-  let write = @logic.head_name(b) == "Store"
+  let write = op == "Store"
+  let vector = op == "Load_vec"
   let packed = @logic.head_name(args[1]) == "SOME"
   let k = @kernel.rand(
     @kernel.rand(vals[vals.length() - (if write { 2 } else { 1 })]),
   )
   let v = @kernel.rand(@kernel.rand(vals.last().unwrap()))
-  let rule = r.accesses[(if write { 2 } else { 0 }) +
-    (if packed { 1 } else { 0 })]
+  let rule = r.accesses[if vector { 4 } else { (if write { 2 } else { 0 }) + (if packed { 1 } else { 0 }) }]
   let args = {
     "k": k,
     "v": v,
-    "a": args[2],
-    "off": args[3],
+    "a": args[if vector { 1 } else { 2 }],
+    "off": args[if vector { 2 } else { 3 }],
     "fs": @basics.strip_comb(s).1.to_array()[0],
     "ls": @basics.strip_comb(f).1.to_array()[0],
   }
@@ -365,7 +390,7 @@ fn MemoryRules::access(
   ).to_array()
   let address = r.eval(@equal.lhs(ant[0]))
   let offset = @nums.dest_small_numeral(@equal.rhs(@kernel.concl(address))).to_int()
-  let (pre, mid, post, eq) = r.focus(root.val, offset)
+  let (pre, mid, post, eq) = r.focus(root.val, offset, count=if vector { 16 } else { 0 })
   args["pre"] = pre.bytes
   args["post"] = post
   args["mid"] = mid.bytes

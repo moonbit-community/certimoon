@@ -10,6 +10,8 @@ import {
 // Values
 pub fn abbreviate_types(String) -> String
 
+pub fn body_of_wat(String) -> (@hol_light_kernel.Term, @hol_light_kernel.Term) raise
+
 pub fn build() -> Unit raise
 
 pub fn check_interface() -> Unit raise
@@ -61,6 +63,8 @@ pub let theory_interface : String
 pub fn thm(String) -> @hol_light_kernel.Thm
 
 pub fn traps_stmt(@hol_light_kernel.Term) -> @hol_light_kernel.Term raise
+
+pub fn wat_of_body(@hol_light_kernel.Term, @hol_light_kernel.Term) -> String raise
 
 pub fn wat_of_code(@hol_light_kernel.Term, indent? : String) -> String raise
 

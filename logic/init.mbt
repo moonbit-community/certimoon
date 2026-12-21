@@ -81,6 +81,7 @@ fn build_logic() -> Unit raise {
     prove_label_extras()
     section("Instruction rules (rules.mbt)")
     prove_rules()
+    prove_simd_rules()
     section("Globals (globals.mbt)")
     prove_global_rules()
     section("Memory size (memsize.mbt)")
@@ -183,6 +184,9 @@ fn build_logic() -> Unit raise {
     prove_bulk_regions()
     prove_bulk_slices()
     prove_bulk_termination()
+    section("Integer SIMD lanes and framed 16-byte accesses")
+    prove_simd_slices()
+    prove_simd_lanes()
   }
   logic_store.mark_proof_end()
   if @theory.fast_load.val &&

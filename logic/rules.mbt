@@ -903,9 +903,11 @@ fn prove_store_rule(
   let mem = "EL((j : Num), s_mems((s : Wstore)))"
   let frame = "star((p : \{sassn})((vs0 : List[Value]), f_locs((f : Wframe)), gvals((s : Wstore), (f : Wframe)), mem_length(EL((j : Num), s_mems(s)))), (r : \{hprop}))"
   let tp_nz = thm("tp_num_length_nz")
-  for kind in num_kinds() {
+  let vec_arity = prove_arities("store_vec", "Basic(Store_vec(Store_128, (a : Num), (off : Num)))", 2)
+  for kind in num_kinds() + [("v128", "", "ConstVec128", "V128", "serialise_v128", "deserialise_v128", 16, "")] {
   let (sfx, ty, ctor, wty, ser, _, n, sucs) = kind
-  let serialise_len = lemma(
+  let vec = sfx == "v128"
+  let serialise_len = if vec { @wasm.thm("serialise_v128_len") } else { lemma(
     "serialise_\{sfx}_length",
     "∀ v : \{wty}, LENGTH(\{ser}(v)) == \{n}",
     @simp.rewrite_tac(
@@ -917,6 +919,7 @@ fn prove_store_rule(
       ]),
     ),
   )
+  }
   let value = "\{ser}((v : \{wty}))"
   let k_off = "val((k : \{w32}))"
   // (rule, prefix name, the instruction's packing, the bytes written, how
@@ -928,7 +931,7 @@ fn prove_store_rule(
     "NONE",
     value,
     "\{n}",
-    rb[16],
+    if vec { rb[24] } else { rb[16] },
     (fact : String) => have(
       fact,
       seq([
@@ -968,23 +971,31 @@ fn prove_store_rule(
     ),
     [@wasm.thm("store_packed")],
   )
-  for variant in [plain, packed] {
+  for variant in (if vec { [plain] } else { [plain, packed] }) {
   let (name, pname, packing, bytes, len, step_rule, facts, unfold) = variant
-  let v = "Basic(EConstNum(\{ctor}((v : \{wty}))))"
-  let store = "Basic(Store(\{ty}, \{packing}, (a : Num), (off : Num)))"
+  let ec = if vec { "EConstVec" } else { "EConstNum" }
+  let vc = if vec { "V_vec" } else { "V_num" }
+  let v = "Basic(\{ec}(\{ctor}((v : \{wty}))))"
+  let store = if vec { "Basic(Store_vec(Store_128, (a : Num), (off : Num)))" } else { "Basic(Store(\{ty}, \{packing}, (a : Num), (off : Num)))"
+  }
   let code = "[\{k}, \{v}, \{store}]"
-  let prefix = prove_prefix(pname, [k, v], store, arity)
+  let prefix = prove_prefix(pname, [k, v], store, if vec { vec_arity } else { arity })
   let cases = lazily(() => @wasm.step_cases(s, f, tm(code), compute=false))
   let written = "write_bytes(\{mem}, \{k_off} + (off : Num), \{bytes})"
   let updated = "s_mems_update(list_update(s_mems((s : Wstore)), (j : Num), \{written}), s)"
-  let defs = ["typeof_num", "bits_num", "t_num_length"].map(@wasm.thm) + unfold
+  let defs = if vec {
+    [@wasm.thm("store_serialise_vec"), serialise_len]
+  } else {
+    ["typeof_num", "bits_num", "t_num_length"].map(@wasm.thm) + unfold
+  }
   let stmt_packing = if packing == "NONE" { "NONE" } else { "SOME(tp)" }
   let stmt_len = if packing == "NONE" { "\{n}" } else { "tp_num_length(tp)" }
   let stmt_bytes = if packing == "NONE" { "\{ser}(v)" } else { "bytes_takefill(zero_byte, tp_num_length(tp), \{ser}(v))" }
+  let stmt_instr = if vec { "Store_vec(Store_128, a, off)" } else { "Store(\{ty}, \{stmt_packing}, a, off)" }
   let tp_binder = if packing == "NONE" { "" } else { "∀ tp : Tp_num, " }
   let _ = lemma(
     name,
-    "∀ p : \{sassn}, ∀ k : \{w32}, ∀ a : Num, ∀ off : Num, \{tp_binder}∀ v : \{wty}, ∀ bs : List[\{w8}], LENGTH(bs) == \{stmt_len} → sl_triple((vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], vs == APPEND(vs0, [V_num(ConstInt32(k)), V_num(\{ctor}(v))]) && star(pts(val(k) + off, bs), p(vs0, ls, gs, ms), h)), [Store(\{ty}, \{stmt_packing}, a, off)], (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], vs == vs0 && star(pts(val(k) + off, \{stmt_bytes}), p(vs0, ls, gs, ms), h)))",
+    "∀ p : \{sassn}, ∀ k : \{w32}, ∀ a : Num, ∀ off : Num, \{tp_binder}∀ v : \{wty}, ∀ bs : List[\{w8}], LENGTH(bs) == \{stmt_len} → sl_triple((vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], vs == APPEND(vs0, [V_num(ConstInt32(k)), \{vc}(\{ctor}(v))]) && star(pts(val(k) + off, bs), p(vs0, ls, gs, ms), h)), [\{stmt_instr}], (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (∃ vs0 : List[Value], vs == vs0 && star(pts(val(k) + off, \{stmt_bytes}), p(vs0, ls, gs, ms), h)))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
@@ -1021,6 +1032,7 @@ fn prove_store_rule(
             @tactics.disch_then(th => @tactics.match_mp_tac(th)),
             @tactics.match_mp_tac(step_rule),
             @tactics.exists_tac(tm(mem)),
+            if vec { @tactics.exists_tac(tm(value)) } else { @tactics.all_tac },
             @simp.asm_rewrite_tac(ths(defs)),
           ]),
           seq([

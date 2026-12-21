@@ -139,7 +139,7 @@ fn prove_closed(
   // Only the deferred checksum loop still depends on output capacity.
   def(
     "zlib_step_bound",
-    "zlib_step_bound(n,cap) == 161 + (8*n+1)*3371551490824 + 155497*(cap+1)",
+    "zlib_step_bound(n,cap) == 161 + (8*n+1)*3371551490824 + 166190*(cap+1)",
     doc="A conservative reduction budget for input length n and destination capacity cap, including the exported call.",
   )
   let call_bound = @equal.conv_rule(

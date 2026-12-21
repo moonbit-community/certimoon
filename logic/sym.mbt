@@ -568,6 +568,15 @@ fn step_rule(
   let avoid = @kernel.frees(p) + @kernel.frees(instr)
   // Prefer client-specific views of the heap, then try the general slices.
   let rules = match head_name(instr) {
+    "EConstVec" => rules + ["st_const_vec"]
+    "Unop_vec" => rules + ["st_unop_vec"]
+    "Binop_vec" => rules + ["st_binop_vec"]
+    "Extract_vec" => rules + ["st_extract_vec"]
+    "Splat_vec" => rules + ["st_splat_vec"]
+    "Local_set" => rules + ["st_local_set_vec"]
+    "Local_tee" => rules + ["st_local_tee_vec"]
+    "Load_vec" => rules + ["st_load_v128_offset", "st_load_v128"]
+    "Store_vec" => rules + ["st_store_v128_offset", "st_store_v128"]
     "Memory_copy" => rules + ["st_memory_copy_within", "st_memory_copy_slice", "st_memory_copy_nonempty", "st_memory_copy"]
     "Memory_fill" => rules + ["st_memory_fill_slice", "st_memory_fill_nonempty", "st_memory_fill"]
     _ => rules

@@ -377,6 +377,44 @@ class ExtractWasmExportTest(unittest.TestCase):
         self.output.write_text(original + "\n// drift\n")
         self.assertIn("out of sync", self.cli("--check", expected=1))
 
+    def test_vector_memory_arithmetic_and_native_signature(self):
+        wat = """(module (memory 1)
+          (func (export "entry") (param v128) (result v128) (local v128)
+            i32.const 0 i32.const 4 v128.load offset=7 align=1
+            i16x8.extend_high_i8x16_u
+            v128.const i16x8 -1 1 2 3 4 5 6 7 i16x8.add
+            local.tee 1 v128.store
+            local.get 0 i16x8.extadd_pairwise_i8x16_u
+            i32x4.extadd_pairwise_i16x8_u local.get 1
+            i32.const 5 i16x8.splat i32x4.extmul_low_i16x8_u
+            i32x4.add i32x4.extract_lane 3 i32x4.splat))"""
+        self.write_bindings(wat)
+        funcs, _, _, _ = ext.extract_export_closure(wat, "entry")
+        fn, = funcs
+        self.assertEqual((fn.params, fn.results, fn.locals), (("v128",),) * 3)
+        self.assertIn("v128.load offset=7 align=2**0", fn.wat)
+        self.assertIn("v128.store offset=0 align=2**4", fn.wat)
+        self.assertIn("v128.const i32x4 0x0001ffff 0x00030002 0x00050004 0x00070006", fn.wat)
+        listing = "program `entry_code`\n\n```\nentry_code ==\n" + textwrap.indent(fn.wat, "  ") + "\n```\n"
+        vec = "[T_vec(T_v128)]"
+        native = f"Func_native(inst, Tf({vec}, {vec}), {vec}, entry_code)"
+        options = ["--theory", str(self.theory), "--theory-programs", "entry_code"]
+        self.theory.write_text(listing + native)
+        self.cli("--check", *options)
+        self.theory.write_text(listing + native.replace("T_vec(T_v128)", "T_num(T_i32)", 1))
+        self.assertIn("signature drift", self.cli("--check", *options, expected=1))
+
+    def test_vector_immediates(self):
+        for literal in ("i8x16 " + "-1 " * 16, "i64x2 -1 0xffffffffffffffff"):
+            wat = f'(module (func (export "entry") (result v128) v128.const {literal}))'
+            funcs, _, _, _ = ext.extract_export_closure(wat, "entry")
+            self.assertEqual(funcs[0].wat, "v128.const i32x4" + " 0xffffffff" * 4)
+        for body in ("i32x4.extract_lane 4", "v128.const i32x4 0 0 0",
+                     "v128.const i64x2 0 -9223372036854775809",
+                     "v128.load align=32", "v128.store offset=4294967296"):
+            with self.assertRaises(ValueError):
+                ext.extract_export_closure(f'(module (func (export "entry") {body}))', "entry")
+
     def test_theory_checks_every_signature_and_local_list(self):
         wat = """(module (func (export "entry") (param i32 i64) (result i64)
           (local i32 i64) local.get 1))"""

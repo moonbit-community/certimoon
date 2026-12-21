@@ -61,8 +61,7 @@ fn define_ast() -> Unit raise {
   @kernel.new_type("host_func", 0L)
   @kernel.new_type("host_ref", 0L)
   @kernel.new_type("host_state", 0L)
-  // f32, f64 and v128 are copies of the word types; their operations are
-  // left unspecified (Wasm_Type_Abs.wasm_float, Wasm_Base_Defs consts)
+  // f32, f64 and v128 are copies of the word types.
   for p in [("f32", w32), ("f64", w64), ("v128", w128)] {
     let (name, w) = p
     let exists = @tactics.prove(
@@ -73,9 +72,15 @@ fn define_ast() -> Unit raise {
     record(name + "_typedef", def_th)
     list_entry("type definition", name, def_th, thm_name=name + "_typedef")
   }
-  // The vector operators are opaque (Isabelle: typedefs of unspecified
-  // finite sets of numbers; their finiteness only serves code export).
-  for name in ["unop_vec", "binop_vec", "ternop_vec", "testop_vec", "shiftop_vec"] {
+  // The integer SIMD subset has no invalid immediates or trapping ops.
+  enum_type("unop_vec", [
+    "I16x8_extend_low_i8x16_u", "I16x8_extend_high_i8x16_u",
+    "I16x8_extadd_pairwise_i8x16_u", "I32x4_extadd_pairwise_i16x8_u",
+  ])
+  enum_type("binop_vec", [
+    "I16x8_add", "I32x4_add", "I32x4_extmul_low_i16x8_u", "I32x4_extmul_high_i16x8_u",
+  ])
+  for name in ["ternop_vec", "testop_vec", "shiftop_vec"] {
     @kernel.new_type(name, 0L)
   }
   record_type("limit_t", "Limit_t", [("l_min", "Num"), ("l_max", "Option[Num]")])

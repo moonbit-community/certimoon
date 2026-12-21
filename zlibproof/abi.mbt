@@ -79,6 +79,7 @@ priv struct FunctionSpec {
   vars : Array[String]
   params : Array[String]
   locals : Int32
+  vectors : Int32
   pre : String
   post : String
 }
@@ -92,6 +93,7 @@ fn function_spec(
   before : String,
   ret : String,
   after : String,
+  vectors~ : Int32 = 0,
   requires~ : String = "true",
   ensures~ : String = "true",
 ) -> FunctionSpec {
@@ -103,6 +105,7 @@ fn function_spec(
     vars,
     params,
     locals,
+    vectors,
     pre: assertion(params, before, requires),
     post: assertion([ret], after, ensures),
   }
@@ -124,8 +127,13 @@ fn FunctionSpec::code(self : FunctionSpec) -> String {
 }
 
 ///|
+fn v128(v : String) -> String {
+  "V_vec(ConstVec128((\{v} : V128)))"
+}
+
+///|
 fn FunctionSpec::zeros(self : FunctionSpec) -> String {
-  values(Array::make(self.locals, zero))
+  hol_list(Array::make(self.locals, i32(zero)) + Array::make(self.vectors, v128(vec_zero)))
 }
 
 ///|
@@ -157,6 +165,7 @@ fn finish_spec() -> FunctionSpec {
     adler_mem,
     "zcheck(out,tag)",
     adler_mem,
+    vectors=8,
     requires=adler_limits,
     ensures="zfact",
   )

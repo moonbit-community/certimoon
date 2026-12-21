@@ -662,6 +662,19 @@ lemma `sl_const`
         vs == APPEND(vs0, [V_num(c)]) && p(vs0, ls, gs, ms, h))
 ```
 
+lemma `sl_const_vec`
+
+```
+∀ (p : SAssn) (c : V_vec),
+  sl_triple(
+    p,
+    [EConstVec(c)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(c)]) && p(vs0, ls, gs, ms, h))
+```
+
 ## Sequencing (seq.mbt)
 
 lemma `reduce_app`
@@ -2809,6 +2822,36 @@ then
   LENGTH(suf) == 2
 ```
 
+lemma `arity_simple_store_vec`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(
+       APPEND(suf, [Basic(Store_vec(Store_128, (a : Num), (off : Num)))]),
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 2
+```
+
+lemma `arity_store_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(
+       s,
+       f,
+       APPEND(suf, [Basic(Store_vec(Store_128, (a : Num), (off : Num)))]),
+       s2,
+       f2,
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 2
+```
+
 lemma `serialise_i32_length`
 
 ```
@@ -3039,6 +3082,459 @@ then
                    tp_num_length(tp),
                    serialise_i64(v)))
                * p(vs0, ls, gs, ms))(h)))
+```
+
+lemma `prefix_store_v128`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstNum(ConstInt32((k : W32)))),
+          Basic(EConstVec(ConstVec128((v : V128)))),
+          Basic(Store_vec(Store_128, (a : Num), (off : Num)))]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstNum(ConstInt32((k : W32)))),
+          Basic(EConstVec(ConstVec128((v : V128)))),
+          Basic(Store_vec(Store_128, (a : Num), (off : Num)))],
+         s2,
+         f2,
+         e)
+```
+
+lemma `sl_store_v128`
+
+```
+∀ (p : SAssn) (k : W32) (a off : Num) (v : V128) (bs : List[Byte])
+if
+  1. LENGTH(bs) == 16
+then
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_num(ConstInt32(k)), V_vec(ConstVec128(v))])
+        && ((pts(val(k) + off, bs) * p(vs0, ls, gs, ms))(h)),
+    [Store_vec(Store_128, a, off)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == vs0
+        && ((pts(val(k) + off, serialise_v128(v)) * p(vs0, ls, gs, ms))(h)))
+```
+
+lemma `extract_lane32`
+
+```
+∀ (sx : Sx) (i : Num) (x : V128),
+  app_extract_vec(Svi(I32_4), sx, i, ConstVec128(x))
+    == ConstInt32(word(v128_u32(x, i)))
+```
+
+lemma `v128_splat16`
+
+```
+∀ (x : W32),
+  app_splat_vec(Svi(I16_8), ConstInt32(x))
+    == ConstVec128(v128_pack16((i : Num) => val(x)))
+```
+
+lemma `v128_splat32`
+
+```
+∀ (x : W32),
+  app_splat_vec(Svi(I32_4), ConstInt32(x))
+    == ConstVec128(v128_pack32((i : Num) => val(x)))
+```
+
+lemma `arity_simple_unop_vec`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(APPEND(suf, [Basic(Unop_vec((op : Unop_vec)))]), e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `arity_unop_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(
+       s,
+       f,
+       APPEND(suf, [Basic(Unop_vec((op : Unop_vec)))]),
+       s2,
+       f2,
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `prefix_unop_vec`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstVec(ConstVec128((x : V128)))),
+          Basic(Unop_vec((op : Unop_vec)))]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstVec(ConstVec128((x : V128)))),
+          Basic(Unop_vec((op : Unop_vec)))],
+         s2,
+         f2,
+         e)
+```
+
+lemma `sl_unop_vec`
+
+```
+∀ (p : SAssn) (op : Unop_vec) (x : V128),
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(ConstVec128(x))]) && p(vs0, ls, gs, ms, h),
+    [Unop_vec(op)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(ConstVec128(app_unop_vec_v(op, x)))])
+        && p(vs0, ls, gs, ms, h))
+```
+
+lemma `arity_simple_binop_vec`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(APPEND(suf, [Basic(Binop_vec((op : Binop_vec)))]), e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 2
+```
+
+lemma `arity_binop_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(
+       s,
+       f,
+       APPEND(suf, [Basic(Binop_vec((op : Binop_vec)))]),
+       s2,
+       f2,
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 2
+```
+
+lemma `prefix_binop_vec`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstVec(ConstVec128((x : V128)))),
+          Basic(EConstVec(ConstVec128((y : V128)))),
+          Basic(Binop_vec((op : Binop_vec)))]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstVec(ConstVec128((x : V128)))),
+          Basic(EConstVec(ConstVec128((y : V128)))),
+          Basic(Binop_vec((op : Binop_vec)))],
+         s2,
+         f2,
+         e)
+```
+
+lemma `sl_binop_vec`
+
+```
+∀ (p : SAssn) (op : Binop_vec) (x y : V128),
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(ConstVec128(x)), V_vec(ConstVec128(y))])
+        && p(vs0, ls, gs, ms, h),
+    [Binop_vec(op)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(ConstVec128(v128_bin(op, x, y)))])
+        && p(vs0, ls, gs, ms, h))
+```
+
+lemma `arity_simple_splat_vec`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(APPEND(suf, [Basic(Splat_vec((sv : Shape_vec)))]), e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `arity_splat_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(
+       s,
+       f,
+       APPEND(suf, [Basic(Splat_vec((sv : Shape_vec)))]),
+       s2,
+       f2,
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `prefix_splat_vec`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstNum((c : V_num))), Basic(Splat_vec((sv : Shape_vec)))]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstNum((c : V_num))), Basic(Splat_vec((sv : Shape_vec)))],
+         s2,
+         f2,
+         e)
+```
+
+lemma `sl_splat_vec`
+
+```
+∀ (p : SAssn) (sv : Shape_vec) (c : V_num),
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_num(c)]) && p(vs0, ls, gs, ms, h),
+    [Splat_vec(sv)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(app_splat_vec(sv, c))])
+        && p(vs0, ls, gs, ms, h))
+```
+
+lemma `arity_simple_extract_vec`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(
+       APPEND(
+         suf,
+         [Basic(Extract_vec((sv : Shape_vec), (sx : Sx), (i : Num)))]),
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `arity_extract_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(
+       s,
+       f,
+       APPEND(
+         suf,
+         [Basic(Extract_vec((sv : Shape_vec), (sx : Sx), (i : Num)))]),
+       s2,
+       f2,
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `prefix_extract_vec`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstVec(ConstVec128((x : V128)))),
+          Basic(Extract_vec((sv : Shape_vec), (sx : Sx), (i : Num)))]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstVec(ConstVec128((x : V128)))),
+          Basic(Extract_vec((sv : Shape_vec), (sx : Sx), (i : Num)))],
+         s2,
+         f2,
+         e)
+```
+
+lemma `sl_extract_vec`
+
+```
+∀ (p : SAssn) (sv : Shape_vec) (sx : Sx) (i : Num) (x : V128),
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(ConstVec128(x))]) && p(vs0, ls, gs, ms, h),
+    [Extract_vec(sv, sx, i)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_num(app_extract_vec(sv, sx, i, ConstVec128(x)))])
+        && p(vs0, ls, gs, ms, h))
+```
+
+lemma `arity_simple_load_vec`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(
+       APPEND(suf, [Basic(Load_vec(Load_128, (a : Num), (off : Num)))]),
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `arity_load_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(
+       s,
+       f,
+       APPEND(suf, [Basic(Load_vec(Load_128, (a : Num), (off : Num)))]),
+       s2,
+       f2,
+       e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `prefix_load_v128`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstNum(ConstInt32((k : W32)))),
+          Basic(Load_vec(Load_128, (a : Num), (off : Num)))]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstNum(ConstInt32((k : W32)))),
+          Basic(Load_vec(Load_128, (a : Num), (off : Num)))],
+         s2,
+         f2,
+         e)
+```
+
+lemma `sl_load_v128`
+
+```
+∀ (p : SAssn) (k : W32) (a off : Num) (bs : List[Byte])
+if
+  1. LENGTH(bs) == 16
+then
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_num(ConstInt32(k))])
+        && ((pts(val(k) + off, bs) * p(vs0, ls, gs, ms))(h)),
+    [Load_vec(Load_128, a, off)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(ConstVec128(deserialise_v128(bs)))])
+        && ((pts(val(k) + off, bs) * p(vs0, ls, gs, ms))(h)))
 ```
 
 ## Globals (globals.mbt)
@@ -3563,6 +4059,23 @@ then
   && es2 == [v_to_e(EL(k, f_locs(f)))]
 ```
 
+lemma `sl_local_get`
+
+```
+∀ (p : SAssn) (k : Num),
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      k < LENGTH(ls) && p(vs, ls, gs, ms, h),
+    [Local_get(k)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [EL(k, ls)])
+        && k < LENGTH(ls)
+        && p(vs0, ls, gs, ms, h))
+```
+
 lemma `arity_simple_local_set`
 
 ```
@@ -3637,23 +4150,6 @@ then
   s2 == s
   && es2 == NIL
   && f2 == f_locs_update(list_update(f_locs(f), k, V_num(c)), f)
-```
-
-lemma `sl_local_get`
-
-```
-∀ (p : SAssn) (k : Num),
-  sl_triple(
-    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
-    (ms : Num) => (h : Heap) =>
-      k < LENGTH(ls) && p(vs, ls, gs, ms, h),
-    [Local_get(k)],
-    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
-    (ms : Num) => (h : Heap) =>
-      ∃ vs0 : List[Value],
-        vs == APPEND(vs0, [EL(k, ls)])
-        && k < LENGTH(ls)
-        && p(vs0, ls, gs, ms, h))
 ```
 
 lemma `sl_local_set`
@@ -3742,6 +4238,172 @@ lemma `sl_local_tee`
         ∃ ls0 : List[Value],
           vs == APPEND(vs0, [V_num(c)])
           && ls == list_update(ls0, k, V_num(c))
+          && k < LENGTH(ls0)
+          && p(vs0, ls0, gs, ms, h))
+```
+
+lemma `arity_simple_local_set_vec`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(APPEND(suf, [Basic(Local_set((k : Num)))]), e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `arity_local_set_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(s, f, APPEND(suf, [Basic(Local_set((k : Num)))]), s2, f2, e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `prefix_local_set_vec`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstVec((c : V_vec))), Basic(Local_set((k : Num)))]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstVec((c : V_vec))), Basic(Local_set((k : Num)))],
+         s2,
+         f2,
+         e)
+```
+
+lemma `local_set_step_vec`
+
+```
+∀ (s : Wstore) (f : Wframe) (k : Num) (c : V_vec)
+if
+  1. k < LENGTH(f_locs(f))
+then
+  reduce_base(
+    s,
+    f,
+    [Basic(EConstVec(c)), Basic(Local_set(k))],
+    s,
+    f_locs_update(list_update(f_locs(f), k, V_vec(c)), f),
+    NIL)
+```
+
+lemma `local_set_cases_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (k : Num) (c : V_vec) (es2 : List[Einstr])
+if
+  1. reduce(s, f, [Basic(EConstVec(c)), Basic(Local_set(k))], s2, f2, es2)
+then
+  s2 == s
+  && es2 == NIL
+  && f2 == f_locs_update(list_update(f_locs(f), k, V_vec(c)), f)
+```
+
+lemma `sl_local_set_vec`
+
+```
+∀ (p : SAssn) (k : Num) (c : V_vec),
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(c)])
+        && k < LENGTH(ls)
+        && p(vs0, ls, gs, ms, h),
+    [Local_set(k)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ ls0 : List[Value],
+        ls == list_update(ls0, k, V_vec(c))
+        && k < LENGTH(ls0)
+        && p(vs, ls0, gs, ms, h))
+```
+
+lemma `arity_simple_local_tee_vec`
+
+```
+∀ (suf e2 : List[Einstr])
+if
+  1. reduce_simple(APPEND(suf, [Basic(Local_tee((k : Num)))]), e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `arity_local_tee_vec`
+
+```
+∀ (s s2 : Wstore) (f f2 : Wframe) (suf e2 : List[Einstr])
+if
+  1. reduce_base(s, f, APPEND(suf, [Basic(Local_tee((k : Num)))]), s2, f2, e2)
+  2. ALL(is_val, suf)
+then
+  LENGTH(suf) == 1
+```
+
+lemma `prefix_local_tee_vec`
+
+```
+∀ (vs0 : List[Value]) (s s2 : Wstore) (f f2 : Wframe) (es2 : List[Einstr])
+if
+  1. reduce(
+       s,
+       f,
+       APPEND(
+         MAP(v_to_e, vs0),
+         [Basic(EConstVec((c : V_vec))), Basic(Local_tee((k : Num)))]),
+       s2,
+       f2,
+       es2)
+then
+  ∃ (e : List[Einstr]),
+    es2 == APPEND(MAP(v_to_e, vs0), e)
+    && reduce(
+         s,
+         f,
+         [Basic(EConstVec((c : V_vec))), Basic(Local_tee((k : Num)))],
+         s2,
+         f2,
+         e)
+```
+
+lemma `sl_local_tee_vec`
+
+```
+∀ (p : SAssn) (k : Num) (c : V_vec),
+  sl_triple(
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        vs == APPEND(vs0, [V_vec(c)])
+        && k < LENGTH(ls)
+        && p(vs0, ls, gs, ms, h),
+    [Local_tee(k)],
+    (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ vs0 : List[Value],
+        ∃ ls0 : List[Value],
+          vs == APPEND(vs0, [V_vec(c)])
+          && ls == list_update(ls0, k, V_vec(c))
           && k < LENGTH(ls0)
           && p(vs0, ls0, gs, ms, h))
 ```
@@ -3933,6 +4595,80 @@ lemma `st_const`
 ```
 ∀ (v l : List[Value]) (r : GProp) (c : V_num),
   sl_triple(st(v, l, r), [EConstNum(c)], st(APPEND(v, [V_num(c)]), l, r))
+```
+
+lemma `st_const_vec`
+
+```
+∀ (v l : List[Value]) (r : GProp) (c : V_vec),
+  sl_triple(st(v, l, r), [EConstVec(c)], st(APPEND(v, [V_vec(c)]), l, r))
+```
+
+lemma `st_unop_vec`
+
+```
+∀ (v l : List[Value]) (r : GProp) (op : Unop_vec) (x : V128),
+  sl_triple(
+    st(APPEND(v, [V_vec(ConstVec128(x))]), l, r),
+    [Unop_vec(op)],
+    st(APPEND(v, [V_vec(ConstVec128(app_unop_vec_v(op, x)))]), l, r))
+```
+
+lemma `st_binop_vec`
+
+```
+∀ (v l : List[Value]) (r : GProp) (op : Binop_vec) (x y : V128),
+  sl_triple(
+    st(APPEND(v, [V_vec(ConstVec128(x)), V_vec(ConstVec128(y))]), l, r),
+    [Binop_vec(op)],
+    st(APPEND(v, [V_vec(ConstVec128(v128_bin(op, x, y)))]), l, r))
+```
+
+lemma `st_splat_vec`
+
+```
+∀ (v l : List[Value]) (r : GProp) (sv : Shape_vec) (c : V_num),
+  sl_triple(
+    st(APPEND(v, [V_num(c)]), l, r),
+    [Splat_vec(sv)],
+    st(APPEND(v, [V_vec(app_splat_vec(sv, c))]), l, r))
+```
+
+lemma `st_extract_vec`
+
+```
+∀ (v l : List[Value]) (r : GProp) (sv : Shape_vec) (sx : Sx) (i : Num)
+  (x : V128),
+  sl_triple(
+    st(APPEND(v, [V_vec(ConstVec128(x))]), l, r),
+    [Extract_vec(sv, sx, i)],
+    st(APPEND(v, [V_num(app_extract_vec(sv, sx, i, ConstVec128(x)))]), l, r))
+```
+
+lemma `st_local_set_vec`
+
+```
+∀ (v l : List[Value]) (r : GProp) (k : Num) (c : V_vec)
+if
+  1. k < LENGTH(l)
+then
+  sl_triple(
+    st(APPEND(v, [V_vec(c)]), l, r),
+    [Local_set(k)],
+    st(v, list_update(l, k, V_vec(c)), r))
+```
+
+lemma `st_local_tee_vec`
+
+```
+∀ (v l : List[Value]) (r : GProp) (k : Num) (c : V_vec)
+if
+  1. k < LENGTH(l)
+then
+  sl_triple(
+    st(APPEND(v, [V_vec(c)]), l, r),
+    [Local_tee(k)],
+    st(APPEND(v, [V_vec(c)]), list_update(l, k, V_vec(c)), r))
 ```
 
 lemma `st_binop`
@@ -11269,6 +12005,12 @@ lemma `step_bound_const`
 ∀ (c : V_num), step_bound([EConstNum(c)], 0)
 ```
 
+lemma `step_bound_econstvec`
+
+```
+∀ (c : V_vec), step_bound([EConstVec(c)], 0)
+```
+
 lemma `step_bound_br`
 
 ```
@@ -11320,6 +12062,42 @@ lemma `step_bound_global_set`
 
 ```
 ∀ (i : Num), step_bound([Global_set(i)], 1)
+```
+
+lemma `step_bound_binop_vec`
+
+```
+∀ (op : Binop_vec), step_bound([Binop_vec(op)], 1)
+```
+
+lemma `step_bound_unop_vec`
+
+```
+∀ (op : Unop_vec), step_bound([Unop_vec(op)], 1)
+```
+
+lemma `step_bound_splat_vec`
+
+```
+∀ (sv : Shape_vec), step_bound([Splat_vec(sv)], 1)
+```
+
+lemma `step_bound_extract_vec`
+
+```
+∀ (sv : Shape_vec) (sx : Sx) (i : Num), step_bound([Extract_vec(sv, sx, i)], 1)
+```
+
+lemma `step_bound_load_vec`
+
+```
+∀ (op : Loadop_vec) (a off : Num), step_bound([Load_vec(op, a, off)], 1)
+```
+
+lemma `step_bound_store_vec`
+
+```
+∀ (op : Storeop_vec) (a off : Num), step_bound([Store_vec(op, a, off)], 1)
 ```
 
 lemma `step_bound_binop`
@@ -13010,4 +13788,311 @@ then
     q,
     ls,
     3 * val(k) + 1)
+```
+
+## Integer SIMD lanes and framed 16-byte accesses
+
+lemma `st_load_v128`
+
+```
+∀ (v l : List[Value]) (P : W32) (xs : List[Byte]) (fp : GProp) (a off : Num)
+if
+  1. LENGTH(xs) == 16
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32(P))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P) + off, xs) * fp(gs, ms))),
+    [Load_vec(Load_128, a, off)],
+    st(
+      APPEND(v, [V_vec(ConstVec128(deserialise_v128(xs)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P) + off, xs) * fp(gs, ms))))
+```
+
+lemma `st_load_v128_offset`
+
+```
+∀ (v l : List[Value]) (P J : W32) (xs : List[Byte]) (fp : GProp) (a off : Num)
+if
+  1. val(P) + LENGTH(xs) <= 4294967296
+  2. val(J) + off + 16 <= LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P), xs) * fp(gs, ms))),
+    [Load_vec(Load_128, a, off)],
+    st(
+      APPEND(
+        v,
+        [
+          V_vec(
+            ConstVec128(deserialise_v128(take(16, drop(val(J) + off, xs)))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P), xs) * fp(gs, ms))))
+```
+
+lemma `st_store_v128`
+
+```
+∀ (v l : List[Value]) (P : W32) (xs : List[Byte]) (fp : GProp) (x : V128)
+  (a off : Num)
+if
+  1. LENGTH(xs) == 16
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32(P)), V_vec(ConstVec128(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P) + off, xs) * fp(gs, ms))),
+    [Store_vec(Store_128, a, off)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(P) + off, serialise_v128(x)) * fp(gs, ms))))
+```
+
+lemma `st_store_v128_offset`
+
+```
+∀ (v l : List[Value]) (P J : W32) (xs : List[Byte]) (fp : GProp) (x : V128)
+  (a off : Num)
+if
+  1. val(P) + LENGTH(xs) <= 4294967296
+  2. val(J) + off + 16 <= LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J))), V_vec(ConstVec128(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P), xs) * fp(gs, ms))),
+    [Store_vec(Store_128, a, off)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (
+          pts(
+            val(P),
+            APPEND(
+              take(val(J) + off, xs),
+              APPEND(serialise_v128(x), drop(16, drop(val(J) + off, xs)))))
+          * fp(gs, ms))))
+```
+
+lemma `num_of_bytes_length_bound`
+
+```
+∀ (bs : List[Byte]), num_of_bytes(bs) < EXP(256, LENGTH(bs))
+```
+
+lemma `le_byte_split`
+
+```
+∀ (b : Byte) (n : Num),
+  word(val(b) + 256 * n) == b && DIV(val(b) + 256 * n, 256) == n
+```
+
+lemma `le_bytes_num_of_bytes`
+
+```
+∀ (bs : List[Byte]), le_bytes(LENGTH(bs), num_of_bytes(bs)) == bs
+```
+
+lemma `serialise_deserialise_v128`
+
+```
+∀ (bs : List[Byte])
+if
+  1. LENGTH(bs) == 16
+then
+  serialise_v128(deserialise_v128(bs)) == bs
+```
+
+lemma `deserialise_serialise_v128`
+
+```
+∀ (v : V128), deserialise_v128(serialise_v128(v)) == v
+```
+
+lemma `v128_load_byte`
+
+```
+∀ (xs : List[Byte]) (j i : Num)
+if
+  1. j + 16 <= LENGTH(xs)
+  2. i < 16
+then
+  v128_u8(deserialise_v128(take(16, drop(j, xs))), i) == val(EL(j + i, xs))
+```
+
+lemma `serialise_v128_pack16`
+
+```
+∀ (f : (Num) -> Num),
+  serialise_v128(v128_pack16(f)) == concat(
+    [le_bytes(2, f(0)), le_bytes(2, f(1)), le_bytes(2, f(2)),
+     le_bytes(2, f(3)), le_bytes(2, f(4)), le_bytes(2, f(5)),
+     le_bytes(2, f(6)), le_bytes(2, f(7))])
+```
+
+lemma `v128_pack16_bytes`
+
+```
+∀ (f : (Num) -> Num) (i : Num)
+if
+  1. i < 8
+then
+  lane_bytes(Svi(I16_8), i, ConstVec128(v128_pack16(f))) == le_bytes(2, f(i))
+```
+
+lemma `v128_pack16_lane`
+
+```
+∀ (f : (Num) -> Num) (i : Num)
+if
+  1. i < 8
+then
+  v128_u16(v128_pack16(f), i) == MOD(f(i), 65536)
+```
+
+lemma `v128_zero16`
+
+```
+∀ (i : Num)
+if
+  1. i < 8
+then
+  v128_u16(mk_v128(0w), i) == 0
+```
+
+lemma `lane_i16x8_extend_low_i8x16_u`
+
+```
+∀ (x : V128) (i : Num)
+if
+  1. i < 8
+then
+  v128_u16(app_unop_vec_v(I16x8_extend_low_i8x16_u, x), i)
+    == MOD(v128_u8(x, i), 65536)
+```
+
+lemma `lane_i16x8_extend_high_i8x16_u`
+
+```
+∀ (x : V128) (i : Num)
+if
+  1. i < 8
+then
+  v128_u16(app_unop_vec_v(I16x8_extend_high_i8x16_u, x), i)
+    == MOD(v128_u8(x, i + 8), 65536)
+```
+
+lemma `lane_i16x8_extadd_pairwise_i8x16_u`
+
+```
+∀ (x : V128) (i : Num)
+if
+  1. i < 8
+then
+  v128_u16(app_unop_vec_v(I16x8_extadd_pairwise_i8x16_u, x), i)
+    == MOD(v128_u8(x, 2 * i) + v128_u8(x, 2 * i + 1), 65536)
+```
+
+lemma `lane_i16x8_add`
+
+```
+∀ (x y : V128) (i : Num)
+if
+  1. i < 8
+then
+  v128_u16(v128_bin(I16x8_add, x, y), i)
+    == MOD(v128_u16(x, i) + v128_u16(y, i), 65536)
+```
+
+lemma `serialise_v128_pack32`
+
+```
+∀ (f : (Num) -> Num),
+  serialise_v128(v128_pack32(f)) == concat(
+    [le_bytes(4, f(0)), le_bytes(4, f(1)), le_bytes(4, f(2)),
+     le_bytes(4, f(3))])
+```
+
+lemma `v128_pack32_bytes`
+
+```
+∀ (f : (Num) -> Num) (i : Num)
+if
+  1. i < 4
+then
+  lane_bytes(Svi(I32_4), i, ConstVec128(v128_pack32(f))) == le_bytes(4, f(i))
+```
+
+lemma `v128_pack32_lane`
+
+```
+∀ (f : (Num) -> Num) (i : Num)
+if
+  1. i < 4
+then
+  v128_u32(v128_pack32(f), i) == MOD(f(i), 4294967296)
+```
+
+lemma `v128_zero32`
+
+```
+∀ (i : Num)
+if
+  1. i < 4
+then
+  v128_u32(mk_v128(0w), i) == 0
+```
+
+lemma `lane_i32x4_extadd_pairwise_i16x8_u`
+
+```
+∀ (x : V128) (i : Num)
+if
+  1. i < 4
+then
+  v128_u32(app_unop_vec_v(I32x4_extadd_pairwise_i16x8_u, x), i)
+    == MOD(v128_u16(x, 2 * i) + v128_u16(x, 2 * i + 1), 4294967296)
+```
+
+lemma `lane_i32x4_add`
+
+```
+∀ (x y : V128) (i : Num)
+if
+  1. i < 4
+then
+  v128_u32(v128_bin(I32x4_add, x, y), i)
+    == MOD(v128_u32(x, i) + v128_u32(y, i), 4294967296)
+```
+
+lemma `lane_i32x4_extmul_low_i16x8_u`
+
+```
+∀ (x y : V128) (i : Num)
+if
+  1. i < 4
+then
+  v128_u32(v128_bin(I32x4_extmul_low_i16x8_u, x, y), i)
+    == MOD(v128_u16(x, i) * v128_u16(y, i), 4294967296)
+```
+
+lemma `lane_i32x4_extmul_high_i16x8_u`
+
+```
+∀ (x y : V128) (i : Num)
+if
+  1. i < 4
+then
+  v128_u32(v128_bin(I32x4_extmul_high_i16x8_u, x, y), i)
+    == MOD(v128_u16(x, i + 4) * v128_u16(y, i + 4), 4294967296)
 ```

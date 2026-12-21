@@ -98,7 +98,8 @@ fn StepCache::prefix(
   let k = 4 + before.length()
   let j = k + after.length()
   let values = pre.map(v => @kernel.rand(v))
-  let key = "prefix/\{k}/\{j}/\{pre.length()}"
+  let shape = pre.map(v => head_args(v).0)
+  let key = "prefix/\{k}/\{j}/" + shape.join("/")
   let rule = self.instance(
     key,
     [a[0], a[1], a[3], a[4]] + before + after + values + [einstr_list(rest)],
@@ -111,7 +112,7 @@ fn StepCache::prefix(
         v[3],
         einstr_list(v[k:j]),
       ])
-      let vals = v[j:v.length() - 1].to_owned().map(t => call("V_num", [t]))
+      let vals = v[j:v.length() - 1].to_owned().mapi((i, t) => call(shape[i], [t]))
       @bool.disch(
         premise,
         in_context(@kernel.assume_rule(premise), es => {
@@ -133,8 +134,8 @@ fn StepCache::instruction(
 ) -> (Int32, @kernel.Thm)? raise {
   let (op, args) = head_args(b)
   let arity = match op {
-    "Load" => 1
-    "Store" => 2
+    "Load" | "Load_vec" => 1
+    "Store" | "Store_vec" => 2
     "Memory_copy" | "Memory_fill" => 3
     _ => 0
   }
@@ -153,12 +154,16 @@ fn StepCache::instruction(
     let locs = @basics.dest_list(ls).to_array()
     let write = op == "Local_set"
     let n = locs.length()
-    let key = "\{op}/\{n}/\{@nums.dest_small_numeral(args[0])}"
+    let shape = locs.map(v => head_args(v).0)
+    if write {
+      shape.push(head_args(vals.last().unwrap()).0)
+    }
+    let key = "\{op}/\{n}/\{@nums.dest_small_numeral(args[0])}/" + shape.join("/")
     let args = [s, i] +
       locs.map(v => @kernel.rand(v)) +
       (if write { [@kernel.rand(vals.last().unwrap())] } else { [] })
     let th = self.instance(key, args, v => {
-      let nums = v[2:].to_owned().map(t => call("V_num", [t]))
+      let nums = v[2:].to_owned().mapi((i, t) => call(shape[i], [t]))
       let f = call("Wframe", [value_list(nums[:n]), v[1]])
       let (_, step) = basic_step(v[0], f, b, nums[n:].to_owned()).unwrap()
       as_reduce(step, v[0], f)
@@ -166,7 +171,8 @@ fn StepCache::instruction(
     return Some((if write { 1 } else { 0 }, th))
   }
   let k = match op {
-    "Binop" | "Relop" => 2
+    "Binop" | "Binop_vec" | "Relop" => 2
+    "Unop_vec" | "Extract_vec" | "Splat_vec" => 1
     "Unop" | "Testop" | "Br_if" | "If" | "Local_tee" | "Drop" => 1
     "Select" => 3
     "Block" | "Loop" | "Call" | "Nop" => 0

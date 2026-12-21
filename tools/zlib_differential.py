@@ -386,6 +386,9 @@ def cases():
     zero_tag = bytes(63473) + bytes([255]) * 256 + bytes([240])
     assert zlib.adler32(zero_tag) == 0
     payloads = [b"ABC", zero_tag, bytes([255]) * 12000, b"ABC" * 40000]
+    # A partial row, an exact row, two rows, and the last whole row in NMAX.
+    for n in (31, 32, 33, 63, 64, 65, 5535, 5536, 5537):
+        payloads.append(bytes((i * 73 + i // 32) % 256 for i in range(n)))
     for length in (0, 1, 2, 255, 256, 5551, 5552, 5553, 11104, 11105,
                    65534, 65535, 65536, 131073):
         payloads.append(rng.randbytes(length))

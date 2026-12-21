@@ -454,6 +454,16 @@ fn prove_step_bounds() -> Unit raise {
       term_rw(vals),
     ]),
   )
+  let _ = lemma(
+    "step_bound_econstvec",
+    "∀ c : V_vec, step_bound([EConstVec(c)],0)",
+    seq([
+      term_rw([sb] + lists),
+      strip,
+      @tactics.match_mp_tac(thm("bounded_values")),
+      term_rw(vals),
+    ]),
+  )
   for
     (name, op, rule) in [
       ("br", "Br((i : Num))", "br_no_step"),
@@ -537,6 +547,12 @@ fn prove_step_bounds() -> Unit raise {
       ("local_set", "Local_set((i : Num))"),
       ("global_get", "Global_get((i : Num))"),
       ("global_set", "Global_set((i : Num))"),
+      ("binop_vec", "Binop_vec((op : Binop_vec))"),
+      ("unop_vec", "Unop_vec((op : Unop_vec))"),
+      ("splat_vec", "Splat_vec((sv : Shape_vec))"),
+      ("extract_vec", "Extract_vec((sv : Shape_vec),(sx : Sx),(i : Num))"),
+      ("load_vec", "Load_vec((op : Loadop_vec),(a : Num),(off : Num))"),
+      ("store_vec", "Store_vec((op : Storeop_vec),(a : Num),(off : Num))"),
       ("binop", "Binop((t : T_num),(op : Binop))"),
       ("unop", "Unop((t : T_num),(op : Unop))"),
       ("testop", "Testop((t : T_num),(op : Testop))"),

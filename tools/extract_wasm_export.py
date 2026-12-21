@@ -39,6 +39,8 @@ import sys
 import textwrap
 
 NATURAL_ALIGN = {
+    "v128.load": 16,
+    "v128.store": 16,
     "i32.load": 4,
     "i32.store": 4,
     "i64.load": 8,
@@ -70,6 +72,16 @@ SUPPORTED_PLAIN = {
     "memory.grow",
     "memory.copy",
     "memory.fill",
+    "i16x8.splat",
+    "i32x4.splat",
+    "i16x8.extend_low_i8x16_u",
+    "i16x8.extend_high_i8x16_u",
+    "i16x8.extadd_pairwise_i8x16_u",
+    "i32x4.extadd_pairwise_i16x8_u",
+    "i16x8.add",
+    "i32x4.add",
+    "i32x4.extmul_low_i16x8_u",
+    "i32x4.extmul_high_i16x8_u",
 }
 for _ty in ("i32", "i64"):
     for _op in (
@@ -439,6 +451,10 @@ def format_memarg(op: str, rest: str) -> str:
             raise ValueError(f"unexpected memory argument token in '{op} {rest}': {tok}")
     if align <= 0 or (align & (align - 1)) != 0:
         raise ValueError(f"non-power-of-two alignment {align} in '{op} {rest}'")
+    if align > NATURAL_ALIGN[op]:
+        raise ValueError(f"alignment exceeds natural width in '{op} {rest}'")
+    if not 0 <= offset < 2**32:
+        raise ValueError(f"memory offset out of range in '{op} {rest}'")
     exp = int(math.log2(align))
     return f"{op} offset={offset} align=2**{exp}"
 
@@ -449,11 +465,11 @@ def parse_block_type(rest: str) -> tuple[str, int | None]:
     rest = rest.strip()
     if not rest:
         return "", None
-    m = re.fullmatch(r"\(result\s+(i32|i64)\)", rest)
+    m = re.fullmatch(r"\(result\s+(i32|i64|v128)\)", rest)
     if m:
         return f" (result {m.group(1)})", None
     m = re.fullmatch(
-        r"\(type\s+(\d+)\)(?:\s+\(param(?:\s+(?:i32|i64))*\))*(?:\s+\(result(?:\s+(?:i32|i64))*\))*",
+        r"\(type\s+(\d+)\)(?:\s+\(param(?:\s+(?:i32|i64|v128))*\))*(?:\s+\(result(?:\s+(?:i32|i64|v128))*\))*",
         rest,
     )
     if m:
@@ -519,6 +535,30 @@ def normalize_body(
             bits = 32 if op == "i32.const" else 64
             val = integer_bits(rest, bits)
             out.append("  " * indent + f"{op} {val}")
+            continue
+
+        if op == "v128.const":
+            shape = body.popleft() if body else None
+            widths = {"i8x16": 8, "i16x8": 16, "i32x4": 32, "i64x2": 64}
+            if not isinstance(shape, str) or shape not in widths:
+                raise ValueError(f"unsupported v128.const shape: {shape!r}")
+            bits = widths[shape]
+            vector = 0
+            for i in range(128 // bits):
+                if not body or not isinstance(body[0], str):
+                    raise ValueError("missing v128.const lane")
+                vector |= integer_bits(body.popleft(), bits) << (i * bits)
+            lanes = " ".join(f"0x{(vector >> i) & 0xffffffff:08x}" for i in range(0, 128, 32))
+            out.append("  " * indent + f"v128.const i32x4 {lanes}")
+            continue
+
+        if op == "i32x4.extract_lane":
+            if not body or not isinstance(body[0], str):
+                raise ValueError(f"missing lane for {op}")
+            lane = int(body.popleft(), 0)
+            if lane not in range(4):
+                raise ValueError(f"invalid lane for {op}: {lane}")
+            out.append("  " * indent + f"{op} {lane}")
             continue
 
         if op in NATURAL_ALIGN:
@@ -611,9 +651,9 @@ def extract_export_closure(
             )
         fn = funcs[cur]
         for t in fn.params + fn.results + fn.locals:
-            if t not in ("i32", "i64"):
+            if t not in ("i32", "i64", "v128"):
                 raise ValueError(
-                    f"unsupported value type {t!r} in func {cur} (only i32/i64 supported)"
+                    f"unsupported value type {t!r} in func {cur} (only i32/i64/v128 supported)"
                 )
         bodies[cur], callees, type_refs = normalize_body(fn, module)
         stack.extend(callees)
@@ -642,7 +682,7 @@ def extract_export_closure(
                 raise ValueError(f"block type index {tidx} not in the type section")
             ty = types[tidx]
             for t in ty.params + ty.results:
-                if t not in ("i32", "i64"):
+                if t not in ("i32", "i64", "v128"):
                     raise ValueError(f"unsupported value type {t!r} in type {tidx}")
             block_types.append(ty)
 
@@ -900,7 +940,7 @@ def check_theory_signatures(md: str, programs: dict[str, ExtractedFunc]) -> None
     def type_list(types: tuple[str, ...]) -> str:
         if not types:
             return "NIL"
-        return "[" + ",".join(f"T_num(T_{t})" for t in types) + "]"
+        return "[" + ",".join("T_vec(T_v128)" if t == "v128" else f"T_num(T_{t})" for t in types) + "]"
 
     native = re.compile(
         r"(?:EL\s*\(\s*sfunc_ind\s*\(\s*\w+\s*,\s*(\d+)\s*\)\s*,\s*\w+\s*\)\s*==\s*)?"

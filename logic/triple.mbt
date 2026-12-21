@@ -167,20 +167,22 @@ fn prove_triples() -> Unit raise {
       @meson.meson_tac(ths([])),
     ]),
   )
-  let _ = lemma(
-    "sl_const",
-    "∀ p : \{sassn}, ∀ c : V_num, sl_triple(p, [EConstNum(c)], (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => ∃ vs0 : List[Value], vs == APPEND(vs0, [V_num(c)]) && p(vs0, ls, gs, ms, h))",
-    seq([
-      @simp.rewrite_tac(ths([sl_triple, triple])),
-      @tactics.repeat_tac(@tactics.strip_tac),
-      @simp.rewrite_tac(ths([@lists.thm("MAP"), @equal.gsym(@wasm.thm("v_to_e"))])),
-      @simp.rewrite_tac(ths([map_snoc])),
-      @tactics.match_mp_tac(safe_vals),
-      @tactics.match_mp_tac(lift_mono),
-      @tactics.exists_tac(tm("(p : \{sassn})")),
-      @tactics.exists_tac(tm("(vs : List[Value])")),
-      @simp.asm_rewrite_tac(ths([])),
-      @meson.meson_tac(ths([])),
-    ]),
-  )
+  for (suffix, value, instr) in [("", "V_num", "EConstNum"), ("_vec", "V_vec", "EConstVec")] {
+    let _ = lemma(
+      "sl_const" + suffix,
+      "∀ p : \{sassn}, ∀ c : \{value}, sl_triple(p, [\{instr}(c)], (vs : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => ∃ vs0 : List[Value], vs == APPEND(vs0, [\{value}(c)]) && p(vs0, ls, gs, ms, h))",
+      seq([
+        @simp.rewrite_tac(ths([sl_triple, triple])),
+        @tactics.repeat_tac(@tactics.strip_tac),
+        @simp.rewrite_tac(ths([@lists.thm("MAP"), @equal.gsym(@wasm.thm("v_to_e"))])),
+        @simp.rewrite_tac(ths([map_snoc])),
+        @tactics.match_mp_tac(safe_vals),
+        @tactics.match_mp_tac(lift_mono),
+        @tactics.exists_tac(tm("(p : \{sassn})")),
+        @tactics.exists_tac(tm("(vs : List[Value])")),
+        @simp.asm_rewrite_tac(ths([])),
+        @meson.meson_tac(ths([])),
+      ]),
+    )
+  }
 }

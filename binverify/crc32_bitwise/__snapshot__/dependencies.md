@@ -4,7 +4,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ## Theorem `crcbin_closed`
 
-244 definitions: 234 in wasm, 2 in logic, 5 in crc32, 3 in crc32_bitwise.
+253 definitions: 243 in wasm, 2 in logic, 5 in crc32, 3 in crc32_bitwise.
 
 ### From logic (2)
 
@@ -13,7 +13,7 @@ gvals
 globs_ok
 ```
 
-### From wasm (234)
+### From wasm (243)
 
 ```
 take
@@ -24,6 +24,9 @@ concat
 map_option
 pred_option
 those
+v128
+unop_vec
+binop_vec
 limit_t
 Ki64
 host
@@ -109,9 +112,6 @@ float_le
 float_ge
 zero_f32
 zero_f64
-zero_v128
-app_unop_vec_v
-app_binop_vec_v
 app_ternop_vec_v
 app_test_vec_v
 app_shift_vec_v
@@ -143,15 +143,16 @@ wasm_demote
 wasm_promote
 deserialise_f32
 deserialise_f64
-deserialise_v128
 serialise_f32
 serialise_f64
-serialise_v128
 wasm_wrap
 wasm_extend_u
 wasm_extend_s
 le_bytes
 num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
 serialise_i32
 serialise_i64
 deserialise_i32
@@ -210,13 +211,21 @@ app_relop_f
 app_relop_f_v
 app_relop
 insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
 app_unop_vec
 app_binop_vec
 app_ternop_vec
 app_test_vec
 app_shift_vec
 app_splat_vec
-lane_bytes
 app_extract_vec
 app_replace_vec
 read_bytes_vec
@@ -356,4 +365,4 @@ Triples of verified programs, with what their statements depend on.
 
 | Example | Definitions | In wasm | In logic | In crc32 | In crc32_bitwise |
 |---|---|---|---|---|---|
-| `crcbin_call` | 256 | 235 | 13 | 5 | 3 |
+| `crcbin_call` | 265 | 244 | 13 | 5 | 3 |

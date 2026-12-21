@@ -9,6 +9,8 @@ match just wrote, so distance 1 can expand a single byte into a long run.
 The library and its engine tests have no HOL Light dependencies. The
 [binary proof](../../zlibproof/binary.mbt) and [extracted release
 programs](../../zlibproof/zlib_code.mbt) live in `zlibproof`.
+The release module requires WebAssembly SIMD and bulk memory. See the
+[paired Node 22 measurements](../../tools/benchmarks/zlib-m9.md) for throughput.
 
 ## Calling the decoder
 
@@ -78,7 +80,7 @@ length and capacity are below 2³¹. The input, destination and any required
 The underlying separation-logic call theorem permits any disjoint placement.
 
 For input length `n` and capacity `c`, every execution takes at most
-`161 + (8*n + 1) * (2006174 + 45*c) + 155497 * (c + 1)` reductions.
+`161 + (8*n + 1) * 3371551490824 + 166190 * (c + 1)` reductions.
 A final state exists and every reachable irreducible state has the specified
 result and memory contents outside private scratch. The
 [member scan](../../zlibproof/member_spec.mbt) tracks the committed prefix
@@ -96,8 +98,19 @@ extends a prefix in transmission order until it reaches a code. The
 specification's runs of code lengths using `first`, `count` and `symbol_at`.
 The fixed distance alphabet is a single run at depth five. The
 [field proofs](../../zlibproof/fields.mbt) use the length and distance
-formula equivalences. Both [copy loops](../../zlibproof/lz77_proof.mbt)
-decrease the number of remaining bytes.
+formula equivalences. The [match proof](../../zlibproof/lz77_proof.mbt)
+uses the [bulk memory rules](../../zlibproof/bulk_proof.mbt) for distance-one
+fills, disjoint copies and overlapping matches that double the committed prefix.
+
+The [Adler-32 loop](../../zlibproof/adler_proof.mbt) reads 32 bytes at a
+time with two unaligned vector loads. The [row proof](../../zlibproof/adler_rows.mbt)
+derives the weights 32 through 1 from the bytewise checksum. The
+[accumulator invariant](../../zlibproof/adler_accum.mbt) accounts for
+earlier rows by adding 32 times their prefix sums. At most 173 rows fit
+in a 5,552-byte chunk, so each unsigned 16-bit column sums to at most
+44,115. The [lane proofs](../../zlibproof/adler_simd.mbt) establish the
+32-bit bounds before folding the columns. The remaining 0–31 bytes use
+the scalar loop, then both sums are reduced modulo 65,521.
 
 For dynamic blocks, the [header proof](../../zlibproof/dynamic_header.mbt)
 uses the verified code-length permutation. The
@@ -117,7 +130,8 @@ A [balanced byte list](../../zlibproof/cells_wbtest.mbt) keeps the 4 KiB
 workspace shallow. The evaluator instantiates cached context rules and
 checks each load and store as an ordinary HOL reduction. The cases include
 the dynamic EOB streams ending in `03` and `07`, the invalid singleton
-branch ending in `0b`, and an overlapping match encoded with dynamic trees.
+branch ending in `0b`, an overlapping match encoded with dynamic trees,
+and a 259-byte run that exercises eight SIMD rows and three scalar bytes.
 [Engine tests](zlib_test.mbt) include both 258 encodings, a zero checksum,
 12,000-byte expansions and non-byte-aligned block changes. The
 [differential test](../../tools/zlib_differential.py) exposes memory in a

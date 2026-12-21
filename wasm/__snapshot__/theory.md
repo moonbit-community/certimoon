@@ -112,6 +112,18 @@ type definition `v128`
 && ∀ r : W128, UNIV(r) == (dest_v128(mk_v128(r)) == r)
 ```
 
+datatype `unop_vec`
+
+```
+I16x8_extend_low_i8x16_u | I16x8_extend_high_i8x16_u | I16x8_extadd_pairwise_i8x16_u | I32x4_extadd_pairwise_i16x8_u
+```
+
+datatype `binop_vec`
+
+```
+I16x8_add | I32x4_add | I32x4_extmul_low_i16x8_u | I32x4_extmul_high_i16x8_u
+```
+
 record `limit_t`
 
 ```
@@ -707,30 +719,6 @@ constant `zero_f64`
 zero_f64 : F64
 ```
 
-constant `zero_v128`
-
-```
-zero_v128 : V128
-```
-
-constant `binop_vec_wf`
-
-```
-binop_vec_wf : (Binop_vec) -> Bool
-```
-
-constant `app_unop_vec_v`
-
-```
-app_unop_vec_v : (Unop_vec, V128) -> V128
-```
-
-constant `app_binop_vec_v`
-
-```
-app_binop_vec_v : (Binop_vec, V128, V128) -> Option[V128]
-```
-
 constant `app_shuffle_vec_v`
 
 ```
@@ -923,12 +911,6 @@ constant `deserialise_f64`
 deserialise_f64 : (List[Byte]) -> F64
 ```
 
-constant `deserialise_v128`
-
-```
-deserialise_v128 : (List[Byte]) -> V128
-```
-
 specification `serialise_f32`
 
 ```
@@ -939,12 +921,6 @@ specification `serialise_f64`
 
 ```
 ∀ (x : F64), LENGTH(serialise_f64(x)) == 8
-```
-
-specification `serialise_v128`
-
-```
-∀ (x : V128), LENGTH(serialise_v128(x)) == 16
 ```
 
 ## Conversions
@@ -981,6 +957,42 @@ definition `num_of_bytes`
 ∀ (b : Byte) (bs : List[Byte]),
   num_of_bytes(NIL) == 0
   && num_of_bytes(CONS(b, bs)) == val(b) + 256 * num_of_bytes(bs)
+```
+
+definition `zero_v128`
+
+```
+zero_v128 == mk_v128(0w)
+```
+
+definition `deserialise_v128`
+
+```
+∀ (bs : List[Byte]), deserialise_v128(bs) == mk_v128(word(num_of_bytes(bs)))
+```
+
+definition `serialise_v128`
+
+```
+∀ (v : V128), serialise_v128(v) == le_bytes(16, val(dest_v128(v)))
+```
+
+lemma `dest_mk_v128`
+
+```
+∀ (x : W128), dest_v128(mk_v128(x)) == x
+```
+
+lemma `le_bytes_length`
+
+```
+∀ (k n : Num), LENGTH(le_bytes(k, n)) == k
+```
+
+lemma `serialise_v128_len`
+
+```
+∀ (x : V128), LENGTH(serialise_v128(x)) == 16
 ```
 
 definition `serialise_i32`
@@ -1690,6 +1702,96 @@ definition `insert_lane_vec_bs`
     APPEND(take(len_lane, bs_lane), drop((i + 1) * len_lane, bs_vec)))
 ```
 
+definition `lane_bytes`
+
+```
+∀ (sv : Shape_vec) (i : Num) (vv : V_vec),
+  lane_bytes(sv, i, vv)
+    == take(vec_length(sv), drop(i * vec_length(sv), bits_vec(vv)))
+```
+
+definition `v128_u8`
+
+```
+∀ (v : V128) (i : Num), v128_u8(v, i) == val(EL(i, serialise_v128(v)))
+```
+
+definition `v128_u16`
+
+```
+∀ (v : V128) (i : Num),
+  v128_u16(v, i) == num_of_bytes(lane_bytes(Svi(I16_8), i, ConstVec128(v)))
+```
+
+definition `v128_pack16`
+
+```
+∀ (f : (Num) -> Num),
+  v128_pack16(f) == deserialise_v128(
+    concat(
+      [le_bytes(2, f(0)), le_bytes(2, f(1)), le_bytes(2, f(2)),
+       le_bytes(2, f(3)), le_bytes(2, f(4)), le_bytes(2, f(5)),
+       le_bytes(2, f(6)), le_bytes(2, f(7))]))
+```
+
+definition `v128_u32`
+
+```
+∀ (v : V128) (i : Num),
+  v128_u32(v, i) == num_of_bytes(lane_bytes(Svi(I32_4), i, ConstVec128(v)))
+```
+
+definition `v128_pack32`
+
+```
+∀ (f : (Num) -> Num),
+  v128_pack32(f) == deserialise_v128(
+    concat(
+      [le_bytes(4, f(0)), le_bytes(4, f(1)), le_bytes(4, f(2)),
+       le_bytes(4, f(3))]))
+```
+
+definition `app_unop_vec_v`
+
+```
+∀ (x : V128),
+  app_unop_vec_v(I16x8_extend_low_i8x16_u, x)
+    == v128_pack16((i : Num) => v128_u8(x, i))
+  && app_unop_vec_v(I16x8_extend_high_i8x16_u, x)
+       == v128_pack16((i : Num) => v128_u8(x, i + 8))
+  && app_unop_vec_v(I16x8_extadd_pairwise_i8x16_u, x)
+       == v128_pack16((i : Num) => v128_u8(x, 2 * i) + v128_u8(x, 2 * i + 1))
+  && app_unop_vec_v(I32x4_extadd_pairwise_i16x8_u, x)
+       == v128_pack32((i : Num) => v128_u16(x, 2 * i) + v128_u16(x, 2 * i + 1))
+```
+
+definition `binop_vec_wf`
+
+```
+∀ (op : Binop_vec), binop_vec_wf(op) == true
+```
+
+definition `v128_bin`
+
+```
+∀ (x y : V128),
+  v128_bin(I16x8_add, x, y)
+    == v128_pack16((i : Num) => v128_u16(x, i) + v128_u16(y, i))
+  && v128_bin(I32x4_add, x, y)
+       == v128_pack32((i : Num) => v128_u32(x, i) + v128_u32(y, i))
+  && v128_bin(I32x4_extmul_low_i16x8_u, x, y)
+       == v128_pack32((i : Num) => v128_u16(x, i) * v128_u16(y, i))
+  && v128_bin(I32x4_extmul_high_i16x8_u, x, y)
+       == v128_pack32((i : Num) => v128_u16(x, i + 4) * v128_u16(y, i + 4))
+```
+
+definition `app_binop_vec_v`
+
+```
+∀ (op : Binop_vec) (x y : V128),
+  app_binop_vec_v(op, x, y) == SOME(v128_bin(op, x, y))
+```
+
 definition `app_unop_vec`
 
 ```
@@ -1743,14 +1845,6 @@ definition `app_splat_vec`
   app_splat_vec(sv, v) == ConstVec128(
     deserialise_v128(
       concat(REPLICATE(vec_num(sv), take(vec_length(sv), bits_num(v))))))
-```
-
-definition `lane_bytes`
-
-```
-∀ (sv : Shape_vec) (i : Num) (vv : V_vec),
-  lane_bytes(sv, i, vv)
-    == take(vec_length(sv), drop(i * vec_length(sv), bits_vec(vv)))
 ```
 
 definition `app_extract_vec`

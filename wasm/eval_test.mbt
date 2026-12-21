@@ -375,3 +375,29 @@ test "indirect calls" {
     }
   }
 }
+
+///|
+test "SIMD executes through reduce_trans, including unaligned memory and wrapping lanes" {
+  @wasm.load()
+  let mem = "REPLICATE(17,(word(0) : Word[8]))"
+  let frame = "Wframe(NIL,Inst(NIL,NIL,NIL,[0],NIL,NIL,NIL))"
+  let store = "Wstore(NIL,NIL,[(Limit_t(0,NONE),\{mem})],NIL,NIL,NIL)"
+  for (wat, expected) in [
+    ("i32.const 0\nv128.const i16x8 1 2 3 4 5 6 7 65535\nv128.store offset=1 align=1\ni32.const 1\nv128.load\ni32.const 2\ni16x8.splat\ni16x8.add\ni32x4.extract_lane 3", "65545"),
+    ("v128.const i32x4 0 0 0 -1\ni32.const 1\ni32x4.splat\ni32x4.add\ni32x4.extract_lane 3", "0"),
+    ("v128.const i32x4 0 0 0 0x010203ff\ni16x8.extadd_pairwise_i8x16_u\ni32x4.extadd_pairwise_i16x8_u\ni32x4.extract_lane 3", "261"),
+    ("v128.const i32x4 0 0 0 0x010203ff\ni16x8.extend_high_i8x16_u\ni32.const 3\ni16x8.splat\ni32x4.extmul_high_i16x8_u\ni32x4.extract_lane 0", "765"),
+    ("i32.const 2\nv128.load", "trap"),
+    ("i32.const 2\ni32.const 0\ni32x4.splat\nv128.store", "trap"),
+  ] {
+    let ops = @basics.dest_list(@wasm.code_of_wat(wat)).to_array()
+    let es = ops.map(t => "Basic(" + @term_syntax.print_term(t) + ")").join(",")
+    let cfg = @term_syntax.parse_term("(\{store},\{frame},[\{es}])")
+    let run = @wasm.run(cfg)
+    assert_true(@kernel.hyp(run).is_empty())
+    let (_, rest) = @pair.dest_pair(@kernel.rand(@kernel.concl(run)))
+    let (_, result) = @pair.dest_pair(rest)
+    let e = if expected == "trap" { "Trap" } else { "Basic(EConstNum(ConstInt32(word(\{expected}))))" }
+    assert_true(@basics.aconv(result, @term_syntax.parse_term("[\{e}]")), msg=@term_syntax.print_term(result))
+  }
+}

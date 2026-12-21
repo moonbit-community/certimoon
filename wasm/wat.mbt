@@ -5,7 +5,7 @@
 // `wat_of_code` fails unless that gives the same term, so the listing can
 // be read instead of the term.
 //
-// Instructions without a WebAssembly name here (floats, vectors, tables,
+// Instructions without a WebAssembly name here (floats, tables,
 // ...) are printed in the term syntax after `hol`, and read back as such.
 
 ///|
@@ -23,6 +23,27 @@ fn plain_instrs() -> Array[(String, String)] {
     ("Memory_copy", "memory.copy"),
     ("Memory_fill", "memory.fill"),
   ]
+  for (op, name) in [
+    ("I16x8_extend_low_i8x16_u", "i16x8.extend_low_i8x16_u"),
+    ("I16x8_extend_high_i8x16_u", "i16x8.extend_high_i8x16_u"),
+    ("I16x8_extadd_pairwise_i8x16_u", "i16x8.extadd_pairwise_i8x16_u"),
+    ("I32x4_extadd_pairwise_i16x8_u", "i32x4.extadd_pairwise_i16x8_u"),
+  ] {
+    out.push(("Unop_vec(" + op + ")", name))
+  }
+  for (op, name) in [
+    ("I16x8_add", "i16x8.add"),
+    ("I32x4_add", "i32x4.add"),
+    ("I32x4_extmul_low_i16x8_u", "i32x4.extmul_low_i16x8_u"),
+    ("I32x4_extmul_high_i16x8_u", "i32x4.extmul_high_i16x8_u"),
+  ] {
+    out.push(("Binop_vec(" + op + ")", name))
+  }
+  out.push(("Splat_vec(Svi(I16_8))", "i16x8.splat"))
+  out.push(("Splat_vec(Svi(I32_4))", "i32x4.splat"))
+  for i in 0..<4 {
+    out.push(("Extract_vec(Svi(I32_4), U, \{i})", "i32x4.extract_lane \{i}"))
+  }
   let signed = (op : String, name : String) => [
     (op + "(S)", name + "_s"),
     (op + "(U)", name + "_u"),
@@ -119,6 +140,7 @@ fn blocktype_wat(tb : @kernel.Term) -> String? {
   let text = term_text(tb) catch { _ => return None }
   match text {
     "Tbv(NONE)" => Some("")
+    "Tbv(SOME(T_vec(T_v128)))" => Some(" (result v128)")
     _ => {
       for t in ["i32", "i64", "f32", "f64"] {
         if text == "Tbv(SOME(T_num(T_\{t})))" {
@@ -191,6 +213,29 @@ fn instr_lines(
         ("ConstInt64", _, _) if @kernel.is_var(cargs[0]) => line("i64.const " + @kernel.dest_var(cargs[0]).0)
         _ => fallback()
       }
+    }
+    ("EConstVec", 1) => {
+      let v = args[0]
+      if head_args(v) is ("ConstVec128", [c]) &&
+        head_args(c) is ("mk_v128", [w]) &&
+        head_args(w) is ("word", [n]) && @nums.is_numeral(n) {
+        let bits = @string.parse_bigint(numeral_text(n))
+        if bits.bit_length() > 128 {
+          fallback()
+        } else {
+          let lanes = Array::makei(4, i => {
+            let s = (bits >> (32 * i)).to_uint().to_string(radix=16)
+            "0x" + "0".repeat(8 - s.length()) + s
+          })
+          line("v128.const i32x4 " + lanes.join(" "))
+        }
+      } else {
+        fallback()
+      }
+    }
+    ("Load_vec" | "Store_vec", 3) if head_args(args[0]).0 == (if h == "Load_vec" { "Load_128" } else { "Store_128" }) => {
+      let op = if h == "Load_vec" { "v128.load" } else { "v128.store" }
+      line(op + " offset=" + numeral_text(args[2]) + " align=2**" + numeral_text(args[1]))
     }
     ("Load" | "Store", 4) => {
       let table = if h == "Load" { load_instrs } else { store_instrs }
@@ -271,6 +316,7 @@ fn read_instrs(lines : Array[String], start : Int) -> (Array[String], Int) raise
     }
     let blocktype = () => match rest {
       "" => "Tbv(NONE)"
+      "(result v128)" => "Tbv(SOME(T_vec(T_v128)))"
       _ =>
         if rest.has_prefix("(result ") && rest.has_suffix(")") {
           "Tbv(SOME(T_num(T_" + rest[8:rest.length() - 1].to_owned() + ")))"
@@ -306,6 +352,16 @@ fn read_instrs(lines : Array[String], start : Int) -> (Array[String], Int) raise
       "hol" => {
         out.push(rest)
         i = i + 1
+      }
+      "v128.const" => {
+        let n = vector_literal(rest)
+        out.push("EConstVec(ConstVec128(mk_v128(word(" + n + "))))")
+        i += 1
+      }
+      "v128.load" | "v128.store" => {
+        let op = if word == "v128.load" { "Load_vec(Load_128, " } else { "Store_vec(Store_128, " }
+        out.push(op + vector_memarg(rest) + ")")
+        i += 1
       }
       "i32.const" | "i64.const" => {
         let c = if word == "i32.const" { "ConstInt32" } else { "ConstInt64" }
@@ -353,4 +409,121 @@ pub fn code_of_wat(text : String) -> @kernel.Term raise {
     raise Failure("certimoon/wasm: code_of_wat: unexpected " + lines[k])
   }
   @term_syntax.parse_term("[" + instrs.join(", ") + "]")
+}
+
+///|
+/// WAT integer lanes are signed or unsigned spellings of the same bits.
+fn vector_literal(rest : String) -> String raise {
+  let fields = rest.split(" ").filter(s => !s.is_empty()).collect()
+  guard fields.length() > 0 else { raise Failure("missing vector shape") }
+  let width = match fields[0] {
+    "i8x16" => 8
+    "i16x8" => 16
+    "i32x4" => 32
+    "i64x2" => 64
+    _ => raise Failure("unsupported v128.const shape")
+  }
+  guard fields.length() == 1 + 128 / width else {
+    raise Failure("wrong number of lanes in v128.const")
+  }
+  let limit = 1N << width
+  let mut bits = 0N
+  for i in 1..<fields.length() {
+    let s = fields[i].to_owned().replace_all(old="_", new="")
+    let negative = s.has_prefix("-")
+    let mag = if negative || s.has_prefix("+") { s[1:] } else { s[:] }
+    let n = if mag.has_prefix("0x") {
+      @string.parse_bigint(mag[2:], radix=16)
+    } else {
+      @string.parse_bigint(mag)
+    }
+    guard n >= 0N && n < limit && (!negative || n <= (limit >> 1)) else {
+      raise Failure("v128.const lane out of range")
+    }
+    let lane = if negative && n != 0N { limit - n } else { n }
+    bits = bits + (lane << (width * (i - 1)))
+  }
+  bits.to_string()
+}
+
+///|
+/// Accept wasm-tools byte alignments and the listing's explicit exponent.
+fn vector_memarg(rest : String) -> String raise {
+  let mut offset = "0"
+  let mut align = 4
+  for f in rest.split(" ") {
+    if f.is_empty() {
+      continue
+    } else if f.has_prefix("offset=") {
+      offset = @string.parse_uint(f[7:]).to_string()
+    } else if f.has_prefix("align=2**") {
+      align = @string.parse_int(f[9:])
+    } else if f.has_prefix("align=") {
+      align = match f[6:] {
+        "1" => 0
+        "2" => 1
+        "4" => 2
+        "8" => 3
+        "16" => 4
+        _ => raise Failure("invalid vector alignment")
+      }
+    } else {
+      raise Failure("invalid vector memory argument")
+    }
+  }
+  guard align >= 0 && align <= 4 else { raise Failure("invalid vector alignment") }
+  "\{align}, \{offset}"
+}
+
+///|
+/// A function body has a separate local-type list in Func_native. Keep
+/// declarations out of the list of executable basic instructions.
+pub fn body_of_wat(text : String) -> (@kernel.Term, @kernel.Term) raise {
+  let locals = []
+  let code = []
+  for line in text.split("\n") {
+    let line = line.trim()
+    if line.is_empty() {
+      continue
+    }
+    if code.is_empty() && line.has_prefix("(local ") && line.has_suffix(")") {
+      for name in line[7:line.length()-1].split(" ") {
+        match name {
+          "" => continue
+          "i32" | "i64" | "f32" | "f64" => locals.push("T_num(T_\{name})")
+          "v128" => locals.push("T_vec(T_v128)")
+          _ => raise Failure("unsupported local type \{name}")
+        }
+      }
+    } else {
+      code.push(line.to_owned())
+    }
+  }
+  let types = if locals.is_empty() { "(NIL : List[Valtype])" } else { "[" + locals.join(", ") + "]" }
+  (@term_syntax.parse_term(types), code_of_wat(code.join("\n")))
+}
+
+///|
+/// Print unnamed locals followed by the instructions, and check both
+/// parts against the kernel terms.
+pub fn wat_of_body(locals : @kernel.Term, code : @kernel.Term) -> String raise {
+  let lines = []
+  for t in @basics.dest_list(locals) {
+    let name = match term_text(t) {
+      "T_num(T_i32)" => "i32"
+      "T_num(T_i64)" => "i64"
+      "T_num(T_f32)" => "f32"
+      "T_num(T_f64)" => "f64"
+      "T_vec(T_v128)" => "v128"
+      _ => raise Failure("unsupported local type " + term_text(t))
+    }
+    lines.push("(local \{name})")
+  }
+  lines.push(wat_of_code(code))
+  let text = lines.join("\n")
+  let (types,ops) = body_of_wat(text)
+  guard @term_syntax.same_term(types,locals) && @term_syntax.same_term(ops,code) else {
+    raise Failure("function body did not round-trip")
+  }
+  text
 }

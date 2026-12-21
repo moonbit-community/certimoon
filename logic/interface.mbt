@@ -194,6 +194,7 @@ pub let theory_interface : String =
   #|thm lift_frame = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ fr r : (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, lift (λ vs ls gs : list(value), λ ms : num, star (p vs ls gs ms) fr) r = lift p (star fr r)
   #|thm sl_frame = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ bs : list(b_e), ∀ q : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ fr : (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, sl_triple p bs q ==> sl_triple (λ vs ls gs : list(value), λ ms : num, star (p vs ls gs ms) fr) bs (λ vs ls gs : list(value), λ ms : num, star (q vs ls gs ms) fr)
   #|thm sl_const = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ c : v_num, sl_triple p (CONS (EConstNum c) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num c) NIL[value]) ∧ p vs0 ls gs ms h)
+  #|thm sl_const_vec = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ c : v_vec, sl_triple p (CONS (EConstVec c) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec c) NIL[value]) ∧ p vs0 ls gs ms h)
   #|thm reduce_app = |- ∀ s : wstore, ∀ f : wframe, ∀ es1 es2 : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e1 : list(einstr), reduce s f es1 s2 f2 e1 ==> reduce s f (APPEND es1 es2) s2 f2 (APPEND e1 es2)
   #|thm trap_step = |- ∀ s : wstore, ∀ f : wframe, ∀ es : list(einstr), trap_top es ∧ ¬(es = CONS Trap NIL[einstr]) ==> reduce s f es s f (CONS Trap NIL[einstr])
   #|thm safe_trap = |- ∀ n : num, ∀ s : wstore, ∀ f : wframe, ∀ q : wstore -> wframe -> list(value) -> bool, ¬safe (SUC n) s f (CONS Trap NIL[einstr]) q
@@ -327,6 +328,8 @@ pub let theory_interface : String =
   #|thm store_pts_fill = |- ∀ m : prod(limit_t, list(word(tybit0(tybit0(tybit0(`1`)))))), ∀ n off : num, ∀ bs bs2 : list(word(tybit0(tybit0(tybit0(`1`))))), ∀ l : num, ∀ r : (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, star (pts (n + off) bs) r (heap_of m) ∧ LENGTH bs = l ∧ ¬(bs = NIL[word(tybit0(tybit0(tybit0(`1`))))]) ==> store m n off bs2 l = SOME (write_bytes m (n + off) (bytes_takefill zero_byte l bs2)) ∧ star (pts (n + off) (bytes_takefill zero_byte l bs2)) r (heap_of (write_bytes m (n + off) (bytes_takefill zero_byte l bs2)))
   #|thm arity_simple_store = [t : t_num, tp : option(tp_num), a : num, off : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Store t tp a off)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 2
   #|thm arity_store = [t : t_num, tp : option(tp_num), a : num, off : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Store t tp a off)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 2
+  #|thm arity_simple_store_vec = [a : num, off : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Store_vec Store_128 a off)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 2
+  #|thm arity_store_vec = [a : num, off : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Store_vec Store_128 a off)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 2
   #|thm serialise_i32_length = |- ∀ v : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), LENGTH (serialise_i32 v) = 4
   #|thm prefix_store = [k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), v : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), a : num, off : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstNum (ConstInt32 k))) (CONS (Basic (EConstNum (ConstInt32 v))) (CONS (Basic (Store T_i32 NONE[tp_num] a off)) NIL[einstr])))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstNum (ConstInt32 k))) (CONS (Basic (EConstNum (ConstInt32 v))) (CONS (Basic (Store T_i32 NONE[tp_num] a off)) NIL[einstr]))) s2 f2 e)
   #|thm sl_store_i32 = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ a off : num, ∀ v : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ bs : list(word(tybit0(tybit0(tybit0(`1`))))), LENGTH bs = 4 ==> sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num (ConstInt32 k)) (CONS (V_num (ConstInt32 v)) NIL[value])) ∧ star (pts (val k + off) bs) (p vs0 ls gs ms) h) (CONS (Store T_i32 NONE[tp_num] a off) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = vs0 ∧ star (pts (val k + off) (serialise_i32 v)) (p vs0 ls gs ms) h)
@@ -337,6 +340,31 @@ pub let theory_interface : String =
   #|thm sl_store_i64 = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ a off : num, ∀ v : word(tybit0(tybit0(tybit0(tybit0(tybit0(tybit0(`1`))))))), ∀ bs : list(word(tybit0(tybit0(tybit0(`1`))))), LENGTH bs = 8 ==> sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num (ConstInt32 k)) (CONS (V_num (ConstInt64 v)) NIL[value])) ∧ star (pts (val k + off) bs) (p vs0 ls gs ms) h) (CONS (Store T_i64 NONE[tp_num] a off) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = vs0 ∧ star (pts (val k + off) (serialise_i64 v)) (p vs0 ls gs ms) h)
   #|thm prefix_store_packed_i64 = [k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), v : word(tybit0(tybit0(tybit0(tybit0(tybit0(tybit0(`1`))))))), tp : tp_num, a : num, off : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstNum (ConstInt32 k))) (CONS (Basic (EConstNum (ConstInt64 v))) (CONS (Basic (Store T_i64 (SOME tp) a off)) NIL[einstr])))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstNum (ConstInt32 k))) (CONS (Basic (EConstNum (ConstInt64 v))) (CONS (Basic (Store T_i64 (SOME tp) a off)) NIL[einstr]))) s2 f2 e)
   #|thm sl_store_packed_i64 = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ a off : num, ∀ tp : tp_num, ∀ v : word(tybit0(tybit0(tybit0(tybit0(tybit0(tybit0(`1`))))))), ∀ bs : list(word(tybit0(tybit0(tybit0(`1`))))), LENGTH bs = tp_num_length tp ==> sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num (ConstInt32 k)) (CONS (V_num (ConstInt64 v)) NIL[value])) ∧ star (pts (val k + off) bs) (p vs0 ls gs ms) h) (CONS (Store T_i64 (SOME tp) a off) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = vs0 ∧ star (pts (val k + off) (bytes_takefill zero_byte (tp_num_length tp) (serialise_i64 v))) (p vs0 ls gs ms) h)
+  #|thm prefix_store_v128 = [k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), v : v128, a : num, off : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstNum (ConstInt32 k))) (CONS (Basic (EConstVec (ConstVec128 v))) (CONS (Basic (Store_vec Store_128 a off)) NIL[einstr])))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstNum (ConstInt32 k))) (CONS (Basic (EConstVec (ConstVec128 v))) (CONS (Basic (Store_vec Store_128 a off)) NIL[einstr]))) s2 f2 e)
+  #|thm sl_store_v128 = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ a off : num, ∀ v : v128, ∀ bs : list(word(tybit0(tybit0(tybit0(`1`))))), LENGTH bs = 16 ==> sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num (ConstInt32 k)) (CONS (V_vec (ConstVec128 v)) NIL[value])) ∧ star (pts (val k + off) bs) (p vs0 ls gs ms) h) (CONS (Store_vec Store_128 a off) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = vs0 ∧ star (pts (val k + off) (serialise_v128 v)) (p vs0 ls gs ms) h)
+  #|thm extract_lane32 = |- ∀ sx : sx, ∀ i : num, ∀ x : v128, app_extract_vec (Svi I32_4) sx i (ConstVec128 x) = ConstInt32 (word[tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))] (v128_u32 x i))
+  #|thm v128_splat16 = |- ∀ x : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), app_splat_vec (Svi I16_8) (ConstInt32 x) = ConstVec128 (v128_pack16 (λ i : num, val x))
+  #|thm v128_splat32 = |- ∀ x : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), app_splat_vec (Svi I32_4) (ConstInt32 x) = ConstVec128 (v128_pack32 (λ i : num, val x))
+  #|thm arity_simple_unop_vec = [op : unop_vec] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Unop_vec op)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm arity_unop_vec = [op : unop_vec] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Unop_vec op)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm prefix_unop_vec = [x : v128, op : unop_vec] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstVec (ConstVec128 x))) (CONS (Basic (Unop_vec op)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstVec (ConstVec128 x))) (CONS (Basic (Unop_vec op)) NIL[einstr])) s2 f2 e)
+  #|thm sl_unop_vec = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ op : unop_vec, ∀ x : v128, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec (ConstVec128 x)) NIL[value]) ∧ p vs0 ls gs ms h) (CONS (Unop_vec op) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec (ConstVec128 (app_unop_vec_v op x))) NIL[value]) ∧ p vs0 ls gs ms h)
+  #|thm arity_simple_binop_vec = [op : binop_vec] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Binop_vec op)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 2
+  #|thm arity_binop_vec = [op : binop_vec] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Binop_vec op)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 2
+  #|thm prefix_binop_vec = [x : v128, y : v128, op : binop_vec] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstVec (ConstVec128 x))) (CONS (Basic (EConstVec (ConstVec128 y))) (CONS (Basic (Binop_vec op)) NIL[einstr])))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstVec (ConstVec128 x))) (CONS (Basic (EConstVec (ConstVec128 y))) (CONS (Basic (Binop_vec op)) NIL[einstr]))) s2 f2 e)
+  #|thm sl_binop_vec = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ op : binop_vec, ∀ x y : v128, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec (ConstVec128 x)) (CONS (V_vec (ConstVec128 y)) NIL[value])) ∧ p vs0 ls gs ms h) (CONS (Binop_vec op) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec (ConstVec128 (v128_bin op x y))) NIL[value]) ∧ p vs0 ls gs ms h)
+  #|thm arity_simple_splat_vec = [sv : shape_vec] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Splat_vec sv)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm arity_splat_vec = [sv : shape_vec] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Splat_vec sv)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm prefix_splat_vec = [c : v_num, sv : shape_vec] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstNum c)) (CONS (Basic (Splat_vec sv)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstNum c)) (CONS (Basic (Splat_vec sv)) NIL[einstr])) s2 f2 e)
+  #|thm sl_splat_vec = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ sv : shape_vec, ∀ c : v_num, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num c) NIL[value]) ∧ p vs0 ls gs ms h) (CONS (Splat_vec sv) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec (app_splat_vec sv c)) NIL[value]) ∧ p vs0 ls gs ms h)
+  #|thm arity_simple_extract_vec = [sv : shape_vec, sx : sx, i : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Extract_vec sv sx i)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm arity_extract_vec = [sv : shape_vec, sx : sx, i : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Extract_vec sv sx i)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm prefix_extract_vec = [x : v128, sv : shape_vec, sx : sx, i : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstVec (ConstVec128 x))) (CONS (Basic (Extract_vec sv sx i)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstVec (ConstVec128 x))) (CONS (Basic (Extract_vec sv sx i)) NIL[einstr])) s2 f2 e)
+  #|thm sl_extract_vec = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ sv : shape_vec, ∀ sx : sx, ∀ i : num, ∀ x : v128, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec (ConstVec128 x)) NIL[value]) ∧ p vs0 ls gs ms h) (CONS (Extract_vec sv sx i) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num (app_extract_vec sv sx i (ConstVec128 x))) NIL[value]) ∧ p vs0 ls gs ms h)
+  #|thm arity_simple_load_vec = [a : num, off : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Load_vec Load_128 a off)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm arity_load_vec = [a : num, off : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Load_vec Load_128 a off)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm prefix_load_v128 = [k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), a : num, off : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstNum (ConstInt32 k))) (CONS (Basic (Load_vec Load_128 a off)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstNum (ConstInt32 k))) (CONS (Basic (Load_vec Load_128 a off)) NIL[einstr])) s2 f2 e)
+  #|thm sl_load_v128 = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ a off : num, ∀ bs : list(word(tybit0(tybit0(tybit0(`1`))))), LENGTH bs = 16 ==> sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num (ConstInt32 k)) NIL[value]) ∧ star (pts (val k + off) bs) (p vs0 ls gs ms) h) (CONS (Load_vec Load_128 a off) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec (ConstVec128 (deserialise_v128 bs))) NIL[value]) ∧ star (pts (val k + off) bs) (p vs0 ls gs ms) h)
   #|thm s_globs_update_get = |- ∀ v : list(global), ∀ s : wstore, s_globs (s_globs_update v s) = v
   #|thm s_mems_globs_update = |- ∀ v : list(global), ∀ s : wstore, s_mems (s_globs_update v s) = s_mems s
   #|thm g_val_update_get = |- ∀ v : value, ∀ g : global, g_val (g_val_update v g) = v
@@ -379,17 +407,27 @@ pub let theory_interface : String =
   #|thm prefix_local_get = [k : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (Local_get k)) NIL[einstr])) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (Local_get k)) NIL[einstr]) s2 f2 e)
   #|thm local_get_step = |- ∀ s : wstore, ∀ f : wframe, ∀ k : num, k < LENGTH (f_locs f) ==> reduce_base s f (CONS (Basic (Local_get k)) NIL[einstr]) s f (CONS (v_to_e (EL k (f_locs f))) NIL[einstr])
   #|thm local_get_cases = |- ∀ s : wstore, ∀ f : wframe, ∀ k : num, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (CONS (Basic (Local_get k)) NIL[einstr]) s2 f2 es2 ==> s2 = s ∧ f2 = f ∧ es2 = CONS (v_to_e (EL k (f_locs f))) NIL[einstr]
+  #|thm sl_local_get = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : num, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), k < LENGTH ls ∧ p vs ls gs ms h) (CONS (Local_get k) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (EL k ls) NIL[value]) ∧ k < LENGTH ls ∧ p vs0 ls gs ms h)
   #|thm arity_simple_local_set = [k : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Local_set k)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
   #|thm arity_local_set = [k : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Local_set k)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
   #|thm prefix_local_set = [c : v_num, k : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstNum c)) (CONS (Basic (Local_set k)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstNum c)) (CONS (Basic (Local_set k)) NIL[einstr])) s2 f2 e)
   #|thm local_set_step = |- ∀ s : wstore, ∀ f : wframe, ∀ k : num, ∀ c : v_num, k < LENGTH (f_locs f) ==> reduce_base s f (CONS (Basic (EConstNum c)) (CONS (Basic (Local_set k)) NIL[einstr])) s (f_locs_update (list_update (f_locs f) k (V_num c)) f) NIL[einstr]
   #|thm local_set_cases = |- ∀ s : wstore, ∀ f : wframe, ∀ k : num, ∀ c : v_num, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (CONS (Basic (EConstNum c)) (CONS (Basic (Local_set k)) NIL[einstr])) s2 f2 es2 ==> s2 = s ∧ es2 = NIL[einstr] ∧ f2 = f_locs_update (list_update (f_locs f) k (V_num c)) f
-  #|thm sl_local_get = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : num, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), k < LENGTH ls ∧ p vs ls gs ms h) (CONS (Local_get k) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (EL k ls) NIL[value]) ∧ k < LENGTH ls ∧ p vs0 ls gs ms h)
   #|thm sl_local_set = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : num, ∀ c : v_num, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num c) NIL[value]) ∧ k < LENGTH ls ∧ p vs0 ls gs ms h) (CONS (Local_set k) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ ls0 : list(value), ls = list_update ls0 k (V_num c) ∧ k < LENGTH ls0 ∧ p vs ls0 gs ms h)
   #|thm arity_simple_local_tee = [k : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Local_tee k)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
   #|thm arity_local_tee = [k : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Local_tee k)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
   #|thm prefix_local_tee = [c : v_num, k : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstNum c)) (CONS (Basic (Local_tee k)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstNum c)) (CONS (Basic (Local_tee k)) NIL[einstr])) s2 f2 e)
   #|thm sl_local_tee = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : num, ∀ c : v_num, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_num c) NIL[value]) ∧ k < LENGTH ls ∧ p vs0 ls gs ms h) (CONS (Local_tee k) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 ls0 : list(value), vs = APPEND vs0 (CONS (V_num c) NIL[value]) ∧ ls = list_update ls0 k (V_num c) ∧ k < LENGTH ls0 ∧ p vs0 ls0 gs ms h)
+  #|thm arity_simple_local_set_vec = [k : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Local_set k)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm arity_local_set_vec = [k : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Local_set k)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm prefix_local_set_vec = [c : v_vec, k : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstVec c)) (CONS (Basic (Local_set k)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstVec c)) (CONS (Basic (Local_set k)) NIL[einstr])) s2 f2 e)
+  #|thm local_set_step_vec = |- ∀ s : wstore, ∀ f : wframe, ∀ k : num, ∀ c : v_vec, k < LENGTH (f_locs f) ==> reduce_base s f (CONS (Basic (EConstVec c)) (CONS (Basic (Local_set k)) NIL[einstr])) s (f_locs_update (list_update (f_locs f) k (V_vec c)) f) NIL[einstr]
+  #|thm local_set_cases_vec = |- ∀ s : wstore, ∀ f : wframe, ∀ k : num, ∀ c : v_vec, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (CONS (Basic (EConstVec c)) (CONS (Basic (Local_set k)) NIL[einstr])) s2 f2 es2 ==> s2 = s ∧ es2 = NIL[einstr] ∧ f2 = f_locs_update (list_update (f_locs f) k (V_vec c)) f
+  #|thm sl_local_set_vec = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : num, ∀ c : v_vec, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec c) NIL[value]) ∧ k < LENGTH ls ∧ p vs0 ls gs ms h) (CONS (Local_set k) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ ls0 : list(value), ls = list_update ls0 k (V_vec c) ∧ k < LENGTH ls0 ∧ p vs ls0 gs ms h)
+  #|thm arity_simple_local_tee_vec = [k : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Local_tee k)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm arity_local_tee_vec = [k : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Local_tee k)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
+  #|thm prefix_local_tee_vec = [c : v_vec, k : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstVec c)) (CONS (Basic (Local_tee k)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstVec c)) (CONS (Basic (Local_tee k)) NIL[einstr])) s2 f2 e)
+  #|thm sl_local_tee_vec = |- ∀ p : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : num, ∀ c : v_vec, sl_triple (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 : list(value), vs = APPEND vs0 (CONS (V_vec c) NIL[value]) ∧ k < LENGTH ls ∧ p vs0 ls gs ms h) (CONS (Local_tee k) NIL[b_e]) (λ vs ls gs : list(value), λ ms : num, λ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), ∃ vs0 ls0 : list(value), vs = APPEND vs0 (CONS (V_vec c) NIL[value]) ∧ ls = list_update ls0 k (V_vec c) ∧ k < LENGTH ls0 ∧ p vs0 ls0 gs ms h)
   #|thm arity_simple_br_if = [i : num] |- ∀ suf e2 : list(einstr), reduce_simple (APPEND suf (CONS (Basic (Br_if i)) NIL[einstr])) e2 ∧ ALL is_val suf ==> LENGTH suf = 1
   #|thm arity_br_if = [i : num] |- ∀ s : wstore, ∀ f : wframe, ∀ suf : list(einstr), ∀ s2 : wstore, ∀ f2 : wframe, ∀ e2 : list(einstr), reduce_base s f (APPEND suf (CONS (Basic (Br_if i)) NIL[einstr])) s2 f2 e2 ∧ ALL is_val suf ==> LENGTH suf = 1
   #|thm prefix_br_if = [c : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), i : num] |- ∀ vs0 : list(value), ∀ s : wstore, ∀ f : wframe, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), reduce s f (APPEND (MAP v_to_e vs0) (CONS (Basic (EConstNum (ConstInt32 c))) (CONS (Basic (Br_if i)) NIL[einstr]))) s2 f2 es2 ==> (∃ e : list(einstr), es2 = APPEND (MAP v_to_e vs0) e ∧ reduce s f (CONS (Basic (EConstNum (ConstInt32 c))) (CONS (Basic (Br_if i)) NIL[einstr])) s2 f2 e)
@@ -402,6 +440,13 @@ pub let theory_interface : String =
   #|thm st_snoc_ex = |- ∀ v : list(value), ∀ x : value, ∀ l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ vs lc gs : list(value), ∀ ms : num, ∀ h : num -> option(word(tybit0(tybit0(tybit0(`1`))))), (∃ vs0 : list(value), vs = APPEND vs0 (CONS x NIL[value]) ∧ st v l r vs0 lc gs ms h) <=> st (APPEND v (CONS x NIL[value])) l r vs lc gs ms h
   #|thm list_update_cons = |- ∀ h : 'A, ∀ t : list('A), ∀ k : num, ∀ x : 'A, list_update (CONS h t) k x = COND (k = 0) (CONS x t) (CONS h (list_update t (k - 1) x))
   #|thm st_const = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ c : v_num, sl_triple (st v l r) (CONS (EConstNum c) NIL[b_e]) (st (APPEND v (CONS (V_num c) NIL[value])) l r)
+  #|thm st_const_vec = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ c : v_vec, sl_triple (st v l r) (CONS (EConstVec c) NIL[b_e]) (st (APPEND v (CONS (V_vec c) NIL[value])) l r)
+  #|thm st_unop_vec = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ op : unop_vec, ∀ x : v128, sl_triple (st (APPEND v (CONS (V_vec (ConstVec128 x)) NIL[value])) l r) (CONS (Unop_vec op) NIL[b_e]) (st (APPEND v (CONS (V_vec (ConstVec128 (app_unop_vec_v op x))) NIL[value])) l r)
+  #|thm st_binop_vec = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ op : binop_vec, ∀ x y : v128, sl_triple (st (APPEND v (CONS (V_vec (ConstVec128 x)) (CONS (V_vec (ConstVec128 y)) NIL[value]))) l r) (CONS (Binop_vec op) NIL[b_e]) (st (APPEND v (CONS (V_vec (ConstVec128 (v128_bin op x y))) NIL[value])) l r)
+  #|thm st_splat_vec = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ sv : shape_vec, ∀ c : v_num, sl_triple (st (APPEND v (CONS (V_num c) NIL[value])) l r) (CONS (Splat_vec sv) NIL[b_e]) (st (APPEND v (CONS (V_vec (app_splat_vec sv c)) NIL[value])) l r)
+  #|thm st_extract_vec = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ sv : shape_vec, ∀ sx : sx, ∀ i : num, ∀ x : v128, sl_triple (st (APPEND v (CONS (V_vec (ConstVec128 x)) NIL[value])) l r) (CONS (Extract_vec sv sx i) NIL[b_e]) (st (APPEND v (CONS (V_num (app_extract_vec sv sx i (ConstVec128 x))) NIL[value])) l r)
+  #|thm st_local_set_vec = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : num, ∀ c : v_vec, k < LENGTH l ==> sl_triple (st (APPEND v (CONS (V_vec c) NIL[value])) l r) (CONS (Local_set k) NIL[b_e]) (st v (list_update l k (V_vec c)) r)
+  #|thm st_local_tee_vec = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ k : num, ∀ c : v_vec, k < LENGTH l ==> sl_triple (st (APPEND v (CONS (V_vec c) NIL[value])) l r) (CONS (Local_tee k) NIL[b_e]) (st (APPEND v (CONS (V_vec c) NIL[value])) (list_update l k (V_vec c)) r)
   #|thm st_binop = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ t : t_num, ∀ op : binop, ∀ c1 c2 c : v_num, app_binop op c1 c2 = SOME c ==> sl_triple (st (APPEND v (CONS (V_num c1) (CONS (V_num c2) NIL[value]))) l r) (CONS (Binop t op) NIL[b_e]) (st (APPEND v (CONS (V_num c) NIL[value])) l r)
   #|thm st_testop = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ t : t_num, ∀ op : testop, ∀ c : v_num, sl_triple (st (APPEND v (CONS (V_num c) NIL[value])) l r) (CONS (Testop t op) NIL[b_e]) (st (APPEND v (CONS (V_num (app_testop op c)) NIL[value])) l r)
   #|thm st_unop = |- ∀ v l : list(value), ∀ r : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ t : t_num, ∀ op : unop, ∀ c : v_num, sl_triple (st (APPEND v (CONS (V_num c) NIL[value])) l r) (CONS (Unop t op) NIL[b_e]) (st (APPEND v (CONS (V_num (app_unop op c)) NIL[value])) l r)
@@ -832,6 +877,7 @@ pub let theory_interface : String =
   #|thm step_bound_seq = |- ∀ bs rest : list(b_e), ∀ b k : num, step_bound bs b ∧ step_bound rest k ==> step_bound (APPEND bs rest) (b + k)
   #|thm step_bound_nil = |- step_bound NIL[b_e] 0
   #|thm step_bound_const = |- ∀ c : v_num, step_bound (CONS (EConstNum c) NIL[b_e]) 0
+  #|thm step_bound_econstvec = |- ∀ c : v_vec, step_bound (CONS (EConstVec c) NIL[b_e]) 0
   #|thm step_bound_br = |- ∀ i : num, step_bound (CONS (Br i) NIL[b_e]) 0
   #|thm step_bound_return = |- step_bound (CONS Return NIL[b_e]) 0
   #|thm bound_basic_cases = |- ∀ s : wstore, ∀ f : wframe, ∀ vs : list(value), ∀ x : b_e, ∀ s2 : wstore, ∀ f2 : wframe, ∀ es2 : list(einstr), no_trap_run (s, f, APPEND (MAP v_to_e vs) (CONS (Basic x) NIL[einstr])) ∧ reduce s f (APPEND (MAP v_to_e vs) (CONS (Basic x) NIL[einstr])) s2 f2 es2 ==> (∃ pre : list(value), ∃ suf out : list(einstr), ALL is_val suf ∧ reduce_base s f (APPEND suf (CONS (Basic x) NIL[einstr])) s2 f2 out ∧ es2 = APPEND (MAP v_to_e pre) out ∧ ¬(out = CONS Trap NIL[einstr]) ∧ no_trap_run (s2, f2, es2))
@@ -839,6 +885,12 @@ pub let theory_interface : String =
   #|thm step_bound_local_set = |- ∀ i : num, step_bound (CONS (Local_set i) NIL[b_e]) 1
   #|thm step_bound_global_get = |- ∀ i : num, step_bound (CONS (Global_get i) NIL[b_e]) 1
   #|thm step_bound_global_set = |- ∀ i : num, step_bound (CONS (Global_set i) NIL[b_e]) 1
+  #|thm step_bound_binop_vec = |- ∀ op : binop_vec, step_bound (CONS (Binop_vec op) NIL[b_e]) 1
+  #|thm step_bound_unop_vec = |- ∀ op : unop_vec, step_bound (CONS (Unop_vec op) NIL[b_e]) 1
+  #|thm step_bound_splat_vec = |- ∀ sv : shape_vec, step_bound (CONS (Splat_vec sv) NIL[b_e]) 1
+  #|thm step_bound_extract_vec = |- ∀ sv : shape_vec, ∀ sx : sx, ∀ i : num, step_bound (CONS (Extract_vec sv sx i) NIL[b_e]) 1
+  #|thm step_bound_load_vec = |- ∀ op : loadop_vec, ∀ a off : num, step_bound (CONS (Load_vec op a off) NIL[b_e]) 1
+  #|thm step_bound_store_vec = |- ∀ op : storeop_vec, ∀ a off : num, step_bound (CONS (Store_vec op a off) NIL[b_e]) 1
   #|thm step_bound_binop = |- ∀ t : t_num, ∀ op : binop, step_bound (CONS (Binop t op) NIL[b_e]) 1
   #|thm step_bound_unop = |- ∀ t : t_num, ∀ op : unop, step_bound (CONS (Unop t op) NIL[b_e]) 1
   #|thm step_bound_testop = |- ∀ t : t_num, ∀ op : testop, step_bound (CONS (Testop t op) NIL[b_e]) 1
@@ -922,6 +974,32 @@ pub let theory_interface : String =
   #|thm sl_term_memory_copy_const = |- ∀ fs : list(cl), ∀ tabs : list(prod(tab_t, list(v_ref))), ∀ inst : inst, ∀ d x k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ v l : list(value), ∀ R : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ q : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, sl_triple (st (APPEND v (CONS (V_num (ConstInt32 d)) (CONS (V_num (ConstInt32 x)) (CONS (V_num (ConstInt32 k)) NIL[value])))) l R) (CONS Memory_copy NIL[b_e]) q ==> sl_term fs tabs inst (st v l R) (CONS (EConstNum (ConstInt32 d)) (CONS (EConstNum (ConstInt32 x)) (CONS (EConstNum (ConstInt32 k)) (CONS Memory_copy NIL[b_e])))) (3 * val k + 1)
   #|thm sl_term_memory_copy = |- ∀ fs : list(cl), ∀ tabs : list(prod(tab_t, list(v_ref))), ∀ inst : inst, ∀ d x k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ v l : list(value), ∀ R : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ q : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, sl_triple (st (APPEND v (CONS (V_num (ConstInt32 d)) (CONS (V_num (ConstInt32 x)) (CONS (V_num (ConstInt32 k)) NIL[value])))) l R) (CONS Memory_copy NIL[b_e]) q ==> sl_term fs tabs inst (st (APPEND v (CONS (V_num (ConstInt32 d)) (CONS (V_num (ConstInt32 x)) (CONS (V_num (ConstInt32 k)) NIL[value])))) l R) (CONS Memory_copy NIL[b_e]) (3 * val k + 1)
   #|thm sl_total_memory_copy = |- ∀ G : num -> (list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool) -> (list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool) -> bool, ∀ fs : list(cl), ∀ tabs : list(prod(tab_t, list(v_ref))), ∀ inst : inst, ∀ rp : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ ls : list(list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool), ∀ d x k : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ v l : list(value), ∀ R : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ q : list(value) -> list(value) -> list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, sl_triple (st (APPEND v (CONS (V_num (ConstInt32 d)) (CONS (V_num (ConstInt32 x)) (CONS (V_num (ConstInt32 k)) NIL[value])))) l R) (CONS Memory_copy NIL[b_e]) q ==> sl_total_g G fs tabs inst rp (st (APPEND v (CONS (V_num (ConstInt32 d)) (CONS (V_num (ConstInt32 x)) (CONS (V_num (ConstInt32 k)) NIL[value])))) l R) (CONS Memory_copy NIL[b_e]) q ls (3 * val k + 1)
+  #|thm st_load_v128 = |- ∀ v l : list(value), ∀ P : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ xs : list(word(tybit0(tybit0(tybit0(`1`))))), ∀ fp : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ a off : num, LENGTH xs = 16 ==> sl_triple (st (APPEND v (CONS (V_num (ConstInt32 P)) NIL[value])) l (λ gs : list(value), λ ms : num, star (pts (val P + off) xs) (fp gs ms))) (CONS (Load_vec Load_128 a off) NIL[b_e]) (st (APPEND v (CONS (V_vec (ConstVec128 (deserialise_v128 xs))) NIL[value])) l (λ gs : list(value), λ ms : num, star (pts (val P + off) xs) (fp gs ms)))
+  #|thm st_load_v128_offset = |- ∀ v l : list(value), ∀ P : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ xs : list(word(tybit0(tybit0(tybit0(`1`))))), ∀ fp : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ J : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ a off : num, val P + LENGTH xs <= 4294967296 ∧ val J + off + 16 <= LENGTH xs ==> sl_triple (st (APPEND v (CONS (V_num (ConstInt32 (word_add P J))) NIL[value])) l (λ gs : list(value), λ ms : num, star (pts (val P) xs) (fp gs ms))) (CONS (Load_vec Load_128 a off) NIL[b_e]) (st (APPEND v (CONS (V_vec (ConstVec128 (deserialise_v128 (take 16 (drop (val J + off) xs))))) NIL[value])) l (λ gs : list(value), λ ms : num, star (pts (val P) xs) (fp gs ms)))
+  #|thm st_store_v128 = |- ∀ v l : list(value), ∀ P : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ xs : list(word(tybit0(tybit0(tybit0(`1`))))), ∀ fp : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ x : v128, ∀ a off : num, LENGTH xs = 16 ==> sl_triple (st (APPEND v (CONS (V_num (ConstInt32 P)) (CONS (V_vec (ConstVec128 x)) NIL[value]))) l (λ gs : list(value), λ ms : num, star (pts (val P + off) xs) (fp gs ms))) (CONS (Store_vec Store_128 a off) NIL[b_e]) (st v l (λ gs : list(value), λ ms : num, star (pts (val P + off) (serialise_v128 x)) (fp gs ms)))
+  #|thm st_store_v128_offset = |- ∀ v l : list(value), ∀ P : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ xs : list(word(tybit0(tybit0(tybit0(`1`))))), ∀ fp : list(value) -> num -> (num -> option(word(tybit0(tybit0(tybit0(`1`)))))) -> bool, ∀ x : v128, ∀ J : word(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))), ∀ a off : num, val P + LENGTH xs <= 4294967296 ∧ val J + off + 16 <= LENGTH xs ==> sl_triple (st (APPEND v (CONS (V_num (ConstInt32 (word_add P J))) (CONS (V_vec (ConstVec128 x)) NIL[value]))) l (λ gs : list(value), λ ms : num, star (pts (val P) xs) (fp gs ms))) (CONS (Store_vec Store_128 a off) NIL[b_e]) (st v l (λ gs : list(value), λ ms : num, star (pts (val P) (APPEND (take (val J + off) xs) (APPEND (serialise_v128 x) (drop 16 (drop (val J + off) xs))))) (fp gs ms)))
+  #|thm num_of_bytes_length_bound = |- ∀ bs : list(word(tybit0(tybit0(tybit0(`1`))))), num_of_bytes bs < EXP 256 (LENGTH bs)
+  #|thm le_byte_split = |- ∀ b : word(tybit0(tybit0(tybit0(`1`)))), ∀ n : num, word[tybit0(tybit0(tybit0(`1`)))] (val b + 256 * n) = b ∧ DIV (val b + 256 * n) 256 = n
+  #|thm le_bytes_num_of_bytes = |- ∀ bs : list(word(tybit0(tybit0(tybit0(`1`))))), le_bytes (LENGTH bs) (num_of_bytes bs) = bs
+  #|thm serialise_deserialise_v128 = |- ∀ bs : list(word(tybit0(tybit0(tybit0(`1`))))), LENGTH bs = 16 ==> serialise_v128 (deserialise_v128 bs) = bs
+  #|thm deserialise_serialise_v128 = |- ∀ v : v128, deserialise_v128 (serialise_v128 v) = v
+  #|thm v128_load_byte = |- ∀ xs : list(word(tybit0(tybit0(tybit0(`1`))))), ∀ j i : num, j + 16 <= LENGTH xs ∧ i < 16 ==> v128_u8 (deserialise_v128 (take 16 (drop j xs))) i = val (EL (j + i) xs)
+  #|thm serialise_v128_pack16 = |- ∀ f : num -> num, serialise_v128 (v128_pack16 f) = concat (CONS (le_bytes 2 (f 0)) (CONS (le_bytes 2 (f 1)) (CONS (le_bytes 2 (f 2)) (CONS (le_bytes 2 (f 3)) (CONS (le_bytes 2 (f 4)) (CONS (le_bytes 2 (f 5)) (CONS (le_bytes 2 (f 6)) (CONS (le_bytes 2 (f 7)) NIL[list(word(tybit0(tybit0(tybit0(`1`)))))]))))))))
+  #|thm v128_pack16_bytes = |- ∀ f : num -> num, ∀ i : num, i < 8 ==> lane_bytes (Svi I16_8) i (ConstVec128 (v128_pack16 f)) = le_bytes 2 (f i)
+  #|thm v128_pack16_lane = |- ∀ f : num -> num, ∀ i : num, i < 8 ==> v128_u16 (v128_pack16 f) i = MOD (f i) 65536
+  #|thm v128_zero16 = |- ∀ i : num, i < 8 ==> v128_u16 (mk_v128 (word[tybit0(tybit0(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))))] 0)) i = 0
+  #|thm lane_i16x8_extend_low_i8x16_u = |- ∀ x : v128, ∀ i : num, i < 8 ==> v128_u16 (app_unop_vec_v I16x8_extend_low_i8x16_u x) i = MOD (v128_u8 x i) 65536
+  #|thm lane_i16x8_extend_high_i8x16_u = |- ∀ x : v128, ∀ i : num, i < 8 ==> v128_u16 (app_unop_vec_v I16x8_extend_high_i8x16_u x) i = MOD (v128_u8 x (i + 8)) 65536
+  #|thm lane_i16x8_extadd_pairwise_i8x16_u = |- ∀ x : v128, ∀ i : num, i < 8 ==> v128_u16 (app_unop_vec_v I16x8_extadd_pairwise_i8x16_u x) i = MOD (v128_u8 x (2 * i) + v128_u8 x (2 * i + 1)) 65536
+  #|thm lane_i16x8_add = |- ∀ x y : v128, ∀ i : num, i < 8 ==> v128_u16 (v128_bin I16x8_add x y) i = MOD (v128_u16 x i + v128_u16 y i) 65536
+  #|thm serialise_v128_pack32 = |- ∀ f : num -> num, serialise_v128 (v128_pack32 f) = concat (CONS (le_bytes 4 (f 0)) (CONS (le_bytes 4 (f 1)) (CONS (le_bytes 4 (f 2)) (CONS (le_bytes 4 (f 3)) NIL[list(word(tybit0(tybit0(tybit0(`1`)))))]))))
+  #|thm v128_pack32_bytes = |- ∀ f : num -> num, ∀ i : num, i < 4 ==> lane_bytes (Svi I32_4) i (ConstVec128 (v128_pack32 f)) = le_bytes 4 (f i)
+  #|thm v128_pack32_lane = |- ∀ f : num -> num, ∀ i : num, i < 4 ==> v128_u32 (v128_pack32 f) i = MOD (f i) 4294967296
+  #|thm v128_zero32 = |- ∀ i : num, i < 4 ==> v128_u32 (mk_v128 (word[tybit0(tybit0(tybit0(tybit0(tybit0(tybit0(tybit0(`1`)))))))] 0)) i = 0
+  #|thm lane_i32x4_extadd_pairwise_i16x8_u = |- ∀ x : v128, ∀ i : num, i < 4 ==> v128_u32 (app_unop_vec_v I32x4_extadd_pairwise_i16x8_u x) i = MOD (v128_u16 x (2 * i) + v128_u16 x (2 * i + 1)) 4294967296
+  #|thm lane_i32x4_add = |- ∀ x y : v128, ∀ i : num, i < 4 ==> v128_u32 (v128_bin I32x4_add x y) i = MOD (v128_u32 x i + v128_u32 y i) 4294967296
+  #|thm lane_i32x4_extmul_low_i16x8_u = |- ∀ x y : v128, ∀ i : num, i < 4 ==> v128_u32 (v128_bin I32x4_extmul_low_i16x8_u x y) i = MOD (v128_u16 x i * v128_u16 y i) 4294967296
+  #|thm lane_i32x4_extmul_high_i16x8_u = |- ∀ x y : v128, ∀ i : num, i < 4 ==> v128_u32 (v128_bin I32x4_extmul_high_i16x8_u x y) i = MOD (v128_u16 x (i + 4) * v128_u16 y (i + 4)) 4294967296
   #|
   #|state pair_def hdisj
   #|state pair_def hunion
@@ -1072,7 +1150,8 @@ let interface_meta : String =
   #|{"k":"lemma","n":"sl_conseq","t":"sl_conseq","l":"logic/triple.mbt:138:11-153:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"lift_frame","t":"lift_frame","l":"logic/triple.mbt:155:20-161:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"sl_frame","t":"sl_frame","l":"logic/triple.mbt:162:11-169:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_const","t":"sl_const","l":"logic/triple.mbt:170:11-185:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_const","t":"sl_const","l":"logic/triple.mbt:171:13-186:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_const_vec","t":"sl_const_vec","l":"logic/triple.mbt:171:13-186:6@moonbit-community/certimoon"}
   #|{"k":"section","n":"Sequencing (seq.mbt)"}
   #|{"k":"lemma","n":"reduce_app","t":"reduce_app","l":"logic/seq.mbt:20:20-28:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"trap_step","t":"trap_step","l":"logic/seq.mbt:29:19-38:4@moonbit-community/certimoon"}
@@ -1212,16 +1291,43 @@ let interface_meta : String =
   #|{"k":"lemma","n":"store_pts_fill","t":"store_pts_fill","l":"logic/rules.mbt:872:20-901:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"arity_simple_store","t":"arity_simple_store","l":"logic/rules.mbt:902:15-902:116@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"arity_store","t":"arity_store","l":"logic/rules.mbt:902:15-902:116@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"serialise_i32_length","t":"serialise_i32_length","l":"logic/rules.mbt:908:23-919:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"prefix_store","t":"prefix_store","l":"logic/rules.mbt:976:16-976:57@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_store_i32","t":"sl_store_i32","l":"logic/rules.mbt:985:11-1048:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"prefix_store_packed_i32","t":"prefix_store_packed_i32","l":"logic/rules.mbt:976:16-976:57@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_store_packed_i32","t":"sl_store_packed_i32","l":"logic/rules.mbt:985:11-1048:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"serialise_i64_length","t":"serialise_i64_length","l":"logic/rules.mbt:908:23-919:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"prefix_store_i64","t":"prefix_store_i64","l":"logic/rules.mbt:976:16-976:57@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_store_i64","t":"sl_store_i64","l":"logic/rules.mbt:985:11-1048:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"prefix_store_packed_i64","t":"prefix_store_packed_i64","l":"logic/rules.mbt:976:16-976:57@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_store_packed_i64","t":"sl_store_packed_i64","l":"logic/rules.mbt:985:11-1048:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_store_vec","t":"arity_simple_store_vec","l":"logic/rules.mbt:906:19-906:103@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_store_vec","t":"arity_store_vec","l":"logic/rules.mbt:906:19-906:103@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"serialise_i32_length","t":"serialise_i32_length","l":"logic/rules.mbt:910:73-921:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_store","t":"prefix_store","l":"logic/rules.mbt:982:16-982:87@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_store_i32","t":"sl_store_i32","l":"logic/rules.mbt:996:11-1060:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_store_packed_i32","t":"prefix_store_packed_i32","l":"logic/rules.mbt:982:16-982:87@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_store_packed_i32","t":"sl_store_packed_i32","l":"logic/rules.mbt:996:11-1060:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"serialise_i64_length","t":"serialise_i64_length","l":"logic/rules.mbt:910:73-921:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_store_i64","t":"prefix_store_i64","l":"logic/rules.mbt:982:16-982:87@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_store_i64","t":"sl_store_i64","l":"logic/rules.mbt:996:11-1060:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_store_packed_i64","t":"prefix_store_packed_i64","l":"logic/rules.mbt:982:16-982:87@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_store_packed_i64","t":"sl_store_packed_i64","l":"logic/rules.mbt:996:11-1060:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_store_v128","t":"prefix_store_v128","l":"logic/rules.mbt:982:16-982:87@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_store_v128","t":"sl_store_v128","l":"logic/rules.mbt:996:11-1060:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"extract_lane32","t":"extract_lane32","l":"logic/simd.mbt:23:11-27:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_splat16","t":"v128_splat16","l":"logic/simd.mbt:32:13-36:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_splat32","t":"v128_splat32","l":"logic/simd.mbt:32:13-36:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_unop_vec","t":"arity_simple_unop_vec","l":"logic/simd.mbt:58:49-58:89@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_unop_vec","t":"arity_unop_vec","l":"logic/simd.mbt:58:49-58:89@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_unop_vec","t":"prefix_unop_vec","l":"logic/simd.mbt:58:18-58:90@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_unop_vec","t":"sl_unop_vec","l":"logic/simd.mbt:59:13-75:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_binop_vec","t":"arity_simple_binop_vec","l":"logic/simd.mbt:58:49-58:89@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_binop_vec","t":"arity_binop_vec","l":"logic/simd.mbt:58:49-58:89@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_binop_vec","t":"prefix_binop_vec","l":"logic/simd.mbt:58:18-58:90@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_binop_vec","t":"sl_binop_vec","l":"logic/simd.mbt:59:13-75:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_splat_vec","t":"arity_simple_splat_vec","l":"logic/simd.mbt:58:49-58:89@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_splat_vec","t":"arity_splat_vec","l":"logic/simd.mbt:58:49-58:89@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_splat_vec","t":"prefix_splat_vec","l":"logic/simd.mbt:58:18-58:90@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_splat_vec","t":"sl_splat_vec","l":"logic/simd.mbt:59:13-75:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_extract_vec","t":"arity_simple_extract_vec","l":"logic/simd.mbt:58:49-58:89@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_extract_vec","t":"arity_extract_vec","l":"logic/simd.mbt:58:49-58:89@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_extract_vec","t":"prefix_extract_vec","l":"logic/simd.mbt:58:18-58:90@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_extract_vec","t":"sl_extract_vec","l":"logic/simd.mbt:59:13-75:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_load_vec","t":"arity_simple_load_vec","l":"logic/simd.mbt:79:50-79:82@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_load_vec","t":"arity_load_vec","l":"logic/simd.mbt:79:50-79:82@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_load_v128","t":"prefix_load_v128","l":"logic/simd.mbt:79:16-79:83@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_load_v128","t":"sl_load_v128","l":"logic/simd.mbt:85:11-108:4@moonbit-community/certimoon"}
   #|{"k":"section","n":"Globals (globals.mbt)"}
   #|{"k":"lemma","n":"s_globs_update_get","t":"s_globs_update_get","l":"logic/globals.mbt:14:19-22:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"s_mems_globs_update","t":"s_mems_globs_update","l":"logic/globals.mbt:23:20-31:4@moonbit-community/certimoon"}
@@ -1267,17 +1373,27 @@ let interface_meta : String =
   #|{"k":"lemma","n":"prefix_local_get","t":"prefix_local_get","l":"logic/locals.mbt:39:34-39:75@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"local_get_step","t":"local_get_step","l":"logic/locals.mbt:42:18-51:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"local_get_cases","t":"local_get_cases","l":"logic/locals.mbt:52:19-64:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"arity_simple_local_set","t":"arity_simple_local_set","l":"logic/locals.mbt:69:15-69:50@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"arity_local_set","t":"arity_local_set","l":"logic/locals.mbt:69:15-69:50@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"prefix_local_set","t":"prefix_local_set","l":"logic/locals.mbt:70:34-70:77@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"local_set_step","t":"local_set_step","l":"logic/locals.mbt:73:18-87:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"local_set_cases","t":"local_set_cases","l":"logic/locals.mbt:88:19-101:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_local_get","t":"sl_local_get","l":"logic/locals.mbt:103:11-152:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_local_set","t":"sl_local_set","l":"logic/locals.mbt:153:22-205:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"arity_simple_local_tee","t":"arity_simple_local_tee","l":"logic/locals.mbt:220:15-220:49@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"arity_local_tee","t":"arity_local_tee","l":"logic/locals.mbt:220:15-220:49@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"prefix_local_tee","t":"prefix_local_tee","l":"logic/locals.mbt:221:34-221:76@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_local_tee","t":"sl_local_tee","l":"logic/locals.mbt:225:11-293:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_local_get","t":"sl_local_get","l":"logic/locals.mbt:66:11-115:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_local_set","t":"arity_simple_local_set","l":"logic/locals.mbt:120:17-120:61@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_local_set","t":"arity_local_set","l":"logic/locals.mbt:120:17-120:61@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_local_set","t":"prefix_local_set","l":"logic/locals.mbt:121:36-121:88@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"local_set_step","t":"local_set_step","l":"logic/locals.mbt:124:20-138:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"local_set_cases","t":"local_set_cases","l":"logic/locals.mbt:139:21-152:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_local_set","t":"sl_local_set","l":"logic/locals.mbt:153:24-205:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_local_tee","t":"arity_simple_local_tee","l":"logic/locals.mbt:220:17-220:60@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_local_tee","t":"arity_local_tee","l":"logic/locals.mbt:220:17-220:60@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_local_tee","t":"prefix_local_tee","l":"logic/locals.mbt:221:36-221:87@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_local_tee","t":"sl_local_tee","l":"logic/locals.mbt:225:13-293:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_local_set_vec","t":"arity_simple_local_set_vec","l":"logic/locals.mbt:120:17-120:61@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_local_set_vec","t":"arity_local_set_vec","l":"logic/locals.mbt:120:17-120:61@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_local_set_vec","t":"prefix_local_set_vec","l":"logic/locals.mbt:121:36-121:88@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"local_set_step_vec","t":"local_set_step_vec","l":"logic/locals.mbt:124:20-138:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"local_set_cases_vec","t":"local_set_cases_vec","l":"logic/locals.mbt:139:21-152:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_local_set_vec","t":"sl_local_set_vec","l":"logic/locals.mbt:153:24-205:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_simple_local_tee_vec","t":"arity_simple_local_tee_vec","l":"logic/locals.mbt:220:17-220:60@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"arity_local_tee_vec","t":"arity_local_tee_vec","l":"logic/locals.mbt:220:17-220:60@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"prefix_local_tee_vec","t":"prefix_local_tee_vec","l":"logic/locals.mbt:221:36-221:87@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_local_tee_vec","t":"sl_local_tee_vec","l":"logic/locals.mbt:225:13-293:6@moonbit-community/certimoon"}
   #|{"k":"section","n":"Conditionals (conditionals.mbt)"}
   #|{"k":"lemma","n":"arity_simple_br_if","t":"arity_simple_br_if","l":"logic/conditionals.mbt:31:15-31:67@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"arity_br_if","t":"arity_br_if","l":"logic/conditionals.mbt:31:15-31:67@moonbit-community/certimoon"}
@@ -1291,20 +1407,27 @@ let interface_meta : String =
   #|{"k":"definition","n":"st","t":"st","d":["st"],"l":"logic/state.mbt:17:3-22:4@moonbit-community/certimoon","o":"Exact state assertion: the value stack is `v`, the locals are `l`, and predicate `r` holds of the globals, memory length, and heap."}
   #|{"k":"lemma","n":"st_snoc_ex","t":"st_snoc_ex","l":"logic/state.mbt:24:11-28:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"list_update_cons","t":"list_update_cons","l":"logic/state.mbt:29:11-43:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_const","t":"st_const","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_binop","t":"st_binop","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_testop","t":"st_testop","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_unop","t":"st_unop","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_relop","t":"st_relop","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_local_get","t":"st_local_get","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_local_set","t":"st_local_set","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_drop","t":"st_drop","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"st_local_tee","t":"st_local_tee","l":"logic/state.mbt:60:5-81:6@moonbit-community/certimoon"}
-  #|{"k":"definition","n":"sum_to","t":"sum_to","d":["sum_to"],"l":"logic/state.mbt:141:3-141:74@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sum_to_suc_word","t":"sum_to_suc_word","l":"logic/state.mbt:143:17-147:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sum_to_step","t":"sum_to_step","l":"logic/state.mbt:148:11-171:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sum_to_one_word","t":"sum_to_one_word","l":"logic/state.mbt:172:11-179:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sum_to_zero_word","t":"sum_to_zero_word","l":"logic/state.mbt:180:11-184:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_const","t":"st_const","l":"logic/state.mbt:47:11-52:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_const_vec","t":"st_const_vec","l":"logic/simd.mbt:113:11-115:43@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_unop_vec","t":"st_unop_vec","l":"logic/simd.mbt:117:13-121:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_binop_vec","t":"st_binop_vec","l":"logic/simd.mbt:117:13-121:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_splat_vec","t":"st_splat_vec","l":"logic/simd.mbt:117:13-121:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_extract_vec","t":"st_extract_vec","l":"logic/simd.mbt:117:13-121:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_local_set_vec","t":"st_local_set_vec","l":"logic/simd.mbt:125:13-129:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_local_tee_vec","t":"st_local_tee_vec","l":"logic/simd.mbt:125:13-129:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_binop","t":"st_binop","l":"logic/state.mbt:54:11-59:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_testop","t":"st_testop","l":"logic/state.mbt:60:11-65:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_unop","t":"st_unop","l":"logic/state.mbt:66:11-71:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_relop","t":"st_relop","l":"logic/state.mbt:72:11-77:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_local_get","t":"st_local_get","l":"logic/state.mbt:78:11-83:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_local_set","t":"st_local_set","l":"logic/state.mbt:84:11-89:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_drop","t":"st_drop","l":"logic/state.mbt:90:11-95:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_local_tee","t":"st_local_tee","l":"logic/state.mbt:96:11-101:4@moonbit-community/certimoon"}
+  #|{"k":"definition","n":"sum_to","t":"sum_to","d":["sum_to"],"l":"logic/state.mbt:103:3-103:74@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sum_to_suc_word","t":"sum_to_suc_word","l":"logic/state.mbt:105:17-109:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sum_to_step","t":"sum_to_step","l":"logic/state.mbt:110:11-133:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sum_to_one_word","t":"sum_to_one_word","l":"logic/state.mbt:134:11-141:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sum_to_zero_word","t":"sum_to_zero_word","l":"logic/state.mbt:142:11-146:4@moonbit-community/certimoon"}
   #|{"k":"section","n":"Arrays (arrays.mbt)"}
   #|{"k":"lemma","n":"num_of_le_bytes","t":"num_of_le_bytes","l":"logic/examples.mbt:83:19-103:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"deserialise_serialise_i32","t":"deserialise_serialise_i32","l":"logic/examples.mbt:110:3-119:4@moonbit-community/certimoon"}
@@ -1738,43 +1861,50 @@ let interface_meta : String =
   #|{"k":"lemma","n":"step_bound_seq","t":"step_bound_seq","l":"logic/termination_control.mbt:409:11-436:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"step_bound_nil","t":"step_bound_nil","l":"logic/termination_control.mbt:437:11-446:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"step_bound_const","t":"step_bound_const","l":"logic/termination_control.mbt:447:11-456:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_br","t":"step_bound_br","l":"logic/termination_control.mbt:463:13-470:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_return","t":"step_bound_return","l":"logic/termination_control.mbt:463:13-470:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"bound_basic_cases","t":"bound_basic_cases","l":"logic/termination_control.mbt:472:11-523:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_local_get","t":"step_bound_local_get","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_local_set","t":"step_bound_local_set","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_global_get","t":"step_bound_global_get","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_global_set","t":"step_bound_global_set","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_binop","t":"step_bound_binop","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_unop","t":"step_bound_unop","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_testop","t":"step_bound_testop","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_relop","t":"step_bound_relop","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_cvtop","t":"step_bound_cvtop","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_load","t":"step_bound_load","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_store","t":"step_bound_store","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_nop","t":"step_bound_nop","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_drop","t":"step_bound_drop","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_select","t":"step_bound_select","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_memory_size","t":"step_bound_memory_size","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_memory_grow","t":"step_bound_memory_grow","l":"logic/termination_control.mbt:558:13-562:6@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_br_if","t":"step_bound_br_if","l":"logic/termination_control.mbt:564:11-576:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_local_tee","t":"step_bound_local_tee","l":"logic/termination_control.mbt:577:11-598:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_block","t":"step_bound_block","l":"logic/termination_control.mbt:599:11-611:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"step_bound_if","t":"step_bound_if","l":"logic/termination_control.mbt:637:11-646:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_open_no_trap","t":"sl_open_no_trap","l":"logic/termination_control.mbt:658:11-668:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_total_entry","t":"sl_total_entry","l":"logic/termination_control.mbt:669:11-684:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_term_of_bound","t":"sl_term_of_bound","l":"logic/termination_control.mbt:685:11-699:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_term_pre","t":"sl_term_pre","l":"logic/termination_control.mbt:700:11-715:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_term_seq","t":"sl_term_seq","l":"logic/termination_control.mbt:716:11-748:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_total_seq","t":"sl_total_seq","l":"logic/termination_control.mbt:749:11-764:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"bounded_call","t":"bounded_call","l":"logic/termination_control.mbt:786:11-811:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_call_term","t":"sl_call_term","l":"logic/termination_control.mbt:819:11-901:4@moonbit-community/certimoon","o":"Use a total body proof for the callee. The four extra steps cover Call, Invoke, label exit and frame exit. An explicit return can exit sooner."}
-  #|{"k":"lemma","n":"bounded_loop_step","t":"bounded_loop_step","l":"logic/termination_control.mbt:932:11-957:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"bounded_loop_rank","t":"bounded_loop_rank","l":"logic/termination_control.mbt:960:11-1002:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"keep_rank","t":"keep_rank","l":"logic/termination_control.mbt:1017:11-1034:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_loop_term","t":"sl_loop_term","l":"logic/termination_control.mbt:1044:11-1089:4@moonbit-community/certimoon","o":"Freeze the rank at entry to each iteration. The head label must recover the invariant at a strictly smaller rank. Each iteration pays for the body, entering the loop, and leaving or restarting its label."}
-  #|{"k":"lemma","n":"sl_term_block","t":"sl_term_block","l":"logic/termination_control.mbt:1114:11-1145:4@moonbit-community/certimoon"}
-  #|{"k":"lemma","n":"sl_term_if","t":"sl_term_if","l":"logic/termination_control.mbt:1179:11-1207:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_econstvec","t":"step_bound_econstvec","l":"logic/termination_control.mbt:457:11-466:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_br","t":"step_bound_br","l":"logic/termination_control.mbt:473:13-480:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_return","t":"step_bound_return","l":"logic/termination_control.mbt:473:13-480:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"bound_basic_cases","t":"bound_basic_cases","l":"logic/termination_control.mbt:482:11-533:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_local_get","t":"step_bound_local_get","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_local_set","t":"step_bound_local_set","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_global_get","t":"step_bound_global_get","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_global_set","t":"step_bound_global_set","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_binop_vec","t":"step_bound_binop_vec","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_unop_vec","t":"step_bound_unop_vec","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_splat_vec","t":"step_bound_splat_vec","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_extract_vec","t":"step_bound_extract_vec","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_load_vec","t":"step_bound_load_vec","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_store_vec","t":"step_bound_store_vec","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_binop","t":"step_bound_binop","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_unop","t":"step_bound_unop","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_testop","t":"step_bound_testop","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_relop","t":"step_bound_relop","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_cvtop","t":"step_bound_cvtop","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_load","t":"step_bound_load","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_store","t":"step_bound_store","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_nop","t":"step_bound_nop","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_drop","t":"step_bound_drop","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_select","t":"step_bound_select","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_memory_size","t":"step_bound_memory_size","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_memory_grow","t":"step_bound_memory_grow","l":"logic/termination_control.mbt:574:13-578:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_br_if","t":"step_bound_br_if","l":"logic/termination_control.mbt:580:11-592:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_local_tee","t":"step_bound_local_tee","l":"logic/termination_control.mbt:593:11-614:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_block","t":"step_bound_block","l":"logic/termination_control.mbt:615:11-627:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"step_bound_if","t":"step_bound_if","l":"logic/termination_control.mbt:653:11-662:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_open_no_trap","t":"sl_open_no_trap","l":"logic/termination_control.mbt:674:11-684:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_total_entry","t":"sl_total_entry","l":"logic/termination_control.mbt:685:11-700:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_term_of_bound","t":"sl_term_of_bound","l":"logic/termination_control.mbt:701:11-715:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_term_pre","t":"sl_term_pre","l":"logic/termination_control.mbt:716:11-731:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_term_seq","t":"sl_term_seq","l":"logic/termination_control.mbt:732:11-764:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_total_seq","t":"sl_total_seq","l":"logic/termination_control.mbt:765:11-780:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"bounded_call","t":"bounded_call","l":"logic/termination_control.mbt:802:11-827:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_call_term","t":"sl_call_term","l":"logic/termination_control.mbt:835:11-917:4@moonbit-community/certimoon","o":"Use a total body proof for the callee. The four extra steps cover Call, Invoke, label exit and frame exit. An explicit return can exit sooner."}
+  #|{"k":"lemma","n":"bounded_loop_step","t":"bounded_loop_step","l":"logic/termination_control.mbt:948:11-973:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"bounded_loop_rank","t":"bounded_loop_rank","l":"logic/termination_control.mbt:976:11-1018:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"keep_rank","t":"keep_rank","l":"logic/termination_control.mbt:1033:11-1050:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_loop_term","t":"sl_loop_term","l":"logic/termination_control.mbt:1060:11-1105:4@moonbit-community/certimoon","o":"Freeze the rank at entry to each iteration. The head label must recover the invariant at a strictly smaller rank. Each iteration pays for the body, entering the loop, and leaving or restarting its label."}
+  #|{"k":"lemma","n":"sl_term_block","t":"sl_term_block","l":"logic/termination_control.mbt:1130:11-1161:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"sl_term_if","t":"sl_term_if","l":"logic/termination_control.mbt:1195:11-1223:4@moonbit-community/certimoon"}
   #|{"k":"section","n":"Bulk memory, framed slices and linear reduction bounds"}
   #|{"k":"lemma","n":"bulk_val","t":"bulk_val","l":"logic/bulk_memory.mbt:66:11-76:4@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"bulk_limit","t":"bulk_limit","l":"logic/bulk_memory.mbt:77:11-87:4@moonbit-community/certimoon"}
@@ -1829,6 +1959,33 @@ let interface_meta : String =
   #|{"k":"lemma","n":"sl_term_memory_copy_const","t":"sl_term_memory_copy_const","l":"logic/bulk_termination.mbt:111:22-134:6@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"sl_term_memory_copy","t":"sl_term_memory_copy","l":"logic/bulk_termination.mbt:135:18-157:6@moonbit-community/certimoon"}
   #|{"k":"lemma","n":"sl_total_memory_copy","t":"sl_total_memory_copy","l":"logic/bulk_termination.mbt:158:13-179:6@moonbit-community/certimoon"}
+  #|{"k":"section","n":"Integer SIMD lanes and framed 16-byte accesses"}
+  #|{"k":"lemma","n":"st_load_v128","t":"st_load_v128","l":"logic/simd.mbt:160:18-181:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_load_v128_offset","t":"st_load_v128_offset","l":"logic/simd.mbt:190:13-211:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_store_v128","t":"st_store_v128","l":"logic/simd.mbt:160:18-181:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"st_store_v128_offset","t":"st_store_v128_offset","l":"logic/simd.mbt:190:13-211:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"num_of_bytes_length_bound","t":"num_of_bytes_length_bound","l":"logic/simd_lanes.mbt:8:16-18:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"le_byte_split","t":"le_byte_split","l":"logic/simd_lanes.mbt:19:14-30:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"le_bytes_num_of_bytes","t":"le_bytes_num_of_bytes","l":"logic/simd_lanes.mbt:31:12-38:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"serialise_deserialise_v128","t":"serialise_deserialise_v128","l":"logic/simd_lanes.mbt:39:11-52:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"deserialise_serialise_v128","t":"deserialise_serialise_v128","l":"logic/simd_lanes.mbt:53:11-65:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_load_byte","t":"v128_load_byte","l":"logic/simd_lanes.mbt:66:11-76:4@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"serialise_v128_pack16","t":"serialise_v128_pack16","l":"logic/simd_lanes.mbt:83:22-94:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_pack16_bytes","t":"v128_pack16_bytes","l":"logic/simd_lanes.mbt:97:22-106:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_pack16_lane","t":"v128_pack16_lane","l":"logic/simd_lanes.mbt:107:15-116:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_zero16","t":"v128_zero16","l":"logic/simd_lanes.mbt:117:13-125:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"lane_i16x8_extend_low_i8x16_u","t":"lane_i16x8_extend_low_i8x16_u","l":"logic/simd_lanes.mbt:144:15-151:8@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"lane_i16x8_extend_high_i8x16_u","t":"lane_i16x8_extend_high_i8x16_u","l":"logic/simd_lanes.mbt:144:15-151:8@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"lane_i16x8_extadd_pairwise_i8x16_u","t":"lane_i16x8_extadd_pairwise_i8x16_u","l":"logic/simd_lanes.mbt:144:15-151:8@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"lane_i16x8_add","t":"lane_i16x8_add","l":"logic/simd_lanes.mbt:144:15-151:8@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"serialise_v128_pack32","t":"serialise_v128_pack32","l":"logic/simd_lanes.mbt:83:22-94:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_pack32_bytes","t":"v128_pack32_bytes","l":"logic/simd_lanes.mbt:97:22-106:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_pack32_lane","t":"v128_pack32_lane","l":"logic/simd_lanes.mbt:107:15-116:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"v128_zero32","t":"v128_zero32","l":"logic/simd_lanes.mbt:117:13-125:6@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"lane_i32x4_extadd_pairwise_i16x8_u","t":"lane_i32x4_extadd_pairwise_i16x8_u","l":"logic/simd_lanes.mbt:144:15-151:8@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"lane_i32x4_add","t":"lane_i32x4_add","l":"logic/simd_lanes.mbt:144:15-151:8@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"lane_i32x4_extmul_low_i16x8_u","t":"lane_i32x4_extmul_low_i16x8_u","l":"logic/simd_lanes.mbt:144:15-151:8@moonbit-community/certimoon"}
+  #|{"k":"lemma","n":"lane_i32x4_extmul_high_i16x8_u","t":"lane_i32x4_extmul_high_i16x8_u","l":"logic/simd_lanes.mbt:144:15-151:8@moonbit-community/certimoon"}
   #|{"c":"lift","g":[2,3]}
   #|{"c":"st","g":[3,5]}
 

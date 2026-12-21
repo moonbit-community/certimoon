@@ -1590,7 +1590,7 @@ word_jushr
 
 ## Theorem `zlib_inflate_call`
 
-333 definitions: 235 in wasm, 16 in logic, 82 in zlibproof.
+342 definitions: 244 in wasm, 16 in logic, 82 in zlibproof.
 
 ### From logic (16)
 
@@ -1613,7 +1613,7 @@ keep
 sl_triple_m
 ```
 
-### From wasm (235)
+### From wasm (244)
 
 ```
 take
@@ -1624,6 +1624,9 @@ concat
 map_option
 pred_option
 those
+v128
+unop_vec
+binop_vec
 limit_t
 Ki64
 host
@@ -1709,9 +1712,6 @@ float_le
 float_ge
 zero_f32
 zero_f64
-zero_v128
-app_unop_vec_v
-app_binop_vec_v
 app_ternop_vec_v
 app_test_vec_v
 app_shift_vec_v
@@ -1743,15 +1743,16 @@ wasm_demote
 wasm_promote
 deserialise_f32
 deserialise_f64
-deserialise_v128
 serialise_f32
 serialise_f64
-serialise_v128
 wasm_wrap
 wasm_extend_u
 wasm_extend_s
 le_bytes
 num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
 serialise_i32
 serialise_i64
 deserialise_i32
@@ -1810,13 +1811,21 @@ app_relop_f
 app_relop_f_v
 app_relop
 insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
 app_unop_vec
 app_binop_vec
 app_ternop_vec
 app_test_vec
 app_shift_vec
 app_splat_vec
-lane_bytes
 app_extract_vec
 app_replace_vec
 read_bytes_vec
@@ -2028,7 +2037,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_inflate_closed`
 
-331 definitions: 234 in wasm, 3 in logic, 94 in zlibproof.
+340 definitions: 243 in wasm, 3 in logic, 94 in zlibproof.
 
 ### From logic (3)
 
@@ -2038,7 +2047,7 @@ globs_ok
 words_bytes
 ```
 
-### From wasm (234)
+### From wasm (243)
 
 ```
 take
@@ -2049,6 +2058,9 @@ concat
 map_option
 pred_option
 those
+v128
+unop_vec
+binop_vec
 limit_t
 Ki64
 host
@@ -2134,9 +2146,6 @@ float_le
 float_ge
 zero_f32
 zero_f64
-zero_v128
-app_unop_vec_v
-app_binop_vec_v
 app_ternop_vec_v
 app_test_vec_v
 app_shift_vec_v
@@ -2168,15 +2177,16 @@ wasm_demote
 wasm_promote
 deserialise_f32
 deserialise_f64
-deserialise_v128
 serialise_f32
 serialise_f64
-serialise_v128
 wasm_wrap
 wasm_extend_u
 wasm_extend_s
 le_bytes
 num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
 serialise_i32
 serialise_i64
 deserialise_i32
@@ -2235,13 +2245,21 @@ app_relop_f
 app_relop_f_v
 app_relop
 insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
 app_unop_vec
 app_binop_vec
 app_ternop_vec
 app_test_vec
 app_shift_vec
 app_splat_vec
-lane_bytes
 app_extract_vec
 app_replace_vec
 read_bytes_vec
@@ -2464,7 +2482,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_inflate_total`
 
-334 definitions: 234 in wasm, 5 in logic, 95 in zlibproof.
+343 definitions: 243 in wasm, 5 in logic, 95 in zlibproof.
 
 ### From logic (5)
 
@@ -2476,7 +2494,7 @@ irreducible
 run_k
 ```
 
-### From wasm (234)
+### From wasm (243)
 
 ```
 take
@@ -2487,6 +2505,9 @@ concat
 map_option
 pred_option
 those
+v128
+unop_vec
+binop_vec
 limit_t
 Ki64
 host
@@ -2572,9 +2593,6 @@ float_le
 float_ge
 zero_f32
 zero_f64
-zero_v128
-app_unop_vec_v
-app_binop_vec_v
 app_ternop_vec_v
 app_test_vec_v
 app_shift_vec_v
@@ -2606,15 +2624,16 @@ wasm_demote
 wasm_promote
 deserialise_f32
 deserialise_f64
-deserialise_v128
 serialise_f32
 serialise_f64
-serialise_v128
 wasm_wrap
 wasm_extend_u
 wasm_extend_s
 le_bytes
 num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
 serialise_i32
 serialise_i64
 deserialise_i32
@@ -2673,13 +2692,21 @@ app_relop_f
 app_relop_f_v
 app_relop
 insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
 app_unop_vec
 app_binop_vec
 app_ternop_vec
 app_test_vec
 app_shift_vec
 app_splat_vec
-lane_bytes
 app_extract_vec
 app_replace_vec
 read_bytes_vec

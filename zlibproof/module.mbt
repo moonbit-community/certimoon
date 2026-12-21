@@ -52,12 +52,17 @@ fn types(n : Int32) -> String {
 }
 
 ///|
+fn FunctionSpec::local_types(self : FunctionSpec) -> String {
+  hol_list(Array::make(self.locals, "T_num(T_i32)") + Array::make(self.vectors, "T_vec(T_v128)"))
+}
+
+///|
 fn FunctionSpec::native(
   self : FunctionSpec,
   inst : String,
   code : String,
 ) -> String {
-  "Func_native(\{inst},Tf(\{types(self.params.length())},\{types(1)}),\{types(self.locals)},\{code})"
+  "Func_native(\{inst},Tf(\{types(self.params.length())},\{types(1)}),\{self.local_types()},\{code})"
 }
 
 ///|
@@ -74,6 +79,8 @@ fn zeros_tac() -> @tactics.Tactic raise {
     @lists.thm("MAP"),
     @wasm.thm("bitzero"),
     @wasm.thm("bitzero_num"),
+    @wasm.thm("bitzero_vec"),
+    @wasm.thm("zero_v128"),
     @wasm.thm("those"),
     @wasm.thm("map_option"),
   ])
@@ -115,7 +122,7 @@ fn prove_native(f : FunctionSpec, body : @kernel.Thm) -> @tactics.Tactic raise {
   let witness = [
     types(f.params.length()),
     types(1),
-    "(\{types(f.locals)} : List[Valtype])",
+    "(\{f.local_types()} : List[Valtype])",
     f.code(),
     "(\{f.zeros()} : List[Value])",
   ]

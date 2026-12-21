@@ -92,6 +92,8 @@ test "kernel execution and both whole-memory theorems on concrete zlib calls" {
   // Fixed streams with two or three literals, followed by a 16-byte
   // distance-one fill or a 17-byte match with period two (2, 4, 8, 3).
   let fill = [120, 156, 115, 116, 68, 7, 0, 43, 125, 4, 147]
+  // Eight SIMD rows with a nonzero prefix contribution and three tail bytes.
+  let rle = [120, 156, 115, 116, 28, 241, 0, 0, 103, 248, 65, 196]
   let twice = [120, 156, 115, 116, 114, 196, 128, 0, 53, 202, 5, 31]
   // A full non-overlapping 16-byte copy, with no doubling iterations.
   let disjoint = [
@@ -110,6 +112,7 @@ test "kernel execution and both whole-memory theorems on concrete zlib calls" {
       ([120, 1, 1, 0, 0, 255, 255, 0, 0, 0, 1], 0, 4096, "0", [], 1),
       (stored, 4, 4096, "3", abc, 0x018d00c7),
       (fill, 19, 4096, "18", Array::make(18, 65), 0x2b7d0493),
+      (rle, 260, 4096, "259", Array::make(259, 65), 0x67f841c4),
       (twice, 21, 4096, "20", Array::makei(20, i => 65 + i % 2), 0x35ca051f),
       (disjoint, 33, 4096, "33", Array::makei(33, i => 97 + i % 16), 0xe2720d72),
       (fixed, 3, 4096, "4294967294", [65], 0),

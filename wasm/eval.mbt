@@ -15,7 +15,8 @@
 // local.get/set/tee, global.get/set, call (of native functions), return,
 // loads and stores (packed too), memory.size, memory.grow, memory.fill,
 // memory.copy, call_indirect (through a table written out), and traps.
-// Host functions, vector instructions and the table instructions are
+// Also covered: integer SIMD arithmetic, splat, extract and vector memory.
+// Host functions and the remaining table instructions are
 // not: they raise "no rule for". memory.grow
 // may fail in any state; the evaluator takes the step that grows when it
 // can.
@@ -41,6 +42,10 @@ let step_rules : Array[(String, String, Int, Array[String])] = [
   ("ref_null", "reduce_simple", 8, ["Basic(Ref_null("]),
   ("is_null", "reduce_simple", 9, ["Ref_is_null", "wasm_bool(true)"]),
   ("not_null", "reduce_simple", 10, ["Ref_is_null", "wasm_bool(false)"]),
+  ("unop_vec", "reduce_simple", 11, ["Basic(Unop_vec("]),
+  ("binop_vec", "reduce_simple", 12, ["Basic(Binop_vec(", "SOME("]),
+  ("splat", "reduce_simple", 17, ["Basic(Splat_vec("]),
+  ("extract", "reduce_simple", 18, ["Basic(Extract_vec("]),
   ("unreachable", "reduce_simple", 20, ["Basic(Unreachable)"]),
   ("nop", "reduce_simple", 21, ["Basic(Nop)"]),
   ("drop", "reduce_simple", 22, ["Basic(Drop)"]),
@@ -77,6 +82,10 @@ let step_rules : Array[(String, String, Int, Array[String])] = [
   ("store_none", "reduce", 17, ["Basic(Store(", "store(", "[Trap]"]),
   ("store_packed_some", "reduce", 18, ["store_packed(", "s_mems_update"]),
   ("store_packed_none", "reduce", 19, ["store_packed(", "[Trap]"]),
+  ("load_vec_some", "reduce", 20, ["Basic(Load_vec(", "deserialise_v128"]),
+  ("load_vec_none", "reduce", 21, ["Basic(Load_vec(", "[Trap]"]),
+  ("store_vec_some", "reduce", 24, ["Basic(Store_vec(", "s_mems_update"]),
+  ("store_vec_none", "reduce", 25, ["Basic(Store_vec(", "[Trap]"]),
   ("memory_size", "reduce", 26, ["Basic(Memory_size)"]),
   ("memory_grow", "reduce", 27, ["Basic(Memory_grow)", "mem_grow("]),
   ("memory_grow_fail", "reduce", 28, ["Basic(Memory_grow)", "int32_minus_one"]),
@@ -950,7 +959,53 @@ fn basic_step(
   fn value(t : @kernel.Term) -> @kernel.Term raise {
     @equal.rhs(@kernel.concl(eval_conv(t)))
   }
+  fn vec(v : @kernel.Term) -> @kernel.Term raise {
+    guard head_args(v) is ("V_vec", [c]) else {
+      raise Stuck(op_name + " needs a vector")
+    }
+    c
+  }
   let r = match (op_name, args) {
+    ("Unop_vec", [op]) =>
+      (1, apply_rule("unop_vec", [("v", vec(take(1)[0])), ("op", op)]))
+    ("Binop_vec", [op]) => {
+      let vs = take(2)
+      let (x, y) = (vec(vs[0]), vec(vs[1]))
+      let eq = eval_conv(call("app_binop_vec", [op, x, y]))
+      guard head_args(@equal.rhs(@kernel.concl(eq))) is ("SOME", [v]) else {
+        raise Stuck("cannot compute " + show_term(b))
+      }
+      (2, apply_rule("binop_vec", [("op", op), ("v1", x), ("v2", y), ("v", v)], given=[eq]))
+    }
+    ("Splat_vec", [sv]) =>
+      (1, apply_rule("splat", [("sv", sv), ("v", num(take(1)[0]))]))
+    ("Extract_vec", [sv, sx, i]) =>
+      (1, apply_rule("extract", [("sv", sv), ("sx", sx), ("i", i), ("v", vec(take(1)[0]))]))
+    ("Load_vec" | "Store_vec", [op, a, off]) => {
+      let read = op_name == "Load_vec"
+      let vs = take(if read { 1 } else { 2 })
+      let k = i32(vs[0])
+      let (j, m) = memory(s, f)
+      let common = [("f", f), ("j", j), ("s", s), ("m", m), ("k", k), ("off", off), ("a", a)]
+      let addr = @basics.mk_icomb(@basics.mk_mconst("val", @basics.mk_fun_ty(@kernel.type_of(k), hol_type("num"))), k)
+      if read {
+        let eq = eval_conv(call("load_vec", [op, m, addr, off]))
+        let args = common + [("lv", op)]
+        match head_args(@equal.rhs(@kernel.concl(eq))) {
+          ("SOME", [bs]) => (1, apply_rule("load_vec_some", args + [("bs", bs)], given=[eq]))
+          _ => (1, apply_rule("load_vec_none", args, given=[eq]))
+        }
+      } else {
+        let v = @kernel.rand(vec(vs[1]))
+        let bs = value(call("store_serialise_vec", [op, v]))
+        let args = common + [("sv", op), ("v", v), ("bs", bs)]
+        let len = small_num(@basics.dest_list(bs).length())
+        match head_args(value(call("store", [m, addr, off, bs, len]))) {
+          ("SOME", [mem]) => (2, apply_rule("store_vec_some", args + [("mem'", mem)]))
+          _ => (2, apply_rule("store_vec_none", args))
+        }
+      }
+    }
     ("Unop", [t, op]) => {
       let v = take(1)
       (1, apply_rule("unop", [("v", num(v[0])), ("t", t), ("op", op)]))
@@ -1241,9 +1296,8 @@ fn memory(s : @kernel.Term, f : @kernel.Term) -> (@kernel.Term, @kernel.Term) ra
 /// local.get/set need the frame written out (`Wframe([...], inst)`).
 /// Raises if a step has no rule here (see the top of this file) or after
 /// `max_steps` steps.
-/// For compact memories, memory_step supplies proved Load, Store,
-/// Memory_copy and Memory_fill reductions. This mode expects numeric
-/// locals, a single instance and
+/// For compact memories, memory_step supplies proved scalar, vector and
+/// bulk memory reductions. This mode expects a single instance and
 /// explicit instruction lists. Every step is checked by reduce_trans.
 pub fn run(
   cfg : @kernel.Term,
