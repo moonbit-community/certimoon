@@ -681,6 +681,7 @@ fn find_return(items : Array[@kernel.Term]) -> Int? raise {
 ///|
 /// One step of `[Frame(n, f2, body)]` in (s, f).
 fn frame_step(
+  cache : StepCache?,
   s : @kernel.Term,
   f : @kernel.Term,
   n : @kernel.Term,
@@ -690,10 +691,20 @@ fn frame_step(
   let items = @basics.dest_list(body).to_array()
   if first_instr(items) is None {
     let vs = value_list(values_of(items[:])[:])
-    return as_reduce(apply_rule("frame_values", [("n", n), ("f", f2), ("vs", vs)]), s, f)
+    return lift_step(
+      cache,
+      apply_rule("frame_values", [("n", n), ("f", f2), ("vs", vs)]),
+      s,
+      f,
+    )
   }
   if is_final(items) {
-    return as_reduce(apply_rule("frame_trap", [("n", n), ("f", f2)]), s, f)
+    return lift_step(
+      cache,
+      apply_rule("frame_trap", [("n", n), ("f", f2)]),
+      s,
+      f,
+    )
   }
   if find_return(items) is Some(d) {
     let (used, lf) = br_context(items, d, @nums.dest_small_numeral(n).to_int())
@@ -710,10 +721,13 @@ fn frame_step(
       ],
       given=[lf],
     )
-    return as_reduce(th, s, f)
+    return lift_step(cache, th, s, f)
   }
-  match step(s, f2, body) {
+  match step(s, f2, body, cache~) {
     Stepped(inner) => {
+      if cache is Some(c) {
+        return c.wrap(inner, [n, f], true)
+      }
       let a = head_args(@kernel.concl(inner)).1
       apply_rule(
         "frame_context",
@@ -795,6 +809,7 @@ fn step(
   s : @kernel.Term,
   f : @kernel.Term,
   es : @kernel.Term,
+  cache? : StepCache? = None,
 ) -> StepResult raise {
   let items = @basics.dest_list(es).to_array()
   guard first_instr(items) is Some(pos) else { return Final }
@@ -804,25 +819,45 @@ fn step(
   let x = items[pos]
   let vals = values_of(items[:pos])
   let rest = items[pos + 1:]
+  let wrap = (th : @kernel.Thm, pre : Array[@kernel.Term]) => {
+    match cache {
+      None => with_prefix(th, pre, rest)
+      Some(c) => c.prefix(th, pre, rest)
+    }
+  }
   match head_args(x) {
     ("Trap", []) => {
       // the trap ends everything around it
       let lf = lfilled_base(vals, einstr_list(rest), einstr_list([x][:]))
       let lholed = head_args(@kernel.concl(lf)).1[1]
       let th = apply_rule("trap", [("es", es), ("lholed", lholed)], given=[lf])
-      Stepped(as_reduce(th, s, f))
+      Stepped(lift_step(cache, th, s, f))
     }
     ("Label", [n, es0, li]) => {
       let li_items = @basics.dest_list(li).to_array()
       let th = if first_instr(li_items) is None {
         let vs = value_list(values_of(li_items[:])[:])
-        as_reduce(apply_rule("label_values", [("n", n), ("es", es0), ("vs", vs)]), s, f)
+        lift_step(
+          cache,
+          apply_rule("label_values", [("n", n), ("es", es0), ("vs", vs)]),
+          s,
+          f,
+        )
       } else if is_final(li_items) {
-        as_reduce(apply_rule("label_trap", [("n", n), ("es", es0)]), s, f)
+        lift_step(
+          cache,
+          apply_rule("label_trap", [("n", n), ("es", es0)]),
+          s,
+          f,
+        )
       } else {
         match find_br(li_items) {
           Some((i, d)) if i == d => {
-            let (used, lf) = br_context(li_items, d, @nums.dest_small_numeral(n).to_int())
+            let (used, lf) = br_context(
+              li_items,
+              d,
+              @nums.dest_small_numeral(n).to_int(),
+            )
             let lholed = head_args(@kernel.concl(lf)).1[1]
             let rule_th = apply_rule(
               "br",
@@ -836,28 +871,47 @@ fn step(
               ],
               given=[lf],
             )
-            as_reduce(rule_th, s, f)
+            lift_step(cache, rule_th, s, f)
           }
           Some((i, d)) if i > d => return Escapes
           _ =>
-            match step(s, f, li) {
-              Stepped(inner) => in_label(inner, n, es0)
+            match step(s, f, li, cache~) {
+              Stepped(inner) =>
+                if cache is Some(c) {
+                  c.wrap(inner, [n, es0], false)
+                } else {
+                  in_label(inner, n, es0)
+                }
               Escapes => return Escapes
               Final => raise Failure("certimoon/wasm eval: label body is final")
             }
         }
       }
-      Stepped(with_prefix(th, vals, rest))
+      Stepped(wrap(th, vals))
     }
     ("Basic", [b]) => {
+      if cache is Some(c) {
+        guard c.instruction(s, f, b, vals) is Some((k, th)) else {
+          return Escapes
+        }
+        return Stepped(wrap(th, owned(vals[:vals.length() - k])))
+      }
       guard basic_step(s, f, b, vals) is Some((k, th)) else { return Escapes }
-      Stepped(with_prefix(as_reduce(th, s, f), owned(vals[:vals.length() - k]), rest))
+      Stepped(
+        with_prefix(as_reduce(th, s, f), owned(vals[:vals.length() - k]), rest),
+      )
     }
     ("Invoke", [i_cl]) => {
-      let (k, th) = invoke_step(s, f, i_cl, vals)
-      Stepped(with_prefix(as_reduce(th, s, f), owned(vals[:vals.length() - k]), rest))
+      let (k, th) = if cache is Some(c) {
+        c.invoke(s, f, i_cl, vals)
+      } else {
+        let (k, th) = invoke_step(s, f, i_cl, vals)
+        (k, as_reduce(th, s, f))
+      }
+      Stepped(wrap(th, owned(vals[:vals.length() - k])))
     }
-    ("Frame", [n, f2, body]) => Stepped(with_prefix(frame_step(s, f, n, f2, body), vals, rest))
+    ("Frame", [n, f2, body]) =>
+      Stepped(wrap(frame_step(cache, s, f, n, f2, body), vals))
     _ => raise Stuck("no rule for " + show_term(x))
   }
 }
@@ -1187,19 +1241,32 @@ fn memory(s : @kernel.Term, f : @kernel.Term) -> (@kernel.Term, @kernel.Term) ra
 /// local.get/set need the frame written out (`Wframe([...], inst)`).
 /// Raises if a step has no rule here (see the top of this file) or after
 /// `max_steps` steps.
-pub fn run(cfg : @kernel.Term, max_steps? : Int = 10000) -> @kernel.Thm raise {
+/// A memory_step can supply a proved Load or Store reduction for compact
+/// memories. This mode expects numeric locals, a single instance and
+/// explicit instruction lists. Every step is checked by reduce_trans.
+pub fn run(
+  cfg : @kernel.Term,
+  max_steps~ : Int32 = 10000,
+  memory_step? : (@kernel.Term, @kernel.Term, @kernel.Term, Array[@kernel.Term]) -> @kernel.Thm raise,
+) -> @kernel.Thm raise {
+  let cache = match memory_step {
+    None => None
+    Some(get) => Some(StepCache::new(get))
+  }
   setup()
   // write out the list structure first, and restate the result for cfg
-  let cfg_eq = list_conv(cfg)
+  let cfg_eq = if cache is None { list_conv(cfg) } else { @kernel.refl(cfg) }
   let mut cur = @equal.rhs(@kernel.concl(cfg_eq))
   let steps = []
   while true {
     if steps.length() >= max_steps {
-      raise Failure("certimoon/wasm run: no final state after \{max_steps} steps")
+      raise Failure(
+        "certimoon/wasm run: no final state after \{max_steps} steps",
+      )
     }
     let (s, rest) = @pair.dest_pair(cur)
     let (f, es) = @pair.dest_pair(rest)
-    let r = step(s, f, es) catch {
+    let r = step(s, f, es, cache~) catch {
       Stuck(msg) =>
         raise Failure(
           "certimoon/wasm run: stuck after \{steps.length()} steps: \{msg}",
@@ -1216,16 +1283,26 @@ pub fn run(cfg : @kernel.Term, max_steps? : Int = 10000) -> @kernel.Thm raise {
       }
     }
   }
-  let mut acc = apply_rule("trans_refl", [("c", cur)])
+  let mut acc = @bool.spec(cur, rule("trans_refl"))
+  // Specialize the same trans_step rule directly. Higher-order matching
+  // would traverse the store and the enclosing labels for every step.
+  let trans = @bool.spec_all(rule("trans_step"))
+  let (step_vars, end_var) = @basics.dest_conj(
+    @basics.dest_imp(@kernel.concl(trans)).0,
+  )
+  let vars = head_args(step_vars).1
   for i = steps.length() - 1; i >= 0; i = i - 1 {
-    acc = @drule.match_mp(rule("trans_step"))(@bool.conj(steps[i], acc))
+    let raw = head_args(@kernel.concl(steps[i])).1
+    let args = vars.mapi((k, v) => (raw[k], v))
+    args.push((cur, @kernel.rand(end_var)))
+    acc = @bool.mp(
+      @kernel.inst_rule(@list.List(args), trans),
+      @bool.conj(steps[i], acc),
+    )
   }
   // reduce_trans(cfg, final) from reduce_trans(cfg', final), cfg == cfg'
   let rt = @kernel.rator(@kernel.rator(@kernel.concl(acc)))
-  @kernel.eq_mp(
-    @equal.sym(@equal.ap_thm(@equal.ap_term(rt, cfg_eq), cur)),
-    acc,
-  )
+  @kernel.eq_mp(@equal.sym(@equal.ap_thm(@equal.ap_term(rt, cfg_eq), cur)), acc)
 }
 
 ///|

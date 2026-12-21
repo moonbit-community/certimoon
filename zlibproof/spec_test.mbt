@@ -95,6 +95,13 @@ test "evaluate decoder on stored, fixed, dynamic and framed members" {
   raw(dynamic_prefix + "03", "Ok(NIL, 92)")
   raw(dynamic_prefix + "07", "Ok(NIL, 92)")
   raw(dynamic_prefix + "0b", "Invalid")
+  // Repeat codes form the two alphabets. The first literal seeds an
+  // overlapping distance-one match of length three.
+  let dynamic_match = "0d e0 b7 0d 00 00 0c c3 30 dc c6 ff 9f 92 68 01"
+  raw(dynamic_match, "Ok([word(65), word(65), word(65), word(65)], 122)")
+  let framed = "78 01 " + dynamic_match + " 02 8e 01 05"
+  into(framed + " de ad", 4, "Ok([word(65), word(65), word(65), word(65)], 22)")
+  into(framed, 3, "OutputFull")
   // Use exact bytes for the regression in which the checksum is zero.
   let zero = Array::makei(257, i => {
     if i == 119 {

@@ -2,7 +2,7 @@
 
 ///|
 fn initial_locals() -> String {
-  values(reg_vars + Array::make(13, zero))
+  values(reg_vars + Array::make(23, zero))
 }
 
 ///|
@@ -94,6 +94,9 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
     @tactics.mp_tac(at("zwindow_word", ["EL(0,\{input})"])),
     arw([@equal.gsym(thm("zbyte"))]),
     strip(),
+    take_star(),
+    arw([thm("zmeta"), thm("star_assoc"), thm("zroom_open")]),
+    strip(),
     witnesses({
       "i": "2",
       "p": "16",
@@ -102,12 +105,15 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
       "fuel": "8*\{len}-16",
       "last": "0",
       "mode": "0",
+      "ll": "(NIL : \{ns})",
+      "dl": "(NIL : \{ns})",
     }),
     take_star(),
     arw(
       simplify +
       [
         thm("initial_state"),
+        thm("zbooks"),
         thm("le_bits"),
         thm("zwindow"),
         @equal.gsym(thm("zbyte")),
@@ -141,7 +147,7 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
 
 ///|
 fn member_header() -> Fragment raise {
-  let code = @wasm.code_of_wat(zlib_func_2_wat)
+  let code = member_code()
   let (ops, _, _) = split_loop(
     @kernel.rand(@basics.dest_list(code).head().unwrap()),
   )
@@ -155,6 +161,7 @@ fn member_header() -> Fragment raise {
     initial_blocks(),
     "[\{q},\{q}]",
     header_vcs(),
+    rws=[@lists.thm("EL_CONS")],
   )
 }
 
@@ -202,6 +209,10 @@ fn trailer_vcs() -> Array[@tactics.Tactic] raise {
       packed,
     ),
     calc(),
+    rw([thm("star_assoc"), thm("zroom_open")]),
+    @tactics.disch_tac,
+    exs([ws]),
+    take_star(),
     arw(
       star_rules() +
       [
@@ -241,7 +252,7 @@ fn member_trailer() -> Fragment raise {
     "zload",
     @bool.gen_all(@simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(load)),
   )
-  let code = @wasm.code_of_wat(zlib_func_2_wat)
+  let code = member_code()
   let (_, _, ops) = split_loop(
     @kernel.rand(@basics.dest_list(code).head().unwrap()),
   )
@@ -315,6 +326,7 @@ fn member_block() -> Fragment raise {
     strip(),
     subst_vars(),
     arw([@lists.thm("APPEND")]),
+    @int.asm_arith_tac,
   ])
   let safe = @tactics.prove(
     goal,

@@ -1,5 +1,9 @@
 ///|
-fn inflate(src : Bytes, dst : FixedArray[Byte], size~ : Int32 = 16) -> Int32 {
+fn inflate(
+  src : Bytes,
+  dst : FixedArray[Byte],
+  size~ : Int32 = @inflate.WORKSPACE_BYTES,
+) -> Int32 {
   let work = FixedArray::make(size, b'\xee')
   @zlib.zlib_inflate(src, dst, work)
 }
@@ -16,7 +20,7 @@ test "Python level 0, empty block, multiple blocks, padding and trailing bytes" 
     }
     for cap in [n, n + 2] {
       let dst = FixedArray::make(cap, b'\xdd')
-      let work = FixedArray::make(19, b'\xee')
+      let work = FixedArray::make(4099, b'\xee')
       let input = src + b"\x99\x88"
       assert_eq(@zlib.zlib_inflate(input, dst, work), n)
       assert_eq(input, src + b"\x99\x88")
@@ -48,17 +52,17 @@ test "validation precedes capacity and never commits a partial command" {
   for
     (src, size, status) in [
       (b"", 0, -4),
-      (b"\x78\x20", 15, -4),
-      (b"\x78\x20", 16, -3),
-      (b"\x78\x21", 16, -1),
-      (b"\x79\x18", 16, -1),
-      (b"\x88\x1c", 16, -1),
-      (b"\x78\x01\x03", 16, -1),
-      (b"\x78\x01\x05", 16, -1),
-      (b"\x78\x01\x07", 16, -1),
-      (b"\x78\x01\x01\x03\x00\xfd\xffABC", 16, -1),
-      (b"\x78\x01\x01\x03\x00\xfc\xffAB", 16, -1),
-      (b"\x78\x01\x01\x03\x00\xfc\xffABC", 16, -2),
+      (b"\x78\x20", 4095, -4),
+      (b"\x78\x20", 4096, -3),
+      (b"\x78\x21", 4096, -1),
+      (b"\x79\x18", 4096, -1),
+      (b"\x88\x1c", 4096, -1),
+      (b"\x78\x01\x03", 4096, -1),
+      (b"\x78\x01\x05", 4096, -1),
+      (b"\x78\x01\x07", 4096, -1),
+      (b"\x78\x01\x01\x03\x00\xfd\xffABC", 4096, -1),
+      (b"\x78\x01\x01\x03\x00\xfc\xffAB", 4096, -1),
+      (b"\x78\x01\x01\x03\x00\xfc\xffABC", 4096, -2),
     ] {
     let dst = FixedArray::make(2, b'\xdd')
     let work = FixedArray::make(size, b'\xee')
@@ -78,7 +82,7 @@ test "12000 maximal bytes require two full NMAX chunks and a tail" {
   let payload = Bytes::make(12000, b'\xff')
   let src = b"\x78\x01\x01\xe0\x2e\x1f\xd1" + payload + b"\x09\xb1\xb3\xd3"
   let dst = FixedArray::make(12001, b'\xdd')
-  let work = FixedArray::make(16, b'\xee')
+  let work = FixedArray::make(4096, b'\xee')
   assert_eq(@zlib.zlib_inflate(src, dst, work), 12000)
   assert_eq(Bytes::from_array(dst[:12000]), payload)
   assert_eq(dst[12000], b'\xdd')
@@ -98,7 +102,7 @@ test "fixed codes, both length 258 encodings, mixed blocks and trailer alignment
   for
     (src, output) in [
       (b"\x78\x9c\x03\x00\x00\x00\x00\x01", b""),
-    (b"\x78\x9c\x03\xfc\x00\x00\x00\x01", b""),
+      (b"\x78\x9c\x03\xfc\x00\x00\x00\x01", b""),
       (b"\x78\x9c\x73\x04\x00\x00\x42\x00\x42", b"A"),
       (b"\x78\x9c\x73\x04\x02\x00\x02\x8e\x01\x05", b"AAAA"),
       (b"\x78\x9c\x00\x01\x00\xfe\xffA\x03\x02\x00\x02\x8e\x01\x05", b"AAAA"),
@@ -145,10 +149,10 @@ test "invalid codes and history precede capacity, matches are atomic" {
   for
     src in [
       b"\x78\x01\x1b\x03\x00\x00\x00\x00\x01", // 286
-      b"\x78\x01\x1b\x07\x00\x00\x00\x00\x01", // 287
-      b"\x78\x01\x03\x3e\x00\x00\x00\x00\x01", // distance code 30
-      b"\x78\x01\x03\x7e\x00\x00\x00\x00\x01", // distance code 31
-      b"\x78\x9c\x03\x02\x00\x00\x00\x00\x01", // empty history
+       b"\x78\x01\x1b\x07\x00\x00\x00\x00\x01", // 287
+       b"\x78\x01\x03\x3e\x00\x00\x00\x00\x01", // distance code 30
+       b"\x78\x01\x03\x7e\x00\x00\x00\x00\x01", // distance code 31
+       b"\x78\x9c\x03\x02\x00\x00\x00\x00\x01", // empty history
     ] {
     for cap in [0, 4] {
       let dst = FixedArray::make(cap, b'\xdd')
@@ -169,4 +173,73 @@ test "invalid codes and history precede capacity, matches are atomic" {
   assert_eq(inflate(bad, FixedArray::make(257, b'\xdd')), -1)
   assert_eq(inflate(good, dst), 260)
   assert_eq(Bytes::from_array(dst[:]), Bytes::make(260, b'A'))
+}
+
+///|
+test "dynamic trees, dirty scratch, singleton branches and atomic overflow" {
+  // Python levels 6 and 9 follow the two EOB cases and a distance-1 match.
+  for
+    (src, output) in [
+      (
+        b"\x78\x01\x05\xc0\x81\x08\x00\x00\x00\x00\x20\x7f\xeb\x03\x00\x00\x00\x01",
+        b"",
+      ),
+      (
+        b"\x78\x01\x05\xc0\x81\x08\x00\x00\x00\x00\x20\x7f\xeb\x07\x00\x00\x00\x01",
+        b"",
+      ),
+      (
+        b"\x78\x01\x0d\xe0\xb7\x0d\x00\x00\x0c\xc3\x30\xdc\xc6\xff\x9f\x92\x68\x01\x02\x8e\x01\x05",
+        b"AAAA",
+      ),
+      (
+        b"\x78\x9c\xed\xc1\x31\x01\x00\x00\x00\xc2\xa0\x6c\xeb\x5f\xca\x1a\x1e\x40\x01\x00\x00\xef\x06\xc0\x53\xf9\xd7",
+        Bytes::make(3000, b'A'),
+      ),
+      (
+        b"\x78\xda\xed\xc1\x31\x01\x00\x00\x00\xc2\xa0\x6e\xeb\x1f\xca\x12\x9e\x40\x01\x00" +
+        Bytes::make(66, b'\x00') +
+        b"\x6f\x03\x60\x25\x82\xfb",
+        Bytes::make(70000, b'B'),
+      ),
+    ] {
+    let n = output.length()
+    let dst = FixedArray::make(n + 1, b'\xdd')
+    let short = FixedArray::make(4095, b'\xaa')
+    assert_eq(@zlib.zlib_inflate(src, dst, short), -4)
+    assert_eq(Bytes::from_array(short[:]), Bytes::make(4095, b'\xaa'))
+    assert_eq(Bytes::from_array(dst[:]), Bytes::make(n + 1, b'\xdd'))
+    for fill in [b'\xaa', b'\xff'] {
+      let work = FixedArray::make(4096, fill)
+      assert_eq(@zlib.zlib_inflate(src + b"tail", dst, work), n)
+      assert_eq(Bytes::from_array(dst[:n]), output)
+      assert_eq(dst[n], b'\xdd')
+      assert_eq(work[0].to_int(), src.length())
+      assert_eq(Bytes::from_array(work[1:4]), b"\x00\x00\x00")
+      for i in 0..<4 {
+        assert_eq(work[4 + i], src[src.length() - 1 - i])
+      }
+    }
+    assert_eq(inflate(src, FixedArray::make(n, b'\xdd')), n)
+    if n > 0 {
+      let short_dst = FixedArray::make(n - 1, b'\xdd')
+      assert_eq(inflate(src, short_dst), -2)
+      if n == 4 {
+        assert_eq(Bytes::from_array(short_dst[:]), b"A\xdd\xdd")
+      }
+    }
+    for i in 0..<src.length() {
+      assert_eq(inflate(src[:i].to_owned(), dst), -1)
+    }
+    let bad = src[:src.length() - 1].to_owned() +
+      Bytes::make(1, src[src.length() - 1] ^ b'\x01')
+    assert_eq(inflate(bad, dst), -1)
+  }
+  assert_eq(
+    inflate(
+      b"\x78\x01\x05\xc0\x81\x08\x00\x00\x00\x00\x20\x7f\xeb\x0b\x00\x00\x00\x01",
+      FixedArray::make(0, b'\xdd'),
+    ),
+    -1,
+  )
 }

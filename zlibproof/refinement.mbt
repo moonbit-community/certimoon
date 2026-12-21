@@ -46,7 +46,7 @@ fn checksum_range() -> Unit raise {
 }
 
 ///|
-let observation : String = "if val((nw : Word[32])) < 16 { \{result} == word(4294967292) } else if zkind(\{res}) == 5 { \{result} == word(4294967295) } else { zreported(spec_decode_into(input,LENGTH(buf)),\{result},\{produced},\{written[1]}) }"
+let observation : String = "if val((nw : Word[32])) < 4096 { \{result} == word(4294967292) } else { zreported(spec_decode_into(input,LENGTH(buf)),\{result},\{produced},\{written[1]}) }"
 
 ///|
 fn prove_refinement() -> Unit raise {
@@ -64,7 +64,7 @@ fn prove_refinement() -> Unit raise {
   )
   let reported = lemma(
     "zreported_member",
-    "∀ input : \{bs}, ∀ buf : \{bs}, ∀ nw : Word[32], ∀ m0 : Word[32], ∀ res : MemberResult, zfits(input,buf,nw,res) && !(val(nw) < 16) → zreported(zobserve(input,res),zreturn(input,res),zout(res),zcount(res,m0))",
+    "∀ input : \{bs}, ∀ buf : \{bs}, ∀ nw : Word[32], ∀ m0 : Word[32], ∀ res : MemberResult, zfits(input,buf,nw,res) && !(val(nw) < 4096) → zreported(zobserve(input,res),zreturn(input,res),zout(res),zcount(res,m0))",
     seq([
       rw([thm("zfits")]),
       strip(),
@@ -105,40 +105,26 @@ fn prove_refinement() -> Unit raise {
             ]),
           ),
           seq([
-            @class.cond_cases_tac,
-            @tactics.first(
-              @list.List([
-                solve(
-                  seq([
-                    arw([thm("zreturn"), thm("zmember_ret")]),
-                    calc(),
-                    rw([]),
-                  ]),
-                ),
-                seq([
-                  have("16 <= val((nw : Word[32]))", @int.asm_arith_tac),
-                  @tactics.mp_tac(
-                    at("zmember_refines_spec", [
-                      "(input : \{bs})",
-                      "LENGTH((buf : \{bs}))",
-                      "val((nw : Word[32]))",
-                    ]),
-                  ),
-                  arw([]),
-                  @tactics.disch_then(t => rw([@equal.gsym(t)])),
-                  @tactics.match_mp_tac(
-                    specialize(reported, [
-                      "(input : \{bs})",
-                      "(buf : \{bs})",
-                      "(nw : Word[32])",
-                      "(m0 : Word[32])",
-                      res,
-                    ]),
-                  ),
-                  arw([]),
-                ]),
+            have("4096 <= val((nw : Word[32]))", @int.asm_arith_tac),
+            @tactics.mp_tac(
+              at("zmember_refines_spec", [
+                "(input : \{bs})",
+                "LENGTH((buf : \{bs}))",
+                "val((nw : Word[32]))",
               ]),
             ),
+            arw([]),
+            @tactics.disch_then(t => rw([@equal.gsym(t)])),
+            @tactics.match_mp_tac(
+              specialize(reported, [
+                "(input : \{bs})",
+                "(buf : \{bs})",
+                "(nw : Word[32])",
+                "(m0 : Word[32])",
+                res,
+              ]),
+            ),
+            arw([]),
           ]),
         ]),
       ),

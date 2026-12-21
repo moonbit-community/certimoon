@@ -235,7 +235,7 @@ fn Field::width(self : Field) -> String {
 let prior = "8*LENGTH(input)-start <= fuel && 8*LENGTH(input)-start <= outer"
 
 ///|
-let task_args = "input,LENGTH(buf),fuel,start,hist,last"
+let task_args = "input,LENGTH(buf),fuel,start,hist,last,ll,dl"
 
 ///|
 fn Field::state(self : Field, rank : String) -> String {
@@ -246,19 +246,19 @@ fn Field::state(self : Field, rank : String) -> String {
       registers(
         [],
         "\{remaining} <= fuel && \{remaining} == outer && \{head_scan} == \{res} && \{bound}",
-        [(16, "0")],
+        [(22, "0")],
       )
     LengthExtra =>
-      registers(
+      token_registers(
         ["start", "j"],
         "\{prior} && start < p && j < 29 && zlength(\{task_args},p,j) == \{res} && \{bound}",
-        [(16, "1"), (12, k), (14, "EL(j,len_base)")],
+        [(14, k), (21, "EL(j,len_base)")],
       )
     DistanceExtra =>
-      registers(
+      token_registers(
         ["start", "j", "n"],
         "\{prior} && start < p && j < 30 && n <= 258 && zdistance(\{task_args},n,(j,p)) == \{res} && \{bound}",
-        [(16, "1"), (12, k), (14, "EL(j,dist_base)"), (11, "n")],
+        [(14, k), (21, "EL(j,dist_base)"), (17, "n")],
       )
   }
 }

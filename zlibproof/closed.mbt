@@ -35,7 +35,7 @@ fn prove_closed(
   )
   let mem_eq = (words : Array[String]) => {
     have(
-      "∀ m : \{mem_type}, \{memory(words,gap_frame())}(heap_of(m)) == (SND(m) == \{image_of(words)})",
+      "∀ m : \{mem_type}, \{memory(words,gap_frame())}(heap_of(m)) == \{image_matches(words,"m")}",
       seq([
         @tactics.gen_tac,
         @tactics.match_mp_tac(layout),
@@ -94,9 +94,9 @@ fn prove_closed(
     "∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], "
   let store = "s_funcs(s) == fs && f_inst(f) == inst && smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f)"
   let start = "(s,f,APPEND(MAP(v_to_e,\{stack}),[Basic(Call(\{zlib_export_index}))]))"
-  let stop = "es2 == MAP(v_to_e,APPEND(vs0,[\{i32(result)}])) && s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst && f_locs(f2) == f_locs(f) && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) && gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(\{m0}) && SND(EL(j,s_mems(s2))) == \{image_of(written)} && (\{observation})"
+  let stop = "es2 == MAP(v_to_e,APPEND(vs0,[\{i32(result)}])) && s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst && f_locs(f2) == f_locs(f) && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) && gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(\{m0}) && \{image_matches(written,"EL(j,s_mems(s2))")} && (\{observation})"
   let more = "∃ s3 : Wstore, ∃ f3 : Wframe, ∃ es3 : List[Einstr], reduce(s2,f2,es2,s3,f3,es3)"
-  let assumptions = "\{natives(funcs)} && \{store} && (\{limits}) && \{geometry()} && SND(\{m0}) == \{image_of(original)}"
+  let assumptions = "\{natives(funcs)} && \{store} && (\{limits}) && \{geometry()} && \{image_matches(original,m0)}"
   let closed = lemma(
     "zlib_inflate_closed",
     "\{vars}\{assumptions} && reduce_trans(\{start},(s2,f2,es2)) → (\{stop}) || (\{more})",
@@ -129,14 +129,16 @@ fn prove_closed(
       ),
     ]),
     kind="theorem",
-    doc="Every reachable state can step or has the specified result and exact whole memory. Each stored block, literal or match commits atomically. Dynamic and reserved headers return Invalid. Structural success checks the Adler-32 trailer.",
+    doc="Every reachable state can step or has the specified result and exact whole memory. Each stored block, literal or match commits atomically. Structural success checks the Adler-32 trailer.",
   )
   // Each command consumes at least one bit. Bound both syntactic copy
   // loops by cap and the prefix and refill loops by their field widths.
+  // The dynamic header contributes a constant per command. All three
+  // alphabets and the combined width vector have fixed maximum sizes.
   // The checksum contributes one 5552-byte loop bound per outer rank.
   def(
     "zlib_step_bound",
-    "zlib_step_bound(n,cap) == 161 + (8*n+1)*(2157+45*cap) + 155497*(cap+1)",
+    "zlib_step_bound(n,cap) == 161 + (8*n+1)*(2006174+45*cap) + 155497*(cap+1)",
     doc="A conservative reduction budget for input length n and destination capacity cap, including the exported call.",
   )
   let call_bound = @equal.conv_rule(
@@ -221,6 +223,6 @@ fn prove_closed(
       ),
     ]),
     kind="theorem",
-    doc="Every execution of the extracted export is bounded by zlib_step_bound. A final state exists. Every reachable irreducible state satisfies the whole-memory postcondition and reports the spec_decode_into result, with explicit cases for a short workspace and a dynamic header.",
+    doc="Every execution of the extracted export is bounded by zlib_step_bound. A final state exists. Every reachable irreducible state satisfies the whole-memory postcondition and reports the spec_decode_into result for every input with at least 4096 workspace bytes. A short workspace returns -4 without writing.",
   )
 }

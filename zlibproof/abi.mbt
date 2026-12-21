@@ -172,7 +172,7 @@ let zvars : String = abi_vars.map(v => "∀ \{typed(v)}, ").join("") +
   "∀ fp : \{rty}, "
 
 ///|
-let limits : String = "LENGTH((input : List[Word[8]])) < 2147483648 && LENGTH((buf : List[Word[8]])) < 2147483648 && val((src : Word[32]))+LENGTH(input) <= 4294967296 && val((dst : Word[32]))+LENGTH(buf) <= 4294967296"
+let limits : String = "LENGTH((input : List[Word[8]])) < 2147483648 && LENGTH((buf : List[Word[8]])) < 2147483648 && val((src : Word[32]))+LENGTH(input) <= 4294967296 && val((dst : Word[32]))+LENGTH(buf) <= 4294967296 && (!(val((nw : Word[32])) < 4096) → val((work : Word[32]))+4096 <= 4294967296)"
 
 ///|
 let res : String = "zmember((input : List[Word[8]]),LENGTH((buf : List[Word[8]])),val((nw : Word[32])))"
@@ -203,9 +203,10 @@ fn memory(
   data : Array[String],
   fr : String,
   open_work~ : Bool = false,
+  scratch~ : String = "zroom((work : Word[32]))",
 ) -> String {
   let fields = if open_work {
-    [cell("work", 0, data[1]), cell("work", 4, data[2])]
+    [cell("work", 0, data[1]), cell("work", 4, data[2]), scratch]
   } else {
     ["zmeta((nw : Word[32]),(work : Word[32]),\{data[1]},\{data[2]})"]
   }
@@ -246,7 +247,7 @@ fn functions() -> Array[FunctionSpec] {
       "member",
       abi_vars,
       reg_vars,
-      13,
+      23,
       before,
       member_result,
       after,
@@ -284,12 +285,16 @@ fn define_abi() -> Unit raise {
     "zcheck", "zcheck(out,(tag : Word[32])) == (if tag == word(adler32(out)) { word(LENGTH(out)) } else { word(4294967295) } : Word[32])",
   )
   def(
+    "zroom",
+    "zroom((work : Word[32]),(h : \{heap})) == (∃ ws : \{ws_ty}, LENGTH(ws) == 1022 && arr(val(work)+8,ws,h))",
+  )
+  def(
     "zmeta",
-    "zmeta((nw : Word[32]),(work : Word[32]),(m0 : Word[32]),(m1 : Word[32])) == (if val(nw) < 16 { emp } else { star(\{cell("work",0,"m0")},\{cell("work",4,"m1")}) })",
+    "zmeta((nw : Word[32]),(work : Word[32]),(m0 : Word[32]),(m1 : Word[32])) == (if val(nw) < 4096 { emp } else { star(\{cell("work",0,"m0")},star(\{cell("work",4,"m1")},zroom(work))) })",
   )
   def(
     "zfits",
-    "zfits((input : \{bs}),(buf : \{bs}),(nw : Word[32]),res) == (!(zkind(res) == 6) && (zkind(res) == 4 → val(nw) < 16) && LENGTH(zout(res)) <= LENGTH(buf) && (zkind(res) == 0 → !(val(nw) < 16) && zpos(res)+4 <= LENGTH(input)))",
+    "zfits((input : \{bs}),(buf : \{bs}),(nw : Word[32]),res) == (!(zkind(res) == 6) && (zkind(res) == 4 → val(nw) < 4096) && LENGTH(zout(res)) <= LENGTH(buf) && (zkind(res) == 0 → !(val(nw) < 4096) && zpos(res)+4 <= LENGTH(input)))",
   )
   def("zdata", "zdata(buf,(out : \{bs})) == APPEND(out,zrest(LENGTH(out),buf))")
   def(

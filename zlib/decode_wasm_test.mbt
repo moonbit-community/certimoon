@@ -50,3 +50,53 @@ test "fixed expansion honors max_output and stops at the first trailer" {
     @zlib.decode(b"\x78\x9c\x73\x04\x02\x00\x02\x8e\x01\x04", 4) == Err(Invalid),
   )
 }
+
+///|
+#cfg(target="wasm")
+test "dynamic members honor capacity, boundaries and invalid branches" {
+  for
+    (src, output) in [
+      (
+        b"\x78\x01\x05\xc0\x81\x08\x00\x00\x00\x00\x20\x7f\xeb\x03\x00\x00\x00\x01",
+        b"",
+      ),
+      (
+        b"\x78\x01\x05\xc0\x81\x08\x00\x00\x00\x00\x20\x7f\xeb\x07\x00\x00\x00\x01",
+        b"",
+      ),
+      (
+        b"\x78\x01\x0d\xe0\xb7\x0d\x00\x00\x0c\xc3\x30\xdc\xc6\xff\x9f\x92\x68\x01\x02\x8e\x01\x05",
+        b"AAAA",
+      ),
+      (
+        b"\x78\x9c\xed\xc1\x31\x01\x00\x00\x00\xc2\xa0\x6c\xeb\x5f\xca\x1a\x1e\x40\x01\x00\x00\xef\x06\xc0\x53\xf9\xd7",
+        Bytes::make(3000, b'A'),
+      ),
+      (
+        b"\x78\xda\xed\xc1\x31\x01\x00\x00\x00\xc2\xa0\x6e\xeb\x1f\xca\x12\x9e\x40\x01\x00" +
+        Bytes::make(66, b'\x00') +
+        b"\x6f\x03\x60\x25\x82\xfb",
+        Bytes::make(70000, b'B'),
+      ),
+    ] {
+    let n = output.length()
+    assert_true(@zlib.decode(src, n) == Ok(output))
+    assert_true(
+      @zlib.decode_prefix(src + src, n) ==
+      Ok({ output, consumed: src.length(), }),
+    )
+    if n > 0 {
+      assert_true(@zlib.decode(src, n - 1) == Err(OutputFull))
+    }
+    for i in 0..<src.length() {
+      assert_true(@zlib.decode(src[:i].to_owned(), n) == Err(Invalid))
+    }
+  }
+  assert_true(
+    @zlib.decode(
+      b"\x78\x01\x05\xc0\x81\x08\x00\x00\x00\x00\x20\x7f\xeb\x0b\x00\x00\x00\x01",
+      0,
+    ) ==
+    Err(Invalid),
+  )
+}

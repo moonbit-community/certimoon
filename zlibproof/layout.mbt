@@ -21,10 +21,28 @@ fn gap_terms() -> Array[String] {
 }
 
 ///|
-fn image_of(data : Array[String]) -> String {
-  let args = ["(input : \{bs})", data[0], as_word("nw"), data[1], data[2]] +
+fn image_of(
+  data : Array[String],
+  scratch~ : String = "(ws : \{ws_ty})",
+) -> String {
+  let args = [
+      "(input : \{bs})",
+      data[0],
+      as_word("nw"),
+      data[1],
+      data[2],
+      scratch,
+    ] +
     gap_terms()
   "zlib_image(\{args.join(",")})"
+}
+
+///|
+fn image_matches(data : Array[String], m : String) -> String {
+  let args = ["(input : \{bs})", data[0], as_word("nw"), data[1], data[2]] +
+    gap_terms() +
+    [m]
+  "zlib_whole(\{args.join(",")})"
 }
 
 ///|
@@ -33,7 +51,7 @@ fn image_bytes() -> String {
     "before", "serialise_i32(word(LENGTH(input)))", "input", "between1", "serialise_i32(word(LENGTH(buf)))",
     "buf", "between2", "serialise_i32(nw)",
   ]
-  let rest = "if val(nw) < 16 { after } else { APPEND(serialise_i32(m0),APPEND(serialise_i32(m1),after)) }"
+  let rest = "if val(nw) < 4096 { after } else { APPEND(serialise_i32(m0),APPEND(serialise_i32(m1),APPEND(words_bytes(ws),after))) }"
   parts.rev_fold(init=rest, (tail, head) => "APPEND(\{head},\{tail})")
 }
 
@@ -42,7 +60,7 @@ fn owned_end(p : String) -> String {
   let count = match p {
     "src" => "LENGTH((input : \{bs}))"
     "dst" => "LENGTH((buf : \{bs}))"
-    _ => "(if val((nw : Word[32])) < 16 { 0 } else { 8 })"
+    _ => "(if val((nw : Word[32])) < 4096 { 0 } else { 4096 })"
   }
   "val(\{as_word(p)}) + \{count}"
 }
@@ -82,7 +100,13 @@ fn prove_layout() -> @kernel.Thm raise {
   def(
     "zlib_image",
     "\{image_of(original)} == \{image_bytes()}",
-    doc="All bytes in address order. For a short workspace the entire payload is framed. Otherwise only the first eight bytes may change.",
+    doc="All bytes in address order. For a short workspace the entire payload is framed. Otherwise the first two words are metadata and the next 1022 words are private scratch.",
+  )
+  let m = "(m : \{mem_type})"
+  let short = "val((nw : Word[32])) < 4096"
+  def(
+    "zlib_whole",
+    "\{image_matches(original,m)} == (if \{short} { SND(m) == \{image_of(original,scratch="NIL")} } else { ∃ ws : \{ws_ty}, LENGTH(ws) == 1022 && SND(m) == \{image_of(original)} })",
   )
   let empty = lemma(
     "zempty",
@@ -116,6 +140,11 @@ fn prove_layout() -> @kernel.Thm raise {
   let data = ["(dest : " + bs + ")", original[1], original[2]]
   let mem = memory(data, gap_frame())
   let bytes = image_of(data)
+  let meta = "zmeta((nw : Word[32]),(work : Word[32]),\{data[1]},\{data[2]})"
+  let explicit = mem.replace_all(
+    old=meta,
+    new="(if \{short} { emp } else { star(\{cell("work",0,data[1])},star(\{cell("work",4,data[2])},arr(val(work)+8,\{ws}))) })",
+  )
   let addresses = offsets().mapi((k, a) => {
     let p = as_word(reg_vars[2 * k])
     have(
@@ -124,13 +153,14 @@ fn prove_layout() -> @kernel.Thm raise {
     )
   })
   let layout = seq([
-    @simp.rewrite_tac(ths([thm("zlib_image"), thm("zmeta")])),
-    @class.bool_cases_tac(tm("val((nw : Word[32])) < 16")),
+    @simp.rewrite_tac(ths([thm("zlib_image"), thm("arr")])),
+    @class.bool_cases_tac(tm("val((nw : Word[32])) < 4096")),
     @simp.rewrite_tac(ths([@arith.thm("ADD_CLAUSES"), empty])),
     @tactics.repeat_tac(@tactics.strip_tac),
     @simp.rewrite_tac(
       ths([
         thm("pts_split"),
+        thm("length_words_bytes"),
         @arith.thm("ADD_CLAUSES"),
         thm("serialise_i32_length"),
       ]),
@@ -141,11 +171,13 @@ fn prove_layout() -> @kernel.Thm raise {
         @int.arith_rule(tm("∀ p : Word[32], val(p) + 8 + 4 == val(p) + 12")),
       ]),
     ),
+    calc(),
+    rw([arith("∀ p : Num, p+8+4088 == p+4096")]),
     @simp.rewrite_tac(ths(star_rules())),
   ])
   let same = lemma(
     "zlib_cells",
-    "\{abi_all}∀ dest : \{bs}, \{gap_vars()}LENGTH(dest) == LENGTH(buf) && \{geometry()} → \{mem} == pts(0,\{bytes})",
+    "\{abi_all}∀ dest : \{bs}, \{gap_vars()}∀ ws : \{ws_ty}, LENGTH(dest) == LENGTH(buf) && \{geometry()} && (\{short} || LENGTH(ws) == 1022) → \{explicit} == pts(0,\{bytes})",
     seq(
       [
         @tactics.repeat_tac(@tactics.gen_tac),
@@ -158,14 +190,51 @@ fn prove_layout() -> @kernel.Thm raise {
       ],
     ),
   )
+  let applied = "\{abi_all}∀ dest : \{bs}, \{gap_vars()}∀ m : \{mem_type}, "
+  let _ = lemma(
+    "zlib_cells_heap",
+    applied +
+    "∀ ws : \{ws_ty}, LENGTH(dest) == LENGTH(buf) && \{geometry()} && (\{short} || LENGTH(ws) == 1022) → (\{explicit}(heap_of(m)) == (SND(m) == \{bytes}))",
+    seq([
+      gen(),
+      @tactics.disch_then(t => @tactics.assume_tac(t)),
+      @logic.split_conjs(),
+      asimp([same]),
+      rw([thm("pts"), thm("heap_of_pts_heap"), thm("pts_heap_eq")]),
+    ]),
+  )
+  let at_ws = at(
+    "zlib_cells_heap",
+    abi_vars.map(v => "(" + typed(v) + ")") + [data[0]] + gap_terms() + [m],
+  )
   lemma(
     "zlib_mem_layout",
-    "\{abi_all}∀ dest : \{bs}, \{gap_vars()}∀ m : \{mem_type}, LENGTH(dest) == LENGTH(buf) && \{geometry()} → (\{mem}(heap_of(m)) == (SND(m) == \{bytes}))",
+    "\{applied}LENGTH(dest) == LENGTH(buf) && \{geometry()} → (\{mem}(heap_of(m)) == \{image_matches(data,m)})",
     seq([
-      @tactics.repeat_tac(@tactics.strip_tac),
-      @simp.asm_simp_tac(ths([same])),
-      @simp.rewrite_tac(
-        ths([thm("pts"), thm("heap_of_pts_heap"), thm("pts_heap_eq")]),
+      gen(),
+      @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
+      rw([thm("zlib_whole"), thm("zmeta")]),
+      @tactics.thenl(
+        @class.asm_cases_tac(tm(short)),
+        @list.List([
+          seq([
+            @tactics.mp_tac(@bool.spec(tm("(NIL : \{ws_ty})"), at_ws)),
+            arw([]),
+            @tactics.try_tac(@class.cond_cases_tac),
+            arw([]),
+          ]),
+          seq([
+            arw([thm("star_assoc"), thm("zroom_open")]),
+            @tactics.ap_term_tac,
+            @tactics.abs_tac,
+            @tactics.mp_tac(@bool.spec(tm(ws), at_ws)),
+            arw([thm("star_assoc")]),
+            @class.asm_cases_tac(tm("LENGTH(\{ws}) == 1022")),
+            arw([]),
+            @tactics.disch_tac,
+            arw([]),
+          ]),
+        ]),
       ),
     ]),
   )

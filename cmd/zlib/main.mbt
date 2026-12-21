@@ -1,4 +1,4 @@
-// Replay WasmCert, the core logic and stored/fixed zlib in a fresh
+// Replay WasmCert, the core logic and the complete zlib decoder in a fresh
 // process with interface fast loading disabled. Emit one JSON record.
 
 ///|

@@ -1,6 +1,4 @@
-// Extend walk with the committed prefix on error, and distinguish reaching
-// a dynamic header (tag 5) from ordinary Invalid. The command, validity
-// checks and fuel parameter remain those of the bit-level specification.
+// Track the committed output prefix through every command, including errors.
 
 ///|
 fn define_member() -> Unit raise {
@@ -24,9 +22,6 @@ fn define_member() -> Unit raise {
     "ztrailer((input : \{bs}),i,hist) == (if i+4 <= LENGTH(input) { MemberResultOf(0,i,hist) } else { MemberResultOf(1,i,hist) })",
   )
   def(
-    "zdynamic", "zdynamic(input,s) == (zphase(s) == Header && in_bits(input,cursor(s),3) && le_bits(input,cursor(s)+1,2) == 2)",
-  )
-  def(
     "zcommit",
     (
       #|zcommit(input,cap,s,run,(cmd : (Bool,ZState))) ==
@@ -41,15 +36,14 @@ fn define_member() -> Unit raise {
     (
       #|zscan(0,input,cap,s) == MemberResultOf(6,0,history(s)) &&
       #|zscan(SUC(fuel),input,cap,s) ==
-      #| (if zdynamic(input,s) { MemberResultOf(5,0,history(s)) } else {
-      #|   zcommit(input,cap,s,(t : ZState) => zscan(fuel,input,cap,t),command(zwindow(input),input,s)) })
+      #| zcommit(input,cap,s,(t : ZState) => zscan(fuel,input,cap,t),command(zwindow(input),input,s))
     ),
   )
   def(
     "zmember",
     (
       #|zmember(input,cap,size) ==
-      #| (if size < 16 { MemberResultOf(4,0,NIL) } else {
+      #| (if size < 4096 { MemberResultOf(4,0,NIL) } else {
       #|  if !zheader_valid(input) { MemberResultOf(1,0,NIL) } else {
       #|  if has_dictionary(input) { MemberResultOf(3,0,NIL) } else {
       #|    zscan(SUC(8*LENGTH(input)-16),input,cap,initial_state(16)) } } })
@@ -120,13 +114,11 @@ fn prove_member_refinement() -> Unit raise {
   )
   let _ = lemma(
     "zscan_refines_walk",
-    "∀ n : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ s : ZState, zkind(\{scan}) == 5 || zobserve(input,\{scan}) == finish_member(walk(n,SOME(cap),zwindow(input),input,s),input)",
+    "∀ n : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ s : ZState, zobserve(input,\{scan}) == finish_member(walk(n,SOME(cap),zwindow(input),input,s),input)",
     seq([
       @nums.induct_tac,
       gen(),
       rw([thm("zscan"), thm("walk")]),
-      @tactics.try_tac(solve(simp)),
-      @class.cond_cases_tac,
       @tactics.try_tac(solve(simp)),
       rw(["step", "commit_command", "within_limit", "zcommit"].map(thm)),
       @tactics.repeat_tac(
@@ -147,10 +139,10 @@ fn prove_member_refinement() -> Unit raise {
   let scanned = "zmember(input,cap,size)"
   let _ = lemma(
     "zmember_refines_spec",
-    "∀ input : \{bs}, ∀ cap : Num, ∀ size : Num, 16 <= size → zkind(\{scanned}) == 5 || zobserve(input,\{scanned}) == spec_decode_into(input,cap)",
+    "∀ input : \{bs}, ∀ cap : Num, ∀ size : Num, 4096 <= size → zobserve(input,\{scanned}) == spec_decode_into(input,cap)",
     seq([
       strip(),
-      have("!((size : Num) < 16)", @int.asm_arith_tac),
+      have("!((size : Num) < 4096)", @int.asm_arith_tac),
       arw(
         ["zmember", "spec_decode_into", "decode", "inflate_raw"].map(thm) +
         [arith("∀ x : Num, 1+x == SUC(x)")],

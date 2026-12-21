@@ -4,10 +4,10 @@
 
 ///|
 fn decoded(test_ : String) -> String {
-  registers(
+  token_registers(
     ["start", "j"],
     "\{prior} && start < p && b < 8 && j <= 285 && ztoken(\{task_args},(j,p)) == \{res} && \{test_}",
-    [(7, "j"), (16, "1")],
+    [(10, "j")],
   )
 }
 
@@ -30,16 +30,23 @@ fn symbol_cut() -> Fragment raise {
   ])
   let found = seq([
     normalize,
-    witnesses({ "j": "zlit_symbol((d : Num),(c : Num))" }),
-    arw([]),
+    witnesses({
+      "ll": "fixed_litlen_lengths",
+      "dl": "fixed_dist_lengths",
+      "mode": "1",
+      "j": "zlit_symbol((d : Num),(c : Num))",
+    }),
+    arw([thm("zbooks")]),
+    calc(),
+    rw([]),
     @int.asm_arith_tac,
   ])
   cut(
     "zlit_symbol_check",
     Alphabet::Literal.hit(),
-    token_parts(1).0[:30].to_owned(),
-    decoded("true"),
-    [end_block()] + outer_labels(),
+    token_parts(0).2,
+    Alphabet::Literal.input(false),
+    Alphabet::Literal.arms(),
     [invalid, found],
     rules=["zselect32"],
   )
@@ -72,7 +79,7 @@ fn eob_cut() -> Fragment raise {
   cut(
     "zeob",
     decoded("true"),
-    token_parts(1).0[30:34].to_owned(),
+    token_parts(1).0[:4].to_owned(),
     decoded("!(j == 256)"),
     [end_block()] + outer_labels(),
     [done, more],
@@ -100,7 +107,6 @@ fn literal_cut() -> Fragment raise {
     space,
     have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
     witnesses({
-      "mode": "1",
       "fuel": "(fuel : Num)-1",
       "hist": "CONS(word((j : Num)),\{history})",
     }),
@@ -126,7 +132,7 @@ fn literal_cut() -> Fragment raise {
   cut(
     "zliteral",
     decoded("!(j == 256)"),
-    token_parts(1).0[34:38].to_owned(),
+    token_parts(1).0[4:8].to_owned(),
     decoded("257 <= j"),
     [end_block()] + outer_labels(),
     [full, store, literal, match_],
@@ -159,11 +165,29 @@ fn length_cut() -> Fragment raise {
   cut(
     "zlength_base",
     decoded("257 <= j"),
-    token_parts(1).0[38:].to_owned(),
+    token_parts(1).0[8:].to_owned(),
     Field::LengthExtra.entry(),
     [end_block()] + outer_labels(),
     [apply],
     rules=["zselect32"],
+  )
+}
+
+///|
+fn distance_start() -> String {
+  token_registers(
+    ["start", "n"],
+    "\{prior} && start < p && b < 8 && n <= 258 && zdistance(\{task_args},n,zsearch(input,p,dl,0,0)) == \{res}",
+    [(17, "n")],
+  )
+}
+
+///|
+fn distance_decoded() -> String {
+  token_registers(
+    ["start", "n", "c"],
+    "\{prior} && start < p && b < 8 && n <= 258 && c < 32 && zdistance(\{task_args},n,(c,p)) == \{res}",
+    [(17, "n"), (10, "c")],
   )
 }
 
@@ -188,7 +212,7 @@ fn distance_cut() -> Fragment raise {
   ])
   cut(
     "zdistance_base",
-    Alphabet::Distance.hit(),
+    distance_decoded(),
     token_parts(3).0,
     Field::DistanceExtra.entry(),
     [end_block()] + outer_labels(),
@@ -199,10 +223,10 @@ fn distance_cut() -> Fragment raise {
 
 ///|
 fn match_ready() -> String {
-  registers(
+  token_registers(
     ["start", "n", "offset"],
     "\{prior} && start < p && b < 8 && n <= 258 && 1 <= offset && offset <= 32768 && zmatch(\{task_args},n,p,offset) == \{res}",
-    [(11, "n"), (15, "offset"), (16, "1")],
+    [(17, "n"), (25, "offset")],
   )
 }
 
@@ -220,8 +244,8 @@ fn extra_cut(is_len : Bool) -> Fragment raise {
     changes["d"] = "0"
     (
       Field::LengthExtra.ready(),
-      token_parts(2).0,
-      Alphabet::Distance.entry(),
+      token_path(2)[:18].to_owned(),
+      distance_start(),
       ["zlength", "length_command", "zdistance", "zsearch_start"],
     )
   } else {
@@ -312,16 +336,15 @@ fn match_cut() -> Fragment raise {
 }
 
 ///|
-fn fixed_tokens() -> Fragment raise {
-  literal_start()
-  .then_(Alphabet::Literal.decode())
-  .then_(symbol_cut())
+fn compressed_tokens() -> Fragment raise {
+  Alphabet::Literal
+  .both_decoders()
   .then_(eob_cut())
   .then_(literal_cut())
   .then_(length_cut())
   .then_(Field::LengthExtra.refill(token_parts(1).1))
   .then_(extra_cut(true))
-  .then_(Alphabet::Distance.decode())
+  .then_(Alphabet::Distance.both_decoders())
   .then_(distance_cut())
   .then_(Field::DistanceExtra.refill(token_parts(3).1))
   .then_(extra_cut(false))

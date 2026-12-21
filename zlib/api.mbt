@@ -2,7 +2,7 @@
 // See zlib/PLAN.md for the full ABI, specification, and milestone roadmap.
 
 ///|
-/// Workspace reserved by the safe API. The compact fixed decoder requires 16 bytes.
+/// Minimum workspace for the kernel, including canonical Huffman tables.
 pub const WORKSPACE_BYTES : Int = 4096
 
 ///|

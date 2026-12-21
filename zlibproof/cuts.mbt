@@ -1,5 +1,6 @@
-// Cut points use the release local numbers. Dead locals are existential
-// words, so no assumption on a stale symbol or counter crosses a join.
+// The compiler renumbers locals in the release. A single existential
+// list supplies all dead values, so no assumption on a stale symbol or
+// counter crosses a join. Only the referenced entries need witnesses.
 
 ///|
 let source = "(input : List[Word[8]])"
@@ -17,7 +18,7 @@ let bit_end = "8*LENGTH(\{source})"
 let remaining = "8*LENGTH(input)-p"
 
 ///|
-let command_vars : String = zvars + "∀ outer : Num, "
+let command_vars : String = zvars + "∀ outer : Num, ∀ s_rank : Num, "
 
 ///|
 let head_scan = "zscan(SUC(fuel),input,LENGTH(buf),ZState(p,hist,Header))"
@@ -35,30 +36,38 @@ fn registers(
   live : Array[(Int32, String)],
 ) -> String {
   let fields = ["i", "p", "b", "fuel", "last"] + extra
-  let mutable = Array::make(13, "")
+  let mutable = Array::make(23, "")
   for
     (k, v) in [
       (6, "i"),
-      (8, "b"),
+      (7, "b"),
       (9, "le_bits(input,p,b)"),
-      (10, "LENGTH(hist)"),
-      (17, "zwindow(input)"),
-      (18, "last"),
+      (15, "LENGTH(hist)"),
+      (26, "zwindow(input)"),
+      (27, "last"),
     ] +
     live {
     mutable[k - 6] = "word(\{v})"
   }
-  let mut bind = "∃ hist : \{bs}, " +
-    fields.map(x => "∃ \{x} : Num, ").join("")
-  for k, v in mutable {
-    if v == "" {
-      mutable[k] = "dead\{k}"
-      bind += "∃ dead\{k} : Word[32], "
-    }
-  }
-  let facts = "\{limits} && !(val((nw : Word[32])) < 16) && zwindow(input) <= 32768 && i <= LENGTH(input) && LENGTH(hist) <= LENGTH(buf) && p+b == 8*i && b <= 20 && last < 2 && \{facts}"
+  let mut bind = "∃ ws : \{ws_ty}, ∃ hist : \{bs}, " +
+    fields
+    .map(x => {
+      let ty = if ["ll", "dl", "tree", "lens", "xs"].contains(x) {
+        ns
+      } else {
+        "Num"
+      }
+      "∃ \{x} : \{ty}, "
+    })
+    .join("")
+  let locals = hol_list(
+    reg_vars.map(i32) +
+    mutable.mapi((k, v) => if v == "" { "EL(\{k+6},dead)" } else { i32(v) }),
+  )
+  bind += "∃ dead : List[Value], "
+  let facts = "LENGTH(ws) == 1022 && val((work : Word[32]))+4096 <= 4294967296 && \{limits} && !(val((nw : Word[32])) < 4096) && zwindow(input) <= 32768 && i <= LENGTH(input) && LENGTH(hist) <= LENGTH(buf) && p+b == 8*i && b <= 20 && last < 2 && \{facts}"
   state_lambda +
-  "vs == NIL && (\{bind}\{facts} && lc == \{values(reg_vars+mutable)} && \{history_mem()}(h))"
+  "vs == NIL && (\{bind}\{facts} && lc == \{locals} && \{history_mem()}(h))"
 }
 
 ///|
@@ -66,9 +75,30 @@ fn registers(
 /// elimination. Unchanged witnesses have the name of the incoming field.
 fn witnesses(changes : Map[String, String]) -> @tactics.Tactic {
   @tactics.repeat_tac(g => {
-    let (v, _) = @basics.dest_exists(g.1)
+    let (v, body) = @basics.dest_exists(g.1)
     guard v is Var(name, _) else { return @tactics.no_tac(g) }
     let name = name.replace_all(old="'", new="")
+    if name == "dead" {
+      let empty = tm(i32("word(0)"))
+      let spare = Array::make(29, empty)
+      let mut assigned = false
+      for c in @basics.conjuncts(body) {
+        guard @logic.args_of(c, "=", 2) is Some([x, y]) else { continue }
+        for (a, b) in [(x, y), (y, x)] {
+          if @logic.args_of(a, "EL", 2) is Some([k, xs]) && xs == v {
+            spare[@nums.dest_small_numeral(k).to_int()] = b
+            assigned = true
+          }
+        }
+      }
+      if assigned {
+        let ls = @lists.mk_list(@list.List(spare), @kernel.type_of(empty))
+        return seq([
+          @tactics.exists_tac(ls),
+          @tactics.conv_tac(@logic.norm_conv(extra=[@lists.thm("EL_CONS")])),
+        ])(g)
+      }
+    }
     let x = match changes.get(name) {
       Some(s) => tm(s)
       None => @kernel.mk_var(name, @kernel.type_of(v))
@@ -119,10 +149,10 @@ fn ranked_by(measure : String) -> @tactics.Tactic raise {
     strip(),
     arw([]),
     exs([measure]),
-    @tactics.conj_tac,
-    @tactics.first(
+    @tactics.thenl(
+      @tactics.conj_tac,
       @list.List([
-        solve(@int.asm_arith_tac),
+        @int.asm_arith_tac,
         seq([witnesses({}), arw([]), @int.asm_arith_tac]),
       ]),
     ),
@@ -130,20 +160,33 @@ fn ranked_by(measure : String) -> @tactics.Tactic raise {
 }
 
 ///|
+fn token_registers(
+  extra : Array[String],
+  facts : String,
+  live : Array[(Int32, String)],
+) -> String {
+  registers(
+    ["mode", "ll", "dl"] + extra,
+    "!(mode == 0) && mode < 3 && zbooks(ws,mode,ll,dl) && \{facts}",
+    [(22, "mode")] + live,
+  )
+}
+
+///|
 fn blocks(rank : String) -> String {
   registers(
-    ["mode"],
-    "b < 8 && mode < 2 && \{remaining} <= fuel && zscan(SUC(fuel),input,LENGTH(buf),ZState(p,hist,if mode == 0 { Header } else { \{token_phase} })) == \{res} && \{rank}",
-    [(16, "mode")],
+    ["mode", "ll", "dl"],
+    "zbooks(ws,mode,ll,dl) && b < 8 && mode < 3 && \{remaining} <= fuel && zscan(SUC(fuel),input,LENGTH(buf),ZState(p,hist,if mode == 0 { Header } else { \{token_phase} })) == \{res} && \{rank}",
+    [(22, "mode")],
   )
 }
 
 ///|
 fn tokens() -> String {
-  registers(
+  token_registers(
     [],
     "b < 8 && \{remaining} <= outer && \{remaining} <= fuel && \{tokens_scan} == \{res}",
-    [(16, "1")],
+    [],
   )
 }
 
@@ -152,7 +195,7 @@ fn end_block() -> String {
   registers(
     [],
     "b < 8 && \{remaining} < outer && \{remaining} < fuel && \{next_block} == \{res}",
-    [(16, "0")],
+    [(22, "0")],
   )
 }
 
@@ -177,8 +220,21 @@ fn outer_labels() -> Array[String] {
 }
 
 ///|
-fn member_ops() -> @kernel.Term raise {
+let member_cache : Ref[@kernel.Term?] = Ref::{ val: None, }
+
+///|
+fn member_code() -> @kernel.Term raise {
+  if member_cache.val is Some(code) {
+    return code
+  }
   let code = @wasm.code_of_wat(zlib_func_2_wat)
+  member_cache.val = Some(code)
+  code
+}
+
+///|
+fn member_ops() -> @kernel.Term raise {
+  let code = member_code()
   let (_, outer, _) = split_loop(
     @kernel.rand(@basics.dest_list(code).head().unwrap()),
   )
@@ -206,6 +262,7 @@ fn cut(
     hol_list(labels),
     vcs,
     rules=rules + @logic.step_rules,
+    rws=[@lists.thm("EL_CONS")],
   )
 }
 
@@ -220,21 +277,49 @@ fn use_words() -> @tactics.Tactic {
 }
 
 ///|
-/// The five loops in the token path decode the literal code, refill the
-/// length field, decode the distance, refill its field and copy the match.
+fn loop_parts(
+  ops : Array[@kernel.Term],
+) -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
+  split_loop(@lists.mk_list(@list.List(ops), @kernel.type_of(ops[0])))
+}
+
+///|
+fn if_ops(op : @kernel.Term) -> @kernel.Term raise {
+  guard @logic.args_of(op, "If", 3) is Some([_, yes, _]) else {
+    raise Failure("expected if")
+  }
+  yes
+}
+
+///|
+/// The two selection blocks surround the compact fixed search and the
+/// table search. Length, distance and history are shared after each join.
+fn token_path(k : Int32) -> Array[@kernel.Term] raise {
+  let body = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
+  let ops = @basics.dest_list(body).to_array()[1:].to_owned()
+  if k == 0 {
+    return ops
+  }
+  let tail = loop_parts(ops).2
+  if k == 2 {
+    return tail
+  }
+  loop_parts(tail).2
+}
+
+///|
+fn search_block(lit : Bool) -> Array[@kernel.Term] raise {
+  let ops = token_path(if lit { 0 } else { 2 })
+  @basics.dest_list(@kernel.rand(ops[if lit { 0 } else { 18 }])).to_array()
+}
+
+///|
 fn token_parts(
   k : Int32,
 ) -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
-  let body = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
-  let mut ops = @basics.dest_list(body).to_array()[1:].to_owned()
-  for j in 0..<=k {
-    let parts = split_loop(
-      @lists.mk_list(@list.List(ops), @kernel.type_of(ops[0])),
-    )
-    if j == k {
-      return parts
-    }
-    ops = parts.2
+  if k == 0 || k == 2 {
+    return split_loop(if_ops(search_block(k == 0)[3]))
   }
-  raise Failure("missing token loop")
+  let ops = token_path(k - 1)
+  loop_parts(ops[if k == 1 { 1 } else if k == 3 { 19 } else { 0 }:].to_owned())
 }

@@ -1,4 +1,4 @@
-"""Compare the compiled stored and fixed-Huffman export with Python zlib in Node's Wasm VM."""
+"""Compare the compiled zlib_inflate export with Python zlib in Node's Wasm VM."""
 
 import argparse
 from base64 import b64encode
@@ -37,6 +37,20 @@ EXTRA = (0,) * 8 + (1,) * 4 + (2,) * 4 + (3,) * 4 + (4,) * 4 + (5,) * 4 + (0,)
 DIST_EXTRA = (0,) * 4 + tuple(k for k in range(1, 14) for _ in range(2))
 
 
+ORDER = (16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15)
+
+
+def canonical(widths):
+    code, codes = 0, {}
+    for d in range(1, max(widths) + 1):
+        code *= 2
+        for symbol, width in enumerate(widths):
+            if width == d:
+                codes[format(code, f"0{d}b")] = symbol
+                code += 1
+    return codes
+
+
 def commands(stream):
     """Yield (required source bytes, output size) per atomic write.
 
@@ -51,6 +65,15 @@ def commands(stream):
         p += width
         return int(bits[p-width:p][::-1] or "0", 2)
 
+    def symbol(codes):
+        nonlocal p
+        for width in range(1, 16):
+            key = bits[p:p+width]
+            if key in codes:
+                p += width
+                return codes[key]
+        raise ValueError("invalid code")
+
     while not last:
         last, kind = read(1), read(2)
         if kind == 0:
@@ -62,15 +85,29 @@ def commands(stream):
             size += n
             yield p // 8, size
             continue
-        assert kind == 1
+        if kind == 1:
+            lit, dist = CODES, canonical([5] * 32)
+        else:
+            assert kind == 2
+            nl, nd, nc = read(5) + 257, read(5) + 1, read(4) + 4
+            widths = [0] * 19
+            for i in ORDER[:nc]:
+                widths[i] = read(3)
+            lengths, codes = [], canonical(widths)
+            while len(lengths) < nl + nd:
+                s = symbol(codes)
+                if s < 16:
+                    lengths.append(s)
+                elif s == 16:
+                    lengths.extend([lengths[-1]] * (3 + read(2)))
+                elif s == 17:
+                    lengths.extend([0] * (3 + read(3)))
+                else:
+                    lengths.extend([0] * (11 + read(7)))
+            assert len(lengths) == nl + nd
+            lit, dist = canonical(lengths[:nl]), canonical(lengths[nl:])
         while True:
-            for width in (7, 8, 9):
-                sym = CODES.get(bits[p:p+width])
-                if sym is not None:
-                    p += width
-                    break
-            else:
-                raise ValueError("invalid fixed code")
+            sym = symbol(lit)
             if sym == 256:
                 break
             if sym < 256:
@@ -78,8 +115,8 @@ def commands(stream):
             else:
                 j = sym - 257
                 size += LENGTH[j] + read(EXTRA[j])
-                dsym = int(bits[p:p+5], 2)
-                p += 5 + DIST_EXTRA[dsym]
+                p_extra = DIST_EXTRA[symbol(dist)]
+                p += p_extra
             yield (p + 7) // 8, size
     assert (p + 7) // 8 == len(stream) - 4
 
@@ -133,6 +170,144 @@ def valid(stream, data, truncate=False):
         for end in range(used):
             prefix = max((size for need, size in writes if need <= end), default=0)
             yield b64(stream[:end]), n, -1, b64(expected[:prefix]), None
+
+
+def le(n, width):
+    return format(n, f"0{width}b")[::-1]
+
+
+def dynamic(nl, nd, lengths, tokens="", last=True, widths=None):
+    # Explicit run instructions make malformed headers and repeats straddling
+    # the two alphabets independent of zlib's choice of compressor strategy.
+    if widths is None:
+        widths = [3] * 5 + [0] * 11 + [3] * 3
+    header = str(int(last)) + "01" + le(nl - 257, 5) + le(nd - 1, 5) + le(15, 4)
+    header += "".join(le(widths[i], 3) for i in ORDER)
+    encode = {v: k for k, v in canonical(widths).items()}
+    for instr in lengths:
+        if isinstance(instr, tuple):
+            sym, n = instr
+            header += encode[sym] + le(n - (11 if sym == 18 else 3), {16: 2, 17: 3, 18: 7}[sym])
+        else:
+            header += encode[instr]
+    return header + tokens
+
+
+def dynamic_cases(rng):
+    payloads = [
+        b"The quick brown fox jumps over the lazy dog.\n" * 3600,
+        b"".join(json.dumps({"index": k, "code": "let x = value + 7"}).encode()
+                 for k in range(3000)),
+        b"A" * 70000, rng.randbytes(98304),
+        bytes(rng.randrange(9) for _ in range(100000)),
+    ]
+    for level in range(1, 10):
+        dynamic_count = 0
+        for data in payloads:
+            stream = zlib.compress(data, level)
+            dynamic_count += (stream[2] >> 1 & 3) == 2
+            yield from valid(stream, data)
+        assert dynamic_count >= 3
+    short = zlib.compress(b"A" * 3000, 6)
+    assert short[2] >> 1 & 3 == 2
+    yield from valid(short, b"A" * 3000, True)
+    yield b64(short), 3000, -4, "", None, 4095
+    yield b64(short), 3000, 3000, b64(b"A" * 3000), [len(short), zlib.adler32(b"A" * 3000)], 8192
+
+    # Preserve history across the byte-aligned stored block emitted by
+    # Z_SYNC_FLUSH, including when the same dynamic tables are rebuilt.
+    segment = payloads[1][:24576]
+    enc = zlib.compressobj(level=6)
+    stream = enc.compress(segment) + enc.flush(zlib.Z_SYNC_FLUSH)
+    stream += enc.compress(segment) + enc.flush()
+    yield from valid(stream, segment * 2)
+
+    for tail in (3, 7, 11):
+        raw = bytes.fromhex("05 c0 81 08 00 00 00 00 20 7f eb") + bytes([tail])
+        if tail == 11:  # singleton literal tree, unassigned branch
+            stream = member(raw, b"")
+            try:
+                zlib.decompress(stream)
+            except zlib.error:
+                yield b64(stream), 0, -1, "", None
+            else:
+                raise AssertionError("Python accepted an unassigned singleton branch")
+        else:
+            yield from valid(member(raw, b""), b"", True)
+
+    # A, EOB and length 3 have codes 0, 10 and 11. The distance is one.
+    alphabet = [(18, 65), 1, (18, 138), (18, 52), 2, 2]
+    for rep, n in ((16, 6), (17, 10), (18, 16)):
+        widths = alphabet + [0, (rep, n)]
+        stream = member(packed(dynamic(261, n - 2, widths, "010")), b"A")
+        yield from valid(stream, b"A", True)
+    # The final LL width and both distance widths are repeated nonzero ones.
+    across = [2, 2, (18, 138), (18, 116), 2, (16, 3), 2, 2]
+    yield from valid(member(packed(dynamic(258, 4, across, "10")), b""), b"", True)
+    codes = alphabet + [1]
+    sample = dynamic(258, 1, codes, "011010")
+    yield from valid(member(packed(sample), b"AAAA"), b"AAAA", True)
+    stored = b"\x00\x01\x00\xfe\xffA"
+    fixed = "010" + ENCODE[257] + "00000" + ENCODE[256]
+    more = dynamic(258, 1, codes, "11010", last=False)
+    for blocks in (fixed + more + sample, more + fixed + sample):
+        yield from valid(member(stored + packed(blocks), b"A" * 11), b"A" * 11, True)
+
+    # Use the longest possible code in each of the three tables. There
+    # are 286 literal/length slots, including trailing zero widths.
+    deep_cl = [4] * 15 + [5, 6, 7, 7]
+    deep_ll = list(range(1, 15)) + [(18, 51), 15, (18, 138), (18, 52), 15, (18, 29)]
+    bits = dynamic(286, 1, deep_ll + [0], "1" * 14 + "0" + "1" * 15, widths=deep_cl)
+    yield from valid(member(packed(bits), b"A"), b"A", True)
+    deep_dist = [15, 15] + list(range(1, 15))
+    bits = dynamic(258, 16, alphabet + deep_dist, "011" + "1" * 14 + "010", widths=deep_cl)
+    yield from valid(member(packed(bits), b"AAAA"), b"AAAA", True)
+
+    # A dynamic match can see a previous stored payload, but CINFO=0
+    # restricts it to 256 bytes even when more history is available.
+    history = b"\x00\x01\x01\xfe\xfe" + b"A" * 257
+    bits = dynamic(258, 17, alphabet + [(18, 16), 1], "110" + le(0, 7) + "10")
+    raw = history + packed(bits)
+    yield from valid(member(raw, b"A" * 260), b"A" * 260)
+    for cap in (257, 260):
+        yield b64(member(raw, b"A" * 260, cmf=8)), cap, -1, b64(b"A" * 257), None
+
+    zeros = [(18, 138), (18, 118)]
+    # zlib restricts HDIST to 30. RFC 1951 permits up to 32 transmitted
+    # lengths, but distance codes 30 and 31 must never appear in the data.
+    for nd in (31, 32):
+        stream = member(packed(dynamic(257, nd, zeros + [1, (18, nd)], "0")), b"")
+        yield b64(stream), 0, 0, "", [len(stream), 1]
+        bad = dynamic(258, nd, alphabet + [(18, nd - 1), 1], "011010")
+        yield b64(member(packed(bad), b"AAAA")), 4, -1, b64(b"A"), None
+
+    broken = [
+        dynamic(287, 1, []), dynamic(288, 1, []),
+        dynamic(257, 1, [], widths=[0] * 19),
+        dynamic(257, 1, [], widths=[1] * 19),
+        dynamic(257, 1, [], widths=[2, 2] + [0] * 17),
+        dynamic(257, 1, [], widths=[1] + [0] * 18),
+        dynamic(257, 1, [(16, 3)]),
+        dynamic(257, 1, zeros + [1, (16, 3)]),
+        dynamic(257, 1, zeros + [(17, 3)]),
+        dynamic(257, 1, zeros + [(18, 11)]),
+        dynamic(257, 1, [1] + zeros + [0]),  # no end-of-block code
+        dynamic(257, 1, zeros + [2, 0]),  # incomplete literal tree
+        dynamic(257, 1, [1, 1, (18, 138), (18, 116), 1, 0]),
+        dynamic(257, 3, zeros + [1, 1, 1, 1]),
+        dynamic(257, 2, zeros + [1, 2, 2]),
+        dynamic(257, 1, zeros + [1, 0], "1"),  # unassigned singleton branch
+        dynamic(258, 1, alphabet + [0], "11"),  # empty distance tree
+        dynamic(258, 1, codes, "111"),  # unassigned distance branch
+    ]
+    for bits in broken:
+        stream = member(packed(bits), b"")
+        try:
+            zlib.decompress(stream)
+        except zlib.error:
+            yield b64(stream), 0, -1, "", None
+        else:
+            raise AssertionError("Python accepted a malformed tree")
 
 
 def cases():
@@ -215,10 +390,7 @@ def cases():
         stream = member(packed("110" + bad + ENCODE[256]), b"")
         for cap in (0, 4):
             yield b64(stream), cap, -1, "", None
-    # A valid dynamic EOB-only tree is outside this kernel's supported subset.
-    dynamic = member(bytes.fromhex("05 c0 81 08 00 00 00 00 20 7f eb 03"), b"")
-    assert zlib.decompress(dynamic) == b""
-    yield b64(dynamic), 0, -1, "", None
+    yield from dynamic_cases(rng)
     for kind in ("101", "111"):
         stream = member(packed(first + kind), b"A")
         yield b64(stream), 1, -1, b64(b"A"), None
@@ -229,17 +401,21 @@ RUNNER = r"""
 const {binary, cases} = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const module_ = new WebAssembly.Module(Buffer.from(binary, "base64"));
 const {memory, zlib_inflate} = new WebAssembly.Instance(module_).exports;
-for (const [encoded, cap, status, output, metadata] of cases) {
+let trial = 0;
+for (const [encoded, cap, status, output, metadata, nw = 4096] of cases) {
+  const dirty = trial++ % 2 ? 0xaa : 0xff;
   const input = Buffer.from(encoded, "base64");
   const src = 16384, dst = src + input.length + 19, work = dst + cap + 23;
-  if (memory.buffer.byteLength < work + 64)
-    memory.grow(Math.ceil((work + 64 - memory.buffer.byteLength) / 65536));
+  const end = work + Math.max(4096, nw) + 64;
+  if (memory.buffer.byteLength < end)
+    memory.grow(Math.ceil((end - memory.buffer.byteLength) / 65536));
   const bytes = Buffer.from(memory.buffer);
   bytes.fill(0xdd, src - 16);
   input.copy(bytes, src);
   bytes.writeUInt32LE(input.length, src - 4);
   bytes.writeUInt32LE(cap, dst - 4);
-  bytes.writeUInt32LE(16, work - 4);
+  bytes.writeUInt32LE(nw, work - 4);
+  bytes.fill(dirty, work, work + nw);
   const expected = Buffer.from(bytes);
   Buffer.from(output, "base64").copy(expected, dst);
   if (metadata) {
@@ -247,9 +423,10 @@ for (const [encoded, cap, status, output, metadata] of cases) {
     expected.writeUInt32LE(metadata[1], work + 4);
   }
   const actual = zlib_inflate(src, dst, work);
+  if (nw >= 4096) bytes.copy(expected, work + 8, work + 8, work + 4096);
   if (actual !== status || !bytes.equals(expected)) {
     const offset = bytes.findIndex((v, i) => v !== expected[i]);
-    throw Error('input ' + input.length + ', cap ' + cap + ', expected ' +
+    throw Error('case ' + trial + ', ' + input.subarray(0, 36).toString('hex') + ', input ' + input.length + ', cap ' + cap + ', expected ' +
                 status + ', got ' + actual + ', first differing byte ' + offset);
   }
 }

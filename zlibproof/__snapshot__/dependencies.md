@@ -1081,7 +1081,7 @@ list_of_seq
 
 ## Theorem `zscan_refines_walk`
 
-75 definitions: 0 in wasm, 0 in logic, 75 in zlibproof.
+74 definitions: 0 in wasm, 0 in logic, 74 in zlibproof.
 
 ### From logic (0)
 
@@ -1095,7 +1095,7 @@ list_of_seq
 
 ```
 
-### From zlibproof (75)
+### From zlibproof (74)
 
 ```
 stream_bit
@@ -1169,7 +1169,6 @@ zkind
 zpos
 zout
 ztrailer
-zdynamic
 zcommit
 zscan
 zobserve
@@ -1223,7 +1222,7 @@ list_of_seq
 
 ## Theorem `zmember_refines_spec`
 
-81 definitions: 0 in wasm, 0 in logic, 81 in zlibproof.
+80 definitions: 0 in wasm, 0 in logic, 80 in zlibproof.
 
 ### From logic (0)
 
@@ -1237,7 +1236,7 @@ list_of_seq
 
 ```
 
-### From zlibproof (81)
+### From zlibproof (80)
 
 ```
 stream_bit
@@ -1316,7 +1315,6 @@ zkind
 zpos
 zout
 ztrailer
-zdynamic
 zcommit
 zscan
 zmember
@@ -1372,7 +1370,7 @@ list_of_seq
 
 ## Theorem `zlib_refinement`
 
-86 definitions: 0 in wasm, 0 in logic, 86 in zlibproof.
+85 definitions: 0 in wasm, 0 in logic, 85 in zlibproof.
 
 ### From logic (0)
 
@@ -1386,7 +1384,7 @@ list_of_seq
 
 ```
 
-### From zlibproof (86)
+### From zlibproof (85)
 
 ```
 stream_bit
@@ -1465,7 +1463,6 @@ zkind
 zpos
 zout
 ztrailer
-zdynamic
 zcommit
 zscan
 zmember
@@ -1526,9 +1523,9 @@ list_of_seq
 
 ## Theorem `zlib_inflate_call`
 
-331 definitions: 235 in wasm, 14 in logic, 82 in zlibproof.
+333 definitions: 235 in wasm, 16 in logic, 82 in zlibproof.
 
-### From logic (14)
+### From logic (16)
 
 ```
 hdisj
@@ -1543,6 +1540,8 @@ globs_ok
 lift
 safel
 triple_l
+words_bytes
+arr
 keep
 sl_triple_m
 ```
@@ -1854,12 +1853,12 @@ zkind
 zpos
 zout
 ztrailer
-zdynamic
 zcommit
 zscan
 zmember
 zrest
 zcheck
+zroom
 zmeta
 zfits
 zdata
@@ -1962,13 +1961,14 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_inflate_closed`
 
-330 definitions: 234 in wasm, 2 in logic, 94 in zlibproof.
+331 definitions: 234 in wasm, 3 in logic, 94 in zlibproof.
 
-### From logic (2)
+### From logic (3)
 
 ```
 gvals
 globs_ok
+words_bytes
 ```
 
 ### From wasm (234)
@@ -2289,7 +2289,6 @@ zkind
 zpos
 zout
 ztrailer
-zdynamic
 zcommit
 zscan
 zmember
@@ -2307,6 +2306,7 @@ zlib_member_code
 zlib_inflate_code
 zlib_dispatch_code
 zlib_image
+zlib_whole
 ```
 
 ### From hol_light (81 constants)
@@ -2397,13 +2397,14 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_inflate_total`
 
-333 definitions: 234 in wasm, 4 in logic, 95 in zlibproof.
+334 definitions: 234 in wasm, 5 in logic, 95 in zlibproof.
 
-### From logic (4)
+### From logic (5)
 
 ```
 gvals
 globs_ok
+words_bytes
 irreducible
 run_k
 ```
@@ -2726,7 +2727,6 @@ zkind
 zpos
 zout
 ztrailer
-zdynamic
 zcommit
 zscan
 zmember
@@ -2744,6 +2744,7 @@ zlib_member_code
 zlib_inflate_code
 zlib_dispatch_code
 zlib_image
+zlib_whole
 zlib_step_bound
 ```
 

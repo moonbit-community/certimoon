@@ -1,3 +1,6 @@
+///|
+let fixed_args = "input,LENGTH(buf),fuel,start,hist,last,fixed_litlen_lengths,fixed_dist_lengths"
+
 // A canonical prefix is (depth,code). Both alphabets use the same
 // search invariant and the same one-bit refill, including EOF.
 
@@ -46,15 +49,15 @@ fn Alphabet::task(self : Alphabet) -> String {
 ///|
 fn Alphabet::state(self : Alphabet, rank : String) -> String {
   let lens = self.lens()
-  let args = if self is Literal { task_args } else { task_args + ",n" }
+  let args = if self is Literal { fixed_args } else { fixed_args + ",n" }
   let search = "\{self.task()}(\{args},zsearch(input,p,\{lens},d,c)) == \{res}"
   let fields = if self is Literal { [] } else { ["n"] }
-  let regs = if self is Literal { [] } else { [(11, "n")] }
+  let regs = if self is Literal { [] } else { [(17, "n")] }
   let bound = if self is Literal { "" } else { "n <= 258 && " }
   registers(
     ["start", "d", "c"] + fields,
     "\{bound}\{prior} && start <= p && d < \{self.width()} && c < EXP(2,d) && first(\{lens},d+1) <= 2*c && \{search} && \{rank}",
-    [(7, "c"), (13, "d"), (16, "1")] + regs,
+    [(10, "c"), (12, "d"), (22, "1")] + regs,
   )
 }
 
@@ -70,40 +73,145 @@ fn Alphabet::hit(self : Alphabet) -> String {
     Literal =>
       registers(
         ["start", "d", "c"],
-        "\{base} && d < 10 && c < 512 && first(fixed_litlen_lengths,d) <= c && c < zlit_limit(d) && ztoken(\{task_args},(zlit_symbol(d,c),p)) == \{res}",
-        [(7, "c"), (13, "d"), (16, "1")],
+        "\{base} && d < 10 && c < 512 && first(fixed_litlen_lengths,d) <= c && c < zlit_limit(d) && ztoken(\{fixed_args},(zlit_symbol(d,c),p)) == \{res}",
+        [(10, "c"), (12, "d"), (22, "1")],
       )
     Distance =>
       registers(
         ["start", "n", "c"],
-        "\{base} && n <= 258 && c < 32 && zdistance(\{task_args},n,(c,p)) == \{res}",
-        [(7, "c"), (11, "n"), (16, "1")],
+        "\{base} && n <= 258 && c < 32 && zdistance(\{fixed_args},n,(c,p)) == \{res}",
+        [(10, "c"), (17, "n"), (22, "1")],
       )
   }
 }
 
 ///|
-fn literal_start() -> Fragment raise {
-  let start = seq([
-    witnesses({ "start": "(p : Num)", "d": "0", "c": "0" }),
+fn Alphabet::result(self : Alphabet) -> String {
+  if self is Literal {
+    decoded("true")
+  } else {
+    distance_decoded()
+  }
+}
+
+///|
+fn Alphabet::input(self : Alphabet, fixed : Bool) -> String {
+  let mode = if fixed { "1" } else { "2" }
+  let args = if fixed { fixed_args } else { task_args }
+  let book = if fixed { "" } else { "zbooks(ws,2,ll,dl) && " }
+  let vars = if fixed { [] } else { ["ll", "dl"] }
+  let ll = if fixed { "fixed_litlen_lengths" } else { "ll" }
+  let dl = if fixed { "fixed_dist_lengths" } else { "dl" }
+  let tok = "ztoken(input,LENGTH(buf),fuel,p,hist,last,\{ll},\{dl},zsearch(input,p,\{ll},0,0))"
+  if self is Literal {
+    registers(
+      vars,
+      "\{book}b < 8 && \{remaining} <= outer && \{remaining} <= fuel && \{tok} == \{res}",
+      [(22, mode)],
+    )
+  } else {
+    registers(
+      vars + ["start", "n"],
+      "\{book}\{prior} && start < p && b < 8 && n <= 258 && zdistance(\{args},n,zsearch(input,p,\{dl},0,0)) == \{res}",
+      [(22, mode), (17, "n")],
+    )
+  }
+}
+
+///|
+fn Alphabet::arms(self : Alphabet) -> Array[String] {
+  [self.input(false), self.result(), end_block()] + outer_labels()
+}
+
+///|
+fn Alphabet::select(self : Alphabet) -> Fragment raise {
+  let mode = (k : Int32) => {
+    seq([
+      have("(mode : Num) == \{k}", @int.asm_arith_tac),
+      @logic.subst_only("mode"),
+      if k == 1 {
+        seq([
+          both([thm("zbooks"), arith("!(1 == 0)")]),
+          @logic.split_conjs(),
+          @logic.subst_only("ll"),
+          @logic.subst_only("dl"),
+        ])
+      } else {
+        @tactics.all_tac
+      },
+      calc(),
+      rw([thm("wasm_bool_zero")]),
+      @tactics.conv_tac(@words.word_reduce_conv),
+      rw([]),
+      witnesses({}),
+      arw([]),
+      @int.asm_arith_tac,
+    ])
+  }
+  let choose = seq([
     both([thm("ztoken_scan")]),
-    calc(),
-    arw([thm("zsearch_start")]),
-    @int.asm_arith_tac,
+    @class.asm_cases_tac(tm("(mode : Num) == 1")),
+    @tactics.first(@list.List([solve(mode(1)), mode(2)])),
   ])
   cut(
-    "zlit_start",
-    tokens(),
-    token_parts(0).0,
-    Alphabet::Literal.entry(),
-    [end_block()] + outer_labels(),
-    [start],
+    self.name() + "_select",
+    if self is Literal {
+      tokens()
+    } else {
+      distance_start()
+    },
+    search_block(self is Literal)[:3].to_owned(),
+    guarded_pre(self.input(true), self.input(false)),
+    [self.result(), end_block()] + outer_labels(),
+    [choose],
   )
 }
 
 ///|
+fn Alphabet::fixed(self : Alphabet) -> Fragment raise {
+  let changes = { "d": "0", "c": "0" }
+  if self is Literal {
+    changes["start"] = "(p : Num)"
+  }
+  let start = seq([
+    witnesses(changes),
+    calc(),
+    arw([thm("zsearch_start")]),
+    @int.asm_arith_tac,
+  ])
+  let (ops, _, tail) = token_parts(if self is Literal { 0 } else { 2 })
+  let finish = if self is Literal {
+    symbol_cut()
+  } else {
+    cut("zdist_fixed_done", self.hit(), tail, self.input(false), self.arms(), [
+      seq([
+        witnesses({
+          "ll": "fixed_litlen_lengths",
+          "dl": "fixed_dist_lengths",
+          "mode": "1",
+        }),
+        arw([thm("zbooks")]),
+        calc(),
+        rw([]),
+      ]),
+    ])
+  }
+  cut(
+    self.name() + "_fixed_start",
+    self.input(true),
+    ops,
+    self.entry(),
+    self.arms(),
+    [start],
+  )
+  .then_(self.decode())
+  .then_(finish)
+  .guarded()
+}
+
+///|
 fn Alphabet::labels(self : Alphabet) -> Array[String] {
-  [self.state("b < 8 && \{self.width()}-d < r"), end_block()] + outer_labels()
+  [self.state("b < 8 && \{self.width()}-d < r")] + self.arms()
 }
 
 ///|

@@ -1,6 +1,11 @@
 ///|
 fn history_mem() -> String {
-  memory(["zbuffer(buf,hist)", "m0", "m1"], frame, open_work=true)
+  memory(
+    ["zbuffer(buf,hist)", "m0", "m1"],
+    frame,
+    open_work=true,
+    scratch="arr(val((work : Word[32]))+8,(ws : \{ws_ty}))",
+  )
 }
 
 ///|
@@ -13,7 +18,9 @@ fn member_q() -> String {
 fn resolve_by(head : String, rules : Array[@kernel.Thm]) -> @tactics.Tactic {
   @tactics.first_x_assum(t => {
     let c = @kernel.concl(t)
-    if !@basics.is_eq(c) || @logic.head_name(@equal.lhs(c)) != head {
+    if !@basics.is_eq(c) ||
+      @logic.head_name(@equal.lhs(c)) != head ||
+      @logic.head_name(@equal.rhs(c)) != "zmember" {
       return @tactics.no_tac
     }
     seq([rw([@equal.gsym(t)]), arw(rules)])
@@ -32,6 +39,9 @@ fn member_done() -> @tactics.Tactic raise {
       [@lists.thm("LENGTH_REVERSE"), @arith.thm("LE_REFL"), thm("star_assoc")],
     ),
     calc(),
+    arw([thm("zroom_open")]),
+    @tactics.disch_tac,
+    exs([ws]),
     arw([]),
   ])
 }
@@ -44,8 +54,16 @@ fn phase_cut() -> Fragment raise {
   let go = (n : Int32) => {
     seq([
       comparisons(),
-      have("(mode : Num) == \{n}", @int.asm_arith_tac),
-      @logic.subst_only("mode"),
+      if n == 0 {
+        seq([
+          have("(mode : Num) == 0", @int.asm_arith_tac),
+          @logic.subst_only("mode"),
+        ])
+      } else {
+        @tactics.undisch_then(tm("!((mode : Num) == 0)"), t => {
+          seq([both([t]), @tactics.assume_tac(t)])
+        })
+      },
       both([arith("!(1 == 0)")]),
       witnesses({}),
       arw([]),
@@ -69,21 +87,21 @@ fn header_start() -> String {
   registers(
     [],
     "b < 8 && \{remaining} <= fuel && \{remaining} == outer && \{head_scan} == \{res}",
-    [(16, "0")],
+    [(22, "0")],
   )
 }
 
 ///|
 fn member_loop() -> Fragment raise {
   // Header and Tokens are the two phases of a single ranked loop.
-  // A fixed header can fall through directly to its first token.
+  // Both compressed block types share a token loop and the same history.
   let header = phase_cut()
     .then_(header_refill())
     .then_(block_tag())
-    .then_(stored_checks())
-    .then_(copy_loop(false))
+    .then_(plain_arm())
+    .then_(dynamic_header())
     .block()
-  let body = header.then_(fixed_tokens()).block().then_(block_end_cut())
+  let body = header.then_(compressed_tokens()).block().then_(block_end_cut())
   let rank = ranked_by("\{bit_end}-(p : Num)")
   body.ranked("zcommand_loop", "outer", bit_end, initial_blocks(), rank, rank)
 }
@@ -98,11 +116,7 @@ fn header_refill() -> Fragment raise {
 
 ///|
 fn header_parts() -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
-  let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
-  let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
-  let (_, _, tail) = split_loop(head)
-  let code = @lists.mk_list(@list.List(tail), @kernel.type_of(tail[0]))
-  split_loop(code)
+  split_loop(if_ops(head_tail()[head_if()]))
 }
 
 ///|
@@ -110,13 +124,12 @@ fn stored_at() -> String {
   registers(
     [],
     "b == 0 && \{remaining} < fuel && \{remaining} < outer && zstored(input,LENGTH(buf),fuel,i,hist,last) == \{res}",
-    [(16, "0")],
+    [(22, "0")],
   )
 }
 
 ///|
 fn block_tag() -> Fragment raise {
-  let (ops, _, _) = header_parts()
   let tag = "le_bits(\{source},(p : Num)+1,2)"
   let bit = "stream_bit(\{source},(p : Num))"
   let args = [source, "(p : Num)", "(b : Num)"]
@@ -134,45 +147,62 @@ fn block_tag() -> Fragment raise {
   ])
   let fail = seq([
     facts,
-    have("\{tag} == 2 || \{tag} == 3", @int.asm_arith_tac),
-    @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
+    have("\{tag} == 3", @int.asm_arith_tac),
     resolve_by("zscan", header_rules() + commit_rules()),
     calc(),
     rw(commit_rules()),
     member_done(),
   ])
-  let fixed = seq([
-    facts,
-    have("\{tag} == 1", @int.asm_arith_tac),
-    have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
-    witnesses({
+  let choose = (n : Int32) => {
+    let changes = {
       "p": "(p : Num)+3",
       "b": "(b : Num)-3",
       "last": bit,
-      "fuel": "(fuel : Num)-1",
-    }),
-    arw([]),
-    resolve_by("zscan", header_rules() + commit_rules()),
-    calc(),
-    arw(commit_rules()),
-    @int.asm_arith_tac,
-  ])
-  let stored = seq([
+      "mode": "\{n}",
+    }
+    seq([
+      have("\{tag} == \{n}", @int.asm_arith_tac),
+      arw([thm("wasm_bool_zero")]),
+      @tactics.conv_tac(@words.word_reduce_conv),
+      calc(),
+      rw([]),
+      witnesses(changes),
+      arw([]),
+      calc(),
+      arw([]),
+      if n == 0 {
+        seq([
+          get_fact("zalign", ["(p : Num)+3", "(b : Num)-3", "(i : Num)"]),
+          resolve_by("zscan", []),
+          asimp([thm("zstored_scan")]),
+        ])
+      } else if n == 1 {
+        seq([
+          resolve_by("zscan", header_rules() + commit_rules()),
+          calc(),
+          arw(commit_rules()),
+        ])
+      } else {
+        seq([resolve_by("zscan", []), asimp([thm("zbegin_scan")])])
+      },
+      @int.asm_arith_tac,
+    ])
+  }
+  let route = seq([
     facts,
-    have("\{tag} == 0", @int.asm_arith_tac),
-    get_fact("zalign", ["(p : Num)+3", "(b : Num)-3", "(i : Num)"]),
-    witnesses({ "p": "8*(i : Num)", "b": "0", "last": bit }),
-    resolve_by("zscan", []),
-    asimp([thm("zstored_scan"), thm("le_bits")]),
-    @int.asm_arith_tac,
+    have("\{tag} == 0 || \{tag} == 1 || \{tag} == 2", @int.asm_arith_tac),
+    @tactics.thenl(
+      @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
+      @list.List([choose(0), choose(1), choose(2)]),
+    ),
   ])
   cut(
     "zblock_tag",
     Field::BlockHeader.ready(),
-    ops[:37].to_owned(),
-    stored_at(),
-    [tokens(), end_block()] + outer_labels(),
-    [fail, fixed, stored],
+    head_tail()[:head_if()].to_owned(),
+    guarded_pre(plain_entry(), dyn_entry()),
+    dyn_labels(),
+    [fail, route],
   )
 }
 
@@ -235,9 +265,9 @@ fn stored_checks() -> Fragment raise {
   cut(
     "zstored_checks",
     stored_at(),
-    ops[37:].to_owned(),
+    ops[12:].to_owned(),
     copy_state(false, "n < LENGTH(buf)+1"),
-    [tokens(), end_block()] + outer_labels(),
+    plain_labels(),
     [
       fail(before, "!(\{i}+4 <= \{size})"),
       read,
@@ -259,8 +289,13 @@ fn block_end_cut() -> Fragment raise {
     comparisons(),
     have("!((last : Num) == 1)", @int.asm_arith_tac),
     have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
-    witnesses({ "mode": "0", "fuel": "(fuel : Num)-1" }),
-    resolve_by("zafter", [thm("zafter")]),
+    witnesses({
+      "mode": "0",
+      "ll": "(NIL : \{ns})",
+      "dl": "(NIL : \{ns})",
+      "fuel": "(fuel : Num)-1",
+    }),
+    resolve_by("zafter", [thm("zafter"), thm("zbooks")]),
     arw([]),
     @int.asm_arith_tac,
   ])
@@ -269,7 +304,7 @@ fn block_end_cut() -> Fragment raise {
     have("(last : Num) == 1", @int.asm_arith_tac),
     get_fact("zalign", ["(p : Num)", "(b : Num)", "(i : Num)"]),
     witnesses({}),
-    resolve_by("zafter", [thm("zafter")]),
+    resolve_by("zafter", [thm("zafter"), thm("zbooks")]),
     arw([]),
   ])
   cut(

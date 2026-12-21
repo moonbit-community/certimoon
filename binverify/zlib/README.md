@@ -1,9 +1,9 @@
-# Stored and fixed-Huffman zlib on linear Wasm
+# Zlib and DEFLATE on linear Wasm
 
 The MoonBit foreign library exports `zlib_inflate(src, dst, work) -> Int`.
-It decodes the first RFC 1950 member containing any sequence of stored
-and fixed-Huffman DEFLATE blocks. The output buffer is the LZ77 history
-across all block boundaries. A forward copy can read a byte that the same
+It decodes the first RFC 1950 member containing any sequence of stored,
+fixed-Huffman and dynamic-Huffman DEFLATE blocks. The output buffer serves
+as the LZ77 history across all block boundaries. A forward copy can read a byte that the same
 match just wrote, so distance 1 can expand a single byte into a long run.
 
 The library and its engine tests have no HOL Light dependencies. The
@@ -20,17 +20,17 @@ its input length. A negative limit gives `OutputFull`. Allocation, conversion
 to `Bytes` and the typed error wrapper are outside the binary theorem.
 
 The borrowed export takes three disjoint MoonBit payloads, each with a
-little-endian length at pointer minus four. The fixed alphabets use compact
-canonical ranges in locals. The export therefore retains the 16-byte minimum
-workspace, and the safe API reserves 4 KiB for future dynamic tables. No
-caller initialization is needed.
+little-endian length at pointer minus four. The export and the safe API
+both require 4,096 workspace bytes. The fixed decoder keeps its canonical ranges in
+locals. The dynamic decoder builds its tables in the workspace and initializes
+each slot it reads, so callers can reuse dirty memory.
 
 | Return | Meaning | Effect |
 | --- | --- | --- |
-| `-4` | Workspace smaller than 16 bytes | No writes, even for malformed input |
+| `-4` | Workspace smaller than 4,096 bytes | No writes, even for malformed input |
 | `-3` | Valid header with FDICT set | No writes |
 | `-2` | A complete command would exceed capacity | Earlier commands remain, current command untouched |
-| `-1` | Invalid framing, unsupported block type, malformed command or checksum mismatch | Complete commands remain |
+| `-1` | Invalid framing, reserved block type, malformed command or checksum mismatch | Complete commands remain |
 | `n >= 0` | Valid member | The first `n` destination bytes hold the output |
 
 A command writes one stored payload, literal or match. The decoder checks
@@ -38,8 +38,16 @@ LEN, NLEN and the entire stored payload before capacity. For a match it
 reads both extra fields, rejects reserved symbols 286–287 and 30–31, and
 checks the distance against both the output length and the advertised
 window `2^(CINFO + 8)` before checking capacity. Both 285 and 284 with
-extra value 31 encode 258 bytes. Dynamic and reserved headers return
-`-1` as soon as they are reached.
+extra value 31 encode 258 bytes. The reserved block type
+`11` returns `-1`. A dictionary flag returns `-3` before block decoding.
+
+A dynamic header describes up to 286 literal/length widths and 32 distance
+widths. The decoder first builds a complete code-length tree. Repeat codes
+16, 17 and 18 expand into one array, so a run can cross the alphabet
+boundary. A literal/length tree must include symbol 256. Either data tree
+can be complete or have a single one-bit code. An empty distance tree is
+valid until a match needs a distance. The decoder rejects missing branches,
+oversubscribed trees and all other incomplete trees.
 
 The low bits of the buffer hold the next unread bits. With `ip` the next
 byte to fetch, the cursor is `8 * ip - nbits`. Refills stop as soon as a
@@ -48,8 +56,9 @@ after a field. A stored block and the final trailer start at byte
 `ip - (nbits >> 3)` after discarding padding. If all four trailer bytes are
 available, the kernel writes the consumed count (trailer offset plus four)
 and the expected Adler-32 at workspace offsets 0 and 4, little-endian.
-These writes also occur on checksum mismatch. The remaining workspace,
-output tail, source, headers and surrounding bytes are preserved.
+These writes also occur on checksum mismatch. Workspace bytes 8 through
+4,095 are private scratch. The output tail, source, headers, bytes beyond the
+workspace minimum and all surrounding bytes are preserved.
 
 ## Binary correspondence and termination
 
@@ -57,23 +66,26 @@ output tail, source, headers and surrounding bytes are preserved.
 | --- | --- | --- |
 | 0 | `zlib_length_code` | Read a length header |
 | 1 | `zlib_finish_code` | Accumulate up to 5,552 bytes, reduce modulo 65,521, repeat and compare |
-| 2 | `zlib_member_code` | Validate framing, decode stored and fixed blocks and read the big-endian trailer |
+| 2 | `zlib_member_code` | Validate framing, decode all three block types and read the big-endian trailer |
 | 3 | `zlib_inflate_code` | Exported call to function 4 |
 | 4 | `zlib_dispatch_code` | Read lengths, call 2, then call 1 on structural success |
 
 [`zlib_inflate_total`](../../zlibproof/closed.mbt) covers the extracted
 `Call(3)` without a stream-validity premise. Its whole-memory layout puts
 the three buffers in address order with arbitrary intervening bytes. Input
-length and capacity are below 2³¹ and the two byte ranges do not wrap.
+length and capacity are below 2³¹. The input, destination and any required
+4 KiB of workspace must fit in the 32-bit address space.
 The underlying separation-logic call theorem permits any disjoint placement.
 
 For input length `n` and capacity `c`, every execution takes at most
-`161 + (8*n + 1) * (2157 + 45*c) + 155497 * (c + 1)` reductions.
+`161 + (8*n + 1) * (2006174 + 45*c) + 155497 * (c + 1)` reductions.
 A final state exists and every reachable irreducible state has the specified
-result and exact memory. The [member scan](../../zlibproof/member_spec.mbt)
-tracks the committed prefix even on error. The [ABI relation](../../zlibproof/refinement.mbt)
-connects the status, output and consumed count to `spec_decode_into`.
-It handles a short workspace and the first dynamic header explicitly.
+result and memory contents outside private scratch. The
+[member scan](../../zlibproof/member_spec.mbt) tracks the committed prefix
+even on error. The [ABI relation](../../zlibproof/refinement.mbt) connects
+the status, output and consumed count to `spec_decode_into`.
+This correspondence holds for every byte sequence when the workspace is
+large enough. A shorter workspace always gives `-4` with no writes.
 
 The [command loop](../../zlibproof/stored_proof.mbt) shares one rank,
 the remaining number of input bits, between header and token phases.
@@ -82,18 +94,38 @@ by missing bits. The [canonical search](../../zlibproof/huffman_loop.mbt)
 extends a prefix in transmission order until it reaches a code. The
 [fixed ranges](../../zlibproof/huffman_proof.mbt) are derived from the
 specification's runs of code lengths using `first`, `count` and `symbol_at`.
-The distance alphabet is a single run at depth five. The [field proofs](../../zlibproof/fields.mbt)
-use the length and distance formula equivalences. Both [copy loops](../../zlibproof/lz77_proof.mbt)
+The fixed distance alphabet is a single run at depth five. The
+[field proofs](../../zlibproof/fields.mbt) use the length and distance
+formula equivalences. Both [copy loops](../../zlibproof/lz77_proof.mbt)
 decrease the number of remaining bytes.
+
+For dynamic blocks, the [header proof](../../zlibproof/dynamic_header.mbt)
+uses the verified code-length permutation. The
+[builder](../../zlibproof/tree_build_proof.mbt) counts widths, computes
+the first code and offset at each depth, and
+[scatters symbols](../../zlibproof/tree_sort_proof.mbt) in numeric order.
+The [validation proof](../../zlibproof/tree_validate.mbt) relates the final
+code space and singleton checks to the reference predicates.
+[Table lookup](../../zlibproof/tree_decode_proof.mbt) consumes at most
+seven or fifteen bits. The [expansion loop](../../zlibproof/repeat_proof.mbt)
+decreases the number of missing widths, with a separate counter for copies
+inside one run. Both compressed block types share the token and copy proofs.
 
 [Kernel witnesses](../../zlibproof/kernel_wbtest.mbt) execute real members
 with `@wasm.run` and discharge the closed and total theorem premises.
+A [balanced byte list](../../zlibproof/cells_wbtest.mbt) keeps the 4 KiB
+workspace shallow. The evaluator instantiates cached context rules and
+checks each load and store as an ordinary HOL reduction. The cases include
+the dynamic EOB streams ending in `03` and `07`, the invalid singleton
+branch ending in `0b`, and an overlapping match encoded with dynamic trees.
 [Engine tests](zlib_test.mbt) include both 258 encodings, a zero checksum,
 12,000-byte expansions and non-byte-aligned block changes. The
 [differential test](../../tools/zlib_differential.py) exposes memory in a
 copy of the release binary for Node. Python zlib supplies the expected
-output and member boundary. A separate parser tracks command boundaries
-for whole-memory checks on truncation and overflow. The code section and
+output and member boundary for compression levels 0 through 9. Explicit
+RFC cases cover the 31- and 32-slot distance headers that Python zlib
+rejects, and strict CINFO checks that some builds omit. A separate parser
+tracks command boundaries for whole-memory checks on truncation and overflow. The code section and
 on-disk Wasm stay unchanged.
 
 ## Replay from the repository root

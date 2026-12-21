@@ -2,17 +2,17 @@
 fn copy_state(match_ : Bool, rank : String) -> String {
   let common = "LENGTH(hist)+n <= LENGTH(buf)"
   if match_ {
-    registers(
+    token_registers(
       ["n", "offset"],
       "\{common} && b < 8 && 1 <= offset && offset <= LENGTH(hist) && \{remaining} < outer && \{remaining} < fuel && zscan(fuel,input,LENGTH(buf),ZState(p,copy(n,offset,hist),\{token_phase})) == \{res} && \{rank}",
-      [(11, "n"), (15, "offset"), (16, "1")],
+      [(17, "n"), (25, "offset")],
     )
   } else {
     let left = "8*LENGTH(input)-8*(i+n)"
     registers(
       ["n"],
       "\{common} && b == 0 && i+n <= LENGTH(input) && \{left} < outer && \{left} < fuel && zafter(input,LENGTH(buf),fuel,8*(i+n),stored_bytes(n,input,i,hist),last) == \{res} && \{rank}",
-      [(11, "n"), (16, "0")],
+      [(17, "n"), (22, "0")],
     )
   }
 }
@@ -160,7 +160,7 @@ fn copy_vcs(match_ : Bool) -> Array[@tactics.Tactic] raise {
 ///|
 fn copy_loop(match_ : Bool) -> Fragment raise {
   let name = if match_ { "zmatch" } else { "zstored" }
-  let labels = (if match_ { [] } else { [tokens()] }) +
+  let labels = (if match_ { [] } else { [dyn_entry(), tokens()] }) +
     [end_block()] +
     outer_labels()
   let (_, body, tail) = if match_ { token_parts(4) } else { header_parts() }
@@ -186,8 +186,8 @@ fn copy_loop(match_ : Bool) -> Fragment raise {
   let more = if match_ {
     seq([
       have("SUC((fuel : Num)-1) == fuel", @int.asm_arith_tac),
-      witnesses({ "mode": "1", "fuel": "(fuel : Num)-1" }),
-      both([thm("copy"), arith("!(1 == 0)")]),
+      witnesses({ "fuel": "(fuel : Num)-1" }),
+      both([thm("copy")]),
       arw([]),
       @int.asm_arith_tac,
     ])
@@ -209,7 +209,7 @@ fn copy_loop(match_ : Bool) -> Fragment raise {
       if match_ {
         end_block()
       } else {
-        tokens()
+        dyn_entry()
       },
       labels,
       [more],

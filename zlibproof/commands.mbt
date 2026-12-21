@@ -3,7 +3,7 @@
 // of its input, distance and capacity checks have succeeded.
 
 ///|
-let token_phase = "Tokens(last == 1,fixed_litlen_lengths,fixed_dist_lengths)"
+let token_phase = "Tokens(last == 1,ll,dl)"
 
 ///|
 let scan_vars = "∀ input : \{bs}, ∀ cap : Num, ∀ fuel : Num, ∀ p : Num, ∀ hist : \{bs}, "
@@ -11,7 +11,7 @@ let scan_vars = "∀ input : \{bs}, ∀ cap : Num, ∀ fuel : Num, ∀ p : Num, 
 ///|
 fn command_rules() -> Unit raise {
   let run = "(t : ZState) => zscan(fuel,input,cap,t)"
-  let args = "input,cap,fuel,start,hist,last"
+  let args = "input,cap,fuel,start,hist,last,ll,dl"
   let window = "zwindow(input)"
   let commit = (cmd : String) => {
     "zcommit(input,cap,ZState(start,hist,\{token_phase}),\{run},\{cmd})"
@@ -22,16 +22,12 @@ fn command_rules() -> Unit raise {
   def(
     "ztoken",
     "ztoken(\{args},tok) == " +
-    commit(
-      "token_command(\{window},input,hist,last == 1,fixed_litlen_lengths,fixed_dist_lengths,tok)",
-    ),
+    commit("token_command(\{window},input,hist,last == 1,ll,dl,tok)"),
   )
   def(
     "zlength",
     "zlength(\{args},p,j) == " +
-    commit(
-      "length_command(\{window},input,p,hist,\{token_phase},fixed_dist_lengths,j)",
-    ),
+    commit("length_command(\{window},input,p,hist,\{token_phase},dl,j)"),
   )
   def(
     "zdistance",
@@ -46,11 +42,11 @@ fn command_rules() -> Unit raise {
   let _ = lemma(
     "ztoken_scan",
     scan_vars +
-    "∀ last : Num, zscan(SUC(fuel),input,cap,ZState(p,hist,\{token_phase})) == ztoken(input,cap,fuel,p,hist,last,zsearch(input,p,fixed_litlen_lengths,0,0))",
+    "∀ last : Num, ∀ ll : \{ns}, ∀ dl : \{ns}, zscan(SUC(fuel),input,cap,ZState(p,hist,\{token_phase})) == ztoken(input,cap,fuel,p,hist,last,ll,dl,zsearch(input,p,ll,0,0))",
     rw(
       [
-        "zscan", "zdynamic", "command", "zphase", "cursor", "history", "phase_command",
-        "ztoken", "zsearch_start",
+        "zscan", "command", "zphase", "cursor", "history", "phase_command", "ztoken",
+        "zsearch_start",
       ].map(thm) +
       [
         @ind_types.distinctness("phase"),
@@ -138,8 +134,8 @@ fn command_rules() -> Unit raise {
 ///|
 fn header_rules() -> Array[@kernel.Thm] {
   [
-    "zscan", "zdynamic", "command", "phase_command", "cursor", "history", "zphase",
-    "in_bits", "block_command",
+    "zscan", "command", "phase_command", "cursor", "history", "zphase", "in_bits",
+    "block_command",
   ].map(thm)
 }
 

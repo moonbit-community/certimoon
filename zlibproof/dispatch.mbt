@@ -38,6 +38,7 @@ fn dispatch_calls(f : FunctionSpec) -> Array[(Int32, Array[String])] {
       src_pts,
       "pts(val((dst : Word[32]))+LENGTH(\{produced}),zrest(LENGTH(\{produced}),(buf : \{bs})))",
       cell("work", 0, "word(zpos(\{res})+4)"),
+      "zroom((work : Word[32]))",
     ] +
     headers()
   calls.push(
@@ -112,7 +113,7 @@ fn sign_tac() -> @tactics.Tactic raise {
 fn finish_pre() -> @tactics.Tactic raise {
   seq([
     sign_tac(),
-    have("!(val((nw : Word[32])) < 16)", @int.asm_arith_tac),
+    have("!(val((nw : Word[32])) < 4096)", @int.asm_arith_tac),
     have(
       "val((dst : Word[32]))+LENGTH(\{produced}) <= 4294967296",
       @int.asm_arith_tac,
@@ -135,7 +136,7 @@ fn prove_dispatch(
   let post = seq([sign_tac(), arw([thm("zreturn")])])
   let done = seq([
     sign_tac(),
-    have("!(val((nw : Word[32])) < 16)", @int.asm_arith_tac),
+    have("!(val((nw : Word[32])) < 4096)", @int.asm_arith_tac),
     take_star(),
     arw(
       ["zreturn", "zmeta", "zexpected", "zcount", "zdata", "pts_split"].map(thm) +
