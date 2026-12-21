@@ -10,7 +10,7 @@ fn Book::scattered(self : Book) -> String {
   self.state(
     ["k"],
     "\{self.built()} && zsorted(ws,\{a},\{xs},\{d},k+1) && k < LENGTH(\{xs}) && LENGTH(\{xs})-k == r",
-    [(8, "k")],
+    [(10, "k")],
   )
 }
 
@@ -92,7 +92,7 @@ fn Book::scatter(self : Book) -> Fragment raise {
 fn Book::ready(self : Book) -> String {
   let (_, _, a, _, d, xs) = self.info()
   if self is DistBook {
-    return tokens()
+    return Book::LitBook.root_start()
   }
   self.state([], self.valid() + " && ztable(ws,\{a},\{xs},\{d})", [])
 }

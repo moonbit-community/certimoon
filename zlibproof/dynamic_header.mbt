@@ -56,7 +56,7 @@ fn dyn_refill(
   let rank = "\{k}-b"
   let step = seq([
     comparisons(),
-    have("(b : Num)<13", @int.asm_arith_tac),
+    have("(b : Num)<24", @int.asm_arith_tac),
     witnesses({ "b": "(b : Num)+8", "i": "(i : Num)+1" }),
     asimp([thm("zrefill"), @equal.gsym(@words.thm("WORD_ADD"))]),
     @int.asm_arith_tac,
@@ -88,15 +88,15 @@ fn count_state(index : Int32, bound : String) -> String {
     registers(
       [],
       "3 <= p && \{remaining} < outer && \{remaining} < fuel && zbegin(input,LENGTH(buf),fuel,p,hist,last) == \{res} && \{base}",
-      [(22, "2")],
+      [(23, "2")],
     )
   } else {
     let off = index * 5
     registers(
       ["start"],
       "\{dy_prior} && start+\{off} <= p && p <= start+\{off} && zbegin(\{dyn_args}) == \{res} && \{base}",
-      [(22, "2"), (19, "257+le_bits(input,start,5)")] +
-      (if index == 2 { [(23, "1+le_bits(input,start+5,5)")] } else { [] }),
+      [(23, "2"), (19, "257+le_bits(input,start,5)")] +
+      (if index == 2 { [(24, "1+le_bits(input,start+5,5)")] } else { [] }),
     )
   }
 }
@@ -111,7 +111,7 @@ fn cl_state(bound : String, zero : Bool) -> String {
   registers(
     ["start", "nll", "nd", "ncl", "k"],
     "\{dy_prior} && \{sizes_ok} && 4 <= ncl && ncl <= 19 && \{cl_cont} && \{prefix} && \{bound}",
-    [(22, "2"), (19, "nll"), (23, "nd"), (28, "ncl"), (8, "k")],
+    [(23, "2"), (19, "nll"), (24, "nd"), (28, "ncl"), (10, "k")],
   )
 }
 
@@ -302,7 +302,7 @@ fn cl_done() -> String {
   registers(
     ["start", "nll", "nd", "tree"],
     "\{dy_prior} && \{sizes_ok} && start <= p && b < 8 && LENGTH(tree) == 19 && ALL((x : Num) => x <= 7,tree) && zlens(ws,320,tree) && zcheck_cl(\{dyn_args},nll,nd,p,tree) == \{res}",
-    [(22, "2"), (19, "nll"), (23, "nd")],
+    [(23, "2"), (19, "nll"), (24, "nd")],
   )
 }
 

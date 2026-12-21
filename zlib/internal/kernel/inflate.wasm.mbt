@@ -7,8 +7,9 @@
 /// 0..317 and 320..338. Each table (340, 412, 752) has counts, first
 /// codes, offsets and sorted symbols at +0, +16, +32 and +48. The
 /// builders reuse the cursor array at 840 after clearing it.
-/// Each refill appends one byte only while a field is incomplete, so
-/// at most 20 bits are live and fewer than eight remain after a field.
+/// Once both trees are validated the width vector is dead. Reuse 0..255
+/// and 256..319 for the literal and distance roots. Speculative refills
+/// keep at most 31 bits. EOB rewinds whole unread bytes before dispatch.
 #borrow(src, dst, work)
 extern "wasm" fn inflate_member(
   src : Bytes,
@@ -241,6 +242,35 @@ extern "wasm" fn inflate_member(
   #|          i32.lt_u
   #|          br_if 4
   #|          drop
+  #|          ;; Copy whole words only inside the validated payload.
+  #|          loop
+  #|            local.get 17
+  #|            i32.const 4
+  #|            i32.ge_u
+  #|            if
+  #|              local.get 2
+  #|              local.get 7
+  #|              i32.add
+  #|              local.get 0
+  #|              local.get 6
+  #|              i32.add
+  #|              i32.load
+  #|              i32.store
+  #|              local.get 6
+  #|              i32.const 4
+  #|              i32.add
+  #|              local.set 6
+  #|              local.get 7
+  #|              i32.const 4
+  #|              i32.add
+  #|              local.set 7
+  #|              local.get 17
+  #|              i32.const 4
+  #|              i32.sub
+  #|              local.set 17
+  #|              br 1
+  #|            end
+  #|          end
   #|          loop
   #|            local.get 17
   #|            if
@@ -1347,6 +1377,186 @@ extern "wasm" fn inflate_member(
   #|          i32.lt_u
   #|          br_if 0
   #|        end
+  #|        ;; Walk each 8-bit prefix in transmission order. Stop at the
+  #|        ;; first assigned depth, or write zero for canonical fallback.
+  #|        i32.const 0
+  #|        local.set 22
+  #|        loop
+  #|          i32.const 0
+  #|          local.set 13
+  #|          i32.const 0
+  #|          local.set 14
+  #|          loop
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 22
+  #|            local.get 14
+  #|            i32.shr_u
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 14
+  #|            i32.const 1
+  #|            i32.add
+  #|            local.set 14
+  #|            local.get 4
+  #|            local.get 14
+  #|            i32.const 2
+  #|            i32.shl
+  #|            i32.add
+  #|            i32.load offset=1720
+  #|            local.set 24
+  #|            local.get 13
+  #|            local.get 24
+  #|            local.get 4
+  #|            local.get 14
+  #|            i32.const 2
+  #|            i32.shl
+  #|            i32.add
+  #|            i32.load offset=1656
+  #|            i32.add
+  #|            i32.lt_u
+  #|            if
+  #|              local.get 4
+  #|              local.get 22
+  #|              i32.const 2
+  #|              i32.shl
+  #|              i32.add
+  #|              local.get 4
+  #|              local.get 4
+  #|              local.get 14
+  #|              i32.const 2
+  #|              i32.shl
+  #|              i32.add
+  #|              i32.load offset=1784
+  #|              local.get 13
+  #|              local.get 24
+  #|              i32.sub
+  #|              i32.add
+  #|              i32.const 2
+  #|              i32.shl
+  #|              i32.add
+  #|              i32.load offset=1848
+  #|              i32.const 4
+  #|              i32.shl
+  #|              local.get 14
+  #|              i32.add
+  #|              i32.store offset=8
+  #|            else
+  #|              local.get 14
+  #|              i32.const 8
+  #|              i32.lt_u
+  #|              br_if 1
+  #|              local.get 4
+  #|              local.get 22
+  #|              i32.const 2
+  #|              i32.shl
+  #|              i32.add
+  #|              i32.const 0
+  #|              i32.store offset=8
+  #|            end
+  #|          end
+  #|          local.get 22
+  #|          i32.const 1
+  #|          i32.add
+  #|          local.set 22
+  #|          local.get 22
+  #|          i32.const 256
+  #|          i32.lt_u
+  #|          br_if 0
+  #|        end
+  #|        ;; Walk each 6-bit prefix in transmission order. Stop at the
+  #|        ;; first assigned depth, or write zero for canonical fallback.
+  #|        i32.const 0
+  #|        local.set 22
+  #|        loop
+  #|          i32.const 0
+  #|          local.set 13
+  #|          i32.const 0
+  #|          local.set 14
+  #|          loop
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 22
+  #|            local.get 14
+  #|            i32.shr_u
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 14
+  #|            i32.const 1
+  #|            i32.add
+  #|            local.set 14
+  #|            local.get 4
+  #|            local.get 14
+  #|            i32.const 2
+  #|            i32.shl
+  #|            i32.add
+  #|            i32.load offset=3080
+  #|            local.set 24
+  #|            local.get 13
+  #|            local.get 24
+  #|            local.get 4
+  #|            local.get 14
+  #|            i32.const 2
+  #|            i32.shl
+  #|            i32.add
+  #|            i32.load offset=3016
+  #|            i32.add
+  #|            i32.lt_u
+  #|            if
+  #|              local.get 4
+  #|              local.get 22
+  #|              i32.const 2
+  #|              i32.shl
+  #|              i32.add
+  #|              local.get 4
+  #|              local.get 4
+  #|              local.get 14
+  #|              i32.const 2
+  #|              i32.shl
+  #|              i32.add
+  #|              i32.load offset=3144
+  #|              local.get 13
+  #|              local.get 24
+  #|              i32.sub
+  #|              i32.add
+  #|              i32.const 2
+  #|              i32.shl
+  #|              i32.add
+  #|              i32.load offset=3208
+  #|              i32.const 4
+  #|              i32.shl
+  #|              local.get 14
+  #|              i32.add
+  #|              i32.store offset=1032
+  #|            else
+  #|              local.get 14
+  #|              i32.const 6
+  #|              i32.lt_u
+  #|              br_if 1
+  #|              local.get 4
+  #|              local.get 22
+  #|              i32.const 2
+  #|              i32.shl
+  #|              i32.add
+  #|              i32.const 0
+  #|              i32.store offset=1032
+  #|            end
+  #|          end
+  #|          local.get 22
+  #|          i32.const 1
+  #|          i32.add
+  #|          local.set 22
+  #|          local.get 22
+  #|          i32.const 64
+  #|          i32.lt_u
+  #|          br_if 0
+  #|        end
   #|      end
   #|      block
   #|        block
@@ -1359,6 +1569,119 @@ extern "wasm" fn inflate_member(
   #|          local.set 13
   #|          i32.const 0
   #|          local.set 14
+  #|          loop
+  #|            local.get 9
+  #|            i32.const 24
+  #|            i32.lt_u
+  #|            local.get 6
+  #|            local.get 1
+  #|            i32.lt_u
+  #|            i32.and
+  #|            if
+  #|              local.get 8
+  #|              local.get 0
+  #|              local.get 6
+  #|              i32.add
+  #|              i32.load8_u
+  #|              local.get 9
+  #|              i32.shl
+  #|              i32.add
+  #|              local.set 8
+  #|              local.get 6
+  #|              i32.const 1
+  #|              i32.add
+  #|              local.set 6
+  #|              local.get 9
+  #|              i32.const 8
+  #|              i32.add
+  #|              local.set 9
+  #|              br 1
+  #|            end
+  #|          end
+  #|          ;; No fixed code can end in the first 6 bits.
+  #|          local.get 9
+  #|          i32.const 6
+  #|          i32.ge_u
+  #|          if
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 9
+  #|            i32.const 6
+  #|            i32.sub
+  #|            local.set 9
+  #|            i32.const 6
+  #|            local.set 14
+  #|          end
   #|          loop
   #|            local.get 9
   #|            i32.eqz
@@ -1456,6 +1779,70 @@ extern "wasm" fn inflate_member(
   #|          drop
   #|          br 1
   #|        end
+  #|        ;; Refill without demanding another byte. A short prefix at EOF
+  #|        ;; still goes through the bit-by-bit decoder with its cursor intact.
+  #|        loop
+  #|          local.get 9
+  #|          i32.const 24
+  #|          i32.lt_u
+  #|          local.get 6
+  #|          local.get 1
+  #|          i32.lt_u
+  #|          i32.and
+  #|          if
+  #|            local.get 8
+  #|            local.get 0
+  #|            local.get 6
+  #|            i32.add
+  #|            i32.load8_u
+  #|            local.get 9
+  #|            i32.shl
+  #|            i32.add
+  #|            local.set 8
+  #|            local.get 6
+  #|            i32.const 1
+  #|            i32.add
+  #|            local.set 6
+  #|            local.get 9
+  #|            i32.const 8
+  #|            i32.add
+  #|            local.set 9
+  #|            br 1
+  #|          end
+  #|        end
+  #|        local.get 9
+  #|        i32.const 8
+  #|        i32.ge_u
+  #|        if
+  #|          local.get 4
+  #|          local.get 8
+  #|          i32.const 255
+  #|          i32.and
+  #|          i32.const 2
+  #|          i32.shl
+  #|          i32.add
+  #|          i32.load offset=8
+  #|          local.tee 13
+  #|          if
+  #|            local.get 13
+  #|            i32.const 15
+  #|            i32.and
+  #|            local.set 14
+  #|            local.get 8
+  #|            local.get 14
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 9
+  #|            local.get 14
+  #|            i32.sub
+  #|            local.set 9
+  #|            local.get 13
+  #|            i32.const 4
+  #|            i32.shr_u
+  #|            local.set 13
+  #|            br 2
+  #|          end
+  #|        end
   #|        ;; Dynamic canonical lookup. Misses at depth 15 are invalid.
   #|        i32.const 0
   #|        local.set 13
@@ -1549,6 +1936,25 @@ extern "wasm" fn inflate_member(
   #|      i32.const 256
   #|      i32.eq
   #|      if
+  #|        ;; Retain only the partial byte, including for a following block.
+  #|        local.get 6
+  #|        local.get 9
+  #|        i32.const 3
+  #|        i32.shr_u
+  #|        i32.sub
+  #|        local.set 6
+  #|        local.get 9
+  #|        i32.const 7
+  #|        i32.and
+  #|        local.set 9
+  #|        local.get 8
+  #|        i32.const 1
+  #|        local.get 9
+  #|        i32.shl
+  #|        i32.const 1
+  #|        i32.sub
+  #|        i32.and
+  #|        local.set 8
   #|        i32.const 0
   #|        local.set 12
   #|        br 1
@@ -1678,6 +2084,95 @@ extern "wasm" fn inflate_member(
   #|          local.set 14
   #|          loop
   #|            local.get 9
+  #|            i32.const 24
+  #|            i32.lt_u
+  #|            local.get 6
+  #|            local.get 1
+  #|            i32.lt_u
+  #|            i32.and
+  #|            if
+  #|              local.get 8
+  #|              local.get 0
+  #|              local.get 6
+  #|              i32.add
+  #|              i32.load8_u
+  #|              local.get 9
+  #|              i32.shl
+  #|              i32.add
+  #|              local.set 8
+  #|              local.get 6
+  #|              i32.const 1
+  #|              i32.add
+  #|              local.set 6
+  #|              local.get 9
+  #|              i32.const 8
+  #|              i32.add
+  #|              local.set 9
+  #|              br 1
+  #|            end
+  #|          end
+  #|          ;; No fixed code can end in the first 4 bits.
+  #|          local.get 9
+  #|          i32.const 4
+  #|          i32.ge_u
+  #|          if
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 13
+  #|            i32.const 1
+  #|            i32.shl
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.and
+  #|            i32.add
+  #|            local.set 13
+  #|            local.get 8
+  #|            i32.const 1
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 9
+  #|            i32.const 4
+  #|            i32.sub
+  #|            local.set 9
+  #|            i32.const 4
+  #|            local.set 14
+  #|          end
+  #|          loop
+  #|            local.get 9
   #|            i32.eqz
   #|            if
   #|              i32.const -1
@@ -1724,6 +2219,70 @@ extern "wasm" fn inflate_member(
   #|            br_if 0
   #|          end
   #|          br 1
+  #|        end
+  #|        ;; Refill without demanding another byte. A short prefix at EOF
+  #|        ;; still goes through the bit-by-bit decoder with its cursor intact.
+  #|        loop
+  #|          local.get 9
+  #|          i32.const 24
+  #|          i32.lt_u
+  #|          local.get 6
+  #|          local.get 1
+  #|          i32.lt_u
+  #|          i32.and
+  #|          if
+  #|            local.get 8
+  #|            local.get 0
+  #|            local.get 6
+  #|            i32.add
+  #|            i32.load8_u
+  #|            local.get 9
+  #|            i32.shl
+  #|            i32.add
+  #|            local.set 8
+  #|            local.get 6
+  #|            i32.const 1
+  #|            i32.add
+  #|            local.set 6
+  #|            local.get 9
+  #|            i32.const 8
+  #|            i32.add
+  #|            local.set 9
+  #|            br 1
+  #|          end
+  #|        end
+  #|        local.get 9
+  #|        i32.const 6
+  #|        i32.ge_u
+  #|        if
+  #|          local.get 4
+  #|          local.get 8
+  #|          i32.const 63
+  #|          i32.and
+  #|          i32.const 2
+  #|          i32.shl
+  #|          i32.add
+  #|          i32.load offset=1032
+  #|          local.tee 13
+  #|          if
+  #|            local.get 13
+  #|            i32.const 15
+  #|            i32.and
+  #|            local.set 14
+  #|            local.get 8
+  #|            local.get 14
+  #|            i32.shr_u
+  #|            local.set 8
+  #|            local.get 9
+  #|            local.get 14
+  #|            i32.sub
+  #|            local.set 9
+  #|            local.get 13
+  #|            i32.const 4
+  #|            i32.shr_u
+  #|            local.set 13
+  #|            br 2
+  #|          end
   #|        end
   #|        ;; Dynamic canonical lookup. Misses at depth 15 are invalid.
   #|        i32.const 0
@@ -1917,6 +2476,70 @@ extern "wasm" fn inflate_member(
   #|      i32.lt_u
   #|      br_if 2
   #|      drop
+  #|      ;; Four bytes are already committed at the source.
+  #|      loop
+  #|        local.get 17
+  #|        i32.const 4
+  #|        i32.ge_u
+  #|        local.get 18
+  #|        i32.const 4
+  #|        i32.ge_u
+  #|        i32.and
+  #|        if
+  #|          local.get 2
+  #|          local.get 7
+  #|          i32.add
+  #|          local.get 2
+  #|          local.get 7
+  #|          local.get 18
+  #|          i32.sub
+  #|          i32.add
+  #|          i32.load
+  #|          i32.store
+  #|          local.get 7
+  #|          i32.const 4
+  #|          i32.add
+  #|          local.set 7
+  #|          local.get 17
+  #|          i32.const 4
+  #|          i32.sub
+  #|          local.set 17
+  #|          br 1
+  #|        end
+  #|      end
+  #|      ;; Distance one repeats the previous byte in every lane.
+  #|      loop
+  #|        local.get 17
+  #|        i32.const 4
+  #|        i32.ge_u
+  #|        local.get 18
+  #|        i32.const 1
+  #|        i32.eq
+  #|        i32.and
+  #|        if
+  #|          local.get 2
+  #|          local.get 7
+  #|          i32.add
+  #|          local.get 2
+  #|          local.get 7
+  #|          local.get 18
+  #|          i32.sub
+  #|          i32.add
+  #|          i32.load8_u
+  #|          i32.const 16843009
+  #|          i32.mul
+  #|          i32.store
+  #|          local.get 7
+  #|          i32.const 4
+  #|          i32.add
+  #|          local.set 7
+  #|          local.get 17
+  #|          i32.const 4
+  #|          i32.sub
+  #|          local.set 17
+  #|          br 1
+  #|        end
+  #|      end
   #|      ;; Each read sees earlier writes, including those in this match.
   #|      loop
   #|        local.get 17

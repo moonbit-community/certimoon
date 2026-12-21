@@ -100,3 +100,30 @@ test "dynamic members honor capacity, boundaries and invalid branches" {
     Err(Invalid),
   )
 }
+
+///|
+#cfg(target="wasm")
+test "short EOB, canonical fallback at depths 9 through 15 and unaligned word copies" {
+  let short = b"\x78\x01\x0d\xe0\xb7\x0d\x00\x00\x0c\xc3\x30\xdc\xc6\xff\x9f\x92\x08\x08\x07\x23\x01\xc8"
+  // Complete tree with one literal at each depth and a 15-bit EOB.
+  let deep = b"\x78\x01\x05\xe0\xfd\x93\x24\x49\x92\x24\xc9\x22\xb1\xa8\x79\x64\xf5\xec\xbd\xff\xff\xcf\x7d\xa0\xdd\xfb\x7e\x7f\xff\xfe\xfb\xdf\xff\xfd\xbf\xff\xef\xff\xf7\xff\x07\x02\x3f\x00\x6a"
+  let wide = b"\x78\x01\x00\x05\x00\xfa\xffABCDE\x83\x13\x00\x1b\x6b\x03\xa9"
+  for
+    (src, output) in [
+      (short, b"AAAAAAA"),
+      (deep, b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e"),
+      (wide, b"ABCDEABCDEABCD"),
+    ] {
+    let n = output.length()
+    assert_true(@zlib.decode(src, n) == Ok(output))
+    assert_true(
+      @zlib.decode_prefix(src + short, n) ==
+      Ok({ output, consumed: src.length(), }),
+    )
+    assert_true(@zlib.decode(src, n - 1) == Err(OutputFull))
+    assert_true(
+      @zlib.decode(src[:src.length() - 4].to_owned(), n) == Err(Invalid),
+    )
+  }
+  assert_true(@zlib.decode(short[:17].to_owned(), 3) == Err(OutputFull))
+}

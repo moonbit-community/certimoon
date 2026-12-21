@@ -131,14 +131,14 @@ fn prove_closed(
     kind="theorem",
     doc="Every reachable state can step or has the specified result and exact whole memory. Each stored block, literal or match commits atomically. Structural success checks the Adler-32 trailer.",
   )
-  // Each command consumes at least one bit. Bound both syntactic copy
-  // loops by cap and the prefix and refill loops by their field widths.
-  // The dynamic header contributes a constant per command. All three
-  // alphabets and the combined width vector have fixed maximum sizes.
+  // Each command consumes at least one bit. Bound the five copy loops
+  // by cap, including the wide steps that decrease the remainder by four.
+  // The two root builders add a fixed cost for at most 256 * 8 and
+  // 64 * 6 prefix steps. Refills are bounded by the reservoir width.
   // The checksum contributes one 5552-byte loop bound per outer rank.
   def(
     "zlib_step_bound",
-    "zlib_step_bound(n,cap) == 161 + (8*n+1)*(2006174+45*cap) + 155497*(cap+1)",
+    "zlib_step_bound(n,cap) == 161 + (8*n+1)*(2156191+122*cap) + 155497*(cap+1)",
     doc="A conservative reduction budget for input length n and destination capacity cap, including the exported call.",
   )
   let call_bound = @equal.conv_rule(

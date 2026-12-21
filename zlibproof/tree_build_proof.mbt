@@ -40,22 +40,22 @@ fn Book::state(
       (
         ["start", "nll", "nd", "tree"],
         "\{dy_prior} && \{sizes_ok} && start <= p && b < 8 && LENGTH(tree) == 19 && ALL((x : Num) => x <= 7,tree) && zlens(ws,320,tree) && zcheck_cl(\{dyn_args},nll,nd,p,tree) == \{res}",
-        [(19, "nll"), (23, "nd")],
+        [(19, "nll"), (24, "nd")],
       )
     LitBook =>
       (
         ["start", "ll", "dl"],
         "\{tree_pair} && zlens(ws,0,ll) && zlens(ws,LENGTH(ll),dl) && !(EL(256,ll) == 0)",
-        [(19, "LENGTH(ll)"), (23, "LENGTH(dl)")],
+        [(19, "LENGTH(ll)"), (24, "LENGTH(dl)")],
       )
     DistBook =>
       (
         ["start", "ll", "dl"],
         "\{tree_pair} && valid_litlen_tree(ll) && ztable(ws,412,ll,15) && zlens(ws,LENGTH(ll),dl)",
-        [(19, "LENGTH(ll)"), (23, "LENGTH(dl)")],
+        [(19, "LENGTH(ll)"), (24, "LENGTH(dl)")],
       )
   }
-  registers(fields + extra, "\{req} && \{facts}", [(22, "2")] + live + regs)
+  registers(fields + extra, "\{req} && \{facts}", [(23, "2")] + live + regs)
 }
 
 ///|
@@ -89,7 +89,7 @@ fn Book::zeroed(self : Book, cursor : Bool, test_ : String) -> String {
   let (_, _, a, _, _, _) = self.info()
   let extra = if cursor { self.built() + " && " } else { "" }
   let base = if cursor { 840 } else { a }
-  self.state(["k"], "\{extra}zzero(ws,\{base},k) && \{test_}", [(8, "k")])
+  self.state(["k"], "\{extra}zzero(ws,\{base},k) && \{test_}", [(10, "k")])
 }
 
 ///|
@@ -160,7 +160,7 @@ fn Book::prefix(self : Book, scatter : Bool, test_ : String) -> String {
   } else {
     "ztally(ws,\{a},widths_take(k,\{xs}),\{d})"
   }
-  self.state(["k"], "\{prefix} && \{test_}", [(8, "k")])
+  self.state(["k"], "\{prefix} && \{test_}", [(10, "k")])
 }
 
 ///|
@@ -305,7 +305,7 @@ fn Book::ranges(self : Book, test_ : String) -> String {
   self.state(
     ["e"],
     "\{self.counts()} && zstarts(ws,\{a},\{xs},e) && 1 <= e && \{test_}",
-    [(11, "e"), (13, "first(\{xs},e)"), (16, "zoff(\{xs},e)")],
+    [(12, "e"), (13, "first(\{xs},e)"), (17, "zoff(\{xs},e)")],
   )
 }
 

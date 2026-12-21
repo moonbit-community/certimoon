@@ -55,7 +55,7 @@ fn run_registers(
   registers(
     ["start", "nll", "nd", "tree", "lens", "t"] + extra,
     "\{dy_prior} && \{sizes_ok} && start <= p && LENGTH(tree) == 19 && ztable(ws,340,tree,7) && ALL((x : Num) => x <= 15,lens) && zlens(ws,0,lens) && LENGTH(lens) < nll+nd && \{needed} <= SUC(t) && \{facts}",
-    [(19, "nll"), (23, "nd"), (8, "LENGTH(lens)"), (22, "2")] + regs,
+    [(19, "nll"), (24, "nd"), (10, "LENGTH(lens)"), (23, "2")] + regs,
   )
 }
 
@@ -64,7 +64,7 @@ fn expanding(test_ : String) -> String {
   run_registers(
     [],
     "b < 8 && zexpanded(\{dyn_args},nll,expand(SUC(t),nll+nd,tree,input,p,lens)) == \{res} && \{test_}",
-    [(24, "zprev(lens)")],
+    [(25, "zprev(lens)")],
   )
 }
 

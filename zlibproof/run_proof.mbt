@@ -19,7 +19,7 @@ fn run_state(test_ : String) -> String {
   run_registers(
     ["j"],
     "\{needed} == s_rank && start < p && j < 19 && !(j == 16 && lens == NIL) && zrun_bits(j) <= 7 && b < zrun_bits(j)+8 && zrun(\{run_args},(j,p)) == \{res} && \{test_}",
-    [(14, "zrun_bits(j)"), (21, "zrun_base(j)"), (24, "zrun_value(lens,j)")],
+    [(16, "zrun_bits(j)"), (22, "zrun_base(j)"), (25, "zrun_value(lens,j)")],
   )
 }
 
@@ -123,10 +123,10 @@ fn repeat_state(bound : String) -> String {
     "\{dy_prior} && \{sizes_ok} && start < p && b < 8 && LENGTH(tree) == 19 && ztable(ws,340,tree,7) && ALL((x : Num) => x <= 15,lens) && zlens(ws,0,lens) && x <= 15 && LENGTH(lens)+n <= nll+nd && nll+nd-(LENGTH(lens)+n) <= t && nll+nd-(LENGTH(lens)+n) < s_rank && zexpanded(\{dyn_args},nll,expand(t,nll+nd,tree,input,p,APPEND(lens,REPLICATE(n,x)))) == \{res} && \{bound}",
     [
       (19, "nll"),
-      (23, "nd"),
-      (8, "LENGTH(lens)"),
-      (22, "2"),
-      (24, "x"),
+      (24, "nd"),
+      (10, "LENGTH(lens)"),
+      (23, "2"),
+      (25, "x"),
       (18, "n"),
     ],
   )

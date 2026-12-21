@@ -1,5 +1,5 @@
-// All field boundaries satisfy p+b=8*i and local 9 contains exactly
-// le_bits(input,p,b). A refill at b<k<=13 cannot exceed 20 bits.
+// All field boundaries satisfy p+b=8*i and release local 7 holds
+// le_bits(input,p,b). A speculative refill at b <= 23 cannot exceed 31 bits.
 
 ///|
 fn bitbuf_rules() -> Unit raise {
@@ -8,11 +8,11 @@ fn bitbuf_rules() -> Unit raise {
   let _ = lemma(
     "zbits_fit",
     vars +
-    "b <= 20 → le_bits(input,p,b) < 4294967296 && val((word(le_bits(input,p,b)) : Word[32])) == le_bits(input,p,b)",
+    "b <= 31 → le_bits(input,p,b) < 4294967296 && val((word(le_bits(input,p,b)) : Word[32])) == le_bits(input,p,b)",
     seq([
       strip(),
       have(
-        "EXP(2,(b : Num)) <= EXP(2,20)",
+        "EXP(2,(b : Num)) <= EXP(2,31)",
         seq([arw([@arith.thm("LE_EXP")]), calc(), rw([])]),
       ),
       @tactics.mp_tac(
@@ -48,7 +48,7 @@ fn bitbuf_rules() -> Unit raise {
   let _ = lemma(
     "zrefill",
     vars +
-    "∀ i : Num, p+b == 8*i && b < 13 → word_add((word(le_bits(input,p,b)) : Word[32]),word_jshl(word_zx(EL(i,input)),word(b))) == word(le_bits(input,p,b+8))",
+    "∀ i : Num, p+b == 8*i && b < 24 → word_add((word(le_bits(input,p,b)) : Word[32]),word_jshl(word_zx(EL(i,input)),word(b))) == word(le_bits(input,p,b+8))",
     seq([
       strip(),
       have("(b : Num) < 32", @int.asm_arith_tac),
@@ -62,7 +62,7 @@ fn bitbuf_rules() -> Unit raise {
       ]),
     ]),
   )
-  let cut = "∀ k : Num, k <= b && b <= 20 → "
+  let cut = "∀ k : Num, k <= b && b <= 31 → "
   let field = "le_bits(input,p,k)"
   let tail = "le_bits(input,p+k,b-k)"
   let split = lemma(
@@ -143,7 +143,7 @@ fn bitbuf_rules() -> Unit raise {
   let _ = lemma(
     "zconsume_bit",
     vars +
-    "1 <= b && b <= 20 → word_and(\{buf},word(1)) == word(stream_bit(input,p))",
+    "1 <= b && b <= 31 → word_and(\{buf},word(1)) == word(stream_bit(input,p))",
     seq([
       strip(),
       @tactics.mp_tac(
@@ -165,10 +165,10 @@ fn bitbuf_rules() -> Unit raise {
   let _ = lemma(
     "zconsume_tag",
     vars +
-    "3 <= b && b <= 20 → word_and(word_jushr(\{buf},word(1)),word(3)) == word(le_bits(input,p+1,2))",
+    "3 <= b && b <= 31 → word_and(word_jushr(\{buf},word(1)),word(3)) == word(le_bits(input,p+1,2))",
     seq([
       strip(),
-      have("1 <= (b : Num) && 2 <= b-1 && b-1 <= 20", @int.asm_arith_tac),
+      have("1 <= (b : Num) && 2 <= b-1 && b-1 <= 31", @int.asm_arith_tac),
       @logic.split_conjs(),
       @tactics.mp_tac(
         at("zconsume", ["(input : \{bs})", "(p : Num)+1", "(b : Num)-1", "2"]),
@@ -240,25 +240,26 @@ let task_args = "input,LENGTH(buf),fuel,start,hist,last,ll,dl"
 ///|
 fn Field::state(self : Field, rank : String) -> String {
   let k = self.width()
-  let bound = "b < \{k}+8 && \{k} <= 13 && \{rank}"
+  let bound = (if self is BlockHeader { "b < 11 && " } else { "" }) +
+    "\{k} <= 13 && \{rank}"
   match self {
     BlockHeader =>
       registers(
         [],
         "\{remaining} <= fuel && \{remaining} == outer && \{head_scan} == \{res} && \{bound}",
-        [(22, "0")],
+        [(23, "0")],
       )
     LengthExtra =>
       token_registers(
         ["start", "j"],
         "\{prior} && start < p && j < 29 && zlength(\{task_args},p,j) == \{res} && \{bound}",
-        [(14, k), (21, "EL(j,len_base)")],
+        [(16, k), (22, "EL(j,len_base)")],
       )
     DistanceExtra =>
       token_registers(
         ["start", "j", "n"],
         "\{prior} && start < p && j < 30 && n <= 258 && zdistance(\{task_args},n,(j,p)) == \{res} && \{bound}",
-        [(14, k), (21, "EL(j,dist_base)"), (17, "n")],
+        [(16, k), (22, "EL(j,dist_base)"), (15, "n")],
       )
   }
 }
@@ -267,7 +268,7 @@ fn Field::state(self : Field, rank : String) -> String {
 fn Field::entry(self : Field) -> String {
   match self {
     BlockHeader => header_start()
-    _ => self.state("b < 8")
+    _ => self.state("true")
   }
 }
 
@@ -317,7 +318,7 @@ fn Field::refill(self : Field, code : @kernel.Term) -> Fragment raise {
     outer_labels()
   let step = seq([
     comparisons(),
-    have("(b : Num) < 13", @int.asm_arith_tac),
+    have("(b : Num) < 24", @int.asm_arith_tac),
     witnesses({ "b": "(b : Num)+8", "i": "(i : Num)+1" }),
     asimp([thm("zrefill"), @equal.gsym(@words.thm("WORD_ADD"))]),
     @int.asm_arith_tac,
@@ -336,4 +337,53 @@ fn Field::refill(self : Field, code : @kernel.Term) -> Fragment raise {
     k.replace_all(old="(j,", new="((j : Num),") + "-(b : Num)",
   )
   body.ranked("z\{name}_refill", "r", "13", self.entry(), proof, proof)
+}
+
+///|
+/// At EOB the high whole bytes might be the next block, the trailer,
+/// or trailing input. Rewind those bytes without discarding the low
+/// partial byte. The header and trailer proofs can then use zalign.
+fn rewind_rules() -> Unit raise {
+  let w = @words.thm
+  let shrink = @equal.conv_rule(
+    @calc_num.num_reduce_conv,
+    @simp.rewrite_rule(ths([w("VAL_WORD"), w("DIMINDEX_32")]))(
+      at("val_jushr", ["(x : Word[32])", "(word(3) : Word[32])"]),
+    ),
+  )
+  let mask = @equal.conv_rule(
+    @calc_num.num_reduce_conv,
+    at("val_low_mask", ["(x : Word[32])", "3"]),
+  )
+  let _ = lemma(
+    "zrewind",
+    "∀ p : Num, ∀ b : Num, ∀ i : Num, p+b == 8*i && b <= 31 → MOD(b,8)<8 && MOD(b,8)<=b && p+MOD(b,8) == 8*(i-DIV(b,8)) && word_and((word(b) : Word[32]),word(7)) == word(MOD(b,8)) && word_sub((word(i) : Word[32]),word_jushr(word(b),word(3))) == word(i-DIV(b,8))",
+    seq([
+      gen(),
+      @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
+      @tactics.mp_tac(specialize(@arith.thm("DIVISION"), ["(b : Num)", "8"])),
+      calc(),
+      rw([]),
+      @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
+      have(
+        "(b : Num) < 4294967296 && MOD(b,8)<4294967296 && DIV(b,8)<4294967296 && DIV(b,8) <= (i : Num)",
+        @int.asm_arith_tac,
+      ),
+      @logic.split_conjs(),
+      have(
+        "word_jushr((word((b : Num)) : Word[32]),word(3)) == word(DIV(b,8))",
+        seq([
+          rw([
+            @equal.gsym(w("VAL_EQ")),
+            @bool.gen_all(@simp.rewrite_rule(ths([]))(shrink)),
+          ]),
+          asimp([thm("zval")]),
+        ]),
+      ),
+      asimp([thm("zword_sub")]),
+      rw([@equal.gsym(w("VAL_EQ")), @bool.gen_all(mask)]),
+      asimp([thm("zval")]),
+      @int.asm_arith_tac,
+    ]),
+  )
 }

@@ -87,7 +87,7 @@ fn header_start() -> String {
   registers(
     [],
     "b < 8 && \{remaining} <= fuel && \{remaining} == outer && \{head_scan} == \{res}",
-    [(22, "0")],
+    [(23, "0")],
   )
 }
 
@@ -124,7 +124,7 @@ fn stored_at() -> String {
   registers(
     [],
     "b == 0 && \{remaining} < fuel && \{remaining} < outer && zstored(input,LENGTH(buf),fuel,i,hist,last) == \{res}",
-    [(22, "0")],
+    [(23, "0")],
   )
 }
 

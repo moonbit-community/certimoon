@@ -161,6 +161,39 @@ test "a loop over locals" {
 }
 
 ///|
+test "long runs compose closed reductions and count steps across chunks" {
+  let cfg = @wasm.config(
+    [
+      Loop(NoResult, [
+        LocalGet(0), I32Const(1), Binop(I32, Sub), LocalTee(0), BrIf(0),
+      ]),
+      LocalGet(0),
+    ],
+    locals=[I32Val(640)],
+  )
+  let run = (limit : Int) => {
+    @wasm.run(cfg, max_steps=limit, memory_step=(_, _, _, _) => {
+      raise Failure("unexpected memory access")
+    })
+  }
+  let error = try {
+    ignore(run(2050))
+    ""
+  } catch {
+    Failure(msg) => msg
+    e => raise e
+  }
+  assert_eq(error, "certimoon/wasm run: no final state after 2050 steps")
+  let proof = run(10000)
+  let final_cfg = @wasm.config([I32Const(0)], locals=[I32Val(0)])
+  assert_true(@kernel.hyp(proof).is_empty())
+  let (_, args) = @basics.strip_comb(@kernel.concl(proof))
+  let args = args.to_array()
+  assert_true(@basics.aconv(args[0], cfg))
+  assert_true(@basics.aconv(args[1], final_cfg))
+}
+
+///|
 /// Checks that `body` computes `result` in the store `store` (with its
 /// instance), with no hypotheses.
 fn computes_in(

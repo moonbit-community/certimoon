@@ -147,4 +147,6 @@ fn dynamic_header() -> Fragment raise {
   .then_(Book::LitBook.build())
   .then_(start_build(DistBook, Book::LitBook.ready()))
   .then_(Book::DistBook.build())
+  .then_(Book::LitBook.compile_root())
+  .then_(Book::DistBook.compile_root())
 }

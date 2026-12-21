@@ -243,3 +243,60 @@ test "dynamic trees, dirty scratch, singleton branches and atomic overflow" {
     -1,
   )
 }
+
+///|
+test "a short dynamic literal commits at EOF and a short EOB leaves the trailer intact" {
+  // Seven one-bit As followed by the two-bit EOB. The first four As
+  // are already complete at byte 17, with no full root index left.
+  let src = b"\x78\x01\x0d\xe0\xb7\x0d\x00\x00\x0c\xc3\x30\xdc\xc6\xff\x9f\x92\x08\x08\x07\x23\x01\xc8"
+  let work = FixedArray::make(4096, b'\xff')
+  let dst = FixedArray::make(8, b'\xdd')
+  assert_eq(@zlib.zlib_inflate(src[:17].to_owned(), dst, work), -1)
+  assert_eq(Bytes::from_array(dst[:]), b"AAAA\xdd\xdd\xdd\xdd")
+  assert_eq(inflate(src[:17].to_owned(), FixedArray::make(3, b'\xdd')), -2)
+  assert_eq(@zlib.zlib_inflate(src[:18].to_owned(), dst, work), -1)
+  assert_eq(Bytes::from_array(dst[:]), b"AAAAAAA\xdd")
+  assert_eq(Bytes::from_array(work[:8]), Bytes::make(8, b'\xff'))
+  assert_eq(@zlib.zlib_inflate(src + src, dst, work), 7)
+  assert_eq(Bytes::from_array(work[:8]), b"\x16\x00\x00\x00\xc8\x01\x23\x07")
+}
+
+///|
+test "a stored history followed by one overlapping fixed match commits atomically" {
+  for
+    (src, history, output) in [
+      (
+        b"\x78\x01\x00\x01\x00\xfe\xffA\x83\x03\x00\x0e\x01\x02\x8b", 1, b"AAAAAAAAAA",
+      ),
+      (
+        b"\x78\x01\x00\x02\x00\xfd\xffAB\x83\x42\x00\x0b\x8a\x02\x4e", 2, b"ABABABABA",
+      ),
+      (
+        b"\x78\x01\x00\x03\x00\xfc\xffABC\x03\x23\x00\x09\x4a\x02\x10", 3, b"ABCABCAB",
+      ),
+      (
+        b"\x78\x01\x00\x04\x00\xfb\xffABCD\x03\x61\x00\x09\x58\x02\x15", 4, b"ABCDABCD",
+      ),
+      (
+        b"\x78\x01\x00\x05\x00\xfa\xffABCDE\x83\x13\x00\x1b\x6b\x03\xa9", 5, b"ABCDEABCDEABCD",
+      ),
+      (
+        b"\x78\x01\x00\x07\x00\xf8\xffABCDEFG\x83\x51\x00\x1f\xb4\x03\xfa", 7, b"ABCDEFGABCDEFGA",
+      ),
+      (
+        b"\x78\x01\x00\x08\x00\xf7\xffABCDEFGH\x83\xd1\x00\x24\x20\x04\x49", 8, b"ABCDEFGHABCDEFGH",
+      ),
+    ] {
+    let n = output.length()
+    let dst = FixedArray::make(n + 3, b'\xdd')
+    assert_eq(inflate(src, dst), n)
+    assert_eq(Bytes::from_array(dst[:]), output + b"\xdd\xdd\xdd")
+    let short = FixedArray::make(n - 1, b'\xdd')
+    assert_eq(inflate(src, short), -2)
+    assert_eq(Bytes::from_array(short[:history]), output[:history].to_owned())
+    assert_eq(
+      Bytes::from_array(short[history:]),
+      Bytes::make(n - 1 - history, b'\xdd'),
+    )
+  }
+}

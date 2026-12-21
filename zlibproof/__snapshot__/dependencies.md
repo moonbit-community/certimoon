@@ -1521,6 +1521,73 @@ REPLICATE
 list_of_seq
 ```
 
+## Theorem `zroot_simulation`
+
+10 definitions: 0 in wasm, 0 in logic, 10 in zlibproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From zlibproof (10)
+
+```
+stream_bit
+in_bits
+le_bits
+count
+first
+symbol_at
+huff_search
+decode_symbol
+zroot_entry
+zroot
+```
+
+### From hol_light (31 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+~
+/\
+<=
+EL
+\/
+_0
+==>
+DIV
+EXP
+MOD
+NIL
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+word
+FILTER
+LENGTH
+forall
+NUMERAL
+word_and
+word_jushr
+```
+
 ## Theorem `zlib_inflate_call`
 
 333 definitions: 235 in wasm, 16 in logic, 82 in zlibproof.

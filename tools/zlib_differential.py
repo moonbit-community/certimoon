@@ -146,6 +146,7 @@ def valid(stream, data, truncate=False):
     n = len(data)
     writes = list(commands(stream))
     assert (writes[-1][1] if writes else 0) == n
+    yield b64(stream), n, n, b64(expected), [used, checksum]
     for cap in (n, n + 17):
         yield b64(source), cap, n, b64(expected), [used, checksum]
     if n:
@@ -173,7 +174,37 @@ def valid(stream, data, truncate=False):
 
 
 def le(n, width):
-    return format(n, f"0{width}b")[::-1]
+    return format(n, f"0{width}b")[::-1] if width else ""
+
+
+def stored_block(data, last):
+    # Keep 65535 as one LEN even on zlib versions that split large inputs.
+    return struct.pack("<BHH", last, len(data), len(data) ^ 65535) + data
+
+
+def fixed_match(n, d):
+    j = max(i for i, base in enumerate(LENGTH) if base <= n)
+    length = ENCODE[257 + j] + le(n - LENGTH[j], EXTRA[j])
+    base = 1
+    for symbol, width in enumerate(DIST_EXTRA):
+        if d < base + (1 << width):
+            return length + f"{symbol:05b}" + le(d - base, width)
+        base += 1 << width
+    raise ValueError("distance out of range")
+
+
+def copy_cases():
+    history = bytes(range(256)) * 256
+    for n in (0, 1, 2, 3, 4, 5, 7, 8, 9, 65535):
+        data = history[:n]
+        yield from valid(member(stored_block(data, True), data), data, n < 10)
+    for d in (1, 2, 3, 4, 5, 7, 8, 32768):
+        # A nonuniform history distinguishes overlapping copies from memcpy.
+        prefix = history[:d + 1]
+        for n in (3, 4, 5, 7, 8, 9, 257, 258):
+            raw = stored_block(prefix, False) + packed("110" + fixed_match(n, d) + ENCODE[256])
+            data = prefix + (prefix[-d:] * ((n + d - 1) // d))[:n]
+            yield from valid(member(raw, data), data, d < 32768)
 
 
 def dynamic(nl, nd, lengths, tokens="", last=True, widths=None):
@@ -245,6 +276,12 @@ def dynamic_cases(rng):
     across = [2, 2, (18, 138), (18, 116), 2, (16, 3), 2, 2]
     yield from valid(member(packed(dynamic(258, 4, across, "10")), b""), b"", True)
     codes = alphabet + [1]
+    # Move the two-bit EOB through every byte position. A full stream
+    # permits read-ahead into the trailer. Its truncated prefixes also
+    # exercise successful short literals with fewer than eight bits left.
+    for n in range(1, 9):
+        bits = dynamic(258, 1, codes, "0" * n + "10")
+        yield from valid(member(packed(bits), b"A" * n), b"A" * n, True)
     sample = dynamic(258, 1, codes, "011010")
     yield from valid(member(packed(sample), b"AAAA"), b"AAAA", True)
     stored = b"\x00\x01\x00\xfe\xffA"
@@ -253,9 +290,41 @@ def dynamic_cases(rng):
     for blocks in (fixed + more + sample, more + fixed + sample):
         yield from valid(member(stored + packed(blocks), b"A" * 11), b"A" * 11, True)
 
+    # Rebuild over a live root. The next block has no distance codes.
+    # A missing distance must fail even though index 0 used to be valid.
+    first = dynamic(258, 1, codes, "011010", last=False)
+    empty = dynamic(258, 1, alphabet + [0], "010")
+    yield from valid(member(packed(first + empty), b"AAAAA"), b"AAAAA", True)
+    missing = dynamic(258, 1, alphabet + [0], "11010")
+    stale = member(packed(first + missing), b"A" * 7)
+    try:
+        zlib.decompress(stale)
+    except zlib.error:
+        yield b64(stale), 7, -1, b64(b"AAAA"), None
+    else:
+        raise AssertionError("Python accepted a match with an empty distance tree")
+
+    # Emit each depth on both sides of each root boundary. The two
+    # deepest leaves of the complete tree are both fifteen bits long.
+    deep_cl = [4] * 15 + [5, 6, 7, 7]
+    depths = list(range(1, 16)) + [15]
+    tokens = "".join(canonical(depths))
+    ll = depths[:-1] + [(18, 138), (18, 103), 15, 0]
+    bits = dynamic(257, 1, ll, tokens, widths=deep_cl)
+    yield from valid(member(packed(bits), bytes(range(15))), bytes(range(15)), True)
+    history = bytes(range(256))
+    data, tokens, d = bytearray(history), "", 1
+    for code, symbol in canonical(depths).items():
+        tokens += "11" + code + le(0, DIST_EXTRA[symbol])
+        for _ in range(3):
+            data.append(data[-d])
+        d += 1 << DIST_EXTRA[symbol]
+    bits = dynamic(258, 16, alphabet + depths, tokens + "10", widths=deep_cl)
+    raw = stored_block(history, False) + packed(bits)
+    yield from valid(member(raw, data), data, True)
+
     # Use the longest possible code in each of the three tables. There
     # are 286 literal/length slots, including trailing zero widths.
-    deep_cl = [4] * 15 + [5, 6, 7, 7]
     deep_ll = list(range(1, 15)) + [(18, 51), 15, (18, 138), (18, 52), 15, (18, 29)]
     bits = dynamic(286, 1, deep_ll + [0], "1" * 14 + "0" + "1" * 15, widths=deep_cl)
     yield from valid(member(packed(bits), b"A"), b"A", True)
@@ -312,6 +381,7 @@ def dynamic_cases(rng):
 
 def cases():
     rng = random.Random(1950)
+    yield from copy_cases()
     zero_tag = bytes(63473) + bytes([255]) * 256 + bytes([240])
     assert zlib.adler32(zero_tag) == 0
     payloads = [b"ABC", zero_tag, bytes([255]) * 12000, b"ABC" * 40000]

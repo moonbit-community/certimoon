@@ -6,8 +6,8 @@
 fn decoded(test_ : String) -> String {
   token_registers(
     ["start", "j"],
-    "\{prior} && start < p && b < 8 && j <= 285 && ztoken(\{task_args},(j,p)) == \{res} && \{test_}",
-    [(10, "j")],
+    "\{prior} && start < p && j <= 285 && ztoken(\{task_args},(j,p)) == \{res} && \{test_}",
+    [(9, "j")],
   )
 }
 
@@ -70,7 +70,9 @@ fn eob_cut() -> Fragment raise {
     token_facts(),
     have("(j : Num) == 256", @int.asm_arith_tac),
     @logic.subst_only("j"),
-    witnesses({}),
+    get_fact("zrewind", ["(p : Num)", "(b : Num)", "(i : Num)"]),
+    get_fact("zconsume", [source, "(p : Num)", "(b : Num)", "MOD((b : Num),8)"]),
+    witnesses({ "i": "(i : Num)-DIV((b : Num),8)", "b": "MOD((b : Num),8)" }),
     resolve_by("ztoken", token_rules() + [thm("zafter"), arith("!(256 < 256)")]),
     arw([]),
     @int.asm_arith_tac,
@@ -177,8 +179,8 @@ fn length_cut() -> Fragment raise {
 fn distance_start() -> String {
   token_registers(
     ["start", "n"],
-    "\{prior} && start < p && b < 8 && n <= 258 && zdistance(\{task_args},n,zsearch(input,p,dl,0,0)) == \{res}",
-    [(17, "n")],
+    "\{prior} && start < p && n <= 258 && zdistance(\{task_args},n,zsearch(input,p,dl,0,0)) == \{res}",
+    [(15, "n")],
   )
 }
 
@@ -186,8 +188,8 @@ fn distance_start() -> String {
 fn distance_decoded() -> String {
   token_registers(
     ["start", "n", "c"],
-    "\{prior} && start < p && b < 8 && n <= 258 && c < 32 && zdistance(\{task_args},n,(c,p)) == \{res}",
-    [(17, "n"), (10, "c")],
+    "\{prior} && start < p && n <= 258 && c < 32 && zdistance(\{task_args},n,(c,p)) == \{res}",
+    [(15, "n"), (9, "c")],
   )
 }
 
@@ -225,8 +227,8 @@ fn distance_cut() -> Fragment raise {
 fn match_ready() -> String {
   token_registers(
     ["start", "n", "offset"],
-    "\{prior} && start < p && b < 8 && n <= 258 && 1 <= offset && offset <= 32768 && zmatch(\{task_args},n,p,offset) == \{res}",
-    [(17, "n"), (25, "offset")],
+    "\{prior} && start < p && n <= 258 && 1 <= offset && offset <= 32768 && zmatch(\{task_args},n,p,offset) == \{res}",
+    [(15, "n"), (20, "offset")],
   )
 }
 

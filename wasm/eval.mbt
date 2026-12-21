@@ -1257,9 +1257,34 @@ pub fn run(
   // write out the list structure first, and restate the result for cfg
   let cfg_eq = if cache is None { list_conv(cfg) } else { @kernel.refl(cfg) }
   let mut cur = @equal.rhs(@kernel.concl(cfg_eq))
+  // A reduction keeps its whole store and enclosing labels live. Fold long
+  // traces in chunks, retaining just the implication
+  //   reduce_trans(cur, z) ==> reduce_trans(start, z)
+  // for a fresh endpoint z. Every step still uses the same trans_step rule.
   let steps = []
+  let mut count = 0
+  let mut prefix : (@kernel.Term, @kernel.Thm)? = None
+  let trans = @bool.spec_all(rule("trans_step"))
+  let (step_vars, end_var) = @basics.dest_conj(
+    @basics.dest_imp(@kernel.concl(trans)).0,
+  )
+  let vars = head_args(step_vars).1
+  fn prepend(last : @kernel.Term, suffix : @kernel.Thm) -> @kernel.Thm raise {
+    let mut acc = suffix
+    for i = steps.length() - 1; i >= 0; i = i - 1 {
+      let raw = head_args(@kernel.concl(steps[i])).1
+      let args = vars.mapi((k, v) => (raw[k], v))
+      args.push((last, @kernel.rand(end_var)))
+      acc = @bool.mp(
+        @kernel.inst_rule(@list.List(args), trans),
+        @bool.conj(steps[i], acc),
+      )
+    }
+    steps.clear()
+    acc
+  }
   while true {
-    if steps.length() >= max_steps {
+    if count >= max_steps {
       raise Failure(
         "certimoon/wasm run: no final state after \{max_steps} steps",
       )
@@ -1268,37 +1293,42 @@ pub fn run(
     let (f, es) = @pair.dest_pair(rest)
     let r = step(s, f, es, cache~) catch {
       Stuck(msg) =>
-        raise Failure(
-          "certimoon/wasm run: stuck after \{steps.length()} steps: \{msg}",
-        )
+        raise Failure("certimoon/wasm run: stuck after \{count} steps: \{msg}")
       e => raise e
     }
     match r {
       Final => break
       Escapes => raise Failure("certimoon/wasm run: a br leaves every block")
       Stepped(th) => {
+        count += 1
         steps.push(th)
         let a = head_args(@kernel.concl(th)).1
         cur = @pair.mk_pair((a[3], @pair.mk_pair((a[4], a[5]))))
+        if steps.length() == 2048 {
+          let z = match prefix {
+            None =>
+              @kernel.variant(
+                @kernel.frees(cfg),
+                @basics.genvar(@kernel.type_of(cur)),
+              )
+            Some((z, _)) => z
+          }
+          let rest = call("reduce_trans", [cur, z])
+          let part = prepend(z, @kernel.assume_rule(rest))
+          let combined = match prefix {
+            None => part
+            Some((_, prev)) => @bool.mp(prev, part)
+          }
+          prefix = Some((z, @bool.disch(rest, combined)))
+        }
       }
     }
   }
-  let mut acc = @bool.spec(cur, rule("trans_refl"))
-  // Specialize the same trans_step rule directly. Higher-order matching
-  // would traverse the store and the enclosing labels for every step.
-  let trans = @bool.spec_all(rule("trans_step"))
-  let (step_vars, end_var) = @basics.dest_conj(
-    @basics.dest_imp(@kernel.concl(trans)).0,
-  )
-  let vars = head_args(step_vars).1
-  for i = steps.length() - 1; i >= 0; i = i - 1 {
-    let raw = head_args(@kernel.concl(steps[i])).1
-    let args = vars.mapi((k, v) => (raw[k], v))
-    args.push((cur, @kernel.rand(end_var)))
-    acc = @bool.mp(
-      @kernel.inst_rule(@list.List(args), trans),
-      @bool.conj(steps[i], acc),
-    )
+  let last = prepend(cur, @bool.spec(cur, rule("trans_refl")))
+  let acc = match prefix {
+    None => last
+    Some((z, prev)) =>
+      @bool.mp(@kernel.inst_rule(@list.List([(cur, z)]), prev), last)
   }
   // reduce_trans(cfg, final) from reduce_trans(cfg', final), cfg == cfg'
   let rt = @kernel.rator(@kernel.rator(@kernel.concl(acc)))

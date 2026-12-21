@@ -45,11 +45,11 @@ fn dynamic_rules() -> Unit raise {
       ]),
     ]),
   )
-  for k in [3, 4, 5] {
+  for k in [3, 4, 5, 6, 8] {
     let mask = (1 << k) - 1
     let _ = lemma(
       "zbits_\{k}",
-      "∀ input : \{bs}, ∀ p : Num, ∀ b : Num, \{k} <= b && b <= 20 → word_and((word(le_bits(input,p,b)) : Word[32]),word(\{mask})) == word(le_bits(input,p,\{k}))",
+      "∀ input : \{bs}, ∀ p : Num, ∀ b : Num, \{k} <= b && b <= 31 → word_and((word(le_bits(input,p,b)) : Word[32]),word(\{mask})) == word(le_bits(input,p,\{k}))",
       seq([
         strip(),
         @tactics.mp_tac(
@@ -106,7 +106,7 @@ fn plain_entry() -> String {
   registers(
     ["mode"],
     "mode < 2 && b < 8 && \{remaining} < outer && \{remaining} < fuel && (if mode == 1 { zscan(fuel,input,LENGTH(buf),ZState(p,hist,Tokens(last == 1,fixed_litlen_lengths,fixed_dist_lengths))) } else {zstored(input,LENGTH(buf),fuel,i,hist,last)}) == \{res}",
-    [(10, "mode"), (22, "mode")],
+    [(9, "mode"), (23, "mode")],
   )
 }
 
@@ -115,7 +115,7 @@ fn dyn_entry() -> String {
   registers(
     [],
     "3 <= p && b < 8 && \{remaining} < outer && \{remaining} < fuel && zbegin(input,LENGTH(buf),fuel,p,hist,last) == \{res}",
-    [(22, "2")],
+    [(23, "2")],
   )
 }
 

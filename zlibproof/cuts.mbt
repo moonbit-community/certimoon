@@ -39,10 +39,10 @@ fn registers(
   let mutable = Array::make(23, "")
   for
     (k, v) in [
-      (6, "i"),
-      (7, "b"),
-      (9, "le_bits(input,p,b)"),
-      (15, "LENGTH(hist)"),
+      (8, "i"),
+      (6, "b"),
+      (7, "le_bits(input,p,b)"),
+      (14, "LENGTH(hist)"),
       (26, "zwindow(input)"),
       (27, "last"),
     ] +
@@ -65,7 +65,7 @@ fn registers(
     mutable.mapi((k, v) => if v == "" { "EL(\{k+6},dead)" } else { i32(v) }),
   )
   bind += "∃ dead : List[Value], "
-  let facts = "LENGTH(ws) == 1022 && val((work : Word[32]))+4096 <= 4294967296 && \{limits} && !(val((nw : Word[32])) < 4096) && zwindow(input) <= 32768 && i <= LENGTH(input) && LENGTH(hist) <= LENGTH(buf) && p+b == 8*i && b <= 20 && last < 2 && \{facts}"
+  let facts = "LENGTH(ws) == 1022 && val((work : Word[32]))+4096 <= 4294967296 && \{limits} && !(val((nw : Word[32])) < 4096) && zwindow(input) <= 32768 && i <= LENGTH(input) && LENGTH(hist) <= LENGTH(buf) && p+b == 8*i && b <= 31 && last < 2 && \{facts}"
   state_lambda +
   "vs == NIL && (\{bind}\{facts} && lc == \{locals} && \{history_mem()}(h))"
 }
@@ -168,7 +168,7 @@ fn token_registers(
   registers(
     ["mode", "ll", "dl"] + extra,
     "!(mode == 0) && mode < 3 && zbooks(ws,mode,ll,dl) && \{facts}",
-    [(22, "mode")] + live,
+    [(23, "mode")] + live,
   )
 }
 
@@ -176,8 +176,8 @@ fn token_registers(
 fn blocks(rank : String) -> String {
   registers(
     ["mode", "ll", "dl"],
-    "zbooks(ws,mode,ll,dl) && b < 8 && mode < 3 && \{remaining} <= fuel && zscan(SUC(fuel),input,LENGTH(buf),ZState(p,hist,if mode == 0 { Header } else { \{token_phase} })) == \{res} && \{rank}",
-    [(22, "mode")],
+    "zbooks(ws,mode,ll,dl) && (mode == 0 → b < 8) && mode < 3 && \{remaining} <= fuel && zscan(SUC(fuel),input,LENGTH(buf),ZState(p,hist,if mode == 0 { Header } else { \{token_phase} })) == \{res} && \{rank}",
+    [(23, "mode")],
   )
 }
 
@@ -185,7 +185,7 @@ fn blocks(rank : String) -> String {
 fn tokens() -> String {
   token_registers(
     [],
-    "b < 8 && \{remaining} <= outer && \{remaining} <= fuel && \{tokens_scan} == \{res}",
+    "\{remaining} <= outer && \{remaining} <= fuel && \{tokens_scan} == \{res}",
     [],
   )
 }
@@ -195,7 +195,7 @@ fn end_block() -> String {
   registers(
     [],
     "b < 8 && \{remaining} < outer && \{remaining} < fuel && \{next_block} == \{res}",
-    [(22, "0")],
+    [(23, "0")],
   )
 }
 
@@ -318,7 +318,7 @@ fn token_parts(
   k : Int32,
 ) -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
   if k == 0 || k == 2 {
-    return split_loop(if_ops(search_block(k == 0)[3]))
+    return loop_parts(split_loop(if_ops(search_block(k == 0)[3])).2)
   }
   let ops = token_path(k - 1)
   loop_parts(ops[if k == 1 { 1 } else if k == 3 { 19 } else { 0 }:].to_owned())

@@ -52,35 +52,35 @@ fn Alphabet::state(self : Alphabet, rank : String) -> String {
   let args = if self is Literal { fixed_args } else { fixed_args + ",n" }
   let search = "\{self.task()}(\{args},zsearch(input,p,\{lens},d,c)) == \{res}"
   let fields = if self is Literal { [] } else { ["n"] }
-  let regs = if self is Literal { [] } else { [(17, "n")] }
+  let regs = if self is Literal { [] } else { [(15, "n")] }
   let bound = if self is Literal { "" } else { "n <= 258 && " }
   registers(
     ["start", "d", "c"] + fields,
     "\{bound}\{prior} && start <= p && d < \{self.width()} && c < EXP(2,d) && first(\{lens},d+1) <= 2*c && \{search} && \{rank}",
-    [(10, "c"), (12, "d"), (22, "1")] + regs,
+    [(9, "c"), (11, "d"), (23, "1")] + regs,
   )
 }
 
 ///|
 fn Alphabet::entry(self : Alphabet) -> String {
-  self.state("b < 8 && \{self.width()}-d < \{self.width()+1}")
+  self.state("\{self.width()}-d < \{self.width()+1}")
 }
 
 ///|
 fn Alphabet::hit(self : Alphabet) -> String {
-  let base = "\{prior} && start < p && b < 8"
+  let base = "\{prior} && start < p"
   match self {
     Literal =>
       registers(
         ["start", "d", "c"],
         "\{base} && d < 10 && c < 512 && first(fixed_litlen_lengths,d) <= c && c < zlit_limit(d) && ztoken(\{fixed_args},(zlit_symbol(d,c),p)) == \{res}",
-        [(10, "c"), (12, "d"), (22, "1")],
+        [(9, "c"), (11, "d"), (23, "1")],
       )
     Distance =>
       registers(
         ["start", "n", "c"],
         "\{base} && n <= 258 && c < 32 && zdistance(\{fixed_args},n,(c,p)) == \{res}",
-        [(10, "c"), (17, "n"), (22, "1")],
+        [(9, "c"), (15, "n"), (23, "1")],
       )
   }
 }
@@ -95,10 +95,17 @@ fn Alphabet::result(self : Alphabet) -> String {
 }
 
 ///|
-fn Alphabet::input(self : Alphabet, fixed : Bool) -> String {
+fn Alphabet::input(
+  self : Alphabet,
+  fixed : Bool,
+  seed~ : Bool = false,
+  rank~ : String = "true",
+) -> String {
+  let init = if seed { [(9, "0"), (11, "0")] } else { [] }
   let mode = if fixed { "1" } else { "2" }
   let args = if fixed { fixed_args } else { task_args }
-  let book = if fixed { "" } else { "zbooks(ws,2,ll,dl) && " }
+  let book = (if rank == "true" { "" } else { rank + " && " }) +
+    (if fixed { "" } else { "zbooks(ws,2,ll,dl) && " })
   let vars = if fixed { [] } else { ["ll", "dl"] }
   let ll = if fixed { "fixed_litlen_lengths" } else { "ll" }
   let dl = if fixed { "fixed_dist_lengths" } else { "dl" }
@@ -106,14 +113,14 @@ fn Alphabet::input(self : Alphabet, fixed : Bool) -> String {
   if self is Literal {
     registers(
       vars,
-      "\{book}b < 8 && \{remaining} <= outer && \{remaining} <= fuel && \{tok} == \{res}",
-      [(22, mode)],
+      "\{book}\{remaining} <= outer && \{remaining} <= fuel && \{tok} == \{res}",
+      [(23, mode)] + init,
     )
   } else {
     registers(
       vars + ["start", "n"],
-      "\{book}\{prior} && start < p && b < 8 && n <= 258 && zdistance(\{args},n,zsearch(input,p,\{dl},0,0)) == \{res}",
-      [(22, mode), (17, "n")],
+      "\{book}\{prior} && start < p && n <= 258 && zdistance(\{args},n,zsearch(input,p,\{dl},0,0)) == \{res}",
+      [(23, mode), (15, "n")] + init,
     )
   }
 }
@@ -169,17 +176,9 @@ fn Alphabet::select(self : Alphabet) -> Fragment raise {
 
 ///|
 fn Alphabet::fixed(self : Alphabet) -> Fragment raise {
-  let changes = { "d": "0", "c": "0" }
-  if self is Literal {
-    changes["start"] = "(p : Num)"
-  }
-  let start = seq([
-    witnesses(changes),
-    calc(),
-    arw([thm("zsearch_start")]),
-    @int.asm_arith_tac,
-  ])
+  let (init, refill, _) = split_loop(if_ops(search_block(self is Literal)[3]))
   let (ops, _, tail) = token_parts(if self is Literal { 0 } else { 2 })
+  let seed = self.input(true, seed=true)
   let finish = if self is Literal {
     symbol_cut()
   } else {
@@ -196,14 +195,11 @@ fn Alphabet::fixed(self : Alphabet) -> Fragment raise {
       ]),
     ])
   }
-  cut(
-    self.name() + "_fixed_start",
-    self.input(true),
-    ops,
-    self.entry(),
-    self.arms(),
-    [start],
-  )
+  cut(self.name() + "_fixed_start", self.input(true), init, seed, self.arms(), [
+    seq([witnesses({}), arw([])]),
+  ])
+  .then_(self.top_up(true, refill))
+  .then_(self.fixed_prefix(ops))
   .then_(self.decode())
   .then_(finish)
   .guarded()
@@ -211,12 +207,12 @@ fn Alphabet::fixed(self : Alphabet) -> Fragment raise {
 
 ///|
 fn Alphabet::labels(self : Alphabet) -> Array[String] {
-  [self.state("b < 8 && \{self.width()}-d < r")] + self.arms()
+  [self.state("\{self.width()}-d < r")] + self.arms()
 }
 
 ///|
 fn Alphabet::ready(self : Alphabet) -> String {
-  self.state("1 <= b && b <= 8 && \{self.width()}-d == r")
+  self.state("1 <= b && \{self.width()}-d == r")
 }
 
 ///|
@@ -256,7 +252,7 @@ fn Alphabet::refill(self : Alphabet) -> Fragment raise {
   let skip = seq([comparisons(), witnesses({}), arw([]), @int.asm_arith_tac])
   cut(
     self.name() + "_bit",
-    self.state("b < 8 && \{self.width()}-d == r"),
+    self.state("\{self.width()}-d == r"),
     self.bits()[:3].to_owned(),
     self.ready(),
     self.labels(),

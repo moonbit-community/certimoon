@@ -127,7 +127,9 @@ test "kernel execution and both whole-memory theorems on concrete zlib calls" {
     let es = "[Basic(EConstNum(ConstInt32(word(8)))),Basic(EConstNum(ConstInt32(word(\{dst})))),Basic(EConstNum(ConstInt32(word(\{work})))),Basic(Call(\{zlib_export_index}))]"
     let cfg = tm("(\{store("(data : \{bs})")},\{f},\{es})")
     let actual = @kernel.vsubst(@list.List([(memory.val.bytes, data)]), cfg)
-    let raw = @wasm.run(actual, max_steps=70000, memory_step=(s, f, b, vals) => {
+    // The two bounded root builders run even on a singleton EOB.
+    // This guard limits the concrete evaluator, independently of zlib_step_bound.
+    let raw = @wasm.run(actual, max_steps=160000, memory_step=(s, f, b, vals) => {
       rules.access(memory, s, f, b, vals)
     })
     assert_true(@kernel.hyp(raw).is_empty())

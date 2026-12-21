@@ -74,7 +74,7 @@ fn expanded() -> String {
   registers(
     ["start", "nll", "nd", "lens"],
     "\{dy_prior} && \{sizes_ok} && start < p && b < 8 && ALL((x : Num) => x <= 15,lens) && zlens(ws,0,lens) && LENGTH(lens) == nll+nd && zexpanded(\{dyn_args},nll,(p,lens)) == \{res}",
-    [(19, "nll"), (23, "nd"), (22, "2")],
+    [(19, "nll"), (24, "nd"), (23, "2")],
   )
 }
 

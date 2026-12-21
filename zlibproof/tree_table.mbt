@@ -55,7 +55,15 @@ fn table_predicates() -> Unit raise {
     "ztable((ws : \{ws_ty}),a,xs,d) == (LENGTH(xs) <= 318 && (∀ e : Num, 0 < e && e <= d → EL(a+e,ws) == word(count(xs,e)) && EL(a+16+e,ws) == word(first(xs,e)) && EL(a+32+e,ws) == word(zoff(xs,e)) && (∀ j : Num, j < count(xs,e) → EL(\{index},ws) == word(symbol_at(xs,e,j,0)))))",
   )
   def(
-    "zbooks", "zbooks(ws,mode,ll,dl) == (if mode == 0 { true } else { if mode == 1 { ll == fixed_litlen_lengths && dl == fixed_dist_lengths } else { LENGTH(ll) <= 286 && LENGTH(dl) <= 32 && ztable(ws,412,ll,15) && ztable(ws,752,dl,15) } })",
+    "zroot_entry",
+    "zroot_entry((x : Word[32]),xs,w,k) == (x == word(0) || (∃ d : Num, ∃ s : Num, 0 < d && d <= w && s < LENGTH(xs) && x == word(16*s+d) && (∀ input : \{bs}, ∀ p : Num, p+w <= 8*LENGTH(input) && le_bits(input,p,w) == k → decode_symbol(input,p,xs,15) == (s,p+d))))",
+  )
+  def(
+    "zroot",
+    "zroot((ws : \{ws_ty}),a,xs,w,n) == (∀ k : Num, k < n → zroot_entry(EL(a+k,ws),xs,w,k))",
+  )
+  def(
+    "zbooks", "zbooks(ws,mode,ll,dl) == (if mode == 0 { true } else { if mode == 1 { ll == fixed_litlen_lengths && dl == fixed_dist_lengths } else { LENGTH(ll) <= 286 && LENGTH(dl) <= 32 && ztable(ws,412,ll,15) && ztable(ws,752,dl,15) && zroot(ws,0,ll,8,256) && zroot(ws,256,dl,6,64) } })",
   )
   let _ = lemma(
     "ztable_finish",

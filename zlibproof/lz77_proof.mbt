@@ -4,15 +4,15 @@ fn copy_state(match_ : Bool, rank : String) -> String {
   if match_ {
     token_registers(
       ["n", "offset"],
-      "\{common} && b < 8 && 1 <= offset && offset <= LENGTH(hist) && \{remaining} < outer && \{remaining} < fuel && zscan(fuel,input,LENGTH(buf),ZState(p,copy(n,offset,hist),\{token_phase})) == \{res} && \{rank}",
-      [(17, "n"), (25, "offset")],
+      "\{common} && 1 <= offset && offset <= LENGTH(hist) && \{remaining} < outer && \{remaining} < fuel && zscan(fuel,input,LENGTH(buf),ZState(p,copy(n,offset,hist),\{token_phase})) == \{res} && \{rank}",
+      [(15, "n"), (20, "offset")],
     )
   } else {
     let left = "8*LENGTH(input)-8*(i+n)"
     registers(
       ["n"],
       "\{common} && b == 0 && i+n <= LENGTH(input) && \{left} < outer && \{left} < fuel && zafter(input,LENGTH(buf),fuel,8*(i+n),stored_bytes(n,input,i,hist),last) == \{res} && \{rank}",
-      [(17, "n"), (22, "0")],
+      [(15, "n"), (23, "0")],
     )
   }
 }
@@ -163,7 +163,15 @@ fn copy_loop(match_ : Bool) -> Fragment raise {
   let labels = (if match_ { [] } else { [dyn_entry(), tokens()] }) +
     [end_block()] +
     outer_labels()
-  let (_, body, tail) = if match_ { token_parts(4) } else { header_parts() }
+  let (_, wide, rest) = if match_ { token_parts(4) } else { header_parts() }
+  let first = wide_loop(match_, false, wide, labels)
+  let (_, body, tail) = loop_parts(rest)
+  let (words, body, tail) = if match_ {
+    let (_, bytes, tail) = loop_parts(tail)
+    (first.then_(wide_loop(true, true, body, labels)), bytes, tail)
+  } else {
+    (first, body, tail)
+  }
   let rank = ranked_by("(n : Num)")
   let done = copy_state(match_, "n == 0")
   let loop_ = cut(
@@ -201,7 +209,9 @@ fn copy_loop(match_ : Bool) -> Fragment raise {
       @int.asm_arith_tac,
     ])
   }
-  loop_.then_(
+  words
+  .then_(loop_)
+  .then_(
     cut(
       name + "_commit",
       done,
