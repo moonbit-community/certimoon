@@ -6183,6 +6183,137 @@ then
     == (SND(m) == APPEND(before, APPEND(words_bytes(ys), after)))
 ```
 
+## Unordered byte regions and exact heap frames (regions.mbt)
+
+definition `region_bytes`
+
+```
+∀ (r : (Num, List[Byte])), region_bytes(r) == pts_heap(FST(r), SND(r))
+```
+
+definition `region_heap`
+
+```
+∀ (rs : List[(Num, List[Byte])]) (f : Heap),
+  region_heap(rs, f) == ITLIST(
+    (r : (Num, List[Byte])) => (h : Heap) => hunion(region_bytes(r), h),
+    rs,
+    f)
+```
+
+definition `region_cells`
+
+```
+∀ (rs : List[(Num, List[Byte])]) (fr : HProp),
+  region_cells(rs, fr) == ITLIST(
+    (r : (Num, List[Byte])) => (p : HProp) => (pts(FST(r), SND(r)) * p),
+    rs,
+    fr)
+```
+
+definition `region_image`
+
+The regions are pairwise disjoint and disjoint from f. Their union with f accounts for every byte of memory, including the bytes in gaps.
+
+```
+∀ (rs : List[(Num, List[Byte])]) (f : Heap) (m : Mem),
+  region_image(rs, f, m) == (
+    PAIRWISE(
+      (r : (Num, List[Byte])) => (s : (Num, List[Byte])) =>
+        hdisj(region_bytes(r), region_bytes(s)),
+      rs)
+    && ALL((r : (Num, List[Byte])) => hdisj(region_bytes(r), f), rs)
+    && heap_of(m) == region_heap(rs, f))
+```
+
+lemma `pts_nil`
+
+```
+∀ (a : Num), pts(a, NIL) == emp
+```
+
+lemma `star_emp_l`
+
+```
+∀ (p : HProp), (emp * p) == p
+```
+
+lemma `region_empty`
+
+```
+∀ (a : Num) (rs : List[(Num, List[Byte])]) (fr : HProp),
+  region_cells(CONS((a, NIL), rs), fr) == region_cells(rs, fr)
+```
+
+lemma `region_swap`
+
+```
+∀ (pre rs : List[(Num, List[Byte])]) (r s : (Num, List[Byte])) (fr : HProp),
+  region_cells(APPEND(pre, CONS(r, CONS(s, rs))), fr)
+    == region_cells(APPEND(pre, CONS(s, CONS(r, rs))), fr)
+```
+
+lemma `hdisj_region_heap`
+
+```
+∀ (rs : List[(Num, List[Byte])]) (p f : Heap),
+  hdisj(p, region_heap(rs, f)) == (
+    ALL((r : (Num, List[Byte])) => hdisj(p, region_bytes(r)), rs)
+    && hdisj(p, f))
+```
+
+lemma `region_cons`
+
+```
+∀ (r : (Num, List[Byte])) (rs : List[(Num, List[Byte])]) (p : HProp) (f : Heap),
+  region_cells(NIL, p) == p
+  && region_cells(CONS(r, rs), p) == (pts(FST(r), SND(r)) * region_cells(rs, p))
+  && region_heap(NIL, f) == f
+  && region_heap(CONS(r, rs), f) == hunion(region_bytes(r), region_heap(rs, f))
+```
+
+lemma `region_reconstruct`
+
+```
+∀ (rs : List[(Num, List[Byte])]) (f h : Heap),
+  region_cells(rs, (h : Heap) => h == f, h) == (
+    PAIRWISE(
+      (r : (Num, List[Byte])) => (s : (Num, List[Byte])) =>
+        hdisj(region_bytes(r), region_bytes(s)),
+      rs)
+    && ALL((r : (Num, List[Byte])) => hdisj(region_bytes(r), f), rs)
+    && h == region_heap(rs, f))
+```
+
+lemma `region_whole`
+
+```
+∀ (rs : List[(Num, List[Byte])]) (f : Heap) (m : Mem),
+  region_cells(rs, (h : Heap) => h == f, heap_of(m)) == region_image(rs, f, m)
+```
+
+lemma `region_outside`
+
+```
+∀ (rs : List[(Num, List[Byte])]) (f : Heap) (x : Num)
+if
+  1. ALL((r : (Num, List[Byte])) => region_bytes(r, x) == NONE, rs)
+then
+  region_heap(rs, f, x) == f(x)
+```
+
+lemma `region_preserve`
+
+```
+∀ (rs ss : List[(Num, List[Byte])]) (f : Heap) (m m2 : Mem) (x : Num)
+if
+  1. region_image(rs, f, m)
+  2. region_image(ss, f, m2)
+  3. ALL((r : (Num, List[Byte])) => region_bytes(r, x) == NONE, APPEND(rs, ss))
+then
+  heap_of(m2, x) == heap_of(m, x)
+```
+
 ## Frames (frames.mbt)
 
 lemma `no_trap_frame`

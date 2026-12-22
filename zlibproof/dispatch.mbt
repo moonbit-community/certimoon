@@ -2,27 +2,24 @@
 // exactly the written prefix and the expected checksum cell.
 
 ///|
-fn dispatch_calls(f : FunctionSpec) -> Array[(Int32, Array[String])] {
+fn dispatch_calls(f : FunctionSpec) -> Array[(Int32, Array[String])] raise {
   let inst = "(inst : Inst)"
   let calls = []
   let src_pts = "pts(val((src : Word[32])),(input : \{bs}))"
   for k in 0..<3 {
-    let rest = headers()
-    let _ = rest.remove(k)
-    let fp = region(
+    let rest =
       stars(
         [
           src_pts,
           "pts(val((dst : Word[32])),(buf : \{bs}))",
           "zmeta((nw : Word[32]),(work : Word[32]),(m0 : Word[32]),(m1 : Word[32]))",
-        ] +
-        rest,
+        ],
         frame,
-      ),
-    )
+      )
+    let fp = region("zborrow\{k}(\{header_args()},\{rest})")
     calls.push(
       (
-        0,
+        role("length").ordinal,
         [
           inst,
           as_word(reg_vars[2 * k]),
@@ -33,7 +30,7 @@ fn dispatch_calls(f : FunctionSpec) -> Array[(Int32, Array[String])] {
       ),
     )
   }
-  calls.push((2, [inst] + f.terms()))
+  calls.push((role("member").ordinal, [inst] + f.terms()))
   let rest = [
       src_pts,
       "pts(val((dst : Word[32]))+LENGTH(\{produced}),zrest(LENGTH(\{produced}),(buf : \{bs})))",
@@ -43,7 +40,7 @@ fn dispatch_calls(f : FunctionSpec) -> Array[(Int32, Array[String])] {
     headers()
   calls.push(
     (
-      1,
+      role("finish").ordinal,
       [
         inst,
         as_word("dst"),
@@ -150,7 +147,7 @@ fn prove_dispatch(
     [post, finish_pre(), done],
     specs~,
     calls=dispatch_calls(f),
-    rws=star_rules(),
+    rws=borrow_rules() + star_rules(),
     kind="lemma",
   )
 }

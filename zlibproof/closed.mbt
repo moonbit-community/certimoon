@@ -7,9 +7,15 @@ fn prove_closed(
   call_th : @kernel.Thm,
   layout : @kernel.Thm,
   framed : @kernel.Thm,
+  any_layout~ : Bool = false,
 ) -> Unit raise {
+  let suffix = if any_layout { "_any_layout" } else { "" }
+  let fr = if any_layout { outside_frame } else { gap_frame() }
+  let image = if any_layout { placed } else { image_matches }
+  let bind = if any_layout { "∀ outside : \{heap}, " } else { gap_vars() }
+  let geometry_pre = if any_layout { "" } else { geometry() + " && " }
   let m0 = "EL((j : Num), s_mems((s : Wstore)))"
-  let fp = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (gs == gvals((s : Wstore),(f : Wframe)) && ms == mem_length(\{m0})) && \{gap_frame()}(h)"
+  let fp = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (gs == gvals((s : Wstore),(f : Wframe)) && ms == mem_length(\{m0})) && \{fr}(h)"
   let env = ["(fs : List[Cl])", "s_tabs((s : Wstore))", "(inst : Inst)"]
   let beta = @equal.try_conv(@equal.redepth_conv(@equal.beta_conv))
   let call_args = env +
@@ -35,7 +41,7 @@ fn prove_closed(
   )
   let mem_eq = (words : Array[String]) => {
     have(
-      "∀ m : \{mem_type}, \{memory(words,gap_frame())}(heap_of(m)) == \{image_matches(words,"m")}",
+      "∀ m : \{mem_type}, \{memory(words,fr)}(heap_of(m)) == \{image(words,"m")}",
       seq([
         @tactics.gen_tac,
         @tactics.match_mp_tac(layout),
@@ -89,16 +95,16 @@ fn prove_closed(
     @tactics.exists_tac(tm("(es3 : List[Einstr])")),
     @tactics.first_assum(th => @tactics.accept_tac(th)),
   ])
-  let initial = "∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, \{abi_all}\{gap_vars()}∀ vs0 : List[Value], "
+  let initial = "∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, \{abi_all}\{bind}∀ vs0 : List[Value], "
   let vars = initial +
     "∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], "
   let store = "s_funcs(s) == fs && f_inst(f) == inst && smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f)"
-  let start = "(s,f,APPEND(MAP(v_to_e,\{stack}),[Basic(Call(\{zlib_export_index}))]))"
-  let stop = "es2 == MAP(v_to_e,APPEND(vs0,[\{i32(result)}])) && s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst && f_locs(f2) == f_locs(f) && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) && gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(\{m0}) && \{image_matches(written,"EL(j,s_mems(s2))")} && (\{observation})"
+  let start = "(s,f,APPEND(MAP(v_to_e,\{stack}),[Basic(Call(\{role("inflate").index}))]))"
+  let stop = "es2 == MAP(v_to_e,APPEND(vs0,[\{i32(result)}])) && s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst && f_locs(f2) == f_locs(f) && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) && gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(\{m0}) && \{image(written,"EL(j,s_mems(s2))")} && (\{observation})"
   let more = "∃ s3 : Wstore, ∃ f3 : Wframe, ∃ es3 : List[Einstr], reduce(s2,f2,es2,s3,f3,es3)"
-  let assumptions = "\{natives(funcs)} && \{store} && (\{limits}) && \{geometry()} && \{image_matches(original,m0)}"
+  let assumptions = "\{natives(funcs)} && \{store} && (\{limits}) && \{geometry_pre}\{image(original,m0)}"
   let closed = lemma(
-    "zlib_inflate_closed",
+    "zlib_inflate_closed" + suffix,
     "\{vars}\{assumptions} && reduce_trans(\{start},(s2,f2,es2)) → (\{stop}) || (\{more})",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
@@ -137,11 +143,13 @@ fn prove_closed(
   // (3*n+1 for copy, 2*n+1 for fill). Including control and table work,
   // the per-command cost is 2156069 + 12884901904 + 3358664432851.
   // Only the deferred checksum loop still depends on output capacity.
-  def(
-    "zlib_step_bound",
-    "zlib_step_bound(n,cap) == 161 + (8*n+1)*3371551490824 + 166190*(cap+1)",
-    doc="A conservative reduction budget for input length n and destination capacity cap, including the exported call.",
-  )
+  if !any_layout {
+    def(
+      "zlib_step_bound",
+      "zlib_step_bound(n,cap) == 161 + (8*n+1)*3371551490824 + 166190*(cap+1)",
+      doc="A conservative reduction budget for input length n and destination capacity cap, including the exported call.",
+    )
+  }
   let call_bound = @equal.conv_rule(
     beta,
     specialize(thm("zlib_inflate_call_term"), call_args),
@@ -167,7 +175,7 @@ fn prove_closed(
     @bool.ispecl(@list.List(term + init.map(tm)), thm("sl_term_whole")),
   )
   let bound = lemma(
-    "zlib_inflate_bound",
+    "zlib_inflate_bound" + suffix,
     "\{initial}\{assumptions} → bounded(\{b},\{start})",
     seq([
       @tactics.repeat_tac(@tactics.strip_tac),
@@ -200,7 +208,7 @@ fn prove_closed(
   let ends = "∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], "
   let reached = "reduce_trans(\{start},(s2,f2,es2))"
   let _ = lemma(
-    "zlib_inflate_total",
+    "zlib_inflate_total" + suffix,
     "\{initial}\{assumptions} → (∀ k : Num, ∀ out : (Wstore,Wframe,List[Einstr]), run_k(\{start},k,out) → k <= \{b}) && (∃ s2 : Wstore, ∃ f2 : Wframe, ∃ es2 : List[Einstr], \{reached} && (\{stop})) && (\{ends}\{reached} && irreducible((s2,f2,es2)) → (\{stop}))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),

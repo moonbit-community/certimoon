@@ -164,6 +164,8 @@ fn fragment(
   rules~ : Array[String] = @logic.step_rules,
   rws~ : Array[@kernel.Thm] = [],
 ) -> Fragment raise {
+  let start = @logic.fragment_start()
+  defer @logic.fragment_end(name, start)
   let code = @term_syntax.print_term(
     @lists.mk_list(@list.List(ops), @kernel.type_of(ops[0])),
   )
@@ -191,6 +193,8 @@ fn Fragment::ranked(
   dec : @tactics.Tactic,
   init : @tactics.Tactic,
 ) -> Fragment raise {
+  let start = @logic.fragment_start()
+  defer @logic.fragment_end(name, start)
   let a = @basics.strip_comb(@kernel.concl(body.safe)).1.to_array()
   let labels = @basics.strip_comb(a[8]).1.to_array()
   let rank = tm("(\{variable} : Num)")

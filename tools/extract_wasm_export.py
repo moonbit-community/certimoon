@@ -5,6 +5,8 @@ compiled .wasm (or .wat) module into CertiMoon's `@wasm.code_of_wat` format.
 With wasm-tools installed both formats are validated and printed before
 extraction. Without it only flat WAT is accepted, without Wasm validation.
 Bindings use dense closure ordinals, but call operands retain module indices.
+Repeat --export to extract a union with one entry per reachable function.
+List --theory-programs once in ascending original function index order.
 
 Usage:
     python3 tools/extract_wasm_export.py \
@@ -29,6 +31,7 @@ from collections import deque
 from dataclasses import dataclass
 import difflib
 import hashlib
+import json
 import math
 import os
 from pathlib import Path
@@ -169,11 +172,17 @@ class WasmDataSegment:
 class ExtractedFunc:
     new_index: int
     orig_index: int
-    export_name: str | None
+    exports: tuple[str, ...]
+    callees: tuple[int, ...]
     params: tuple[str, ...]
     results: tuple[str, ...]
     locals: tuple[str, ...]
     wat: str
+
+    @property
+    def export_name(self) -> str | None:
+        """Single-name view for callers that do not need export aliases."""
+        return self.exports[0] if self.exports else None
 
 
 @dataclass(frozen=True)
@@ -621,26 +630,28 @@ def normalize_body(
 
 def extract_export_closure(
     wat: str | WasmModule,
-    export_name: str,
+    export_name: str | list[str],
 ) -> tuple[list[ExtractedFunc], int, str | None, list[WasmType]]:
+    """Return the union, first root's dense ordinal, producer and block types."""
     module = parse_module_wat(wat) if isinstance(wat, str) else wat
     exports, funcs, types = module.exports, module.funcs, module.types
-    if export_name not in exports:
-        available = ", ".join(sorted(exports)) or "(none)"
-        raise ValueError(
-            f"export {export_name!r} not found in module; available exports: {available}"
-        )
-    root_idx = exports[export_name]
-    if root_idx not in funcs:
-        raise ValueError(
-            f"exported function {export_name!r} (index {root_idx}) is imported, not defined"
-        )
-
-    # Only binding names use dense closure ordinals. Wasm calls and the
-    # function indices in the proof must still refer to the original module.
+    names = [export_name] if isinstance(export_name, str) else export_name
+    if not names:
+        raise ValueError("at least one export required")
+    for name in names:
+        if name not in exports:
+            available = ", ".join(sorted(exports)) or "(none)"
+            raise ValueError(f"export {name!r} not found in module; available exports: {available}")
+        if exports[name] not in funcs:
+            raise ValueError(
+                f"exported function {name!r} (index {exports[name]}) is imported, not defined"
+            )
+    root_idx = exports[names[0]]
+    # Compute a union once. Preserve call order and repeated call sites.
     bodies: dict[int, str] = {}
+    edges: dict[int, tuple[int, ...]] = {}
     used_types: set[int] = set()
-    stack = [root_idx]
+    stack = [exports[name] for name in names]
     while stack:
         cur = stack.pop()
         if cur in bodies:
@@ -656,6 +667,7 @@ def extract_export_closure(
                     f"unsupported value type {t!r} in func {cur} (only i32/i64/v128 supported)"
                 )
         bodies[cur], callees, type_refs = normalize_body(fn, module)
+        edges[cur] = tuple(callees)
         stack.extend(callees)
         used_types.update(type_refs)
 
@@ -664,7 +676,8 @@ def extract_export_closure(
         ExtractedFunc(
             new_index=i,
             orig_index=orig,
-            export_name=export_name if orig == root_idx else None,
+            exports=tuple(name for name, index in exports.items() if index == orig),
+            callees=edges[orig],
             params=funcs[orig].params,
             results=funcs[orig].results,
             locals=funcs[orig].locals,
@@ -788,7 +801,7 @@ def render_moonbit_code(
     def str_arr(items: tuple[str, ...]) -> str:
         if not items:
             return "[]"
-        return "[" + ", ".join(f'"{x}"' for x in items) + "]"
+        return json.dumps(items, ensure_ascii=False)
 
     def i32_literal(n: int) -> str:
         # MoonBit accepts the entire 32-bit range as hexadecimal Int literals.
@@ -809,10 +822,10 @@ def render_moonbit_code(
             "// Do not edit by hand; regenerate with tools/extract_wasm_export.py --write.",
             "",
             "///|",
-            f"let {prefix}_export_name : String = \"{export_name}\"",
+            f"let {prefix}_export_name : String = {json.dumps(export_name, ensure_ascii=False)}",
             "",
             "///|",
-            f"let {prefix}_export_index : Int = {export_index}",
+            f"let {prefix}_export_index : Int = {funcs[export_index].orig_index}",
             "",
             "// Original module indices in closure order. Calls use these indices.",
             "///|",
@@ -890,7 +903,7 @@ def render_moonbit_code(
 
     for fn in funcs:
         tag = f"{prefix}_func_{fn.new_index}"
-        exp_comment = f' (export "{fn.export_name}")' if fn.export_name else ""
+        exp_comment = "".join(f' (export {json.dumps(name)})' for name in fn.exports)
         lines.append(
             f"// Function {fn.new_index} (original index {fn.orig_index}){exp_comment}"
         )
@@ -909,6 +922,44 @@ def render_moonbit_code(
             lines.append(f"  #|{wline}")
         lines.append("")
 
+    # A typed manifest references the generated bodies and module state above.
+    # Ordinals are local slots. The export index and call edges are Wasm indices.
+    stem = "".join(part.capitalize() for part in prefix.split("_"))
+    memory_limits = f"Some(({prefix}_memory_min, {prefix}_memory_max))" if memory else "None"
+    segments = ", ".join(
+        f"({prefix}_data_{s.index}_offset, {prefix}_data_{s.index}_bytes)" for s in data_segs or ()
+    )
+    globals_manifest = ", ".join(
+        f"({prefix}_global_types[{g.index}], {prefix}_global_mutable[{g.index}], {g.init}UL)"
+        for g in globals_ or ()
+    )
+    lines.extend([
+        "///|", f"priv struct {stem}Function {{",
+        "  ordinal : Int", "  index : Int", "  exports : Array[String]",
+        "  params : Array[String]", "  results : Array[String]", "  locals : Array[String]",
+        "  callees : Array[Int]", "  wat : String", "}", "",
+        "///|", f"priv struct {stem}Closure {{",
+        f"  functions : Array[{stem}Function]", "  memory : (Int, Int?)?",
+        "  globals : Array[(String, Bool, UInt64)]", "  data : Array[(Int, Array[Int])]",
+        "  sha256 : String", "  producer : String", "  tools : String", "}", "",
+        "///|", f"let {prefix}_manifest : {stem}Closure = {{", "  functions: [",
+    ])
+    for fn in funcs:
+        tag = f"{prefix}_func_{fn.new_index}"
+        lines.extend([
+            "    {",
+            f"      ordinal: {fn.new_index}, index: {prefix}_func_indices[{fn.new_index}],",
+            f"      exports: {str_arr(fn.exports)}, callees: {list(fn.callees)},",
+            f"      params: {tag}_params, results: {tag}_results,",
+            f"      locals: {tag}_locals, wat: {tag}_wat,",
+            "    },",
+        ])
+    lines.extend([
+        "  ],", f"  memory: {memory_limits},", f"  globals: [{globals_manifest}],",
+        f"  data: [{segments}],", f"  sha256: {json.dumps(artifact_sha256 or '')},",
+        f"  producer: {json.dumps(producer or '')},", f"  tools: {json.dumps(tools_version or '')},",
+        "}", "",
+    ])
     return "\n".join(lines)
 
 
@@ -950,7 +1001,7 @@ def check_theory_signatures(md: str, programs: dict[str, ExtractedFunc]) -> None
     for match in native.finditer(md):
         _, signature, locals_, prog = native_arguments(md, match.end())
         if prog not in programs:
-            raise ValueError(f"unexpected Func_native program {prog!r} in theory snapshot")
+            continue  # other closures in the same listing
         fn = programs[prog]
         seen.add(prog)
         if match[1] is not None and int(match[1]) != fn.orig_index:
@@ -1012,7 +1063,8 @@ def check_theory_programs(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wasm", required=True, help="Path to compiled .wasm or .wat file")
-    parser.add_argument("--export", required=True, help="Exported Wasm function name")
+    parser.add_argument("--export", required=True, action="append",
+                        help="Exported function name, repeat for a closure union")
     parser.add_argument("--prefix", required=True, help="Identifier prefix for generated MoonBit bindings")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", help="Write generated MoonBit test file")
@@ -1049,7 +1101,7 @@ def run(args: argparse.Namespace) -> int:
     rendered = render_moonbit_code(
         funcs=funcs,
         export_index=export_index,
-        export_name=args.export,
+        export_name=args.export[0],
         prefix=args.prefix,
         wasm_rel=wasm_rel,
         producer=producer,
@@ -1073,7 +1125,7 @@ def run(args: argparse.Namespace) -> int:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(rendered, encoding="utf-8")
         print(
-            f"wrote {out_path} ({len(funcs)} function(s), export '{args.export}' -> func {export_index})"
+            f"wrote {out_path} ({len(funcs)} function(s), exports {args.export}, entry index {funcs[export_index].orig_index})"
         )
         return 0
 
@@ -1096,7 +1148,7 @@ def run(args: argparse.Namespace) -> int:
         return 1
 
     print(
-        f"ok: {check_path} matches {wasm_rel} ({len(funcs)} function(s), export '{args.export}' -> func {export_index})"
+        f"ok: {check_path} matches {wasm_rel} ({len(funcs)} function(s), exports {args.export}, entry index {funcs[export_index].orig_index})"
     )
     return 0
 

@@ -1,9 +1,7 @@
 import {
   "moonbit-community/certimoon/zlibproof",
   "moonbit-community/certimoon/logic",
-  "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/pp",
-  "moonbitlang/core/bench",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
 }

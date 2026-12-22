@@ -2,6 +2,8 @@
 package "moonbit-community/certimoon/logic"
 
 import {
+  "moonbitlang/core/bench",
+  "moonbitlang/core/json",
   "moonbitlang/core/list",
   "moonbitlang/hol_light_kernel",
 }
@@ -54,6 +56,10 @@ pub fn focus_region(Int32) -> (@hol_light_kernel.Term) -> @hol_light_kernel.Thm 
 pub fn forward2(@hol_light_kernel.Thm) -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
 
 pub let fprop : String
+
+pub fn fragment_end(String, @bench.Timestamp?) -> Unit
+
+pub fn fragment_start() -> @bench.Timestamp?
 
 pub fn have(String, ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
 
@@ -153,6 +159,8 @@ pub fn triple_l_terms(@hol_light_kernel.Term) -> (@hol_light_kernel.Term, @hol_l
 
 pub fn use_eqs((@hol_light_kernel.Term) -> Bool) -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
 
+pub fn verify_release(String, () -> Unit raise, () -> Map[String, @hol_light_kernel.Term] raise) -> ReleaseAudit raise
+
 pub let w32 : String
 
 pub let w64 : String
@@ -170,6 +178,21 @@ pub fn Extension::export_meta(Self) -> String
 pub fn Extension::listing(Self) -> String raise
 pub fn Extension::listing_json(Self) -> String raise
 pub fn Extension::names(Self) -> Array[String]
+
+#derive(@json.ToJson)
+pub struct ReleaseAudit {
+  status : String
+  declarations : Int32
+  packages : Map[String, Int32]
+  roots : Array[String]
+  axioms : Int32
+  hol_axioms : Int32
+  trusted : Int32
+  phases_ms : Map[String, Double]
+  sections_ms : Map[String, Double]
+  fragments_ms : Map[String, Double]
+  ms : Double
+}
 
 // Type aliases
 

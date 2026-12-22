@@ -51,11 +51,6 @@ fn header(p : String, n : String) -> String {
 }
 
 ///|
-fn headers() -> Array[String] {
-  [header("src", reg_vars[1]), header("dst", reg_vars[3]), header("work", "nw")]
-}
-
-///|
 let frame : String = "(fp : \{rty})(gs,ms)"
 
 ///|
@@ -234,12 +229,12 @@ fn memory(
 let post_facts : String = "\{limits} && zfits(input,buf,nw,\{res})"
 
 ///|
-fn functions() -> Array[FunctionSpec] {
+fn functions() -> Array[FunctionSpec] raise {
   let len = stars([header("p", "n")], frame)
   let args = ["src", "dst", "work"]
   let before = memory(original, frame)
   let after = memory(written, frame)
-  [
+  let specs = [
     function_spec(
       "length",
       ["p", "n", "zfact"],
@@ -286,10 +281,14 @@ fn functions() -> Array[FunctionSpec] {
       ensures=post_facts,
     ),
   ]
+  let roles = zlib_manifest.roles()
+  specs.sort_by_key(f => roles[f.name].ordinal)
+  specs
 }
 
 ///|
 fn define_abi() -> Unit raise {
+  define_headers()
   def(
     "zcheck", "zcheck(out,(tag : Word[32])) == (if tag == word(adler32(out)) { word(LENGTH(out)) } else { word(4294967295) } : Word[32])",
   )

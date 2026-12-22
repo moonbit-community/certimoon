@@ -48,12 +48,9 @@ fn with_run(facts : @kernel.Thm, run : @kernel.Thm) -> @kernel.Thm raise {
 test "kernel execution and both whole-memory theorems on concrete zlib calls" {
   load()
   let inst = witness_inst
-  let bodies = [
-    zlib_func_0_wat, zlib_func_1_wat, zlib_func_2_wat, zlib_func_3_wat, zlib_func_4_wat,
-  ]
   let fs = hol_list(
-    functions().mapi((i, f) => {
-      f.native(inst, @term_syntax.print_term(@wasm.code_of_wat(bodies[i])))
+    functions().map(f => {
+      f.native(inst, @term_syntax.print_term(@wasm.code_of_wat(role(f.name).wat)))
     }),
   )
   let f = "Wframe([\{i32("word(77)")}],\{inst})"
@@ -140,7 +137,7 @@ test "kernel execution and both whole-memory theorems on concrete zlib calls" {
       "Wstore(\{fs},NIL,[(Limit_t(0,NONE),\{data})],NIL,NIL,NIL)"
     }
     let data = tm("(data : \{bs})")
-    let es = "[Basic(EConstNum(ConstInt32(word(8)))),Basic(EConstNum(ConstInt32(word(\{dst})))),Basic(EConstNum(ConstInt32(word(\{work})))),Basic(Call(\{zlib_export_index}))]"
+    let es = "[Basic(EConstNum(ConstInt32(word(8)))),Basic(EConstNum(ConstInt32(word(\{dst})))),Basic(EConstNum(ConstInt32(word(\{work})))),Basic(Call(\{role("inflate").index}))]"
     let cfg = tm("(\{store("(data : \{bs})")},\{f},\{es})")
     let actual = @kernel.vsubst(@list.List([(memory.val.bytes, data)]), cfg)
     // The two bounded root builders run even on a singleton EOB.

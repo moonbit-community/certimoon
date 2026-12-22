@@ -2,6 +2,7 @@
 
 import argparse
 from base64 import b64encode
+from itertools import permutations
 import json
 from pathlib import Path
 import random
@@ -10,15 +11,128 @@ import subprocess
 import zlib
 
 
+def read_u32(data, pos):
+    """Read a Wasm varuint32 (including valid non-minimal encodings)."""
+    n = 0
+    for shift in range(0, 35, 7):
+        if pos >= len(data):
+            raise ValueError("truncated LEB128")
+        b = data[pos]
+        pos += 1
+        n |= (b & 127) << shift
+        if b < 128 and n < 1 << 32:
+            return n, pos
+    raise ValueError("invalid varuint32")
+
+
+def u32(n):
+    if not 0 <= n < 1 << 32:
+        raise ValueError("varuint32 out of range")
+    data = bytearray()
+    while n >= 128:
+        data.append(128 | (n & 127))
+        n >>= 7
+    data.append(n)
+    return bytes(data)
+
+
+def imports_memory(payload):
+    """Walk import descriptors up to the first memory, if any."""
+    count, pos = read_u32(payload, 0)
+
+    def byte():
+        nonlocal pos
+        if pos >= len(payload):
+            raise ValueError("truncated import descriptor")
+        pos += 1
+        return payload[pos - 1]
+
+    def skip_leb():
+        # Type references can be signed, and table64 has 64-bit limits.
+        while byte() & 128:
+            pass
+
+    for _ in range(count):
+        for _ in range(2):  # module and field names
+            length, pos = read_u32(payload, pos)
+            pos += length
+        kind = byte()
+        if kind == 2:
+            return True
+        if kind == 0:  # function type
+            skip_leb()
+        elif kind in (1, 3):  # table or global
+            if byte() in (0x63, 0x64):  # (ref null ht) or (ref ht)
+                skip_leb()
+            flags = byte()
+            if kind == 1:
+                skip_leb()
+                if flags & 1:
+                    skip_leb()
+        elif kind == 4:  # tag
+            byte()
+            skip_leb()
+        else:
+            raise ValueError("unknown import kind")
+    return False
+
+
 def expose_memory(module):
-    # This release closure has exactly one export, function 3. Extend just
-    # section 7 in the in-memory test copy, preserving all code bytes.
-    original = b"\x07\x10\x01\x0czlib_inflate\x00\x03"
-    memory = b"\x06memory\x02\x00"
-    if module.count(original) != 1:
-        raise ValueError("unexpected export section, check the release closure")
-    extended = bytes((7, 16 + len(memory), 2)) + original[3:] + memory
-    return module.replace(original, extended)
+    """Export memory 0 on a test copy of a core module with a linear memory."""
+    if module[:8] != b"\0asm\1\0\0\0":
+        raise ValueError("expected a core Wasm module")
+    insert = len(module)
+    pos = 8
+    exports = None
+    imports = None
+    has_memory = False
+    while pos < len(module):
+        start = pos
+        section = module[pos]  # section IDs are single bytes
+        size, pos = read_u32(module, pos + 1)
+        end = pos + size
+        if end > len(module):
+            raise ValueError("truncated Wasm section")
+        if section == 2:
+            imports = module[pos:end]
+        if section == 5:
+            has_memory = read_u32(module[pos:end], 0)[0] > 0
+        if section == 7:
+            if exports is not None:
+                raise ValueError("duplicate export section")
+            exports = start, end, module[pos:end]
+        # Start, element, data count, code, data. Tags precede globals.
+        if section in (8, 9, 12, 10, 11):
+            insert = min(insert, start)
+        pos = end
+    if exports is None:
+        start = end = insert
+        payload = b"\0"
+    else:
+        start, end, payload = exports
+    count, first = read_u32(payload, 0)
+    pos = first
+    present = False
+    for _ in range(count):
+        length, pos = read_u32(payload, pos)
+        if pos + length >= len(payload):
+            raise ValueError("truncated export name or kind")
+        name = payload[pos:pos + length]
+        pos += length
+        kind = payload[pos]
+        index, pos = read_u32(payload, pos + 1)
+        if name == b"memory":
+            if (kind, index) != (2, 0):
+                raise ValueError("export name 'memory' already in use")
+            present = True
+    if pos != len(payload):
+        raise ValueError("trailing bytes in export section")
+    if present:
+        return module
+    if not has_memory and not (imports and imports_memory(imports)):
+        raise ValueError("no linear memory to export")
+    payload = u32(count + 1) + payload[first:] + b"\x06memory\x02\x00"
+    return module[:start] + b"\x07" + u32(len(payload)) + payload + module[end:]
 
 
 def fixed_codes():
@@ -472,19 +586,29 @@ def cases():
 
 
 RUNNER = r"""
-const {binary, cases} = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const {binary, cases, orders} = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const module_ = new WebAssembly.Module(Buffer.from(binary, "base64"));
 const {memory, zlib_inflate} = new WebAssembly.Instance(module_).exports;
 let trial = 0;
-for (const [encoded, cap, status, output, metadata, nw = 4096] of cases) {
+for (const order of orders)
+for (const [encoded, cap, status, output, metadata, nw = 4096, shared = false] of cases) {
   const dirty = trial++ % 2 ? 0xaa : 0xff;
   const input = Buffer.from(encoded, "base64");
-  const src = 16384, dst = src + input.length + 19, work = dst + cap + 23;
-  const end = work + Math.max(4096, nw) + 64;
+  const sizes = [input.length, cap, nw], address = [];
+  let end = 16384, empty;
+  for (const k of order) {
+    if (shared && sizes[k] === 0) {
+      empty ??= end;
+      address[k] = empty;
+    } else address[k] = end;
+    end += sizes[k] + 17 + k * 2;
+  }
+  end += 64;
+  const [src, dst, work] = address;
   if (memory.buffer.byteLength < end)
     memory.grow(Math.ceil((end - memory.buffer.byteLength) / 65536));
   const bytes = Buffer.from(memory.buffer);
-  bytes.fill(0xdd, src - 16);
+  bytes.fill(0xdd, 16384 - 16);
   input.copy(bytes, src);
   bytes.writeUInt32LE(input.length, src - 4);
   bytes.writeUInt32LE(cap, dst - 4);
@@ -500,7 +624,7 @@ for (const [encoded, cap, status, output, metadata, nw = 4096] of cases) {
   if (nw >= 4096) bytes.copy(expected, work + 8, work + 8, work + 4096);
   if (actual !== status || !bytes.equals(expected)) {
     const offset = bytes.findIndex((v, i) => v !== expected[i]);
-    throw Error('case ' + trial + ', ' + input.subarray(0, 36).toString('hex') + ', input ' + input.length + ', cap ' + cap + ', expected ' +
+    throw Error('placement ' + order + ', case ' + trial + ', ' + input.subarray(0, 36).toString('hex') + ', input ' + input.length + ', cap ' + cap + ', expected ' +
                 status + ', got ' + actual + ', first differing byte ' + offset);
   }
 }
@@ -512,9 +636,15 @@ def main():
     parser.add_argument("--wasm", type=Path, required=True)
     args = parser.parse_args()
     vectors = list(cases())
-    request = {"binary": b64(expose_memory(args.wasm.read_bytes())), "cases": vectors}
+    # Empty objects may share the same static zero-length header, even work.
+    vectors.extend([("", 0, -1, "", None, 4096, True),
+                    ("", 0, -4, "", None, 0, True),
+                    (b64(zlib.compress(b"abc")), 4, -4, "", None, 4095)])
+    orders = list(permutations(range(3)))
+    request = {"binary": b64(expose_memory(args.wasm.read_bytes())), "cases": vectors,
+               "orders": orders}
     subprocess.run(["node", "-e", RUNNER], input=json.dumps(request), text=True, check=True)
-    print(f"ok: {len(vectors)} Wasm executions passed Python zlib and whole-memory ABI checks")
+    print(f"ok: {len(vectors) * len(orders)} Wasm executions passed Python zlib and whole-memory ABI checks across {len(orders)} placements")
 
 
 if __name__ == "__main__":

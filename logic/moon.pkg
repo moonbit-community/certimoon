@@ -1,4 +1,6 @@
 import {
+  "moonbitlang/core/bench",
+  "moonbitlang/hol_light/testkit",
   "moonbitlang/hol_light/meson",
   "moonbitlang/hol_light/simp",
   "moonbit-community/certimoon/render",
@@ -32,7 +34,3 @@ import {
   "moonbitlang/hol_light/testkit",
   "moonbitlang/core/test",
 } for "test"
-
-import {
-  "moonbitlang/hol_light/testkit",
-} for "wbtest"

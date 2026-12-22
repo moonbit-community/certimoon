@@ -237,7 +237,7 @@ fn member_code() -> @kernel.Term raise {
   if member_cache.val is Some(code) {
     return code
   }
-  let code = @wasm.code_of_wat(zlib_func_2_wat)
+  let code = @wasm.code_of_wat(role("member").wat)
   member_cache.val = Some(code)
   code
 }

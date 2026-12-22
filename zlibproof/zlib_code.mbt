@@ -2777,3 +2777,68 @@ let zlib_func_4_wat : String =
   #|  local.get 2
   #|  call 1
   #|end
+
+///|
+priv struct ZlibFunction {
+  ordinal : Int
+  index : Int
+  exports : Array[String]
+  params : Array[String]
+  results : Array[String]
+  locals : Array[String]
+  callees : Array[Int]
+  wat : String
+}
+
+///|
+priv struct ZlibClosure {
+  functions : Array[ZlibFunction]
+  memory : (Int, Int?)?
+  globals : Array[(String, Bool, UInt64)]
+  data : Array[(Int, Array[Int])]
+  sha256 : String
+  producer : String
+  tools : String
+}
+
+///|
+let zlib_manifest : ZlibClosure = {
+  functions: [
+    {
+      ordinal: 0, index: zlib_func_indices[0],
+      exports: [], callees: [],
+      params: zlib_func_0_params, results: zlib_func_0_results,
+      locals: zlib_func_0_locals, wat: zlib_func_0_wat,
+    },
+    {
+      ordinal: 1, index: zlib_func_indices[1],
+      exports: [], callees: [],
+      params: zlib_func_1_params, results: zlib_func_1_results,
+      locals: zlib_func_1_locals, wat: zlib_func_1_wat,
+    },
+    {
+      ordinal: 2, index: zlib_func_indices[2],
+      exports: [], callees: [],
+      params: zlib_func_2_params, results: zlib_func_2_results,
+      locals: zlib_func_2_locals, wat: zlib_func_2_wat,
+    },
+    {
+      ordinal: 3, index: zlib_func_indices[3],
+      exports: ["zlib_inflate"], callees: [4],
+      params: zlib_func_3_params, results: zlib_func_3_results,
+      locals: zlib_func_3_locals, wat: zlib_func_3_wat,
+    },
+    {
+      ordinal: 4, index: zlib_func_indices[4],
+      exports: [], callees: [0, 0, 0, 2, 1],
+      params: zlib_func_4_params, results: zlib_func_4_results,
+      locals: zlib_func_4_locals, wat: zlib_func_4_wat,
+    },
+  ],
+  memory: Some((zlib_memory_min, zlib_memory_max)),
+  globals: [],
+  data: [(zlib_data_0_offset, zlib_data_0_bytes)],
+  sha256: "059e4b4f3387f2c7924772fb9c7d697a6501ef9ba25631c06c90ee817d88459f",
+  producer: "moonc v1.0.0-rc3+4f581611f",
+  tools: "wasm-tools 1.243.0",
+}

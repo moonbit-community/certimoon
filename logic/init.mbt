@@ -104,6 +104,8 @@ fn build_logic() -> Unit raise {
     prove_calls()
     section("Adequacy: what a triple says about runs (adequacy.mbt)")
     prove_adequacy()
+    section("Unordered byte regions and exact heap frames (regions.mbt)")
+    prove_regions()
     section("Frames (frames.mbt)")
     prove_frame_steps()
     prove_return_stuck()

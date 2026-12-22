@@ -69,14 +69,15 @@ fn module_bounds(
   let ns = @bool.conjuncts_rule(table).to_array()
   let vs = tm("(vs0 : List[Value])")
   let lc = tm("(lc0 : List[Value])")
-  for i in [0, 1, 2, 4, 3] {
+  for entry in zlib_manifest.bottom_up() {
+    let i = entry.ordinal
     let f = funcs[i]
     let safe = @bool.spec_all(safety[i])
-    let term = if i == 0 {
+    let term = if f.name == "length" {
       @logic.term_of_bound(ok, safe)
     } else {
-      let raw = if i == 1 || i == 2 {
-        @bool.prove_hyp(ok, (if i == 1 { finish } else { inflate }).term)
+      let raw = if f.name == "finish" || f.name == "member" {
+        @bool.prove_hyp(ok, (if f.name == "finish" { finish } else { inflate }).term)
       } else {
         caller_bound(table, ok, safety[i], bodies[i], specs, f)
       }
@@ -135,7 +136,7 @@ fn bounded_call(
   )
   let rule = @bool.ispecl(
     @list.List(
-      a[:5].to_owned() + [tm(j.to_string()), pq[2], pq[3], stack, lc, a[8]],
+      a[:5].to_owned() + [tm(zlib_manifest.functions[j].index.to_string()), pq[2], pq[3], stack, lc, a[8]],
     ),
     thm("sl_call_g"),
   )
@@ -220,7 +221,7 @@ fn caller_bound(
   let calls = if dispatch {
     dispatch_calls(f)
   } else {
-    [(4, ["(inst : Inst)"] + f.terms())]
+    [(role("dispatch").ordinal, ["(inst : Inst)"] + f.terms())]
   }
   let locals = ["src", "dst", "work"] + Array::make(f.locals, zero)
   let ops = @basics.dest_list(code).to_array()
@@ -252,7 +253,7 @@ fn caller_bound(
       pre,
       ops[start:i].to_owned(),
       entry,
-      rws=star_rules(),
+      rws=borrow_rules() + star_rules(),
     )
     steps.push((prefix, @logic.term_of_bound(ok, prefix)))
     steps.push((safe, term))

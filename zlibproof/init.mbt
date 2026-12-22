@@ -143,27 +143,6 @@ fn prim(
 /// Returns the declaration count and the number of axioms added after
 /// loading HOL Light's word library. Both axiom sets are audited.
 pub fn verify() -> (Int32, Int32) raise {
-  @theory.fast_load.val = false
-  @words.load()
-  @testkit.check_axioms()
-  let foundations = @kernel.axioms().length()
-  load()
-  let declarations = names()
-  if !declarations.contains("zlib_inflate_total") {
-    raise Failure("missing zlib_inflate_total")
-  }
-  for name in declarations {
-    if !@kernel.hyp(thm(name)).is_empty() {
-      raise Failure("open hypotheses in " + name)
-    }
-  }
-  if !@kernel.trusted_theories().is_empty() {
-    raise Failure("unexpected fast-loaded theories")
-  }
-  @testkit.check_axioms()
-  let added = @kernel.axioms().length() - foundations
-  if added != 0 {
-    raise Failure("unexpected axioms added during CertiMoon replay")
-  }
-  (declarations.length(), added)
+  let report = @logic.verify_release("zlibproof", load, release_roots)
+  (report.declarations, report.axioms)
 }

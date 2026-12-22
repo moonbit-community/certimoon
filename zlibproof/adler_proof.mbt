@@ -299,7 +299,7 @@ fn prove_finish_loops() -> Fragment raise {
   let f = finish_spec()
   let pre = body_pre("(\{f.pre})", "args", f.zeros())
   let post = body_post("(\{f.post})")
-  let code = @wasm.code_of_wat(zlib_func_1_wat)
+  let code = @wasm.code_of_wat(role("finish").wat)
   let (init, outer, finish) = split_loop(code)
   let (_, vector, rest) = split_loop(outer)
   let (fold, inner, reduce) = split_loop(@lists.mk_list(@list.List(rest),@kernel.type_of(rest[0])))

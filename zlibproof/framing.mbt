@@ -294,7 +294,7 @@ fn term_pre(
 ///|
 fn member_block() -> Fragment raise {
   let inner = member_header().then_(member_loop()).then_(member_trailer())
-  let f = functions()[2]
+  let f = functions()[role("member").ordinal]
   let q = tm(member_q())
   let nil = tm("(NIL : List[Value])")
   let ot = tm("SOME(T_num(T_i32))")

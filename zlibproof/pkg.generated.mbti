@@ -1,6 +1,10 @@
 // Generated file, DON'T EDIT IT
 package "moonbit-community/certimoon/zlibproof"
 
+import {
+  "moonbitlang/hol_light_kernel",
+}
+
 // Values
 pub fn dependencies() -> String raise
 
@@ -11,6 +15,8 @@ pub fn listing_json() -> String raise
 pub fn load() -> Unit raise
 
 pub fn names() -> Array[String] raise
+
+pub fn release_roots() -> Map[String, @hol_light_kernel.Term] raise
 
 pub fn verify() -> (Int32, Int32) raise
 

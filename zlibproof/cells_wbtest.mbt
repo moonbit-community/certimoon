@@ -3,7 +3,21 @@
 // requested address. There are no assumptions about untouched bytes.
 
 ///|
-let witness_inst = "Inst(NIL,[0,1,2,3,4],NIL,[0],NIL,NIL,NIL)"
+fn witness_instance(closure : ZlibClosure) -> String {
+  // The store has only the closure. The instance maps original Wasm
+  // indices to the corresponding store slots, including any holes.
+  let indices = []
+  for f in closure.functions {
+    while indices.length() <= f.index {
+      indices.push("0")
+    }
+    indices[f.index] = f.ordinal.to_string()
+  }
+  "Inst(NIL,\{hol_list(indices)},NIL,[0],NIL,NIL,NIL)"
+}
+
+///|
+let witness_inst : String = witness_instance(zlib_manifest)
 
 ///|
 fn slice_facts() -> Array[@kernel.Thm] raise {

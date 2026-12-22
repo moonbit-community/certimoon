@@ -152,6 +152,18 @@ fn prove_layout() -> @kernel.Thm raise {
       seq([@tactics.match_mp_tac(hdr), @simp.asm_rewrite_tac(ths([]))]),
     )
   })
+  let distinct = [(0,1), (0,2), (1,2)].map(pair => {
+    let os = offsets()
+    have("!(\{os[pair.0]} == \{os[pair.1]})", @int.asm_arith_tac)
+  })
+  let separate = lemma(
+    "zlib_ordered_headers",
+    "\{abi_all}\{gap_vars()}\{geometry()} → \{headers()[0]} == star(\{header("src",reg_vars[1])},star(\{header("dst",reg_vars[3])},\{header("work","nw")}))",
+    seq([strip()] + addresses + distinct + [
+      arw([thm("zheaders"), thm("zheader_regions"), thm("region_cons"),
+        @pair.thm("PAIR_EQ"), @pair.thm("FST"), @pair.thm("SND"), thm("zstar_emp")]),
+    ]),
+  )
   let layout = seq([
     @simp.rewrite_tac(ths([thm("zlib_image"), thm("arr")])),
     @class.bool_cases_tac(tm("val((nw : Word[32])) < 4096")),
@@ -185,6 +197,10 @@ fn prove_layout() -> @kernel.Thm raise {
       ] +
       addresses +
       [
+        @tactics.mp_tac(@bool.spec_all(separate)),
+        @tactics.thenl(@tactics.ants_tac, @list.List([
+          arw([]), @tactics.disch_then(t => rw([t])),
+        ])),
         @tactics.repeat_tac(@tactics.first_x_assum(th => @tactics.mp_tac(th))),
         layout,
       ],

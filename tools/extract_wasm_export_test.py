@@ -52,6 +52,23 @@ SAMPLE_WAT = """\
 """
 
 
+SPARSE_WAT = """\
+(module
+  (memory 1 2)
+  (global i32 (i32.const 7))
+  (data (i32.const 32) "abc")
+  (func) (func)
+  (func $shared (param i32) (result i32) local.get 0 i32.const 1 i32.add)
+  (func) (func)
+  (func $twice (param i32) (result i32) local.get 0 call $shared call $shared)
+  (func)
+  (func (export "second") (param i32) (result i32) local.get 0 call $shared)
+  (func)
+  (func $main (export "entry") (param i32) (result i32) (local i32)
+    local.get 0 call $twice))
+"""
+
+
 class ExtractWasmExportTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -98,6 +115,86 @@ class ExtractWasmExportTest(unittest.TestCase):
         self.assertIn("call 0", funcs[1].wat)
         self.assertIn("i32.const 4294967295", funcs[1].wat)
         self.assertEqual(funcs[1].locals, ("i32",))
+
+    def test_sparse_manifest_and_module_state(self):
+        funcs, ordinal, _, _ = ext.extract_export_closure(SPARSE_WAT, "entry")
+        self.assertEqual(ordinal, 2)
+        self.assertEqual([(f.new_index, f.orig_index, f.callees) for f in funcs],
+                         [(0, 2, ()), (1, 5, (2, 2)), (2, 9, (5,))])
+        self.assertEqual(funcs[2].exports, ("entry",))
+        generated = self.write_bindings(SPARSE_WAT)
+        for field in ["sample_export_index : Int = 9", "sample_func_indices : Array[Int] = [2, 5, 9]",
+                      "ordinal: 2, index: sample_func_indices[2]", "callees: [2, 2]",
+                      'exports: ["entry"], callees: [5]', "locals: sample_func_2_locals",
+                      "memory: Some((sample_memory_min, sample_memory_max))",
+                      "globals: [(sample_global_types[0], sample_global_mutable[0], 7UL)]",
+                      "data: [(sample_data_0_offset, sample_data_0_bytes)]",
+                      'sha256: "' + hashlib.sha256(SPARSE_WAT.encode()).hexdigest()]:
+            self.assertIn(field, generated)
+        self.cli("--check")
+
+    def test_aliases_and_repeated_roots_share_one_manifest_entry(self):
+        wat = """(module (func $shared (export "entry") (export "alias"))
+                   (func (export "second") call $shared))"""
+        names = ["entry", "alias", "entry", "second"]
+        funcs, ordinal, _, _ = ext.extract_export_closure(wat, names)
+        self.assertEqual(ordinal, 0)
+        self.assertEqual([f.exports for f in funcs], [("entry", "alias"), ("second",)])
+        self.assertEqual(funcs[0].export_name, "entry")
+        self.assertEqual(funcs[1].callees, (0,))
+        self.wat.write_text(wat)
+        options = [v for name in names[1:] for v in ("--export", name)]
+        self.cli("--write", *options)
+        bindings = self.output.read_text()
+        self.assertEqual(bindings.count('exports: ["entry", "alias"]'), 1)
+        self.assertIn('sample_func_0_wat : String = ""', bindings)
+        self.cli("--check", *options)
+
+    def test_multi_export_union_and_scoped_native_checks(self):
+        funcs, ordinal, _, _ = ext.extract_export_closure(SPARSE_WAT, ["entry", "second"])
+        self.assertEqual([f.orig_index for f in funcs], [2, 5, 7, 9])
+        self.assertEqual(ordinal, 3)
+        self.assertEqual([f.callees for f in funcs], [(), (2, 2), (2,), (5,)])
+        self.assertEqual(funcs[2].exports, ("second",))
+        ty = "[T_num(T_i32)]"
+        listing = "Func_native(inst, Tf(NIL,NIL), NIL, unrelated_code)\n"
+        for fn in funcs:
+            prog = f"code_{fn.orig_index}"
+            listing += f"program `{prog}`\n\n```\n{prog} ==\n{textwrap.indent(fn.wat, '  ')}\n```\n"
+            locals_ = ty if fn.locals else "NIL"
+            listing += (f"EL(sfunc_ind(inst, {fn.orig_index}), fs) == "
+                        f"Func_native(inst, Tf({ty}, {ty}), {locals_}, {prog})\n")
+        self.theory.write_text(listing)
+        options = ["--theory", str(self.theory), "--theory-programs"]
+        self.write_bindings(SPARSE_WAT)
+        self.cli("--check", *options, "code_2,code_5,code_9")
+        self.cli("--write", "--export", "second")
+        union = ["--export", "second", *options, "code_2,code_5,code_7,code_9"]
+        self.cli("--check", *union)
+        # Check every selected occurrence, even with unrelated natives nearby.
+        for old, new, error in [
+            ("inst, 7", "inst, 3", "index drift"),
+            ("call 5", "call 2", "snapshot drift"),
+            (f"{ty}, code_9", "NIL, code_9", "locals drift"),
+            ("Tf([T_num(T_i32)]", "Tf([T_num(T_i64)]", "signature drift"),
+        ]:
+            with self.subTest(mutation=old):
+                self.theory.write_text(listing.replace(old, new, 1))
+                self.assertIn(error, self.cli("--check", *union, expected=1))
+
+    def test_sparse_drift_survives_replacing_hash(self):
+        self.write_bindings(SPARSE_WAT)
+        for field, old, new, diff in [
+            ("signature", '(export "entry") (param i32)', '(export "entry") (param i32 i64)',
+             'params : Array[String] = ["i32", "i64"]'),
+            ("body", "i32.const 1 i32.add", "i32.const 8 i32.add", "#|i32.const 8"),
+            ("call target", "call $twice", "call $shared", "callees: [2]"),
+            ("module index", "(func $main", "(func) (func $main", "[2, 5, 10]"),
+            ("local type", "(local i32)", "(local i64)", 'locals : Array[String] = ["i64"]'),
+            ("active data", '"abc"', '"abd"', "97, 98, 100"),
+        ]:
+            with self.subTest(field=field):
+                self.check_mutation(SPARSE_WAT, SPARSE_WAT.replace(old, new), diff)
 
     def test_bulk_memory_indices(self):
         def normalize(op):

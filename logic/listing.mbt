@@ -114,6 +114,7 @@ fn restore_meta_into(
 ///|
 /// A heading for the entries that follow.
 pub fn section(title : String) -> Unit {
+  time_section(title)
   entries.push({
     kind: "section",
     name: title,

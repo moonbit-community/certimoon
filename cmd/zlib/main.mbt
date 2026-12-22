@@ -14,8 +14,9 @@ fn main {
     println("usage: zlib verify")
     @env.exit(2)
   }
-  let start = @bench.monotonic_clock_start()
-  let (declarations, added) = @zlibproof.verify() catch {
+  let report = @logic.verify_release(
+    "zlibproof", @zlibproof.load, @zlibproof.release_roots,
+  ) catch {
     e => {
       let row : Json = { "status": "FAIL", "error": e.to_string() }
       println(row.stringify())
@@ -23,13 +24,5 @@ fn main {
       return
     }
   }
-  let row : Json = {
-    "status": "VERIFIED",
-    "declarations": @json.ToJson::to_json(declarations),
-    "axioms": @json.ToJson::to_json(added),
-    "hol_axioms": @json.ToJson::to_json(@kernel.axioms().length()),
-    "trusted": @json.ToJson::to_json(@kernel.trusted_theories().length()),
-    "ms": @json.ToJson::to_json(@bench.monotonic_clock_end(start) / 1000.0),
-  }
-  println(row.stringify())
+  println(@json.ToJson::to_json(report).stringify())
 }

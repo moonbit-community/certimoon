@@ -1,8 +1,8 @@
 ///|
 fn define_specs(funcs : Array[FunctionSpec]) -> Array[@kernel.Thm] raise {
-  let disj = funcs.mapi((idx, f) => {
+  let disj = funcs.map(f => {
     let vars = f.binders().map(v => "∃ \{v}, ").join("")
-    "(a == sfunc_ind(inst,\{idx}) && (\{vars}P == (\{f.pre}) && Q == (\{f.post})))"
+    "(a == sfunc_ind(inst,\{role(f.name).index}) && (\{vars}P == (\{f.pre}) && Q == (\{f.post})))"
   })
   def(
     "zlib_spec",
@@ -16,7 +16,7 @@ fn define_specs(funcs : Array[FunctionSpec]) -> Array[@kernel.Thm] raise {
     let vars = f.binders().map(v => "∀ \{v}, ").join("")
     lemma(
       "zlib_\{f.name}_spec",
-      "∀ inst : Inst, \{vars}zlib_spec(inst,sfunc_ind(inst,\{idx}),\{f.pre},\{f.post})",
+      "∀ inst : Inst, \{vars}zlib_spec(inst,sfunc_ind(inst,\{role(f.name).index}),\{f.pre},\{f.post})",
       seq(
         [
           @tactics.repeat_tac(@tactics.gen_tac),
@@ -41,7 +41,7 @@ fn prove_export(
     [],
     [],
     specs~,
-    calls=[(4, ["(inst : Inst)"] + f.terms())],
+    calls=[(role("dispatch").ordinal, ["(inst : Inst)"] + f.terms())],
     kind="lemma",
   )
 }
@@ -66,9 +66,9 @@ fn FunctionSpec::native(
 }
 
 ///|
-fn natives(funcs : Array[FunctionSpec]) -> String {
+fn natives(funcs : Array[FunctionSpec]) -> String raise {
   funcs
-  .mapi((k, f) => "EL(sfunc_ind(inst,\{k}),fs) == \{f.native("inst",f.code())}")
+  .map(f => "EL(sfunc_ind(inst,\{role(f.name).index}),fs) == \{f.native("inst",f.code())}")
   .join(" && ")
 }
 
@@ -173,12 +173,13 @@ fn prove_call(
   module_th : @kernel.Thm,
   export_spec : @kernel.Thm,
 ) -> @kernel.Thm raise {
-  let f = funcs[zlib_export_index]
+  let entry = role("inflate")
+  let f = funcs[entry.ordinal]
   let p = call_pre("(\{f.pre})", "vs0", "lc0")
   let q = call_post("(\{f.post})", "vs0", "lc0")
   lemma(
     "zlib_inflate_call",
-    "\{module_vars}\{zvars}∀ vs0 : List[Value], ∀ lc0 : List[Value], \{natives(funcs)} → sl_triple_m(fs,tabs,inst,\{p},[Call(\{zlib_export_index})],\{q},NIL)",
+    "\{module_vars}\{zvars}∀ vs0 : List[Value], ∀ lc0 : List[Value], \{natives(funcs)} → sl_triple_m(fs,tabs,inst,\{p},[Call(\{entry.index})],\{q},NIL)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
       @tactics.disch_tac,
