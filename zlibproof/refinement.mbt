@@ -51,17 +51,6 @@ let observation : String = "if val((nw : Word[32])) < 4096 { \{result} == word(4
 ///|
 fn prove_refinement() -> Unit raise {
   checksum_range()
-  prim(
-    "zreported",
-    (
-      $|zreported(Ok(out,k),(status : Word[32]),(bytes : \{bs}),(consumed : Word[32])) == (status == word(LENGTH(out)) && bytes == out && consumed == word(k)) &&
-      #|zreported(Invalid,status,bytes,consumed) == (status == word(4294967295)) &&
-      #|zreported(OutputFull,status,bytes,consumed) == (status == word(4294967294)) &&
-      #|zreported(UnsupportedDictionary,status,bytes,consumed) == (status == word(4294967293)) &&
-      #|zreported(Exhausted,status,bytes,consumed) == false
-    ),
-    on="decodeResult",
-  )
   let reported = lemma(
     "zreported_member",
     "∀ input : \{bs}, ∀ buf : \{bs}, ∀ nw : Word[32], ∀ m0 : Word[32], ∀ res : MemberResult, zfits(input,buf,nw,res) && !(val(nw) < 4096) → zreported(zobserve(input,res),zreturn(input,res),zout(res),zcount(res,m0))",
@@ -80,7 +69,7 @@ fn prove_refinement() -> Unit raise {
     ]),
   )
   let _ = lemma(
-    "zoutput_size",
+    "zlib_output_size",
     "∀ input : \{bs}, ∀ buf : \{bs}, ∀ nw : Word[32], ∀ res : MemberResult, zfits(input,buf,nw,res) → LENGTH(zdata(buf,zout(res))) == LENGTH(buf)",
     seq([
       rw([thm("zfits")]),
@@ -99,7 +88,7 @@ fn prove_refinement() -> Unit raise {
         @list.List([
           solve(
             seq([
-              arw(["zmember", "zreturn", "zmember_ret", "zkind"].map(thm)),
+              arw(["zmember", "zready", "zearly", "zreturn", "zmember_ret", "zkind"].map(thm)),
               calc(),
               rw([]),
             ]),

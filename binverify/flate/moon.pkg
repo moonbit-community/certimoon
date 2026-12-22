@@ -1,0 +1,10 @@
+pkgtype(kind: "foreign_library")
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/flate" @inflate,
+}
+
+options(
+  targets: { "export.mbt": [ "wasm" ], "flate_test.mbt": [ "wasm" ] },
+)

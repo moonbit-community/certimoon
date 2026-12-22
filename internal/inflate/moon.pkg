@@ -1,0 +1,6 @@
+options(
+  targets: {
+    "entry.mbt": [ "wasm" ],
+    "inflate.wasm.mbt": [ "wasm" ],
+  },
+)

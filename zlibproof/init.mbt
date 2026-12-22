@@ -5,20 +5,13 @@
 using @logic {
   body_post,
   body_pre,
-  call_post,
-  call_pre,
-  fprop,
   heap,
   hprop,
-  program,
   rty,
   sassn,
   solve,
-  subst_vars,
   sym_prove,
   thm,
-  w32,
-  w8,
   def,
   lemma,
   section,
@@ -37,6 +30,8 @@ pub fn load() -> Unit raise {
   if theory.val is Some(_) {
     return
   }
+  @compressspec.load()
+  ignore(@inflateproof.shared())
   theory.val = Some(
     @logic.extend_theory("zlibproof", build, title="Zlib and DEFLATE"),
   )
@@ -44,29 +39,6 @@ pub fn load() -> Unit raise {
 
 ///|
 fn build() -> Unit raise {
-  section("Bit positions and little-endian fields (spec_bits.mbt)")
-  define_bits()
-  section("Canonical Huffman trees (spec_huffman.mbt)")
-  define_huffman()
-  section("RFC 1951 tables and arithmetic equivalents (spec_deflate.mbt)")
-  define_tables()
-  section("Reversed output and overlapping matches (spec_copy.mbt)")
-  define_copy()
-  section("Fixed and dynamic alphabets (spec_deflate.mbt)")
-  define_dynamic()
-  section("DEFLATE commands and bounded traversal (spec_deflate.mbt)")
-  define_commands()
-  define_walk()
-  section("Adler-32 (spec_adler.mbt)")
-  define_adler()
-  section("RFC 1950 framing (spec_zlib.mbt)")
-  define_zlib()
-  section("Progress and termination (progress.mbt)")
-  prove_progress()
-  section("Capacity and overflow witnesses (capacity.mbt)")
-  define_witness()
-  prove_walk_capacity()
-  prove_member_capacity()
   build_binary()
 }
 
@@ -95,54 +67,69 @@ pub fn dependencies() -> String raise {
 }
 
 ///|
-fn rw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.rewrite_tac(ths(ts))
-}
-
-///|
-fn arw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.asm_rewrite_tac(ths(ts))
-}
-
-///|
-fn at(name : String, args : Array[String]) -> @kernel.Thm raise {
-  @bool.ispecl(@list.List(args.map(tm)), @logic.thm(name))
-}
-
-///|
-let bs : String = "List[Word[8]]"
-
-///|
-let ns : String = "List[Num]"
-
-///|
-/// Define by primitive recursion only. Keep the original equations for
-/// rewriting and the review listing, including constructor case splits.
-#callsite(autofill(loc))
-fn prim(
-  name : String,
-  eqs : String,
-  on~ : String = "num",
-  doc~ : String = "",
-  loc~ : SourceLoc,
-) -> Unit raise {
-  let recursion = match on {
-    "num" => @nums.thm("num_RECURSION")
-    "list" => @ind_types.thm("list_RECURSION")
-    "option" => @ind_types.thm("option_RECURSION")
-    _ => @logic.thm(on + "_recursion")
-  }
-  let th = @recursion.new_recursive_definition(recursion)(tm(eqs)) catch {
-    e => raise Failure("defining " + name + ": " + e.to_string())
-  }
-  @logic.record(name, th, kind="definition", doc~, loc~)
-}
-
-///|
 /// Replay the complete transitive proof in a fresh process.
 /// Returns the declaration count and the number of axioms added after
 /// loading HOL Light's word library. Both axiom sets are audited.
 pub fn verify() -> (Int32, Int32) raise {
   let report = @logic.verify_release("zlibproof", load, release_roots)
   (report.declarations, report.axioms)
+}
+
+///|
+using @inflateproof {
+  type FunctionSpec, v128, have_tm, prim,
+  type Fragment,
+  abi_vars,
+  raw_spec,
+  length_spec,
+  public_spec,
+  function_spec,
+  i32,
+  hol_list,
+  as_word,
+  stars,
+  cell,
+  frame,
+  region,
+  memory,
+  original,
+  reg_vars,
+  limits,
+  star_rules,
+  specialize,
+  source,
+  input_vars,
+  bs,
+  rw,
+  arw,
+  at,
+  strip,
+  gen,
+  calc,
+  asimp,
+  both,
+  exs,
+  take_star,
+  val_words_tac,
+  split_loop,
+  fragment,
+  sub_test,
+  headers,
+  borrow_rules,
+  cursor_mem,
+  close_cursor,
+  raw_memory,
+  raw_success,
+  raw_sign,
+  define_specs,
+  programs,
+  prove_leaf,
+  prove_module,
+  prove_export,
+  prove_call,
+  module_bounds,
+  prove_closed,
+  prove_raw,
+  length_calls,
+  state_lambda,
 }

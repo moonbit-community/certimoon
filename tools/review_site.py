@@ -41,6 +41,8 @@ PACKAGES = [
     "binverify/bsearch",
     "binverify/crc32_bitwise",
     "binverify/crc32_table",
+    "compressspec",
+    "inflateproof",
     "zlibproof",
 ]
 DEFINING = {"definition", "relation", "datatype", "record", "constant",
@@ -198,7 +200,10 @@ class Site:
         self.by_key = {}       # "package/name" -> entry
         self.definer = {}      # constant -> entry
         paths = theories if theories is not None else [
-            os.path.join(pkg, "__snapshot__", "theory.json") for pkg in PACKAGES]
+            os.path.join(pkg, "__snapshot__", filename)
+            for pkg in PACKAGES
+            for filename in (("common.json", "theory.json") if pkg == "inflateproof"
+                             else ("theory.json",))]
         for path in paths:
             with open(os.path.join(root, path)) as f:
                 data = json.load(f)
@@ -443,8 +448,9 @@ class Site:
                'WasmCert\'s WebAssembly semantics ported from Isabelle (extended with concrete '
                'SIMD); package <b>logic</b> is a separation and termination logic proved sound '
                'against it; <b>tlsf</b> verifies MoonBit\'s allocator; <b>crc32</b> and '
-               '<b>binverify/*</b> verify compiled MoonBit binaries; and <b>zlibproof</b> '
-               'verifies RFC 1950/1951 zlib decompression. These packages add no axioms. The '
+               '<b>binverify/*</b> verify compiled MoonBit binaries. <b>compressspec</b> defines '
+               'RFC 1950 and RFC 1951. <b>inflateproof</b> and <b>zlibproof</b> verify the '
+               'raw DEFLATE and zlib exports. These packages add no axioms. The '
                'proofs are checked by the kernel when the packages load, so a review reads '
                'definitions and statements, not proofs.</div>'),
                f'<p>{n["definition"]} definitions and datatypes, {count(n["relation"], "relation")}, '

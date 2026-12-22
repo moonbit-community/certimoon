@@ -165,14 +165,14 @@ def canonical(widths):
     return codes
 
 
-def commands(stream):
+def commands(stream, *, raw=False):
     """Yield (required source bytes, output size) per atomic write.
 
     Python zlib supplies the output. Its API doesn't expose command boundaries,
     which we need to check the exact dirty destination on truncation or overflow.
     """
     bits = "".join(f"{b:08b}"[::-1] for b in stream)
-    p, size, last = 16, 0, False
+    p, size, last = (0 if raw else 16), 0, False
 
     def read(width):
         nonlocal p
@@ -232,7 +232,7 @@ def commands(stream):
                 p_extra = DIST_EXTRA[symbol(dist)]
                 p += p_extra
             yield (p + 7) // 8, size
-    assert (p + 7) // 8 == len(stream) - 4
+    assert (p + 7) // 8 == len(stream) - (0 if raw else 4)
 
 
 def packed(bits):
@@ -586,9 +586,10 @@ def cases():
 
 
 RUNNER = r"""
-const {binary, cases, orders} = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const {binary, cases, orders, entry = "zlib_inflate"} = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const module_ = new WebAssembly.Module(Buffer.from(binary, "base64"));
-const {memory, zlib_inflate} = new WebAssembly.Instance(module_).exports;
+const {memory, [entry]: inflate} = new WebAssembly.Instance(module_).exports;
+if (inflate.length !== 3) throw Error("wrong inflate ABI");
 let trial = 0;
 for (const order of orders)
 for (const [encoded, cap, status, output, metadata, nw = 4096, shared = false] of cases) {
@@ -618,10 +619,14 @@ for (const [encoded, cap, status, output, metadata, nw = 4096, shared = false] o
   Buffer.from(output, "base64").copy(expected, dst);
   if (metadata) {
     expected.writeUInt32LE(metadata[0], work);
-    expected.writeUInt32LE(metadata[1], work + 4);
+    if (metadata.length > 1) expected.writeUInt32LE(metadata[1], work + 4);
   }
-  const actual = zlib_inflate(src, dst, work);
+  const actual = inflate(src, dst, work);
   if (nw >= 4096) bytes.copy(expected, work + 8, work + 8, work + 4096);
+  if (actual >= 0 && metadata) {
+    const end = metadata[0] - (entry === "zlib_inflate" ? 4 : 0);
+    expected.writeUInt32LE(end, work + 4092);
+  }
   if (actual !== status || !bytes.equals(expected)) {
     const offset = bytes.findIndex((v, i) => v !== expected[i]);
     throw Error('placement ' + order + ', case ' + trial + ', ' + input.subarray(0, 36).toString('hex') + ', input ' + input.length + ', cap ' + cap + ', expected ' +

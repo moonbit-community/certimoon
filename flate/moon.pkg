@@ -1,0 +1,4 @@
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/internal/inflate",
+}

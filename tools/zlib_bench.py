@@ -1,7 +1,7 @@
 """Time the release zlib_inflate export on Node 22 and Python's zlib.
 
 Run with python3 -B tools/zlib_bench.py after building binverify/zlib.
-Pass --baseline path/to/m6.wasm to alternate measurements on the same inputs.
+Pass --baseline path/to/previous.wasm to alternate measurements on the same inputs.
 """
 
 import argparse
@@ -125,13 +125,19 @@ def main():
     print(f"Node {report['node']} V8 {report['v8']} Python zlib {zlib.ZLIB_RUNTIME_VERSION}")
     print(f"Median MB/s, {args.samples} samples of >= {args.batch_mib} MiB, decoded bytes")
     print("corpus          raw   zlib   Python  " +
-          ("baseline     Wasm  speedup" if args.baseline else "    Wasm"))
+          ("baseline     Wasm  speedup   paired" if args.baseline else "    Wasm"))
+    paired = []
     for (name, data, stream), times in zip(inputs, report["results"]):
         ref = reference(data, stream, -(-batch // len(data)), args.samples)
         speeds = list(map(statistics.median, times))
         ratio = f" {speeds[1]/speeds[0]:7.3f}x" if args.baseline else ""
+        if args.baseline:
+            paired.append(statistics.median(new / old for old, new in zip(*times)))
+            ratio += f" {paired[-1]:7.3f}x"
         print(f"{name:12} {len(data):6} {len(stream):6} {ref:8.2f}  " +
               " ".join(f"{s:8.2f}" for s in speeds) + ratio)
+    if paired:
+        print(f"Geometric mean of median paired ratios: {statistics.geometric_mean(paired):.4f}x")
 
 
 if __name__ == "__main__":

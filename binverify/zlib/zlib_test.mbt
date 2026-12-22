@@ -35,9 +35,11 @@ test "Python level 0, empty block, multiple blocks, padding and trailing bytes" 
       for i in 0..<4 {
         assert_eq(work[4 + i], src[src.length() - 1 - i])
       }
-      for i in 8..<work.length() {
-        assert_eq(work[i], b'\xee')
+      assert_eq(Bytes::from_array(work[8:4092]), Bytes::make(4084, b'\xee'))
+      for i in 0..<4 {
+        assert_eq(work[4092+i].to_int(), ((src.length()-4) >> (8*i)) & 255)
       }
+      assert_eq(Bytes::from_array(work[4096:]), Bytes::make(3, b'\xee'))
     }
   }
   let dst = FixedArray::make(2, b'\xdd')
@@ -133,8 +135,8 @@ test "fixed codes, both length 258 encodings, mixed blocks and trailer alignment
       assert_eq(work[i + 4], src[src.length() - 1 - i])
     }
     assert_eq(
-      Bytes::from_array(work[8:]),
-      Bytes::make(work.length() - 8, b'\xee'),
+      Bytes::from_array(work[8:4092]),
+      Bytes::make(4084, b'\xee'),
     )
     let bad = src[:src.length() - 1].to_owned() +
       Bytes::make(1, src[src.length() - 1] ^ b'\x01')

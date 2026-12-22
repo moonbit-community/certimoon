@@ -1,0 +1,18 @@
+import {
+  "moonbitlang/hol_light/arith",
+  "moonbitlang/hol_light/basics",
+  "moonbitlang/hol_light/bool",
+  "moonbitlang/hol_light/calc_num",
+  "moonbitlang/hol_light/equal",
+  "moonbitlang/hol_light/int",
+  "moonbitlang/hol_light/kernel",
+  "moonbitlang/core/list",
+  "moonbitlang/hol_light/lists",
+  "moonbit-community/certimoon/logic",
+  "moonbitlang/hol_light/nums",
+  "moonbitlang/hol_light/pair",
+  "moonbitlang/hol_light/simp",
+  "moonbitlang/hol_light/tactics",
+  "moonbit-community/certimoon/wasm",
+  "moonbitlang/hol_light_library/words",
+}

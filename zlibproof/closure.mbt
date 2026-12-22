@@ -52,7 +52,7 @@ fn ZlibClosure::roles(self : ZlibClosure) -> Map[String, ZlibFunction] raise {
   let entry = self.exported("zlib_inflate")
   guard entry.callees is [target] else { raise Failure("expected a dispatch call") }
   let dispatch = self.function(target)
-  guard dispatch.callees is [a, b, c, scan, finish] && a == b && b == c else {
+  guard dispatch.callees is [a, b, c, hdr, scan, trailer, finish] && a == b && b == c else {
     raise Failure("unexpected zlib dispatcher calls")
   }
   {
@@ -60,7 +60,9 @@ fn ZlibClosure::roles(self : ZlibClosure) -> Map[String, ZlibFunction] raise {
     "dispatch": dispatch,
     "length": self.function(a),
     "finish": self.function(finish),
-    "member": self.function(scan),
+    "header": self.function(hdr),
+    "trailer": self.function(trailer),
+    "raw": self.function(scan),
   }
 }
 
@@ -78,7 +80,7 @@ fn check_closure() -> Unit raise {
   assert_eq(zlib_manifest.memory, Some((1, None)))
   assert_true(zlib_manifest.globals.is_empty())
   assert_eq(zlib_manifest.data, [(10008, [224, 255, 255, 255])])
-  assert_eq(zlib_manifest.sha256, "059e4b4f3387f2c7924772fb9c7d697a6501ef9ba25631c06c90ee817d88459f")
+  assert_eq(zlib_manifest.sha256, "2d158223668dcd25ba32bed1f21785937a578fe317459758badd2bcda956e600")
   assert_false(zlib_manifest.producer.is_empty() || zlib_manifest.tools.is_empty())
   let specs = functions()
   assert_eq(order.length(), specs.length())

@@ -1,7 +1,12 @@
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/internal/inflate",
+  "moonbit-community/certimoon/internal/adler32",
+}
+
 options(
   targets: {
     "entry.mbt": [ "wasm" ],
-    "inflate.wasm.mbt": [ "wasm" ],
-    "adler.wasm.mbt": [ "wasm" ],
+    "framing.wasm.mbt": [ "wasm" ],
   },
 )

@@ -10,7 +10,7 @@ The library and its engine tests have no HOL Light dependencies. The
 [binary proof](../../zlibproof/binary.mbt) and [extracted release
 programs](../../zlibproof/zlib_code.mbt) live in `zlibproof`.
 The release module requires WebAssembly SIMD and bulk memory. See the
-[paired Node 22 measurements](../../tools/benchmarks/zlib-m9.md) for throughput.
+[paired Node 22 measurements](../../tools/benchmarks/zlib-m12.md) for throughput.
 
 ## Calling the decoder
 
@@ -52,14 +52,14 @@ valid until a match needs a distance. The decoder rejects missing branches,
 oversubscribed trees and all other incomplete trees.
 
 The low bits of the buffer hold the next unread bits. With `ip` the next
-byte to fetch, the cursor is `8 * ip - nbits`. Refills stop as soon as a
-field is available. At most 20 bits are live, and fewer than eight remain
-after a field. A stored block and the final trailer start at byte
+byte to fetch, the cursor is `8 * ip - nbits`. Speculative refills keep at most 31 bits live. Fixed codes use 9-bit
+literal and 15-bit distance refill targets. A stored block and the final trailer start at byte
 `ip - (nbits >> 3)` after discarding padding. If all four trailer bytes are
 available, the kernel writes the consumed count (trailer offset plus four)
 and the expected Adler-32 at workspace offsets 0 and 4, little-endian.
-These writes also occur on checksum mismatch. Workspace bytes 8 through
-4,095 are private scratch. The output tail, source, headers, bytes beyond the
+These writes also occur on checksum mismatch. A short trailer leaves both
+metadata words unchanged. Bytes 8 through 4,095 are private scratch. On raw
+success the final word holds the absolute offset of the trailer. The output tail, source, headers, bytes beyond the
 workspace minimum and all surrounding bytes are preserved.
 
 ## Binary correspondence and termination
@@ -67,20 +67,24 @@ workspace minimum and all surrounding bytes are preserved.
 | Index | Release program | Role |
 | --- | --- | --- |
 | 0 | `zlib_length_code` | Read a length header |
-| 1 | `zlib_finish_code` | Accumulate up to 5,552 bytes, reduce modulo 65,521, repeat and compare |
-| 2 | `zlib_member_code` | Validate framing, decode all three block types and read the big-endian trailer |
-| 3 | `zlib_inflate_code` | Exported call to function 4 |
-| 4 | `zlib_dispatch_code` | Read lengths, call 2, then call 1 on structural success |
+| 1 | `zlib_trailer_code` | Check trailer availability, then publish count and expected checksum |
+| 2 | `zlib_header_code` | Check workspace and header, then return the advertised window |
+| 3 | `zlib_raw_code` | Decode DEFLATE from offset 2 and save the aligned end at work + 4092 |
+| 4 | `zlib_finish_code` | Compute and compare Adler-32 in chunks of up to 5,552 bytes |
+| 5 | `zlib_inflate_code` | Exported call to function 6 |
+| 6 | `zlib_dispatch_code` | Read lengths and sequence the framing, raw and checksum calls |
 
-[`zlib_inflate_total`](../../zlibproof/closed.mbt) covers the extracted
-`Call(3)` without a stream-validity premise. Its whole-memory layout puts
+[`zlib_inflate_total`](../../inflateproof/closed.mbt) covers the extracted
+`Call(5)` without a stream-validity premise. Its whole-memory layout puts
 the three buffers in address order with arbitrary intervening bytes. Input
 length and capacity are below 2³¹. The input, destination and any required
 4 KiB of workspace must fit in the 32-bit address space.
-The underlying separation-logic call theorem permits any disjoint placement.
+The second release theorem, `zlib_inflate_total_any_layout`, permits any
+disjoint placement and covers shared static empty objects.
 
 For input length `n` and capacity `c`, every execution takes at most
-`161 + (8*n + 1) * 3371551490824 + 166190 * (c + 1)` reductions.
+`zlib_step_bound(n,c)` reductions. The [bound proof](../../inflateproof/bounds.mbt)
+combines the ranked loop costs and the maximum cost of each dispatch branch.
 A final state exists and every reachable irreducible state has the specified
 result and memory contents outside private scratch. The
 [member scan](../../zlibproof/member_spec.mbt) tracks the committed prefix
@@ -89,17 +93,17 @@ the status, output and consumed count to `spec_decode_into`.
 This correspondence holds for every byte sequence when the workspace is
 large enough. A shorter workspace always gives `-4` with no writes.
 
-The [command loop](../../zlibproof/stored_proof.mbt) shares one rank,
+The [command loop](../../inflateproof/stored_proof.mbt) shares one rank,
 the remaining number of input bits, between header and token phases.
-The [bit-buffer proof](../../zlibproof/bitbuf_proof.mbt) ranks refills
-by missing bits. The [canonical search](../../zlibproof/huffman_loop.mbt)
+The [bit-buffer proof](../../inflateproof/bitbuf_proof.mbt) ranks refills
+by missing bits. The [canonical search](../../inflateproof/huffman_loop.mbt)
 extends a prefix in transmission order until it reaches a code. The
-[fixed ranges](../../zlibproof/huffman_proof.mbt) are derived from the
+[fixed ranges](../../inflateproof/huffman_proof.mbt) are derived from the
 specification's runs of code lengths using `first`, `count` and `symbol_at`.
 The fixed distance alphabet is a single run at depth five. The
-[field proofs](../../zlibproof/fields.mbt) use the length and distance
-formula equivalences. The [match proof](../../zlibproof/lz77_proof.mbt)
-uses the [bulk memory rules](../../zlibproof/bulk_proof.mbt) for distance-one
+[field proofs](../../inflateproof/fields.mbt) use the length and distance
+formula equivalences. The [match proof](../../inflateproof/lz77_proof.mbt)
+uses the [bulk memory rules](../../inflateproof/bulk_proof.mbt) for distance-one
 fills, disjoint copies and overlapping matches that double the committed prefix.
 
 The [Adler-32 loop](../../zlibproof/adler_proof.mbt) reads 32 bytes at a
@@ -112,21 +116,21 @@ in a 5,552-byte chunk, so each unsigned 16-bit column sums to at most
 32-bit bounds before folding the columns. The remaining 0–31 bytes use
 the scalar loop, then both sums are reduced modulo 65,521.
 
-For dynamic blocks, the [header proof](../../zlibproof/dynamic_header.mbt)
+For dynamic blocks, the [header proof](../../inflateproof/dynamic_header.mbt)
 uses the verified code-length permutation. The
-[builder](../../zlibproof/tree_build_proof.mbt) counts widths, computes
+[builder](../../inflateproof/tree_build_proof.mbt) counts widths, computes
 the first code and offset at each depth, and
-[scatters symbols](../../zlibproof/tree_sort_proof.mbt) in numeric order.
-The [validation proof](../../zlibproof/tree_validate.mbt) relates the final
+[scatters symbols](../../inflateproof/tree_sort_proof.mbt) in numeric order.
+The [validation proof](../../inflateproof/tree_validate.mbt) relates the final
 code space and singleton checks to the reference predicates.
-[Table lookup](../../zlibproof/tree_decode_proof.mbt) consumes at most
-seven or fifteen bits. The [expansion loop](../../zlibproof/repeat_proof.mbt)
+[Table lookup](../../inflateproof/tree_decode_proof.mbt) consumes at most
+seven or fifteen bits. The [expansion loop](../../inflateproof/repeat_proof.mbt)
 decreases the number of missing widths, with a separate counter for copies
 inside one run. Both compressed block types share the token and copy proofs.
 
 [Kernel witnesses](../../zlibproof/kernel_wbtest.mbt) execute real members
 with `@wasm.run` and discharge the closed and total theorem premises.
-A [balanced byte list](../../zlibproof/cells_wbtest.mbt) keeps the 4 KiB
+A [balanced byte list](../../inflateproof/witness/cells.mbt) keeps the 4 KiB
 workspace shallow. The evaluator instantiates cached context rules and
 checks each load and store as an ordinary HOL reduction. The cases include
 the dynamic EOB streams ending in `03` and `07`, the invalid singleton
@@ -151,7 +155,7 @@ wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/zlib/zlib.w
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --export zlib_inflate --prefix zlib --check zlibproof/zlib_code.mbt \
   --theory zlibproof/__snapshot__/theory.md \
-  --theory-programs zlib_length_code,zlib_finish_code,zlib_member_code,zlib_inflate_code,zlib_dispatch_code
+  --theory-programs zlib_length_code,zlib_trailer_code,zlib_header_code,zlib_raw_code,zlib_finish_code,zlib_inflate_code,zlib_dispatch_code
 python3 -B tools/zlib_differential.py --wasm "$wasm"
 moon test -p moonbit-community/certimoon/binverify/zlib --target wasm --release
 moon test -p moonbit-community/certimoon/zlib --target wasm --release
@@ -160,6 +164,8 @@ moon run cmd/zlib --target wasm-gc --release -- verify
 python3 -B tools/review_site.py --out /tmp/certimoon-zlib-review \
   --theory wasm/__snapshot__/theory.json \
   --theory logic/__snapshot__/theory.json \
+  --theory compressspec/__snapshot__/theory.json \
+  --theory inflateproof/__snapshot__/common.json \
   --theory zlibproof/__snapshot__/theory.json
 ```
 
@@ -171,6 +177,6 @@ interfaces. Both additions and trusted interfaces must be zero.
 After an intentional compiler or kernel change, regenerate the bindings with
 `--write zlibproof/zlib_code.mbt` in place of `--check` and omit both theory
 options. Refresh the [snapshots](../../zlibproof/__snapshot__) with
-`moon test zlibproof/zlibproof_test.mbt --target wasm-gc --release --update`,
+`moon test -p moonbit-community/certimoon/zlibproof --target wasm-gc --release --update`,
 then rerun the checks above. The extractor and the compiler-to-Wasm
 translation remain outside HOL.

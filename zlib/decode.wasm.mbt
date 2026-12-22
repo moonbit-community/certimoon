@@ -1,5 +1,5 @@
 ///|
-/// Decode the first stored or fixed-Huffman zlib member, allowing trailing input.
+/// Decode the first zlib member, allowing trailing input.
 /// A negative output limit is rejected before allocating a buffer.
 #cfg(target="wasm")
 pub fn decode_prefix(
@@ -28,7 +28,7 @@ pub fn decode_prefix(
 }
 
 ///|
-/// Decode one stored or fixed-Huffman zlib member and ignore any trailing bytes.
+/// Decode one zlib member and ignore any trailing bytes.
 /// Use `decode_prefix` to recover the first unconsumed offset.
 #cfg(target="wasm")
 pub fn decode(input : Bytes, max_output : Int) -> Result[Bytes, DecodeError] {

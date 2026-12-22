@@ -1,39 +1,4 @@
 ///|
-fn le(n : Int32) -> Array[Int32] {
-  [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255]
-}
-
-///|
-fn byte_terms(bytes : Array[Int32]) -> String {
-  "(" + hol_list(bytes.map(n => "word(\{n})")) + " : " + bs + ")"
-}
-
-///|
-/// The only existential in the initial layout is the arbitrary scratch
-/// vector. Its witness is 1,022 copies of the dirty word 0xaaaaaaaa.
-fn discharge(h : @kernel.Term, conv : @equal.Conv) -> @kernel.Thm raise {
-  if @basics.is_conj(h) {
-    let (a, b) = @basics.dest_conj(h)
-    return @bool.conj(discharge(a, conv), discharge(b, conv))
-  }
-  let eq = conv(h)
-  let normal = @equal.rhs(@kernel.concl(eq))
-  if @basics.is_exists(normal) {
-    let ok = @tactics.prove(
-      normal,
-      seq([
-        @tactics.exists_tac(tm("REPLICATE(1022,\{canary_word})")),
-        @tactics.conv_tac(conv),
-      ]),
-    )
-    return @kernel.eq_mp(@equal.sym(eq), ok)
-  }
-  @bool.eqt_elim(eq) catch {
-    _ => raise Failure("undischarged zlib premise: " + @logic.show(normal))
-  }
-}
-
-///|
 /// Append the independently computed reduce_trans proof to the
 /// right-associated premises shared by the total and closed theorems.
 fn with_run(facts : @kernel.Thm, run : @kernel.Thm) -> @kernel.Thm raise {
@@ -54,7 +19,7 @@ test "kernel execution and both whole-memory theorems on concrete zlib calls" {
     }),
   )
   let f = "Wframe([\{i32("word(77)")}],\{inst})"
-  let rules = MemoryRules::new()
+  let rules = MemoryRules::new(inst)
   let (scratch, scratch_eq) = scratch_image(rules)
   let conv = @wasm.compute_conv(
     [

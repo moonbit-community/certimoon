@@ -1,16 +1,3 @@
-// RFC 1950 framing, including the two early exits before any byte load.
-
-///|
-fn initial_locals() -> String {
-  values(reg_vars + Array::make(23, zero))
-}
-
-///|
-fn member_pre() -> String {
-  state_lambda +
-  "vs == NIL && lc == \{initial_locals()} && (\{limits}) && \{memory(original,frame)}(h)"
-}
-
 ///|
 fn header_vcs() -> Array[@tactics.Tactic] raise {
   let input = "(input : \{bs})"
@@ -49,7 +36,7 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
     val_words_tac(),
     both([arith("∀ x : Num, ∀ y : Num, y+256*x == 256*x+y")]),
   ])
-  let simplify = [thm("zmember"), thm("zheader_valid"), thm("has_dictionary")]
+  let simplify = ["zhead","zready","zearly","zheader_valid","has_dictionary","zmember_ret","zkind"].map(thm)
   let err = (k : Int32) => {
     let cs = if k == 0 {
       []
@@ -66,22 +53,7 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
       [basic] +
       cs.map(i => have(conds[i], @int.asm_arith_tac)) +
       [
-        arw(simplify),
-        take_star(),
-        arw(
-          [
-            "zmember_ret", "zexpected", "zcount", "zout", "zpos", "zkind", "zfits",
-            "zdata", "zrest",
-          ].map(thm) +
-          [
-            @arith.thm("LE_0"),
-            @lists.thm("LENGTH"),
-            @lists.thm("REVERSE"),
-            @lists.thm("APPEND"),
-          ],
-        ),
-        calc(),
-        arw([]),
+        arw(simplify),calc(),arw([]),exs(["(NIL : List[Value])"]),rw([@lists.thm("APPEND")]),
         @int.asm_arith_tac,
       ],
     )
@@ -94,37 +66,7 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
     @tactics.mp_tac(at("zwindow_word", ["EL(0,\{input})"])),
     arw([@equal.gsym(thm("zbyte"))]),
     strip(),
-    take_star(),
-    arw([thm("zmeta"), thm("star_assoc"), thm("zroom_open")]),
-    strip(),
-    witnesses({
-      "i": "2",
-      "p": "16",
-      "b": "0",
-      "hist": "(NIL : \{bs})",
-      "fuel": "8*\{len}-16",
-      "last": "0",
-      "mode": "0",
-      "ll": "(NIL : \{ns})",
-      "dl": "(NIL : \{ns})",
-    }),
-    take_star(),
-    arw(
-      simplify +
-      [
-        thm("initial_state"),
-        thm("zbooks"),
-        thm("le_bits"),
-        thm("zwindow"),
-        @equal.gsym(thm("zbyte")),
-        thm("zmeta"),
-        thm("zbuffer_nil"),
-        @lists.thm("LENGTH"),
-        thm("star_assoc"),
-      ],
-    ),
-    strip(),
-    arw([]),
+    arw(simplify+[thm("zwindow"),@equal.gsym(thm("zbyte"))]),
     @int.asm_arith_tac,
   ])
   [
@@ -146,89 +88,44 @@ fn header_vcs() -> Array[@tactics.Tactic] raise {
 }
 
 ///|
-fn member_header() -> Fragment raise {
-  let code = member_code()
-  let (ops, _, _) = split_loop(
-    @kernel.rand(@basics.dest_list(code).head().unwrap()),
+fn head_rules() -> Unit raise {
+  let vars = "∀ input : \{bs}, ∀ size : Num, "
+  let ok = lemma(
+    "zready_bounds", vars + "zready(input,size) → 2 <= LENGTH(input) && zwindow(input) <= 32768",
+    seq([
+      rw(["zready","zheader_valid","zwindow"].map(thm)),strip(),
+      @tactics.mp_tac(at("zwindow_word",["EL(0,\{source})"])),
+      arw([@equal.gsym(thm("zbyte"))]),
+      strip(),arw([]),
+    ]),
   )
-  let q = member_q()
-  fragment(
-    "zmember_header",
-    zvars,
-    q,
-    member_pre(),
-    ops,
-    initial_blocks(),
-    "[\{q},\{q}]",
-    header_vcs(),
-    rws=[@lists.thm("EL_CONS")],
+  let _ = lemma(
+    "zhead_sign",vars + "word_ilt(zhead(input,size),word(0)) == !zready(input,size)",
+    seq([
+      gen(),
+      rw([thm("zhead")]),
+      @tactics.thenl(@class.cond_cases_tac,@list.List([
+        seq([
+          arw([]),@tactics.match_mp_tac(thm("zsmall_sign")),
+          @tactics.mp_tac(specialize(ok,[source,"(size : Num)"])),arw([]),@int.asm_arith_tac,
+        ]),
+        seq([
+          arw([thm("zearly")]),@tactics.repeat_tac(@class.cond_cases_tac),
+          arw([thm("zmember_ret"),thm("zkind")]),calc(),rw([]),@tactics.conv_tac(@words.word_reduce_conv),rw([]),
+        ]),
+      ])),
+    ]),
   )
 }
 
 ///|
-fn trailer_vcs() -> Array[@tactics.Tactic] raise {
-  let input = "(input : \{bs})"
-  let scan = at("zsub_lt", ["LENGTH(\{input})", "(i : Num)", "4"])
-  let bounds = seq([
-    get_fact("zalign", ["(p : Num)", "(b : Num)", "(i : Num)"]),
-    @tactics.pop_assum(t => both([t])),
-    @tactics.mp_tac(scan),
-    @tactics.thenl(
-      @tactics.ants_tac,
-      @list.List([@int.asm_arith_tac, @tactics.disch_then(t => both([t]))]),
-    ),
-    val_words_tac(),
-  ])
-  let fail = seq([
-    bounds,
-    have("!((i : Num)+4 <= LENGTH(\{input}))", @int.asm_arith_tac),
-    resolve_by("ztrailer", [thm("ztrailer")]),
-    member_done(),
-  ])
-  let read = seq([bounds, @int.asm_arith_tac])
-  let w = @words.thm
-  let packed = [
-    w("word_jshl"),
-    w("word_zx"),
-    @equal.gsym(w("WORD_ADD")),
-    w("WORD_SHL_WORD"),
-    w("VAL_WORD"),
-    w("DIMINDEX_32"),
-  ]
-  let finish = seq([
-    bounds,
-    have("(i : Num)+4 <= LENGTH(\{input})", @int.asm_arith_tac),
-    resolve_by("ztrailer", [thm("ztrailer")]),
-    take_star(),
-    arw(
-      [
-        "zmember_ret", "zexpected", "zcount", "zout", "zpos", "zkind", "zfits", "zdata",
-        "zmeta", "zbuffer", "adler_trailer", "zbyte",
-      ].map(thm) +
-      [@lists.thm("LENGTH_REVERSE")] +
-      packed,
-    ),
-    calc(),
-    rw([thm("star_assoc"), thm("zroom_open")]),
-    @tactics.disch_tac,
-    exs([ws]),
-    take_star(),
-    arw(
-      star_rules() +
-      [
-        @arith.thm("ADD_CLAUSES"),
-        arith(
-          "∀ a : Num, ∀ b : Num, ∀ c : Num, ∀ d : Num, d+(16777216*a+65536*b+256*c) == 16777216*a+65536*b+256*c+d",
-        ),
-      ],
-    ),
-  ])
-  [fail, read, read, read, read, finish]
+fn prove_header(f : FunctionSpec) -> @kernel.Thm raise {
+  sym_prove("zlib_header_body",f.body(),[],header_vcs(),kind="lemma")
 }
 
 ///|
-fn member_trailer() -> Fragment raise {
-  let fr = region("star((other_cell : \{hprop}),\{frame})")
+fn prove_trailer(f : FunctionSpec) -> @kernel.Thm raise {
+  let fr = region("star((count_cell : \{hprop}),star((cursor_cell : \{hprop}),\{frame}))")
   let load = @equal.beta_rule(
     at("st_load_byte_offset", [
       "(v : List[Value])",
@@ -241,7 +138,9 @@ fn member_trailer() -> Fragment raise {
       "(off : Num)",
     ]),
   )
-  let focus = @equal.once_depth_conv(@logic.focus_region(1))
+  let focus = @equal.once_depth_conv(@equal.thenc(
+    @logic.focus_region(1),@equal.rand_conv(@logic.focus_region(1)),
+  ))
   let load = @equal.conv_rule(
     @equal.rand_conv(
       @equal.thenc(@equal.rator_conv(focus), @equal.rand_conv(focus)),
@@ -252,113 +151,50 @@ fn member_trailer() -> Fragment raise {
     "zload",
     @bool.gen_all(@simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(load)),
   )
-  let code = member_code()
-  let (_, _, ops) = split_loop(
-    @kernel.rand(@basics.dest_list(code).head().unwrap()),
-  )
-  let q = member_q()
-  fragment(
-    "zmember_trailer",
-    zvars,
-    q,
-    trailer_start(),
-    ops,
-    q,
-    "[\{q},\{q}]",
-    trailer_vcs(),
-    rules=["zload"] + @logic.step_rules,
-  )
-}
-
-///|
-fn term_pre(
-  term : @kernel.Thm,
-  p : @kernel.Term,
-  tac : @tactics.Tactic,
-) -> @kernel.Thm raise {
-  let args = @basics.strip_comb(@kernel.concl(term)).1.to_array()
-  let rule = @bool.ispecl(
-    @list.List(args[:4].to_owned() + [p] + args[4:].to_owned()),
-    thm("sl_term_pre"),
-  )
-  let hyp = @basics.dest_conj(@basics.dest_imp(@kernel.concl(rule)).0).0
-  @bool.mp(
-    rule,
-    @bool.conj(
-      @tactics.prove(hyp, seq([tac, @logic.show_goal("term_pre")])),
-      term,
-    ),
-  )
-}
-
-///|
-fn member_block() -> Fragment raise {
-  let inner = member_header().then_(member_loop()).then_(member_trailer())
-  let f = functions()[role("member").ordinal]
-  let q = tm(member_q())
-  let nil = tm("(NIL : List[Value])")
-  let ot = tm("SOME(T_num(T_i32))")
-  let a = @basics.strip_comb(@kernel.concl(inner.safe)).1.to_array()
-  let ls = tm("[\{member_q()}]")
-  let block = @bool.ispecl(
-    @list.List(a[:5].to_owned() + [ot, a[6], a[5], q, q, ls, nil]),
-    thm("sl_block_g"),
-  )
-  let arity = @basics.dest_conj(@basics.dest_imp(@kernel.concl(block)).0).0
-  let size = @tactics.prove(
-    arity,
-    seq([
-      @logic.beta_goal(),
-      strip(),
-      arw([thm("tbv_results"), @lists.thm("LENGTH")]),
-      @logic.show_goal("size"),
-    ]),
-  )
-  let raw = @bool.mp(block, @bool.conj(size, inner.safe))
-  let (p, code, post, _) = @logic.triple_l_terms(@kernel.concl(raw))
-  let pre = tm(body_pre("(\{f.pre})", "(args : List[Value])", f.zeros()))
-  let goal = @basics.list_mk_icomb(
-    "sl_triple_g",
-    @list.List(a[:5].to_owned() + [pre, code, q, ls]),
-  )
-  let ent = seq([
-    rw([thm("st"), @lists.thm("APPEND")]),
-    strip(),
-    subst_vars(),
-    arw([@lists.thm("APPEND")]),
-    @int.asm_arith_tac,
+  let end = "zpos(\{payload})"
+  let enough = "\{end}+4 <= LENGTH(\{source})"
+  let bounds = seq([
+    both([thm("zraw_fits")]),@logic.split_conjs(),
+    have("!(val((nw : Word[32])) < 4096)",@int.asm_arith_tac),
+    have("\{end} <= LENGTH(\{source})",@int.asm_arith_tac),
+    sub_test("LENGTH(\{source})",end,"4"),
+    val_words_tac(),
   ])
-  let safe = @tactics.prove(
-    goal,
-    seq([
-      @tactics.match_mp_tac(thm("sl_conseq_g")),
-      @tactics.exists_tac(p),
-      @tactics.exists_tac(post),
-      @tactics.exists_tac(ls),
-      @tactics.repeat_tac(@tactics.conj_tac),
-      @tactics.first(@list.List([@tactics.accept_tac(raw), ent])),
-      @logic.show_goal("block"),
-    ]),
-  )
-  let r = region("(h : \{heap}) => (\{limits}) && \{memory(original,frame)}(h)")
-  let st = tm("st(NIL,\{initial_locals()},\{r})")
-  let lift = @bool.ispecl(
-    @list.List(a[:6].to_owned() + [st] + a[6:].to_owned()),
-    thm("sl_pre_g"),
-  )
-  let imp = @basics.dest_conj(@basics.dest_imp(@kernel.concl(lift)).0).0
-  let s = @bool.mp(
-    lift,
-    @bool.conj(
-      @tactics.prove(imp, seq([ent, @logic.show_goal("imp")])),
-      inner.safe,
-    ),
-  )
-  let wrapped = @logic.block_term(
-    ok_specs(),
-    @logic.total_g(s, term_pre(inner.term, st, ent)),
-    nil,
-    ot,
-  )
-  { safe, term: term_pre(wrapped, pre, ent), }
+  let read = seq([bounds,@int.asm_arith_tac])
+  let reduce = [
+    "zmember","zframed","zmember_ret","zexpected","zcount","zfits","zmeta","zkind","zout","zpos",
+  ].map(thm)+[@lists.thm("REVERSE_REVERSE")]
+  let fail = seq([
+    bounds,have("!(\{enough})",@int.asm_arith_tac),
+    arw(reduce),calc(),arw(reduce),
+    close_cursor(payload,["zdata(buf,zout(\{payload}))",as_word("m0"),as_word("m1")]),
+  ])
+  let w = @words.thm
+  let pack = [
+    w("word_jshl"),w("word_zx"),@equal.gsym(w("WORD_ADD")),
+    w("WORD_SHL_WORD"),w("VAL_WORD"),w("DIMINDEX_32"),
+    thm("adler_trailer"),thm("zbyte"),
+  ]
+  let finish = seq([
+    bounds,have(enough,@int.asm_arith_tac),
+    arw(reduce),calc(),arw(reduce),
+    @tactics.mp_tac(at("zfront_put",[
+      as_word("work"),
+      stars([
+        "pts(val((src : Word[32])),\{source})",
+        "pts(val((dst : Word[32])),zdata(buf,zout(\{payload})))",
+        cell("work",0,"word(\{end}+4)"),
+        cell("work",4,"word(adler_trailer(\{source},\{end}))"),
+      ]+headers(),frame),
+      "(h : \{heap})",as_word("word(\{end})"),
+    ])),
+    @tactics.thenl(@tactics.ants_tac,@list.List([
+      seq([take_star(),arw(pack),calc(),arw(star_rules()+[
+        @arith.thm("ADD_CLAUSES"),
+        arith("∀ a : Num, ∀ b : Num, ∀ c : Num, ∀ d : Num, d+(16777216*a+65536*b+256*c) == 16777216*a+65536*b+256*c+d"),
+      ])]),
+      arw(star_rules()),
+    ])),
+  ])
+  sym_prove("zlib_trailer_body",f.body(),[],[fail,read,read,read,read,finish],rules=["zload"]+@logic.step_rules,kind="lemma")
 }

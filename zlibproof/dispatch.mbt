@@ -1,36 +1,18 @@
-// The three length calls borrow one header each. The final call borrows
-// exactly the written prefix and the expected checksum cell.
+// Length reads borrow the three headers in sequence. The header result
+// determines the window. A successful raw call owns the private cursor,
+// and only a complete trailer makes the metadata available to Adler-32.
 
 ///|
-fn dispatch_calls(f : FunctionSpec) -> Array[(Int32, Array[String])] raise {
+fn dispatch_calls(funcs : Array[FunctionSpec]) -> Array[(Int,Array[String])] raise {
   let inst = "(inst : Inst)"
-  let calls = []
+  let f = funcs[role("dispatch").ordinal]
+  let calls = length_calls(funcs)
+  let args = [inst] + f.terms()
   let src_pts = "pts(val((src : Word[32])),(input : \{bs}))"
-  for k in 0..<3 {
-    let rest =
-      stars(
-        [
-          src_pts,
-          "pts(val((dst : Word[32])),(buf : \{bs}))",
-          "zmeta((nw : Word[32]),(work : Word[32]),(m0 : Word[32]),(m1 : Word[32]))",
-        ],
-        frame,
-      )
-    let fp = region("zborrow\{k}(\{header_args()},\{rest})")
-    calls.push(
-      (
-        role("length").ordinal,
-        [
-          inst,
-          as_word(reg_vars[2 * k]),
-          as_word(reg_vars[2 * k + 1]),
-          limits,
-          fp,
-        ],
-      ),
-    )
-  }
-  calls.push((role("member").ordinal, [inst] + f.terms()))
+  calls.push((role("header").ordinal,args))
+  calls.push((role("raw").ordinal,args[:args.length()-1].to_owned()+
+    ["zwindow(\{source})","2",ready,args.last().unwrap()]))
+  calls.push((role("trailer").ordinal,args))
   let rest = [
       src_pts,
       "pts(val((dst : Word[32]))+LENGTH(\{produced}),zrest(LENGTH(\{produced}),(buf : \{bs})))",
@@ -54,44 +36,6 @@ fn dispatch_calls(f : FunctionSpec) -> Array[(Int32, Array[String])] raise {
     ),
   )
   calls
-}
-
-///|
-fn sign_rule() -> Unit raise {
-  let w = @words.thm
-  let nonneg = lemma(
-    "zsmall_sign",
-    "∀ n : Num, n < 2147483648 → !word_ilt((word(n) : Word[32]),word(0))",
-    seq([
-      gen(),
-      @tactics.disch_tac,
-      rw([w("WORD_ILT"), w("IVAL_WORD_0")]),
-      have(
-        "ival((word((n : Num)) : Word[32])) == int_of_num(val((word(n) : Word[32])))",
-        seq([
-          @tactics.match_mp_tac(w("IVAL_EQ_VAL")),
-          rw([w("DIMINDEX_32")]),
-          calc(),
-          val_words_tac(),
-          @int.asm_arith_tac,
-        ]),
-      ),
-      arw([]),
-      @int.asm_arith_tac,
-    ]),
-  )
-  let _ = lemma(
-    "zmember_sign",
-    "∀ res : MemberResult, LENGTH(zout(res)) < 2147483648 → (word_ilt(zmember_ret(res),word(0)) == !(zkind(res) == 0))",
-    seq([
-      strip(),
-      rw([thm("zmember_ret")]),
-      @tactics.repeat_tac(@class.cond_cases_tac),
-      asimp([nonneg]),
-      @tactics.conv_tac(@words.word_reduce_conv),
-      rw([]),
-    ]),
-  )
 }
 
 ///|
@@ -126,10 +70,49 @@ fn finish_pre() -> @tactics.Tactic raise {
 }
 
 ///|
+fn head_sign() -> @tactics.Tactic raise {
+  seq([both([thm("wasm_bool_zero"),thm("zhead_sign")]),@logic.split_conjs()])
+}
+
+///|
+fn raw_pre() -> @tactics.Tactic raise {
+  seq([
+    head_sign(),
+    @tactics.mp_tac(at("zready_bounds",[source,"val((nw : Word[32]))"])),
+    arw([thm("zhead")]),strip(),arw([]),
+  ])
+}
+
+///|
+fn dispatch_plan(funcs : Array[FunctionSpec]) -> @inflateproof.Dispatch raise {
+  {
+    calls:dispatch_calls(funcs),
+    lengths:[([],3),([],7),([reg_vars[0],reg_vars[1]],8)],
+    arms:[
+      {slot:4,value:head_result,facts:limits,memory:memory(original,frame),prepare:raw_pre()},
+      {slot:5,value:"zmember_ret(\{payload})",facts:payload_facts,memory:raw_memory(payload),prepare:raw_success(payload)},
+      {slot:6,value:member_result,facts:post_facts,memory:memory(written,frame),prepare:finish_pre()},
+    ],
+  }
+}
+
+///|
 fn prove_dispatch(
-  f : FunctionSpec,
+  funcs : Array[FunctionSpec],
   specs : Array[@kernel.Thm],
 ) -> @kernel.Thm raise {
+  let f = funcs[role("dispatch").ordinal]
+  let early = seq([
+    head_sign(),take_star(),
+    arw(["zmember","zhead","zearly"].map(thm)),
+    @tactics.repeat_tac(@class.cond_cases_tac),
+    arw(["zreturn","zfits","zcount","zexpected","zkind","zout","zdata","zrest"].map(thm)+[@lists.thm("REVERSE"),@lists.thm("LENGTH"),@lists.thm("APPEND"),@arith.thm("LE_0")]+star_rules()),
+    calc(),arw([]),@int.asm_arith_tac,
+  ])
+  let invalid = seq([
+    raw_sign(payload),take_star(),
+    arw(["zmember","zframed","zreturn","zcount","zexpected","zraw_meta","zfits"].map(thm)+star_rules()),
+  ])
   let post = seq([sign_tac(), arw([thm("zreturn")])])
   let done = seq([
     sign_tac(),
@@ -144,9 +127,9 @@ fn prove_dispatch(
     "zlib_dispatch_body",
     f.body(),
     [],
-    [post, finish_pre(), done],
+    [early,raw_pre(),invalid,raw_success(payload),post,finish_pre(),done],
     specs~,
-    calls=dispatch_calls(f),
+    calls=dispatch_calls(funcs),
     rws=borrow_rules() + star_rules(),
     kind="lemma",
   )
