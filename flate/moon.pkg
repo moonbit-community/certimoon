@@ -1,4 +1,5 @@
 #cfg(target="wasm")
 import {
+  "moonbit-community/certimoon/internal/deflate",
   "moonbit-community/certimoon/internal/inflate",
 }

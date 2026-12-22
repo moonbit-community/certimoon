@@ -1,0 +1,15 @@
+pkgtype(kind: "foreign_library")
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/internal/deflate" @encoder,
+}
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/checksum/crc32",
+} for "test"
+
+options(
+  targets: { "export.mbt": [ "wasm" ], "deflate_test.mbt": [ "wasm" ] },
+)

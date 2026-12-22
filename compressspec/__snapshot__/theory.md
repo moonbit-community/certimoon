@@ -2407,3 +2407,612 @@ if
 then
   spec_gzip_into(input, cap) == Ok(APPEND(xs, ys), LENGTH(input))
 ```
+
+## Byte-aligned stored encoding and atomic capacity checks
+
+definition `deflate_bound`
+
+```
+∀ (n f : Num),
+  deflate_bound(n, f)
+    == n + 5 * (if n == 0 { 1 } else { DIV(n + 32767, 32768) }) + f
+```
+
+definition `store_extra`
+
+```
+∀ (n : Num), store_extra(n) == DIV(n - 1, 32768)
+```
+
+definition `store_le16`
+
+```
+∀ (n : Num), store_le16(n) == [word(n), word(DIV(n, 256))]
+```
+
+definition `store_header`
+
+```
+∀ (last n : Num),
+  store_header(last, n)
+    == CONS(word(last), APPEND(store_le16(n), store_le16(65535 - n)))
+```
+
+definition `store_block`
+
+```
+∀ (last : Num) (xs : List[Byte]),
+  store_block(last, xs) == APPEND(store_header(last, LENGTH(xs)), xs)
+```
+
+definition `store_stream`
+
+```
+∀ (xs : List[Byte]) (k : Num),
+  store_stream(0, xs) == store_block(1, xs)
+  && store_stream(SUC(k), xs) == APPEND(
+       store_block(0, take(32768, xs)),
+       store_stream(k, drop(32768, xs)))
+```
+
+definition `spec_store_blocks`
+
+```
+∀ (xs : List[Byte]),
+  spec_store_blocks(xs) == store_stream(store_extra(LENGTH(xs)), xs)
+```
+
+definition `spec_deflate_raw_store`
+
+```
+∀ (xs : List[Byte]), spec_deflate_raw_store(xs) == spec_store_blocks(xs)
+```
+
+definition `store_be32`
+
+```
+∀ (n : Num),
+  store_be32(n)
+    == [word(DIV(n, 16777216)), word(DIV(n, 65536)), word(DIV(n, 256)), word(n)]
+```
+
+definition `store_zhead`
+
+```
+∀ (d : List[Byte]),
+  store_zhead(NONE) == [120w, 1w]
+  && store_zhead(SOME(d)) == CONS(120w, CONS(32w, store_be32(adler32(d))))
+```
+
+definition `store_ghead`
+
+```
+store_ghead == [31w, 139w, 8w, 0w, 0w, 0w, 0w, 0w, 0w, 255w]
+```
+
+definition `store_gtail`
+
+```
+∀ (xs : List[Byte]),
+  store_gtail(xs)
+    == APPEND(serialise_i32(crc32(xs)), serialise_i32(word(LENGTH(xs))))
+```
+
+definition `spec_zlib_deflate_store`
+
+```
+∀ (d : Option[List[Byte]]) (xs : List[Byte]),
+  spec_zlib_deflate_store(d, xs) == APPEND(
+    store_zhead(d),
+    APPEND(spec_store_blocks(xs), store_be32(adler32(xs))))
+```
+
+definition `spec_gzip_deflate_store`
+
+```
+∀ (xs : List[Byte]),
+  spec_gzip_deflate_store(xs)
+    == APPEND(store_ghead, APPEND(spec_store_blocks(xs), store_gtail(xs)))
+```
+
+definition `store_add`
+
+```
+∀ (n : Num) (ys : List[Byte]) (r : (Num, List[Byte])),
+  store_add(n, ys, r) == (n + FST(r), APPEND(ys, SND(r)))
+```
+
+definition `store_fit`
+
+```
+∀ (xs : List[Byte]) (cap k : Num),
+  store_fit(0, xs, cap) == (
+    if LENGTH(xs) + 5 <= cap { (LENGTH(xs), store_block(1, xs)) } else {
+      (0, NIL) })
+  && store_fit(SUC(k), xs, cap) == (
+       if 32773 <= cap {
+         store_add(
+           32768,
+           store_block(0, take(32768, xs)),
+           store_fit(k, drop(32768, xs), cap - 32773)) } else { (0, NIL) })
+```
+
+definition `store_prefix`
+
+```
+∀ (xs : List[Byte]) (cap : Num),
+  store_prefix(xs, cap) == store_fit(store_extra(LENGTH(xs)), xs, cap)
+```
+
+definition `store_commit`
+
+OutputFull leaves the largest prefix of complete header, block and trailer transactions. Even with no room for the final trailer, all fitting blocks are committed.
+
+```
+∀ (head xs tail : List[Byte]) (cap : Num),
+  store_commit(head, xs, tail, cap) == (
+    if LENGTH(head) > cap { (0, NIL) } else {
+      if LENGTH(head) + LENGTH(spec_store_blocks(xs)) + LENGTH(tail) <= cap {
+        (LENGTH(xs), APPEND(head, APPEND(spec_store_blocks(xs), tail))) } else {
+        store_add(0, head, store_prefix(xs, cap - LENGTH(head))) } })
+```
+
+lemma `store_header_length`
+
+```
+∀ (b n : Num), LENGTH(store_header(b, n)) == 5
+```
+
+lemma `store_block_length`
+
+```
+∀ (b : Num) (xs : List[Byte]), LENGTH(store_block(b, xs)) == LENGTH(xs) + 5
+```
+
+lemma `store_bound_extra`
+
+```
+∀ (n f : Num), deflate_bound(n, f) == n + 5 * (store_extra(n) + 1) + f
+```
+
+lemma `store_extra_range`
+
+```
+∀ (n : Num),
+  32768 * store_extra(n) <= n
+  && n <= 32768 * (store_extra(n) + 1)
+  && (store_extra(n) == 0 || 32768 * store_extra(n) < n)
+```
+
+lemma `store_stream_length`
+
+```
+∀ (k : Num) (xs : List[Byte])
+if
+  1. 32768 * k <= LENGTH(xs)
+then
+  LENGTH(store_stream(k, xs)) == LENGTH(xs) + 5 * (k + 1)
+```
+
+lemma `store_blocks_length`
+
+```
+∀ (xs : List[Byte]),
+  LENGTH(spec_store_blocks(xs))
+    == LENGTH(xs) + 5 * (store_extra(LENGTH(xs)) + 1)
+```
+
+theorem `deflate_store_raw_length`
+
+```
+∀ (xs : List[Byte]),
+  LENGTH(spec_deflate_raw_store(xs)) == deflate_bound(LENGTH(xs), 0)
+```
+
+theorem `deflate_store_zlib_length`
+
+```
+∀ (xs : List[Byte]),
+  LENGTH(spec_zlib_deflate_store(NONE, xs)) == deflate_bound(LENGTH(xs), 6)
+```
+
+theorem `deflate_store_dict_length`
+
+```
+∀ (d xs : List[Byte]),
+  LENGTH(spec_zlib_deflate_store(SOME(d), xs)) == deflate_bound(LENGTH(xs), 10)
+```
+
+theorem `deflate_store_gzip_length`
+
+```
+∀ (xs : List[Byte]),
+  LENGTH(spec_gzip_deflate_store(xs)) == deflate_bound(LENGTH(xs), 18)
+```
+
+lemma `store_byte_bound`
+
+```
+∀ (input : List[Byte]) (i : Num), zbyte(input, i) < 256
+```
+
+lemma `store_bit`
+
+```
+∀ (x : Num), MOD(x, 2) + 2 * DIV(x, 2) == x
+```
+
+lemma `store_div8`
+
+```
+∀ (i : Num),
+  DIV(8 * i, 8) == i
+  && MOD(8 * i, 8) == 0
+  && DIV(8 * i + 7, 8) == i
+  && align_byte(8 * i + 3) == 8 * (i + 1)
+```
+
+lemma `store_last`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  stream_bit(input, 8 * i) == MOD(zbyte(input, i), 2)
+```
+
+lemma `store_read8`
+
+```
+∀ (input : List[Byte]) (i : Num), le_bits(input, 8 * i, 8) == zbyte(input, i)
+```
+
+lemma `store_read_split`
+
+```
+∀ (n i k : Num) (input : List[Byte]),
+  le_bits(input, i, n + k)
+    == le_bits(input, i, n) + EXP(2, n) * le_bits(input, i + n, k)
+```
+
+lemma `store_read16`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  le_bits(input, 8 * i, 16) == zbyte(input, i) + 256 * zbyte(input, i + 1)
+```
+
+lemma `store_tag_bits`
+
+```
+∀ (input : List[Byte]) (i : Num),
+  le_bits(input, 8 * i + 1, 2) == MOD(DIV(zbyte(input, i), 2), 4)
+```
+
+lemma `store_slice`
+
+```
+∀ (xs ys : List[Byte]),
+  take(LENGTH(xs), APPEND(xs, ys)) == xs
+  && drop(LENGTH(xs), APPEND(xs, ys)) == ys
+```
+
+lemma `store_slice_head`
+
+```
+∀ (xs : List[Byte]) (i n : Num)
+if
+  1. i < LENGTH(xs)
+then
+  take(SUC(n), drop(i, xs)) == CONS(EL(i, xs), take(n, drop(SUC(i), xs)))
+```
+
+lemma `store_bytes_slice`
+
+```
+∀ (n i : Num) (input hist : List[Byte])
+if
+  1. i + n <= LENGTH(input)
+then
+  REVERSE(stored_bytes(n, input, i, hist))
+    == APPEND(REVERSE(hist), take(n, drop(i, input)))
+  && LENGTH(stored_bytes(n, input, i, hist)) == LENGTH(hist) + n
+```
+
+lemma `store_payload`
+
+```
+∀ (p xs z h : List[Byte]),
+  stored_bytes(LENGTH(xs), APPEND(p, APPEND(xs, z)), LENGTH(p), h)
+    == APPEND(REVERSE(xs), h)
+```
+
+lemma `store_le16_read`
+
+```
+∀ (n : Num)
+if
+  1. n < 65536
+then
+  MOD(n, 256) + 256 * MOD(DIV(n, 256), 256) == n
+```
+
+lemma `store_fields`
+
+```
+∀ (p z : List[Byte]) (b n : Num)
+if
+  1. b <= 1
+  2. n <= 32768
+then
+  stream_bit(APPEND(p, APPEND(store_header(b, n), z)), 8 * LENGTH(p)) == b
+  && le_bits(APPEND(p, APPEND(store_header(b, n), z)), 8 * LENGTH(p) + 1, 2)
+       == 0
+  && le_bits(APPEND(p, APPEND(store_header(b, n), z)), 8 * (LENGTH(p) + 1), 16)
+       == n
+  && le_bits(
+       APPEND(p, APPEND(store_header(b, n), z)),
+       8 * (LENGTH(p) + 1) + 16,
+       16)
+       == 65535 - n
+```
+
+lemma `store_bytes_exact`
+
+```
+∀ (p xs z h : List[Byte]) (b : Num),
+  stored_bytes(
+    LENGTH(xs),
+    APPEND(p, APPEND(store_header(b, LENGTH(xs)), APPEND(xs, z))),
+    LENGTH(p) + 1 + 4,
+    h)
+    == APPEND(REVERSE(xs), h)
+```
+
+lemma `store_step`
+
+```
+∀ (p xs z seed h : List[Byte]) (lim : Option[Num]) (win b : Num)
+if
+  1. b <= 1
+  2. LENGTH(xs) <= 32768
+  3. within_limit(lim, LENGTH(h) + LENGTH(xs))
+then
+  seed_step(
+    seed,
+    lim,
+    win,
+    APPEND(p, APPEND(store_block(b, xs), z)),
+    ZState(8 * LENGTH(p), h, Header)) == (
+    if b == 1 {
+      Halt(
+        Ok(
+          APPEND(REVERSE(h), xs),
+          8 * (LENGTH(p) + LENGTH(store_block(b, xs))))) } else {
+      Next(
+        ZState(
+          8 * (LENGTH(p) + LENGTH(store_block(b, xs))),
+          APPEND(REVERSE(xs), h),
+          Header)) })
+```
+
+lemma `store_limit`
+
+```
+∀ (lim : Option[Num]) (n m : Num)
+if
+  1. within_limit(lim, n)
+  2. m <= n
+then
+  within_limit(lim, m)
+```
+
+lemma `store_walk`
+
+```
+∀ (k win r : Num) (p xs z seed h : List[Byte]) (lim : Option[Num])
+if
+  1. 32768 * k <= LENGTH(xs)
+  2. LENGTH(xs) <= 32768 * (k + 1)
+  3. within_limit(lim, LENGTH(h) + LENGTH(xs))
+then
+  seed_walk(
+    SUC(k + r),
+    seed,
+    lim,
+    win,
+    APPEND(p, APPEND(store_stream(k, xs), z)),
+    ZState(8 * LENGTH(p), h, Header))
+    == Ok(APPEND(REVERSE(h), xs), 8 * (LENGTH(p) + LENGTH(store_stream(k, xs))))
+```
+
+lemma `store_inflate`
+
+```
+∀ (p xs z seed : List[Byte]) (lim : Option[Num]) (win : Num)
+if
+  1. within_limit(lim, LENGTH(xs))
+then
+  inflate_raw_seeded(
+    seed,
+    lim,
+    win,
+    APPEND(p, APPEND(spec_store_blocks(xs), z)),
+    8 * LENGTH(p))
+    == Ok(xs, 8 * (LENGTH(p) + LENGTH(spec_store_blocks(xs))))
+```
+
+theorem `deflate_store_raw_inverse`
+
+```
+∀ (seed xs z : List[Byte]) (cap : Num)
+if
+  1. LENGTH(xs) <= cap
+then
+  spec_flate_dict_into(seed, APPEND(spec_deflate_raw_store(xs), z), cap)
+    == Ok(xs, LENGTH(spec_deflate_raw_store(xs)))
+```
+
+theorem `deflate_store_flate_inverse`
+
+```
+∀ (xs z : List[Byte]) (cap : Num)
+if
+  1. LENGTH(xs) <= cap
+then
+  spec_flate_into(APPEND(spec_deflate_raw_store(xs), z), cap)
+    == Ok(xs, LENGTH(spec_deflate_raw_store(xs)))
+```
+
+lemma `store_be32_digits`
+
+```
+∀ (n : Num)
+if
+  1. n < 4294967296
+then
+  16777216 * MOD(DIV(n, 16777216), 256) + 65536 * MOD(DIV(n, 65536), 256) + 256 * MOD(
+    DIV(n, 256),
+    256) + MOD(n, 256)
+    == n
+```
+
+lemma `store_adler_bound`
+
+```
+∀ (xs : List[Byte]), adler32(xs) < 4294967296
+```
+
+lemma `store_check_adler`
+
+```
+∀ (p xs z : List[Byte]),
+  adler_trailer(APPEND(p, APPEND(store_be32(adler32(xs)), z)), LENGTH(p))
+    == adler32(xs)
+```
+
+lemma `store_check_crc`
+
+```
+∀ (p z : List[Byte]) (x : W32),
+  gzip_le32(APPEND(p, APPEND(serialise_i32(x), z)), LENGTH(p)) == x
+```
+
+lemma `store_crc_frame`
+
+```
+∀ (p xs z : List[Byte]),
+  gzip_trailer(APPEND(p, APPEND(store_gtail(xs), z)), xs, LENGTH(p))
+    == Ok(xs, LENGTH(p) + 8)
+```
+
+lemma `store_zhead_2`
+
+```
+∀ (z : List[Byte]),
+  LENGTH(store_zhead(NONE)) == 2
+  && zheader_valid(APPEND(store_zhead(NONE), z))
+  && zwindow(APPEND(store_zhead(NONE), z)) == 32768
+  && !has_dictionary(APPEND(store_zhead(NONE), z))
+```
+
+lemma `store_zhead_6`
+
+```
+∀ (d z : List[Byte]),
+  LENGTH(store_zhead(SOME(d))) == 6
+  && zheader_valid(APPEND(store_zhead(SOME(d)), z))
+  && zwindow(APPEND(store_zhead(SOME(d)), z)) == 32768
+  && has_dictionary(APPEND(store_zhead(SOME(d)), z))
+```
+
+lemma `store_dictid`
+
+```
+∀ (d z : List[Byte]),
+  adler_trailer(APPEND(store_zhead(SOME(d)), z), 2) == adler32(d)
+```
+
+lemma `store_gheader`
+
+```
+∀ (z : List[Byte]),
+  LENGTH(store_ghead) == 10
+  && gzip_parse_header(APPEND(store_ghead, z), 0) == Ok(NIL, 10)
+```
+
+lemma `store_be32_length`
+
+```
+∀ (n : Num), LENGTH(store_be32(n)) == 4
+```
+
+lemma `store_gtail_length`
+
+```
+∀ (xs : List[Byte]), LENGTH(store_gtail(xs)) == 8
+```
+
+lemma `store_zlib_plain`
+
+```
+∀ (xs z : List[Byte]) (cap : Num)
+if
+  1. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(NONE, APPEND(spec_zlib_deflate_store(NONE, xs), z), cap)
+    == Ok(xs, LENGTH(spec_zlib_deflate_store(NONE, xs)))
+```
+
+lemma `store_zlib_preset`
+
+```
+∀ (d xs z : List[Byte]) (cap : Num)
+if
+  1. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(
+    SOME(d),
+    APPEND(spec_zlib_deflate_store(SOME(d), xs), z),
+    cap)
+    == Ok(xs, LENGTH(spec_zlib_deflate_store(SOME(d), xs)))
+```
+
+theorem `deflate_store_prefix_inverse`
+
+```
+∀ (xs z : List[Byte]),
+  spec_decode_prefix(APPEND(spec_zlib_deflate_store(NONE, xs), z))
+    == Ok(xs, LENGTH(spec_zlib_deflate_store(NONE, xs)))
+```
+
+theorem `deflate_store_gzip_inverse`
+
+```
+∀ (xs z : List[Byte]) (cap : Num)
+if
+  1. LENGTH(xs) <= cap
+then
+  spec_gzip_member_into(APPEND(spec_gzip_deflate_store(xs), z), cap)
+    == Ok(xs, LENGTH(spec_gzip_deflate_store(xs)))
+```
+
+theorem `deflate_store_zlib_inverse`
+
+```
+∀ (d : Option[List[Byte]]) (xs z : List[Byte]) (cap : Num)
+if
+  1. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(d, APPEND(spec_zlib_deflate_store(d, xs), z), cap)
+    == Ok(xs, LENGTH(spec_zlib_deflate_store(d, xs)))
+```
+
+theorem `deflate_store_gzip_complete`
+
+```
+∀ (xs : List[Byte]) (cap : Num)
+if
+  1. LENGTH(xs) <= cap
+then
+  spec_gzip_into(spec_gzip_deflate_store(xs), cap)
+    == Ok(xs, LENGTH(spec_gzip_deflate_store(xs)))
+```

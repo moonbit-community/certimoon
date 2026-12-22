@@ -1,0 +1,28 @@
+///|
+#cfg(target="wasm")
+test "stored streams have exact sizes and leave suffix bytes unread" {
+  assert_eq(@zlib.deflate_bound(-1), -1)
+  assert_eq(@zlib.deflate_bound(2147483647), -1)
+  for n in [0, 1, 32767, 32768, 32769, 65536, 100000] {
+    let src = Bytes::make(n, b'\xaf')
+    let encoded = @zlib.encode(src, mode=Store).unwrap()
+    assert_eq(encoded.length(), @zlib.deflate_bound(n))
+    assert_true(@zlib.decode(encoded, n) == Ok(src))
+    let result = @zlib.decode_prefix(encoded + b"suffix", n).unwrap()
+    assert_eq(result.consumed, encoded.length())
+    assert_eq(result.output, src)
+  }
+}
+
+///|
+#cfg(target="wasm")
+test "FDICT distinguishes an empty dictionary from none and hashes all bytes" {
+  for dict in [b"", b"prefix" + Bytes::make(32768, b'A')] {
+    let src = b"dictionary"
+    let encoded = @zlib.encode(src, dict~).unwrap()
+    assert_eq(encoded.length(), @zlib.deflate_bound(src.length(), dict~))
+    assert_eq(encoded.length(), @zlib.deflate_bound(src.length()) + 4)
+    assert_true(@zlib.decode_with_dict(encoded, Some(dict), src.length()) == Ok(src))
+    assert_true(@zlib.decode_with_dict(encoded, None, src.length()) is Err(NeedDictionary(_)))
+  }
+}

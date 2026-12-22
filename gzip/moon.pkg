@@ -1,5 +1,6 @@
 #cfg(target="wasm")
 import {
+  "moonbit-community/certimoon/internal/deflate",
   "moonbit-community/certimoon/gzip/internal/kernel",
   "moonbit-community/certimoon/checksum/crc32",
 }

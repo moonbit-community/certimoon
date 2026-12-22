@@ -3,5 +3,6 @@
 
 #cfg(target="wasm")
 import {
+  "moonbit-community/certimoon/internal/deflate",
   "moonbit-community/certimoon/zlib/internal/kernel",
 }

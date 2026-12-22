@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub const ENCODE_WORKSPACE_BYTES : Int32 = 64
+
 pub const STATUS_INVALID : Int32 = -1
 
 pub const STATUS_OUTPUT_FULL : Int32 = -2
@@ -28,6 +30,18 @@ pub(all) enum DecodeError {
 pub(all) struct DecodePrefixResult {
   output : Bytes
   consumed : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EncodeError {
+  Invalid
+  OutputFull
+  WorkspaceTooSmall
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EncodeMode {
+  Store
 }
 
 // Type aliases

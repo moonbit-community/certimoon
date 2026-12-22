@@ -53,6 +53,15 @@ fn build() -> Unit raise {
   define_gzip()
   gzip_progress()
   gzip_capacity()
+  section("Byte-aligned stored encoding and atomic capacity checks")
+  define_store()
+  store_lengths()
+  store_bit_rules()
+  store_bytes_rules()
+  store_step_rules()
+  store_walk_rules()
+  store_framing_fields()
+  store_framing_inverse()
 }
 
 ///|

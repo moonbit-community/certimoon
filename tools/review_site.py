@@ -45,6 +45,7 @@ PACKAGES = [
     "inflateproof",
     "zlibproof",
     "gzipproof",
+    "deflateproof",
 ]
 DEFINING = {"definition", "relation", "datatype", "record", "constant",
             "type definition", "specification", "program"}
