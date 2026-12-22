@@ -1,6 +1,6 @@
 # Zlib and DEFLATE on linear Wasm
 
-The MoonBit foreign library exports `zlib_inflate(src, dst, work) -> Int`.
+The MoonBit foreign library provides `zlib_inflate(src, dst, work) -> Int`.
 It decodes the first RFC 1950 member containing any sequence of stored,
 fixed-Huffman and dynamic-Huffman DEFLATE blocks. The output buffer serves
 as the LZ77 history across all block boundaries. A forward copy can read a byte that the same
@@ -10,7 +10,7 @@ The library and its engine tests have no HOL Light dependencies. The
 [binary proof](../../zlibproof/binary.mbt) and [extracted release
 programs](../../zlibproof/zlib_code.mbt) live in `zlibproof`.
 The release module requires WebAssembly SIMD and bulk memory. See the
-[paired Node 22 measurements](../../tools/benchmarks/zlib-m12.md) for throughput.
+[paired Node 22 measurements](../../tools/benchmarks/zlib-m13.md) for throughput.
 
 ## Calling the decoder
 
@@ -21,7 +21,7 @@ allocates `max_output` bytes up front because a member can expand well beyond
 its input length. A negative limit gives `OutputFull`. Allocation, conversion
 to `Bytes` and the typed error wrapper are outside the binary theorem.
 
-The borrowed export takes three disjoint MoonBit payloads, each with a
+The legacy export takes three disjoint MoonBit payloads, each with a
 little-endian length at pointer minus four. The export and the safe API
 both require 4,096 workspace bytes. The fixed decoder keeps its canonical ranges in
 locals. The dynamic decoder builds its tables in the workspace and initializes
@@ -41,7 +41,7 @@ reads both extra fields, rejects reserved symbols 286–287 and 30–31, and
 checks the distance against both the output length and the advertised
 window `2^(CINFO + 8)` before checking capacity. Both 285 and 284 with
 extra value 31 encode 258 bytes. The reserved block type
-`11` returns `-1`. A dictionary flag returns `-3` before block decoding.
+`11` returns `-1`. The legacy export returns `-3` on FDICT before reading DICTID.
 
 A dynamic header describes up to 286 literal/length widths and 32 distance
 widths. The decoder first builds a complete code-length tree. Repeat codes
@@ -62,25 +62,61 @@ metadata words unchanged. Bytes 8 through 4,095 are private scratch. On raw
 success the final word holds the absolute offset of the trailer. The output tail, source, headers, bytes beyond the
 workspace minimum and all surrounding bytes are preserved.
 
+## Preset dictionaries and seeded checksums
+
+`zlib_inflate_dict(src, dst, dict, has_dict, work)` uses the same buffer
+convention. When FDICT is clear the decoder ignores the dictionary. When
+FDICT is set it requires four more input bytes for the big-endian DICTID.
+A truncated identifier gives `-1` before any request. A nonzero presence
+flag supplies the entire dictionary, including an empty dictionary with
+identifier 1. Only the final `2^(CINFO + 8)` bytes can contribute to history.
+
+| Return | Meaning | Effect |
+| --- | --- | --- |
+| `-5` | FDICT and zero presence flag | Write only the requested DICTID at work + 8, little-endian |
+| `-6` | Adler-32 of the supplied dictionary differs from DICTID | Same as `-5` |
+| `-7` | Output checksum differs from the trailer | Preserve output and publish consumed length and expected checksum |
+
+The remaining `-4`, `-2` and malformed-input `-1` cases work as above.
+MoonBit callers can pass `None` to `decode_with_dict(input, dict, max_output)`
+or `decode_prefix_with_dict` to discover the requested identifier, and
+`Some(bytes)` to supply a dictionary. `inflate_into_dict` takes caller buffers
+and the presence flag.
+
+`adler32_update(adler, src, off, len)` reads the specified slice. Both
+16-bit components are reduced modulo 65,521 at entry, including for an
+empty slice. Use seed 1 for a new checksum and the previous result for a
+continuation. The caller must supply an in-bounds slice.
+
 ## Binary correspondence and termination
 
 | Index | Release program | Role |
 | --- | --- | --- |
 | 0 | `zlib_length_code` | Read a length header |
-| 1 | `zlib_trailer_code` | Check trailer availability, then publish count and expected checksum |
-| 2 | `zlib_header_code` | Check workspace and header, then return the advertised window |
-| 3 | `zlib_raw_code` | Decode DEFLATE from offset 2 and save the aligned end at work + 4092 |
-| 4 | `zlib_finish_code` | Compute and compare Adler-32 in chunks of up to 5,552 bytes |
-| 5 | `zlib_inflate_code` | Exported call to function 6 |
-| 6 | `zlib_dispatch_code` | Read lengths and sequence the framing, raw and checksum calls |
+| 1 | `zlib_check_dict_code` | Check DICTID and publish it on a request or mismatch |
+| 2 | `zlib_trailer_code` | Check and publish count and expected checksum |
+| 3 | `zlib_header_code` | Check workspace and header, then return the window |
+| 4 | `zlib_raw_code` | Decode from offset 2 or 6 and save the end at work + 4092 |
+| 5 | `zlib_expected_code` | Read the expected checksum |
+| 6 | `zlib_update_code` | Accumulate a normalized seeded SIMD checksum |
+| 7 | `zlib_adler32_update_code` | Export the update |
+| 8 | `zlib_inflate_dict_code` | Export the dictionary decoder |
+| 9 | `zlib_inflate_code` | Export the legacy decoder |
+| 10 | `zlib_dispatch_dict_code` | Apply FDICT policy, decode and check the trailer |
+| 11 | `zlib_dispatch_code` | Sequence legacy framing, raw and checksum calls |
+| 12 | `zlib_finish_code` | Compare the output checksum with the trailer |
 
 [`zlib_inflate_total`](../../inflateproof/closed.mbt) covers the extracted
-`Call(5)` without a stream-validity premise. Its whole-memory layout puts
+`Call(9)` without a stream-validity premise. Its whole-memory layout puts
 the three buffers in address order with arbitrary intervening bytes. Input
 length and capacity are below 2³¹. The input, destination and any required
 4 KiB of workspace must fit in the 32-bit address space.
-The second release theorem, `zlib_inflate_total_any_layout`, permits any
-disjoint placement and covers shared static empty objects.
+`zlib_inflate_total_any_layout` permits any disjoint placement and shared
+static empty objects. [`zlib_inflate_dict_total`](../../zlibproof/dictionary.mbt)
+covers all four buffers, including the requested identifier and the cost
+of hashing the full dictionary. [`adler32_update_total`](../../zlibproof/adler_closed.mbt)
+gives a linear step bound for every 32-bit seed and in-bounds slice, and
+proves equality of the entire Wasm store before and after the call.
 
 For input length `n` and capacity `c`, every execution takes at most
 `zlib_step_bound(n,c)` reductions. The [bound proof](../../inflateproof/bounds.mbt)
@@ -89,7 +125,8 @@ A final state exists and every reachable irreducible state has the specified
 result and memory contents outside private scratch. The
 [member scan](../../zlibproof/member_spec.mbt) tracks the committed prefix
 even on error. The [ABI relation](../../zlibproof/refinement.mbt) connects
-the status, output and consumed count to `spec_decode_into`.
+the legacy status, output and consumed count to `spec_decode_into`. The
+dictionary-aware export refines `spec_zlib_dict_into`.
 This correspondence holds for every byte sequence when the workspace is
 large enough. A shorter workspace always gives `-4` with no writes.
 
@@ -153,9 +190,9 @@ ulimit -s 65520
 moon build binverify/zlib --target wasm --release
 wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/zlib/zlib.wasm
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
-  --export zlib_inflate --prefix zlib --check zlibproof/zlib_code.mbt \
+  --export zlib_inflate --export zlib_inflate_dict --export adler32_update --prefix zlib --check zlibproof/zlib_code.mbt \
   --theory zlibproof/__snapshot__/theory.md \
-  --theory-programs zlib_length_code,zlib_trailer_code,zlib_header_code,zlib_raw_code,zlib_finish_code,zlib_inflate_code,zlib_dispatch_code
+  --theory-programs zlib_length_code,zlib_check_dict_code,zlib_trailer_code,zlib_header_code,zlib_raw_code,zlib_expected_code,zlib_update_code,zlib_adler32_update_code,zlib_inflate_dict_code,zlib_inflate_code,zlib_dispatch_dict_code,zlib_dispatch_code,zlib_finish_code
 python3 -B tools/zlib_differential.py --wasm "$wasm"
 moon test -p moonbit-community/certimoon/binverify/zlib --target wasm --release
 moon test -p moonbit-community/certimoon/zlib --target wasm --release

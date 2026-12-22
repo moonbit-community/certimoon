@@ -6,12 +6,24 @@ pub fn decode_prefix(
   input : Bytes,
   max_output : Int,
 ) -> Result[DecodePrefixResult, DecodeError] {
+  decode_prefix_with_dict(input, b"", max_output)
+}
+
+///|
+/// Decode a raw stream using up to 32 KiB of trailing dictionary bytes.
+/// The output limit and returned bytes exclude dictionary history.
+#cfg(target="wasm")
+pub fn decode_prefix_with_dict(
+  input : Bytes,
+  dict : Bytes,
+  max_output : Int,
+) -> Result[DecodePrefixResult, DecodeError] {
   if max_output < 0 {
     return Err(OutputFull)
   }
   let dst = FixedArray::make(max_output, b'\x00')
   let work = FixedArray::make(WORKSPACE_BYTES, b'\x00')
-  let n = inflate_into(input, dst, work)
+  let n = inflate_into_dict(input, dst, dict, work)
   match n {
     STATUS_OUTPUT_FULL => Err(OutputFull)
     STATUS_WORKSPACE_TOO_SMALL => Err(WorkspaceTooSmall)
@@ -40,4 +52,16 @@ pub fn decode(input : Bytes, max_output : Int) -> Result[Bytes, DecodeError] {
 /// A short workspace returns -4 without writing. Invalid data (-1) and
 /// output overflow (-2) leave the previously committed commands in dst.
 #cfg(target="wasm")
-pub using @inflate {inflate_into}
+pub using @inflate {inflate_into, inflate_into_dict}
+
+///|
+/// Decode the first stream with the same dictionary policy as
+/// decode_prefix_with_dict and discard the consumed input length.
+#cfg(target="wasm")
+pub fn decode_with_dict(
+  input : Bytes,
+  dict : Bytes,
+  max_output : Int,
+) -> Result[Bytes, DecodeError] {
+  decode_prefix_with_dict(input, dict, max_output).map(r => r.output)
+}

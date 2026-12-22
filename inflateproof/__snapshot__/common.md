@@ -148,14 +148,14 @@ definition `zcommit`
 definition `zscan`
 
 ```
-∀ (win cap fuel : Num) (input : List[Byte]) (s : ZState),
-  zscan(0, win, input, cap, s) == MemberResultOf(6, 0, history(s))
-  && zscan(SUC(fuel), win, input, cap, s) == zcommit(
+∀ (seed input : List[Byte]) (win cap fuel : Num) (s : ZState),
+  zscan(0, seed, win, input, cap, s) == MemberResultOf(6, 0, history(s))
+  && zscan(SUC(fuel), seed, win, input, cap, s) == zcommit(
        input,
        cap,
        s,
-       (t : ZState) => zscan(fuel, win, input, cap, t),
-       command(win, input, s))
+       (t : ZState) => zscan(fuel, seed, win, input, cap, t),
+       seed_command(seed, win, input, s))
 ```
 
 definition `zraw`
@@ -163,11 +163,12 @@ definition `zraw`
 The origin and successful cursor are absolute byte offsets in the supplied source.
 
 ```
-∀ (input : List[Byte]) (cap size win origin : Num),
-  zraw(input, cap, size, win, origin) == (
+∀ (input seed : List[Byte]) (cap size win origin : Num),
+  zraw(input, cap, size, win, origin, seed) == (
     if size < 4096 { MemberResultOf(4, 0, NIL) } else {
       zscan(
         SUC(8 * LENGTH(input) - 8 * origin),
+        seed,
         win,
         input,
         cap,
@@ -200,20 +201,20 @@ lemma `zlen_bounds`
 theorem `zscan_refines_walk`
 
 ```
-∀ (n win cap : Num) (input : List[Byte]) (s : ZState),
-  raw_observe(zscan(n, win, input, cap, s))
-    == finish_flate(walk(n, SOME(cap), win, input, s))
+∀ (n win cap : Num) (seed input : List[Byte]) (s : ZState),
+  raw_observe(zscan(n, seed, win, input, cap, s))
+    == finish_flate(seed_walk(n, seed, SOME(cap), win, input, s))
 ```
 
 theorem `zraw_refines_spec`
 
 ```
-∀ (input : List[Byte]) (cap size win origin : Num)
+∀ (input seed : List[Byte]) (cap size win origin : Num)
 if
   1. 4096 <= size
 then
-  raw_observe(zraw(input, cap, size, win, origin))
-    == finish_flate(inflate_raw(SOME(cap), win, input, 8 * origin))
+  raw_observe(zraw(input, cap, size, win, origin, seed))
+    == finish_flate(inflate_raw_seeded(seed, SOME(cap), win, input, 8 * origin))
 ```
 
 ## Committed output, unsigned arithmetic and ABI
@@ -293,6 +294,12 @@ then
           pts(val(src), input)
           * pts(val(dst), list_update(xs, val(j), word_zx(x)))
           * fp(gs, ms))))
+```
+
+lemma `zempty_address`
+
+```
+∀ (p : W32), val(p) + 0 <= 4294967296
 ```
 
 lemma `zval`
@@ -436,10 +443,36 @@ lemma `zheader_read2`
   (pts(FST(c), SND(c)) * zborrow2(a, b, c, fr)) == (zheaders(a, b, c) * fr)
 ```
 
+definition `zextra`
+
+```
+∀ (a b c d : (Num, List[Byte])),
+  zextra(a, b, c, d)
+    == (if d == a || d == b || d == c { emp } else { pts(FST(d), SND(d)) })
+```
+
+definition `zborrow3`
+
+```
+∀ (a b c d : (Num, List[Byte])) (fr : HProp),
+  zborrow3(a, b, c, d, fr) == (
+    if d == a { zborrow0(a, b, c, fr) } else {
+      if d == b { zborrow1(a, b, c, fr) } else {
+        if d == c { zborrow2(a, b, c, fr) } else { (zheaders(a, b, c) * fr) } } })
+```
+
+lemma `zheader_read3`
+
+```
+∀ (a b c d : (Num, List[Byte])) (fr : HProp),
+  (pts(FST(d), SND(d)) * zborrow3(a, b, c, d, fr))
+    == (zheaders(a, b, c) * zextra(a, b, c, d) * fr)
+```
+
 definition `zreported`
 
 ```
-∀ (out bytes : List[Byte]) (k : Num) (status consumed : W32),
+∀ (out bytes : List[Byte]) (k id : Num) (status consumed : W32),
   zreported(Ok(out, k), status, bytes, consumed)
     == (status == word(LENGTH(out)) && bytes == out && consumed == word(k))
   && zreported(Invalid, status, bytes, consumed) == (status == 4294967295w)
@@ -447,6 +480,12 @@ definition `zreported`
   && zreported(UnsupportedDictionary, status, bytes, consumed)
        == (status == 4294967293w)
   && zreported(Exhausted, status, bytes, consumed) == false
+  && zreported(NeedDictionary(id), status, bytes, consumed)
+       == (status == 4294967291w)
+  && zreported(WrongDictionary(id), status, bytes, consumed)
+       == (status == 4294967290w)
+  && zreported(ChecksumMismatch, status, bytes, consumed)
+       == (status == 4294967289w)
 ```
 
 definition `zcheck`
@@ -2039,69 +2078,77 @@ then
 definition `zafter`
 
 ```
-∀ (win cap fuel p last : Num) (input hist : List[Byte]),
-  zafter(win, input, cap, fuel, p, hist, last) == (
+∀ (seed input hist : List[Byte]) (win cap fuel p last : Num),
+  zafter(seed, win, input, cap, fuel, p, hist, last) == (
     if last == 1 { zend(DIV(p + 7, 8), hist) } else {
-      zscan(fuel, win, input, cap, ZState(p, hist, Header)) })
+      zscan(fuel, seed, win, input, cap, ZState(p, hist, Header)) })
 ```
 
 definition `ztoken`
 
 ```
-∀ (win cap fuel start last : Num) (input hist : List[Byte]) (ll dl : List[Num])
-  (tok : (Num, Num)),
-  ztoken(win, input, cap, fuel, start, hist, last, ll, dl, tok) == zcommit(
+∀ (seed input hist : List[Byte]) (win cap fuel start last : Num)
+  (ll dl : List[Num]) (tok : (Num, Num)),
+  ztoken(seed, win, input, cap, fuel, start, hist, last, ll, dl, tok) == zcommit(
     input,
     cap,
     ZState(start, hist, Tokens(last == 1, ll, dl)),
-    (t : ZState) => zscan(fuel, win, input, cap, t),
-    token_command(win, input, hist, last == 1, ll, dl, tok))
+    (t : ZState) => zscan(fuel, seed, win, input, cap, t),
+    token_command(seed, win, input, hist, last == 1, ll, dl, tok))
 ```
 
 definition `zlength`
 
 ```
-∀ (win cap fuel start last p j : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last p j : Num)
   (ll dl : List[Num]),
-  zlength(win, input, cap, fuel, start, hist, last, ll, dl, p, j) == zcommit(
+  zlength(seed, win, input, cap, fuel, start, hist, last, ll, dl, p, j) == zcommit(
     input,
     cap,
     ZState(start, hist, Tokens(last == 1, ll, dl)),
-    (t : ZState) => zscan(fuel, win, input, cap, t),
-    length_command(win, input, p, hist, Tokens(last == 1, ll, dl), dl, j))
+    (t : ZState) => zscan(fuel, seed, win, input, cap, t),
+    length_command(seed, win, input, p, hist, Tokens(last == 1, ll, dl), dl, j))
 ```
 
 definition `zdistance`
 
 ```
-∀ (win cap fuel start last n : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last n : Num)
   (ll dl : List[Num]) (tok : (Num, Num)),
-  zdistance(win, input, cap, fuel, start, hist, last, ll, dl, n, tok) == zcommit(
+  zdistance(seed, win, input, cap, fuel, start, hist, last, ll, dl, n, tok) == zcommit(
     input,
     cap,
     ZState(start, hist, Tokens(last == 1, ll, dl)),
-    (t : ZState) => zscan(fuel, win, input, cap, t),
-    distance_command(win, input, hist, Tokens(last == 1, ll, dl), n, tok))
+    (t : ZState) => zscan(fuel, seed, win, input, cap, t),
+    distance_command(seed, win, input, hist, Tokens(last == 1, ll, dl), n, tok))
 ```
 
 definition `zmatch`
 
 ```
-∀ (win cap fuel start last n p offset : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last n p offset : Num)
   (ll dl : List[Num]),
-  zmatch(win, input, cap, fuel, start, hist, last, ll, dl, n, p, offset) == zcommit(
+  zmatch(seed, win, input, cap, fuel, start, hist, last, ll, dl, n, p, offset) == zcommit(
     input,
     cap,
     ZState(start, hist, Tokens(last == 1, ll, dl)),
-    (t : ZState) => zscan(fuel, win, input, cap, t),
-    match_command(win, hist, Tokens(last == 1, ll, dl), p, n, offset))
+    (t : ZState) => zscan(fuel, seed, win, input, cap, t),
+    match_command(seed, win, hist, Tokens(last == 1, ll, dl), p, n, offset))
 ```
 
 lemma `ztoken_scan`
 
 ```
-∀ (win cap fuel p last : Num) (input hist : List[Byte]) (ll dl : List[Num]),
-  zscan(SUC(fuel), win, input, cap, ZState(p, hist, Tokens(last == 1, ll, dl))) == ztoken(
+∀ (seed input hist : List[Byte]) (win cap fuel p last : Num)
+  (literals distances : List[Num]),
+  zscan(
+    SUC(fuel),
+    seed,
+    win,
+    input,
+    cap,
+    ZState(p, hist, Tokens(last == 1, literals, distances))) == ztoken(
+    seed,
     win,
     input,
     cap,
@@ -2109,9 +2156,9 @@ lemma `ztoken_scan`
     p,
     hist,
     last,
-    ll,
-    dl,
-    zsearch(input, p, ll, 0, 0))
+    literals,
+    distances,
+    zsearch(input, p, literals, 0, 0))
 ```
 
 lemma `zcompl_read`
@@ -2123,8 +2170,8 @@ lemma `zcompl_read`
 definition `zstored`
 
 ```
-∀ (win cap fuel i last : Num) (input hist : List[Byte]),
-  zstored(win, input, cap, fuel, i, hist, last) == (
+∀ (seed input hist : List[Byte]) (win cap fuel i last : Num),
+  zstored(seed, win, input, cap, fuel, i, hist, last) == (
     if !(
       i + 4 <= LENGTH(input)
       && i + 4 + zlen(input, i) <= LENGTH(input)
@@ -2133,6 +2180,7 @@ definition `zstored`
       if !(LENGTH(hist) + zlen(input, i) <= cap) {
         MemberResultOf(2, 0, hist) } else {
         zafter(
+          seed,
           win,
           input,
           cap,
@@ -2145,14 +2193,14 @@ definition `zstored`
 lemma `zstored_scan`
 
 ```
-∀ (win cap fuel p i : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel p i : Num)
 if
   1. p + 3 <= 8 * LENGTH(input)
   2. DIV(p + 3 + 7, 8) == i
   3. le_bits(input, p + 1, 2) == 0
 then
-  zscan(SUC(fuel), win, input, cap, ZState(p, hist, Header))
-    == zstored(win, input, cap, fuel, i, hist, stream_bit(input, p))
+  zscan(SUC(fuel), seed, win, input, cap, ZState(p, hist, Header))
+    == zstored(seed, win, input, cap, fuel, i, hist, stream_bit(input, p))
 ```
 
 lemma `zlens_read`
@@ -2239,43 +2287,52 @@ then
 definition `zbegin`
 
 ```
-∀ (win cap fuel start last : Num) (input hist : List[Byte]),
-  zbegin(win, input, cap, fuel, start, hist, last) == zcommit(
+∀ (seed input hist : List[Byte]) (win cap fuel start last : Num),
+  zbegin(seed, win, input, cap, fuel, start, hist, last) == zcommit(
     input,
     cap,
     ZState(start - 3, hist, Header),
-    (t : ZState) => zscan(fuel, win, input, cap, t),
+    (t : ZState) => zscan(fuel, seed, win, input, cap, t),
     block_command(input, start, hist, last == 1, 2))
 ```
 
 definition `ztrees`
 
 ```
-∀ (win cap fuel start last : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last : Num)
   (trees : (Num, List[Num], List[Num])),
-  ztrees(win, input, cap, fuel, start, hist, last, trees) == zcommit(
+  ztrees(seed, win, input, cap, fuel, start, hist, last, trees) == zcommit(
     input,
     cap,
     ZState(start - 3, hist, Header),
-    (t : ZState) => zscan(fuel, win, input, cap, t),
+    (t : ZState) => zscan(fuel, seed, win, input, cap, t),
     dynamic_command(hist, last == 1, trees))
 ```
 
 definition `zexpanded`
 
 ```
-∀ (win cap fuel start last nll : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last nll : Num)
   (x : (Num, List[Num])),
-  zexpanded(win, input, cap, fuel, start, hist, last, nll, x)
-    == ztrees(win, input, cap, fuel, start, hist, last, dynamic_trees(nll, x))
+  zexpanded(seed, win, input, cap, fuel, start, hist, last, nll, x) == ztrees(
+    seed,
+    win,
+    input,
+    cap,
+    fuel,
+    start,
+    hist,
+    last,
+    dynamic_trees(nll, x))
 ```
 
 definition `zcheck_cl`
 
 ```
-∀ (win cap fuel start last nll nd p : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last nll nd p : Num)
   (tree : List[Num]),
-  zcheck_cl(win, input, cap, fuel, start, hist, last, nll, nd, p, tree) == ztrees(
+  zcheck_cl(seed, win, input, cap, fuel, start, hist, last, nll, nd, p, tree) == ztrees(
+    seed,
     win,
     input,
     cap,
@@ -2289,13 +2346,13 @@ definition `zcheck_cl`
 lemma `zbegin_scan`
 
 ```
-∀ (win cap fuel p : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel p : Num)
 if
   1. p + 3 <= 8 * LENGTH(input)
   2. le_bits(input, p + 1, 2) == 2
 then
-  zscan(SUC(fuel), win, input, cap, ZState(p, hist, Header))
-    == zbegin(win, input, cap, fuel, p + 3, hist, stream_bit(input, p))
+  zscan(SUC(fuel), seed, win, input, cap, ZState(p, hist, Header))
+    == zbegin(seed, win, input, cap, fuel, p + 3, hist, stream_bit(input, p))
 ```
 
 lemma `zbits_3`
@@ -2356,10 +2413,11 @@ then
 definition `zcl_input`
 
 ```
-∀ (win cap fuel start last nll nd ncl : Num) (input hist : List[Byte]),
-  zcl_input(win, input, cap, fuel, start, hist, last, nll, nd, ncl) == (
+∀ (seed input hist : List[Byte]) (win cap fuel start last nll nd ncl : Num),
+  zcl_input(seed, win, input, cap, fuel, start, hist, last, nll, nd, ncl) == (
     if start + 14 + 3 * ncl <= 8 * LENGTH(input) {
       zcheck_cl(
+        seed,
         win,
         input,
         cap,
@@ -2377,13 +2435,14 @@ definition `zcl_input`
 lemma `zbegin_fields`
 
 ```
-∀ (win cap fuel start last : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last : Num)
 if
   1. start + 14 <= 8 * LENGTH(input)
 then
-  zbegin(win, input, cap, fuel, start, hist, last) == (
+  zbegin(seed, win, input, cap, fuel, start, hist, last) == (
     if 286 < 257 + le_bits(input, start, 5) { MemberResultOf(1, 0, hist) } else {
       zcl_input(
+        seed,
         win,
         input,
         cap,
@@ -2805,13 +2864,28 @@ definition `zprev`
 definition `zrun`
 
 ```
-∀ (win cap fuel start last nll nd t : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last nll nd t : Num)
   (tree lens : List[Num]) (tok : (Num, Num)),
-  zrun(win, input, cap, fuel, start, hist, last, nll, nd, tree, lens, t, tok) == (
+  zrun(
+    seed,
+    win,
+    input,
+    cap,
+    fuel,
+    start,
+    hist,
+    last,
+    nll,
+    nd,
+    tree,
+    lens,
+    t,
+    tok) == (
     (run : (Num, Num, Num)) =>
       if FST(SND(run)) == 0
       || nll + nd < LENGTH(lens) + FST(SND(run)) { MemberResultOf(1, 0, hist) } else {
            zexpanded(
+             seed,
              win,
              input,
              cap,
@@ -2833,21 +2907,36 @@ definition `zrun`
 lemma `zrun_invalid`
 
 ```
-∀ (win cap fuel start last nll nd t : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last nll nd t : Num)
   (tree lens : List[Num]),
-  zrun(win, input, cap, fuel, start, hist, last, nll, nd, tree, lens, t, (0, 0))
+  zrun(
+    seed,
+    win,
+    input,
+    cap,
+    fuel,
+    start,
+    hist,
+    last,
+    nll,
+    nd,
+    tree,
+    lens,
+    t,
+    (0, 0))
     == MemberResultOf(1, 0, hist)
 ```
 
 lemma `zrun_next`
 
 ```
-∀ (win cap fuel start last nll nd t p : Num) (input hist : List[Byte])
+∀ (seed input hist : List[Byte]) (win cap fuel start last nll nd t p : Num)
   (tree lens : List[Num])
 if
   1. LENGTH(lens) < nll + nd
 then
   zexpanded(
+    seed,
     win,
     input,
     cap,
@@ -2857,6 +2946,7 @@ then
     last,
     nll,
     expand(SUC(t), nll + nd, tree, input, p, lens)) == zrun(
+    seed,
     win,
     input,
     cap,
@@ -3264,6 +3354,129 @@ then
           * fp(gs, ms))))
 ```
 
+lemma `zdict_copy`
+
+```
+∀ (v l : List[Value]) (u v0 v1 v2 v3 : HProp) (dst ix k j dp : W32)
+  (xs seed : List[Byte]) (fp : GProp)
+if
+  1. 0 < val(k)
+  2. val(dst) + LENGTH(xs) <= 4294967296
+  3. val(j) + val(k) <= LENGTH(xs)
+  4. val(dp) + LENGTH(seed) <= 4294967296
+  5. val(ix) + val(k) <= LENGTH(seed)
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32((dst +₃₂ j))), V_num(ConstInt32((dp +₃₂ ix))),
+         V_num(ConstInt32(k))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (
+          u
+          * pts(val(dst), xs)
+          * v0
+          * v1
+          * v2
+          * v3
+          * pts(val(dp), seed)
+          * fp(gs, ms))),
+    [Memory_copy],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (
+          u
+          * pts(
+              val(dst),
+              APPEND(
+                take(val(j), xs),
+                APPEND(
+                  take(val(k), drop(val(ix), seed)),
+                  drop(val(k), drop(val(j), xs)))))
+          * v0
+          * v1
+          * v2
+          * v3
+          * pts(val(dp), seed)
+          * fp(gs, ms))))
+```
+
+definition `zsplice`
+
+```
+∀ (n q : Num), zsplice(n, q) == (if n < q { n } else { q })
+```
+
+lemma `zsplice_size`
+
+```
+∀ (n q : Num)
+if
+  1. 0 < n
+  2. 0 < q
+then
+  0 < zsplice(n, q)
+  && zsplice(n, q) <= n
+  && zsplice(n, q) <= q
+  && zsplice(n, q) < n → zsplice(n, q) == q
+```
+
+lemma `zsplice_select`
+
+```
+∀ (n q : Num)
+if
+  1. n < 4294967296
+  2. q < 4294967296
+then
+  zpick(
+    (word : (Num) -> W32)(n),
+    (word : (Num) -> W32)(q),
+    (word_ult : (W32, W32) -> Bool)(
+      (word : (Num) -> W32)(n),
+      (word : (Num) -> W32)(q)))
+    == (word : (Num) -> W32)(zsplice(n, q))
+```
+
+lemma `zsplice_normal`
+
+```
+∀ (n q : Num), zpick(word(n), word(q), n < q) == word(zsplice(n, q))
+```
+
+lemma `zsplice_history`
+
+```
+∀ (n d : Num) (hist seed : List[Byte])
+if
+  1. LENGTH(hist) < d
+  2. d <= LENGTH(hist) + LENGTH(seed)
+then
+  seed_copy(n, d, hist, seed) == copy(
+    n - zsplice(n, d - LENGTH(hist)),
+    d,
+    stored_bytes(
+      zsplice(n, d - LENGTH(hist)),
+      seed,
+      LENGTH(seed) - (d - LENGTH(hist)),
+      hist))
+```
+
+lemma `zseed_length`
+
+```
+∀ (n d : Num) (hist seed : List[Byte])
+if
+  1. 1 <= d
+  2. d <= LENGTH(hist) + LENGTH(seed)
+then
+  LENGTH(seed_copy(n, d, hist, seed)) == LENGTH(hist) + n
+```
+
 lemma `zlib_frame`
 
 ```
@@ -3545,6 +3758,69 @@ Disjoint regions and one concrete outside heap reconstruct the entire memory. Th
              zlib_regions(src, dst, work, input, buf, nw, m0, m1, ws),
              outside,
              m) })
+```
+
+definition `zdict_placed`
+
+The four byte regions, one copy of each distinct header and the exact remaining heap, in any order. A short workspace contributes only its header.
+
+```
+∀ (src dst work nw m0 m1 dp : W32) (input buf seed : List[Byte])
+  (outside : Heap) (m : Mem),
+  zdict_placed(src, dst, work, input, buf, nw, m0, m1, dp, seed, outside, m) == (
+    (
+      pts(val(src), input)
+      * pts(val(dst), buf)
+      * zmeta(nw, work, m0, m1)
+      * zheaders(
+          (val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input)))),
+          (val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf)))),
+          (val((work −₃₂ 4w)), serialise_i32(nw)))
+      * pts(val(dp), seed)
+      * zextra(
+          (val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input)))),
+          (val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf)))),
+          (val((work −₃₂ 4w)), serialise_i32(nw)),
+          (val((dp −₃₂ 4w)), serialise_i32(word(LENGTH(seed)))))
+      * zoutside(outside))(heap_of(m)))
+```
+
+lemma `zdict_mem_placement`
+
+```
+∀ (src dst work nw m0 m1 dp : W32) (input buf seed dest : List[Byte])
+  (outside : Heap) (m : Mem)
+if
+  1. LENGTH(dest) == LENGTH(buf)
+then
+  (
+    (
+      pts(val(src), input)
+      * pts(val(dst), dest)
+      * zmeta(nw, work, m0, m1)
+      * zheaders(
+          (val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input)))),
+          (val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf)))),
+          (val((work −₃₂ 4w)), serialise_i32(nw)))
+      * pts(val(dp), seed)
+      * zextra(
+          (val((src −₃₂ 4w)), serialise_i32(word(LENGTH(input)))),
+          (val((dst −₃₂ 4w)), serialise_i32(word(LENGTH(buf)))),
+          (val((work −₃₂ 4w)), serialise_i32(nw)),
+          (val((dp −₃₂ 4w)), serialise_i32(word(LENGTH(seed)))))
+      * zoutside(outside))(heap_of(m))) == zdict_placed(
+    src,
+    dst,
+    work,
+    input,
+    dest,
+    nw,
+    m0,
+    m1,
+    dp,
+    seed,
+    outside,
+    m)
 ```
 
 lemma `zlib_mem_placement`

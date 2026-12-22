@@ -585,17 +585,170 @@ def cases():
         yield b64(stream), 0, -2, "", None  # capacity fails before the bad header
 
 
+def dict_member(raw, data, dictionary, cmf=0x78):
+    flg = 32 + (-(cmf * 256 + 32) % 31)
+    return (bytes([cmf, flg]) + struct.pack(">I", zlib.adler32(dictionary)) +
+            raw + struct.pack(">I", zlib.adler32(data)))
+
+
+def dict_cases(framed):
+    """The oracle supplies bytes. Parse command boundaries for atomic errors."""
+    def case(src, cap, status, dictionary, prefix=b"", meta=None, *, has=1,
+             nw=4096, requested=None, untouched=False):
+        return (b64(src), cap, status, b64(prefix), meta, nw, True,
+                b64(dictionary), has, requested, untouched)
+
+    def valid(raw, dictionary, cmf=0x78):
+        oracle = zlib.decompressobj(-15, zdict=dictionary)
+        data = oracle.decompress(raw)
+        assert oracle.eof and not oracle.unused_data
+        stream = dict_member(raw, data, dictionary, cmf) if framed else raw
+        check = zlib.decompressobj(15 if framed else -15, zdict=dictionary)
+        assert check.decompress(stream + b"tail") == data
+        assert check.eof and check.unused_data == b"tail"
+        n = len(data)
+        metadata = [len(stream)]
+        if framed:
+            metadata.append(zlib.adler32(data))
+        yield case(stream, n, n, dictionary, data, metadata, has=-1)
+        yield case(stream + b"tail", n + 11, n, dictionary, data, metadata, nw=4123)
+        writes = list(commands(raw, raw=True))
+        for cap in sorted({0, 1, n // 2, n - 1}):
+            if 0 <= cap < n:
+                upto = max((m for _, m in writes if m <= cap), default=0)
+                yield case(stream, cap, -2, dictionary, data[:upto])
+        cuts = (range(len(stream)) if len(stream) <= 24 else
+                sorted({0, 1, 2, 3, 4, 5, 6, len(stream) // 2, len(stream) - 1}))
+        for end in cuts:
+            if end >= len(stream):
+                continue
+            upto = max((m for pos, m in writes if pos + (6 if framed else 0) <= end),
+                       default=0)
+            yield case(stream[:end], n, -1, dictionary, data[:upto],
+                       untouched=framed and end < 6)
+        for nw in (0, 4095):
+            yield case(stream, n, -4, dictionary, nw=nw, has=0, untouched=True)
+        if framed:
+            want = zlib.adler32(dictionary)
+            yield case(stream, n, -5, dictionary, has=0, requested=want)
+            yield case(stream, n, -6, b"!" + dictionary, requested=want)
+            damaged = stream[:-1] + bytes([stream[-1] ^ 1])
+            yield case(damaged, n, -7, dictionary, data, [len(stream), metadata[1] ^ 1])
+
+    rng = random.Random(1950)
+    for size in (0, 1, 256, 32768, 40000):
+        dictionary = rng.randbytes(size)
+        data = dictionary[-512:] * 4 + b"hello world" * 107
+        for strategy in (zlib.Z_DEFAULT_STRATEGY, zlib.Z_FIXED):
+            enc = zlib.compressobj(6, wbits=-15, zdict=dictionary, strategy=strategy)
+            yield from valid(enc.compress(data) + enc.flush(), dictionary)
+        yield from valid(b"\x03\x00", dictionary)
+        if size:
+            distance = min(size, 32768)
+            raw = packed("110" + fixed_match(258, distance) + ENCODE[256])
+            yield from valid(raw, dictionary)
+    for prefix, dist in ((b"", 1), (b"", 3), (b"X", 3), (b"XYZ", 6), (b"", 256)):
+        dictionary = b"A" + b"B" * 252 + b"ABC"
+        for n in (3, 8, 16, 17, 32, 258):
+            bits = "".join(ENCODE[x] for x in prefix) + fixed_match(n, dist)
+            yield from valid(packed("110" + bits + ENCODE[256]), dictionary, cmf=8)
+    # The inaccessible prefix changes DICTID, even when a strict 256-byte
+    # window limits the history. Test both an in-seed copy and a splice.
+    for n in (3, 258):
+        raw = packed("110" + fixed_match(n, 256) + ENCODE[256])
+        yield from valid(raw, b"ignored prefix" + bytes(range(256)), cmf=8)
+    yield case(b"", 0, -4, b"", nw=0, untouched=True)
+    yield case(b"", 0, -1, b"", untouched=True)
+    if framed:
+        strict = bytes.fromhex("083c6531424203060000018c00c6")
+        dictionary = b"A" + b"B" * 256
+        assert strict == dict_member(strict[6:-4], b"ABB", dictionary, 8)
+        # Some oracle builds accept d > window. The locked CINFO policy rejects
+        # this match even before an otherwise failing capacity check.
+        for cap in (0, 3):
+            yield case(strict, cap, -1, dictionary)
+        for end in range(2, 6):
+            yield case(strict[:end], 0, -1, b"", has=0, untouched=True)
+        for bad in (b"\x78\x21", b"\x79\x20", b"\x88\x3b"):
+            yield case(bad + strict[2:], 0, -1, b"", has=0, untouched=True)
+        for has in (0, 1):
+            plain = zlib.compress(b"abc")
+            yield case(plain, 3, 3, dictionary, b"abc", [len(plain), zlib.adler32(b"abc")], has=has)
+            yield case(plain[:-1] + b"\x00", 3, -7, dictionary, b"abc",
+                       [len(plain), zlib.adler32(b"abc") & ~255], has=has)
+            yield case(member(b"\x83\x21\x00", b"ABCABCAB"), 8, -1, b"ABC", has=has)
+    else:
+        for cap in (0, 8):
+            yield case(b"\x83\x21\x00", cap, -1, b"BC")
+
+
+def run_dict(wasm, framed):
+    vectors = list(dict_cases(framed))
+    orders = list(permutations(range(4)))
+    entry = "zlib_inflate_dict" if framed else "flate_inflate_dict"
+    request = {"binary": b64(expose_memory(wasm.read_bytes())), "cases": vectors,
+               "orders": orders, "entry": entry}
+    subprocess.run(["node", "-e", RUNNER], input=json.dumps(request), text=True, check=True)
+    print(f"ok: {len(vectors) * len(orders)} {entry} executions across {len(orders)} placements")
+
+
+ADLER_RUNNER = r"""
+const {binary, data, cases} = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const module_ = new WebAssembly.Module(Buffer.from(binary, "base64"));
+const {memory, adler32_update: update} = new WebAssembly.Instance(module_).exports;
+if (update.length !== 4) throw Error("wrong Adler ABI");
+const bytes = Buffer.from(memory.buffer), src = 16387;
+for (const [index, list] of cases.entries()) {
+  const input = Buffer.from(data[index], "base64");
+  input.copy(bytes, src);
+  bytes.writeUInt32LE(input.length, src - 4);
+  const before = Buffer.from(bytes);
+  for (const [seed, off, n, split, expected] of list) {
+    const got = update(seed, src, off, n) >>> 0;
+    const chunk = update(update(seed, src, off, split), src, off + split, n - split) >>> 0;
+    if (got !== expected || chunk !== expected)
+      throw Error(JSON.stringify({index, seed, off, n, split, expected, got, chunk}));
+  }
+  if (!before.equals(bytes)) throw Error("Adler wrote memory");
+}
+"""
+
+
+def run_adler(wasm):
+    rng = random.Random(65521)
+    data = [rng.randbytes(12035), b"\xff" * 12035]
+    cases = []
+    for buf in data:
+        checks = []
+        for off in range(36):
+            for n in (*range(36), 63, 64, 65, 5535, 5536, 5537, 5551, 5552, 5553,
+                      11072, 11103, 11104, 11105, 12000):
+                for seed in (0, 1, 0xffffffff, 0x0001ffff, 0xfff0fff0, rng.getrandbits(32)):
+                    checks.append((seed, off, n, rng.randrange(n + 1),
+                                   zlib.adler32(buf[off:off + n], seed)))
+        for n in range(12001):
+            off, seed = rng.randrange(36), rng.getrandbits(32)
+            checks.append((seed, off, n, rng.randrange(n + 1), zlib.adler32(buf[off:off + n], seed)))
+        cases.append(checks)
+    request = dict(binary=b64(expose_memory(wasm.read_bytes())), data=list(map(b64, data)), cases=cases)
+    subprocess.run(["node", "-e", ADLER_RUNNER], input=json.dumps(request), text=True, check=True)
+    print(f"ok: {sum(map(len, cases))} seeded Adler slices and split updates")
+
+
 RUNNER = r"""
 const {binary, cases, orders, entry = "zlib_inflate"} = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const module_ = new WebAssembly.Module(Buffer.from(binary, "base64"));
 const {memory, [entry]: inflate} = new WebAssembly.Instance(module_).exports;
-if (inflate.length !== 3) throw Error("wrong inflate ABI");
+const seeded = entry.endsWith("_dict"), framed = entry.startsWith("zlib");
+if (inflate.length !== (seeded ? framed ? 5 : 4 : 3)) throw Error("wrong inflate ABI");
 let trial = 0;
 for (const order of orders)
-for (const [encoded, cap, status, output, metadata, nw = 4096, shared = false] of cases) {
+for (const [encoded, cap, status, output, metadata, nw = 4096, shared = false,
+            dictionary = "", has = 1, requested = null, untouched = false] of cases) {
   const dirty = trial++ % 2 ? 0xaa : 0xff;
   const input = Buffer.from(encoded, "base64");
-  const sizes = [input.length, cap, nw], address = [];
+  const seed = Buffer.from(dictionary, "base64");
+  const sizes = [input.length, cap, nw, seed.length], address = [];
   let end = 16384, empty;
   for (const k of order) {
     if (shared && sizes[k] === 0) {
@@ -605,7 +758,7 @@ for (const [encoded, cap, status, output, metadata, nw = 4096, shared = false] o
     end += sizes[k] + 17 + k * 2;
   }
   end += 64;
-  const [src, dst, work] = address;
+  const [src, dst, work, dict] = address;
   if (memory.buffer.byteLength < end)
     memory.grow(Math.ceil((end - memory.buffer.byteLength) / 65536));
   const bytes = Buffer.from(memory.buffer);
@@ -615,16 +768,22 @@ for (const [encoded, cap, status, output, metadata, nw = 4096, shared = false] o
   bytes.writeUInt32LE(cap, dst - 4);
   bytes.writeUInt32LE(nw, work - 4);
   bytes.fill(dirty, work, work + nw);
+  if (seeded) {
+    bytes.writeUInt32LE(seed.length, dict - 4);
+    seed.copy(bytes, dict);
+  }
   const expected = Buffer.from(bytes);
   Buffer.from(output, "base64").copy(expected, dst);
   if (metadata) {
     expected.writeUInt32LE(metadata[0], work);
     if (metadata.length > 1) expected.writeUInt32LE(metadata[1], work + 4);
   }
-  const actual = inflate(src, dst, work);
-  if (nw >= 4096) bytes.copy(expected, work + 8, work + 8, work + 4096);
-  if (actual >= 0 && metadata) {
-    const end = metadata[0] - (entry === "zlib_inflate" ? 4 : 0);
+  const actual = !seeded ? inflate(src, dst, work) : framed
+    ? inflate(src, dst, dict, has, work) : inflate(src, dst, dict, work);
+  if (requested !== null) expected.writeUInt32LE(requested, work + 8);
+  else if (nw >= 4096 && !untouched) bytes.copy(expected, work + 8, work + 8, work + 4096);
+  if ((actual >= 0 || actual === -7) && metadata) {
+    const end = metadata[0] - (framed ? 4 : 0);
     expected.writeUInt32LE(end, work + 4092);
   }
   if (actual !== status || !bytes.equals(expected)) {
@@ -640,6 +799,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wasm", type=Path, required=True)
     args = parser.parse_args()
+    run_adler(args.wasm)
+    run_dict(args.wasm, True)
     vectors = list(cases())
     # Empty objects may share the same static zero-length header, even work.
     vectors.extend([("", 0, -1, "", None, 4096, True),

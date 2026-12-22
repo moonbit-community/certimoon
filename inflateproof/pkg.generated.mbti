@@ -24,9 +24,13 @@ pub fn borrow_rules() -> Array[@hol_light_kernel.Thm] raise
 
 pub fn both(Array[@hol_light_kernel.Thm]) -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
 
+pub fn bounded_call(Array[FunctionSpec], @hol_light_kernel.Thm, @hol_light_kernel.Thm, Array[@hol_light_kernel.Thm], (Int32, Array[String]), Array[String], prefix? : Array[String]) -> (@hol_light_kernel.Thm, @hol_light_kernel.Thm) raise
+
 pub let bs : String
 
 pub fn calc() -> ((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise
+
+pub fn call_rules() -> Array[@hol_light_kernel.Thm] raise
 
 pub let capacity : String
 
@@ -39,6 +43,16 @@ pub fn cursor_mem(String) -> String
 pub fn define_specs(Array[FunctionSpec]) -> Array[@hol_light_kernel.Thm] raise
 
 pub fn dependencies() -> String raise
+
+pub fn dict_frame(String) -> String
+
+pub fn dict_headers() -> String
+
+pub let dict_limits : String
+
+pub let dict_regs : Array[String]
+
+pub let dict_vars : Array[String]
 
 pub fn exs(Array[String]) -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
 
@@ -66,7 +80,7 @@ pub fn i32(String) -> String
 
 pub let input_vars : String
 
-pub fn length_calls(Array[FunctionSpec]) -> Array[(Int32, Array[String])] raise
+pub fn length_calls(Array[FunctionSpec], dict? : Bool, order? : Array[Int32], facts? : String?) -> Array[(Int32, Array[String])] raise
 
 pub fn length_spec() -> FunctionSpec
 
@@ -84,24 +98,28 @@ pub fn member_q() -> String
 
 pub fn memory(Array[String], String, open_work? : Bool, cursor? : String?, scratch? : String) -> String
 
-pub fn module_bounds(Array[FunctionSpec], Array[@hol_light_kernel.Term], Array[@hol_light_kernel.Thm], Array[@hol_light_kernel.Thm], @hol_light_kernel.Thm, Array[Int32], Map[String, Fragment], Dispatch) -> Unit raise
+pub fn module_bounds(Array[FunctionSpec], Array[@hol_light_kernel.Term], Array[@hol_light_kernel.Thm], Array[@hol_light_kernel.Thm], @hol_light_kernel.Thm, Array[Int32], Map[String, Fragment], Dispatch, other? : Map[String, Dispatch], custom? : Map[String, (@hol_light_kernel.Thm, @hol_light_kernel.Thm) -> @hol_light_kernel.Thm raise]) -> Unit raise
 
 pub fn names() -> Array[String] raise
+
+pub fn natives(Array[FunctionSpec]) -> String
 
 pub let ns : String
 
 pub let original : Array[String]
+
+pub fn prepend_bounds(@hol_light_kernel.Thm, Array[(@hol_light_kernel.Thm, @hol_light_kernel.Thm)], @hol_light_kernel.Thm) -> @hol_light_kernel.Thm raise
 
 #callsite(autofill(loc))
 pub fn prim(String, String, on? : String, doc? : String, loc~ : SourceLoc) -> Unit raise
 
 pub fn programs(Array[FunctionSpec], Array[String]) -> Array[@hol_light_kernel.Term] raise
 
-pub fn prove_call(Array[FunctionSpec], @hol_light_kernel.Thm, @hol_light_kernel.Thm) -> @hol_light_kernel.Thm raise
+pub fn prove_call(Array[FunctionSpec], @hol_light_kernel.Thm, @hol_light_kernel.Thm, name? : String) -> @hol_light_kernel.Thm raise
 
-pub fn prove_closed(Observation, Array[FunctionSpec], @hol_light_kernel.Thm, any_layout? : Bool) -> Unit raise
+pub fn prove_closed(Observation, Array[FunctionSpec], @hol_light_kernel.Thm, any_layout? : Bool, dict? : Bool) -> Unit raise
 
-pub fn prove_export(Array[FunctionSpec], Array[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise
+pub fn prove_export(Array[FunctionSpec], Array[@hol_light_kernel.Thm], name? : String, target? : String) -> @hol_light_kernel.Thm raise
 
 pub fn prove_leaf(FunctionSpec, Fragment) -> (@hol_light_kernel.Thm, Fragment) raise
 
@@ -111,7 +129,7 @@ pub fn prove_raw(@hol_light_kernel.Term, framed~ : Bool) -> Fragment raise
 
 pub fn public_spec(String, Int32, String, Array[String], String) -> FunctionSpec
 
-pub fn raw_memory(String) -> String
+pub fn raw_memory(String, fr? : String) -> String
 
 pub fn raw_sign(String) -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
 
@@ -126,6 +144,10 @@ pub fn region(String) -> String
 pub fn release_roots() -> Map[String, @hol_light_kernel.Term] raise
 
 pub fn rw(Array[@hol_light_kernel.Thm]) -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
+
+pub let seed_limits : String
+
+pub fn segment(String, @hol_light_kernel.Thm, @hol_light_kernel.Term, Array[@hol_light_kernel.Term], @hol_light_kernel.Term, specs? : Array[@hol_light_kernel.Thm], calls? : Array[(Int32, Array[String])], vcs? : Array[((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise], rws? : Array[@hol_light_kernel.Thm], condition? : @hol_light_kernel.Term?, afters? : Array[String]) -> @hol_light_kernel.Thm raise
 
 pub fn shared() -> @logic.Extension raise
 

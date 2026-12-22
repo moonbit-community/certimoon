@@ -2,16 +2,16 @@
 // original header's continuation until both alphabets have been checked.
 
 ///|
-let dyn_args = "win,input,LENGTH(buf),fuel,start,hist,last"
+let dyn_args = "seed,win,input,LENGTH(buf),fuel,start,hist,last"
 
 ///|
 let dy_prior = "3 <= start && 8*LENGTH(input)-start < fuel && 8*LENGTH(input)-start < outer"
 
 ///|
 fn dynamic_rules() -> Unit raise {
-  let a = "win,input,cap,fuel,start,hist,last"
+  let a = "seed,win,input,cap,fuel,start,hist,last"
   let call = (expr : String) => {
-    "zcommit(input,cap,ZState(start-3,hist,Header),(t : ZState) => zscan(fuel,win,input,cap,t),\{expr})"
+    "zcommit(input,cap,ZState(start-3,hist,Header),(t : ZState) => zscan(fuel,seed,win,input,cap,t),\{expr})"
   }
   def(
     "zbegin",
@@ -29,13 +29,13 @@ fn dynamic_rules() -> Unit raise {
   let _ = lemma(
     "zbegin_scan",
     scan_vars +
-    "p+3 <= 8*LENGTH(input) && le_bits(input,p+1,2) == 2 → zscan(SUC(fuel),win,input,cap,ZState(p,hist,Header)) == zbegin(win,input,cap,fuel,p+3,hist,stream_bit(input,p))",
+    "p+3 <= 8*LENGTH(input) && le_bits(input,p+1,2) == 2 → zscan(SUC(fuel),seed,win,input,cap,ZState(p,hist,Header)) == zbegin(seed,win,input,cap,fuel,p+3,hist,stream_bit(input,p))",
     seq([
       strip(),
       arw([
         thm("zbegin"),
         thm("zscan"),
-        thm("command"),
+        thm("seed_command"),
         thm("phase_command"),
         thm("history"),
         thm("cursor"),
@@ -105,7 +105,7 @@ fn dyn_labels() -> Array[String] {
 fn plain_entry() -> String {
   registers(
     ["mode"],
-    "mode < 2 && b < 8 && \{remaining} < outer && \{remaining} < fuel && (if mode == 1 { zscan(fuel,win,input,LENGTH(buf),ZState(p,hist,Tokens(last == 1,fixed_litlen_lengths,fixed_dist_lengths))) } else {zstored(win,input,LENGTH(buf),fuel,i,hist,last)}) == \{res}",
+    "mode < 2 && b < 8 && \{remaining} < outer && \{remaining} < fuel && (if mode == 1 { zscan(fuel,seed,win,input,LENGTH(buf),ZState(p,hist,Tokens(last == 1,fixed_litlen_lengths,fixed_dist_lengths))) } else {zstored(seed,win,input,LENGTH(buf),fuel,i,hist,last)}) == \{res}",
     [(9, "mode"), (23, "mode")],
   )
 }
@@ -114,7 +114,7 @@ fn plain_entry() -> String {
 fn dyn_entry() -> String {
   registers(
     [],
-    "3 <= p && b < 8 && \{remaining} < outer && \{remaining} < fuel && zbegin(win,input,LENGTH(buf),fuel,p,hist,last) == \{res}",
+    "3 <= p && b < 8 && \{remaining} < outer && \{remaining} < fuel && zbegin(seed,win,input,LENGTH(buf),fuel,p,hist,last) == \{res}",
     [(23, "2")],
   )
 }

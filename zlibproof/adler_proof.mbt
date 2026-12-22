@@ -1,8 +1,20 @@
 ///|
 fn prove_adler_math() -> Unit raise {
+  let shifted = @equal.conv_rule(@calc_num.num_reduce_conv,
+    @simp.rewrite_rule(ths([@words.thm("VAL_WORD"),@words.thm("DIMINDEX_32")]))(
+      at("val_jushr",["(x : Word[32])","(word(16) : Word[32])"])))
+  let _ = lemma(
+    "adler_init_words",
+    "∀ x : Word[32], word_umod(word_and(x,word(65535)),word(65521)) == word(adler_lo(val(x))) && word_umod(word_jushr(x,word(16)),word(65521)) == word(adler_hi(val(x)))",
+    seq([
+      gen(),@tactics.mp_tac(shifted),rw([]),strip(),arw([@words.thm("word_umod"),@words.thm("modular"),thm("zmask_65535"),thm("val_jushr"),
+        @words.thm("VAL_WORD"),@words.thm("DIMINDEX_32"),thm("adler_lo"),thm("adler_hi")]),
+      calc(),rw([]),
+    ]),
+  )
   let _ = lemma(
     "adler_byte",
-    "∀ xs : \{bs}, ∀ a : Num, ∀ b : Num, ∀ x : Word[8], adler_chunk(xs,1,0) == (MOD(a,65521),MOD(b,65521)) → adler_chunk(APPEND(xs,[x]),1,0) == (MOD(a + val(x),65521), MOD(b + (a + val(x)),65521))",
+    "∀ adler : Word[32], ∀ xs : \{bs}, ∀ a : Num, ∀ b : Num, ∀ x : Word[8], adler_chunk(xs,adler_lo(val(adler)),adler_hi(val(adler))) == (MOD(a,65521),MOD(b,65521)) → adler_chunk(APPEND(xs,[x]),adler_lo(val(adler)),adler_hi(val(adler))) == (MOD(a + val(x),65521), MOD(b + (a + val(x)),65521))",
     seq([
       strip(),
       have(
@@ -60,17 +72,18 @@ fn prove_adler_math() -> Unit raise {
 fn prove_adler_cursor() -> Unit raise {
   def(
     "adler_at",
-    "adler_at((out : \{bs}),i,a,b) == (i <= LENGTH(out) && a < 65521 && b < 65521 && (∃ ys : \{bs}, ∃ zs : \{bs}, APPEND(ys,zs) == out && LENGTH(ys) == i && adler_chunk(ys,1,0) == (a,b)))",
+    "adler_at((adler : Word[32]),(out : \{bs}),i,a,b) == (i <= LENGTH(out) && a < 65521 && b < 65521 && (∃ ys : \{bs}, ∃ zs : \{bs}, APPEND(ys,zs) == out && LENGTH(ys) == i && adler_chunk(ys,adler_lo(val(adler)),adler_hi(val(adler))) == (a,b)))",
   )
   def(
-    "adler_deferred", "adler_deferred(out,i,k,a,b) == (adler_at(out,i,MOD(a,65521),MOD(b,65521)) && k <= 5552 && a <= 65520 + 255*k && b <= adler_bound(k) && a < 4294967296 && b < 4294967296)",
+    "adler_deferred", "adler_deferred(adler,out,i,k,a,b) == (adler_at(adler,out,i,MOD(a,65521),MOD(b,65521)) && k <= 5552 && a <= 65520 + 255*k && b <= adler_bound(k) && a < 4294967296 && b < 4294967296)",
   )
   let _ = lemma(
     "adler_start",
-    "∀ out : \{bs}, adler_at(out,0,1,0)",
+    "∀ adler : Word[32], ∀ out : \{bs}, adler_at(adler,out,0,adler_lo(val(adler)),adler_hi(val(adler)))",
     seq([
       gen(),
-      rw([thm("adler_at"), @arith.thm("LE_0")]),
+      @tactics.mp_tac(at("adler_seed_bounds",["val((adler : Word[32]))"])),strip(),
+      arw([thm("adler_at"), @arith.thm("LE_0")]),
       calc(),
       rw([]),
       exs(["(NIL : \{bs})", "(out : \{bs})"]),
@@ -79,7 +92,7 @@ fn prove_adler_cursor() -> Unit raise {
   )
   let _ = lemma(
     "adler_enter",
-    "∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, adler_at(out,i,a,b) → adler_deferred(out,i,0,a,b)",
+    "∀ adler : Word[32], ∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, adler_at(adler,out,i,a,b) → adler_deferred(adler,out,i,0,a,b)",
     seq([
       gen(),
       @tactics.disch_tac,
@@ -95,7 +108,7 @@ fn prove_adler_cursor() -> Unit raise {
   )
   let _ = lemma(
     "adler_next",
-    "∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, ∀ k : Num, adler_deferred(out,i,k,a,b) && k < 5552 && i < LENGTH(out) → adler_deferred(out,i+1,k+1,a+val(EL(i,out)),b+(a+val(EL(i,out))))",
+    "∀ adler : Word[32], ∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, ∀ k : Num, adler_deferred(adler,out,i,k,a,b) && k < 5552 && i < LENGTH(out) → adler_deferred(adler,out,i+1,k+1,a+val(EL(i,out)),b+(a+val(EL(i,out))))",
     seq([
       gen(),
       rw([thm("adler_deferred"), thm("adler_at")]),
@@ -141,7 +154,7 @@ fn prove_adler_cursor() -> Unit raise {
   )
   let _ = lemma(
     "adler_end",
-    "∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, adler_at(out,i,a,b) && LENGTH(out) <= i → i == LENGTH(out) && adler32(out) == 65536*b+a",
+    "∀ adler : Word[32], ∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, adler_at(adler,out,i,a,b) && LENGTH(out) <= i → i == LENGTH(out) && adler32_seed_update(val(adler),out) == 65536*b+a",
     seq([
       rw([thm("adler_at")]),
       strip(),
@@ -157,7 +170,7 @@ fn prove_adler_cursor() -> Unit raise {
         @lists.thm("LENGTH"),
         @arith.thm("ADD_CLAUSES"),
         @lists.thm("APPEND_NIL"),
-        thm("adler32"),
+        thm("adler32_seed_update"),
         @pair.thm("FST"),
         @pair.thm("SND"),
       ]),
@@ -166,10 +179,10 @@ fn prove_adler_cursor() -> Unit raise {
 }
 
 ///|
-let adler_vars : String = "∀ dst : Word[32], ∀ work : Word[32], ∀ out : List[Word[8]], ∀ tag : Word[32], ∀ upper : Num, ∀ zfact : Bool, ∀ fp : \{rty}, "
+let adler_vars : String = "∀ adler : Word[32], ∀ src : Word[32], ∀ off : Word[32], ∀ dst : Word[32], ∀ out : List[Word[8]], ∀ upper : Num, ∀ zfact : Bool, ∀ fp : \{rty}, "
 
 ///|
-let adler_mem : String = "star(pts(val((dst : Word[32])),(out : List[Word[8]])),star(\{cell("work",4,"tag")},\{frame}))"
+let adler_mem : String = "star(pts(val((dst : Word[32])),(out : List[Word[8]])),\{frame})"
 
 ///|
 let adler_limits : String = "(zfact : Bool) && LENGTH((out : List[Word[8]])) <= (upper : Num) && LENGTH((out : List[Word[8]])) < 2147483648 && val((dst : Word[32])) + LENGTH(out) <= 4294967296"
@@ -178,19 +191,19 @@ let adler_limits : String = "(zfact : Bool) && LENGTH((out : List[Word[8]])) <= 
 let adler_temps : Array[String] = ["(tmp0 : V128)", "(tmp1 : V128)"]
 
 ///|
-/// The optimizer uses locals 9 and 14 for the input vectors and reuses
-/// local 9 for the weighted result. Neither temporary is live across rows.
+/// The optimizer uses locals 10 and 15 for the input vectors and reuses
+/// local 10 for the weighted result. Neither temporary is live across rows.
 fn adler_state(inner : Bool, rank : String, vector~ : Bool = false) -> String {
   let k = if inner { "k" } else { "0" }
   let count = if inner { "∃ k : Num, " } else { "" }
   let bind = if vector { accum_names.map(x => "∃ \{x} : V128, ").join("") } else { "" }
   let fact = if inner {
-    let cursor = if vector { accum_pred } else { "adler_deferred(out,i,k,a,b)" }
+    let cursor = if vector { accum_pred } else { "adler_deferred(adler,out,i,k,a,b)" }
     "\{cursor} && LENGTH(out)-i+k == (outer : Num)"
   } else {
-    "adler_at(out,i,a,b)"
+    "adler_at(adler,out,i,a,b)"
   }
-  let regs = ["dst","word(LENGTH(out))","work","word(i)","word(a)","word(\{k})","word(b)"]
+  let regs = ["adler","dst","off","word(LENGTH(out))","word(i)","word(a)","word(\{k})","word(b)"]
   let acc = if vector { accum_names } else { Array::make(6,vec_zero) }
   let vec = [acc[0],acc[1],"tmp0"] + acc[2:].to_owned() + ["tmp1"]
   let lc = hol_list(regs.map(i32) + vec.map(v128))
@@ -295,11 +308,11 @@ fn fold_vcs() -> Array[@tactics.Tactic] raise {
 }
 
 ///|
-fn prove_finish_loops() -> Fragment raise {
-  let f = finish_spec()
+fn prove_update_loops() -> Fragment raise {
+  let f = update_spec("update")
   let pre = body_pre("(\{f.pre})", "args", f.zeros())
   let post = body_post("(\{f.post})")
-  let code = @wasm.code_of_wat(role("finish").wat)
+  let code = @wasm.code_of_wat(role("update").wat)
   let (init, outer, finish) = split_loop(code)
   let (_, vector, rest) = split_loop(outer)
   let (fold, inner, reduce) = split_loop(@lists.mk_list(@list.List(rest),@kernel.type_of(rest[0])))
@@ -367,8 +380,8 @@ fn prove_finish_loops() -> Fragment raise {
       adler_rank(false),
     )
   let start_vc = seq([
-    exs(["0", "1", "0", vec_zero, vec_zero]),
-    rw([thm("adler_start"), @arith.thm("SUB_0")]),
+    exs(["0", "adler_lo(val((adler : Word[32])))", "adler_hi(val((adler : Word[32])))", vec_zero, vec_zero]),
+    arw([thm("adler_start"),thm("adler_init_words"), @arith.thm("SUB_0")]),
     @int.asm_arith_tac,
   ])
   let init = fragment(
@@ -379,22 +392,20 @@ fn prove_finish_loops() -> Fragment raise {
     init,
     first,
     "[rp]",
-    [start_vc],
+    [rem,rem,start_vc],
   )
   let finish_vc = seq([
     @tactics.mp_tac(
-      at("adler_end", ["(out : \{bs})", "(i : Num)", "(a : Num)", "(b : Num)"]),
+      at("adler_end", ["(adler : Word[32])","(out : \{bs})", "(i : Num)", "(a : Num)", "(b : Num)"]),
     ),
     arw([]),
     strip(),
     @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("adler_at")]))),
     @logic.split_conjs(),
-    asimp([thm("adler_pack"), thm("wasm_bool_zero"), thm("zcheck")]),
-    @class.cond_cases_tac,
-    arw([]),
+    asimp([thm("adler_pack")]),
   ])
   let finish = fragment(
-    "adler_compare",
+    "adler_result",
     adler_vars + "∀ rp : \{sassn}, ",
     "rp",
     complete,
@@ -402,7 +413,6 @@ fn prove_finish_loops() -> Fragment raise {
     post,
     "[rp]",
     [finish_vc],
-    rules=["zselect"] + @logic.step_rules,
     rws=star_rules(),
   )
   init.then_(chunks).then_(finish)

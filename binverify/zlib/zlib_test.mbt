@@ -302,3 +302,31 @@ test "a stored history followed by one overlapping fixed match commits atomicall
     )
   }
 }
+
+///|
+test "an unreduced seed composes across a SIMD chunk and a scalar tail" {
+  let bytes = Bytes::make(5553, b'\xff')
+  assert_eq(@zlib.adler32_update(-1, bytes, 0, 0), 0x000e000e)
+  let next = @zlib.adler32_update(-1, bytes, 0, 5552)
+  assert_eq(
+    @zlib.adler32_update(next, bytes, 5552, 1),
+    @zlib.adler32_update(-1, bytes, 0, 5553),
+  )
+}
+
+///|
+test "request and retry preserve prior metadata until a complete trailer" {
+  let src = b"\x78\x20\x01\x8d\x00\xc7\x83\x21\x00\x09\x4a\x02\x10"
+  let work = FixedArray::make(4096, b'\xaa')
+  let dst = FixedArray::make(8, b'\xdd')
+  for (dict, flag, status) in [(b"", 0, -5), (b"ABD", 1, -6)] {
+    assert_eq(@zlib.zlib_inflate_dict(src, dst, dict, flag, work), status)
+    assert_eq(Bytes::from_array(work[:8]), Bytes::make(8, b'\xaa'))
+    assert_eq(Bytes::from_array(work[8:12]), b"\xc7\x00\x8d\x01")
+    assert_eq(Bytes::from_array(work[12:]), Bytes::make(4084, b'\xaa'))
+    assert_eq(Bytes::from_array(dst[:]), Bytes::make(8, b'\xdd'))
+  }
+  assert_eq(@zlib.zlib_inflate_dict(src, dst, b"ABC", -1, work), 8)
+  assert_eq(Bytes::from_array(dst[:]), b"ABCABCAB")
+  assert_eq(Bytes::from_array(work[:8]), b"\x0d\x00\x00\x00\x10\x02\x4a\x09")
+}

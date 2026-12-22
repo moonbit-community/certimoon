@@ -15,7 +15,14 @@ fn main {
     @env.exit(2)
   }
   let report = @logic.verify_release(
-    "zlibproof", @zlibproof.load, @zlibproof.release_roots,
+    "zlibproof", @zlibproof.load, () => {
+      let roots = @zlibproof.release_roots()
+      assert_eq(roots.length(),4)
+      for name in ["adler32_update_total","zlib_inflate_total","zlib_inflate_total_any_layout","zlib_inflate_dict_total"] {
+        assert_true(roots.contains(name))
+      }
+      roots
+    },
   ) catch {
     e => {
       let row : Json = { "status": "FAIL", "error": e.to_string() }

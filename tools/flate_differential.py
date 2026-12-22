@@ -107,6 +107,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wasm", type=Path, default=WASM)
     args = parser.parse_args()
+    corpus.run_dict(args.wasm, False)
     vectors = list(cases())
     orders = list(permutations(range(3)))
     request = {"entry": "flate_inflate", "binary": corpus.b64(corpus.expose_memory(args.wasm.read_bytes())),

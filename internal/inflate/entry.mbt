@@ -23,3 +23,19 @@ pub fn flate_inflate(
   )
   if n < 0 { n } else { publish(work, n) }
 }
+
+///|
+/// Only the final 32 KiB of dict can be addressed by a raw distance.
+#borrow(src, dst, dict, work)
+#alias(inflate_into_dict)
+pub fn flate_inflate_dict(
+  src : Bytes,
+  dst : FixedArray[Byte],
+  dict : Bytes,
+  work : FixedArray[Byte],
+) -> Int {
+  let n = inflate_raw(
+    src, 0, src.length(), dst, 0, dst.length(), dict, dict.length(), 32768, work, work.length(),
+  )
+  if n < 0 { n } else { publish(work, n) }
+}

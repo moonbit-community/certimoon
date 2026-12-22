@@ -14,7 +14,7 @@ test "closed reference theory and constructor provenance" {
   assert_true(audit.contains("StepResult (Next, Halt)"))
   assert_true(
     audit.contains(
-      "DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)",
+      "DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)",
     ),
   )
   for part in audit.split("### From hol_light").drop(1) {
@@ -175,5 +175,24 @@ test "tree validity, empty distances and code-length repeat boundaries" {
   check("expand(1, 4, \{tree}, [word(0)], 0, [0])", "(3, [0, 0, 0, 0])")
   check("expand(1, 3, \{tree}, [word(0)], 0, [0])", "(0, (NIL : List[Num]))")
   check("expand(1, 4, \{tree}, [word(1)], 0, [5])", "(4, [5, 0, 0, 0])")
+  @testkit.check_axioms()
+}
+
+///|
+test "seeded checksum, crossing and FDICT decision order" {
+  @compressspec.load()
+  let conv = decoder_conv()
+  let dict = byte_list("41 42 43")
+  let out = byte_list("41 42 43 41 42 43 41 42")
+  let stream = byte_list("78 20 01 8d 00 c7 83 21 00 09 4a 02 10")
+  let raw = byte_list("83 21 00")
+  check_value(conv, "adler32_seed_update(4294967295,NIL)", "917518")
+  check_value(conv, "spec_flate_dict_into(\{dict},\{raw},8)", "Ok(\{out},3)")
+  check_value(conv, "spec_flate_dict_into(\{dict},\{raw},7)", "OutputFull")
+  check_value(conv, "spec_zlib_dict_into(NONE,\{stream},8)", "NeedDictionary(26017991)")
+  check_value(conv, "spec_zlib_dict_into(SOME(NIL),\{stream},8)", "WrongDictionary(26017991)")
+  check_value(conv, "spec_zlib_dict_into(SOME(\{dict}),\{stream},8)", "Ok(\{out},13)")
+  check_value(conv, "spec_zlib_dict_into(NONE,\{byte_list("78 20 01 8d")},8)", "Invalid")
+  check_value(conv, "spec_zlib_dict_into(NONE,\{byte_list("78 9c 03 00 00 00 00 00")},0)", "ChecksumMismatch")
   @testkit.check_axioms()
 }

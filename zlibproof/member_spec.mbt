@@ -8,7 +8,7 @@ fn define_member() -> Unit raise {
   def("zhead","zhead(input,size) == (if zready(input,size) { word(zwindow(input)) } else { zmember_ret(zearly(input,size)) })")
   def("zframed",
     "zframed(input,r) == (if zkind(r) == 0 && !(zpos(r)+4 <= LENGTH(input)) { MemberResultOf(1,zpos(r),REVERSE(zout(r))) } else { r })")
-  def("zmember","zmember(input,cap,size) == (if zready(input,size) { zframed(input,zraw(input,cap,size,zwindow(input),2)) } else { zearly(input,size) })")
+  def("zmember","zmember(input,cap,size) == (if zready(input,size) { zframed(input,zraw(input,cap,size,zwindow(input),2,NIL)) } else { zearly(input,size) })")
   def(
     "zobserve",
     (
@@ -23,7 +23,7 @@ fn define_member() -> Unit raise {
 
 ///|
 fn prove_member_refinement() -> Unit raise {
-  let scan = "zscan(n,zwindow(input),input,cap,s)"
+  let scan = "zscan(n,NIL,zwindow(input),input,cap,s)"
   let obs = [
     "zkind", "zobserve", "zout", "zpos", "resume_walk", "finish_member", "zdiv8", "zframed", "zend",
   ].map(thm)
@@ -46,9 +46,9 @@ fn prove_member_refinement() -> Unit raise {
     seq([
       @nums.induct_tac,
       gen(),
-      rw([thm("zscan"), thm("walk")]),
+      rw([thm("zscan"), thm("walk"),thm("seed_command"),thm("command")]),
       @tactics.try_tac(solve(simp)),
-      rw(["step", "commit_command", "within_limit", "zcommit"].map(thm)),
+      rw(["step", "commit_command", "within_limit", "zcommit","command"].map(thm)),
       @tactics.repeat_tac(
         seq([
           @class.cond_cases_tac,

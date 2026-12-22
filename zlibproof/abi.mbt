@@ -1,14 +1,27 @@
 ///|
+fn update_spec(name : String) -> FunctionSpec {
+  let leaf = name == "update"
+  function_spec(
+    name,["adler","src","off","dst","out","upper","zfact"],
+    ["adler","src","off","word(LENGTH((out : List[Word[8]])))"],if leaf {4} else {0},
+    adler_mem,"word(adler32_seed_update(val((adler : Word[32])),out))",adler_mem,
+    vectors=if leaf {8} else {0},requires="word_add(src,off) == dst && \{adler_limits}",ensures="zfact",
+  )
+}
+
+///|
+let finish_mem : String = stars(["pts(val((dst : Word[32])),(out : \{bs}))",cell("work",4,"tag")],frame)
+
+///|
 fn finish_spec() -> FunctionSpec {
   function_spec(
     "finish",
     ["dst", "work", "out", "tag", "upper", "zfact"],
-    ["dst", "word(LENGTH(out))", "work"],
-    4,
-    adler_mem,
+    ["dst", "word(LENGTH((out : List[Word[8]])))", "work"],
+    0,
+    finish_mem,
     "zcheck(out,tag)",
-    adler_mem,
-    vectors=8,
+    finish_mem,
     requires=adler_limits,
     ensures="zfact",
   )
@@ -44,7 +57,7 @@ let ready : String = "zready((input : \{bs}),val((nw : Word[32])))"
 let head_result : String = "zhead((input : \{bs}),val((nw : Word[32])))"
 
 ///|
-let payload : String = "zraw((input : \{bs}),LENGTH((buf : \{bs})),val((nw : Word[32])),zwindow(input),2)"
+let payload : String = "zraw((input : \{bs}),LENGTH((buf : \{bs})),val((nw : Word[32])),zwindow(input),2,NIL)"
 
 ///|
 let payload_facts : String = "\{ready} && \{limits} && zraw_fits(input,buf,nw,\{payload})"
@@ -52,15 +65,24 @@ let payload_facts : String = "\{ready} && \{limits} && zraw_fits(input,buf,nw,\{
 ///|
 fn functions() -> Array[FunctionSpec] raise {
   let before = memory(original,frame)
+  let raw = "(raw : MemberResult)"
+  let final_ = "(member : MemberResult)"
+  let spec = (name : String, locals : Int) => function_spec(
+    name,dict_vars+["has"],["src","dst","dp","has","work"],locals,
+    memory(original,dict_frame(frame)),dict_status,memory(dict_data,dict_frame(frame)),
+    requires=dict_limits,ensures=dict_facts)
   let specs = [
     length_spec(),
-    finish_spec(),
-    function_spec("header",abi_vars,["src",reg_vars[1],"nw"],1,before,head_result,before,
-      requires=limits,ensures=limits),
+    finish_spec(),expected_spec(),update_spec("update"),update_spec("adler32_update"),
+    function_spec("header",abi_vars+["zfact"],["src",reg_vars[1],"nw"],1,before,head_result,before,
+      requires="zfact && "+limits,ensures="zfact && "+limits),
     raw_spec(true),
-    function_spec("trailer",abi_vars,["src",reg_vars[1],"work","word(LENGTH(zout(\{payload})))"],
-      1,cursor_mem(payload),member_result,memory(written,frame),
-      requires="\{payload_facts} && zkind(\{payload}) == 0",ensures=post_facts),
+    function_spec("trailer",abi_vars+["raw","member","zfact"],["src",reg_vars[1],"work","word(LENGTH(zout(\{raw})))"],
+      1,cursor_mem(raw),"zmember_ret(\{final_})",
+      memory(["zdata(buf,zout(\{final_}))","zcount(\{final_},m0)","zexpected(input,\{final_},m1)"],frame),
+      requires="zfact && \{limits} && zraw_fits(input,buf,nw,\{raw}) && zkind(\{raw}) == 0 && \{final_} == zframed(input,\{raw})",
+      ensures="zfact && \{limits} && zfits(input,buf,nw,\{final_})"),
+    spec("inflate_dict",0),spec("dispatch_dict",10),check_spec(),
     public_spec("inflate",0,result,written,post_facts),
     public_spec("dispatch",6,result,written,post_facts),
   ]

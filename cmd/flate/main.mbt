@@ -15,7 +15,12 @@ fn main {
     @env.exit(2)
   }
   let report = @logic.verify_release(
-    "inflateproof", @inflateproof.load, @inflateproof.release_roots,
+    "inflateproof", @inflateproof.load, () => {
+      let roots = @inflateproof.release_roots()
+      assert_eq(roots.length(),2)
+      for name in ["flate_inflate_total","flate_inflate_dict_total"] { assert_true(roots.contains(name)) }
+      roots
+    },
   ) catch {
     e => {
       let row : Json = { "status": "FAIL", "error": e.to_string() }

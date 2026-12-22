@@ -1,5 +1,5 @@
 ///|
-let fixed_args = "win,input,LENGTH(buf),fuel,start,hist,last,fixed_litlen_lengths,fixed_dist_lengths"
+let fixed_args = "seed,win,input,LENGTH(buf),fuel,start,hist,last,fixed_litlen_lengths,fixed_dist_lengths"
 
 // A canonical prefix is (depth,code). Both alphabets use the same
 // search invariant and the same one-bit refill, including EOF.
@@ -53,7 +53,7 @@ fn Alphabet::state(self : Alphabet, rank : String) -> String {
   let search = "\{self.task()}(\{args},zsearch(input,p,\{lens},d,c)) == \{res}"
   let fields = if self is Literal { [] } else { ["n"] }
   let regs = if self is Literal { [] } else { [(15, "n")] }
-  let bound = if self is Literal { "" } else { "n <= 258 && " }
+  let bound = if self is Literal { "" } else { "0 < n && n <= 258 && " }
   registers(
     ["start", "d", "c"] + fields,
     "\{bound}\{prior} && start <= p && d < \{self.width()} && c < EXP(2,d) && first(\{lens},d+1) <= 2*c && \{search} && \{rank}",
@@ -79,7 +79,7 @@ fn Alphabet::hit(self : Alphabet) -> String {
     Distance =>
       registers(
         ["start", "n", "c"],
-        "\{base} && n <= 258 && c < 32 && zdistance(\{fixed_args},n,(c,p)) == \{res}",
+        "\{base} && 0 < n && n <= 258 && c < 32 && zdistance(\{fixed_args},n,(c,p)) == \{res}",
         [(9, "c"), (15, "n"), (23, "1")],
       )
   }
@@ -109,7 +109,7 @@ fn Alphabet::input(
   let vars = if fixed { [] } else { ["ll", "dl"] }
   let ll = if fixed { "fixed_litlen_lengths" } else { "ll" }
   let dl = if fixed { "fixed_dist_lengths" } else { "dl" }
-  let tok = "ztoken(win,input,LENGTH(buf),fuel,p,hist,last,\{ll},\{dl},zsearch(input,p,\{ll},0,0))"
+  let tok = "ztoken(seed,win,input,LENGTH(buf),fuel,p,hist,last,\{ll},\{dl},zsearch(input,p,\{ll},0,0))"
   if self is Literal {
     registers(
       vars,
@@ -119,7 +119,7 @@ fn Alphabet::input(
   } else {
     registers(
       vars + ["start", "n"],
-      "\{book}\{prior} && start < p && n <= 258 && zdistance(\{args},n,zsearch(input,p,\{dl},0,0)) == \{res}",
+      "\{book}\{prior} && start < p && 0 < n && n <= 258 && zdistance(\{args},n,zsearch(input,p,\{dl},0,0)) == \{res}",
       [(23, mode), (15, "n")] + init,
     )
   }

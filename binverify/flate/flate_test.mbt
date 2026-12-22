@@ -49,3 +49,17 @@ test "errors leave metadata untouched and commit whole commands only" {
     assert_eq(Bytes::from_array(work[:8]), Bytes::make(8, b'\xaa'))
   }
 }
+
+///|
+test "dictionary splice preflights the whole match before committing" {
+  let src = b"\x83\x21\x00"
+  let work = FixedArray::make(4096, b'\xaa')
+  let short = FixedArray::make(7, b'\xdd')
+  assert_eq(@flate.flate_inflate_dict(src, short, b"ABC", work), -2)
+  assert_eq(Bytes::from_array(short[:]), Bytes::make(7, b'\xdd'))
+  assert_eq(Bytes::from_array(work[:8]), Bytes::make(8, b'\xaa'))
+  let dst = FixedArray::make(8, b'\xdd')
+  assert_eq(@flate.flate_inflate_dict(src, dst, b"ABC", work), 8)
+  assert_eq(Bytes::from_array(dst[:]), b"ABCABCAB")
+  assert_eq(Bytes::from_array(work[:8]), b"\x03\x00\x00\x00\xaa\xaa\xaa\xaa")
+}

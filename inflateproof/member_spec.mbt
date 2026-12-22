@@ -33,17 +33,17 @@ fn define_member() -> Unit raise {
   prim(
     "zscan",
     (
-      #|zscan(0,win,input,cap,s) == MemberResultOf(6,0,history(s)) &&
-      #|zscan(SUC(fuel),win,input,cap,s) ==
-      #| zcommit(input,cap,s,(t : ZState) => zscan(fuel,win,input,cap,t),command(win,input,s))
+      #|zscan(0,seed,win,input,cap,s) == MemberResultOf(6,0,history(s)) &&
+      #|zscan(SUC(fuel),seed,win,input,cap,s) ==
+      #| zcommit(input,cap,s,(t : ZState) => zscan(fuel,seed,win,input,cap,t),seed_command(seed,win,input,s))
     ),
   )
   def(
     "zraw",
     (
-      #|zraw(input,cap,size,win,origin) ==
+      #|zraw(input,cap,size,win,origin,seed) ==
       #| (if size < 4096 { MemberResultOf(4,0,NIL) } else {
-      #|    zscan(SUC(8*LENGTH(input)-8*origin),win,input,cap,initial_state(8*origin)) })
+      #|    zscan(SUC(8*LENGTH(input)-8*origin),seed,win,input,cap,initial_state(8*origin)) })
     ),
     doc="The origin and successful cursor are absolute byte offsets in the supplied source.",
   )
@@ -87,20 +87,20 @@ fn define_member() -> Unit raise {
 
 ///|
 fn prove_member_refinement() -> Unit raise {
-  let scan = "zscan(n,win,input,cap,s)"
+  let scan = "zscan(n,seed,win,input,cap,s)"
   let obs = [
     "zkind", "raw_observe", "zout", "zpos", "resume_walk", "finish_flate", "zend",
   ].map(thm)
   let simp = seq([arw(obs), calc(), arw([])])
   let _ = lemma(
     "zscan_refines_walk",
-    "∀ n : Num, ∀ win : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ s : ZState, raw_observe(\{scan}) == finish_flate(walk(n,SOME(cap),win,input,s))",
+    "∀ n : Num, ∀ seed : \{bs}, ∀ win : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ s : ZState, raw_observe(\{scan}) == finish_flate(seed_walk(n,seed,SOME(cap),win,input,s))",
     seq([
       @nums.induct_tac,
       gen(),
-      rw([thm("zscan"), thm("walk")]),
+      rw([thm("zscan"), thm("seed_walk")]),
       @tactics.try_tac(solve(simp)),
-      rw(["step", "commit_command", "within_limit", "zcommit"].map(thm)),
+      rw(["seed_step", "commit_command", "within_limit", "zcommit"].map(thm)),
       @tactics.repeat_tac(
         seq([
           @class.cond_cases_tac,
@@ -118,11 +118,11 @@ fn prove_member_refinement() -> Unit raise {
   )
   let _ = lemma(
     "zraw_refines_spec",
-    "∀ input : \{bs}, ∀ cap : Num, ∀ size : Num, ∀ win : Num, ∀ origin : Num, 4096 <= size → raw_observe(zraw(input,cap,size,win,origin)) == finish_flate(inflate_raw(SOME(cap),win,input,8*origin))",
+    "∀ input : \{bs}, ∀ cap : Num, ∀ size : Num, ∀ seed : \{bs}, ∀ win : Num, ∀ origin : Num, 4096 <= size → raw_observe(zraw(input,cap,size,win,origin,seed)) == finish_flate(inflate_raw_seeded(seed,SOME(cap),win,input,8*origin))",
     seq([
       strip(),
       have("!((size : Num) < 4096)", @int.asm_arith_tac),
-      arw([thm("zraw"), thm("inflate_raw"), thm("zscan_refines_walk"),
+      arw([thm("zraw"), thm("inflate_raw_seeded"), thm("zscan_refines_walk"),
         arith("∀ x : Num, 1+x == SUC(x)")]),
     ]),
     kind="theorem",

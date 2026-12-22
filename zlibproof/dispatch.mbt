@@ -9,10 +9,10 @@ fn dispatch_calls(funcs : Array[FunctionSpec]) -> Array[(Int,Array[String])] rai
   let calls = length_calls(funcs)
   let args = [inst] + f.terms()
   let src_pts = "pts(val((src : Word[32])),(input : \{bs}))"
-  calls.push((role("header").ordinal,args))
+  calls.push((role("header").ordinal,args[:args.length()-1].to_owned()+["true",args.last().unwrap()]))
   calls.push((role("raw").ordinal,args[:args.length()-1].to_owned()+
-    ["zwindow(\{source})","2",ready,args.last().unwrap()]))
-  calls.push((role("trailer").ordinal,args))
+    ["zwindow(\{source})","2",as_word("src"),"(NIL : \{bs})",ready,args.last().unwrap()]))
+  calls.push((role("trailer").ordinal,args[:args.length()-1].to_owned()+[payload,res,"true",args.last().unwrap()]))
   let rest = [
       src_pts,
       "pts(val((dst : Word[32]))+LENGTH(\{produced}),zrest(LENGTH(\{produced}),(buf : \{bs})))",
@@ -90,7 +90,7 @@ fn dispatch_plan(funcs : Array[FunctionSpec]) -> @inflateproof.Dispatch raise {
     lengths:[([],3),([],7),([reg_vars[0],reg_vars[1]],8)],
     arms:[
       {slot:4,value:head_result,facts:limits,memory:memory(original,frame),prepare:raw_pre()},
-      {slot:5,value:"zmember_ret(\{payload})",facts:payload_facts,memory:raw_memory(payload),prepare:raw_success(payload)},
+      {slot:5,value:"zmember_ret(\{payload})",facts:payload_facts,memory:raw_memory(payload),prepare:legacy_success()},
       {slot:6,value:member_result,facts:post_facts,memory:memory(written,frame),prepare:finish_pre()},
     ],
   }
@@ -127,10 +127,15 @@ fn prove_dispatch(
     "zlib_dispatch_body",
     f.body(),
     [],
-    [early,raw_pre(),invalid,raw_success(payload),post,finish_pre(),done],
+    [early,raw_pre(),invalid,legacy_success(),post,finish_pre(),done],
     specs~,
     calls=dispatch_calls(funcs),
-    rws=borrow_rules() + star_rules(),
+    rws=call_rules(),
     kind="lemma",
   )
+}
+
+///|
+fn legacy_success() -> @tactics.Tactic raise {
+  seq([raw_sign(payload),take_star(),arw(["zraw_meta","zmember_ret","zmember"].map(thm)+star_rules())])
 }

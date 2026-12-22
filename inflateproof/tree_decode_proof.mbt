@@ -53,7 +53,7 @@ fn Book::lookup_regs(
     DistBook =>
       registers(
         fields + ["ll", "dl", "start", "n"],
-        "zbooks(ws,2,ll,dl) && \{prior} && start < p && n <= 258 && zdistance(\{task_args},n,\{token}) == \{res} && \{test_}",
+        "zbooks(ws,2,ll,dl) && \{prior} && start < p && 0 < n && n <= 258 && zdistance(\{task_args},n,\{token}) == \{res} && \{test_}",
         [(23, "2"), (15, "n")] + regs,
       )
   }

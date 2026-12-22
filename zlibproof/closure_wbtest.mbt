@@ -73,7 +73,9 @@ test "release roles survive sparse renumbering and a different definition order"
   }
   let entry = roles["inflate"].index
   let order = sparse.bottom_up().map(f => f.index)
-  assert_eq(order.last(), Some(entry))
+  for i, v in order {
+    for k in sparse.function(v).callees { assert_true(order[:i].to_owned().contains(k)) }
+  }
   assert_eq(order.length(), fs.length())
 
   // All three length reads use the same static header. A short workspace

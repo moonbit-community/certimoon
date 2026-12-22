@@ -36,15 +36,17 @@ fn build() -> Unit raise {
   define_adler()
   section("RFC 1950 framing (spec_zlib.mbt)")
   define_zlib()
+  define_seeded()
   section("Progress and termination (progress.mbt)")
   prove_progress()
   section("Capacity and overflow witnesses (capacity.mbt)")
   define_witness()
+  prove_seed_capacity()
   prove_walk_capacity()
   prove_member_capacity()
   section("Seeded history and raw DEFLATE")
-  define_seeded()
   define_flate()
+  define_zlib_dict()
   prove_flate_capacity()
 }
 

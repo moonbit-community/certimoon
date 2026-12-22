@@ -3,6 +3,7 @@
 
 ///|
 using @logic {
+  subst_vars,
   body_post,
   body_pre,
   heap,
@@ -77,6 +78,7 @@ pub fn verify() -> (Int32, Int32) raise {
 
 ///|
 using @inflateproof {
+  natives,values,call_rules,
   type FunctionSpec, v128, have_tm, prim,
   type Fragment,
   abi_vars,
@@ -115,11 +117,11 @@ using @inflateproof {
   fragment,
   sub_test,
   headers,
-  borrow_rules,
   cursor_mem,
   close_cursor,
   raw_memory,
-  raw_success,
+  dict_frame,dict_vars,dict_limits,dict_headers,seed_limits,
+  get_fact,segment,bounded_call,prepend_bounds,
   raw_sign,
   define_specs,
   programs,

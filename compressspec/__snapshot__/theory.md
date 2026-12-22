@@ -574,7 +574,7 @@ lemma `zState_recursion`
 datatype `DecodeResult`
 
 ```
-Ok(List[Byte], Num) | Invalid | OutputFull | UnsupportedDictionary | Exhausted
+Ok(List[Byte], Num) | Invalid | OutputFull | UnsupportedDictionary | Exhausted | NeedDictionary(Num) | WrongDictionary(Num) | ChecksumMismatch
 ```
 
 lemma `decodeResult_induct`
@@ -587,6 +587,9 @@ if
   3. P(OutputFull)
   4. P(UnsupportedDictionary)
   5. P(Exhausted)
+  6. ∀ a : Num, P(NeedDictionary(a))
+  7. ∀ a : Num, P(WrongDictionary(a))
+  8. P(ChecksumMismatch)
 then
   P(x)
 ```
@@ -594,13 +597,16 @@ then
 lemma `decodeResult_recursion`
 
 ```
-∀ (f0 : (List[Byte], Num) -> Z) (f1 f2 f3 f4 : Z),
+∀ (f0 : (List[Byte], Num) -> Z) (f1 f2 f3 f4 f7 : Z) (f5 f6 : (Num) -> Z),
   ∃ fn_ : (DecodeResult) -> Z,
     (∀ a0 : List[Byte], ∀ a1 : Num, fn_(Ok(a0, a1)) == f0(a0, a1))
     && fn_(Invalid) == f1
     && fn_(OutputFull) == f2
     && fn_(UnsupportedDictionary) == f3
     && fn_(Exhausted) == f4
+    && (∀ a : Num, fn_(NeedDictionary(a)) == f5(a))
+    && (∀ a : Num, fn_(WrongDictionary(a)) == f6(a))
+    && fn_(ChecksumMismatch) == f7
 ```
 
 datatype `StepResult`
@@ -738,28 +744,156 @@ definition `block_command`
              bad_command } } })
 ```
 
+definition `unseed`
+
+```
+∀ (xs seed : List[Byte]) (x : Byte),
+  unseed(NIL, xs) == xs
+  && unseed(CONS(x, seed), xs) == unseed(seed, TL(xs))
+```
+
+lemma `unseed_append`
+
+```
+∀ (seed out : List[Byte]), unseed(seed, APPEND(seed, out)) == out
+```
+
+definition `seed_copy`
+
+Copy in the logical history S ++ O and retain only the new output history.
+
+```
+∀ (n d : Num) (hist seed : List[Byte]),
+  seed_copy(n, d, hist, seed)
+    == REVERSE(unseed(seed, REVERSE(copy(n, d, APPEND(hist, REVERSE(seed))))))
+```
+
+lemma `copy_inside`
+
+```
+∀ (n d : Num) (hist seed : List[Byte])
+if
+  1. 1 <= d
+  2. d <= LENGTH(hist)
+then
+  copy(n, d, APPEND(hist, seed)) == APPEND(copy(n, d, hist), seed)
+```
+
+lemma `seed_copy_inside`
+
+```
+∀ (n d : Num) (hist seed : List[Byte])
+if
+  1. 1 <= d
+  2. d <= LENGTH(hist)
+then
+  seed_copy(n, d, hist, seed) == copy(n, d, hist)
+```
+
+lemma `copy_dict_prefix`
+
+```
+∀ (n d : Num) (hist seed : List[Byte])
+if
+  1. LENGTH(hist) + n <= d
+  2. d <= LENGTH(hist) + LENGTH(seed)
+then
+  copy(n, d, APPEND(hist, REVERSE(seed))) == APPEND(
+    stored_bytes(n, seed, LENGTH(seed) - (d - LENGTH(hist)), hist),
+    REVERSE(seed))
+```
+
+lemma `copy_dict_add`
+
+```
+∀ (k n d : Num) (hist : List[Byte]),
+  copy(k + n, d, hist) == copy(n, d, copy(k, d, hist))
+```
+
+lemma `stored_bytes_length`
+
+```
+∀ (n i : Num) (input hist : List[Byte]),
+  LENGTH(stored_bytes(n, input, i, hist)) == LENGTH(hist) + n
+```
+
+lemma `copy_dict_split`
+
+```
+∀ (n d k : Num) (hist seed : List[Byte])
+if
+  1. LENGTH(hist) < d
+  2. d <= LENGTH(hist) + LENGTH(seed)
+  3. LENGTH(hist) + k <= d
+  4. k <= n
+  5. k < n → d <= LENGTH(hist) + k
+then
+  copy(n, d, APPEND(hist, REVERSE(seed))) == APPEND(
+    copy(
+      n - k,
+      d,
+      stored_bytes(k, seed, LENGTH(seed) - (d - LENGTH(hist)), hist)),
+    REVERSE(seed))
+```
+
+theorem `copy_dict_splice`
+
+hist = REVERSE(O). Splice k = min(n,d - LENGTH(O)) bytes from S. Any remaining copy reads only O and the spliced bytes.
+
+```
+∀ (n d k : Num) (hist seed : List[Byte])
+if
+  1. LENGTH(hist) < d
+  2. d <= LENGTH(hist) + LENGTH(seed)
+  3. k == (if n < d - LENGTH(hist) { n } else { d - LENGTH(hist) })
+then
+  copy(n, d, APPEND(hist, REVERSE(seed))) == APPEND(
+    copy(
+      n - k,
+      d,
+      stored_bytes(k, seed, LENGTH(seed) - (d - LENGTH(hist)), hist)),
+    REVERSE(seed))
+```
+
+lemma `seed_copy_splice`
+
+```
+∀ (n d k : Num) (hist seed : List[Byte])
+if
+  1. LENGTH(hist) < d
+  2. d <= LENGTH(hist) + LENGTH(seed)
+  3. k == (if n < d - LENGTH(hist) { n } else { d - LENGTH(hist) })
+then
+  seed_copy(n, d, hist, seed) == copy(
+    n - k,
+    d,
+    stored_bytes(k, seed, LENGTH(seed) - (d - LENGTH(hist)), hist))
+```
+
 definition `match_command`
 
 ```
-∀ (window q n d : Num) (hist : List[Byte]) (ph : Phase),
-  match_command(window, hist, ph, q, n, d) == (
+∀ (seed hist : List[Byte]) (window q n d : Num) (ph : Phase),
+  match_command(seed, window, hist, ph, q, n, d) == (
     if 1 <= d
-    && d <= LENGTH(hist)
-    && d <= window { (false, ZState(q, copy(n, d, hist), ph)) } else {
+    && d <= LENGTH(hist) + LENGTH(seed)
+    && d <= window { (false, ZState(q, seed_copy(n, d, hist, seed), ph)) } else {
          bad_command })
 ```
 
 definition `distance_command`
 
 ```
-∀ (window n : Num) (input hist : List[Byte]) (ph : Phase) (tok : (Num, Num)),
-  distance_command(window, input, hist, ph, n, tok) == (
+∀ (seed input hist : List[Byte]) (window n : Num) (ph : Phase)
+  (tok : (Num, Num)),
+  distance_command(seed, window, input, hist, ph, n, tok) == (
     if SND(tok) == 0
     || 30 <= FST(tok) { bad_command } else {
          (
            (k : Num) =>
              if in_bits(input, SND(tok), k) {
                match_command(
+                 seed,
                  window,
                  hist,
                  ph,
@@ -774,11 +908,13 @@ definition `length_command`
 Entry 27 admits all five extra bits, including 31. Both 284 plus 31 and 285 encode a length of 258.
 
 ```
-∀ (window q i : Num) (input hist : List[Byte]) (ph : Phase) (dlens : List[Num]),
-  length_command(window, input, q, hist, ph, dlens, i) == (
+∀ (seed input hist : List[Byte]) (window q i : Num) (ph : Phase)
+  (dlens : List[Num]),
+  length_command(seed, window, input, q, hist, ph, dlens, i) == (
     (k : Num) =>
       if in_bits(input, q, k) {
         distance_command(
+          seed,
           window,
           input,
           hist,
@@ -791,9 +927,9 @@ Entry 27 admits all five extra bits, including 31. Both 284 plus 31 and 285 enco
 definition `token_command`
 
 ```
-∀ (window : Num) (input hist : List[Byte]) (last : Bool) (ll dlens : List[Num])
-  (tok : (Num, Num)),
-  token_command(window, input, hist, last, ll, dlens, tok) == (
+∀ (seed input hist : List[Byte]) (window : Num) (last : Bool)
+  (ll dlens : List[Num]) (tok : (Num, Num)),
+  token_command(seed, window, input, hist, last, ll, dlens, tok) == (
     if SND(tok) == 0
     || 285 < FST(tok) { bad_command } else {
          if FST(tok) < 256 {
@@ -805,6 +941,7 @@ definition `token_command`
                Tokens(last, ll, dlens))) } else {
            if FST(tok) == 256 { (last, ZState(SND(tok), hist, Header)) } else {
              length_command(
+               seed,
                window,
                input,
                SND(tok),
@@ -817,9 +954,9 @@ definition `token_command`
 definition `phase_command`
 
 ```
-∀ (window p : Num) (input hist : List[Byte]) (last : Bool)
+∀ (seed input hist : List[Byte]) (window p : Num) (last : Bool)
   (ll dlens : List[Num]),
-  phase_command(Header, window, input, p, hist) == (
+  phase_command(Header, seed, window, input, p, hist) == (
     if in_bits(input, p, 3) {
       block_command(
         input,
@@ -827,7 +964,8 @@ definition `phase_command`
         hist,
         stream_bit(input, p) == 1,
         le_bits(input, p + 1, 2)) } else { bad_command })
-  && phase_command(Tokens(last, ll, dlens), window, input, p, hist) == token_command(
+  && phase_command(Tokens(last, ll, dlens), seed, window, input, p, hist) == token_command(
+       seed,
        window,
        input,
        hist,
@@ -842,7 +980,7 @@ definition `command`
 ```
 ∀ (window : Num) (input : List[Byte]) (s : ZState),
   command(window, input, s)
-    == phase_command(zphase(s), window, input, cursor(s), history(s))
+    == phase_command(zphase(s), NIL, window, input, cursor(s), history(s))
 ```
 
 definition `within_limit`
@@ -951,6 +1089,73 @@ then
   65520 * (n + 1) + DIV(255 * n * (n + 1), 2) < 4294967296
 ```
 
+definition `adler_lo`
+
+```
+∀ (seed : Num), adler_lo(seed) == MOD(MOD(seed, 65536), 65521)
+```
+
+definition `adler_hi`
+
+```
+∀ (seed : Num), adler_hi(seed) == MOD(DIV(seed, 65536), 65521)
+```
+
+definition `adler32_seed_update`
+
+The unsigned seed is normalized even when xs is empty.
+
+```
+∀ (seed : Num) (xs : List[Byte]),
+  adler32_seed_update(seed, xs) == 65536 * SND(
+    adler_chunk(xs, adler_lo(seed), adler_hi(seed))) + FST(
+    adler_chunk(xs, adler_lo(seed), adler_hi(seed)))
+```
+
+lemma `adler32_seed_one`
+
+```
+∀ (xs : List[Byte]), adler32_seed_update(1, xs) == adler32(xs)
+```
+
+lemma `adler_seed_bounds`
+
+```
+∀ (seed : Num), adler_lo(seed) < 65521 && adler_hi(seed) < 65521
+```
+
+lemma `adler_reduced`
+
+```
+∀ (xs : List[Byte]) (a b : Num)
+if
+  1. a < 65521
+  2. b < 65521
+then
+  FST(adler_chunk(xs, a, b)) < 65521
+  && SND(adler_chunk(xs, a, b)) < 65521
+```
+
+lemma `adler_unpack`
+
+```
+∀ (a b : Num)
+if
+  1. a < 65521
+  2. b < 65521
+then
+  adler_lo(65536 * b + a) == a
+  && adler_hi(65536 * b + a) == b
+```
+
+theorem `adler32_seed_append`
+
+```
+∀ (seed : Num) (xs ys : List[Byte]),
+  adler32_seed_update(seed, APPEND(xs, ys))
+    == adler32_seed_update(adler32_seed_update(seed, xs), ys)
+```
+
 ## RFC 1950 framing (spec_zlib.mbt)
 
 definition `zbyte`
@@ -1005,12 +1210,15 @@ definition `check_trailer`
 definition `finish_member`
 
 ```
-∀ (out input : List[Byte]) (p : Num),
+∀ (out input : List[Byte]) (p id : Num),
   finish_member(Ok(out, p), input) == check_trailer(input, out, DIV(p + 7, 8))
   && finish_member(Invalid, input) == Invalid
   && finish_member(OutputFull, input) == OutputFull
   && finish_member(UnsupportedDictionary, input) == UnsupportedDictionary
   && finish_member(Exhausted, input) == Exhausted
+  && finish_member(NeedDictionary(id), input) == Invalid
+  && finish_member(WrongDictionary(id), input) == Invalid
+  && finish_member(ChecksumMismatch, input) == Invalid
 ```
 
 definition `decode`
@@ -1034,6 +1242,92 @@ definition `spec_decode_into`
 ```
 ∀ (input : List[Byte]) (cap : Num),
   spec_decode_into(input, cap) == decode(SOME(cap), input)
+```
+
+definition `seed_command`
+
+```
+∀ (seed input : List[Byte]) (window : Num) (s : ZState),
+  seed_command(seed, window, input, s)
+    == phase_command(zphase(s), seed, window, input, cursor(s), history(s))
+```
+
+definition `seed_step`
+
+```
+∀ (seed input : List[Byte]) (limit : Option[Num]) (window : Num) (s : ZState),
+  seed_step(seed, limit, window, input, s) == (
+    (cmd : (Bool, ZState)) =>
+      commit_command(limit, input, s, FST(cmd), SND(cmd)))(
+    seed_command(seed, window, input, s))
+```
+
+definition `seed_walk`
+
+```
+∀ (seed input : List[Byte]) (limit : Option[Num]) (window n : Num) (s : ZState),
+  seed_walk(0, seed, limit, window, input, s) == Exhausted
+  && seed_walk(SUC(n), seed, limit, window, input, s) == resume_walk(
+       seed_step(seed, limit, window, input, s),
+       (t : ZState) => seed_walk(n, seed, limit, window, input, t))
+```
+
+definition `inflate_raw_seeded`
+
+The seed supplies history only. The capacity and successful result count newly produced bytes.
+
+```
+∀ (seed input : List[Byte]) (limit : Option[Num]) (window p : Num),
+  inflate_raw_seeded(seed, limit, window, input, p) == seed_walk(
+    1 + (8 * LENGTH(input) - p),
+    seed,
+    limit,
+    window,
+    input,
+    initial_state(p))
+```
+
+lemma `seed_step_empty`
+
+```
+∀ (limit : Option[Num]) (window : Num) (input : List[Byte]) (s : ZState),
+  seed_step(NIL, limit, window, input, s) == step(limit, window, input, s)
+```
+
+lemma `seed_walk_empty`
+
+```
+∀ (n window : Num) (limit : Option[Num]) (input : List[Byte]) (s : ZState),
+  seed_walk(n, NIL, limit, window, input, s) == walk(n, limit, window, input, s)
+```
+
+theorem `inflate_raw_seeded_empty`
+
+```
+∀ (limit : Option[Num]) (window p : Num) (input : List[Byte]),
+  inflate_raw_seeded(NIL, limit, window, input, p)
+    == inflate_raw(limit, window, input, p)
+```
+
+definition `spec_decode_into_seeded`
+
+Apply the legacy RFC 1950 framing policy to a supplied history suffix. FDICT retains its legacy error.
+
+```
+∀ (seed input : List[Byte]) (cap : Num),
+  spec_decode_into_seeded(seed, input, cap) == (
+    if !zheader_valid(input) { Invalid } else {
+      if has_dictionary(input) { UnsupportedDictionary } else {
+        finish_member(
+          inflate_raw_seeded(seed, SOME(cap), zwindow(input), input, 16),
+          input) } })
+```
+
+theorem `spec_decode_into_seeded_empty`
+
+```
+∀ (input : List[Byte]) (cap : Num),
+  spec_decode_into_seeded(NIL, input, cap) == spec_decode_into(input, cap)
 ```
 
 ## Progress and termination (progress.mbt)
@@ -1068,6 +1362,17 @@ theorem `walk_never_exhausted`
       == Exhausted)
 ```
 
+lemma `seed_walk_output_length`
+
+```
+∀ (n window k : Num) (seed input out : List[Byte]) (limit : Option[Num])
+  (s : ZState)
+if
+  1. seed_walk(n, seed, limit, window, input, s) == Ok(out, k)
+then
+  produced(s) <= LENGTH(out)
+```
+
 lemma `walk_output_length`
 
 ```
@@ -1079,56 +1384,6 @@ then
 ```
 
 ## Capacity and overflow witnesses (capacity.mbt)
-
-definition `prefix_reaches`
-
-The least set containing the initial state and closed under every unbounded Next whose output still fits.
-
-```
-∀ (window start cap : Num) (input : List[Byte]) (t : ZState),
-  prefix_reaches(window, input, start, cap, t) == (
-    ∀ pred : (ZState) -> Bool,
-      pred(initial_state(start))
-      && (
-           ∀ u : ZState,
-             ∀ v : ZState,
-               pred(u)
-               && step(NONE, window, input, u) == Next(v)
-               && produced(v) <= cap → pred(v)) → pred(t))
-```
-
-definition `overflow_witness`
-
-```
-∀ (window start cap : Num) (input : List[Byte]),
-  overflow_witness(window, input, start, cap) == (
-    ∃ u : ZState,
-      ∃ v : ZState,
-        prefix_reaches(window, input, start, cap, u)
-        && produced(u) <= cap
-        && SND(command(window, input, u)) == v
-        && advances(input, u, v)
-        && cap < produced(v))
-```
-
-lemma `prefix_reaches_start`
-
-```
-∀ (window start cap : Num) (input : List[Byte]),
-  prefix_reaches(window, input, start, cap, initial_state(start))
-```
-
-lemma `prefix_reaches_next`
-
-```
-∀ (window start cap : Num) (input : List[Byte]) (s t : ZState)
-if
-  1. prefix_reaches(window, input, start, cap, s)
-  2. step(NONE, window, input, s) == Next(t)
-  3. produced(t) <= cap
-then
-  prefix_reaches(window, input, start, cap, t)
-```
 
 definition `capacity_agrees`
 
@@ -1146,19 +1401,96 @@ definition `capacity_agrees`
              ∀ k : Num, limited == Ok(out, k) → LENGTH(out) <= cap) })
 ```
 
-lemma `walk_capacity`
+definition `seed_prefix_reaches`
+
+The least set containing the initial state and closed under every unbounded Next whose output still fits.
 
 ```
-∀ (n window start cap : Num) (input : List[Byte]) (s : ZState)
+∀ (seed input : List[Byte]) (window start cap : Num) (t : ZState),
+  seed_prefix_reaches(seed, window, input, start, cap, t) == (
+    ∀ pred : (ZState) -> Bool,
+      pred(initial_state(start))
+      && (
+           ∀ u : ZState,
+             ∀ v : ZState,
+               pred(u)
+               && seed_step(seed, NONE, window, input, u) == Next(v)
+               && produced(v) <= cap → pred(v)) → pred(t))
+```
+
+definition `seed_overflow_witness`
+
+```
+∀ (seed input : List[Byte]) (window start cap : Num),
+  seed_overflow_witness(seed, window, input, start, cap) == (
+    ∃ u : ZState,
+      ∃ v : ZState,
+        seed_prefix_reaches(seed, window, input, start, cap, u)
+        && produced(u) <= cap
+        && SND(seed_command(seed, window, input, u)) == v
+        && advances(input, u, v)
+        && cap < produced(v))
+```
+
+lemma `seed_prefix_reaches_start`
+
+```
+∀ (seed input : List[Byte]) (window start cap : Num),
+  seed_prefix_reaches(seed, window, input, start, cap, initial_state(start))
+```
+
+lemma `seed_prefix_reaches_next`
+
+```
+∀ (seed input : List[Byte]) (window start cap : Num) (s t : ZState)
 if
-  1. prefix_reaches(window, input, start, cap, s)
+  1. seed_prefix_reaches(seed, window, input, start, cap, s)
+  2. seed_step(seed, NONE, window, input, s) == Next(t)
+  3. produced(t) <= cap
+then
+  seed_prefix_reaches(seed, window, input, start, cap, t)
+```
+
+lemma `seed_walk_capacity`
+
+```
+∀ (n window start cap : Num) (seed input : List[Byte]) (s : ZState)
+if
+  1. seed_prefix_reaches(seed, window, input, start, cap, s)
   2. produced(s) <= cap
 then
   capacity_agrees(
     cap,
-    overflow_witness(window, input, start, cap),
-    walk(n, NONE, window, input, s),
-    walk(n, SOME(cap), window, input, s))
+    seed_overflow_witness(seed, window, input, start, cap),
+    seed_walk(n, seed, NONE, window, input, s),
+    seed_walk(n, seed, SOME(cap), window, input, s))
+```
+
+lemma `seed_inflate_capacity`
+
+```
+∀ (seed input : List[Byte]) (window start cap : Num),
+  capacity_agrees(
+    cap,
+    seed_overflow_witness(seed, window, input, start, cap),
+    inflate_raw_seeded(seed, NONE, window, input, start),
+    inflate_raw_seeded(seed, SOME(cap), window, input, start))
+```
+
+definition `prefix_reaches`
+
+```
+∀ (window start cap : Num) (input : List[Byte]) (s : ZState),
+  prefix_reaches(window, input, start, cap, s)
+    == seed_prefix_reaches(NIL, window, input, start, cap, s)
+```
+
+definition `overflow_witness`
+
+```
+∀ (window start cap : Num) (input : List[Byte]),
+  overflow_witness(window, input, start, cap)
+    == seed_overflow_witness(NIL, window, input, start, cap)
 ```
 
 lemma `inflate_capacity`
@@ -1262,133 +1594,18 @@ then
 
 ## Seeded history and raw DEFLATE
 
-definition `unseed`
-
-```
-∀ (xs seed : List[Byte]) (x : Byte),
-  unseed(NIL, xs) == xs
-  && unseed(CONS(x, seed), xs) == unseed(seed, TL(xs))
-```
-
-lemma `unseed_append`
-
-```
-∀ (seed out : List[Byte]), unseed(seed, APPEND(seed, out)) == out
-```
-
-definition `output_state`
-
-```
-∀ (p : Num) (hist seed : List[Byte]) (ph : Phase),
-  output_state(ZState(p, hist, ph), seed)
-    == ZState(p, REVERSE(unseed(seed, REVERSE(hist))), ph)
-```
-
-definition `seed_command`
-
-```
-∀ (seed input : List[Byte]) (window : Num) (s : ZState),
-  seed_command(seed, window, input, s) == phase_command(
-    zphase(s),
-    window,
-    input,
-    cursor(s),
-    APPEND(history(s), REVERSE(seed)))
-```
-
-definition `seed_step`
-
-```
-∀ (seed input : List[Byte]) (limit : Option[Num]) (window : Num) (s : ZState),
-  seed_step(seed, limit, window, input, s) == (
-    (cmd : (Bool, ZState)) =>
-      commit_command(limit, input, s, FST(cmd), output_state(SND(cmd), seed)))(
-    seed_command(seed, window, input, s))
-```
-
-definition `seed_walk`
-
-```
-∀ (seed input : List[Byte]) (limit : Option[Num]) (window n : Num) (s : ZState),
-  seed_walk(0, seed, limit, window, input, s) == Exhausted
-  && seed_walk(SUC(n), seed, limit, window, input, s) == resume_walk(
-       seed_step(seed, limit, window, input, s),
-       (t : ZState) => seed_walk(n, seed, limit, window, input, t))
-```
-
-definition `inflate_raw_seeded`
-
-The seed supplies history only. The capacity and successful result count newly produced bytes.
-
-```
-∀ (seed input : List[Byte]) (limit : Option[Num]) (window p : Num),
-  inflate_raw_seeded(seed, limit, window, input, p) == seed_walk(
-    1 + (8 * LENGTH(input) - p),
-    seed,
-    limit,
-    window,
-    input,
-    initial_state(p))
-```
-
-lemma `output_state_empty`
-
-```
-∀ (s : ZState), output_state(s, NIL) == s
-```
-
-lemma `seed_step_empty`
-
-```
-∀ (limit : Option[Num]) (window : Num) (input : List[Byte]) (s : ZState),
-  seed_step(NIL, limit, window, input, s) == step(limit, window, input, s)
-```
-
-lemma `seed_walk_empty`
-
-```
-∀ (n window : Num) (limit : Option[Num]) (input : List[Byte]) (s : ZState),
-  seed_walk(n, NIL, limit, window, input, s) == walk(n, limit, window, input, s)
-```
-
-theorem `inflate_raw_seeded_empty`
-
-```
-∀ (limit : Option[Num]) (window p : Num) (input : List[Byte]),
-  inflate_raw_seeded(NIL, limit, window, input, p)
-    == inflate_raw(limit, window, input, p)
-```
-
-definition `spec_decode_into_seeded`
-
-Apply the legacy RFC 1950 framing policy to a supplied history suffix. FDICT retains its legacy error.
-
-```
-∀ (seed input : List[Byte]) (cap : Num),
-  spec_decode_into_seeded(seed, input, cap) == (
-    if !zheader_valid(input) { Invalid } else {
-      if has_dictionary(input) { UnsupportedDictionary } else {
-        finish_member(
-          inflate_raw_seeded(seed, SOME(cap), zwindow(input), input, 16),
-          input) } })
-```
-
-theorem `spec_decode_into_seeded_empty`
-
-```
-∀ (input : List[Byte]) (cap : Num),
-  spec_decode_into_seeded(NIL, input, cap) == spec_decode_into(input, cap)
-```
-
 definition `finish_flate`
 
 ```
-∀ (out : List[Byte]) (p : Num),
+∀ (out : List[Byte]) (p id : Num),
   finish_flate(Ok(out, p)) == Ok(out, DIV(p + 7, 8))
   && finish_flate(Invalid) == Invalid
   && finish_flate(OutputFull) == OutputFull
   && finish_flate(UnsupportedDictionary) == Invalid
   && finish_flate(Exhausted) == Invalid
+  && finish_flate(NeedDictionary(id)) == Invalid
+  && finish_flate(WrongDictionary(id)) == Invalid
+  && finish_flate(ChecksumMismatch) == Invalid
 ```
 
 definition `spec_flate_prefix`
@@ -1406,6 +1623,87 @@ Decode one RFC 1951 stream. A partial last byte counts as consumed. Any followin
 ∀ (input : List[Byte]) (cap : Num),
   spec_flate_into(input, cap)
     == finish_flate(inflate_raw(SOME(cap), 32768, input, 0))
+```
+
+definition `spec_flate_dict_prefix`
+
+```
+∀ (dict input : List[Byte]),
+  spec_flate_dict_prefix(dict, input)
+    == finish_flate(inflate_raw_seeded(dict, NONE, 32768, input, 0))
+```
+
+definition `spec_flate_dict_into`
+
+```
+∀ (dict input : List[Byte]) (cap : Num),
+  spec_flate_dict_into(dict, input, cap)
+    == finish_flate(inflate_raw_seeded(dict, SOME(cap), 32768, input, 0))
+```
+
+theorem `spec_flate_dict_empty`
+
+```
+∀ (input : List[Byte]) (cap : Num),
+  spec_flate_dict_into(NIL, input, cap) == spec_flate_into(input, cap)
+```
+
+definition `check_dict_trailer`
+
+```
+∀ (input out : List[Byte]) (i : Num),
+  check_dict_trailer(input, out, i) == (
+    if !(i + 4 <= LENGTH(input)) { Invalid } else {
+      if adler_trailer(input, i)
+        == adler32(out) { Ok(out, i + 4) } else { ChecksumMismatch } })
+```
+
+definition `finish_dict`
+
+```
+∀ (out input : List[Byte]) (i id : Num),
+  finish_dict(Ok(out, i), input) == check_dict_trailer(input, out, i)
+  && finish_dict(Invalid, input) == Invalid
+  && finish_dict(OutputFull, input) == OutputFull
+  && finish_dict(UnsupportedDictionary, input) == Invalid
+  && finish_dict(Exhausted, input) == Invalid
+  && finish_dict(NeedDictionary(id), input) == Invalid
+  && finish_dict(WrongDictionary(id), input) == Invalid
+  && finish_dict(ChecksumMismatch, input) == Invalid
+```
+
+definition `dict_payload`
+
+```
+∀ (dict input : List[Byte]) (cap start : Num),
+  dict_payload(dict, input, cap, start) == finish_dict(
+    finish_flate(
+      inflate_raw_seeded(dict, SOME(cap), zwindow(input), input, 8 * start)),
+    input)
+```
+
+definition `dict_request`
+
+```
+∀ (input dict : List[Byte]) (cap : Num),
+  dict_request(NONE, input, cap) == NeedDictionary(adler_trailer(input, 2))
+  && dict_request(SOME(dict), input, cap) == (
+       if adler_trailer(input, 2) == adler32(dict) {
+         dict_payload(dict, input, cap, 6) } else {
+         WrongDictionary(adler_trailer(input, 2)) })
+```
+
+definition `spec_zlib_dict_into`
+
+DICTID covers the entire supplied dictionary. Every match is separately limited by the CINFO window.
+
+```
+∀ (dict_opt : Option[List[Byte]]) (input : List[Byte]) (cap : Num),
+  spec_zlib_dict_into(dict_opt, input, cap) == (
+    if !zheader_valid(input) { Invalid } else {
+      if !has_dictionary(input) { dict_payload(NIL, input, cap, 2) } else {
+        if LENGTH(input) < 6 { Invalid } else {
+          dict_request(dict_opt, input, cap) } } })
 ```
 
 lemma `flate_full`
@@ -1485,4 +1783,57 @@ if
   1. spec_flate_into(input, cap) == OutputFull
 then
   overflow_witness(32768, input, 0, cap)
+```
+
+lemma `flate_dict_agrees`
+
+```
+∀ (dict input : List[Byte]) (cap : Num),
+  capacity_agrees(
+    cap,
+    seed_overflow_witness(dict, 32768, input, 0, cap),
+    spec_flate_dict_prefix(dict, input),
+    spec_flate_dict_into(dict, input, cap))
+```
+
+theorem `flate_dict_capacity`
+
+```
+∀ (dict input out : List[Byte]) (cap k : Num)
+if
+  1. spec_flate_dict_prefix(dict, input) == Ok(out, k)
+then
+  spec_flate_dict_into(dict, input, cap)
+    == (if LENGTH(out) <= cap { Ok(out, k) } else { OutputFull })
+```
+
+theorem `flate_dict_converse_success`
+
+```
+∀ (dict input out : List[Byte]) (cap k : Num)
+if
+  1. spec_flate_dict_into(dict, input, cap) == Ok(out, k)
+then
+  spec_flate_dict_prefix(dict, input) == Ok(out, k)
+  && LENGTH(out) <= cap
+```
+
+theorem `flate_dict_invalid_sound`
+
+```
+∀ (dict input : List[Byte]) (cap : Num)
+if
+  1. spec_flate_dict_into(dict, input, cap) == Invalid
+then
+  spec_flate_dict_prefix(dict, input) == Invalid
+```
+
+theorem `flate_dict_overflow_witness`
+
+```
+∀ (dict input : List[Byte]) (cap : Num)
+if
+  1. spec_flate_dict_into(dict, input, cap) == OutputFull
+then
+  seed_overflow_witness(dict, 32768, input, 0, cap)
 ```

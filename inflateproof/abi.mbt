@@ -148,9 +148,10 @@ pub fn FunctionSpec::body(self : FunctionSpec) -> String {
 ///|
 pub fn typed(v : String) -> String {
   let ty = match v {
-    "input" | "out" | "buf" => bs
+    "input" | "out" | "buf" | "seed" | "dict" => bs
     "upper" | "win" | "origin" => "Num"
     "zfact" => "Bool"
+    "raw" | "member" => "MemberResult"
     _ => w32
   }
   "\{v} : \{ty}"
@@ -162,20 +163,16 @@ pub let abi_vars : Array[String] = [
 ]
 
 ///|
-let zvars : String = abi_vars.map(v => "∀ \{typed(v)}, ").join("") +
-  "∀ fp : \{rty}, "
-
-///|
 pub let limits : String = "LENGTH((input : List[Word[8]])) < 2147483648 && LENGTH((buf : List[Word[8]])) < 2147483648 && val((src : Word[32]))+LENGTH(input) <= 4294967296 && val((dst : Word[32]))+LENGTH(buf) <= 4294967296 && (!(val((nw : Word[32])) < 4096) → val((work : Word[32]))+4096 <= 4294967296)"
 
 ///|
-let res : String = "zraw((input : List[Word[8]]),LENGTH((buf : List[Word[8]])),val((nw : Word[32])),(win : Num),(origin : Num))"
+let res : String = "zraw((input : List[Word[8]]),LENGTH((buf : List[Word[8]])),val((nw : Word[32])),(win : Num),(origin : Num),(seed : List[Word[8]]))"
 
 ///|
 let member_result : String = "zmember_ret(\{res})"
 
 ///|
-let raw_binders : Array[String] = abi_vars + ["win", "origin", "zfact"]
+let raw_binders : Array[String] = abi_vars + ["win", "origin", "dp", "seed", "zfact"]
 
 ///|
 let raw_vars : String = raw_binders.map(v => "∀ \{typed(v)}, ").join("") + "∀ fp : \{rty}, "
@@ -199,7 +196,9 @@ pub fn memory(
       None => [scratch]
     })
   } else {
-    ["zmeta((nw : Word[32]),(work : Word[32]),\{data[1]},\{data[2]})"]
+    if data.length() == 4 {
+      ["zidmeta((nw : Word[32]),(work : Word[32]),\{data[1]},\{data[2]},\{data[3]},(input : \{bs}))"]
+    } else { ["zmeta((nw : Word[32]),(work : Word[32]),\{data[1]},\{data[2]})"] }
   }
   stars(
     [
@@ -216,19 +215,20 @@ pub fn memory(
 let post_facts : String = "(zfact : Bool) && \{limits} && zraw_fits(input,buf,nw,\{res})"
 
 ///|
-pub fn raw_memory(r : String) -> String {
+pub fn raw_memory(r : String, fr~ : String = frame) -> String {
   stars(
     [
       "pts(val((src : Word[32])),(input : \{bs}))",
       "pts(val((dst : Word[32])),zdata((buf : \{bs}),zout(\{r})))",
       "zraw_meta((nw : Word[32]),(work : Word[32]),(m0 : Word[32]),(m1 : Word[32]),\{r})",
-    ] + headers(), frame,
+    ] + headers(), fr,
   )
 }
 
 ///|
 fn raw_params_for(framed : Bool) -> Array[String] {
-  reg_vars[:4].to_owned() +
+  ["src"] + (if framed { ["word((origin : Num))"] } else { [] }) +
+  reg_vars[1:4].to_owned() + ["dp","word(LENGTH((seed : \{bs})))"] +
   (if framed { ["word((win : Num))"] } else { [] }) +
   reg_vars[4:].to_owned()
 }
@@ -250,19 +250,25 @@ fn fragment_name(name : String) -> String {
 
 ///|
 fn raw_setup(framed : Bool) -> String {
-  if framed {
-    "origin == 2 && 2 <= LENGTH(input) && win <= 32768"
+  seed_limits + " && " + (if framed {
+    "origin <= LENGTH(input) && win <= 32768"
   } else {
     "origin == 0 && win == 32768"
-  }
+  })
 }
+
+///|
+pub let seed_limits : String = "LENGTH((seed : \{bs})) < 2147483648 && val((dp : Word[32])) + LENGTH(seed) <= 4294967296"
+
+///|
+let seed_frame : String = "star(pts(val((dp : Word[32])),(seed : \{bs})),\{frame})"
 
 ///|
 pub fn raw_spec(framed : Bool) -> FunctionSpec {
   let setup = raw_setup(framed)
   function_spec(
-    "raw", raw_binders, raw_params_for(framed), 22, memory(original,frame),
-    member_result, raw_memory(res),
+    "raw", raw_binders, raw_params_for(framed), if framed { 21 } else { 22 }, memory(original,seed_frame),
+    member_result, raw_memory(res,fr=seed_frame),
     requires="(zfact : Bool) && \{limits} && \{setup}",
     ensures=post_facts,
   )
@@ -278,7 +284,10 @@ fn define_abi() -> Unit raise {
       #|zreported(Invalid,status,bytes,consumed) == (status == word(4294967295)) &&
       #|zreported(OutputFull,status,bytes,consumed) == (status == word(4294967294)) &&
       #|zreported(UnsupportedDictionary,status,bytes,consumed) == (status == word(4294967293)) &&
-      #|zreported(Exhausted,status,bytes,consumed) == false
+      #|zreported(Exhausted,status,bytes,consumed) == false &&
+      #|zreported(NeedDictionary(id),status,bytes,consumed) == (status == word(4294967291)) &&
+      #|zreported(WrongDictionary(id),status,bytes,consumed) == (status == word(4294967290)) &&
+      #|zreported(ChecksumMismatch,status,bytes,consumed) == (status == word(4294967289))
     ),
     on="decodeResult",
   )
@@ -337,3 +346,9 @@ fn pick(funcs : Array[FunctionSpec], name : String) -> FunctionSpec raise {
   guard funcs.filter(f => f.name == name) is [f] else { raise Failure("missing or duplicate role " + name) }
   f
 }
+
+///|
+pub let dict_limits : String = "(\{limits}) && (\{seed_limits})"
+
+///|
+pub let dict_vars : Array[String] = abi_vars + ["dp","seed"]

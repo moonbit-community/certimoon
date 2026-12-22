@@ -1,7 +1,6 @@
 ///|
 fn initial_locals() -> String {
-  let locals = Array::make(22,zero)
-  if active_leaf.val.unwrap().framed { locals[3] = "word(2)" }
+  let locals = Array::make(if active_leaf.val.unwrap().framed { 21 } else { 22 },zero)
   values(raw_params() + locals)
 }
 
@@ -9,14 +8,14 @@ fn initial_locals() -> String {
 fn member_pre() -> String {
   let setup = raw_setup(active_leaf.val.unwrap().framed)
   state_lambda +
-  "vs == NIL && lc == \{initial_locals()} && ((zfact : Bool) && \{limits} && \{setup}) && \{memory(original,frame)}(h)"
+  "vs == NIL && lc == \{initial_locals()} && ((zfact : Bool) && \{limits} && \{setup}) && \{memory(original,seed_frame)}(h)"
 }
 
 ///|
 fn member_header() -> Fragment raise {
   let (ops, _, _) = split_loop(member_inner())
   let q = member_q()
-  let off = if active_leaf.val.unwrap().framed { "2" } else { "0" }
+  let off = if active_leaf.val.unwrap().framed { "(origin : Num)" } else { "0" }
   let fail = seq([
     comparisons(),
     take_star(),

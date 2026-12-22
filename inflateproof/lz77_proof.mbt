@@ -4,14 +4,14 @@ fn copy_state(match_ : Bool, rank : String) -> String {
   if match_ {
     token_registers(
       ["n", "offset"],
-      "\{common} && 1 <= offset && offset <= LENGTH(hist) && \{remaining} < outer && \{remaining} < fuel && zscan(fuel,win,input,LENGTH(buf),ZState(p,copy(n,offset,hist),\{token_phase})) == \{res} && \{rank}",
+      "\{common} && 1 <= offset && offset <= LENGTH(hist) && \{remaining} < outer && \{remaining} < fuel && zscan(fuel,seed,win,input,LENGTH(buf),ZState(p,copy(n,offset,hist),\{token_phase})) == \{res} && \{rank}",
       [(15, "n"), (20, "offset")],
     )
   } else {
     let left = "8*LENGTH(input)-8*(i+n)"
     registers(
       ["n"],
-      "\{common} && b == 0 && i+n <= LENGTH(input) && \{left} < outer && \{left} < fuel && zafter(win,input,LENGTH(buf),fuel,8*(i+n),stored_bytes(n,input,i,hist),last) == \{res} && \{rank}",
+      "\{common} && b == 0 && i+n <= LENGTH(input) && \{left} < outer && \{left} < fuel && zafter(seed,win,input,LENGTH(buf),fuel,8*(i+n),stored_bytes(n,input,i,hist),last) == \{res} && \{rank}",
       [(15, "n"), (23, "0")],
     )
   }

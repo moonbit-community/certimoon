@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/certimoon/zlib"
 
 import {
@@ -6,13 +6,19 @@ import {
 }
 
 // Values
+pub const STATUS_CHECKSUM_MISMATCH : Int32 = -7
+
 pub const STATUS_INVALID : Int32 = -1
+
+pub const STATUS_NEED_DICTIONARY : Int32 = -5
 
 pub const STATUS_OUTPUT_FULL : Int32 = -2
 
 pub const STATUS_UNSUPPORTED_DICTIONARY : Int32 = -3
 
 pub const STATUS_WORKSPACE_TOO_SMALL : Int32 = -4
+
+pub const STATUS_WRONG_DICTIONARY : Int32 = -6
 
 pub const WORKSPACE_BYTES : Int32 = 4096
 
@@ -25,6 +31,9 @@ pub(all) enum DecodeError {
   OutputFull
   UnsupportedDictionary
   WorkspaceTooSmall
+  NeedDictionary(UInt32)
+  WrongDictionary(UInt32)
+  ChecksumMismatch
 }
 
 #derive(Eq, @debug.Debug)

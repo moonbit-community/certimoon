@@ -47,7 +47,7 @@ pub fn prove_raw(code : @kernel.Term, framed~ : Bool) -> Fragment raise {
   let raw = @bool.mp(block, @bool.conj(size, inner.safe))
   let (p, block_code, post, _) = @logic.triple_l_terms(@kernel.concl(raw))
   let entry = body_pre("(\{f.pre})", "(args : List[Value])", f.zeros())
-  let pre = tm(if framed { member_pre() } else { entry })
+  let pre = tm(entry)
   let goal = @basics.list_mk_icomb(
     "sl_triple_g",
     @list.List(a[:5].to_owned() + [pre, block_code, q, ls]),
@@ -71,7 +71,7 @@ pub fn prove_raw(code : @kernel.Term, framed~ : Bool) -> Fragment raise {
       @logic.show_goal("block"),
     ]),
   )
-  let r = region("(h : \{heap}) => ((zfact : Bool) && \{limits} && \{raw_setup(framed)}) && \{memory(original,frame)}(h)")
+  let r = region("(h : \{heap}) => ((zfact : Bool) && \{limits} && \{raw_setup(framed)}) && \{memory(original,seed_frame)}(h)")
   let st = tm("st(NIL,\{initial_locals()},\{r})")
   let lift = @bool.ispecl(
     @list.List(a[:6].to_owned() + [st] + a[6:].to_owned()),
@@ -92,9 +92,5 @@ pub fn prove_raw(code : @kernel.Term, framed~ : Bool) -> Fragment raise {
     ot,
   )
   let block : Fragment = { safe, term: term_pre(wrapped, pre, ent), }
-  if !framed { return block }
-  let ops = @basics.dest_list(member_code()).to_array()
-  let init = fragment("zraw_origin",raw_vars+"∀ args : List[Value], ",member_q(),
-    entry,ops[:ops.length()-1].to_owned(),member_pre(),"[\{member_q()}]",[])
-  init.then_(block)
+  block
 }

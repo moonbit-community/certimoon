@@ -25,24 +25,31 @@ test "kernel executions of raw DEFLATE with arbitrary scratch and short work" {
   let (scratch,_) = @witness.scratch_image(rules)
   let le = @witness.le
   let leaf = (bytes : Array[Int]) => @witness.Cell::chunk(tm(@witness.byte_terms(bytes)))
-  for (src,cap,nw,status,out,used) in [
-    ([1,3,0,252,255,65,66,67,0,0],4,4096,3,[65,66,67],8),
-    ([115,4,2,0,255,0],4,4096,4,[65,65,65,65],4),
-    ([115,4,2,0],3,4096,-2,[65],0),
-    ([7],1,4096,-1,[],0),
-    ([7],1,1,-4,[],0),
+  for (src,cap,nw,status,out,used,seed) in [
+    ([1,3,0,252,255,65,66,67,0,0],4,4096,3,[65,66,67],8,[]),
+    ([115,4,2,0,255,0],4,4096,4,[65,65,65,65],4,[]),
+    ([115,4,2,0],3,4096,-2,[65],0,[]),
+    ([7],1,4096,-1,[],0,[]),
+    ([7],1,1,-4,[],0,[]),
+    // Fixed length 8, distance 3. The last five bytes overlap the new output.
+    ([131,33,0],8,4096,8,[65,66,67,65,66,67,65,66],3,[65,66,67]),
+    ([131,33,0],7,4096,-2,[],0,[65,66,67]),
+    ([131,33,0],8,4096,-1,[],0,[66,67]),
+    ([131,33,0],8,1,-4,[],0,[65,66,67]),
   ] {
     let dst = 8+src.length()
-    let work = dst+cap+4
+    let dp = dst+cap+4
+    let work = dp+seed.length()+4
     let dirty = Array::make(cap,221)
     let head = [le(src.length())] + src.map(b=>[b]) + [le(cap)] +
-      dirty.map(b=>[b]) + [le(nw)]
+      dirty.map(b=>[b]) + [le(seed.length())] + seed.map(b=>[b]) + [le(nw)]
     let full = nw >= 4096
     let cells = (head + (if full { [le(11),le(22)] } else { [] })).map(leaf)
     let prefix = rules.tree(cells[:])
     let memory = Ref::{ val: rules.join(prefix, if full { scratch } else { leaf([170]) }) }
-    let es = [4,dst,work].map(n=>"Basic(EConstNum(ConstInt32(word(\{n}))))")
-    es.push("Basic(Call(\{roles["inflate"].index}))")
+    let dict = !seed.is_empty()
+    let es = (if dict { [4,dst,dp,work] } else { [4,dst,work] }).map(n=>"Basic(EConstNum(ConstInt32(word(\{n}))))")
+    es.push("Basic(Call(\{roles[if dict {"inflate_dict"} else {"inflate"}].index}))")
     let config = tm("(Wstore(\{fs},NIL,[(Limit_t(0,NONE),(bytes : \{bs}))],NIL,NIL,NIL),\{frame},\{hol_list(es)})")
     let image = () => @kernel.vsubst(@list.List([(memory.val.bytes,tm("(bytes : \{bs})"))]),config)
     let before = image()
@@ -56,7 +63,7 @@ test "kernel executions of raw DEFLATE with arbitrary scratch and short work" {
     assert_true(@basics.aconv(es2,tm("[Basic(EConstNum(ConstInt32(word(\{expected}))))]")))
     if !full { assert_true(@basics.aconv(s2,@pair.dest_pair(before).0)) }
     let meta = if full { le(if used > 0 { used } else { 11 }) + le(22) } else { [] }
-    let want = le(src.length()) + src + le(cap) + out + dirty[out.length():].to_owned() + le(nw) + meta
+    let want = le(src.length()) + src + le(cap) + out + dirty[out.length():].to_owned() + le(seed.length()) + seed + le(nw) + meta
     let front = memory.val.children.unwrap().0
     assert_true(@basics.aconv(@equal.rhs(@kernel.concl((rules.compute)(front.bytes))),tm(@witness.byte_terms(want))))
   }

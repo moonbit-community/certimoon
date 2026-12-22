@@ -205,3 +205,67 @@ test "kernel execution and both whole-memory theorems on concrete zlib calls" {
   }
   @testkit.check_axioms()
 }
+
+///|
+test "kernel executions of seeded Adler and the FDICT policy" {
+  @logic.load()
+  let inst = witness_inst
+  let fs = hol_list(functions().map(f => {
+    f.native(inst,@term_syntax.print_term(@wasm.code_of_wat(role(f.name).wat)))
+  }))
+  let rules = MemoryRules::new(inst)
+  let (scratch,_) = scratch_image(rules)
+  let leaf = (bytes : Array[Int]) => Cell::chunk(tm(byte_terms(bytes)))
+  let execute = (name : String, args : Array[Int], memory : Ref[Cell], status : Int) => {
+    let word = (n : Int) => if n < 0 { 4294967296L + n.to_int64() } else { n.to_int64() }
+    let es = args.map(n=>"Basic(EConstNum(ConstInt32(word(\{word(n)}))))")
+    es.push("Basic(Call(\{role(name).index}))")
+    let f = "Wframe(NIL,\{inst})"
+    let cfg = tm("(Wstore(\{fs},NIL,[(Limit_t(0,NONE),(bytes : \{bs}))],NIL,NIL,NIL),\{f},\{hol_list(es)})")
+    let image = () => @kernel.vsubst(@list.List([(memory.val.bytes,tm("(bytes : \{bs})"))]),cfg)
+    let before = image()
+    let run = @wasm.run(before,max_steps=24000,memory_step=(s,f,b,vs)=>rules.access(memory,s,f,b,vs))
+    assert_true(@kernel.hyp(run).is_empty())
+    let (s,t) = @pair.dest_pair(@kernel.rand(@kernel.concl(run)))
+    let (f2,result) = @pair.dest_pair(t)
+    assert_true(@basics.aconv(s,@pair.dest_pair(image()).0))
+    if name == "adler32_update" { assert_true(@basics.aconv(s,@pair.dest_pair(before).0)) }
+    assert_true(@basics.aconv(f2,tm(f)))
+    assert_true(@basics.aconv(result,tm("[Basic(EConstNum(ConstInt32(word(\{word(status)}))))]")))
+  }
+  let abc = [65,66,67]
+  let input = [222,223]+abc+[224]
+  let mem = Ref::{val:rules.tree(input.map(b=>leaf([b]))[:])}
+  execute("adler32_update",[-1,0,2,0],mem,0x000e000e)
+  execute("adler32_update",[1,0,2,3],mem,0x018d00c7)
+  let stream = [120,32,1,141,0,199,131,33,0,9,74,2,16]
+  let strict = [8,60,101,49,66,66,3,6,0,0,1,140,0,198]
+  for (src,dict,flag,status) in [
+    (stream,abc,0,-5),
+    (stream,[65,66,68],1,-6),
+    (stream[:12].to_owned()+[17],abc,1,-7),
+    (stream,abc,1,8),
+    (strict,[65]+Array::make(256,66),1,-1),
+  ] {
+    let dp = 8+src.length()
+    let dst = dp+dict.length()+4
+    let work = dst+12
+    let dirty = Array::make(8,221)
+    let prefix = [le(src.length())]+src.map(b=>[b])+[le(dict.length())]+dict.map(b=>[b])+[le(8)]
+    let cells = (prefix+dirty.map(b=>[b])+[le(4096),le(11),le(22)]).map(leaf)
+    let memory = Ref::{val:rules.join(rules.tree(cells[:]),scratch)}
+    execute("inflate_dict",[4,dst,dp,flag,work],memory,status)
+    let (front,room) = memory.val.children.unwrap()
+    let done = status == 8 || status == -7
+    let meta = if done {le(13)+le(if status == 8 {0x094a0210} else {0x094a0211})} else {le(11)+le(22)}
+    let out = if done {abc+abc+[65,66]} else {dirty}
+    let want = le(src.length())+src+le(dict.length())+dict+le(8)+out+le(4096)+meta
+    assert_true(@basics.aconv(@equal.rhs(@kernel.concl((rules.compute)(front.bytes))),tm(byte_terms(want))))
+    if status == -5 || status == -6 {
+      let mut first = room
+      while first.children is Some((left,_)) { first = left }
+      assert_true(@basics.aconv(@equal.rhs(@kernel.concl((rules.compute)(first.bytes))),tm(byte_terms(le(0x018d00c7)))))
+    }
+  }
+  @testkit.check_axioms()
+}

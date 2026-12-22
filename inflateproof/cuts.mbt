@@ -21,13 +21,13 @@ let remaining = "8*LENGTH(input)-p"
 let command_vars : String = raw_vars + "∀ outer : Num, ∀ s_rank : Num, "
 
 ///|
-let head_scan = "zscan(SUC(fuel),win,input,LENGTH(buf),ZState(p,hist,Header))"
+let head_scan = "zscan(SUC(fuel),seed,win,input,LENGTH(buf),ZState(p,hist,Header))"
 
 ///|
-let tokens_scan = "zscan(SUC(fuel),win,input,LENGTH(buf),ZState(p,hist,\{token_phase}))"
+let tokens_scan = "zscan(SUC(fuel),seed,win,input,LENGTH(buf),ZState(p,hist,\{token_phase}))"
 
 ///|
-let next_block = "zafter(win,input,LENGTH(buf),fuel,p,hist,last)"
+let next_block = "zafter(seed,win,input,LENGTH(buf),fuel,p,hist,last)"
 
 ///|
 fn registers(
@@ -37,7 +37,10 @@ fn registers(
   cursor~ : Bool = false,
 ) -> String {
   let fields = ["i", "p", "b", "fuel", "last"] + extra
-  let mutable = Array::make(22, "")
+  let framed = active_leaf.val.unwrap().framed
+  let mutable = raw_params() + Array::make(if framed { 21 } else { 22 }, "")
+  // The framed specialization mutates its origin argument as the cursor.
+  let mapping = [0,1,2,3,6,7,8,9,11,10,12,13,14,16,15,17,18,20,21,23,19,24,22,25,26,27,0,28,29]
   for
     (k, v) in [
       (8, "i"),
@@ -49,16 +52,8 @@ fn registers(
     live {
     // The proof's register numbers are stable across compiler builds.
     // Map them to the optimized member function's actual local indices.
-    let slot = match k {
-      8 => 9
-      9 => 8
-      18 => 19
-      19 => 20
-      20 => 18
-      27 | 28 => k - 1
-      _ => k
-    }
-    mutable[slot - 6] = "word(\{v})"
+    let slot = if !framed { mapping[k] } else if k == 8 { 1 } else if mapping[k] < 11 { mapping[k]+2 } else { mapping[k]+1 }
+    mutable[slot] = "word(\{v})"
   }
   let mut bind = "∃ ws : \{ws_ty}, ∃ hist : \{bs}, " +
     fields
@@ -72,11 +67,10 @@ fn registers(
     })
     .join("")
   let locals = hol_list(
-    raw_params().map(i32) +
-    mutable.mapi((k, v) => if v == "" { "EL(\{k+raw_params().length()},dead)" } else { i32(v) }),
+    mutable.mapi((k, v) => if v == "" { "EL(\{k},dead)" } else { i32(v) }),
   )
   bind += "∃ dead : List[Value], "
-  let facts = "LENGTH(ws) == 1022 && val((work : Word[32]))+4096 <= 4294967296 && (zfact : Bool) && \{limits} && !(val((nw : Word[32])) < 4096) && \{window_limit()} && i <= LENGTH(input) && LENGTH(hist) <= LENGTH(buf) && p+b == 8*i && b <= 31 && last < 2 && \{facts}"
+  let facts = "LENGTH(ws) == 1022 && val((work : Word[32]))+4096 <= 4294967296 && (zfact : Bool) && \{limits} && !(val((nw : Word[32])) < 4096) && \{seed_limits} && \{window_limit()} && i <= LENGTH(input) && LENGTH(hist) <= LENGTH(buf) && p+b == 8*i && b <= 31 && last < 2 && \{facts}"
   state_lambda +
   "vs == NIL && (\{bind}\{facts} && lc == \{locals} && \{history_mem(cursor~)}(h))"
 }
@@ -91,7 +85,7 @@ pub fn witnesses(changes : Map[String, String]) -> @tactics.Tactic {
     let name = name.replace_all(old="'", new="")
     if name == "dead" {
       let empty = tm(i32("word(0)"))
-      let spare = Array::make(29, empty)
+      let spare = Array::make(31, empty)
       let mut assigned = false
       for c in @basics.conjuncts(body) {
         guard @logic.args_of(c, "=", 2) is Some([x, y]) else { continue }
@@ -187,7 +181,7 @@ fn token_registers(
 fn blocks(rank : String) -> String {
   registers(
     ["mode", "ll", "dl"],
-    "zbooks(ws,mode,ll,dl) && (mode == 0 → b < 8) && mode < 3 && \{remaining} <= fuel && zscan(SUC(fuel),win,input,LENGTH(buf),ZState(p,hist,if mode == 0 { Header } else { \{token_phase} })) == \{res} && \{rank}",
+    "zbooks(ws,mode,ll,dl) && (mode == 0 → b < 8) && mode < 3 && \{remaining} <= fuel && zscan(SUC(fuel),seed,win,input,LENGTH(buf),ZState(p,hist,if mode == 0 { Header } else { \{token_phase} })) == \{res} && \{rank}",
     [(23, "mode")],
   )
 }

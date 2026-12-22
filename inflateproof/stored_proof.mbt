@@ -2,7 +2,7 @@
 fn history_mem(cursor~ : Bool = false) -> String {
   memory(
     ["zbuffer(buf,hist)", "m0", "m1"],
-    frame,
+    seed_frame,
     open_work=true,
     cursor=if cursor { Some("EL(1021,"+ws+")") } else { None },
     scratch="arr(val((work : Word[32]))+8,(ws : \{ws_ty}))",
@@ -12,7 +12,7 @@ fn history_mem(cursor~ : Bool = false) -> String {
 ///|
 pub fn member_q() -> String {
   state_lambda +
-  "vs == \{values([member_result])} && (\{post_facts}) && \{raw_memory(res)}(h)"
+  "vs == \{values([member_result])} && (\{post_facts}) && \{raw_memory(res,fr=seed_frame)}(h)"
 }
 
 ///|
@@ -136,7 +136,7 @@ fn stored_parts() -> (Array[@kernel.Term], Array[@kernel.Term]) raise {
 fn stored_at() -> String {
   registers(
     [],
-    "b == 0 && \{remaining} < fuel && \{remaining} < outer && zstored(win,input,LENGTH(buf),fuel,i,hist,last) == \{res}",
+    "b == 0 && \{remaining} < fuel && \{remaining} < outer && zstored(seed,win,input,LENGTH(buf),fuel,i,hist,last) == \{res}",
     [(23, "0")],
   )
 }

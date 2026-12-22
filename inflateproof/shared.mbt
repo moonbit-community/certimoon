@@ -46,6 +46,7 @@ fn build_shared() -> Unit raise {
   section("Stored, fixed and dynamic blocks, LZ77 and private cursor")
   copy_rules()
   bulk_rules()
+  dict_rules()
   ignore(prove_frame())
   ignore(prove_layout())
   ignore(prove_placement())

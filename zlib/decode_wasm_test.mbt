@@ -127,3 +127,18 @@ test "short EOB, canonical fallback at depths 9 through 15 and unaligned word co
   }
   assert_true(@zlib.decode(short[:17].to_owned(), 3) == Err(OutputFull))
 }
+
+///|
+#cfg(target="wasm")
+test "FDICT distinguishes discovery, wrong, empty and matching dictionaries" {
+  let stream = b"\x78\x20\x01\x8d\x00\xc7\x83\x21\x00\x09\x4a\x02\x10"
+  assert_true(@zlib.decode_with_dict(stream, None, 8) == Err(NeedDictionary(0x018d00c7U)))
+  assert_true(@zlib.decode_with_dict(stream, Some(b""), 8) == Err(WrongDictionary(0x018d00c7U)))
+  assert_true(@zlib.decode_with_dict(stream, Some(b"ABC"), 7) == Err(OutputFull))
+  assert_true(@zlib.decode_prefix_with_dict(stream + b"tail", Some(b"ABC"), 8) ==
+    Ok({ output: b"ABCABCAB", consumed: 13, }))
+  assert_true(@zlib.decode_with_dict(b"\x78\x20\x00\x00\x00\x01\x03\x00\x00\x00\x00\x01", Some(b""), 0) == Ok(b""))
+  let bad = b"\x78\x9c\x03\x00\x00\x00\x00\x00"
+  assert_true(@zlib.decode_with_dict(bad, None, 0) == Err(ChecksumMismatch))
+  assert_true(@zlib.decode(bad, 0) == Err(Invalid))
+}

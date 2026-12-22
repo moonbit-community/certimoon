@@ -36,7 +36,10 @@ fn define_zlib() -> Unit raise {
       #|finish_member(Invalid, input) == Invalid &&
       #|finish_member(OutputFull, input) == OutputFull &&
       #|finish_member(UnsupportedDictionary, input) == UnsupportedDictionary &&
-      #|finish_member(Exhausted, input) == Exhausted
+      #|finish_member(Exhausted, input) == Exhausted &&
+      #|finish_member(NeedDictionary(id), input) == Invalid &&
+      #|finish_member(WrongDictionary(id), input) == Invalid &&
+      #|finish_member(ChecksumMismatch, input) == Invalid
     ),
     on="decodeResult",
   )
@@ -52,5 +55,55 @@ fn define_zlib() -> Unit raise {
   def("spec_decode_prefix", "spec_decode_prefix(input) == decode(NONE, input)")
   def(
     "spec_decode_into", "spec_decode_into(input, cap) == decode(SOME(cap), input)",
+  )
+}
+
+///|
+fn define_zlib_dict() -> Unit raise {
+  def(
+    "check_dict_trailer",
+    (
+      #|check_dict_trailer(input,out,i) ==
+      #| (if !(i+4 <= LENGTH(input)) { Invalid } else {
+      #|   if adler_trailer(input,i) == adler32(out) { Ok(out,i+4) } else { ChecksumMismatch } })
+    ),
+  )
+  prim(
+    "finish_dict",
+    (
+      #|finish_dict(Ok(out,i),input) == check_dict_trailer(input,out,i) &&
+      #|finish_dict(Invalid,input) == Invalid &&
+      #|finish_dict(OutputFull,input) == OutputFull &&
+      #|finish_dict(UnsupportedDictionary,input) == Invalid &&
+      #|finish_dict(Exhausted,input) == Invalid &&
+      #|finish_dict(NeedDictionary(id),input) == Invalid &&
+      #|finish_dict(WrongDictionary(id),input) == Invalid &&
+      #|finish_dict(ChecksumMismatch,input) == Invalid
+    ),
+    on="decodeResult",
+  )
+  def(
+    "dict_payload",
+    "dict_payload(dict,input,cap,start) == finish_dict(finish_flate(inflate_raw_seeded(dict,SOME(cap),zwindow(input),input,8*start)),input)",
+  )
+  prim(
+    "dict_request",
+    (
+      #|dict_request(NONE,input,cap) == NeedDictionary(adler_trailer(input,2)) &&
+      #|dict_request(SOME(dict),input,cap) ==
+      #| (if adler_trailer(input,2) == adler32(dict) { dict_payload(dict,input,cap,6) }
+      #|  else { WrongDictionary(adler_trailer(input,2)) })
+    ),
+    on="option",
+  )
+  def(
+    "spec_zlib_dict_into",
+    (
+      #|spec_zlib_dict_into(dict_opt,input,cap) ==
+      #| (if !zheader_valid(input) { Invalid } else {
+      #|  if !has_dictionary(input) { dict_payload(NIL,input,cap,2) } else {
+      #|  if LENGTH(input) < 6 { Invalid } else { dict_request(dict_opt,input,cap) } } })
+    ),
+    doc="DICTID covers the entire supplied dictionary. Every match is separately limited by the CINFO window.",
   )
 }

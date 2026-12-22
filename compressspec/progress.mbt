@@ -10,11 +10,11 @@ fn result_rules() -> Array[@kernel.Thm] raise {
 ///|
 /// Split only on the commit checks. The proof is independent of the
 /// Huffman decoder and of how many bytes a single command can produce.
-fn command_cases() -> @tactics.Tactic raise {
+fn command_cases(step~ : String = "step") -> @tactics.Tactic raise {
   let rws = result_rules() +
     [@logic.thm("resume_walk"), @logic.thm("within_limit")]
   seq([
-    rw([@logic.thm("step"), @logic.thm("commit_command")] + rws),
+    rw([@logic.thm(step), @logic.thm("commit_command")] + rws),
     @tactics.repeat_tac(seq([@class.cond_cases_tac, arw(rws)])),
   ])
 }
@@ -69,15 +69,15 @@ fn prove_progress() -> Unit raise {
     kind="theorem",
   )
   let _ = lemma(
-    "walk_output_length",
+    "seed_walk_output_length",
     "∀ n : Num, " +
-    state_args +
-    "∀ out : \{bs}, ∀ k : Num, walk(n, limit, window, input, s) == Ok(out, k) → produced(s) <= LENGTH(out)",
+    "∀ seed : \{bs}, " + state_args +
+    "∀ out : \{bs}, ∀ k : Num, seed_walk(n, seed, limit, window, input, s) == Ok(out, k) → produced(s) <= LENGTH(out)",
     seq([
       @nums.induct_tac,
-      rw([@logic.thm("walk")] + result_rules()),
+      rw([@logic.thm("seed_walk")] + result_rules()),
       gen,
-      command_cases(),
+      command_cases(step="seed_step"),
       @tactics.rule_assum_tac(@simp.rewrite_rule(ths([progress]))),
       @logic.split_conjs(),
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
@@ -101,6 +101,15 @@ fn prove_progress() -> Unit raise {
           ]),
         ]),
       ),
+    ]),
+  )
+  let _ = lemma(
+    "walk_output_length",
+    "∀ n : Num, " + state_args + "∀ out : \{bs}, ∀ k : Num, walk(n, limit, window, input, s) == Ok(out, k) → produced(s) <= LENGTH(out)",
+    seq([
+      gen,
+      @tactics.mp_tac(at("seed_walk_output_length",["(n : Num)","(NIL : \{bs})"])),
+      rw([thm("seed_walk_empty")]),@tactics.disch_then(t=>@tactics.match_accept_tac(t)),
     ]),
   )
 }

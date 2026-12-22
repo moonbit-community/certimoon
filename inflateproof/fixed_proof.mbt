@@ -179,7 +179,7 @@ fn length_cut() -> Fragment raise {
 fn distance_start() -> String {
   token_registers(
     ["start", "n"],
-    "\{prior} && start < p && n <= 258 && zdistance(\{task_args},n,zsearch(input,p,dl,0,0)) == \{res}",
+    "\{prior} && start < p && 0 < n && n <= 258 && zdistance(\{task_args},n,zsearch(input,p,dl,0,0)) == \{res}",
     [(15, "n")],
   )
 }
@@ -188,7 +188,7 @@ fn distance_start() -> String {
 fn distance_decoded() -> String {
   token_registers(
     ["start", "n", "c"],
-    "\{prior} && start < p && n <= 258 && c < 32 && zdistance(\{task_args},n,(c,p)) == \{res}",
+    "\{prior} && start < p && 0 < n && n <= 258 && c < 32 && zdistance(\{task_args},n,(c,p)) == \{res}",
     [(15, "n"), (9, "c")],
   )
 }
@@ -224,10 +224,11 @@ fn distance_cut() -> Fragment raise {
 }
 
 ///|
-fn match_ready() -> String {
+fn match_ready(inside~ : Bool = false) -> String {
+  let check = if inside { "offset <= LENGTH(hist) && " } else { "" }
   token_registers(
     ["start", "n", "offset"],
-    "\{prior} && start < p && n <= 258 && 1 <= offset && offset <= 32768 && zmatch(\{task_args},n,p,offset) == \{res}",
+    "\{prior} && start < p && 0 < n && n <= 258 && 1 <= offset && offset <= 32768 && \{check}zmatch(\{task_args},n,p,offset) == \{res}",
     [(15, "n"), (20, "offset")],
   )
 }
@@ -305,10 +306,11 @@ fn match_cut() -> Fragment raise {
     sub_test(capacity, out, "(n : Num)"),
     comparisons(),
     have(
-      "\{d} <= \{out} && offset <= (win : Num) && (p : Num) <= \{bit_end}",
+      "\{d} <= \{out} && \{d} <= \{out}+LENGTH((seed : \{bs})) && offset <= (win : Num) && (p : Num) <= \{bit_end}",
       @int.asm_arith_tac,
     ),
     @logic.split_conjs(),
+    get_fact("seed_copy_inside",["(n : Num)",d,history,"(seed : \{bs})"]),
   ])
   let full = seq([
     header,
@@ -325,12 +327,11 @@ fn match_cut() -> Fragment raise {
   ])
   cut(
     "zmatch_check",
-    match_ready(),
-    ops[18:ops.length()-4].to_owned(),
+    match_ready(inside=true),
+    ops[22:ops.length()-4].to_owned(),
     copy_state(true, "n <= 258"),
     [end_block()] + outer_labels(),
     [
-      invalid("!(\{d} <= \{out})"),
       invalid("!(\{d} <= (win : Num))"),
       full,
       copy,
@@ -351,6 +352,7 @@ fn compressed_tokens() -> Fragment raise {
   .then_(distance_cut())
   .then_(Field::DistanceExtra.refill(token_parts(3).1))
   .then_(extra_cut(false))
+  .then_(dict_cut())
   .then_(match_cut())
   .then_(match_copy())
 }

@@ -4,7 +4,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ## Theorem `zscan_refines_walk`
 
-68 definitions: 0 in wasm, 0 in logic, 60 in compressspec, 8 in inflateproof/common.
+70 definitions: 0 in wasm, 0 in logic, 62 in compressspec, 8 in inflateproof/common.
 
 ### From logic (0)
 
@@ -18,7 +18,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ```
 
-### From compressspec (60)
+### From compressspec (62)
 
 ```
 stream_bit
@@ -68,18 +68,20 @@ stored_bytes
 stored_command
 dynamic_command
 block_command
+unseed
+seed_copy
 match_command
 distance_command
 length_command
 token_command
 phase_command
-command
 within_limit
 advances
 commit_command
-step
 resume_walk
-walk
+seed_command
+seed_step
+seed_walk
 finish_flate
 ```
 
@@ -144,7 +146,7 @@ list_of_seq
 
 ## Theorem `zraw_refines_spec`
 
-70 definitions: 0 in wasm, 0 in logic, 61 in compressspec, 9 in inflateproof/common.
+72 definitions: 0 in wasm, 0 in logic, 63 in compressspec, 9 in inflateproof/common.
 
 ### From logic (0)
 
@@ -158,7 +160,7 @@ list_of_seq
 
 ```
 
-### From compressspec (61)
+### From compressspec (63)
 
 ```
 stream_bit
@@ -208,19 +210,21 @@ stored_bytes
 stored_command
 dynamic_command
 block_command
+unseed
+seed_copy
 match_command
 distance_command
 length_command
 token_command
 phase_command
-command
 within_limit
 advances
 commit_command
-step
 resume_walk
-walk
-inflate_raw
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
 finish_flate
 ```
 

@@ -55,7 +55,13 @@ fn FlateClosure::roles(self : FlateClosure) -> Map[String, FlateFunction] raise 
   guard dispatch.callees is [a, b, c, scan, publish] && a == b && b == c else {
     raise Failure("unexpected flate dispatcher calls")
   }
+  let seeded = self.exported("flate_inflate_dict")
+  guard seeded.callees is [idx] else { raise Failure("expected dictionary dispatch") }
+  let dictionary = self.function(idx)
+  assert_eq(dictionary.callees,[a,a,a,a,scan,publish])
   {
+    "inflate_dict": seeded,
+    "dispatch_dict": dictionary,
     "inflate": entry,
     "dispatch": dispatch,
     "length": self.function(a),
@@ -73,7 +79,7 @@ fn check_closure() -> Unit raise {
   assert_eq(flate_manifest.memory, Some((1, None)))
   assert_true(flate_manifest.globals.is_empty())
   assert_eq(flate_manifest.data, [(10008, [224, 255, 255, 255])])
-  assert_eq(flate_manifest.sha256, "7ef70ed88414271a5c618a007b41e250728b6c8703044a1eedeb5d2f0f290ce5")
+  assert_eq(flate_manifest.sha256, "3bc0b4fc33eab300a012a6afdfe33e5a370db8cbd2c46a791e253f8120855a7b")
   assert_false(flate_manifest.producer.is_empty() || flate_manifest.tools.is_empty())
   let specs = functions()
   assert_eq(order.length(), specs.length())

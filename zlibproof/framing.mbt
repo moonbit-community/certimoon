@@ -151,6 +151,7 @@ fn prove_trailer(f : FunctionSpec) -> @kernel.Thm raise {
     "zload",
     @bool.gen_all(@simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(load)),
   )
+  let payload = "(raw : MemberResult)"
   let end = "zpos(\{payload})"
   let enough = "\{end}+4 <= LENGTH(\{source})"
   let bounds = seq([

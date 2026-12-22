@@ -1,7 +1,7 @@
 ///|
 /// A cut in the extracted body. Keep the same module, return assertion
 /// and labels as its safety proof, including the early error returns.
-fn segment(
+pub fn segment(
   name : String,
   body : @kernel.Thm,
   p : @kernel.Term,
@@ -12,6 +12,7 @@ fn segment(
   vcs~ : Array[@tactics.Tactic] = [],
   rws~ : Array[@kernel.Thm] = [],
   condition~ : @kernel.Term? = None,
+  afters~ : Array[String] = [],
 ) -> @kernel.Thm raise {
   let (vars, triple) = @basics.strip_forall(@kernel.concl(body))
   let a = @basics.strip_comb(triple).1.to_array()
@@ -30,7 +31,7 @@ fn segment(
       @bool.list_mk_forall(vars, goal),
       [],
       vcs,
-      specs~, calls~,
+      rules=["zselect"]+@logic.step_rules, specs~, calls~,afters~,
       rws~,
       kind="lemma",
     ),
@@ -40,7 +41,7 @@ fn segment(
 ///|
 /// At each cut only normal completion reaches the remainder. For a
 /// return the safety proof for the prefix already handles the exit.
-fn prepend_bounds(
+pub fn prepend_bounds(
   ok : @kernel.Thm,
   steps : Array[(@kernel.Thm, @kernel.Thm)],
   tail : @kernel.Thm,
@@ -64,6 +65,8 @@ pub fn module_bounds(
   order : Array[Int],
   loops : Map[String,Fragment],
   dispatch : Dispatch,
+  other~ : Map[String,Dispatch] = {},
+  custom~ : Map[String,(@kernel.Thm,@kernel.Thm) -> @kernel.Thm raise] = {},
 ) -> Unit raise {
   let mod_th = @bool.spec_all(module_th)
   let table = @kernel.assume_rule(@basics.dest_imp(@kernel.concl(mod_th)).0)
@@ -74,13 +77,15 @@ pub fn module_bounds(
   for i in order {
     let f = funcs[i]
     let safe = @bool.spec_all(safety[i])
-    let term = if !loops.contains(f.name) && f.name != "dispatch" && f.name != "inflate" {
+    let term = if !loops.contains(f.name) && f.name != "dispatch" && f.name != "inflate" && f.name != "inflate_dict" && !other.contains(f.name) && !custom.contains(f.name) {
       @logic.term_of_bound(ok, safe)
     } else {
       let raw = if loops.get(f.name) is Some(proof) {
         @bool.prove_hyp(ok, proof.term)
+      } else if custom.get(f.name) is Some(build) {
+        build(table,ok)
       } else {
-        caller_bound(funcs, table, ok, safety[i], bodies[i], specs, f, dispatch)
+        caller_bound(funcs, table, ok, safety[i], bodies[i], specs, f, other.get(f.name).unwrap_or(dispatch))
       }
       // sl_term has the body as its penultimate argument. Fold just
       // that occurrence, avoiding a rewrite net over the full Wasm AST.
@@ -113,7 +118,7 @@ pub fn module_bounds(
 
 ///|
 /// The optimizer keeps the earlier arguments on the stack during length calls.
-fn bounded_call(
+pub fn bounded_call(
   funcs : Array[FunctionSpec],
   table : @kernel.Thm,
   body : @kernel.Thm,
@@ -178,7 +183,7 @@ fn dispatch_if(
   locals : Array[String],
 ) -> @kernel.Thm raise {
   let arm = plan.arms[depth]
-  let label = funcs[0].scope + "_branch_\{depth}_"
+  let label = funcs[0].scope + "_"+plan.lengths.length().to_string()+"_branch_\{depth}_"
   let ins = @basics.strip_comb(op).1.to_array()
   let ot = @kernel.rand(ins[0])
   let nil = tm("(NIL : List[Value])")
@@ -193,7 +198,7 @@ fn dispatch_if(
     tm("st(\{values([arm.value])},\{lc},\{mem})"),
   )
   let yes = @logic.block_term(ok,@logic.total_g(yes,@logic.term_of_bound(ok,yes)),nil,ot)
-  let k = depth + 4
+  let k = depth + plan.lengths.length()+1
   let (safe,term) = bounded_call(funcs,table,body,specs,plan.calls[k],locals)
   let ops = @basics.dest_list(ins[2]).to_array()
   let (pre,_,post,_) = @logic.triple_l_terms(@kernel.concl(safe))
@@ -202,7 +207,7 @@ fn dispatch_if(
   guard at < ops.length() else { raise Failure("expected conditional call") }
   let no = @bool.undisch(segment(
     label+"args",body,p,ops[:at].to_owned(),pre,
-    condition=Some(cond),vcs=[arm.prepare],rws=star_rules(),
+    condition=Some(cond),vcs=[arm.prepare],rws=call_rules(),
   ))
   let start = @logic.total_seq(
     ok,@logic.total_g(no,@logic.term_of_bound(ok,no)),@logic.total_g(safe,term),
@@ -213,7 +218,7 @@ fn dispatch_if(
     let last = ops.length()-1
     let tail = dispatch_if(funcs,table,ok,body,ops[last],specs,plan,depth+1,locals)
     let entry = @basics.strip_comb(@kernel.concl(tail)).1.to_array()[3]
-    let sign = segment(label+"sign",body,post,ops[at+1:last].to_owned(),entry,rws=star_rules())
+    let sign = segment(label+"sign",body,post,ops[at+1:last].to_owned(),entry,rws=call_rules())
     let term = prepend_bounds(ok,[(no,@logic.term_of_bound(ok,no)),(safe,term),
       (sign,@logic.term_of_bound(ok,sign))],tail)
     // Re-use the symbolic safety rules for the nested conditional. Only
@@ -221,7 +226,7 @@ fn dispatch_if(
     let tail_safe = @bool.undisch(segment(
       label+"continuation",body,p,ops,tm(state_lambda+"true"),
       condition=Some(cond),specs~,calls=plan.calls[k:].to_owned(),
-      vcs=plan.arms[depth:].to_owned().map(a=>a.prepare),rws=star_rules(),
+      vcs=plan.arms[depth:].to_owned().map(a=>a.prepare),rws=call_rules(),
     ))
     @logic.total_g(tail_safe,term)
   }
@@ -241,11 +246,12 @@ fn caller_bound(
   f : FunctionSpec,
   plan : Dispatch,
 ) -> @kernel.Thm raise {
-  let dispatch = f.name == "dispatch"
-  let calls = if dispatch { plan.calls } else {
-    [(pick(funcs,"dispatch").ordinal,["(inst : Inst)"] + f.terms())]
+  let dispatch = f.name == "dispatch" || f.name == "dispatch_dict"
+  let linear = f.name == "finish" || f.name == "adler32_update"
+  let calls = if dispatch || linear { plan.calls } else {
+    [(pick(funcs,if f.name == "inflate_dict" { "dispatch_dict" } else { "dispatch" }).ordinal,["(inst : Inst)"] + f.terms())]
   }
-  let locals = ["src","dst","work"] + Array::make(f.locals,zero)
+  let locals = f.params + Array::make(f.locals,zero)
   let ops = @basics.dest_list(code).to_array()
   let mut pre = @logic.triple_l_terms(@kernel.concl(@bool.spec_all(body))).0
   let steps = []
@@ -253,7 +259,7 @@ fn caller_bound(
   let mut k = 0
   for i, op in ops {
     if @logic.head_name(op) != "Call" { continue }
-    let prefix = if dispatch && k < 3 { plan.lengths[k].0 } else { [] }
+    let prefix = if (dispatch || linear) && k < plan.lengths.length() { plan.lengths[k].0 } else { [] }
     if dispatch && k > 0 && plan.lengths[k-1].1 >= 0 {
       locals[plan.lengths[k-1].1] = reg_vars[2*k-1]
     }
@@ -261,7 +267,7 @@ fn caller_bound(
     let (entry,_,exit,_) = @logic.triple_l_terms(@kernel.concl(safe))
     let args = segment(
       f.scope+"_"+f.name+"_args_\{k}",body,pre,ops[start:i].to_owned(),entry,
-      rws=borrow_rules()+star_rules(),
+      rws=call_rules(),
     )
     steps.push((args,@logic.term_of_bound(ok,args)))
     steps.push((safe,term))
@@ -273,9 +279,22 @@ fn caller_bound(
     let at = ops.length()-1
     let arm = dispatch_if(funcs,table,ok,body,ops[at],specs,plan,0,locals)
     let entry = @basics.strip_comb(@kernel.concl(arm)).1.to_array()[3]
-    let sign = segment(f.scope+"_dispatch_sign",body,pre,ops[start:at].to_owned(),entry,rws=star_rules())
+    let sign = segment(f.scope+"_"+f.name+"_sign",body,pre,ops[start:at].to_owned(),entry,rws=call_rules())
     steps.push((sign,@logic.term_of_bound(ok,sign)))
     arm
+  } else if start < ops.length() {
+    let post = @logic.triple_l_terms(@kernel.concl(@bool.spec_all(body))).2
+    let suffix = segment(f.scope+"_"+f.name+"_result",body,pre,ops[start:].to_owned(),post,
+      vcs=plan.arms.map(a=>a.prepare),rws=call_rules())
+    @logic.term_of_bound(ok,suffix)
   } else { steps.pop().unwrap().1 }
   prepend_bounds(ok,steps,tail)
+}
+
+///|
+pub fn call_rules() -> Array[@kernel.Thm] raise {
+  borrow_rules()+star_rules()+[
+    thm("pts_nil"),thm("star_emp_l"),@lists.thm("LENGTH"),
+    thm("zempty_address"),arith("0 < 2147483648"),@words.thm("WORD_ADD_0"),
+  ]
 }

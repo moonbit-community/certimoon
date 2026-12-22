@@ -100,7 +100,7 @@ fn decoder_conv() -> @equal.Conv raise {
     } else if [
         "word", "CONS", "NIL", ",", "SOME", "NONE", "T", "F", "ZState", "Header",
         "Tokens", "Ok", "OutputFull", "Invalid", "UnsupportedDictionary", "Exhausted",
-        "Next", "Halt",
+        "Next", "Halt", "NeedDictionary", "WrongDictionary", "ChecksumMismatch",
       ].contains(name) {
       @kernel.refl(cur)
     } else {

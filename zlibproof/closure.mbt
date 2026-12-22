@@ -55,7 +55,22 @@ fn ZlibClosure::roles(self : ZlibClosure) -> Map[String, ZlibFunction] raise {
   guard dispatch.callees is [a, b, c, hdr, scan, trailer, finish] && a == b && b == c else {
     raise Failure("unexpected zlib dispatcher calls")
   }
+  let seeded = self.exported("zlib_inflate_dict")
+  let adler = self.exported("adler32_update")
+  guard seeded.callees is [idx] && adler.callees is [update] else { raise Failure("missing exported wrappers") }
+  let dictionary = self.function(idx)
+  guard dictionary.callees is [_,_,_,_,_,_,check,_,_,_] && self.function(finish).callees is [_,expected] else {
+    raise Failure("unexpected dictionary or checksum calls")
+  }
+  assert_eq(dictionary.callees,[a,a,a,hdr,a,update,check,scan,trailer,finish])
+  assert_eq(self.function(finish).callees,[update,expected])
   {
+    "inflate_dict": seeded,
+    "dispatch_dict": dictionary,
+    "adler32_update": adler,
+    "update": self.function(update),
+    "expected": self.function(expected),
+    "check_dict": self.function(check),
     "inflate": entry,
     "dispatch": dispatch,
     "length": self.function(a),
@@ -80,7 +95,7 @@ fn check_closure() -> Unit raise {
   assert_eq(zlib_manifest.memory, Some((1, None)))
   assert_true(zlib_manifest.globals.is_empty())
   assert_eq(zlib_manifest.data, [(10008, [224, 255, 255, 255])])
-  assert_eq(zlib_manifest.sha256, "2d158223668dcd25ba32bed1f21785937a578fe317459758badd2bcda956e600")
+  assert_eq(zlib_manifest.sha256, "facedb0e5fc6306bb2764569dd85c7726367dbc9aa1c1dd5d5ba41e6fd051df6")
   assert_false(zlib_manifest.producer.is_empty() || zlib_manifest.tools.is_empty())
   let specs = functions()
   assert_eq(order.length(), specs.length())

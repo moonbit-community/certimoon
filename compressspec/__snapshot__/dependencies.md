@@ -185,6 +185,52 @@ NUMERAL
 REVERSE
 ```
 
+## Theorem `copy_dict_splice`
+
+2 definitions: 0 in wasm, 0 in logic, 2 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (2)
+
+```
+copy
+stored_bytes
+```
+
+### From hol_light (18 constants)
+
+```
++
+-
+<
+=
+/\
+<=
+EL
+_0
+==>
+SUC
+BIT1
+COND
+CONS
+APPEND
+LENGTH
+forall
+NUMERAL
+REVERSE
+```
+
 ## Theorem `adler_chunk_append`
 
 1 definitions: 0 in wasm, 0 in logic, 1 in compressspec.
@@ -266,134 +312,9 @@ forall
 NUMERAL
 ```
 
-## Theorem `step_progress`
+## Theorem `adler32_seed_append`
 
-57 definitions: 0 in wasm, 0 in logic, 57 in compressspec.
-
-### From logic (0)
-
-```
-
-```
-
-### From wasm (0)
-
-```
-
-```
-
-### From compressspec (57)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-symbol_at
-huff_search
-decode_symbol
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-copy
-fixed_litlen_lengths
-fixed_dist_lengths
-cl_width
-cl_lengths
-length_run
-read_run
-expand
-widths_take
-widths_drop
-dynamic_trees
-expand_trees
-dynamic_header
-Phase (Header, Tokens)
-ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
-StepResult (Next, Halt)
-cursor
-history
-zphase
-produced
-initial_state
-bad_command
-stored_bytes
-stored_command
-dynamic_command
-block_command
-match_command
-distance_command
-length_command
-token_command
-phase_command
-command
-within_limit
-advances
-commit_command
-step
-```
-
-### From hol_light (42 constants)
-
-```
-*
-+
-,
--
-<
-=
-F
-T
-~
-/\
-<=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-MOD
-NIL
-SND
-SUC
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-word
-APPEND
-FILTER
-LENGTH
-forall
-NUMERAL
-REVERSE
-REPLICATE
-list_of_seq
-```
-
-## Theorem `walk_never_exhausted`
-
-59 definitions: 0 in wasm, 0 in logic, 59 in compressspec.
+4 definitions: 0 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -407,676 +328,36 @@ list_of_seq
 
 ```
 
-### From compressspec (59)
+### From compressspec (4)
 
 ```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-symbol_at
-huff_search
-decode_symbol
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-copy
-fixed_litlen_lengths
-fixed_dist_lengths
-cl_width
-cl_lengths
-length_run
-read_run
-expand
-widths_take
-widths_drop
-dynamic_trees
-expand_trees
-dynamic_header
-Phase (Header, Tokens)
-ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
-StepResult (Next, Halt)
-cursor
-history
-zphase
-produced
-initial_state
-bad_command
-stored_bytes
-stored_command
-dynamic_command
-block_command
-match_command
-distance_command
-length_command
-token_command
-phase_command
-command
-within_limit
-advances
-commit_command
-step
-resume_walk
-walk
-```
-
-### From hol_light (41 constants)
-
-```
-*
-+
-,
--
-<
-=
-F
-T
-~
-/\
-<=
-EL
-HD
-TL
-\/
-_0
-ALL
-DIV
-EXP
-FST
-MOD
-NIL
-SND
-SUC
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-word
-APPEND
-FILTER
-LENGTH
-forall
-NUMERAL
-REVERSE
-REPLICATE
-list_of_seq
-```
-
-## Theorem `decode_capacity`
-
-72 definitions: 0 in wasm, 0 in logic, 72 in compressspec.
-
-### From logic (0)
-
-```
-
-```
-
-### From wasm (0)
-
-```
-
-```
-
-### From compressspec (72)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-symbol_at
-huff_search
-decode_symbol
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-copy
-fixed_litlen_lengths
-fixed_dist_lengths
-cl_width
-cl_lengths
-length_run
-read_run
-expand
-widths_take
-widths_drop
-dynamic_trees
-expand_trees
-dynamic_header
-Phase (Header, Tokens)
-ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
-StepResult (Next, Halt)
-cursor
-history
-zphase
-produced
-initial_state
-bad_command
-stored_bytes
-stored_command
-dynamic_command
-block_command
-match_command
-distance_command
-length_command
-token_command
-phase_command
-command
-within_limit
-advances
-commit_command
-step
-resume_walk
-walk
-inflate_raw
 adler_chunk
-adler32
-zbyte
-zheader_valid
-zwindow
-has_dictionary
-adler_trailer
-check_trailer
-finish_member
-decode
-spec_decode_prefix
-spec_decode_into
+adler_lo
+adler_hi
+adler32_seed_update
 ```
 
-### From hol_light (42 constants)
+### From hol_light (18 constants)
 
 ```
 *
 +
 ,
--
-<
 =
-F
-T
-~
 /\
-<=
-EL
-HD
-TL
-\/
 _0
-==>
-ALL
 DIV
-EXP
 FST
 MOD
 NIL
 SND
-SUC
 val
 BIT0
 BIT1
-COND
 CONS
-LAST
-NONE
-SOME
-word
 APPEND
-FILTER
-LENGTH
 forall
 NUMERAL
-REVERSE
-REPLICATE
-list_of_seq
-```
-
-## Theorem `decode_converse_success`
-
-72 definitions: 0 in wasm, 0 in logic, 72 in compressspec.
-
-### From logic (0)
-
-```
-
-```
-
-### From wasm (0)
-
-```
-
-```
-
-### From compressspec (72)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-symbol_at
-huff_search
-decode_symbol
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-copy
-fixed_litlen_lengths
-fixed_dist_lengths
-cl_width
-cl_lengths
-length_run
-read_run
-expand
-widths_take
-widths_drop
-dynamic_trees
-expand_trees
-dynamic_header
-Phase (Header, Tokens)
-ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
-StepResult (Next, Halt)
-cursor
-history
-zphase
-produced
-initial_state
-bad_command
-stored_bytes
-stored_command
-dynamic_command
-block_command
-match_command
-distance_command
-length_command
-token_command
-phase_command
-command
-within_limit
-advances
-commit_command
-step
-resume_walk
-walk
-inflate_raw
-adler_chunk
-adler32
-zbyte
-zheader_valid
-zwindow
-has_dictionary
-adler_trailer
-check_trailer
-finish_member
-decode
-spec_decode_prefix
-spec_decode_into
-```
-
-### From hol_light (42 constants)
-
-```
-*
-+
-,
--
-<
-=
-F
-T
-~
-/\
-<=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-MOD
-NIL
-SND
-SUC
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-word
-APPEND
-FILTER
-LENGTH
-forall
-NUMERAL
-REVERSE
-REPLICATE
-list_of_seq
-```
-
-## Theorem `bounded_invalid_sound`
-
-72 definitions: 0 in wasm, 0 in logic, 72 in compressspec.
-
-### From logic (0)
-
-```
-
-```
-
-### From wasm (0)
-
-```
-
-```
-
-### From compressspec (72)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-symbol_at
-huff_search
-decode_symbol
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-copy
-fixed_litlen_lengths
-fixed_dist_lengths
-cl_width
-cl_lengths
-length_run
-read_run
-expand
-widths_take
-widths_drop
-dynamic_trees
-expand_trees
-dynamic_header
-Phase (Header, Tokens)
-ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
-StepResult (Next, Halt)
-cursor
-history
-zphase
-produced
-initial_state
-bad_command
-stored_bytes
-stored_command
-dynamic_command
-block_command
-match_command
-distance_command
-length_command
-token_command
-phase_command
-command
-within_limit
-advances
-commit_command
-step
-resume_walk
-walk
-inflate_raw
-adler_chunk
-adler32
-zbyte
-zheader_valid
-zwindow
-has_dictionary
-adler_trailer
-check_trailer
-finish_member
-decode
-spec_decode_prefix
-spec_decode_into
-```
-
-### From hol_light (42 constants)
-
-```
-*
-+
-,
--
-<
-=
-F
-T
-~
-/\
-<=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-MOD
-NIL
-SND
-SUC
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-word
-APPEND
-FILTER
-LENGTH
-forall
-NUMERAL
-REVERSE
-REPLICATE
-list_of_seq
-```
-
-## Theorem `decode_overflow_witness`
-
-73 definitions: 0 in wasm, 0 in logic, 73 in compressspec.
-
-### From logic (0)
-
-```
-
-```
-
-### From wasm (0)
-
-```
-
-```
-
-### From compressspec (73)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-symbol_at
-huff_search
-decode_symbol
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-copy
-fixed_litlen_lengths
-fixed_dist_lengths
-cl_width
-cl_lengths
-length_run
-read_run
-expand
-widths_take
-widths_drop
-dynamic_trees
-expand_trees
-dynamic_header
-Phase (Header, Tokens)
-ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
-StepResult (Next, Halt)
-cursor
-history
-zphase
-produced
-initial_state
-bad_command
-stored_bytes
-stored_command
-dynamic_command
-block_command
-match_command
-distance_command
-length_command
-token_command
-phase_command
-command
-within_limit
-advances
-commit_command
-step
-resume_walk
-walk
-inflate_raw
-adler_chunk
-adler32
-zbyte
-zheader_valid
-zwindow
-has_dictionary
-adler_trailer
-check_trailer
-finish_member
-decode
-spec_decode_into
-prefix_reaches
-overflow_witness
-```
-
-### From hol_light (43 constants)
-
-```
-*
-+
-,
--
-<
-=
-?
-F
-T
-~
-/\
-<=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-MOD
-NIL
-SND
-SUC
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-word
-APPEND
-FILTER
-LENGTH
-forall
-NUMERAL
-REVERSE
-REPLICATE
-list_of_seq
 ```
 
 ## Theorem `inflate_raw_seeded_empty`
@@ -1133,7 +414,7 @@ expand_trees
 dynamic_header
 Phase (Header, Tokens)
 ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
 StepResult (Next, Halt)
 cursor
 history
@@ -1145,6 +426,8 @@ stored_bytes
 stored_command
 dynamic_command
 block_command
+unseed
+seed_copy
 match_command
 distance_command
 length_command
@@ -1158,8 +441,6 @@ step
 resume_walk
 walk
 inflate_raw
-unseed
-output_state
 seed_command
 seed_step
 seed_walk
@@ -1266,7 +547,7 @@ expand_trees
 dynamic_header
 Phase (Header, Tokens)
 ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
 StepResult (Next, Halt)
 cursor
 history
@@ -1278,6 +559,8 @@ stored_bytes
 stored_command
 dynamic_command
 block_command
+unseed
+seed_copy
 match_command
 distance_command
 length_command
@@ -1302,8 +585,6 @@ check_trailer
 finish_member
 decode
 spec_decode_into
-unseed
-output_state
 seed_command
 seed_step
 seed_walk
@@ -1357,9 +638,9 @@ REPLICATE
 list_of_seq
 ```
 
-## Theorem `flate_capacity`
+## Theorem `step_progress`
 
-63 definitions: 0 in wasm, 0 in logic, 63 in compressspec.
+59 definitions: 0 in wasm, 0 in logic, 59 in compressspec.
 
 ### From logic (0)
 
@@ -1373,7 +654,7 @@ list_of_seq
 
 ```
 
-### From compressspec (63)
+### From compressspec (59)
 
 ```
 stream_bit
@@ -1411,7 +692,7 @@ expand_trees
 dynamic_header
 Phase (Header, Tokens)
 ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
 StepResult (Next, Halt)
 cursor
 history
@@ -1423,6 +704,972 @@ stored_bytes
 stored_command
 dynamic_command
 block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `walk_never_exhausted`
+
+61 definitions: 0 in wasm, 0 in logic, 61 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (61)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+```
+
+### From hol_light (41 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `decode_capacity`
+
+74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (74)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+adler_chunk
+adler32
+zbyte
+zheader_valid
+zwindow
+has_dictionary
+adler_trailer
+check_trailer
+finish_member
+decode
+spec_decode_prefix
+spec_decode_into
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `decode_converse_success`
+
+74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (74)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+adler_chunk
+adler32
+zbyte
+zheader_valid
+zwindow
+has_dictionary
+adler_trailer
+check_trailer
+finish_member
+decode
+spec_decode_prefix
+spec_decode_into
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `bounded_invalid_sound`
+
+74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (74)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+adler_chunk
+adler32
+zbyte
+zheader_valid
+zwindow
+has_dictionary
+adler_trailer
+check_trailer
+finish_member
+decode
+spec_decode_prefix
+spec_decode_into
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `decode_overflow_witness`
+
+78 definitions: 0 in wasm, 0 in logic, 78 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (78)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+adler_chunk
+adler32
+zbyte
+zheader_valid
+zwindow
+has_dictionary
+adler_trailer
+check_trailer
+finish_member
+decode
+spec_decode_into
+seed_command
+seed_step
+seed_prefix_reaches
+seed_overflow_witness
+overflow_witness
+```
+
+### From hol_light (43 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `spec_flate_dict_empty`
+
+69 definitions: 0 in wasm, 0 in logic, 69 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (69)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_into
+spec_flate_dict_into
+```
+
+### From hol_light (41 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `flate_capacity`
+
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (65)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
 match_command
 distance_command
 length_command
@@ -1490,7 +1737,7 @@ list_of_seq
 
 ## Theorem `flate_converse_success`
 
-63 definitions: 0 in wasm, 0 in logic, 63 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
 
 ### From logic (0)
 
@@ -1504,7 +1751,7 @@ list_of_seq
 
 ```
 
-### From compressspec (63)
+### From compressspec (65)
 
 ```
 stream_bit
@@ -1542,7 +1789,7 @@ expand_trees
 dynamic_header
 Phase (Header, Tokens)
 ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
 StepResult (Next, Halt)
 cursor
 history
@@ -1554,6 +1801,8 @@ stored_bytes
 stored_command
 dynamic_command
 block_command
+unseed
+seed_copy
 match_command
 distance_command
 length_command
@@ -1621,7 +1870,7 @@ list_of_seq
 
 ## Theorem `flate_invalid_sound`
 
-63 definitions: 0 in wasm, 0 in logic, 63 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
 
 ### From logic (0)
 
@@ -1635,7 +1884,7 @@ list_of_seq
 
 ```
 
-### From compressspec (63)
+### From compressspec (65)
 
 ```
 stream_bit
@@ -1673,7 +1922,7 @@ expand_trees
 dynamic_header
 Phase (Header, Tokens)
 ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
 StepResult (Next, Halt)
 cursor
 history
@@ -1685,6 +1934,8 @@ stored_bytes
 stored_command
 dynamic_command
 block_command
+unseed
+seed_copy
 match_command
 distance_command
 length_command
@@ -1752,7 +2003,7 @@ list_of_seq
 
 ## Theorem `flate_overflow_witness`
 
-64 definitions: 0 in wasm, 0 in logic, 64 in compressspec.
+69 definitions: 0 in wasm, 0 in logic, 69 in compressspec.
 
 ### From logic (0)
 
@@ -1766,7 +2017,7 @@ list_of_seq
 
 ```
 
-### From compressspec (64)
+### From compressspec (69)
 
 ```
 stream_bit
@@ -1804,7 +2055,7 @@ expand_trees
 dynamic_header
 Phase (Header, Tokens)
 ZState (ZState)
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
 StepResult (Next, Halt)
 cursor
 history
@@ -1816,6 +2067,8 @@ stored_bytes
 stored_command
 dynamic_command
 block_command
+unseed
+seed_copy
 match_command
 distance_command
 length_command
@@ -1829,10 +2082,547 @@ step
 resume_walk
 walk
 inflate_raw
-prefix_reaches
+seed_command
+seed_step
+seed_prefix_reaches
+seed_overflow_witness
 overflow_witness
 finish_flate
 spec_flate_into
+```
+
+### From hol_light (43 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `flate_dict_capacity`
+
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (65)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_prefix
+spec_flate_dict_into
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `flate_dict_converse_success`
+
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (65)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_prefix
+spec_flate_dict_into
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `flate_dict_invalid_sound`
+
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (65)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_prefix
+spec_flate_dict_into
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `flate_dict_overflow_witness`
+
+66 definitions: 0 in wasm, 0 in logic, 66 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From compressspec (66)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+seed_prefix_reaches
+seed_overflow_witness
+finish_flate
+spec_flate_dict_into
 ```
 
 ### From hol_light (43 constants)

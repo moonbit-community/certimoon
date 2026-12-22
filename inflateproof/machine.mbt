@@ -34,6 +34,12 @@ pub fn exs(xs : Array[String]) -> @tactics.Tactic raise {
 fn machine_rules() -> Unit raise {
   let w = @words.thm
   let num = [w("VAL_WORD"), w("DIMINDEX_32")]
+  let _ = lemma(
+    "zempty_address",
+    "∀ p : Word[32], val(p)+0 <= 4294967296",
+    seq([gen(),@tactics.mp_tac(@bool.ispec(tm(as_word("p")),w("VAL_BOUND"))),
+      rw([w("DIMINDEX_32")]),calc(),@int.asm_arith_tac]),
+  )
   let small = lemma(
     "zval",
     "∀ m : Num, m < 4294967296 → val((word(m) : Word[32])) == m",

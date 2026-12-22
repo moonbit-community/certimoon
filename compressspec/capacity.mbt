@@ -8,51 +8,6 @@ let stream_vars : String = "∀ window : Num, ∀ input : List[Word[8]], ∀ sta
 ///|
 fn define_witness() -> Unit raise {
   def(
-    "prefix_reaches",
-    (
-      $|prefix_reaches((window : Num), (input : \{bs}), start, cap, t) ==
-      #|  (∀ pred : (ZState) -> Bool, pred(initial_state(start)) &&
-      #|    (∀ u : ZState, ∀ v : ZState, pred(u) && step(NONE, window, input, u) == Next(v) &&
-      #|       produced(v) <= cap → pred(v)) → pred(t))
-    ),
-    doc="The least set containing the initial state and closed under every unbounded Next whose output still fits.",
-  )
-  def(
-    "overflow_witness",
-    (
-      #|overflow_witness(window, input, start, cap) ==
-      #|  (∃ u : ZState, ∃ v : ZState, prefix_reaches(window, input, start, cap, u) &&
-      #|    produced(u) <= cap && SND(command(window, input, u)) == v &&
-      #|    advances(input, u, v) && cap < produced(v))
-    ),
-  )
-  let _ = lemma(
-    "prefix_reaches_start",
-    stream_vars +
-    "prefix_reaches(window, input, start, cap, initial_state(start))",
-    seq([
-      rw([@logic.thm("prefix_reaches")]),
-      @tactics.repeat_tac(@tactics.strip_tac),
-      arw([]),
-    ]),
-  )
-  let _ = lemma(
-    "prefix_reaches_next",
-    stream_vars +
-    "∀ s : ZState, ∀ t : ZState, prefix_reaches(window, input, start, cap, s) && step(NONE, window, input, s) == Next(t) && produced(t) <= cap → prefix_reaches(window, input, start, cap, t)",
-    seq([
-      rw([@logic.thm("prefix_reaches")]),
-      @tactics.repeat_tac(@tactics.strip_tac),
-      @tactics.first_assum(@tactics.match_mp_tac),
-      @tactics.exists_tac(tm("(s : ZState)")),
-      arw([]),
-      @tactics.first_assum(th => {
-        @tactics.match_mp_tac(@bool.spec(tm("(pred : (ZState) -> Bool)"), th))
-      }),
-      arw([]),
-    ]),
-  )
-  def(
     "capacity_agrees",
     (
       #|capacity_agrees(cap, witness, unbounded, limited) ==
@@ -66,25 +21,72 @@ fn define_witness() -> Unit raise {
 }
 
 ///|
-fn prove_walk_capacity() -> Unit raise {
+fn prove_seed_capacity() -> Unit raise {
+  let stream_vars = "∀ seed : \{bs}, " + stream_vars
+  def(
+    "seed_prefix_reaches",
+    (
+      $|seed_prefix_reaches((seed : \{bs}), (window : Num), (input : \{bs}), start, cap, t) ==
+      #|  (∀ pred : (ZState) -> Bool, pred(initial_state(start)) &&
+      #|    (∀ u : ZState, ∀ v : ZState, pred(u) && seed_step(seed, NONE, window, input, u) == Next(v) &&
+      #|       produced(v) <= cap → pred(v)) → pred(t))
+    ),
+    doc="The least set containing the initial state and closed under every unbounded Next whose output still fits.",
+  )
+  def(
+    "seed_overflow_witness",
+    (
+      #|seed_overflow_witness(seed, window, input, start, cap) ==
+      #|  (∃ u : ZState, ∃ v : ZState, seed_prefix_reaches(seed, window, input, start, cap, u) &&
+      #|    produced(u) <= cap && SND(seed_command(seed, window, input, u)) == v &&
+      #|    advances(input, u, v) && cap < produced(v))
+    ),
+  )
+  let _ = lemma(
+    "seed_prefix_reaches_start",
+    stream_vars +
+    "seed_prefix_reaches(seed, window, input, start, cap, initial_state(start))",
+    seq([
+      rw([@logic.thm("seed_prefix_reaches")]),
+      @tactics.repeat_tac(@tactics.strip_tac),
+      arw([]),
+    ]),
+  )
+  let _ = lemma(
+    "seed_prefix_reaches_next",
+    stream_vars +
+    "∀ s : ZState, ∀ t : ZState, seed_prefix_reaches(seed, window, input, start, cap, s) && seed_step(seed, NONE, window, input, s) == Next(t) && produced(t) <= cap → seed_prefix_reaches(seed, window, input, start, cap, t)",
+    seq([
+      rw([@logic.thm("seed_prefix_reaches")]),
+      @tactics.repeat_tac(@tactics.strip_tac),
+      @tactics.first_assum(@tactics.match_mp_tac),
+      @tactics.exists_tac(tm("(s : ZState)")),
+      arw([]),
+      @tactics.first_assum(th => {
+        @tactics.match_mp_tac(@bool.spec(tm("(pred : (ZState) -> Bool)"), th))
+      }),
+      arw([]),
+    ]),
+  )
+
   let strip = @tactics.repeat_tac(@tactics.strip_tac)
-  let t = "SND(command((window : Num), (input : \{bs}), (s : ZState)))"
+  let t = "SND(seed_command((seed : \{bs}), (window : Num), (input : \{bs}), (s : ZState)))"
   let s = tm("(s : ZState)")
   let check = @logic.thm("capacity_agrees")
-  let commit = ["step", "commit_command", "within_limit"].map(@logic.thm)
+  let commit = ["seed_step", "commit_command", "within_limit"].map(@logic.thm)
   let _ = lemma(
-    "walk_capacity",
+    "seed_walk_capacity",
     "∀ n : Num, " +
     stream_vars +
-    "∀ s : ZState, prefix_reaches(window, input, start, cap, s) && produced(s) <= cap → capacity_agrees(cap, overflow_witness(window, input, start, cap), walk(n, NONE, window, input, s), walk(n, SOME(cap), window, input, s))",
+    "∀ s : ZState, seed_prefix_reaches(seed, window, input, start, cap, s) && produced(s) <= cap → capacity_agrees(cap, seed_overflow_witness(seed, window, input, start, cap), seed_walk(n, seed, NONE, window, input, s), seed_walk(n, seed, SOME(cap), window, input, s))",
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
-        rw([@logic.thm("walk"), check] + result_rules()),
+        rw([@logic.thm("seed_walk"), check] + result_rules()),
         seq([
           strip,
-          rw([@logic.thm("walk")]),
-          command_cases(),
+          rw([@logic.thm("seed_walk")]),
+          command_cases(step="seed_step"),
           @tactics.first(
             @list.List([
               // A continuation under both limits. Extend the reachable prefix.
@@ -92,7 +94,7 @@ fn prove_walk_capacity() -> Unit raise {
                 seq([
                   @tactics.first_assum(@tactics.match_mp_tac),
                   arw([]),
-                  @tactics.match_mp_tac(@logic.thm("prefix_reaches_next")),
+                  @tactics.match_mp_tac(@logic.thm("seed_prefix_reaches_next")),
                   @tactics.exists_tac(s),
                   arw(commit),
                 ]),
@@ -105,7 +107,7 @@ fn prove_walk_capacity() -> Unit raise {
                   @list.List([
                     @logic.solve(
                       seq([
-                        rw([@logic.thm("overflow_witness")]),
+                        rw([@logic.thm("seed_overflow_witness")]),
                         @tactics.exists_tac(s),
                         @tactics.exists_tac(tm(t)),
                         arw([]),
@@ -127,7 +129,7 @@ fn prove_walk_capacity() -> Unit raise {
                       strip,
                       @tactics.first_assum(h => {
                         @tactics.mp_tac(
-                          @drule.match_mp(@logic.thm("walk_output_length"))(h),
+                          @drule.match_mp(@logic.thm("seed_walk_output_length"))(h),
                         )
                       }),
                       @int.asm_arith_tac,
@@ -142,21 +144,36 @@ fn prove_walk_capacity() -> Unit raise {
     ),
   )
   let _ = lemma(
-    "inflate_capacity",
+    "seed_inflate_capacity",
     stream_vars +
-    "capacity_agrees(cap, overflow_witness(window, input, start, cap), inflate_raw(NONE, window, input, start), inflate_raw(SOME(cap), window, input, start))",
+    "capacity_agrees(cap, seed_overflow_witness(seed, window, input, start, cap), inflate_raw_seeded(seed, NONE, window, input, start), inflate_raw_seeded(seed, SOME(cap), window, input, start))",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
-      rw([@logic.thm("inflate_raw")]),
-      @tactics.match_mp_tac(@logic.thm("walk_capacity")),
+      rw([@logic.thm("inflate_raw_seeded")]),
+      @tactics.match_mp_tac(@logic.thm("seed_walk_capacity")),
       rw([
-        @logic.thm("prefix_reaches_start"),
+        @logic.thm("seed_prefix_reaches_start"),
         @logic.thm("produced"),
         @logic.thm("initial_state"),
         @logic.thm("history"),
         @lists.thm("LENGTH"),
         @arith.thm("LE_0"),
       ]),
+    ]),
+  )
+}
+
+///|
+fn prove_walk_capacity() -> Unit raise {
+  def("prefix_reaches","prefix_reaches(window,input,start,cap,s) == seed_prefix_reaches(NIL,window,input,start,cap,s)")
+  def("overflow_witness","overflow_witness(window,input,start,cap) == seed_overflow_witness(NIL,window,input,start,cap)")
+  let _ = lemma(
+    "inflate_capacity",
+    stream_vars +
+    "capacity_agrees(cap, overflow_witness(window, input, start, cap), inflate_raw(NONE, window, input, start), inflate_raw(SOME(cap), window, input, start))",
+    seq([
+      @tactics.mp_tac(at("seed_inflate_capacity",["(NIL : \{bs})"])),
+      rw([thm("overflow_witness"),thm("inflate_raw_seeded_empty")]),
     ]),
   )
 }

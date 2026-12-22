@@ -9,7 +9,7 @@ let sizes_ok = "257 <= nll && nll <= 286 && 1 <= nd && nd <= 32"
 
 ///|
 fn header_math() -> Unit raise {
-  let args = "win,input,cap,fuel,start,hist,last"
+  let args = "seed,win,input,cap,fuel,start,hist,last"
   def(
     "zcl_input",
     "zcl_input(\{args},nll,nd,ncl) == (if start+14+3*ncl <= 8*LENGTH(input) { zcheck_cl(\{args},nll,nd,start+14+3*ncl,cl_lengths(input,start+14,ncl)) } else { MemberResultOf(1,0,hist) })",
@@ -19,7 +19,7 @@ fn header_math() -> Unit raise {
   let nc = "4+le_bits(input,start+10,4)"
   let _ = lemma(
     "zbegin_fields",
-    "∀ win : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ fuel : Num, ∀ start : Num, ∀ hist : \{bs}, ∀ last : Num, start+14 <= 8*LENGTH(input) → zbegin(\{args}) == (if 286 < \{nll} { MemberResultOf(1,0,hist) } else { zcl_input(\{args},\{nll},\{nd},\{nc}) })",
+    "∀ seed : \{bs}, ∀ win : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ fuel : Num, ∀ start : Num, ∀ hist : \{bs}, ∀ last : Num, start+14 <= 8*LENGTH(input) → zbegin(\{args}) == (if 286 < \{nll} { MemberResultOf(1,0,hist) } else { zcl_input(\{args},\{nll},\{nd},\{nc}) })",
     seq([
       strip(),
       arw(
@@ -87,7 +87,7 @@ fn count_state(index : Int32, bound : String) -> String {
   if index == 0 {
     registers(
       [],
-      "3 <= p && \{remaining} < outer && \{remaining} < fuel && zbegin(win,input,LENGTH(buf),fuel,p,hist,last) == \{res} && \{base}",
+      "3 <= p && \{remaining} < outer && \{remaining} < fuel && zbegin(seed,win,input,LENGTH(buf),fuel,p,hist,last) == \{res} && \{base}",
       [(23, "2")],
     )
   } else {
@@ -178,7 +178,7 @@ fn count_field(index : Int32) -> Fragment raise {
       consume,
       have("\{p} == \{start}+10", @int.asm_arith_tac),
       get_fact("zbegin_fields", [
-        "(win : Num)", source, capacity, "(fuel : Num)", start, history, "(last : Num)",
+        "(seed : \{bs})", "(win : Num)", source, capacity, "(fuel : Num)", start, history, "(last : Num)",
       ]),
       @tactics.mp_tac(at("le_bits_bound", ["5", source, start])),
       @tactics.mp_tac(at("le_bits_bound", ["5", source, start + "+5"])),

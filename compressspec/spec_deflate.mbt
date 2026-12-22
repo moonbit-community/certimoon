@@ -197,6 +197,9 @@ fn define_commands() -> Unit raise {
     ("OutputFull", []),
     ("UnsupportedDictionary", []),
     ("Exhausted", []),
+    ("NeedDictionary", ["Num"]),
+    ("WrongDictionary", ["Num"]),
+    ("ChecksumMismatch", []),
   ])
   @logic.datatype("stepResult", [
     ("Next", ["ZState"]),
@@ -253,22 +256,23 @@ fn define_commands() -> Unit raise {
       #|   } else { bad_command } } })
     ),
   )
+  define_seed_copy()
   def(
     "match_command",
     (
-      #|match_command(window, hist, ph, q, n, d) ==
-      #|  (if 1 <= d && d <= LENGTH(hist) && d <= window {
-      #|    (false, ZState(q, copy(n, d, hist), ph))
+      #|match_command(seed, window, hist, ph, q, n, d) ==
+      #|  (if 1 <= d && d <= LENGTH(hist) + LENGTH(seed) && d <= window {
+      #|    (false, ZState(q, seed_copy(n, d, hist, seed), ph))
       #|  } else { bad_command })
     ),
   )
   def(
     "distance_command",
     (
-      #|distance_command(window, input, hist, ph, n, tok) ==
+      #|distance_command(seed, window, input, hist, ph, n, tok) ==
       #|  (if SND(tok) == 0 || 30 <= FST(tok) { bad_command } else {
       #|    ((k : Num) => if in_bits(input, SND(tok), k) {
-      #|      match_command(window, hist, ph, SND(tok) + k, n,
+      #|      match_command(seed, window, hist, ph, SND(tok) + k, n,
       #|        EL(FST(tok), dist_base) + le_bits(input, SND(tok), k))
       #|    } else { bad_command })(EL(FST(tok), dist_extra)) })
     ),
@@ -276,9 +280,9 @@ fn define_commands() -> Unit raise {
   def(
     "length_command",
     (
-      #|length_command(window, input, q, hist, ph, dlens, i) ==
+      #|length_command(seed, window, input, q, hist, ph, dlens, i) ==
       #|  ((k : Num) => if in_bits(input, q, k) {
-      #|    distance_command(window, input, hist, ph, EL(i, len_base) + le_bits(input, q, k),
+      #|    distance_command(seed, window, input, hist, ph, EL(i, len_base) + le_bits(input, q, k),
       #|      decode_symbol(input, q + k, dlens, 15))
       #|  } else { bad_command })(EL(i, len_extra))
     ),
@@ -287,29 +291,29 @@ fn define_commands() -> Unit raise {
   def(
     "token_command",
     (
-      #|token_command(window, input, hist, last, ll, dlens, tok) ==
+      #|token_command(seed, window, input, hist, last, ll, dlens, tok) ==
       #|  (if SND(tok) == 0 || 285 < FST(tok) { bad_command } else {
       #|   if FST(tok) < 256 {
       #|     (false, ZState(SND(tok), CONS(word(FST(tok)), hist), Tokens(last, ll, dlens)))
       #|   } else { if FST(tok) == 256 { (last, ZState(SND(tok), hist, Header)) } else {
-      #|     length_command(window, input, SND(tok), hist, Tokens(last, ll, dlens), dlens, FST(tok) - 257)
+      #|     length_command(seed, window, input, SND(tok), hist, Tokens(last, ll, dlens), dlens, FST(tok) - 257)
       #|   } } })
     ),
   )
   prim(
     "phase_command",
     (
-      #|phase_command(Header, (window : Num), input, p, hist) ==
+      $|phase_command(Header, (seed : \{bs}), (window : Num), input, p, hist) ==
       #|  (if in_bits(input, p, 3) {
       #|    block_command(input, p + 3, hist, stream_bit(input, p) == 1, le_bits(input, p + 1, 2))
       #|  } else { bad_command }) &&
-      #|phase_command(Tokens(last, ll, dlens), window, input, p, hist) ==
-      #|  token_command(window, input, hist, last, ll, dlens, decode_symbol(input, p, ll, 15))
+      #|phase_command(Tokens(last, ll, dlens), seed, window, input, p, hist) ==
+      #|  token_command(seed, window, input, hist, last, ll, dlens, decode_symbol(input, p, ll, 15))
     ),
     on="phase",
   )
   def(
-    "command", "command(window, input, s) == phase_command(zphase(s), window, input, cursor(s), history(s))",
+    "command", "command(window, input, s) == phase_command(zphase(s), NIL, window, input, cursor(s), history(s))",
   )
 }
 

@@ -20,6 +20,15 @@ pub const STATUS_UNSUPPORTED_DICTIONARY : Int = -3
 pub const STATUS_WORKSPACE_TOO_SMALL : Int = -4
 
 ///|
+pub const STATUS_NEED_DICTIONARY : Int = -5
+
+///|
+pub const STATUS_WRONG_DICTIONARY : Int = -6
+
+///|
+pub const STATUS_CHECKSUM_MISMATCH : Int = -7
+
+///|
 /// Typed error surfaced by the safe MoonBit convenience API.
 #derive(Eq, Debug)
 pub(all) enum DecodeError {
@@ -27,6 +36,9 @@ pub(all) enum DecodeError {
   OutputFull
   UnsupportedDictionary
   WorkspaceTooSmall
+  NeedDictionary(UInt)
+  WrongDictionary(UInt)
+  ChecksumMismatch
 }
 
 ///|

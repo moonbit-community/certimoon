@@ -6,18 +6,18 @@
 let token_phase = "Tokens(last == 1,ll,dl)"
 
 ///|
-let scan_vars = "∀ win : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ fuel : Num, ∀ p : Num, ∀ hist : \{bs}, "
+let scan_vars = "∀ seed : \{bs}, ∀ win : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ fuel : Num, ∀ p : Num, ∀ hist : \{bs}, "
 
 ///|
 fn command_rules() -> Unit raise {
-  let run = "(t : ZState) => zscan(fuel,win,input,cap,t)"
-  let args = "win,input,cap,fuel,start,hist,last,ll,dl"
-  let window = "win"
+  let run = "(t : ZState) => zscan(fuel,seed,win,input,cap,t)"
+  let args = "seed,win,input,cap,fuel,start,hist,last,ll,dl"
+  let window = "seed,win"
   let commit = (cmd : String) => {
     "zcommit(input,cap,ZState(start,hist,\{token_phase}),\{run},\{cmd})"
   }
   def(
-    "zafter", "zafter(win,input,cap,fuel,p,hist,last) == (if last == 1 { zend(DIV(p+7,8),hist) } else { zscan(fuel,win,input,cap,ZState(p,hist,Header)) })",
+    "zafter", "zafter(seed,win,input,cap,fuel,p,hist,last) == (if last == 1 { zend(DIV(p+7,8),hist) } else { zscan(fuel,seed,win,input,cap,ZState(p,hist,Header)) })",
   )
   def(
     "ztoken",
@@ -42,10 +42,10 @@ fn command_rules() -> Unit raise {
   let _ = lemma(
     "ztoken_scan",
     scan_vars +
-    "∀ last : Num, ∀ ll : \{ns}, ∀ dl : \{ns}, zscan(SUC(fuel),win,input,cap,ZState(p,hist,\{token_phase})) == ztoken(win,input,cap,fuel,p,hist,last,ll,dl,zsearch(input,p,ll,0,0))",
+    "∀ last : Num, ∀ literals : \{ns}, ∀ distances : \{ns}, zscan(SUC(fuel),seed,win,input,cap,ZState(p,hist,Tokens(last == 1,literals,distances))) == ztoken(seed,win,input,cap,fuel,p,hist,last,literals,distances,zsearch(input,p,literals,0,0))",
     rw(
       [
-        "zscan", "command", "zphase", "cursor", "history", "phase_command", "ztoken",
+        "zscan", "seed_command", "zphase", "cursor", "history", "phase_command", "ztoken",
         "zsearch_start",
       ].map(thm) +
       [
@@ -59,18 +59,18 @@ fn command_rules() -> Unit raise {
     input_vars + "zlen(input,i+2) == zcompl(input,i)",
     rw([thm("zlen"), thm("zcompl"), arith("∀ i : Num, i+2+1 == i+3")]),
   )
-  let front = "zscan(SUC(fuel),win,input,cap,ZState(p,hist,Header))"
+  let front = "zscan(SUC(fuel),seed,win,input,cap,ZState(p,hist,Header))"
   let end = "8*(i+4+zlen(input,i))"
   let out = "stored_bytes(zlen(input,i),input,i+4,hist)"
   let tag = "le_bits(input,p+1,2)"
   def(
     "zstored",
-    "zstored(win,input,cap,fuel,i,hist,last) == (if !(i+4 <= LENGTH(input) && i+4+zlen(input,i) <= LENGTH(input) && zlen(input,i)+zcompl(input,i) == 65535) { MemberResultOf(1,0,hist) } else { if !(LENGTH(hist)+zlen(input,i) <= cap) { MemberResultOf(2,0,hist) } else { zafter(win,input,cap,fuel,\{end},\{out},last) } })",
+    "zstored(seed,win,input,cap,fuel,i,hist,last) == (if !(i+4 <= LENGTH(input) && i+4+zlen(input,i) <= LENGTH(input) && zlen(input,i)+zcompl(input,i) == 65535) { MemberResultOf(1,0,hist) } else { if !(LENGTH(hist)+zlen(input,i) <= cap) { MemberResultOf(2,0,hist) } else { zafter(seed,win,input,cap,fuel,\{end},\{out},last) } })",
   )
   let _ = lemma(
     "zstored_scan",
     scan_vars +
-    "∀ i : Num, p+3 <= 8*LENGTH(input) && DIV(p+3+7,8) == i && \{tag} == 0 → \{front} == zstored(win,input,cap,fuel,i,hist,stream_bit(input,p))",
+    "∀ i : Num, p+3 <= 8*LENGTH(input) && DIV(p+3+7,8) == i && \{tag} == 0 → \{front} == zstored(seed,win,input,cap,fuel,i,hist,stream_bit(input,p))",
     seq([
       strip(),
       have(
@@ -134,7 +134,7 @@ fn command_rules() -> Unit raise {
 ///|
 fn header_rules() -> Array[@kernel.Thm] {
   [
-    "zscan", "command", "phase_command", "cursor", "history", "zphase", "in_bits",
+    "zscan", "seed_command", "phase_command", "cursor", "history", "zphase", "in_bits",
     "block_command",
   ].map(thm)
 }

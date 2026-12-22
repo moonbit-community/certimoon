@@ -17,7 +17,7 @@ let accum_zero_eq : String = accum_names.map(v => "\{v} == \{vec_zero}").join(" 
 let accum_vars : String = row_vars + "∀ k : Num, ∀ a : Num, ∀ b : Num, " + vec_vars(accum_names)
 
 ///|
-let accum_pred : String = "adler_simd(out,i,k,a,b,\{accum_args})"
+let accum_pred : String = "adler_simd(adler,out,i,k,a,b,\{accum_args})"
 
 ///|
 fn typed_vec(x : String) -> String {
@@ -38,7 +38,7 @@ fn adler_accumulators() -> Unit raise {
   let y = row_load("i+16")
   let a0 = "a+adler_hsum(sums)"
   let b0 = "b+a*k+adler_hsum(before)*32+adler_dots(\{cols})"
-  let projected = "adler_deferred(out,i,k,\{a0},\{b0})"
+  let projected = "adler_deferred(adler,out,i,k,\{a0},\{b0})"
   def("adler_blocks","adler_blocks(k) == (∃ rows : Num, k == 32*rows && rows <= 173)")
   let blocks = lemma(
     "adler_blocks_next",
@@ -48,7 +48,7 @@ fn adler_accumulators() -> Unit raise {
   def("adler_simd","\{accum_pred} == (\{projected} && adler_blocks(k) && \{col_bounds(col_names,"k")} && (k == 0 → \{accum_zero_eq}))")
   let _ = lemma(
     "adler_simd_start",
-    row_vars + "∀ a : Num, ∀ b : Num, adler_at(out,i,a,b) → adler_simd(out,i,0,a,b,\{accum_zero})",
+    row_vars + "∀ a : Num, ∀ b : Num, adler_at(adler,out,i,a,b) → adler_simd(adler,out,i,0,a,b,\{accum_zero})",
     seq([
       strip(),
       asimp([thm("adler_simd"),thm("adler_hzero"),thm("adler_dots_zero"),thm("adler_col_zero"),
@@ -58,12 +58,12 @@ fn adler_accumulators() -> Unit raise {
   )
   let size = lemma(
     "adler_deferred_size",
-    row_vars + "∀ k : Num, ∀ a : Num, ∀ b : Num, adler_deferred(out,i,k,a,b) → a < 4294967296 && b < 4294967296",
+    row_vars + "∀ k : Num, ∀ a : Num, ∀ b : Num, adler_deferred(adler,out,i,k,a,b) → a < 4294967296 && b < 4294967296",
     seq([rw([thm("adler_deferred")]),strip(),arw([])]),
   )
   let _ = lemma(
     "adler_simd_fold",
-    accum_vars + "\{accum_pred} → adler_deferred(out,i,k,\{a0},b+a*k+adler_hsum(before)*32+adler_hsum(\{vec_weighted(col_names,adler_weights())}))",
+    accum_vars + "\{accum_pred} → adler_deferred(adler,out,i,k,\{a0},b+a*k+adler_hsum(before)*32+adler_hsum(\{vec_weighted(col_names,adler_weights())}))",
     seq([
       rw([thm("adler_simd")]),strip(),
       @tactics.first_assum(t => @tactics.strip_assume_tac(@drule.match_mp(size)(t))),
@@ -85,11 +85,11 @@ fn adler_accumulators() -> Unit raise {
   let plus = arith("∀ b : Num, ∀ a : Num, ∀ k : Num, ∀ t : Num, ∀ s : Num, ∀ w : Num, ∀ r : Num, b+a*(k+32)+(t+s)*32+(w+r) == b+a*k+t*32+w+32*(a+s)+r")
   let _ = lemma(
     "adler_simd_step",
-    accum_vars + "\{accum_pred} && i+32 <= LENGTH(out) && k < 5521 → adler_simd(out,i+32,k+32,a,b,\{next.join(",")})",
+    accum_vars + "\{accum_pred} && i+32 <= LENGTH(out) && k < 5521 → adler_simd(adler,out,i+32,k+32,a,b,\{next.join(",")})",
     seq([
       rw([thm("adler_simd")]),gen(),@tactics.disch_then(t => @tactics.strip_assume_tac(t)),
       have("\{k}+32 <= 5552",@int.asm_arith_tac),
-      @tactics.mp_tac(at("adler_advance32",[out,i,k,"\{a}+\{s}","\{b}+\{a}*\{k}+\{t}*32+\{w}"])),
+      @tactics.mp_tac(at("adler_advance32",["(adler : Word[32])",out,i,k,"\{a}+\{s}","\{b}+\{a}*\{k}+\{t}*32+\{w}"])),
       @tactics.mp_tac(at("adler_dots_step",col_names.map(typed_vec)+[x0,y0,k])),
       arw([]),
       @tactics.disch_then(t => @tactics.strip_assume_tac(t)),

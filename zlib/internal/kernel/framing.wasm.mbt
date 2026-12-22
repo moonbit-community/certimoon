@@ -135,3 +135,57 @@ extern "wasm" fn trailer(
   #|  i32.add
   #|  i32.store offset=4
   #|  local.get 3)
+
+///|
+/// Called only after a valid FDICT header and a complete DICTID.
+#borrow(src, work)
+extern "wasm" fn check_dict(
+  src : Bytes,
+  work : FixedArray[Byte],
+  has_dict : Int,
+  got : Int,
+) -> Int =
+  #|(func (param i32 i32 i32 i32) (result i32)
+  #|  (local i32)
+  #|  local.get 0
+  #|  i32.load8_u offset=2
+  #|  i32.const 24
+  #|  i32.shl
+  #|  local.get 0
+  #|  i32.load8_u offset=3
+  #|  i32.const 16
+  #|  i32.shl
+  #|  i32.add
+  #|  local.get 0
+  #|  i32.load8_u offset=4
+  #|  i32.const 8
+  #|  i32.shl
+  #|  i32.add
+  #|  local.get 0
+  #|  i32.load8_u offset=5
+  #|  i32.add
+  #|  local.set 4
+  #|  local.get 2
+  #|  i32.eqz
+  #|  local.get 3
+  #|  local.get 4
+  #|  i32.ne
+  #|  i32.or
+  #|  if (result i32)
+  #|    local.get 1
+  #|    local.get 4
+  #|    i32.store offset=8
+  #|    i32.const -6
+  #|    i32.const -5
+  #|    local.get 2
+  #|    select
+  #|  else
+  #|    i32.const 1
+  #|    local.get 0
+  #|    i32.load8_u
+  #|    i32.const 4
+  #|    i32.shr_u
+  #|    i32.const 8
+  #|    i32.add
+  #|    i32.shl
+  #|  end)

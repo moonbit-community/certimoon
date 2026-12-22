@@ -6,7 +6,7 @@ let needed = "nll+nd-LENGTH(lens)"
 
 ///|
 fn expansion_rules() -> Unit raise {
-  let a = "win,input,cap,fuel,start,hist,last"
+  let a = "seed,win,input,cap,fuel,start,hist,last"
   let args = "\{a},nll,nd,tree,lens,t"
   def(
     "zprev",
@@ -16,7 +16,7 @@ fn expansion_rules() -> Unit raise {
     "zrun",
     "zrun(\{args},tok) == ((run : (Num,Num,Num)) => if FST(SND(run)) == 0 || nll+nd < LENGTH(lens)+FST(SND(run)) { MemberResultOf(1,0,hist) } else { zexpanded(\{a},nll,expand(t,nll+nd,tree,input,FST(run),APPEND(lens,REPLICATE(FST(SND(run)),SND(SND(run)))))) })(read_run(input,lens,tok))",
   )
-  let vars = "∀ win : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ fuel : Num, ∀ start : Num, ∀ hist : \{bs}, ∀ last : Num, ∀ nll : Num, ∀ nd : Num, ∀ tree : \{ns}, ∀ lens : \{ns}, ∀ t : Num, "
+  let vars = "∀ seed : \{bs}, ∀ win : Num, ∀ input : \{bs}, ∀ cap : Num, ∀ fuel : Num, ∀ start : Num, ∀ hist : \{bs}, ∀ last : Num, ∀ nll : Num, ∀ nd : Num, ∀ tree : \{ns}, ∀ lens : \{ns}, ∀ t : Num, "
   let result = "zexpanded(\{a},nll,expand(SUC(t),nll+nd,tree,input,p,lens))"
   let _ = lemma(
     "zrun_invalid",

@@ -35,16 +35,18 @@ pub fn define_specs(funcs : Array[FunctionSpec]) -> Array[@kernel.Thm] raise {
 pub fn prove_export(
   funcs : Array[FunctionSpec],
   specs : Array[@kernel.Thm],
+  name~ : String = "inflate",
+  target~ : String = "dispatch",
 ) -> @kernel.Thm raise {
-  let f = pick(funcs,"inflate")
+  let f = pick(funcs,name)
   let scope = f.scope
   sym_prove(
-    "\{scope}_inflate_body",
+    "\{scope}_\{name}_body",
     f.body(),
     [],
     [],
     specs~,
-    calls=[(pick(funcs,"dispatch").ordinal, ["(inst : Inst)"] + f.terms())],
+    calls=[(pick(funcs,target).ordinal, ["(inst : Inst)"] + f.terms())],
     kind="lemma",
   )
 }
@@ -69,7 +71,7 @@ pub fn FunctionSpec::native(
 }
 
 ///|
-fn natives(funcs : Array[FunctionSpec]) -> String {
+pub fn natives(funcs : Array[FunctionSpec]) -> String {
   funcs
   .map(f => "EL(sfunc_ind(inst,\{f.index}),fs) == \{f.native("inst",f.code())}")
   .join(" && ")
@@ -138,7 +140,7 @@ fn prove_native(f : FunctionSpec, body : @kernel.Thm) -> @tactics.Tactic raise {
         @list.List([
           solve(@tactics.first_assum(th => @tactics.accept_tac(th))),
           solve(
-            seq([@tactics.x_gen_tac(tm(args)), @tactics.accept_tac(actual)]),
+            seq([@tactics.x_gen_tac(tm(args)), @logic.beta_goal(), @tactics.accept_tac(@equal.conv_rule(beta(),actual))]),
           ),
           solve(zeros_tac()),
           solve(arity_tac()),
@@ -176,14 +178,16 @@ pub fn prove_call(
   funcs : Array[FunctionSpec],
   module_th : @kernel.Thm,
   export_spec : @kernel.Thm,
+  name~ : String = "inflate",
 ) -> @kernel.Thm raise {
   let scope = funcs[0].scope
-  let entry = pick(funcs,"inflate")
+  let entry = pick(funcs,name)
+  let zvars = entry.binders().map(v => "∀ \{v}, ").join("")
   let f = funcs[entry.ordinal]
   let p = call_pre("(\{f.pre})", "vs0", "lc0")
   let q = call_post("(\{f.post})", "vs0", "lc0")
   lemma(
-    "\{scope}_inflate_call",
+    "\{scope}_\{name}_call",
     "\{module_vars}\{zvars}∀ vs0 : List[Value], ∀ lc0 : List[Value], \{natives(funcs)} → sl_triple_m(fs,tabs,inst,\{p},[Call(\{entry.index})],\{q},NIL)",
     seq([
       @tactics.repeat_tac(@tactics.gen_tac),
@@ -234,33 +238,26 @@ pub fn prove_leaf(
 }
 
 ///|
-pub fn length_calls(funcs : Array[FunctionSpec]) -> Array[(Int32, Array[String])] raise {
-  let inst = "(inst : Inst)"
-  let calls = []
-  let src_pts = "pts(val((src : Word[32])),(input : \{bs}))"
-  for k in 0..<3 {
-    let rest =
-      stars(
-        [
-          src_pts,
-          "pts(val((dst : Word[32])),(buf : \{bs}))",
-          "zmeta((nw : Word[32]),(work : Word[32]),(m0 : Word[32]),(m1 : Word[32]))",
-        ],
-        frame,
-      )
-    let fp = region("zborrow\{k}(\{header_args()},\{rest})")
-    calls.push(
-      (
-        pick(funcs,"length").ordinal,
-        [
-          inst,
-          as_word(reg_vars[2 * k]),
-          as_word(reg_vars[2 * k + 1]),
-          limits,
-          fp,
-        ],
-      ),
-    )
-  }
-  calls
+pub fn length_calls(
+  funcs : Array[FunctionSpec],
+  dict~ : Bool = false,
+  order~ : Array[Int] = [0,1,2],
+  facts~ : String? = None,
+) -> Array[(Int32, Array[String])] raise {
+  let premise = facts.unwrap_or(if dict { dict_limits } else { limits })
+  order.map(k => {
+    let tail = if k == 3 {
+      "star(pts(val((dp : Word[32])),(seed : \{bs})),\{frame})"
+    } else if dict { dict_frame(frame) } else { frame }
+    let rest = stars([
+      "pts(val((src : Word[32])),(input : \{bs}))",
+      "pts(val((dst : Word[32])),(buf : \{bs}))",
+      "zmeta((nw : Word[32]),(work : Word[32]),(m0 : Word[32]),(m1 : Word[32]))",
+    ],tail)
+    let args = if k == 3 { dict_headers() } else { header_args() }
+    let fp = region("zborrow\{k}(\{args},\{rest})")
+    let regs = if k == 3 { dict_regs[4:6].to_owned() } else { reg_vars[2*k:2*k+2].to_owned() }
+    (pick(funcs,"length").ordinal,
+      ["(inst : Inst)",as_word(regs[0]),as_word(regs[1]),premise,fp])
+  })
 }

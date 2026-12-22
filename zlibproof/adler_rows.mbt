@@ -2,7 +2,7 @@
 // scalar tail. Weight is the sum of the new prefixes, including this byte.
 
 ///|
-let row_vars = "∀ out : List[Word[8]], ∀ i : Num, "
+let row_vars = "∀ adler : Word[32], ∀ out : List[Word[8]], ∀ i : Num, "
 
 ///|
 fn row_load(index : String) -> String {
@@ -35,16 +35,16 @@ fn adler_rows() -> Unit raise {
   let vb = "\{b}+\{n}*\{a}+adler_weight(\{n},\{out},\{i})"
   let span = lemma(
     "adler_span",
-    "∀ n : Num, \{row_vars}∀ k : Num, ∀ a : Num, ∀ b : Num, adler_deferred(out,i,k,a,b) && i+n <= LENGTH(out) && k+n <= 5552 → adler_deferred(out,i+n,k+n,a+adler_sum(n,out,i),b+n*a+adler_weight(n,out,i))",
+    "∀ n : Num, \{row_vars}∀ k : Num, ∀ a : Num, ∀ b : Num, adler_deferred(adler,out,i,k,a,b) && i+n <= LENGTH(out) && k+n <= 5552 → adler_deferred(adler,out,i+n,k+n,a+adler_sum(n,out,i),b+n*a+adler_weight(n,out,i))",
     @tactics.thenl(@nums.induct_tac,@list.List([
       seq([strip(),arw([thm("adler_sum"),thm("adler_weight"),@arith.thm("ADD_CLAUSES"),@arith.thm("MULT_CLAUSES")])]),
       seq([
         strip(),
-        have("adler_deferred(\{out},\{i}+\{n},\{k}+\{n},\{va},\{vb})",seq([
+        have("adler_deferred((adler : Word[32]),\{out},\{i}+\{n},\{k}+\{n},\{va},\{vb})",seq([
           @tactics.first_assum(t => @tactics.match_mp_tac(t)),
           arw([]), @int.asm_arith_tac,
         ])),
-        @tactics.mp_tac(at("adler_next",[out,"\{i}+\{n}",va,vb,"\{k}+\{n}"])),
+        @tactics.mp_tac(at("adler_next",["(adler : Word[32])",out,"\{i}+\{n}",va,vb,"\{k}+\{n}"])),
         @tactics.thenl(@tactics.ants_tac,@list.List([
           seq([arw([]),@int.asm_arith_tac]),
           seq([
@@ -80,7 +80,7 @@ fn adler_rows() -> Unit raise {
   }
   let row = lemma(
     "adler_row",
-    row_vars + "i+32 <= LENGTH(out) → adler_sum(32,out,i) == row_sum(\{x},\{y}) && adler_weight(32,out,i) == row_weight(\{x},\{y})",
+    "∀ out : List[Word[8]], ∀ i : Num, i+32 <= LENGTH(out) → adler_sum(32,out,i) == row_sum(\{x},\{y}) && adler_weight(32,out,i) == row_weight(\{x},\{y})",
     seq([
       strip(),
       have("\{i}+16 <= LENGTH(\{out})",@int.asm_arith_tac),
@@ -92,10 +92,10 @@ fn adler_rows() -> Unit raise {
   )
   let _ = lemma(
     "adler_advance32",
-    row_vars + "∀ k : Num, ∀ a : Num, ∀ b : Num, adler_deferred(out,i,k,a,b) && i+32 <= LENGTH(out) && k+32 <= 5552 → adler_deferred(out,i+32,k+32,a+row_sum(\{x},\{y}),b+32*a+row_weight(\{x},\{y}))",
+    row_vars + "∀ k : Num, ∀ a : Num, ∀ b : Num, adler_deferred(adler,out,i,k,a,b) && i+32 <= LENGTH(out) && k+32 <= 5552 → adler_deferred(adler,out,i+32,k+32,a+row_sum(\{x},\{y}),b+32*a+row_weight(\{x},\{y}))",
     seq([
       strip(),
-      @tactics.mp_tac(specialize(span,["32",out,i,k,a,b])),
+      @tactics.mp_tac(specialize(span,["32","(adler : Word[32])",out,i,k,a,b])),
       asimp([row]),
     ]),
   )

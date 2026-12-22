@@ -36,6 +36,16 @@ fn prove_placement() -> @kernel.Thm raise {
     "\{placed(original,m)} == (if \{short} { \{image("NIL")} } else { ∃ ws : \{ws_ty}, LENGTH(ws) == 1022 && \{image("ws")} })",
     doc="Disjoint regions and one concrete outside heap reconstruct the entire memory. The same outside heap is required at return, including every gap and any workspace tail.",
   )
+  def(
+    "zdict_placed",
+    "zdict_placed(\{args},(dp : Word[32]),(seed : \{bs}),(outside : \{heap}),\{m}) == \{memory(original,dict_frame(outside_frame))}(heap_of(m))",
+    doc="The four byte regions, one copy of each distinct header and the exact remaining heap, in any order. A short workspace contributes only its header.",
+  )
+  let _ = lemma(
+    "zdict_mem_placement",
+    "\{abi_all}∀ dp : Word[32], ∀ seed : \{bs}, ∀ dest : \{bs}, ∀ outside : \{heap}, ∀ m : \{mem_type}, LENGTH(dest) == LENGTH(buf) → (\{memory(["(dest : "+bs+")", original[1],original[2]],dict_frame(outside_frame))}(heap_of(m)) == \{dict_placed(["(dest : "+bs+")", original[1],original[2]],m)})",
+    seq([strip(),arw([thm("zdict_placed")])]),
+  )
   let data = ["(dest : \{bs})", original[1], original[2]]
   let mem = memory(data, outside_frame)
   lemma(
@@ -53,4 +63,12 @@ fn prove_placement() -> @kernel.Thm raise {
         arith("∀ p : Num, p+4+4 == p+8")]),
     ]),
   )
+}
+
+///|
+fn dict_placed(data : Array[String], m : String) -> String {
+  if data.length() == 4 {
+    return "zlib_dict_placed(\{placement_args(data)},(dp : Word[32]),(seed : \{bs}),\{data[3]},(outside : \{heap}),\{m})"
+  }
+  "zdict_placed(\{placement_args(data)},(dp : Word[32]),(seed : \{bs}),(outside : \{heap}),\{m})"
 }

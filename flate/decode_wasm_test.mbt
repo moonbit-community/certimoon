@@ -31,3 +31,14 @@ test "reserved block, bad stored length and distance with no history" {
   }
   assert_true(@flate.decode(b"\x03", -1) == Err(OutputFull))
 }
+
+///|
+#cfg(target="wasm")
+test "a single match can span dictionary and overlapping output" {
+  let raw = b"\x83\x21\x00"
+  assert_true(@flate.decode_with_dict(raw, b"ABC", 8) == Ok(b"ABCABCAB"))
+  assert_true(@flate.decode_with_dict(raw, b"BC", 8) == Err(Invalid))
+  assert_true(@flate.decode_with_dict(raw, b"ABC", 7) == Err(OutputFull))
+  assert_true(@flate.decode_prefix_with_dict(raw + b"tail", b"ABC", 10) ==
+    Ok({ output: b"ABCABCAB", consumed: 3, }))
+}

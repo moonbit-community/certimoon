@@ -1,7 +1,8 @@
 ///|
 /// Decode from src_off up to the exclusive src_len, writing at most dst_cap
 /// bytes starting at dst_off. Callers validate ranges and disjoint buffers.
-/// M12 passes a borrowed placeholder for dict and a zero dict_len.
+/// dict_len covers the entire dictionary. The window check below limits
+/// access to its final min(dict_len, window) bytes.
 /// Locals 1, 11..13 hold ip, out_pos, the low-bit-first buffer and width.
 /// 14..15 hold BFINAL and the token/header switch. 16..21 are code,
 /// depth, base, extra width, length and distance. 22..24 hold nLL, nD
@@ -2364,12 +2365,64 @@ pub extern "wasm" fn inflate_raw(
   #|      i32.sub
   #|      local.set 13
   #|      ;; Check history and window before testing space for the entire match.
-  #|      i32.const -1
+  #|      ;; A cross-boundary match starts q bytes from the dictionary end.
+  #|      ;; Copy min(n,q) once. The remainder sees the whole period in dst.
   #|      local.get 21
   #|      local.get 11
   #|      i32.gt_u
-  #|      br_if 2
-  #|      drop
+  #|      if
+  #|        local.get 21
+  #|        local.get 11
+  #|        i32.sub
+  #|        local.set 18
+  #|        i32.const -1
+  #|        local.get 18
+  #|        local.get 7
+  #|        i32.gt_u
+  #|        br_if 3
+  #|        drop
+  #|        i32.const -1
+  #|        local.get 21
+  #|        local.get 8
+  #|        i32.gt_u
+  #|        br_if 3
+  #|        drop
+  #|        i32.const -2
+  #|        local.get 5
+  #|        local.get 11
+  #|        i32.sub
+  #|        local.get 20
+  #|        i32.lt_u
+  #|        br_if 3
+  #|        drop
+  #|        local.get 20
+  #|        local.get 18
+  #|        local.get 20
+  #|        local.get 18
+  #|        i32.lt_u
+  #|        select
+  #|        local.set 19
+  #|        local.get 3
+  #|        local.get 11
+  #|        i32.add
+  #|        local.get 6
+  #|        local.get 7
+  #|        local.get 18
+  #|        i32.sub
+  #|        i32.add
+  #|        local.get 19
+  #|        memory.copy
+  #|        local.get 11
+  #|        local.get 19
+  #|        i32.add
+  #|        local.set 11
+  #|        local.get 20
+  #|        local.get 19
+  #|        i32.sub
+  #|        local.tee 20
+  #|        i32.eqz
+  #|        br_if 2
+  #|      end
   #|      i32.const -1
   #|      local.get 21
   #|      local.get 8
