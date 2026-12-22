@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/certimoon/internal/crc32"
+
+// Values
+pub fn crc32_init_table(FixedArray[Byte]) -> Int32
+
+pub fn crc32_update(Int32, Bytes, Int32, Int32, FixedArray[Byte]) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

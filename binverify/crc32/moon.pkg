@@ -1,0 +1,10 @@
+pkgtype(kind: "foreign_library")
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/internal/crc32" @kernel,
+}
+
+options(
+  targets: { "export.mbt": [ "wasm" ], "crc32_test.mbt": [ "wasm" ] },
+)

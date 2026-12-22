@@ -1,0 +1,3 @@
+import {
+  "moonbit-community/certimoon/internal/crc32" @kernel,
+}

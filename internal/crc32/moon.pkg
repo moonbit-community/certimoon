@@ -1,0 +1,6 @@
+options(
+  targets: {
+    "crc32.wasm.mbt": [ "wasm" ],
+    "portable.mbt": [ "not", "wasm" ],
+  },
+)

@@ -1,19 +1,22 @@
-// Full verification of CRC-32: `verify` proves WasmCert, the core logic and
-// CRC-32 with no theory fast-loaded from its `.holi` interface, and prints a
-// JSON line.
+// Replay WasmCert, the core logic and the complete CRC-32 export closure in a fresh
+// process with interface fast loading disabled. Emit one JSON record.
 
 ///|
 fn main {
   if @env.get_env_var("WASMCERT_PROOF_TRACE") == Some("1") {
     @logic.set_trace(true)
+  } else {
+    // Keep the ordinary CLI output machine-readable during HOL replay.
+    @pp.stdout_sink.val = _ => ()
   }
   let args = @env.args()
   if args.length() != 2 || args[1] != "verify" {
     println("usage: crc32 verify")
     @env.exit(2)
   }
-  let start = @bench.monotonic_clock_start()
-  let declarations = @checksum.verify() catch {
+  let report = @logic.verify_release(
+    "crc32proof", @crc32proof.load, @crc32proof.release_roots,
+  ) catch {
     e => {
       let row : Json = { "status": "FAIL", "error": e.to_string() }
       println(row.stringify())
@@ -21,12 +24,5 @@ fn main {
       return
     }
   }
-  let row : Json = {
-    "status": "VERIFIED",
-    "declarations": @json.ToJson::to_json(declarations),
-    "axioms": @json.ToJson::to_json(@kernel.axioms().length()),
-    "trusted": @json.ToJson::to_json(@kernel.trusted_theories().length()),
-    "ms": @json.ToJson::to_json(@bench.monotonic_clock_end(start) / 1000.0),
-  }
-  println(row.stringify())
+  println(@json.ToJson::to_json(report).stringify())
 }

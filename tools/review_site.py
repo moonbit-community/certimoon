@@ -37,6 +37,7 @@ PACKAGES = [
     "logic",
     "tlsf",
     "crc32",
+    "crc32proof",
     "binverify/bsearch",
     "binverify/crc32_bitwise",
     "binverify/crc32_table",

@@ -1,8 +1,7 @@
 import {
-  "moonbit-community/certimoon/crc32" @checksum,
+  "moonbit-community/certimoon/crc32proof",
   "moonbit-community/certimoon/logic",
-  "moonbitlang/hol_light/kernel",
-  "moonbitlang/core/bench",
+  "moonbitlang/hol_light/pp",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
 }
