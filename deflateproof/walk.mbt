@@ -58,7 +58,7 @@ let iter_vars : Array[String] = ["lead : \{bs}","xs : \{bs}","prefix : \{bs}"]+s
 let iter_fields : Array[String] = [lead,xs,prefix_bytes]+scratch_regs.map(as_word)
 
 ///|
-let regs : Array[String] = params+["word(\{pos})","word(\{start})"]+scratch_regs
+let regs : Array[String] = params+["word(\{start})","word(\{pos})"]+scratch_regs
 
 ///|
 let iter_req = "(\{loop_req}) && \{path} && \{chunk} == \{rank}"
@@ -80,7 +80,7 @@ fn loop_state(condition : String) -> String {
 let init_state : String = loop_state("< \{source_len}+1")
 
 ///|
-let final_regs : Array[String] = params+["word(LENGTH(\{all_blocks}))","word(\{source_len})"]+scratch_regs
+let final_regs : Array[String] = params+["word(\{source_len})","word(LENGTH(\{all_blocks}))"]+scratch_regs
 
 ///|
 let end_state : String = state_lambda+"vs == NIL && (∃ a0 : Word[32], ∃ a1 : Word[32], ∃ a2 : Word[32], "+
@@ -93,7 +93,7 @@ let here = "word_add(\{src},word(\{start}))"
 let saved = "star(pts(val(\{src}),\{lead}),pts(val(\{here})+\{plen},\{rest}))"
 
 ///|
-let next_regs : Array[String] = params+["word(\{pos})","word(\{start})","word(\{plen})","word(\{unit_len})","word(\{chunk})"]
+let next_regs : Array[String] = params+["word(\{start})","word(\{pos})","word(\{plen})","word(\{unit_len})","word(\{chunk})"]
 
 ///|
 let after_block : String = state_lambda+"vs == NIL && lc == \{values(next_regs)} && (\{iter_req}) && (\{ready}) && \{run_mem("\{start}+\{plen}",pnext)}(h)"
@@ -102,8 +102,10 @@ let after_block : String = state_lambda+"vs == NIL && lc == \{values(next_regs)}
 fn iter_calls() -> Array[(Int,Array[String])] raise {
   let fp = region(current_mem)
   let p = (x : String)=>(role("pointer").ordinal,[inst,x,iter_req,fp])
-  [(role("size").ordinal,[inst,xs,iter_req,fp]),p(hp),p(src),p(dst),
-    (role("encode_block").ordinal,[inst,dst,buf,prefix_bytes,as_word("work"),hp,hn,here,part,start,last,iter_req,
+  [(role("size").ordinal,[inst,xs,iter_req,fp]),
+    (role("history_ptr").ordinal,[inst,hp,hn,src,start,iter_req,fp]),
+    (role("history_size").ordinal,[inst,hn,start,iter_req,fp]),p(src),p(dst),
+    (role("encode_block").ordinal,[inst,dst,buf,prefix_bytes,as_word("work"),window_ptr,window_len,here,part,start,last,iter_req,
       region("star(\{saved},\{frame})")])]
 }
 
@@ -117,10 +119,11 @@ fn walk_registers(k : Int) -> Array[String] {
 
 ///|
 fn held(k : Int) -> Array[String] {
-  let args = [hp,"word(\{hn})",here,"word(\{plen})"]
+  let args = [window_ptr,"word(\{window_len})",here,"word(\{plen})"]
   match k {
-    2 => args[:2].to_owned()
-    3 => args
+    2 => [window_ptr]
+    3 => args[:2].to_owned()
+    4 => args
     _ => []
   }
 }
@@ -136,7 +139,7 @@ fn loop_step(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> (@kernel
     "sl_triple_g(enc_spec(inst),fs,tabs,inst,\{q},\{exact_loop},(ops : List[B_e]),\{end_state},[\{dec},\{q}])")
   let body = @kernel.vsubst(@list.List([(ops,tm("(ops : List[B_e])"))]),t)
   let steps = cuts(funcs,specs,body,"walk",@basics.dest_list(ops).to_array(),iter_calls(),
-    walk_registers,held,[[walk_open()],[],[],[],[enter_block()],walk_close()],{5:[after_block]})
+    walk_registers,held,[[walk_open()],[history_entry()],[history_entry()],[],[],[enter_block()],walk_close()],{6:[after_block]})
   (chain(body,steps),steps)
 }
 
@@ -158,7 +161,7 @@ fn unpack_path() -> @tactics.Tactic raise {
 ///|
 fn enter_block() -> @tactics.Tactic raise {
   let parts = @bool.conjuncts_rule(at("enc_partition",[xs])).to_array()
-  seq([unpack_path(),get_fact("enc_sub",[cap,pos]),
+  seq([rw([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]),unpack_path(),get_fact("enc_sub",[cap,pos]),have("\{window_len} <= 32768",seq([@class.cond_cases_tac,@int.asm_arith_tac])),
     @tactics.assume_tac(parts[1]),@tactics.assume_tac(parts[2]),
     take_star(),arw(star_rules()),rw([@equal.gsym(@words.thm("VAL_EQ")),parts[4],@wasm.thm("wasm_bool")]),
     val_words_tac(),arw([]),@class.cond_cases_tac,rw([]),val_words_tac(),rw(star_rules())])

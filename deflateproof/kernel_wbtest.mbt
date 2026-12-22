@@ -18,7 +18,7 @@ fn witness_table(r : @witness.MemoryRules) -> @witness.Cell raise {
 }
 
 ///|
-test "kernel executions of stored encoders and capacity gates" {
+test "kernel executions of Store, Fast literal blocks and capacity gates" {
   @logic.load()
   check_closure()
   let all = deflate_manifest.functions
@@ -41,6 +41,11 @@ test "kernel executions of stored encoders and capacity gates" {
   let g = [31,139,8,0,0,0,0,0,0,255]+a+[139,158,217,211]+le(1)
   for (name,data,dict,cap,worklen,mode,status,out,committed) in [
     ("raw",[],false,5,64,0,5,empty,0),
+    ("raw",[],false,2,196672,1,2,[3,0],0),
+    ("raw",[65],false,3,196672,1,3,[115,4,0],1),
+    ("raw",[65],false,2,196672,1,-2,[],0),
+    ("zlib",[65],false,9,196672,1,9,[120,1,115,4,0]+sum,1),
+    ("gzip",[65],false,21,196672,1,21,[31,139,8,0,0,0,0,0,0,255,115,4,0,139,158,217,211]+le(1),1),
     ("raw",[65],false,6,64,0,6,a,1),
     ("zlib",[65],false,12,64,0,12,z+sum,1),
     ("zlib",[65],true,16,64,0,16,[120,32,0,69,0,69]+a+sum,1),
@@ -48,7 +53,8 @@ test "kernel executions of stored encoders and capacity gates" {
     ("zlib",[65],false,11,64,0,-2,z,1),
     ("raw",[65],false,5,64,0,-2,[],0),
     ("raw",[65],false,6,63,1,-4,[],0),
-    ("raw",[65],false,6,64,1,-1,[],0),
+    ("raw",[65],false,6,64,1,-4,[],0),
+    ("raw",[65],false,6,64,2,-1,[],0),
   ] {
     let dst = 8+data.length()
     let t = dst+cap+4
@@ -58,7 +64,12 @@ test "kernel executions of stored encoders and capacity gates" {
     let front = r.tree(start.map(chunk)[:])
     let aux = if name=="gzip" {table} else if dict {r.join(chunk(le(1)),chunk([68]))} else {chunk(le(0))}
     let scratch = r.tree(([le(worklen)]+Array::make(16,[91,92,93,94])).map(chunk)[:])
-    let memory = Ref::{ val:r.join(r.join(front,aux),scratch) }
+    let fast = worklen == 196672
+    let spare = tm("REPLICATE(196604,(word(91) : Word[8]))")
+    let length = @tactics.prove(tm("LENGTH(REPLICATE(196604,(word(91) : Word[8]))) == 196604"),rw([@lists.thm("LENGTH_REPLICATE")]))
+    let unused : @witness.Cell = { bytes:spare, size:196604, length, children:None }
+    let space = if fast { r.join(scratch,r.join(chunk(le(0)),unused)) } else { scratch }
+    let memory = Ref::{ val:r.join(r.join(front,aux),space) }
     let ptrs = [4,dst,mode,t]+(if name=="gzip" {[]} else if dict {[1]} else {[0]})+[work]
     let args = ptrs.map(n=>"Basic(EConstNum(ConstInt32(word(\{n}))))")
     args.push("Basic(Call(\{role(name).index}))")
@@ -80,7 +91,14 @@ test "kernel executions of stored encoders and capacity gates" {
     if status == -1 || status == -4 {
       assert_true(@basics.aconv(back.bytes,scratch.bytes))
     } else {
-      let ctl = le(worklen)+le(committed)+le(out.length())+Array::make(16,0)
+      let ctl = le(worklen)+le(committed)+le(out.length())+le(0)+le(0)+le(if fast { committed } else { 0 })+le(if fast && status >= 0 { 1 } else { 0 })
+      let back = if fast {
+        let (controls,pool) = back.children.unwrap()
+        let (token,rest) = pool.children.unwrap()
+        assert_true(@basics.aconv(rest.bytes,spare))
+        assert_true(@basics.aconv(read(token),tm(@witness.byte_terms(le(if data.is_empty() {0} else {65})))))
+        controls
+      } else { back }
       let tail = Array::make(10,[91,92,93,94]).flatten()
       assert_true(@basics.aconv(read(back),tm(@witness.byte_terms(ctl+tail))))
     }

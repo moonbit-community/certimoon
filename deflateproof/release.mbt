@@ -1,6 +1,7 @@
 // Independent statements for the release audit. This file does not
 // inspect proof conclusions, specialize theorems or call the proof's
 // statement builders. The manifest supplies module indices and types.
+// The fourth root specializes all three exports to the active Fast branch.
 
 ///|
 fn release_natives() -> String raise {
@@ -16,7 +17,7 @@ fn release_natives() -> String raise {
 }
 
 ///|
-fn expected_total(name : String) -> @kernel.Term raise {
+fn expected_total(name : String,fast~ : Bool = false) -> @kernel.Term raise {
   let gzip = name=="gzip_deflate"
   let index = deflate_manifest.exported(name).index
   let dict = "(if has == word(0) { NONE } else { SOME(tab) })"
@@ -29,11 +30,13 @@ fn expected_total(name : String) -> @kernel.Term raise {
     _ => raise Failure("unknown encoder")
   }
   let params = if gzip { ["src","dst","mode","t","work"] } else { ["src","dst","mode","t","has","work"] }
-  let bind = params.map(p=>"∀ \{p} : Word[32], ").join("")
-  let args = "APPEND(vs0,["+params.map(p=>"V_num(ConstInt32(\{p}))").join(",")+"])"
+  let bind = params.filter(p=>!fast || p!="mode").map(p=>"∀ \{p} : Word[32], ").join("")
+  let arguments = params.map(p=>if fast && p=="mode" {"word(1)"} else {p})
+  let args = "APPEND(vs0,["+arguments.map(p=>"V_num(ConstInt32(\{p}))").join(",")+"])"
   let start = "(s,f,APPEND(MAP(v_to_e,\{args}),[Basic(Call(\{index}))]))"
   let reached = "reduce_trans(\{start},(s2,f2,es2))"
   let pre = if gzip {" && (!(LENGTH(tab) < 8192) → crc_table_ok(take(8192,tab)))"} else {""}
+  let rejected = if gzip { "(nw < 196672 || LENGTH(tab) < 8192)" } else { "nw < 196672" }
   let short = if gzip { "(nw < 64 || LENGTH(tab) < 8192)" } else { "(nw < 64)" }
   let on = "(!\{short} && mode == word(0))"
   let status = "enc_status(\{short},mode,\{h},input,\{t},LENGTH(buf))"
@@ -46,7 +49,7 @@ fn expected_total(name : String) -> @kernel.Term raise {
   }
   let dirty = "NIL,m0,m1,m2,m3,m4,m5"
   let final_ = "\{data},word(FST(\{pair})),word(LENGTH(\{data})),word(0),word(0),word(0),word(0)"
-  let post =
+  let stored =
     $|es2 == MAP(v_to_e,APPEND(vs0,[V_num(ConstInt32(\{status}))])) &&
     #|s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst &&
     #|f_locs(f2) == f_locs(f) && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) &&
@@ -57,18 +60,50 @@ fn expected_total(name : String) -> @kernel.Term raise {
     $| (\{on} && !(\{status} == word(4294967294)) → \{pair} == (LENGTH(input),\{encoded}) &&
     $|   (∀ z : \{bs}, ∀ limit : Num, LENGTH(input) <= limit →
     $|     \{decode}APPEND(\{data},z),limit) == Ok(input,LENGTH(\{data})))))
+  let enabled = "(mode == word(1) && !(\{rejected}))"
+  let seed = if gzip {"NIL"} else {"(if has == word(0) { NIL } else { tab })"}
+  let fast_view = (fields : String,s : String) => {
+    "region_image(enc_fast_regions(src,dst,t,work,nw,input,buf,tab,\{fields}),outside,EL(j,s_mems(\{s})))"
+  }
+  let private_ = "LENGTH(tape0) == 32768 && LENGTH(heads0) == 16384"
+  let initial = fast_view(dirty+",tape0,heads0","s")
+  let buffers = if fast {"∀ tape0 : List[Word[32]], ∀ heads0 : List[Word[32]], "} else {""}
+  let table = if gzip {" && 8192 <= LENGTH(tab) && crc_table_ok(take(8192,tab))"} else {""}
+  let select = if fast {
+    " && 196672 <= nw\{table} && \{private_}) && \{initial}"
+  } else {
+    "\{pre}) && (if \{enabled} { (∃ tape0 : List[Word[32]], ∃ heads0 : List[Word[32]], \{private_} && \{initial}) } else { \{view(dirty,"s")} })"
+  }
+  let result = "(if accepted { word(LENGTH(written)) } else { word(4294967294) })"
+  let fields = "written,word(idx),word(LENGTH(written)),u2,u3,u4,u5,tape,slots"
+  let active =
+    $|(∃ accepted : Bool, ∃ written : \{bs}, ∃ idx : Num, ∃ tape : List[Word[32]], ∃ slots : List[Word[32]],
+    #| ∃ u2 : Word[32], ∃ u3 : Word[32], ∃ u4 : Word[32], ∃ u5 : Word[32],
+    $| es2 == MAP(v_to_e,APPEND(vs0,[V_num(ConstInt32(\{result}))])) &&
+    #| s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst &&
+    #| f_locs(f2) == f_locs(f) && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) &&
+    #| gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(EL(j,s_mems(s))) &&
+    $| \{fast_view(fields,"s2")} &&
+    #| (LENGTH(written) <= LENGTH(buf) && LENGTH(tape) == 32768 && LENGTH(slots) == 16384 &&
+    #| (if accepted { idx == LENGTH(input) && u2 == word(0) && u3 == word(0) &&
+    $|   LENGTH(written) <= \{count} && (∃ out : \{bs},
+    $|     written == APPEND(APPEND(\{h},out),\{t}) && fast_wire(\{seed},input,out))
+    $| } else { !(\{count} <= LENGTH(buf)) })) &&
+    $| (accepted → (∀ z : \{bs}, ∀ limit : Num, LENGTH(input) <= limit →
+    $|   \{decode}APPEND(written,z),limit) == Ok(input,LENGTH(written)))))
+  let post = if fast {active} else {"(if \{enabled} { \{active} } else { \{stored} })"}
   tm(
     (
       #|∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num,
       $|\{bind}∀ input : \{bs}, ∀ buf : \{bs}, ∀ tab : \{bs}, ∀ nw : Num,
       #|∀ m0 : Word[32], ∀ m1 : Word[32], ∀ m2 : Word[32], ∀ m3 : Word[32], ∀ m4 : Word[32], ∀ m5 : Word[32],
-      $|∀ outside : \{heap}, ∀ vs0 : List[Value], \{release_natives()} &&
+      $|\{buffers}∀ outside : \{heap}, ∀ vs0 : List[Value], \{release_natives()} &&
       #|s_funcs(s) == fs && f_inst(f) == inst && smem_ind(inst) == SOME(j) &&
       #|j < LENGTH(s_mems(s)) && globs_ok(s,f) &&
       #|(LENGTH(input) < 2147483648 && val(src)+LENGTH(input) <= 4294967296 &&
       #| LENGTH(buf) < 2147483648 && val(dst)+LENGTH(buf) <= 4294967296 &&
       #| LENGTH(tab) < 2147483648 && val(t)+LENGTH(tab) <= 4294967296 &&
-      $| nw < 2147483648 && val(work)+nw <= 4294967296\{pre}) && \{view(dirty,"s")} →
+      $| nw < 2147483648 && val(work)+nw <= 4294967296\{select} →
       $|(∀ k : Num, ∀ out : (Wstore,Wframe,List[Einstr]), run_k(\{start},k,out) → k <= \{step}) &&
       $|(∃ s2 : Wstore, ∃ f2 : Wframe, ∃ es2 : List[Einstr], \{reached} && (\{post})) &&
       $|(∀ s2 : Wstore, ∀ f2 : Wframe, ∀ es2 : List[Einstr], \{reached} && irreducible((s2,f2,es2)) → (\{post}))
@@ -82,5 +117,7 @@ pub fn release_roots() -> Map[String,@kernel.Term] raise {
   for name in ["deflate_raw","zlib_deflate","gzip_deflate"] {
     roots[name+"_total"] = expected_total(name)
   }
+  let active = ["deflate_raw","zlib_deflate","gzip_deflate"].map(name=>expected_total(name,fast=true))
+  roots["deflate_fast_total"] = @bool.list_mk_conj(@list.List(active))
   roots
 }

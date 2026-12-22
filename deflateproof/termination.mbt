@@ -9,7 +9,11 @@ priv struct Iteration {
 }
 
 ///|
-fn rank_body(step : @kernel.Thm) -> Iteration raise {
+fn rank_body(step : @kernel.Thm,fast~ : Bool = false) -> Iteration raise {
+  let iter_vars = if fast {fast_step_vars.map(typed)} else {iter_vars}
+  let iter_fields = if fast {fast_step_fields} else {iter_fields}
+  let init_state = if fast {fast_step_init} else {init_state}
+  let loop_state = if fast {fast_step_state} else {loop_state}
   let b = beta()
   let a = @basics.strip_comb(@kernel.concl(@bool.spec_all(step))).1.to_array()
   let labels = @basics.strip_comb(a[8]).1.to_array()
@@ -30,7 +34,7 @@ fn rank_body(step : @kernel.Thm) -> Iteration raise {
   let decrease = @tactics.prove(dec,project)
   let enter = @tactics.prove(init,project)
   let safe = @bool.mp(rule,@bool.conj(frozen,@bool.conj(decrease,enter)))
-  @logic.record("enc_blocks_loop",@bool.gen_all(safe))
+  @logic.record(if fast {"enc_fast_blocks_loop"} else {"enc_blocks_loop"},@bool.gen_all(safe))
   {ranked:@bool.spec(r,frozen),safe,decrease,enter}
 }
 
@@ -45,7 +49,7 @@ fn term_rules() -> Unit raise {
     seq([rw([thm("sl_term")]),strip(),@tactics.match_mp_tac(thm("bounded_mono")),
       exs(["(i : Num)"]),arw([]),@tactics.first_assum(@tactics.match_mp_tac),exs(["(fr : \{hprop})"]),arw([])]))
   let unfold = ["sl_term","keep","lift","star"].map(thm)
-  for (name,ty) in [("num","Num"),("word","Word[32]"),("bytes",bs)] {
+  for (name,ty) in [("num","Num"),("word","Word[32]"),("bytes",bs),("words",word_list),("tokens",token_list),("fields",fast_fields_ty),("bool","Bool")] {
     let pred = "(\{ty},List[Value],List[Value],List[Value],Num,\{heap}) -> Bool"
     let _ = lemma("enc_term_ex_"+name,
       module_vars+"∀ q : \{pred}, ∀ ops : List[B_e], ∀ n : Num, "+
@@ -61,12 +65,12 @@ fn term_rules() -> Unit raise {
 }
 
 ///|
-fn hide_iteration(term : @kernel.Thm) -> @kernel.Thm raise {
+fn hide_iteration(term : @kernel.Thm,vars : Array[String]) -> @kernel.Thm raise {
   let mut proof = term
-  for v in iter_vars.rev() {
+  for v in vars.rev() {
     let x = tm("(\{v})")
     let a = @basics.strip_comb(@kernel.concl(proof)).1.to_array()
-    let ty = if v.has_suffix("Num") { "num" } else if v.has_suffix(bs) { "bytes" } else { "word" }
+    let ty = if v.has_suffix("Num") { "num" } else if v.has_suffix(bs) { "bytes" } else if v.has_suffix(word_list) { "words" } else { "word" }
     let rule = @bool.ispecl(@list.List(a[:3].to_owned()+[@kernel.mk_abs(x,a[3]),a[4],a[5]]),
       thm("enc_term_ex_"+ty))
     proof = @bool.mp(@equal.beta_rule(rule),@bool.gen(x,proof))
@@ -75,12 +79,14 @@ fn hide_iteration(term : @kernel.Thm) -> @kernel.Thm raise {
 }
 
 ///|
-fn loop_cost(iter : Iteration,term : @kernel.Thm,ok : @kernel.Thm) -> @kernel.Thm raise {
+fn loop_cost(iter : Iteration,term : @kernel.Thm,ok : @kernel.Thm,fast~ : Bool = false) -> @kernel.Thm raise {
+  let vars = if fast {fast_step_vars.map(typed)} else {iter_vars}
+  let init_state = if fast {fast_step_init} else {init_state}
   let project = (t : @kernel.Thm) => {
     let (xs,_) = @basics.strip_forall(@kernel.concl(t))
     @tactics.accept_tac(@bool.genl(xs,@bool.disch_all(@bool.conjunct2(@bool.undisch(@bool.spec_all(t))))))
   }
-  let total = @logic.total_g(iter.ranked,hide_iteration(term))
+  let total = @logic.total_g(iter.ranked,hide_iteration(term,vars))
   @logic.loop_term(ok,total,tm(rank),tm(source_len),tm(init_state),project(iter.decrease),project(iter.enter))
 }
 

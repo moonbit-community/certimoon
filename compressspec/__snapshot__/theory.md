@@ -3016,3 +3016,1574 @@ then
   spec_gzip_into(spec_gzip_deflate_store(xs), cap)
     == Ok(xs, LENGTH(spec_gzip_deflate_store(xs)))
 ```
+
+## Fixed Huffman coding and the bit reservoir
+
+definition `append_bits`
+
+```
+∀ (x n y k : Num), append_bits(x, n, y, k) == (x + EXP(2, n) * y, n + k)
+```
+
+definition `flush_byte`
+
+```
+∀ (x n : Num), flush_byte(x, n) == (word(x), DIV(x, 256), n - 8)
+```
+
+lemma `fixed_join_unique`
+
+```
+∀ (x y u v b : Num)
+if
+  1. x < b
+  2. u < b
+  3. x + b * y == u + b * v
+then
+  x == u
+  && y == v
+```
+
+theorem `append_bits_inverse`
+
+```
+∀ (input : List[Byte]) (p n k x y : Num)
+if
+  1. x < EXP(2, n)
+then
+  (le_bits(input, p, n + k) == FST(append_bits(x, n, y, k)))
+    == (le_bits(input, p, n) == x && le_bits(input, p + n, k) == y)
+```
+
+theorem `flush_byte_inverse`
+
+```
+∀ (x n : Num)
+if
+  1. 8 <= n
+then
+  append_bits(
+    val(FST(flush_byte(x, n))),
+    8,
+    FST(SND(flush_byte(x, n))),
+    SND(SND(flush_byte(x, n))))
+    == (x, n)
+```
+
+definition `reverse_bits`
+
+```
+∀ (c n : Num),
+  reverse_bits(0, c) == 0
+  && reverse_bits(SUC(n), c)
+       == reverse_bits(n, DIV(c, 2)) + EXP(2, n) * MOD(c, 2)
+```
+
+definition `fixed_prefix`
+
+```
+∀ (input : List[Byte]) (p n : Num),
+  fixed_prefix(0, input, p) == 0
+  && fixed_prefix(SUC(n), input, p)
+       == 2 * fixed_prefix(n, input, p) + stream_bit(input, p + n)
+```
+
+lemma `reverse_bits_bound`
+
+```
+∀ (n c : Num), reverse_bits(n, c) < EXP(2, n)
+```
+
+lemma `fixed_read_suc`
+
+```
+∀ (input : List[Byte]) (p n : Num),
+  le_bits(input, p, SUC(n))
+    == le_bits(input, p, n) + EXP(2, n) * stream_bit(input, p + n)
+```
+
+theorem `reverse_bits_inverse`
+
+```
+∀ (n p c : Num) (input : List[Byte])
+if
+  1. c < EXP(2, n)
+  2. le_bits(input, p, n) == reverse_bits(n, c)
+then
+  fixed_prefix(n, input, p) == c
+```
+
+lemma `fixed_filter`
+
+```
+∀ (n x d : Num),
+  LENGTH(FILTER((j : Num) => j == d, REPLICATE(n, x)))
+    == (if x == d { n } else { 0 })
+```
+
+lemma `fixed_ranks`
+
+```
+∀ (n x d r i : Num) (l : List[Num]),
+  symbol_at(APPEND(REPLICATE(n, x), l), d, r, i) == (
+    if x == d { if r < n { i + r } else { symbol_at(l, d, r - n, i + n) } } else {
+      symbol_at(l, d, r, i + n) })
+```
+
+lemma `fixed_slots_7`
+
+```
+first(fixed_litlen_lengths, 7) == 0
+&& count(fixed_litlen_lengths, 7) == 24
+```
+
+lemma `fixed_symbol_7`
+
+```
+∀ (r : Num)
+if
+  1. r < 24
+then
+  symbol_at(fixed_litlen_lengths, 7, r, 0) == 256 + r
+```
+
+lemma `fixed_slots_8`
+
+```
+first(fixed_litlen_lengths, 8) == 48
+&& count(fixed_litlen_lengths, 8) == 152
+```
+
+lemma `fixed_symbol_8`
+
+```
+∀ (r : Num)
+if
+  1. r < 152
+then
+  symbol_at(fixed_litlen_lengths, 8, r, 0)
+    == (if r < 144 { r } else { r + 136 })
+```
+
+lemma `fixed_slots_9`
+
+```
+first(fixed_litlen_lengths, 9) == 400
+&& count(fixed_litlen_lengths, 9) == 112
+```
+
+lemma `fixed_symbol_9`
+
+```
+∀ (r : Num)
+if
+  1. r < 112
+then
+  symbol_at(fixed_litlen_lengths, 9, r, 0) == 144 + r
+```
+
+lemma `fixed_slots_5`
+
+```
+first(fixed_dist_lengths, 5) == 0
+&& count(fixed_dist_lengths, 5) == 32
+```
+
+lemma `fixed_symbol_5`
+
+```
+∀ (r : Num)
+if
+  1. r < 32
+then
+  symbol_at(fixed_dist_lengths, 5, r, 0) == r
+```
+
+lemma `fixed_probe`
+
+```
+∀ (n p k : Num) (input : List[Byte]) (lens : List[Num])
+if
+  1. in_bits(input, p, SUC(n))
+then
+  huff_search(SUC(k), input, p + n, lens, n + 1, fixed_prefix(n, input, p)) == (
+    if first(lens, SUC(n)) <= fixed_prefix(SUC(n), input, p)
+    && fixed_prefix(SUC(n), input, p) < first(lens, SUC(n)) + count(
+         lens,
+         SUC(n)) {
+         (
+           symbol_at(
+             lens,
+             SUC(n),
+             fixed_prefix(SUC(n), input, p) - first(lens, SUC(n)),
+             0),
+           p + SUC(n)) } else {
+         huff_search(
+           k,
+           input,
+           p + SUC(n),
+           lens,
+           SUC(n) + 1,
+           fixed_prefix(SUC(n), input, p)) })
+```
+
+lemma `fixed_prior`
+
+```
+∀ (n p : Num) (input : List[Byte]) (lens : List[Num])
+if
+  1. in_bits(input, p, SUC(n))
+  2. first(lens, SUC(n)) <= fixed_prefix(SUC(n), input, p)
+then
+  in_bits(input, p, n)
+  && first(lens, n) + count(lens, n) <= fixed_prefix(n, input, p)
+```
+
+lemma `fixed_skip`
+
+```
+∀ (n p k : Num) (input : List[Byte]) (lens : List[Num])
+if
+  1. in_bits(input, p, n)
+  2. first(lens, n) + count(lens, n) <= fixed_prefix(n, input, p)
+then
+  decode_symbol(input, p, lens, n + k)
+    == huff_search(k, input, p + n, lens, n + 1, fixed_prefix(n, input, p))
+```
+
+theorem `canonical_code_inverse`
+
+```
+∀ (n p k c : Num) (input : List[Byte]) (lens : List[Num])
+if
+  1. in_bits(input, p, SUC(n))
+  2. c < EXP(2, SUC(n))
+  3. le_bits(input, p, SUC(n)) == reverse_bits(SUC(n), c)
+  4. first(lens, SUC(n)) <= c
+  5. c < first(lens, SUC(n)) + count(lens, SUC(n))
+then
+  decode_symbol(input, p, lens, SUC(n) + k)
+    == (symbol_at(lens, SUC(n), c - first(lens, SUC(n)), 0), p + SUC(n))
+```
+
+definition `fixed_width`
+
+```
+∀ (s : Num),
+  fixed_width(s) == (
+    if s < 144 { 8 } else {
+      if s < 256 { 9 } else { if s < 280 { 7 } else { 8 } } })
+```
+
+definition `fixed_code`
+
+```
+∀ (s : Num),
+  fixed_code(s) == (
+    if s < 144 { s + 48 } else {
+      if s < 256 { s + 256 } else { if s < 280 { s - 256 } else { s - 88 } } })
+```
+
+definition `fixed_litlen`
+
+```
+∀ (s : Num), fixed_litlen(s) == reverse_bits(fixed_width(s), fixed_code(s))
+```
+
+definition `fixed_dist`
+
+```
+∀ (s : Num), fixed_dist(s) == reverse_bits(5, s)
+```
+
+theorem `fixed_litlen_inverse_9`
+
+```
+∀ (input : List[Byte]) (p s : Num)
+if
+  1. s < 288
+  2. in_bits(input, p, fixed_width(s))
+  3. le_bits(input, p, fixed_width(s)) == fixed_litlen(s)
+then
+  decode_symbol(input, p, fixed_litlen_lengths, 9) == (s, p + fixed_width(s))
+```
+
+theorem `fixed_litlen_inverse_15`
+
+```
+∀ (input : List[Byte]) (p s : Num)
+if
+  1. s < 288
+  2. in_bits(input, p, fixed_width(s))
+  3. le_bits(input, p, fixed_width(s)) == fixed_litlen(s)
+then
+  decode_symbol(input, p, fixed_litlen_lengths, 15) == (s, p + fixed_width(s))
+```
+
+theorem `fixed_dist_inverse_5`
+
+```
+∀ (input : List[Byte]) (p s : Num)
+if
+  1. s < 30
+  2. in_bits(input, p, 5)
+  3. le_bits(input, p, 5) == fixed_dist(s)
+then
+  decode_symbol(input, p, fixed_dist_lengths, 5) == (s, p + 5)
+```
+
+theorem `fixed_dist_inverse_15`
+
+```
+∀ (input : List[Byte]) (p s : Num)
+if
+  1. s < 30
+  2. in_bits(input, p, 5)
+  3. le_bits(input, p, 5) == fixed_dist(s)
+then
+  decode_symbol(input, p, fixed_dist_lengths, 15) == (s, p + 5)
+```
+
+definition `fixed_length_index`
+
+```
+∀ (n : Num),
+  fixed_length_index(n) == (
+    if n < 4 { 0 } else {
+      if n < 5 { 1 } else {
+        if n < 6 { 2 } else {
+          if n < 7 { 3 } else {
+            if n < 8 { 4 } else {
+              if n < 9 { 5 } else {
+                if n < 10 { 6 } else {
+                  if n < 11 { 7 } else {
+                    if n < 13 { 8 } else {
+                      if n < 15 { 9 } else {
+                        if n < 17 { 10 } else {
+                          if n < 19 { 11 } else {
+                            if n < 23 { 12 } else {
+                              if n < 27 { 13 } else {
+                                if n < 31 { 14 } else {
+                                  if n < 35 { 15 } else {
+                                    if n < 43 { 16 } else {
+                                      if n < 51 { 17 } else {
+                                        if n < 59 { 18 } else {
+                                          if n < 67 { 19 } else {
+                                            if n < 83 {
+                                              20 } else {
+                                              if n < 99 {
+                                                21 } else {
+                                                if n < 115 {
+                                                  22 } else {
+                                                  if n < 131 {
+                                                    23 } else {
+                                                    if n < 163 {
+                                                      24 } else {
+                                                      if n < 195 {
+                                                        25 } else {
+                                                        if n < 227 {
+                                                          26 } else {
+                                                          if n < 258 {
+                                                            27 } else {
+                                                            28 } } } } } } } } } } } } } } } } } } } } } } } } } } } })
+```
+
+lemma `fixed_length_index_range`
+
+```
+∀ (n : Num)
+if
+  1. 3 <= n
+  2. n <= 258
+then
+  fixed_length_index(n) < 29
+  && FST(length_formula(fixed_length_index(n))) <= n
+  && n - FST(length_formula(fixed_length_index(n))) < EXP(
+       2,
+       SND(length_formula(fixed_length_index(n))))
+  && (n == 258) == (fixed_length_index(n) == 28)
+```
+
+theorem `fixed_length_index_correct`
+
+```
+∀ (n : Num)
+if
+  1. 3 <= n
+  2. n <= 258
+then
+  fixed_length_index(n) < 29
+  && EL(fixed_length_index(n), len_base) + (
+       n - EL(fixed_length_index(n), len_base))
+       == n
+  && n - EL(fixed_length_index(n), len_base) < EXP(
+       2,
+       EL(fixed_length_index(n), len_extra))
+  && (n == 258) == (fixed_length_index(n) == 28)
+```
+
+definition `fixed_distance_index`
+
+```
+∀ (n : Num),
+  fixed_distance_index(n) == (
+    if n < 2 { 0 } else {
+      if n < 3 { 1 } else {
+        if n < 4 { 2 } else {
+          if n < 5 { 3 } else {
+            if n < 7 { 4 } else {
+              if n < 9 { 5 } else {
+                if n < 13 { 6 } else {
+                  if n < 17 { 7 } else {
+                    if n < 25 { 8 } else {
+                      if n < 33 { 9 } else {
+                        if n < 49 { 10 } else {
+                          if n < 65 { 11 } else {
+                            if n < 97 { 12 } else {
+                              if n < 129 { 13 } else {
+                                if n < 193 { 14 } else {
+                                  if n < 257 { 15 } else {
+                                    if n < 385 { 16 } else {
+                                      if n < 513 { 17 } else {
+                                        if n < 769 { 18 } else {
+                                          if n < 1025 { 19 } else {
+                                            if n < 1537 {
+                                              20 } else {
+                                              if n < 2049 {
+                                                21 } else {
+                                                if n < 3073 {
+                                                  22 } else {
+                                                  if n < 4097 {
+                                                    23 } else {
+                                                    if n < 6145 {
+                                                      24 } else {
+                                                      if n < 8193 {
+                                                        25 } else {
+                                                        if n < 12289 {
+                                                          26 } else {
+                                                          if n < 16385 {
+                                                            27 } else {
+                                                            if n < 24577 {
+                                                              28 } else {
+                                                              29 } } } } } } } } } } } } } } } } } } } } } } } } } } } } })
+```
+
+lemma `fixed_distance_index_range`
+
+```
+∀ (n : Num)
+if
+  1. 1 <= n
+  2. n <= 32768
+then
+  fixed_distance_index(n) < 30
+  && FST(distance_formula(fixed_distance_index(n))) <= n
+  && n - FST(distance_formula(fixed_distance_index(n))) < EXP(
+       2,
+       SND(distance_formula(fixed_distance_index(n))))
+```
+
+theorem `fixed_distance_index_correct`
+
+```
+∀ (n : Num)
+if
+  1. 1 <= n
+  2. n <= 32768
+then
+  fixed_distance_index(n) < 30
+  && EL(fixed_distance_index(n), dist_base) + (
+       n - EL(fixed_distance_index(n), dist_base))
+       == n
+  && n - EL(fixed_distance_index(n), dist_base) < EXP(
+       2,
+       EL(fixed_distance_index(n), dist_extra))
+```
+
+lemma `fixed_width_range`
+
+```
+∀ (s : Num), 7 <= fixed_width(s) && fixed_width(s) <= 9
+```
+
+definition `fixed_field`
+
+```
+∀ (input : List[Byte]) (p w v : Num),
+  fixed_field(input, p, w, v)
+    == (in_bits(input, p, w) && le_bits(input, p, w) == v)
+```
+
+definition `fixed_symbol_field`
+
+```
+∀ (input : List[Byte]) (p s : Num),
+  fixed_symbol_field(input, p, s)
+    == fixed_field(input, p, fixed_width(s), fixed_litlen(s))
+```
+
+lemma `fixed_read_symbol`
+
+```
+∀ (input : List[Byte]) (p s : Num)
+if
+  1. s < 288
+  2. fixed_symbol_field(input, p, s)
+then
+  decode_symbol(input, p, fixed_litlen_lengths, 15) == (s, p + fixed_width(s))
+  && !(p + fixed_width(s) == 0)
+```
+
+theorem `fixed_literal_inverse`
+
+```
+∀ (input seed h : List[Byte]) (p : Num) (last : Bool) (b : Byte)
+if
+  1. fixed_symbol_field(input, p, val(b))
+then
+  phase_command(
+    Tokens(last, fixed_litlen_lengths, fixed_dist_lengths),
+    seed,
+    32768,
+    input,
+    p,
+    h) == (
+    false,
+    ZState(
+      p + fixed_width(val(b)),
+      CONS(b, h),
+      Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)))
+```
+
+theorem `fixed_eob_inverse`
+
+```
+∀ (input seed h : List[Byte]) (p : Num) (last : Bool)
+if
+  1. fixed_symbol_field(input, p, 256)
+then
+  phase_command(
+    Tokens(last, fixed_litlen_lengths, fixed_dist_lengths),
+    seed,
+    32768,
+    input,
+    p,
+    h)
+    == (last, ZState(p + 7, h, Header))
+```
+
+definition `fixed_match_end`
+
+```
+∀ (p n d : Num),
+  fixed_match_end(p, n, d) == p + fixed_width(257 + fixed_length_index(n)) + EL(
+    fixed_length_index(n),
+    len_extra) + 5 + EL(fixed_distance_index(d), dist_extra)
+```
+
+definition `fixed_match_fields`
+
+```
+∀ (input : List[Byte]) (p n d : Num),
+  fixed_match_fields(input, p, n, d) == (
+    fixed_symbol_field(input, p, 257 + fixed_length_index(n))
+    && fixed_field(
+         input,
+         p + fixed_width(257 + fixed_length_index(n)),
+         EL(fixed_length_index(n), len_extra),
+         n - EL(fixed_length_index(n), len_base))
+    && fixed_field(
+         input,
+         p + fixed_width(257 + fixed_length_index(n)) + EL(
+           fixed_length_index(n),
+           len_extra),
+         5,
+         fixed_dist(fixed_distance_index(d)))
+    && fixed_field(
+         input,
+         p + fixed_width(257 + fixed_length_index(n)) + EL(
+           fixed_length_index(n),
+           len_extra) + 5,
+         EL(fixed_distance_index(d), dist_extra),
+         d - EL(fixed_distance_index(d), dist_base)))
+```
+
+theorem `fixed_match_inverse`
+
+The extra fields invert the RFC tables. The full match reads the evolving seeded history, including overlaps.
+
+```
+∀ (input seed h : List[Byte]) (p n d : Num) (last : Bool)
+if
+  1. 3 <= n
+  2. n <= 258
+  3. 1 <= d
+  4. d <= 32768
+  5. d <= LENGTH(h) + LENGTH(seed)
+  6. fixed_match_fields(input, p, n, d)
+then
+  phase_command(
+    Tokens(last, fixed_litlen_lengths, fixed_dist_lengths),
+    seed,
+    32768,
+    input,
+    p,
+    h) == (
+    false,
+    ZState(
+      fixed_match_end(p, n, d),
+      seed_copy(n, d, h, seed),
+      Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)))
+```
+
+## Two-span history, overlapping copies and mixed block traversal
+
+definition `match_span`
+
+```
+∀ (p xs : List[Byte]) (d : Num),
+  match_span(p, xs, d) == (
+    1 <= d
+    && d <= LENGTH(p)
+    && d <= 32768
+    && (
+         ∀ j : Num,
+           j < LENGTH(xs) → EL(j, xs) == EL(LENGTH(p) + j - d, APPEND(p, xs))))
+```
+
+lemma `match_span_cons`
+
+```
+∀ (x : Byte) (xs p : List[Byte]) (d : Num)
+if
+  1. match_span(p, CONS(x, xs), d)
+then
+  EL(d - 1, REVERSE(p)) == x
+  && match_span(APPEND(p, [x]), xs, d)
+```
+
+lemma `match_span_copy`
+
+```
+∀ (xs p : List[Byte]) (d : Num)
+if
+  1. match_span(p, xs, d)
+then
+  copy(LENGTH(xs), d, REVERSE(p)) == REVERSE(APPEND(p, xs))
+```
+
+theorem `match_span_seed_copy`
+
+```
+∀ (seed h xs : List[Byte]) (d : Num)
+if
+  1. match_span(APPEND(seed, REVERSE(h)), xs, d)
+then
+  seed_copy(LENGTH(xs), d, h, seed) == APPEND(REVERSE(xs), h)
+```
+
+theorem `fixed_span_inverse`
+
+```
+∀ (input seed h xs : List[Byte]) (p d : Num) (last : Bool)
+if
+  1. 3 <= LENGTH(xs)
+  2. LENGTH(xs) <= 258
+  3. match_span(APPEND(seed, REVERSE(h)), xs, d)
+  4. fixed_match_fields(input, p, LENGTH(xs), d)
+then
+  phase_command(
+    Tokens(last, fixed_litlen_lengths, fixed_dist_lengths),
+    seed,
+    32768,
+    input,
+    p,
+    h) == (
+    false,
+    ZState(
+      fixed_match_end(p, LENGTH(xs), d),
+      APPEND(REVERSE(xs), h),
+      Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)))
+```
+
+definition `fast_stored_fields`
+
+```
+∀ (input xs : List[Byte]) (p : Num),
+  fast_stored_fields(input, p, xs) == (
+    in_bits(input, align_byte(p + 3), 32)
+    && in_bits(input, align_byte(p + 3), 32 + 8 * LENGTH(xs))
+    && le_bits(input, align_byte(p + 3), 16) == LENGTH(xs)
+    && LENGTH(xs) + le_bits(input, align_byte(p + 3) + 16, 16) == 65535
+    && DIV(align_byte(p + 3), 8) + 4 + LENGTH(xs) <= LENGTH(input)
+    && take(LENGTH(xs), drop(DIV(align_byte(p + 3), 8) + 4, input)) == xs)
+```
+
+lemma `fast_stored_inverse`
+
+```
+∀ (input seed h xs : List[Byte]) (p : Num) (last : Bool)
+if
+  1. in_bits(input, p, 3)
+  2. (stream_bit(input, p) == 1) == last
+  3. le_bits(input, p + 1, 2) == 0
+  4. fast_stored_fields(input, p, xs)
+then
+  phase_command(Header, seed, 32768, input, p, h) == (
+    last,
+    ZState(
+      align_byte(p + 3) + 32 + 8 * LENGTH(xs),
+      APPEND(REVERSE(xs), h),
+      Header))
+```
+
+definition `fast_emit`
+
+```
+∀ (input seed : List[Byte]) (s t : ZState) (stop : Bool),
+  fast_emit(input, seed, s, stop, t) == (
+    ∃ p : Num,
+      ∃ h : List[Byte],
+        ∃ last : Bool,
+          s == ZState(p, h, Header)
+          && in_bits(input, p, 3)
+          && (stream_bit(input, p) == 1) == last
+          && le_bits(input, p + 1, 2) == 1
+          && stop == false
+          && t == ZState(
+               p + 3,
+               h,
+               Tokens(last, fixed_litlen_lengths, fixed_dist_lengths))
+          || (
+               ∃ b : Byte,
+                 s == ZState(
+                   p,
+                   h,
+                   Tokens(last, fixed_litlen_lengths, fixed_dist_lengths))
+                 && fixed_symbol_field(input, p, val(b))
+                 && stop == false
+                 && t == ZState(
+                      p + fixed_width(val(b)),
+                      CONS(b, h),
+                      Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)))
+          || (
+               ∃ xs : List[Byte],
+                 ∃ d : Num,
+                   s == ZState(
+                     p,
+                     h,
+                     Tokens(last, fixed_litlen_lengths, fixed_dist_lengths))
+                   && 3 <= LENGTH(xs)
+                   && LENGTH(xs) <= 258
+                   && match_span(APPEND(seed, REVERSE(h)), xs, d)
+                   && fixed_match_fields(input, p, LENGTH(xs), d)
+                   && stop == false
+                   && t == ZState(
+                        fixed_match_end(p, LENGTH(xs), d),
+                        APPEND(REVERSE(xs), h),
+                        Tokens(
+                          last,
+                          fixed_litlen_lengths,
+                          fixed_dist_lengths)))
+          || s == ZState(
+               p,
+               h,
+               Tokens(last, fixed_litlen_lengths, fixed_dist_lengths))
+             && fixed_symbol_field(input, p, 256)
+             && stop == last
+             && t == ZState(p + 7, h, Header)
+          || (
+               ∃ xs : List[Byte],
+                 s == ZState(p, h, Header)
+                 && in_bits(input, p, 3)
+                 && (stream_bit(input, p) == 1) == last
+                 && le_bits(input, p + 1, 2) == 0
+                 && fast_stored_fields(input, p, xs)
+                 && stop == last
+                 && t == ZState(
+                      align_byte(p + 3) + 32 + 8 * LENGTH(xs),
+                      APPEND(REVERSE(xs), h),
+                      Header)))
+```
+
+theorem `fast_emit_inverse`
+
+```
+∀ (input seed : List[Byte]) (s t : ZState) (stop : Bool)
+if
+  1. fast_emit(input, seed, s, stop, t)
+then
+  seed_command(seed, 32768, input, s) == (stop, t)
+```
+
+definition `fast_range`
+
+```
+∀ (input seed xs : List[Byte]) (s t : ZState) (stop : Bool),
+  fast_range(input, seed, xs, s, stop, t) == (
+    fast_emit(input, seed, s, stop, t)
+    && cursor(s) < cursor(t)
+    && cursor(t) <= 8 * LENGTH(input)
+    && produced(s) <= produced(t)
+    && produced(t) <= LENGTH(xs))
+```
+
+lemma `fast_commit`
+
+```
+∀ (input seed xs : List[Byte]) (s t : ZState) (stop : Bool) (cap : Num)
+if
+  1. fast_range(input, seed, xs, s, stop, t)
+  2. LENGTH(xs) <= cap
+then
+  seed_step(seed, SOME(cap), 32768, input, s)
+    == (if stop { Halt(Ok(REVERSE(history(t)), cursor(t))) } else { Next(t) })
+```
+
+definition `fast_path`
+
+```
+∀ (input seed xs : List[Byte]) (s : ZState) (q k : Num),
+  fast_path(0, input, seed, xs, s, q)
+    == fast_range(input, seed, xs, s, true, ZState(q, REVERSE(xs), Header))
+  && fast_path(SUC(k), input, seed, xs, s, q) == (
+       ∃ t : ZState,
+         fast_range(input, seed, xs, s, false, t)
+         && fast_path(k, input, seed, xs, t, q))
+```
+
+theorem `fast_walk`
+
+```
+∀ (k q cap r : Num) (input seed xs : List[Byte]) (s : ZState)
+if
+  1. fast_path(k, input, seed, xs, s, q)
+  2. LENGTH(xs) <= cap
+then
+  seed_walk(SUC(k + r), seed, SOME(cap), 32768, input, s) == Ok(xs, q)
+```
+
+definition `fast_wire`
+
+A forward description of a complete member by its encoded fields at any byte-aligned embedding.
+
+```
+∀ (seed xs w : List[Byte]),
+  fast_wire(seed, xs, w) == (
+    ∀ p : List[Byte],
+      ∀ z : List[Byte],
+        ∃ k : Num,
+          ∃ q : Num,
+            k <= 8 * LENGTH(w)
+            && DIV(q + 7, 8) == LENGTH(p) + LENGTH(w)
+            && fast_path(
+                 k,
+                 APPEND(p, APPEND(w, z)),
+                 seed,
+                 xs,
+                 initial_state(8 * LENGTH(p)),
+                 q))
+```
+
+theorem `fast_inflate`
+
+```
+∀ (seed xs w p z : List[Byte]) (cap : Num)
+if
+  1. fast_wire(seed, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  ∃ (q : Num),
+    inflate_raw_seeded(
+      seed,
+      SOME(cap),
+      32768,
+      APPEND(p, APPEND(w, z)),
+      8 * LENGTH(p))
+      == Ok(xs, q)
+    && DIV(q + 7, 8) == LENGTH(p) + LENGTH(w)
+```
+
+lemma `fast_finish`
+
+```
+∀ (seed xs w p z : List[Byte]) (cap : Num)
+if
+  1. fast_wire(seed, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  finish_flate(
+    inflate_raw_seeded(
+      seed,
+      SOME(cap),
+      32768,
+      APPEND(p, APPEND(w, z)),
+      8 * LENGTH(p)))
+    == Ok(xs, LENGTH(p) + LENGTH(w))
+```
+
+theorem `deflate_fast_raw_inverse`
+
+```
+∀ (seed xs w z : List[Byte]) (cap : Num)
+if
+  1. fast_wire(seed, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_flate_dict_into(seed, APPEND(w, z), cap) == Ok(xs, LENGTH(w))
+```
+
+theorem `deflate_fast_flate_inverse`
+
+```
+∀ (xs w z : List[Byte]) (cap : Num)
+if
+  1. fast_wire(NIL, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_flate_into(APPEND(w, z), cap) == Ok(xs, LENGTH(w))
+```
+
+definition `fast_seed`
+
+```
+∀ (d : List[Byte]),
+  fast_seed(NONE) == NIL
+  && fast_seed(SOME(d)) == d
+```
+
+definition `fast_zlib`
+
+```
+∀ (d : Option[List[Byte]]) (xs w : List[Byte]),
+  fast_zlib(d, xs, w)
+    == APPEND(store_zhead(d), APPEND(w, store_be32(adler32(xs))))
+```
+
+definition `fast_gzip`
+
+```
+∀ (xs w : List[Byte]),
+  fast_gzip(xs, w) == APPEND(store_ghead, APPEND(w, store_gtail(xs)))
+```
+
+lemma `fast_zlib_plain`
+
+```
+∀ (xs w z : List[Byte]) (cap : Num)
+if
+  1. fast_wire(NIL, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(NONE, APPEND(fast_zlib(NONE, xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_zlib(NONE, xs, w)))
+```
+
+lemma `fast_zlib_preset`
+
+```
+∀ (d xs w z : List[Byte]) (cap : Num)
+if
+  1. fast_wire(d, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(SOME(d), APPEND(fast_zlib(SOME(d), xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_zlib(SOME(d), xs, w)))
+```
+
+theorem `deflate_fast_gzip_inverse`
+
+```
+∀ (xs w z : List[Byte]) (cap : Num)
+if
+  1. fast_wire(NIL, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_gzip_member_into(APPEND(fast_gzip(xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_gzip(xs, w)))
+```
+
+theorem `deflate_fast_zlib_inverse`
+
+```
+∀ (d : Option[List[Byte]]) (xs w z : List[Byte]) (cap : Num)
+if
+  1. fast_wire(fast_seed(d), xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(d, APPEND(fast_zlib(d, xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_zlib(d, xs, w)))
+```
+
+## Fixed token packets and byte-level round trips
+
+datatype `FixedToken`
+
+```
+EmitByte(Byte) | EmitMatch(List[Byte], Num)
+```
+
+lemma `fixedToken_induct`
+
+```
+∀ (P : (FixedToken) -> Bool) (x : FixedToken)
+if
+  1. ∀ a : Byte, P(EmitByte(a))
+  2. ∀ a0 : List[Byte], ∀ a1 : Num, P(EmitMatch(a0, a1))
+then
+  P(x)
+```
+
+lemma `fixedToken_recursion`
+
+```
+∀ (f0 : (Byte) -> Z) (f1 : (List[Byte], Num) -> Z),
+  ∃ fn_ : (FixedToken) -> Z,
+    (∀ a : Byte, fn_(EmitByte(a)) == f0(a))
+    && (∀ a0 : List[Byte], ∀ a1 : Num, fn_(EmitMatch(a0, a1)) == f1(a0, a1))
+```
+
+definition `field_end`
+
+```
+∀ (p : Num) (f : (Num, Num)) (fs : List[(Num, Num)]),
+  field_end(NIL, p) == p
+  && field_end(CONS(f, fs), p) == field_end(fs, p + FST(f))
+```
+
+definition `write_fields`
+
+```
+∀ (input : List[Byte]) (p : Num) (f : (Num, Num)) (fs : List[(Num, Num)]),
+  write_fields(NIL, input, p) == true
+  && write_fields(CONS(f, fs), input, p) == (
+       fixed_field(input, p, FST(f), SND(f))
+       && write_fields(fs, input, p + FST(f)))
+```
+
+definition `pack_fields`
+
+```
+∀ (f : (Num, Num)) (fs : List[(Num, Num)]),
+  pack_fields(NIL) == (0, 0)
+  && pack_fields(CONS(f, fs)) == append_bits(
+       SND(f),
+       FST(f),
+       FST(pack_fields(fs)),
+       SND(pack_fields(fs)))
+```
+
+definition `token_fields`
+
+```
+∀ (b : Byte) (xs : List[Byte]) (d : Num),
+  token_fields(EmitByte(b)) == [(fixed_width(val(b)), fixed_litlen(val(b)))]
+  && token_fields(EmitMatch(xs, d)) == [
+       (
+         fixed_width(257 + fixed_length_index(LENGTH(xs))),
+         fixed_litlen(257 + fixed_length_index(LENGTH(xs)))),
+       (
+         EL(fixed_length_index(LENGTH(xs)), len_extra),
+         LENGTH(xs) - EL(fixed_length_index(LENGTH(xs)), len_base)),
+       (5, fixed_dist(fixed_distance_index(d))),
+       (
+         EL(fixed_distance_index(d), dist_extra),
+         d - EL(fixed_distance_index(d), dist_base))]
+```
+
+definition `token_ok`
+
+```
+∀ (b : Byte) (seed h xs : List[Byte]) (d : Num),
+  token_ok(EmitByte(b), seed, h) == true
+  && token_ok(EmitMatch(xs, d), seed, h) == (
+       3 <= LENGTH(xs)
+       && LENGTH(xs) <= 258
+       && match_span(APPEND(seed, REVERSE(h)), xs, d))
+```
+
+definition `token_push`
+
+```
+∀ (b : Byte) (h xs : List[Byte]) (d : Num),
+  token_push(EmitByte(b), h) == CONS(b, h)
+  && token_push(EmitMatch(xs, d), h) == APPEND(REVERSE(xs), h)
+```
+
+definition `token_stream`
+
+```
+∀ (u : FixedToken) (ts : List[FixedToken]),
+  token_stream(NIL) == NIL
+  && token_stream(CONS(u, ts)) == APPEND(token_fields(u), token_stream(ts))
+```
+
+definition `token_replay`
+
+```
+∀ (h : List[Byte]) (u : FixedToken) (ts : List[FixedToken]),
+  token_replay(NIL, h) == h
+  && token_replay(CONS(u, ts), h) == token_replay(ts, token_push(u, h))
+```
+
+definition `tokens_ok`
+
+```
+∀ (seed h : List[Byte]) (u : FixedToken) (ts : List[FixedToken]),
+  tokens_ok(NIL, seed, h) == true
+  && tokens_ok(CONS(u, ts), seed, h)
+       == (token_ok(u, seed, h) && tokens_ok(ts, seed, token_push(u, h)))
+```
+
+definition `fixed_block_fields`
+
+```
+∀ (last : Bool) (ts : List[FixedToken]),
+  fixed_block_fields(last, ts)
+    == CONS((3, if last { 3 } else { 2 }), APPEND(token_stream(ts), [(7, 0)]))
+```
+
+definition `encode_fixed_block`
+
+```
+∀ (last : Bool) (ts : List[FixedToken]),
+  encode_fixed_block(last, ts) == pack_fields(fixed_block_fields(last, ts))
+```
+
+lemma `field_end_append`
+
+```
+∀ (fs gs : List[(Num, Num)]) (p : Num),
+  field_end(APPEND(fs, gs), p) == field_end(gs, field_end(fs, p))
+```
+
+lemma `write_fields_append`
+
+```
+∀ (fs gs : List[(Num, Num)]) (input : List[Byte]) (p : Num),
+  write_fields(APPEND(fs, gs), input, p)
+    == (write_fields(fs, input, p) && write_fields(gs, input, field_end(fs, p)))
+```
+
+lemma `field_end_width`
+
+```
+∀ (fs : List[(Num, Num)]) (p : Num),
+  field_end(fs, p) == p + SND(pack_fields(fs))
+```
+
+lemma `fixed_byte_range`
+
+```
+∀ (input seed h whole : List[Byte]) (p : Num) (last : Bool) (b : Byte)
+if
+  1. fixed_symbol_field(input, p, val(b))
+  2. LENGTH(CONS(b, h)) <= LENGTH(whole)
+then
+  fast_range(
+    input,
+    seed,
+    whole,
+    ZState(p, h, Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)),
+    false,
+    ZState(
+      p + fixed_width(val(b)),
+      CONS(b, h),
+      Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)))
+```
+
+lemma `fixed_copy_range`
+
+```
+∀ (input seed h whole xs : List[Byte]) (p d : Num) (last : Bool)
+if
+  1. 3 <= LENGTH(xs)
+  2. LENGTH(xs) <= 258
+  3. match_span(APPEND(seed, REVERSE(h)), xs, d)
+  4. fixed_match_fields(input, p, LENGTH(xs), d)
+  5. LENGTH(APPEND(REVERSE(xs), h)) <= LENGTH(whole)
+then
+  fast_range(
+    input,
+    seed,
+    whole,
+    ZState(p, h, Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)),
+    false,
+    ZState(
+      fixed_match_end(p, LENGTH(xs), d),
+      APPEND(REVERSE(xs), h),
+      Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)))
+```
+
+lemma `fixed_token_range`
+
+```
+∀ (input seed h whole : List[Byte]) (p : Num) (last : Bool) (u : FixedToken)
+if
+  1. token_ok(u, seed, h)
+  2. write_fields(token_fields(u), input, p)
+  3. LENGTH(token_push(u, h)) <= LENGTH(whole)
+then
+  LENGTH(h) <= LENGTH(whole)
+  && fast_range(
+       input,
+       seed,
+       whole,
+       ZState(p, h, Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)),
+       false,
+       ZState(
+         field_end(token_fields(u), p),
+         token_push(u, h),
+         Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)))
+```
+
+theorem `fixed_tokens_inverse`
+
+```
+∀ (ts : List[FixedToken]) (input seed prior xs : List[Byte]) (p k q : Num)
+  (last : Bool)
+if
+  1. tokens_ok(ts, seed, prior)
+  2. write_fields(token_stream(ts), input, p)
+  3. LENGTH(token_replay(ts, prior)) <= LENGTH(xs)
+  4. fast_path(
+       k,
+       input,
+       seed,
+       xs,
+       ZState(
+         field_end(token_stream(ts), p),
+         token_replay(ts, prior),
+         Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)),
+       q)
+then
+  LENGTH(prior) <= LENGTH(xs)
+  && fast_path(
+       LENGTH(ts) + k,
+       input,
+       seed,
+       xs,
+       ZState(p, prior, Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)),
+       q)
+```
+
+lemma `fixed_eob_range`
+
+```
+∀ (input seed prior xs : List[Byte]) (p : Num) (last : Bool)
+if
+  1. fixed_field(input, p, 7, 0)
+  2. LENGTH(prior) <= LENGTH(xs)
+then
+  fast_range(
+    input,
+    seed,
+    xs,
+    ZState(p, prior, Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)),
+    last,
+    ZState(p + 7, prior, Header))
+```
+
+lemma `fixed_header_range`
+
+```
+∀ (input seed prior xs : List[Byte]) (p : Num) (last : Bool)
+if
+  1. fixed_field(input, p, 3, if last { 3 } else { 2 })
+  2. LENGTH(prior) <= LENGTH(xs)
+then
+  fast_range(
+    input,
+    seed,
+    xs,
+    ZState(p, prior, Header),
+    false,
+    ZState(
+      p + 3,
+      prior,
+      Tokens(last, fixed_litlen_lengths, fixed_dist_lengths)))
+```
+
+definition `fast_continue`
+
+```
+∀ (k p q : Num) (input seed xs prior : List[Byte]) (last : Bool),
+  fast_continue(k, input, seed, xs, last, p, prior, q) == (
+    if last { k == 0 && p == q && prior == REVERSE(xs) } else {
+      ∃ j : Num,
+        k == SUC(j)
+        && fast_path(j, input, seed, xs, ZState(p, prior, Header), q) })
+```
+
+lemma `fast_continue_path`
+
+```
+∀ (k p q : Num) (input seed xs prior : List[Byte]) (s : ZState) (last : Bool)
+if
+  1. fast_range(input, seed, xs, s, last, ZState(p, prior, Header))
+  2. fast_continue(k, input, seed, xs, last, p, prior, q)
+then
+  fast_path(k, input, seed, xs, s, q)
+```
+
+theorem `fixed_block_inverse`
+
+The header, any sequence of validated literal or match tokens and the EOB compose at an arbitrary bit offset. A non-final EOB passes the unrounded bit cursor to the next block.
+
+```
+∀ (input seed prior xs : List[Byte]) (p k q : Num) (last : Bool)
+  (ts : List[FixedToken])
+if
+  1. tokens_ok(ts, seed, prior)
+  2. write_fields(fixed_block_fields(last, ts), input, p)
+  3. LENGTH(token_replay(ts, prior)) <= LENGTH(xs)
+  4. fast_continue(
+       k,
+       input,
+       seed,
+       xs,
+       last,
+       field_end(token_stream(ts), p + 3) + 7,
+       token_replay(ts, prior),
+       q)
+then
+  fast_path(SUC(LENGTH(ts) + k), input, seed, xs, ZState(p, prior, Header), q)
+```
+
+theorem `fixed_block_width`
+
+```
+∀ (last : Bool) (ts : List[FixedToken]),
+  SND(encode_fixed_block(last, ts))
+    == 3 + SND(pack_fields(token_stream(ts))) + 7
+```
+
+lemma `append_bits_bound`
+
+```
+∀ (n k x y : Num)
+if
+  1. x < EXP(2, n)
+  2. y < EXP(2, k)
+then
+  x + EXP(2, n) * y < EXP(2, n + k)
+```
+
+definition `packet_legal`
+
+```
+∀ (f : (Num, Num)) (fs : List[(Num, Num)]),
+  packet_legal(NIL) == true
+  && packet_legal(CONS(f, fs)) == (SND(f) < EXP(2, FST(f)) && packet_legal(fs))
+```
+
+lemma `packet_append`
+
+```
+∀ (fs gs : List[(Num, Num)]),
+  packet_legal(APPEND(fs, gs)) == (packet_legal(fs) && packet_legal(gs))
+```
+
+lemma `pack_fields_bound`
+
+```
+∀ (fs : List[(Num, Num)])
+if
+  1. packet_legal(fs)
+then
+  FST(pack_fields(fs)) < EXP(2, SND(pack_fields(fs)))
+```
+
+theorem `pack_fields_inverse`
+
+```
+∀ (fs : List[(Num, Num)]) (input : List[Byte]) (p k : Num)
+if
+  1. packet_legal(fs)
+  2. in_bits(input, p, SND(pack_fields(fs)))
+  3. le_bits(input, p, SND(pack_fields(fs)) + k) == FST(pack_fields(fs))
+then
+  write_fields(fs, input, p)
+```
+
+lemma `token_fields_legal`
+
+```
+∀ (u : FixedToken) (seed prior : List[Byte])
+if
+  1. token_ok(u, seed, prior)
+then
+  packet_legal(token_fields(u))
+  && 1 <= SND(pack_fields(token_fields(u)))
+```
+
+lemma `token_stream_legal`
+
+```
+∀ (ts : List[FixedToken]) (seed prior : List[Byte])
+if
+  1. tokens_ok(ts, seed, prior)
+then
+  packet_legal(token_stream(ts))
+  && LENGTH(ts) <= SND(pack_fields(token_stream(ts)))
+```
+
+lemma `fixed_block_legal`
+
+```
+∀ (ts : List[FixedToken]) (seed prior : List[Byte]) (last : Bool)
+if
+  1. tokens_ok(ts, seed, prior)
+then
+  packet_legal(fixed_block_fields(last, ts))
+  && SUC(LENGTH(ts)) <= SND(encode_fixed_block(last, ts))
+```
+
+definition `flush_bytes`
+
+```
+∀ (x n : Num),
+  flush_bytes(0, x) == NIL
+  && flush_bytes(SUC(n), x) == CONS(word(x), flush_bytes(n, DIV(x, 256)))
+```
+
+definition `write_packet`
+
+```
+∀ (fs : List[(Num, Num)]),
+  write_packet(fs)
+    == flush_bytes(DIV(SND(pack_fields(fs)) + 7, 8), FST(pack_fields(fs)))
+```
+
+lemma `flush_bytes_length`
+
+```
+∀ (n x : Num), LENGTH(flush_bytes(n, x)) == n
+```
+
+theorem `flush_bytes_read`
+
+```
+∀ (n x : Num) (p z : List[Byte])
+if
+  1. x < EXP(2, 8 * n)
+then
+  le_bits(APPEND(p, APPEND(flush_bytes(n, x), z)), 8 * LENGTH(p), 8 * n) == x
+```
+
+theorem `write_packet_inverse`
+
+```
+∀ (fs : List[(Num, Num)]) (p z : List[Byte])
+if
+  1. packet_legal(fs)
+then
+  write_fields(fs, APPEND(p, APPEND(write_packet(fs), z)), 8 * LENGTH(p))
+  && LENGTH(write_packet(fs)) == DIV(SND(pack_fields(fs)) + 7, 8)
+  && SND(pack_fields(fs)) <= 8 * LENGTH(write_packet(fs))
+```
+
+definition `spec_fixed_block`
+
+```
+∀ (ts : List[FixedToken]),
+  spec_fixed_block(ts) == write_packet(fixed_block_fields(true, ts))
+```
+
+theorem `fixed_block_wire`
+
+A concrete byte stream computed solely from tokens satisfies the field relation under any byte prefix and suffix.
+
+```
+∀ (seed : List[Byte]) (ts : List[FixedToken])
+if
+  1. tokens_ok(ts, seed, NIL)
+then
+  fast_wire(seed, REVERSE(token_replay(ts, NIL)), spec_fixed_block(ts))
+```
+
+theorem `spec_fixed_block_inverse`
+
+```
+∀ (seed z : List[Byte]) (ts : List[FixedToken]) (cap : Num)
+if
+  1. tokens_ok(ts, seed, NIL)
+  2. LENGTH(REVERSE(token_replay(ts, NIL))) <= cap
+then
+  spec_flate_dict_into(seed, APPEND(spec_fixed_block(ts), z), cap)
+    == Ok(REVERSE(token_replay(ts, NIL)), LENGTH(spec_fixed_block(ts)))
+```
+
+## Stored fallback and the output budget
+
+definition `fast_stored_size`
+
+```
+∀ (r n : Num), fast_stored_size(r, n) == n + 5 + (if 5 < r { 1 } else { 0 })
+```
+
+definition `fast_use_fixed`
+
+```
+∀ (r n b : Num),
+  fast_use_fixed(r, n, b)
+    == (b < 8 * (n + 5) && r + b < 8 * fast_stored_size(r, n))
+```
+
+definition `fast_cost`
+
+```
+∀ (last : Bool) (r n b : Num),
+  fast_cost(last, r, n, b) == (
+    if fast_use_fixed(r, n, b) {
+      if last { (DIV(r + b + 7, 8), 0) } else {
+        (DIV(r + b, 8), MOD(r + b, 8)) } } else { (fast_stored_size(r, n), 0) })
+```
+
+theorem `fast_cost_bound`
+
+A carry of six or seven bits can cost a sixth stored header byte. Any nonzero carry has already saved at least one whole byte.
+
+```
+∀ (last : Bool) (r q m n b : Num)
+if
+  1. r < 8
+  2. 8 * q + r <= 8 * m
+then
+  SND(fast_cost(last, r, n, b)) < 8
+  && 8 * (q + FST(fast_cost(last, r, n, b))) + SND(fast_cost(last, r, n, b)) <= 8 * (
+       m + n + 5)
+  && last → SND(fast_cost(last, r, n, b)) == 0
+```
+
+definition `fast_budget`
+
+```
+∀ (n q r k : Num) (f : (Num) -> Num),
+  fast_budget(0, n, f, q, r) == q + FST(fast_cost(true, r, n, f(0)))
+  && fast_budget(SUC(k), n, f, q, r) == fast_budget(
+       k,
+       n - 32768,
+       f,
+       q + FST(fast_cost(false, r, 32768, f(SUC(k)))),
+       SND(fast_cost(false, r, 32768, f(SUC(k)))))
+```
+
+lemma `fast_budget_bound`
+
+```
+∀ (k n q r m : Num) (f : (Num) -> Num)
+if
+  1. 32768 * k <= n
+  2. r < 8
+  3. 8 * q + r <= 8 * m
+then
+  fast_budget(k, n, f, q, r) <= m + n + 5 * (k + 1)
+```
+
+theorem `fast_deflate_bound`
+
+```
+∀ (n h t : Num) (f : (Num) -> Num),
+  fast_budget(store_extra(n), n, f, h, 0) + t <= deflate_bound(n, h + t)
+```

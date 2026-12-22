@@ -80,7 +80,9 @@ fn module_bounds(
       let raw = if loops.get(f.name) is Some(proof) {
         @bool.prove_hyp(ok, proof.term)
       } else {
-        custom[f.name](table,ok)
+        custom[f.name](table,ok) catch {
+          e => raise Failure("bounding "+f.name+": "+e.to_string())
+        }
       }
       // sl_term has the body as its penultimate argument. Fold just
       // that occurrence, avoiding a rewrite net over the full Wasm AST.
@@ -94,7 +96,7 @@ fn module_bounds(
     let call = @logic.call_term(
       ok,
       @bool.spec_all(specs[i]),
-      ns[i],
+      ns[role(f.native_name()).ordinal],
       total,
       vs,
       lc,
@@ -214,12 +216,13 @@ fn price(
   steps : Array[Cut],
   table : @kernel.Thm,
   ok : @kernel.Thm,
+  rest? : @kernel.Thm,
 ) -> @kernel.Thm raise {
   let pairs = steps.map(cut=>match cut.call {
     None => (cut.safe,@logic.term_of_bound(ok,cut.safe))
     Some((call,lc,stack)) => bounded_call(funcs,table,body,specs,call,lc,prefix=stack)
   })
-  let tail = pairs.pop().unwrap().1
+  let tail = match rest {Some(term)=>term; None=>pairs.pop().unwrap().1}
   prepend_bounds(ok,pairs,tail)
 }
 

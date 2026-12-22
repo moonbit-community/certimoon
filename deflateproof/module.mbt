@@ -62,7 +62,10 @@ fn prove_export(
     "\{scope}_\{name}_body",
     f.body(),
     [],
-    [],
+    if f.native_name()==f.name {[]} else {[seq([exs(active_fields),arw([]),
+      @tactics.first_x_assum(t=>if @logic.head_name(@kernel.concl(t))=="COND" {@tactics.mp_tac(t)} else {@tactics.no_tac}),
+      @class.cond_cases_tac,rw([@lists.thm("APPEND_NIL"),@lists.thm("APPEND_ASSOC")]),
+      strip(),arw([]),exs([fast_wire_out]),arw([@lists.thm("APPEND_ASSOC")])])]},
     specs~,
     calls=[(pick(funcs,target).ordinal, ["(inst : Inst)"] + f.terms())],
     kind="lemma",
@@ -90,7 +93,7 @@ fn FunctionSpec::native(
 
 ///|
 fn natives(funcs : Array[FunctionSpec]) -> String {
-  funcs
+  funcs.filter(f=>f.name==f.native_name())
   .map(f => "EL(sfunc_ind(inst,\{f.index}),fs) == \{f.native("inst",f.code())}")
   .join(" && ")
 }

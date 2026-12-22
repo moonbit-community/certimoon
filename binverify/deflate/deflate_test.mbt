@@ -46,3 +46,47 @@ test "empty final block, invalid mode and short buffers" {
   assert_eq(@deflate.deflate_raw(b"", dst, 0, b"", 0, work), 5)
   assert_eq(Bytes::from_array(dst[:]), b"\x01\x00\x00\xff\xff")
 }
+
+///|
+test "Fast workspace precedence, canonical longest match and atomic commit" {
+  let work = FixedArray::make(196672, b'!')
+  let dst = FixedArray::make(512, b'?')
+  let data = Bytes::make(259, b'A')
+  for mode in [-1, 2, 99] {
+    assert_eq(@deflate.deflate_raw(data, dst, mode, b"", 0, work), -1)
+  }
+  for n in [0, 63, 64, 196671] {
+    let short = FixedArray::make(n, b'!')
+    assert_eq(@deflate.zlib_deflate(data, dst, 1, b"", 0, short), -4)
+    assert_eq(Bytes::from_array(short[:]), Bytes::make(n, b'!'))
+  }
+  assert_eq(Bytes::from_array(work[:]), Bytes::make(196672, b'!'))
+  assert_eq(Bytes::from_array(dst[:]), Bytes::make(512, b'?'))
+  let n = @deflate.deflate_raw(data, dst, 1, b"", 0, work)
+  assert_eq(n, 4)
+  assert_eq(control(work, 0), 259)
+  assert_eq(control(work, 4), 4)
+  assert_eq(control(work, 8), 0)
+  assert_eq(control(work, 12), 0)
+  assert_eq(control(work, 16), 2)
+  assert_eq(control(work, 20), 1)
+  assert_eq(control(work, 64), 65)
+  assert_eq(control(work, 68), 285) // length 258 and distance one
+  for i in 24..<64 { assert_eq(work[i], b'!') }
+  let short = FixedArray::make(n - 1, b'?')
+  assert_eq(@deflate.deflate_raw(data, short, 1, b"", 0, work), -2)
+  assert_eq(Bytes::from_array(short[:]), Bytes::make(n - 1, b'?'))
+  for i in 0..<24 { assert_eq(work[i], b'\x00') }
+}
+
+///|
+test "Fast falls back byte-for-byte to Store for costly literals" {
+  let data = Bytes::from_array(Array::makei(112, i => (i + 144).to_byte()))
+  let dst = FixedArray::make(117, b'?')
+  let work = FixedArray::make(196672, b'!')
+  assert_eq(@deflate.deflate_raw(data, dst, 1, b"", 0, work), 117)
+  assert_eq(control(work, 16), 112)
+  assert_eq(control(work, 20), 0)
+  assert_eq(Bytes::from_array(dst[:5]), b"\x01\x70\x00\x8f\xff")
+  assert_eq(Bytes::from_array(dst[5:]), data)
+}

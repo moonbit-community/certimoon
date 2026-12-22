@@ -10,6 +10,22 @@ extern "wasm" fn output_ptr(dst : FixedArray[Byte]) -> Int =
   #|(func (param i32) (result i32) local.get 0)
 
 ///|
+/// After the first block the preceding 32 KiB is contiguous in src.
+#borrow(dict, src)
+extern "wasm" fn history_ptr(dict : Bytes, nd : Int, src : Bytes, i : Int) -> Int =
+  #|(func (param $dict i32) (param $nd i32) (param $src i32) (param $i i32) (result i32)
+  #|  (select (i32.add (local.get $src) (i32.sub (local.get $i) (i32.const 32768)))
+  #|    (i32.add (local.get $dict) (select (i32.sub (local.get $nd) (i32.const 32768))
+  #|      (i32.const 0) (i32.gt_u (local.get $nd) (i32.const 32768))))
+  #|    (local.get $i)))
+
+///|
+extern "wasm" fn history_size(nd : Int, i : Int) -> Int =
+  #|(func (param $nd i32) (param $i i32) (result i32)
+  #|  (select (local.get $nd) (i32.const 32768)
+  #|    (i32.and (i32.eqz (local.get $i)) (i32.lt_u (local.get $nd) (i32.const 32768)))))
+
+///|
 /// The first iteration also handles empty input. Both spans have absolute
 /// addresses so the block writer can be reused with a sliding window.
 #borrow(src, dst, hist, work)
@@ -23,7 +39,8 @@ fn blocks(
     let left = len - i
     let n = block_size(left)
     let size = encode_block(
-      source_ptr(hist), hist_len, source_ptr(src) + i, n, output_ptr(dst) + pos,
+      history_ptr(hist, hist_len, src, i), history_size(hist_len, i),
+      source_ptr(src) + i, n, output_ptr(dst) + pos,
       cap - pos, mode, (n == left).to_int(), work,
     )
     if size < 0 { return size }
@@ -40,8 +57,10 @@ pub fn deflate_raw(
   src : Bytes, dst : FixedArray[Byte], mode : Int, dict : Bytes, has_dict : Int,
   work : FixedArray[Byte],
 ) -> Int {
-  if work.length() < 64 { return -4 }
-  if mode != 0 { return -1 }
+  let nw = work.length()
+  if nw < 64 { return -4 }
+  if mode != 0 && mode != 1 { return -1 }
+  if mode == 1 && nw < 196672 { return -4 }
   let cap = dst.length()
   let len = src.length()
   let nd = dict.length()
@@ -55,17 +74,22 @@ pub fn zlib_deflate(
   src : Bytes, dst : FixedArray[Byte], mode : Int, dict : Bytes, has_dict : Int,
   work : FixedArray[Byte],
 ) -> Int {
-  if work.length() < 64 { return -4 }
-  if mode != 0 { return -1 }
+  let nw = work.length()
+  if nw < 64 { return -4 }
+  if mode != 0 && mode != 1 { return -1 }
+  if mode == 1 && nw < 196672 { return -4 }
   let cap = dst.length()
   let len = src.length()
   let nd = dict.length()
-  let id = @adler32.adler32_update(mode + 1, dict, mode, nd)
+  // Both supported modes have zero high bits. Keep the arbitrary-seed
+  // checksum ABI in the closure so its existing binary proof applies.
+  let off = mode >> 1
+  let id = @adler32.adler32_update(off + 1, dict, off, nd)
   let start = begin_frame(dst, cap, if has_dict == 0 { 2 } else { 6 }, id, work)
   if start < 0 { return start }
   let pos = blocks(src, len, dst, cap, start, dict, if has_dict == 0 { 0 } else { nd }, mode, work)
   if pos < 0 { return pos }
-  let sum = @adler32.adler32_update(mode + 1, src, mode, len)
+  let sum = @adler32.adler32_update(off + 1, src, off, len)
   end_zlib(dst, pos, cap, sum, work)
 }
 
@@ -75,16 +99,19 @@ pub fn gzip_deflate(
   src : Bytes, dst : FixedArray[Byte], mode : Int, crc_table : FixedArray[Byte],
   work : FixedArray[Byte],
 ) -> Int {
-  if work.length() < 64 { return -4 }
+  let nw = work.length()
+  if nw < 64 { return -4 }
   if crc_table.length() < 8192 { return -4 }
-  if mode != 0 { return -1 }
+  if mode != 0 && mode != 1 { return -1 }
+  if mode == 1 && nw < 196672 { return -4 }
   let cap = dst.length()
   let len = src.length()
   let start = begin_frame(dst, cap, 10, 0, work)
   if start < 0 { return start }
   let pos = blocks(src, len, dst, cap, start, src, 0, mode, work)
   if pos < 0 { return pos }
-  let crc = @crc32.crc32_update(mode, src, mode, len, crc_table)
+  let off = mode >> 1
+  let crc = @crc32.crc32_update(off, src, off, len, crc_table)
   end_gzip(dst, pos, cap, crc, len, work)
 }
 

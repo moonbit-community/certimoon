@@ -55,18 +55,19 @@ fn DeflateClosure::roles(self : DeflateClosure) -> Map[String,DeflateFunction] r
     self.function(z).callees is [_,_,_,_,adler,_,_,_,zt] &&
     self.function(g).callees is [_,_,_,_,_,_,crc,gt] &&
     self.function(crc).callees is [fold] &&
-    self.function(loop_id).callees is [size,ptr,_,_,block] else {
+    self.function(loop_id).callees is [size,hptr,hlen,ptr,_,block] else {
     raise Failure("unexpected deflate closure")
   }
   let lengths = Array::make(4,len)
   assert_eq(self.function(r).callees,lengths+[head,loop_id])
   assert_eq(self.function(z).callees,lengths+[adler,head,loop_id,adler,zt])
   assert_eq(self.function(g).callees,lengths+[head,loop_id,crc,gt])
-  assert_eq(self.function(loop_id).callees,[size,ptr,ptr,ptr,block])
+  assert_eq(self.function(loop_id).callees,[size,hptr,hlen,ptr,ptr,block])
   { "raw":raw,"zlib":zlib,"gzip":gzip,
     "raw_entry":self.function(r),"zlib_entry":self.function(z),"gzip_entry":self.function(g),
     "length":self.function(len),"header":self.function(head),"blocks":self.function(loop_id),
     "encode_block":self.function(block),"size":self.function(size),"pointer":self.function(ptr),
+    "history_ptr":self.function(hptr),"history_size":self.function(hlen),
     "update":self.function(adler),"crc":self.function(crc),"fold":self.function(fold),
     "ztail":self.function(zt),"gtail":self.function(gt) }
 }
@@ -94,6 +95,6 @@ fn check_closure() -> Unit raise {
   assert_eq(deflate_manifest.memory,Some((1,None)))
   assert_true(deflate_manifest.globals.is_empty())
   assert_eq(deflate_manifest.data,[(10008,[224,255,255,255])])
-  assert_eq(deflate_manifest.sha256,"d86d589f62833d8411be27fd3d5904f6d37d38f7e4105cf4a4e74000d34357c0")
+  assert_eq(deflate_manifest.sha256,"a1cb0f2c7b3416dd3372497f9a99f0af94f1e99ee058afb013126cc2f4a54f0d")
   assert_false(deflate_manifest.producer.is_empty() || deflate_manifest.tools.is_empty())
 }

@@ -35,7 +35,7 @@ fn path_rules() -> Unit raise {
   let lens = [l("LENGTH_APPEND"),thm("store_block_length")]
   let app = @equal.gsym(l("APPEND_ASSOC"))
   let vars = path_args.map(v=>"∀ "+v[1:v.length()-1].to_owned()+", ").join("")
-  let invar = "\{source} == APPEND(\{lead},\{xs}) && \{pos} <= \{cap} && "+
+  let invar = "(!(\{start} == 0) → 32768 <= \{start}) && \{source} == APPEND(\{lead},\{xs}) && \{pos} <= \{cap} && "+
     "\{target} == store_add(\{start},\{prefix_bytes},store_prefix(\{xs},\{cap}-\{pos})) && "+
     "\{all_blocks} == APPEND(\{prefix_bytes},spec_store_blocks(\{xs}))"
   def("enc_path","\{path} == (\{invar})")
@@ -43,8 +43,8 @@ fn path_rules() -> Unit raise {
     "∀ input : \{bs}, ∀ buf : \{bs}, ∀ head : \{bs}, \{origin} <= \{cap} → enc_path(input,buf,head,NIL,input,head)",
     seq([strip(),arw([thm("enc_path"),l("LENGTH"),l("APPEND")])]))
   let _ = lemma("enc_progress",
-    vars+"\{path} → \{source} == APPEND(\{lead},\{xs}) && \{source_len} == \{start}+\{chunk} && \{pos} <= \{cap}",
-    seq([rw([thm("enc_path")]),strip(),arw(lens)]))
+    vars+"\{path} → \{source} == APPEND(\{lead},\{xs}) && \{source_len} == \{start}+\{chunk} && \{pos} <= \{cap} && (!(\{start} == 0) → 32768 <= \{start})",
+    seq([rw([thm("enc_path")]),strip(),arw(lens),@int.asm_arith_tac]))
   let k = "\{cap}-\{pos}"
   let peel = seq([@tactics.mp_tac(at("enc_peel",[xs,k])),
     @tactics.disch_then(t=>@tactics.strip_assume_tac(t))])
@@ -60,6 +60,7 @@ fn path_rules() -> Unit raise {
     seq([rw([thm("enc_path")]),gen(),@tactics.disch_then(t=>@tactics.strip_assume_tac(t)),@logic.use_eqs(t=>@logic.eq_of(t,"APPEND") || @logic.eq_of(t,"store_add")),peel,have("\{unit_len} <= \{k}",@int.asm_arith_tac),
       have("\{cap}-(\{pos}+\{unit_len}) == (\{k})-\{unit_len}",@int.asm_arith_tac),
       @tactics.assume_tac(@bool.conjunct1(at("enc_partition",[xs]))),@tactics.mp_tac(@bool.conjuncts_rule(at("enc_partition",[xs])).to_array()[5]),@tactics.disch_then(t=>@tactics.strip_assume_tac(t)),
+      have("32768 <= \{plen}",seq([@tactics.mp_tac(@bool.conjuncts_rule(at("enc_partition",[xs])).to_array()[3]),@class.cond_cases_tac,@int.asm_arith_tac])),
       arw([thm("enc_add_assoc"),app]+lens),@int.asm_arith_tac]))
 }
 

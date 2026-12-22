@@ -13,3 +13,19 @@ test "stored streams have exact sizes and leave suffix bytes unread" {
     assert_eq(result.output, src)
   }
 }
+
+///|
+#cfg(target="wasm")
+test "Fast overlapping copies, member boundary and short scratch" {
+  let data = Bytes::make(100001, b'X')
+  let wire = @gzip.encode(data, mode=Fast).unwrap()
+  assert_true(wire.length() < 1024)
+  let r = @gzip.decode_prefix(wire + b"suffix", data.length()).unwrap()
+  assert_eq(r.consumed, wire.length())
+  assert_eq(r.output, data)
+  let dst = FixedArray::make(wire.length(), b'!')
+  let work = FixedArray::make(@gzip.ENCODE_FAST_WORKSPACE_BYTES - 1, b'?')
+  assert_eq(@gzip.deflate_into(data, dst, @crc32.Table::new(), work, mode=Fast), -4)
+  assert_eq(work[0], b'?')
+  assert_eq(dst[0], b'!')
+}

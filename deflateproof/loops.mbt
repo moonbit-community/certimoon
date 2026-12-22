@@ -60,6 +60,7 @@ fn fragment(
   vcs : Array[@tactics.Tactic],
   rules~ : Array[String] = @logic.step_rules,
   rws~ : Array[@kernel.Thm] = [],
+  afters~ : Array[String] = [],
 ) -> Fragment raise {
   let start = @logic.fragment_start()
   defer @logic.fragment_end(name, start)
@@ -76,6 +77,7 @@ fn fragment(
       [],
       vcs,
       rules~,
+      afters~,
       rws~,
       kind="lemma",
     ),

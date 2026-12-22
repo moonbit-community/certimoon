@@ -36,7 +36,7 @@ pub fn load() -> Unit raise {
   @compressspec.load()
   @crc32proof.load()
   theory.val = Some(
-    @logic.extend_theory("deflateproof", build, title="Stored DEFLATE encoders"),
+    @logic.extend_theory("deflateproof", build, title="DEFLATE Store and Fast encoder total correctness"),
   )
 }
 

@@ -49,10 +49,14 @@ fn placement() -> Unit raise {
     thm("pts_nil"),thm("star_emp_l"),thm("enc_star_emp"),@pair.thm("FST"),@pair.thm("SND")]+star_rules()
   let _ = lemma("enc_layout",vars+"\{image(prefix_bytes,dirty,m)} == \{pending}(heap_of(m))",
     seq([gen(),@class.asm_cases_tac(tm(short_work)),@class.asm_cases_tac(tm(joined)),arw(rules)]))
+  scratch_layout(vars,joined,pending,rules)
   let pure = "(h1 : \{heap}) => (c : Bool) && (fr : \{hprop})(h1)"
-  let fields = ["a","b","d","e","u","v"].map(v=>"\{v} : \{hprop}")
+  for fast in [false,true] {
+  let fields = (if fast {["tp","ht"]} else {[]})+["a","b","d","e","u","v"]
+  let fields = fields.map(v=>"\{v} : \{hprop}")
   let view = (tail : String)=>stars(fields.map(v=>"(\{v})"),tail)
-  let _ = lemma("enc_frame",fields.map(v=>"∀ \{v}, ").join("")+"∀ c : Bool, ∀ fr : \{hprop}, ∀ h : \{heap}, "+
+  let _ = lemma(if fast {"enc_frame_fast"} else {"enc_frame"},fields.map(v=>"∀ \{v}, ").join("")+"∀ c : Bool, ∀ fr : \{hprop}, ∀ h : \{heap}, "+
     "\{view(pure)}(h) == (c && \{view("fr")}(h))",
     seq([gen(),rw([@equal.gsym(thm("star_assoc")),thm("star_pure_r"),@class.thm("ETA_AX")])]))
+}
 }

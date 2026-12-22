@@ -6,6 +6,19 @@ pub const ENCODE_WORKSPACE_BYTES : Int = 64
 #derive(Eq, Debug)
 pub(all) enum EncodeMode {
   Store
+  Fast
+}
+
+///|
+/// Control words, one token per input byte and 16K hash heads.
+pub const ENCODE_FAST_WORKSPACE_BYTES : Int = 196672
+
+///|
+pub fn encode_workspace_bytes(mode : EncodeMode) -> Int {
+  match mode {
+    Store => ENCODE_WORKSPACE_BYTES
+    Fast => ENCODE_FAST_WORKSPACE_BYTES
+  }
 }
 
 ///|
@@ -17,7 +30,7 @@ pub(all) enum EncodeError {
 }
 
 ///|
-/// Exact stored size. Returns -1 for a negative length or a size above Int::MAX.
+/// Exact Store size and upper bound for Fast. Returns -1 for a negative length or a size above Int::MAX.
 #cfg(target="wasm")
 pub fn deflate_bound(n : Int) -> Int {
   @deflate.bound(n, 18)
@@ -32,12 +45,12 @@ pub fn deflate_into(
   src : Bytes, dst : FixedArray[Byte], table : @crc32.Table, work : FixedArray[Byte],
   mode? : EncodeMode = Store,
 ) -> Int {
-  let code = match mode { Store => 0 }
+  let code = match mode { Store => 0; Fast => 1 }
   @deflate.gzip_deflate(src, dst, code, table.borrow_bytes(), work)
 }
 
 ///|
-/// Encode a single gzip stream in byte-aligned stored blocks.
+/// Encode a single gzip stream using Store or greedy fixed Huffman coding.
 #cfg(target="wasm")
 pub fn encode(
   src : Bytes, mode? : EncodeMode = Store,
@@ -45,7 +58,7 @@ pub fn encode(
   let capacity = deflate_bound(src.length())
   if capacity < 0 { return Err(OutputFull) }
   let dst = FixedArray::make(capacity, b'\x00')
-  let work = FixedArray::make(ENCODE_WORKSPACE_BYTES, b'\x00')
+  let work = FixedArray::make(encode_workspace_bytes(mode), b'\x00')
   match deflate_into(src, dst, @crc32.Table::new(), work, mode~) {
     STATUS_OUTPUT_FULL => Err(OutputFull)
     STATUS_WORKSPACE_TOO_SMALL => Err(WorkspaceTooSmall)

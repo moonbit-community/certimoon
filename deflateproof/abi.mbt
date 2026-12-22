@@ -118,7 +118,7 @@ fn FunctionSpec::terms(self : FunctionSpec) -> Array[String] {
 
 ///|
 fn FunctionSpec::code(self : FunctionSpec) -> String {
-  self.scope + "_" + self.name + "_code"
+  self.scope + "_" + self.native_name() + "_code"
 }
 
 ///|
@@ -144,7 +144,10 @@ fn typed(v : String) -> String {
   let ty = match v {
     "input" | "out" | "buf" | "seed" | "dict" | "tab" | "prefix" => bs
     "upper" | "win" | "origin" | "pos" | "mask" | "nhead" | "endpos" => "Num"
-    "zfact" => "Bool"
+    "zfact" | "stop" => "Bool"
+    "carry" | "rembits" => "Num"
+    "hist" | "wire" | "lead" => bs
+    "tape0" | "heads0" | "before_tape" | "before_heads" | "tape" | "slots" => word_list
     "nw" | "idx" | "size" | "id" | "hlen" | "flag" => "Num"
     "head" | "suffix" | "xs" | "scratch" => bs
     _ => w32
@@ -162,4 +165,10 @@ fn length_spec() -> FunctionSpec {
 fn pick(funcs : Array[FunctionSpec], name : String) -> FunctionSpec raise {
   guard funcs.filter(f => f.name == name) is [f] else { raise Failure("missing or duplicate role " + name) }
   f
+}
+
+///|
+/// Multiple contracts for one native share its extracted code equation.
+fn FunctionSpec::native_name(self : FunctionSpec) -> String {
+  self.name.replace_all(old="fast_",new="")
 }

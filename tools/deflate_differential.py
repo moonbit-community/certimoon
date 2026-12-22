@@ -1,5 +1,6 @@
-"""Check M15's release binaries, including partial commits and every memory byte."""
+"""Compare both release modes with an independent, bit-exact Python model."""
 import base64
+from bisect import bisect_right
 import gzip
 from itertools import permutations
 import json
@@ -16,10 +17,63 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify"
 WASM = BUILD / "deflate/deflate.wasm"
 LENGTHS = (0, 1, 2, 31, 32, 33, 255, 256, 32767, 32768, 32769, 65535, 65536, 100000)
+LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
+DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
+CODES = [(int(f"{c:0{w}b}"[::-1], 2), w)
+         for w, codes in [(8, range(48,192)), (9, range(400,512)),
+                          (7, range(24)), (8, range(192,200)), (5, range(30))]
+         for c in codes]
 
 
-def stream(fmt, data, dictionary):
-    """Reference bytes and all transaction boundaries, including framing."""
+def tokenize(history, block):
+    """Price canonical fields using the RFC tables, independently of Wasm clz."""
+    buf = history + block
+    heads = {}
+    fields = []
+    tokens = []
+
+    def insert(i):
+        key = (int.from_bytes(buf[i:i+3], "little") * 506832829 >> 18) & 16383
+        previous = heads.get(key, -1)
+        heads[key] = i
+        return previous
+
+    if len(block) >= 3:
+        for i in range(len(history)):
+            insert(i)
+    i = len(history)
+    while i < len(buf):
+        j = insert(i) if i + 3 <= len(buf) else -1
+        length = 0
+        if 0 <= j < i and i - j <= 32768:
+            while length < min(258, len(buf)-i) and buf[j+length] == buf[i+length]:
+                length += 1
+        if length < 3:
+            tokens.append(buf[i])
+            fields.append(CODES[buf[i]])
+            i += 1
+        else:
+            li, di = bisect_right(LBASE, length)-1, bisect_right(DBASE, i-j)-1
+            tokens.append(257+li | (length-LBASE[li]) << 9 | di << 14 | (i-j-DBASE[di]) << 19)
+            fields.extend([CODES[257+li], (length-LBASE[li], 0 if li == 28 else max(0, li//4-1)),
+                           CODES[288+di], (i-j-DBASE[di], max(0, di//2-1))])
+            i += length
+    return fields, tokens, heads
+
+
+def scratch_image(tokens, heads, block_length):
+    """Only the token prefix is replaced. Short blocks leave all heads intact."""
+    def words(values):
+        raw = struct.pack(f"<{len(values)}I", *values)
+        return b64(zlib.compress(raw, 1))
+
+    table = [0] * 16384 if block_length >= 3 else []
+    for slot, position in heads.items():
+        table[slot] = position + 1
+    return words(tokens), words(table)
+
+
+def stream(fmt, data, dictionary, mode):
     header = tail = b""
     if fmt == "zlib":
         header = b"\x78\x01" if dictionary is None else (
@@ -29,36 +83,128 @@ def stream(fmt, data, dictionary):
         header = bytes.fromhex("1f8b08000000000000ff")
         tail = struct.pack("<II", zlib.crc32(data), len(data))
     encoded = bytearray(header)
-    commits = [(0, 0), (0, len(header))]
+    scratch = []
+    commits = [(0, 0, 0, 0, 0, 0), (0, len(header), 0, 0, 0, 0)]
+    hold = nb = 0
+
+    def put(value, width):
+        nonlocal hold, nb
+        assert 0 <= value < 1 << width
+        hold |= value << nb
+        nb += width
+        while nb >= 8:
+            encoded.append(hold & 255)
+            hold >>= 8
+            nb -= 8
+
     for i in range(0, max(1, len(data)), 32768):
-        block = data[i:i + 32768]
+        block = data[i:i+32768]
         n = len(block)
-        encoded += struct.pack("<BHH", i + n == len(data), n, 65535 - n) + block
-        commits.append((i + n, len(encoded)))
+        final = int(i+n == len(data))
+        history = data[i-32768:i] if i else (dictionary or b"")[-32768:]
+        fields, tokens, heads = tokenize(history, block) if mode else ([], [], {})
+        count = len(tokens)
+        if mode:
+            scratch.append(scratch_image(tokens, heads, n))
+        bits = 10 + sum(w for _, w in fields)
+        fixed = int(mode and bits < 8*(n+5) and nb+bits < 8*(n+5+(nb > 5)))
+        put(final + fixed*2, 3)
+        if fixed:
+            for value, width in fields:
+                put(value, width)
+            put(*CODES[256])
+        if not fixed or final:
+            put(0, -nb % 8)
+        if not fixed:
+            encoded += struct.pack("<HH", n, 65535-n) + block
+        commits.append((i+n, len(encoded), hold, nb, count, fixed))
+        assert len(encoded)*8 + nb <= (len(header)+i+n+5*(1+i//32768))*8
     encoded += tail
-    commits.append((len(data), len(encoded)))
-    framing = {"flate": 0, "zlib": 6 if dictionary is None else 10, "gzip": 18}[fmt]
-    assert len(encoded) == len(data) + 5 * max(1, (len(data) + 32767) // 32768) + framing
-    return bytes(encoded), commits
+    commits.append((len(data), len(encoded), 0, 0, count, fixed))
+    bound = len(data) + 5*max(1, (len(data)+32767)//32768) + len(header) + len(tail)
+    assert len(encoded) <= bound and (mode or len(encoded) == bound)
+    return bytes(encoded), commits, bound, scratch
 
 
-def vectors():
-    rng = random.Random(195119521950)
+def corpora(rng):
     for n in LENGTHS:
         data = rng.randbytes(n)
         for fmt, size in [("flate", None), ("flate", 40000), ("gzip", None),
                           *(("zlib", d) for d in (None, 0, 1, 256, 32768, 40000))]:
-            dictionary = None if size is None else rng.randbytes(size)
-            encoded, commits = stream(fmt, data, dictionary)
-            suffix = rng.randbytes(1 + rng.randrange(50))
+            yield "random", fmt, data, None if size is None else rng.randbytes(size)
+    code = (ROOT / "internal/deflate/deflate.wasm.mbt").read_bytes()
+    page = rng.randbytes(32768)
+    for fmt in ["flate", "zlib", "gzip"]:
+        for label, data in [("text", code*7), ("overlap", b"Z"*131073),
+                            ("window", page*4), ("short", b"abcdefabc"),
+                            ("longest", b"X"*259), ("tie", bytes(range(144,174)))]:
+            yield label, fmt, data, None
+        # Exercise all bit offsets, including two-byte stored headers.
+        for i in range(16):
+            yield "mixed", fmt, bytes(range(160,160+i)) + b"B"*(32768-i) + page, None
+        if fmt != "gzip":
+            for d in [1, 2, 3, 4, 5, 17, 257, 8193, 32768, 40000]:
+                seed = rng.randbytes(d)
+                yield "dictionary", fmt, (seed[-32768:]*260)[:259], seed
+            for length in LBASE:
+                yield "length", fmt, page[-length:] + b"\xff", page[-512:]
+
+
+def match_limits():
+    """Force both ends of every length and distance range into a single token."""
+    rng = random.Random(32768258)
+    lengths = sorted(set(LBASE + [n-1 for n in LBASE[1:]]))
+    distances = sorted(set(DBASE + [n-1 for n in DBASE[1:]] + [32768]))
+    for i in range(max(len(lengths), len(distances))):
+        length, dist = lengths[i % len(lengths)], distances[i % len(distances)]
+        li = bisect_right(LBASE, length)-1
+        di = bisect_right(DBASE, dist)-1
+        # Regenerate a dictionary if a later hash collision hid position zero.
+        for _ in range(100):
+            seed = rng.randbytes(dist)
+            data = (seed * ((length+dist-1)//dist))[:length]
+            fields, tokens, _ = tokenize(seed, data)
+            if len(tokens) == 1 and fields[2] == CODES[288+di] and fields[3][0] == dist-DBASE[di]:
+                assert fields[0] == CODES[257+li] and fields[1][0] == length-LBASE[li]
+                break
+        else:
+            raise AssertionError((length, dist))
+        token = 257+li | (length-LBASE[li]) << 9 | di << 14 | (dist-DBASE[di]) << 19
+        yield "limit", "flate" if i % 2 == 0 else "zlib", data, seed, token
+
+
+def vectors():
+    rng = random.Random(195119521950)
+    carries = set()
+    def probes():
+        for case in corpora(rng):
+            yield (*case, None)
+        yield from match_limits()
+
+    for label, fmt, data, dictionary, token in probes():
+        for mode in [0, 1]:
+            encoded, commits, bound, scratch = stream(fmt, data, dictionary, mode)
+            if mode:
+                if label in ("text", "overlap", "window", "dictionary"):
+                    assert len(encoded) < len(data)//2, (fmt, label, len(encoded))
+                if label == "random" and len(data) >= 255:
+                    assert commits[2][-1] == 0
+                if label == "mixed":
+                    carries.add(commits[2][3])
+                    assert commits[3][-1] == 0
+                if label == "tie":
+                    assert commits[2][-1] == 0
+            suffix = rng.randbytes(1+rng.randrange(50))
             yield [fmt, b64(data), None if dictionary is None else b64(dictionary),
-                   b64(encoded), commits, b64(suffix)]
+                   b64(encoded), commits, b64(suffix), mode, bound, token if mode else None, scratch]
+    assert carries == set(range(8)), carries
 
 
 RUNNER = r"""
 const cfg = JSON.parse(require("fs").readFileSync(0, "utf8"));
 if (process.versions.node.split(".")[0] !== "22") throw Error("use Node.js v22");
 const unpack = x => Buffer.from(x, "base64");
+const {inflateSync} = require("node:zlib");
 const modules = {};
 for (const [name, wasm] of Object.entries(cfg.modules)) {
   const mod = new WebAssembly.Module(unpack(wasm));
@@ -94,86 +240,97 @@ function* placements(sizes) {
     if (canShare) yield [order, true];
   }
 }
-const enc = modules.deflate, table = unpack(cfg.table), results = [];
+const enc = modules.deflate, table = unpack(cfg.table);
 let checks = 0, decodes = 0;
-for (const [fmt, input, seed, ref, commits, extra] of cfg.cases) {
+for (const [fmt,input,seed,ref,commits,extra,mode,bound,token,images] of cfg.cases) {
+  const scratch = images.map(pair => pair.map(s => inflateSync(unpack(s))));
   const data = unpack(input), wire = unpack(ref), suffix = unpack(extra);
   const gz = fmt === "gzip", raw = fmt === "flate", has = seed === null ? 0 : 1;
   const aux = gz ? table : unpack(seed || "");
-  const n = data.length, bound = wire.length;
+  const n = data.length, work = mode ? 196672 : 64;
   const caps = new Set([bound, bound-1, 0, bound+37]);
   for (const [, k] of commits) if (k) { caps.add(k-1); caps.add(k); }
-  const cases = [...caps].map(cap => [cap, 0, cap === bound ? 64 : 79,
-                                     aux.length + (gz && cap > bound ? 13 : 0)]);
-  for (const [mode, work] of [[0,0],[0,63],[-1,63],[-1,64],[1,95],[2147483647,64]])
-    cases.push([bound, mode, work, aux.length]);
-  if (gz) cases.push([bound,0,64,8191],[bound,7,64,0]);
-  let actual;
-  // A noncanonical nonzero dictionary flag must select the same framing.
-  if (has) cases.push([bound,0,64,aux.length,-1]);
-  for (const [cap, mode, nw, nt, flag = has] of cases) {
-    const status = nw < 64 || (gz && nt < 8192) ? -4 : mode !== 0 ? -1 :
-                   cap < bound ? -2 : bound;
-    const [consumed, produced] = commits.filter(([, k]) => k <= cap).at(-1);
+  const cases = [...caps].map(cap => [cap,mode,work+(cap===bound ? 0 : 17),
+                                     aux.length+(gz && cap>bound ? 13 : 0)]);
+  if (has) cases.push([bound,mode,work,aux.length,-1]);
+  if (!has && !gz) cases.push([bound,mode,work,32768,0]);
+  if (mode) {
+    for (const [m,nw] of [[0,0],[0,63],[-1,63],[-1,64],[2,64],[99,196671],
+                           [1,0],[1,63],[1,64],[1,196671]])
+      cases.push([bound,m,nw,aux.length]);
+    if (gz) cases.push([bound,0,64,8191],[bound,2,64,0],[bound,1,196672,8191]);
+  }
+  let successes = 0;
+  for (const [cap,m,nw,nt,flag=has] of cases) {
+    const status = nw < 64 || (gz && nt < 8192) ? -4 : ![0,1].includes(m) ? -1 :
+                   m && nw<196672 ? -4 : cap<wire.length ? -2 : wire.length;
+    const ctl = commits.filter(([, k]) => k<=cap).at(-1);
     const sizes = [n,cap,nt,nw];
-    for (const [order, shareEmpty] of placements(sizes)) {
-      const [b, [src, dst, t, w]] = layout(enc, sizes, order, checks++, shareEmpty);
-      data.copy(b, src);
-      aux.copy(b, t, 0, Math.min(nt, aux.length));
-      // Arbitrarily different dirty bytes in all control words and the unused tail.
-      for (let j=0; j<nw; j++) b[w+j] = (checks*17 + j*73) & 255;
+    for (const [order,share] of placements(sizes)) {
+      const [b,[s,d,t,w]] = layout(enc,sizes,order,checks++,share);
+      data.copy(b,s);
+      aux.copy(b,t,0,Math.min(nt,aux.length));
+      for (let j=0;j<Math.min(nw,64);j++) b[w+j] = (checks*17+j*73)&255;
       const want = Buffer.from(b);
-      if (status >= 0 || status === -2) {
-        wire.copy(want, dst, 0, produced);
-        [consumed,produced,0,0,0,0].forEach((v,i)=>want.writeUInt32LE(v,w+4*i));
+      const result = gz ? enc.gzip_deflate(s,d,m,t,w) :
+        (raw ? enc.deflate_raw : enc.zlib_deflate)(s,d,m,t,flag,w);
+      if (status>=0 || status===-2) {
+        wire.copy(want,d,0,ctl[1]);
+        ctl.forEach((v,i)=>want.writeUInt32LE(v,w+4*i));
+        // Tokenization runs before preflight. Include the first failed block,
+        // stopping at the first uncommitted predecessor (header or block).
+        for (let i=0; i<scratch.length && cap>=commits[i+1][1]; i++) {
+          scratch[i][0].copy(want,w+64);
+          scratch[i][1].copy(want,w+131136);
+        }
       }
-      const result = gz ? enc.gzip_deflate(src,dst,mode,t,w) :
-        (raw ? enc.deflate_raw : enc.zlib_deflate)(src,dst,mode,t,flag,w);
-      if (result !== status || !b.equals(want)) {
-        const at = b.findIndex((v,i) => v !== want[i]);
-        throw Error(JSON.stringify({fmt,n,cap,mode,nw,nt,flag,order,shareEmpty,result,status,at,
-                                    actual:b[at],expected:want[at],src,dst,t,w}));
+      if (result!==status || !b.equals(want)) {
+        const at=b.findIndex((v,i)=>v!==want[i]);
+        throw Error(JSON.stringify({fmt,n,cap,m,nw,nt,flag,order,share,result,status,at,
+            actual:b[at],expected:want[at],s,d,t,w,ctl}));
       }
-      if (result === bound && !actual) actual = Buffer.from(b.subarray(dst,dst+bound));
+      if (status<0) continue;
+      if (token !== null && (b.readUInt32LE(w+16) !== 1 || b.readUInt32LE(w+64) !== token))
+        throw Error(JSON.stringify({fmt,n,nt,token,actual:b.readUInt32LE(w+64)}));
+      successes++;
+      const dec=modules[fmt], len=result;
+      const [buf,[a,o,u,v]]=layout(dec,[len+suffix.length,n,aux.length,4096],order,checks);
+      b.copy(buf,a,d,d+len);
+      suffix.copy(buf,a+len);
+      aux.copy(buf,u);
+      const out=gz ? dec.gzip_inflate_member(a,o,u,v) : raw ?
+        dec.flate_inflate_dict(a,o,u,v) : dec.zlib_inflate_dict(a,o,u,flag,v);
+      if (out!==n || buf.readUInt32LE(v)!==len || !buf.subarray(o,o+n).equals(data))
+        throw Error(JSON.stringify({fmt,n,out,len,consumed:buf.readUInt32LE(v),nt,m}));
+      decodes++;
     }
   }
-  const dec = modules[fmt];
-  for (const z of [Buffer.alloc(0), suffix]) {
-    const [b,[s,d,t,w]] = layout(dec,[bound+z.length,n,aux.length,4096],[3,1,0,2],checks);
-    actual.copy(b,s);
-    z.copy(b,s+bound);
-    aux.copy(b,t);
-    const result = gz ? dec.gzip_inflate_member(s,d,t,w) : raw ?
-      dec.flate_inflate_dict(s,d,t,w) : dec.zlib_inflate_dict(s,d,t,has,w);
-    if (result !== n || b.readUInt32LE(w) !== bound || !b.subarray(d,d+n).equals(data))
-      throw Error(JSON.stringify({fmt,n,result,bound,consumed:b.readUInt32LE(w),nt:aux.length}));
-    decodes++;
-  }
-  results.push(actual.toString("base64"));
+  if (!successes) throw Error("no successful encoding");
 }
-process.stdout.write(JSON.stringify({checks,decodes,results}));
+process.stdout.write(JSON.stringify({checks,decodes}));
 """
 
 
 def main():
     cases = list(vectors())
-    modules = {m: b64(expose_memory((BUILD / m / f"{m}.wasm").read_bytes()))
-               for m in ("deflate", "flate", "zlib", "gzip")}
-    config = dict(modules=modules, cases=cases, orders=list(permutations(range(4))),
-                  table=b64(b"".join(reference_table())))
-    result = json.loads(subprocess.check_output(["node", "-e", RUNNER], input=json.dumps(config).encode()))
-    assert len(result["results"]) == len(cases)
-    for vector, actual in zip(cases, result["results"]):
-        fmt, data, seed, _, _, suffix = vector
-        original, wire, suffix = map(base64.b64decode, (data, actual, suffix))
+    # Every successful buffer is compared byte-for-byte with this Python-
+    # decoded wire image, even when capacities or placements differ.
+    for fmt, data, seed, encoded, _, suffix, mode, _, _, _ in cases:
+        original, wire, rest = map(base64.b64decode, (data, encoded, suffix))
         kw = {} if seed is None else {"zdict": base64.b64decode(seed)}
         decoder = zlib.decompressobj({"flate": -15, "zlib": 15, "gzip": 31}[fmt], **kw)
-        assert decoder.decompress(wire + suffix) + decoder.flush() == original
-        assert decoder.eof and decoder.unused_data == suffix
+        assert decoder.decompress(wire + rest) + decoder.flush() == original, (fmt, mode)
+        assert decoder.eof and decoder.unused_data == rest
         if fmt == "gzip":
             assert gzip.decompress(wire) == original
-    print(f"{result['checks']} whole-memory comparisons, {result['decodes']} Wasm prefix "
-          f"decodes and {len(cases)} Python round trips passed")
+    modules = {m: b64(expose_memory((BUILD / m / f"{m}.wasm").read_bytes()))
+               for m in ("deflate", "flate", "zlib", "gzip")}
+    orders = list(permutations(range(4)))
+    random.Random(1951).shuffle(orders)
+    config = dict(modules=modules, cases=cases, orders=orders, table=b64(b"".join(reference_table())))
+    result = json.loads(subprocess.check_output(["node", "-e", RUNNER], input=json.dumps(config).encode()))
+    print(f"{result['checks']} memory comparisons, {result['decodes']} Wasm prefix "
+          f"decodes and {len(cases)} Python wire-image round trips passed")
 
 
 if __name__ == "__main__":

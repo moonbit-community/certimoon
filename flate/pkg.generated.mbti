@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub const ENCODE_FAST_WORKSPACE_BYTES : Int32 = 196672
+
 pub const ENCODE_WORKSPACE_BYTES : Int32 = 64
 
 pub const STATUS_INVALID : Int32 = -1
@@ -15,6 +17,8 @@ pub const STATUS_OUTPUT_FULL : Int32 = -2
 pub const STATUS_WORKSPACE_TOO_SMALL : Int32 = -4
 
 pub const WORKSPACE_BYTES : Int32 = 4096
+
+pub fn encode_workspace_bytes(EncodeMode) -> Int32
 
 // Errors
 
@@ -42,6 +46,7 @@ pub(all) enum EncodeError {
 #derive(Eq, @debug.Debug)
 pub(all) enum EncodeMode {
   Store
+  Fast
 }
 
 // Type aliases

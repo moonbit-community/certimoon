@@ -17,7 +17,7 @@ let hn = "(hlen : Num)"
 let hist_ok = "\{hn} < 2147483648 && val(\{hp})+\{hn} <= 4294967296"
 
 ///|
-let block_req = "(zfact : Bool) && \{dest_bounds} && \{hist_ok} && \{pos} <= \{cap} && val(\{src})+\{chunk} <= 4294967296 && \{chunk} <= 32768 && \{flag} <= 1"
+let block_req = "(zfact : Bool) && \{dest_bounds} && \{hn} <= 32768 && \{pos} <= \{cap} && val(\{src})+\{chunk} <= 4294967296 && \{chunk} <= 32768 && \{flag} <= 1"
 
 ///|
 let block_params : Array[String] = [hp,"word(\{hn})",src,"word(\{chunk})","word_add(\{dst},word(\{pos}))","word(\{cap}-\{pos})",zero,"word(\{flag})","work"]
@@ -37,31 +37,52 @@ fn block_mem(p : String,i : String,k : String) -> String {
 fn block_spec() -> FunctionSpec {
   let next = (a : String,b : String)=>"if \{block_ok} { \{a} } else { \{b} }"
   function_spec("encode_block",fvars+["hp","hlen","src","xs","idx","flag","zfact"],
-    block_params,1,block_mem(prefix_bytes,idx,pos),next("word(\{chunk}+5)",full),
+    block_params,28,block_mem(prefix_bytes,idx,pos),next("word(\{chunk}+5)",full),
     block_mem(next(written,prefix_bytes),next("\{idx}+\{chunk}",idx),next("\{pos}+(\{chunk}+5)",pos)),
     requires=block_req,ensures="zfact")
 }
 
 ///|
-fn prove_block(f : FunctionSpec) -> @kernel.Thm raise {
-  let join = state_lambda+
-    "vs == NIL && lc == \{values(block_params+["word(\{chunk}+5)"])} && (\{block_req} && \{block_ok}) && "+
-    block_mem(written,idx,pos)+"(h)"
-  sym_prove(f.code()+"_body",f.body(),[],block_vcs(),afters=[join],rules=store_rules,kind="lemma")
+fn prove_block(f : FunctionSpec) -> BoundBody raise {
+  let template = tm(f.body())
+  let a = @basics.strip_comb(@basics.strip_forall(template).1).1.to_array()
+  let ops = @basics.dest_list(@wasm.code_of_wat(role(f.name).wat)).to_array()
+  let parts = @basics.strip_comb(ops[1]).1.to_array()
+  let lc = block_params+Array::make(f.locals,zero)
+  let regs = tm(values(lc))
+  let state = tm("(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{block_req}) && \{block_mem(prefix_bytes,idx,pos)}(h)")
+  let stack = tm("(NIL : List[Value])")
+  let guard_args = [stack,regs,state,tm(as_word(zero))]+parts
+  let before = tm("st(NIL,\{values(lc)},(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{block_req}) && \{block_mem(prefix_bytes,idx,pos)}(h))")
+  let conditional = @bool.ispecl(@list.List(a[:5].to_owned()+guard_args+[before,a[8]]),thm("sl_if_st_g"))
+  let simpl = @simp.rewrite_rule(ths([@lists.thm("APPEND")]))
+  let nop = @basics.list_mk_icomb("Block",@list.List([parts[0],parts[2]]))
+  let empty = segment("enc_store_arm",template,before,[nop],before)
+  let rule = simpl(conditional)
+  let branch = @bool.mp(rule,@equal.conv_rule(beta(),empty))
+  let pre = @logic.triple_l_terms(@kernel.concl(branch)).0
+  let first = segment("enc_block_mode",template,a[5],[ops[0]],pre)
+  lc[16] = "word(\{chunk}+5)"
+  let ready = join_state(lc,block_req+" && "+block_ok,block_mem(prefix_bytes,idx,pos))
+  let join = join_state(lc,block_req+" && "+block_ok,block_mem(written,idx,pos))
+  let rest = segment("enc_store_write",template,before,ops[2:].to_owned(),a[7],vcs=block_vcs(),afters=[ready,join])
+  let safe = link_body(f,compose(@equal.conv_rule(beta(),first),compose(branch,@equal.conv_rule(beta(),rest))))
+  let bound = (_table : @kernel.Thm,ok : @kernel.Thm) => {
+    let rule = @bool.ispecl(@list.List(a[1:4].to_owned()+guard_args+[tm("0"),tm("0")]),thm("sl_term_if"))
+    let small = @equal.conv_rule(@calc_num.num_reduce_conv,simpl(rule))
+    let test_ = @bool.mp(small,@logic.term_of_bound(ok,empty))
+    prepend_bounds(ok,[(first,@logic.term_of_bound(ok,first)),(branch,test_)],@logic.term_of_bound(ok,rest))
+  }
+  {safe,bound}
 }
 
 ///|
 fn block_vcs() -> Array[@tactics.Tactic] raise {
   let add = @equal.gsym(@words.thm("WORD_ADD"))
   let eq = @equal.gsym(@words.thm("VAL_EQ"))
-  let history = seq([@tactics.first_x_assum(t=>if @basics.is_neg(@kernel.concl(t)) { @tactics.mp_tac(t) } else { @tactics.no_tac }),@class.asm_cases_tac(tm("\{hn} == 0")),
-    @tactics.try_tac(solve(seq([arw([]),@tactics.try_tac(@class.cond_cases_tac),rw([]),@int.asm_arith_tac]))),
-    @tactics.try_tac(seq([get_fact("enc_sub",[hn,"1"]),get_fact("enc_dest",[hp,"\{hn}-1"]),
-    have("!(val(\{hp})+(\{hn}-1) < val(\{hp}))",@int.asm_arith_tac),
-    arw([thm("val_ult")])]))])
   let begin = seq([both([thm("val_ugt"),add]),val_words_tac()])
   let short = seq([return_value(),begin,have("!(\{block_ok})",@int.asm_arith_tac),arw([]),@int.arith_tac])
-  let enough = seq([begin,have(block_ok,@int.asm_arith_tac)])
+  let enough = arw([])
   let write = seq([enough,get_fact("enc_dest",[dst,pos]),
     arw([@lists.thm("LENGTH_APPEND"),@lists.thm("LENGTH")]),@int.asm_arith_tac])
   let nz = seq([@tactics.rule_assum_tac(@simp.rewrite_rule(ths([eq]))),val_words_tac()])
@@ -74,6 +95,6 @@ fn block_vcs() -> Array[@tactics.Tactic] raise {
     @tactics.subgoal_then(tm("\{xs} == NIL"),t=>@tactics.subst_all_tac(t)),
     @tactics.first(@list.List([solve(seq([rw([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]),@int.asm_arith_tac])),
       seq([take_star(),rw(bytes_rules()+[@bool.mp(at("enc_sub",["65535","0"]),arith("0 <= 65535"))]+[thm("store_block"),thm("store_header"),thm("store_le16")]),val_words_tac(),calc(),both([@lists.thm("LENGTH"),@arith.thm("ADD_CLAUSES")]+star_rules()),@tactics.disch_tac,@tactics.conj_tac,@tactics.first(@list.List([@tactics.first_assum(t=>@tactics.match_accept_tac(t)),@int.asm_arith_tac]))])]))])
-  [history,short]+Array::make(5,write)+[copy,seq([enough,join]),empty,
+  [short,seq([begin,arw([]),@int.asm_arith_tac])]+Array::make(5,write)+[copy,seq([enough,join]),empty,
     seq([take_star(),arw([add]+star_rules())])]
 }
