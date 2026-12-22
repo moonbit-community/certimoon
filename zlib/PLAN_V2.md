@@ -1,0 +1,195 @@
+# CertiMoon Compression Suite V2 Plan (`flate` · `zlib` · `gzip` · inline-WAT `crc32`)
+
+> **Current status:** **M10** in progress. Milestones **M0–M9** (verified RFC 1950/1951 one-shot `zlib` `inflate` with bulk memory and concrete Wasm SIMD) are complete in [PLAN.md](PLAN.md).
+
+This plan extends CertiMoon's completed M0–M9 verified `zlib` `inflate` (5,240-byte pure Wasm binary, 664–716 MB/s text, 12.7 GB/s repetitive, 31.1 GB/s stored, `cmd/zlib verify` `axioms: 0, trusted: 0`) into a **complete, production-grade, formally verified compression library** covering:
+
+1. **Hand-written inline-WAT CRC-32** (slice-by-8, compiler-upgrade-resilient, replacing compiled `binverify/crc32_table` as the library kernel),
+2. **Raw `flate` (RFC 1951), `FDICT` preset dictionaries (RFC 1950), and `gzip` (RFC 1952)** sharing one verified DEFLATE core,
+3. **Verified inline-WAT `deflate` compressor** (`Store` / `Fast` / `Standard`, proved by suffix-parametric round-trip inversion against `spec_decode_prefix`), and
+4. **Verified streaming / incremental I/O** (`IncrementalDecoder` and `IncrementalEncoder`, proved chunk-invariant under arbitrary 1-byte input/output schedules).
+
+> [!IMPORTANT]
+> **Permanent M9 regression gate:** The existing 3-argument `zlib_inflate(src, dst, work)` ABI, 4 KiB workspace, `zlib_inflate_total` guarantee, and Node v22 throughput (≥97% per corpus, ≥99% geometric mean vs frozen M9 SHA-256 `059e4b4f3387f2c7924772fb9c7d697a6501ef9ba25631c06c90ee817d88459f`) are preserved throughout V2.
+
+---
+
+## 1. System Architecture & Locked Decisions
+
+```mermaid
+flowchart TD
+    subgraph API["Public MoonBit APIs (outside kernel theorem)"]
+        P1["flate"]
+        P2["zlib"]
+        P3["gzip"]
+        P4["checksum/crc32"]
+    end
+    subgraph ABI["Verified Allocation-Free Wasm ABI (#borrow, zero RC/alloc)"]
+        OS["One-shot Framing Dispatchers"]
+        ST["Streaming State Machines"]
+        IR["inflate_raw (shared WAT leaf)"]
+        DR["encode_block (shared 2-span WAT leaf)"]
+        IS["inflate_step (Protocol A + 32 KiB ring)"]
+        DS["deflate_step (64 KiB shift window)"]
+        CHK["SIMD adler32_update · Slice-by-8 crc32_update"]
+    end
+    subgraph HOL["CertiMoon HOL Proof Stack (0 added axioms, 0 trusted .holi in release)"]
+        SPEC["compressspec (source-only, ~0.3s replay)"]
+        CRCT["crc32 (existing reflected-register algebra)"]
+        LOG["logic (unordered layout, bulk memory, SIMD, termination)"]
+        WASM["wasm (WasmCert 2.0 + concrete SIMD)"]
+    end
+    P1 & P2 & P3 & P4 --> OS & ST
+    OS --> IR & DR
+    ST --> IS & DS
+    DS --> DR
+    OS & ST --> CHK
+    IR & DR & IS & DS & CHK -. "extracted & verified in" .-> SPEC & CRCT
+    SPEC & CRCT --> LOG --> WASM
+```
+
+### Summary of Locked Design Decisions (from 2-round Codex `ultra` review + experiments)
+
+| Area | Locked Decision | Measured / Structural Rationale |
+|---|---|---|
+| **CRC-32 algorithm** | **Slice-by-8 using two `i32.load`s** (`T0..T7`, 8 KiB caller-owned table) + verified `crc32_init_table` | Measured on arm64 Node v22: **2,437 MB/s** vs slice-by-4's 1,378 MB/s (**1.77× faster**), tied with `i64.load` (2,427 MB/s) while avoiding mixed-width `i64`/`i32.wrap_i64` proof machinery. Table init takes **1.40 µs**; reuses `crc32/spec.mbt` linearity without a new GF(2) library. |
+| **Shared `inflate_raw`** | Extract middle DEFLATE loop into one shared `inflate_raw` WAT leaf; keep MoonBit framing dispatchers (`flate`, `zlib`, `gzip`) | Prototyped from extracted M9 WAT: **0.998×–1.044×** vs M9 across all 4 corpora (zero regression) and passed all 8,639 differential checks. Private raw end-cursor lives at `work+4092` (beyond M9's highest scratch byte 3432). |
+| **Preset dictionaries (`FDICT`)** | Separate logical seed suffix $S = \operatorname{suffix}_{\min(|D|, W)}(D)$ from produced output $O$ ($H = S \mathbin{++} O$); strict `CINFO` window enforcement; full-dict `DICTID = Adler32(D)` | Keeps `produced = LENGTH(O)`, output capacity, and Adler-32 unchanged; cross-boundary match splices $k = \min(n, d - p)$ bytes from $S$ once, then reuses M9's verified overlap copy unchanged. |
+| **Gzip (RFC 1952)** | Single-member verified kernel `gzip_inflate_member` with external reusable 8 KiB `crc_table` + 4 KiB `work`; verify `FLG & 0xe0 == 0`, `FHCRC`, `CRC32`, `ISIZE mod 2^32`; verified concatenation loop for multi-member `gzip.decode` | Zero input copying across concatenated members; clean separation between 2.4 GB/s CRC-32-bound gzip targets and 31.1 GB/s SIMD-Adler-32 zlib targets. |
+| **Compressor (`deflate`)** | 32 KiB byte-bounded blocks; 3 modes (`Store`, `Fast`, `Standard`); **untrusted LZ77 matcher** + **two-queue Huffman + $\lceil f/2 \rceil$ rescaling behind a verified Kraft-completeness & coverage validator**; exact stored fallback | Proved via suffix-parametric inversion $\operatorname{decode\_prefix}(E \mathbin{++} Z) = \operatorname{Ok}(X, |E|)$. Avoids package-merge and hash-collision proofs; guarantees clean bound $n + 5\max(1, \lceil n/32768 \rceil) + F$. Emits strictly interoperable RFC encodings (symbol `285` for len 258, ≤30 dist lengths). |
+| **Streaming `deflate`** | **Contiguous 64 KiB shift-down window** (32 KiB history + 32 KiB block) calling the **exact same verified 2-span `encode_block` leaf**; pending output buffer (`32,800` B) drained across calls | Eliminates circular ring buffer from encoder completely; full-block slide is one disjoint `memory.copy`; partial `SyncFlush` slides via two disjoint copies through the drained pending buffer. |
+| **Streaming `inflate`** | **Modified S2 + Protocol A (exact-demand staging, zero over-consumption, no `unused_input()`)**; 40 KiB state (32 KiB ring + 4 KiB Huffman + 320 B dynamic-header staging + header); incremental gzip `FEXTRA`/`FNAME`/`FCOMMENT` | Prevents speculative lookahead from claiming caller bytes past member boundaries; keeps chunk-invariance theorem $\forall Z.\ D(C \mathbin{++} Z) = \operatorname{lift}_{C,O}(R(S, Z))$ clean and compositional. |
+| **Proof modularity & replay** | Source-only `compressspec` (**0.27 s** measured replay!), dev-only `.holi` for heavy mid-layer proofs (`inflateproof`, `deflateproof`), parallel zero-trusted CI roots | Profiling M9 (`445.55 s`) showed **91% (`407 s`)** is in `member_block()` symbolic construction, while `compressspec` is **0.27 s**. Instrumenting `fragment()` and removing print/parse round trips in `loops.mbt` are the top replay speedups. |
+
+---
+
+## 2. Locked Low-Level Verified ABIs & Layouts
+
+All low-level parameters and returns are Wasm `i32`. `src`/`dict` are `#borrow Bytes`; `dst`/`work`/`state`/`table` are `#borrow FixedArray[Byte]`. Lengths/capacities are $< 2^{31}$. All offsets are byte offsets (little-endian `u32` fields). Writable regions must be disjoint when nonempty; empty payloads may share a static zero-length object.
+
+### Global Status Codes
+
+| Code | Name | Meaning |
+|---:|---|---|
+| `n ≥ 0` | `Ok(n)` | Produced byte count (one-shot codecs) / `0` = `Ok` or `Done` (init / streaming) |
+| `1` | `NeedInput` | Streaming: supply more input |
+| `2` | `NeedOutput` | Streaming: supply output capacity and resubmit unconsumed input |
+| `3` | `NeedDictionary` | Streaming: supply dictionary matching `state[8..11]` |
+| `4` | `Flushed` | Streaming encoder: one `SyncFlush` completed |
+| `-1` | `Invalid` | Malformed data, truncation, invalid config (also legacy zlib bad checksum) |
+| `-2` | `OutputFull` | One-shot destination capacity insufficient (committed prefix preserved) |
+| `-3` | `UnsupportedDictionary` | Legacy `zlib_inflate` only when `FDICT = 1` |
+| `-4` | `WorkspaceTooSmall` | Short workspace or CRC table (zero writes) |
+| `-5` | `NeedDictionary` | Dictionary-aware one-shot zlib when `FDICT = 1` and `has_dict == 0` |
+| `-6` | `WrongDictionary` | Dictionary `Adler32(dict) != DICTID` (resumable in streaming) |
+| `-7` | `ChecksumMismatch` | New framed decoders: bad Adler-32, CRC-32, FHCRC, or ISIZE |
+| `-8` | `StateTooSmall` | Short streaming state buffer (zero writes) |
+
+### Track 1: Checksums (`crc32` & seeded SIMD `adler32`)
+
+```text
+crc32_init_table(table)                       -> i32   // 0 or -4 (requires 8,192 B)
+crc32_update(crc, src, off, len, table)       -> i32   // all 32-bit values valid; requires crc_table_ok(table)
+adler32_update(adler, src, off, len)          -> i32   // normalizes s1=(a&0xffff)%65521, s2=(a>>>16)%65521; returns (s2<<16)|s1
+```
+
+- **CRC table layout (8,192 B):** `T_k[j]` at `table + 1024*k + 4*j` for $k \in [0,7], j \in [0,255]$, where $T_k[j] = \operatorname{crc\_bits}(8(k+1), j)$ (reflected IEEE `0xEDB88320`).
+- **Slice-by-8 recurrence:** $F(F(c \oplus A) \oplus B) = F^2(c \oplus A) \oplus F(B)$ using `T7..T4` on $c \oplus A$ and `T3..T0` on $B$ via two `i32.load`s; public streaming convention $U(c, X) = \neg\operatorname{crc\_upd}(\neg c, X)$ with seed `0`.
+- **Seeded SIMD Adler-32:** Retains M9's 32-byte SIMD rows (`chunks32 <= 173`, `NMAX = 5552`) and unconditionally reduces both 16-bit halves at entry so any arbitrary 32-bit `adler` seed preserves the overflow bounds.
+
+### Track 2: One-Shot Inflate (`flate`, `zlib`, `gzip`)
+
+```text
+// Shared internal WAT leaf (window in {256, 512, ..., 32768}; raw end byte cursor at work+4092):
+inflate_raw(src, src_off, src_len, dst, dst_off, dst_cap, dict, dict_len, window, work, work_len) -> i32
+
+// Exported MoonBit dispatchers (all require 4,096 B work; gzip also takes initialized 8,192 B crc_table):
+flate_inflate(src, dst, work) -> i32
+flate_inflate_dict(src, dst, dict, work) -> i32
+zlib_inflate(src, dst, work) -> i32                          // legacy M9 ABI preserved bit-for-bit
+zlib_inflate_dict(src, dst, dict, has_dict, work) -> i32
+gzip_inflate_member(src, dst, crc_table, work) -> i32        // single member; multi-member via range-taking loop
+```
+
+- **4 KiB `work` layout:** `+0` consumed bytes, `+4` expected Adler-32/CRC-32, `+8` requested `DICTID` or gzip `ISIZE` (overlays dead scratch at return), `+12` gzip header-end offset (overlays dead scratch at return), `+8..4091` private Huffman/root scratch (unchanged from M9!), `+4092` private raw end cursor.
+
+### Track 3: One-Shot Deflate (`flate`, `zlib`, `gzip`)
+
+```text
+// Shared internal 2-span WAT block leaf (reused by both one-shot and streaming encoders):
+encode_block(hist_ptr, hist_len, block_ptr, block_len, dst_ptr, dst_cap, mode, final, work) -> i32
+
+// Exported dispatchers (mode: 0=Store, 1=Fast, 2=Standard):
+deflate_raw(src, dst, mode, dict, has_dict, work) -> i32
+zlib_deflate(src, dst, mode, dict, has_dict, work) -> i32
+gzip_deflate(src, dst, mode, crc_table, work) -> i32         // deterministic minimal header: 1f 8b 08 00 00 00 00 00 00 ff
+```
+
+| Mode | Code | Algorithm | Exact `work` bytes | Workspace regions |
+|---|---:|---|---:|---|
+| `Store` | `0` | 32 KiB stored blocks (`memory.copy`) | **64** | `[0,64)` control words |
+| `Fast` | `1` | Greedy 1-candidate hash matcher, fixed/stored | **196,672** | + `[64,131136)` 32K `u32` tokens + `[131136,196672)` 16K `u32` hash heads |
+| `Standard` | `2` | Bounded hash chain (≤64 probes), dynamic/fixed/stored | **360,512** | + `[196672,327744)` 64K `u16` prev links (`0xffff` sentinel) + `[327744,360512)` tree/RLE scratch |
+
+- **Output bound:** $\operatorname{deflateBound}(n) = n + 5\max(1, \lceil n/32768 \rceil) + F$, where $F = 0$ (raw), $6$ (zlib), $10$ (zlib + FDICT), $18$ (minimal gzip). Each block preflights its exact byte footprint before writing; `-2` preserves the previously committed prefix.
+
+### Track 4: Streaming (`IncrementalDecoder` & `IncrementalEncoder`)
+
+```text
+inflate_init(state, format) -> i32
+inflate_step(state, src, src_off, src_len, dst, dst_off, dst_cap, dict, has_dict, crc_table, eof) -> i32
+
+deflate_init(state, format, mode, dict, has_dict) -> i32
+deflate_step(state, src, src_off, src_len, dst, dst_off, dst_cap, crc_table, action) -> i32
+```
+
+- `format`: `0=Raw`, `1=Zlib`, `2=Gzip`. `action`: `0=Continue`, `1=Finish`, `2=SyncFlush`.
+- **Common `[0,256)` state header:** `+0 consumed` (current call), `+4 produced` (current call), `+8 dictid`, `+12 phase`, `+16 flags`, `+20 control` (latched EOF / action), `+24 format`, `+28 mode`, `+32 status`, `+36 checksum`, `+40 size32`, `+44 window`, `+48 hold`, `+52 nbits`, `+56 history_len`, `+60 position`, `+64..255` private continuation fields.
+- **Decoder state (40,960 B for all formats):** `[0,256)` header, `[256,576)` 320 B bounded staging, `[576,4096)` continuation, `[4096,8192)` 4 KiB Huffman scratch, `[8192,40960)` 32 KiB circular history ring. (Gzip uses external reusable 8 KiB `crc_table`.)
+- **Encoder state:** `[0,256)` header, `[256,65792)` 64 KiB contiguous shift-down window (`history` right-aligned in `[0,32768)` + current block in `[32768,65536)`), `[65792,98592)` 32,800 B pending compressed block buffer, `[98592,end)` identical one-shot encoder workspace — totaling **98,656 B** (`Store`), **295,264 B** (`Fast`), or **459,104 B** (`Standard`).
+
+---
+
+## 3. Package & Proof Extension Topology
+
+```text
+Runtime (zero HOL dependencies):
+  flate/ · zlib/ · gzip/ · checksum/crc32/
+  internal/{inflate,deflate,adler32,crc32,stream}/
+
+Proofs (existing logic/extension.mbt + review_site.py already support multi-level chains):
+  wasm -> logic -> compressspec (always replay source: ~0.3s)
+                     ├── crc32 (existing) -> crc32proof
+                     ├── adlerproof
+                     ├── inflateproof (dev .holi) -> zlibproof, gzipproof
+                     ├── deflateproof (dev .holi) -> streamencodeproof
+                     └── streamdecodeproof
+
+Fresh-process zero-trusted CI roots (run in parallel, < 15 min each):
+  cmd/{crc32,flate,zlib,gzip,deflate,stream_encode,stream_decode}/
+```
+
+- **Replay audit rule (fixed in M10):** Every release verifier disables fast loading before `@words.load()`, audits `@wasm.names()` + the full global `@logic.names()` registry (including all loaded extensions), checks `aconv` against independently specified expected root theorem terms, and reports foundational (3) vs added (0) axioms separately.
+
+---
+
+## 4. Milestone Roadmap (`M10` – `M22`)
+
+| Milestone | Status | Scope | Hard Acceptance Gate |
+|---|---|---|---|
+| **M10 — Reusable closure, layout & audit infra** | In progress | Strictly 3 deliverables (no codec changes): (1) unordered multi-region memory layout + arbitrary-order reconstruction, (2) non-positional closure manifest in `extract_wasm_export.py` & proof consumers (`binary.mbt`/`module.mbt`/`bounds.mbt`), (3) transitive zero-trusted audit helper + per-fragment timing + section-aware memory export in `zlib_differential.py`. | Frozen 5,240 B M9 binary & SHA-256 unchanged; all 6 buffer permutations & sparse-index fixtures prove; mutated extraction fixtures fail; 8,639 differential checks + fresh-process audit pass. |
+| **M11 — Inline-WAT Slice-by-8 CRC-32** | Pending | Hand-written `crc32_init_table` & `crc32_update` (two `i32.load`s, 8 KiB `T0..T7` table) extending `crc32/spec.mbt` algebra. | `crc32_init_total`, `crc32_update_total`, chunk-append theorem, dirty-table init, all alignments/tails, **≥2.2 GB/s** on arm64 Node v22, zero-trusted `cmd/crc32 verify`. |
+| **M12 — Shared `inflate_raw` & `compressspec`** | Pending | Extract source-only `compressspec`; split `inflate_raw` leaf + MoonBit dispatchers (`flate_inflate`, legacy `zlib_inflate`). | `flate_inflate_total`, empty-seed equivalence, legacy `zlib_inflate_total` bit-for-bit preserved, 4 KiB workspace unchanged, **≥97% per-corpus / ≥99% geomean** of M9 speed. |
+| **M13 — Seeded SIMD Adler-32 & `FDICT`** | Pending | Generalized `adler32_update` (normalized arbitrary seed), `zlib_inflate_dict`, `flate_inflate_dict`, $H = S \mathbin{++} O$ spec + cross-boundary splice proof, strict `CINFO` enforcement. | Full-dict `DICTID`, `-5`/`-6` status & metadata, dict lengths `{0, 1, 256, 32768, >window}`, cross-boundary overlap differential tests, `zlib_inflate_dict_total` zero-trusted replay. |
+| **M14 — `gzip` (RFC 1952) one-member & concatenation** | Pending | `gzip_inflate_member` (all optional fields, `FHCRC`, `CRC32`, `ISIZE mod 2^32`) + verified zero-copy multi-member concatenation loop. | All `FLG` combinations, reserved-bit rejection, FHCRC/CRC32/ISIZE mismatch `-7`, concatenated members & trailing garbage tests, `gzip_inflate_total`. |
+| **M15 — Stored-only encoder (`flate`/`zlib`/`gzip`)** | Pending | `deflate_raw`, `zlib_deflate`, `gzip_deflate` (`Store` mode, 64 B workspace) + suffix-parametric round-trip inversion & checked `deflate_bound`. | `deflate_store_total`, $\operatorname{decode\_prefix}(E \mathbin{++} Z) = \operatorname{Ok}(X, |E|)$, exact capacity / `-2` witness, external `zlib` interoperability. |
+| **M16 — Fast fixed-Huffman encoder** | Pending | Verified `i32` bit writer, canonical-code inverse theorem, 2-span greedy single-candidate hash matcher, overlapping matches, stored fallback (196,672 B workspace). | `deflate_fast_total`, genuine compression on text & repetitive corpora, exact stored fallback on incompressible data, verified by both HOL inversion and external `zlib`. |
+| **M17 — Dynamic-Huffman encoder** | Pending | Two-queue unrestricted Huffman + $\lceil f/2 \rceil$ frequency rescaling + verified Kraft/coverage validator + complete CL tree + RLE 16/17/18 emission + exact block cost selection (360,512 B workspace). | `deflate_standard_total`, adversarial skew/singleton/empty-dist frequency suites pass, symbol `285` & ≤30 dist lengths strictly enforced. |
+| **M18 — Standard compressor tuning** | Pending | Bounded hash chains (≤64 probes) & match-selection tuning with zero theorem weakening; expand benchmark corpus. | Aggregate compressed size **within 5% of `zlib -6`** on representative corpus; full ratio & speed report vs `zlib` and `core/compress`. |
+| **M19 — Incremental encoder (`Continue` / `Finish`)** | Pending | `deflate_init` / `deflate_step` using 64 KiB contiguous shift-down window + 32,800 B pending output buffer, reusing `encode_block` proof directly. | Arbitrary 1-byte input/output backpressure schedules, chunk-independent round-trip inversion theorem, per-step & driver termination. |
+| **M20 — Incremental raw DEFLATE decoder** | Pending | Reusable 32 KiB circular ring-buffer theory, Protocol A exact-demand staging (320 B dynamic-header stage, local speculative rewind), `inflate_init` / `inflate_step` for raw DEFLATE. | Exact chunk-invariance theorem $\forall Z.\ D(C \mathbin{++} Z) = \operatorname{lift}_{C,O}(R(S, Z))$, zero over-consumption, 1-byte input/output stress & randomized partition differential suite. |
+| **M21 — Incremental `zlib`, `FDICT`, and `gzip`** | Pending | Streaming Adler-32/CRC-32, incremental unbounded `FEXTRA`/`FNAME`/`FCOMMENT` header scanning, resumable `NeedDictionary`/`WrongDictionary`, exact member boundary stop. | Full streaming differential suite across all 3 formats, concatenated gzip members with zero input loss, terminal error stability. |
+| **M22 — `SyncFlush` & production hardening** | Pending | Encoder `SyncFlush` (two-disjoint-copy short-block slide through drained pending buffer), 4 GiB+ `ISIZE` wraparound proofs, explicit memory-export JS ABI artifact, cross-platform arm64/x64 benchmarks, CI verification workflow. | Flush-schedule round-trip theorem, complete verification matrix (`cmd/* verify` all green under 15 min each), review site updated with all V2 theorems. |
+
+> [!TIP]
+> **Parallelism & prioritization:** Once **M10** lands, **M11 (CRC-32)** and **M12 (shared `inflate_raw`)** are independent. Similarly, **M15–M18 (`deflate`)** depend only on `compressspec` (from M12) and CRC-32 (from M11), so compression does not have to wait for streaming decode (M20–M21).
