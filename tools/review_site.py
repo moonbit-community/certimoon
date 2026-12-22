@@ -44,6 +44,7 @@ PACKAGES = [
     "compressspec",
     "inflateproof",
     "zlibproof",
+    "gzipproof",
 ]
 DEFINING = {"definition", "relation", "datatype", "record", "constant",
             "type definition", "specification", "program"}
@@ -449,8 +450,8 @@ class Site:
                'SIMD); package <b>logic</b> is a separation and termination logic proved sound '
                'against it; <b>tlsf</b> verifies MoonBit\'s allocator; <b>crc32</b> and '
                '<b>binverify/*</b> verify compiled MoonBit binaries. <b>compressspec</b> defines '
-               'RFC 1950 and RFC 1951. <b>inflateproof</b> and <b>zlibproof</b> verify the '
-               'raw DEFLATE and zlib exports. These packages add no axioms. The '
+               'RFC 1950, RFC 1951 and RFC 1952. <b>inflateproof</b>, <b>zlibproof</b> and '
+               '<b>gzipproof</b> cover raw DEFLATE, zlib and gzip. These packages add no axioms. The '
                'proofs are checked by the kernel when the packages load, so a review reads '
                'definitions and statements, not proofs.</div>'),
                f'<p>{n["definition"]} definitions and datatypes, {count(n["relation"], "relation")}, '

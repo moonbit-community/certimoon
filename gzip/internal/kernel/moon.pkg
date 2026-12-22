@@ -1,0 +1,9 @@
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/internal/inflate",
+  "moonbit-community/certimoon/internal/crc32",
+}
+
+options(
+  targets: { "entry.mbt": [ "wasm" ], "framing.wasm.mbt": [ "wasm" ] },
+)

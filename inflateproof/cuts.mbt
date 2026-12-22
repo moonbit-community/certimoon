@@ -228,6 +228,7 @@ fn outer_labels() -> Array[String] {
 priv struct RawLeaf {
   code : @kernel.Term
   framed : Bool
+  ranged : Bool
 }
 
 ///|

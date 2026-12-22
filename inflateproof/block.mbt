@@ -20,16 +20,30 @@ fn term_pre(
 }
 
 ///|
-pub fn prove_raw(code : @kernel.Term, framed~ : Bool) -> Fragment raise {
-  active_leaf.val = Some({code,framed})
+pub fn prove_raw(code : @kernel.Term, framed~ : Bool, ranged~ : Bool = false) -> Fragment raise {
+  active_leaf.val = Some({code,framed,ranged})
   defer { active_leaf.val = None }
   let inner = member_header().then_(member_loop()).then_(member_trailer())
-  let f = raw_spec(framed)
-  let q = tm(member_q())
+  let f = if ranged { range_spec() } else { raw_spec(framed) }
+  let r = region("(h : \{heap}) => ((zfact : Bool) && \{limits} && \{raw_setup(framed)}) && \{memory(original,seed_frame)}(h)")
+  result_block(inner,f,member_q(),initial_locals(),r)
+}
+
+///|
+/// Lift an extracted i32 result block, including its early branches,
+/// from the exact initialized locals to the native body contract.
+pub fn result_block(
+  inner : Fragment,
+  f : FunctionSpec,
+  postcondition : String,
+  locals : String,
+  assertion : String,
+) -> Fragment raise {
+  let q = tm(postcondition)
   let nil = tm("(NIL : List[Value])")
   let ot = tm("SOME(T_num(T_i32))")
   let a = @basics.strip_comb(@kernel.concl(inner.safe)).1.to_array()
-  let ls = tm("[\{member_q()}]")
+  let ls = tm("[\{postcondition}]")
   let block = @bool.ispecl(
     @list.List(a[:5].to_owned() + [ot, a[6], a[5], q, q, ls, nil]),
     thm("sl_block_g"),
@@ -71,8 +85,7 @@ pub fn prove_raw(code : @kernel.Term, framed~ : Bool) -> Fragment raise {
       @logic.show_goal("block"),
     ]),
   )
-  let r = region("(h : \{heap}) => ((zfact : Bool) && \{limits} && \{raw_setup(framed)}) && \{memory(original,seed_frame)}(h)")
-  let st = tm("st(NIL,\{initial_locals()},\{r})")
+  let st = tm("st(NIL,\{locals},\{assertion})")
   let lift = @bool.ispecl(
     @list.List(a[:6].to_owned() + [st] + a[6:].to_owned()),
     thm("sl_pre_g"),

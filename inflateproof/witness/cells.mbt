@@ -363,6 +363,7 @@ pub fn MemoryRules::access(
   f : @kernel.Term,
   b : @kernel.Term,
   vals : Array[@kernel.Term],
+  gather_words~ : Bool = false,
 ) -> @kernel.Thm raise {
   let op = @logic.head_name(b)
   if op == "Memory_copy" || op == "Memory_fill" {
@@ -390,7 +391,7 @@ pub fn MemoryRules::access(
   ).to_array()
   let address = r.eval(@equal.lhs(ant[0]))
   let offset = @nums.dest_small_numeral(@equal.rhs(@kernel.concl(address))).to_int()
-  let (pre, mid, post, eq) = r.focus(root.val, offset, count=if vector { 16 } else { 0 })
+  let (pre, mid, post, eq) = r.focus(root.val, offset, count=if vector { 16 } else if gather_words && !write && !packed { 4 } else { 0 })
   args["pre"] = pre.bytes
   args["post"] = post
   args["mid"] = mid.bytes

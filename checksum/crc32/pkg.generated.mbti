@@ -16,6 +16,7 @@ pub fn update_bytes(UInt32, Bytes, Int32, Int32, FixedArray[Byte]) -> UInt32
 
 // Types and methods
 type Table
+pub fn Table::borrow_bytes(Self) -> FixedArray[Byte]
 pub fn Table::checksum(Self, BytesView) -> UInt32
 pub fn Table::new() -> Self
 pub fn Table::update(Self, UInt32, BytesView) -> UInt32

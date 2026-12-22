@@ -1,0 +1,14 @@
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/gzip/internal/kernel",
+  "moonbit-community/certimoon/checksum/crc32",
+}
+
+options(
+  targets: { "decode.wasm.mbt": [ "wasm" ], "decode_wasm_test.mbt": [ "wasm" ] },
+)
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/checksum/crc32",
+} for "test"

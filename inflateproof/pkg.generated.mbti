@@ -125,9 +125,11 @@ pub fn prove_leaf(FunctionSpec, Fragment) -> (@hol_light_kernel.Thm, Fragment) r
 
 pub fn prove_module(Array[FunctionSpec], Array[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise
 
-pub fn prove_raw(@hol_light_kernel.Term, framed~ : Bool) -> Fragment raise
+pub fn prove_raw(@hol_light_kernel.Term, framed~ : Bool, ranged? : Bool) -> Fragment raise
 
 pub fn public_spec(String, Int32, String, Array[String], String) -> FunctionSpec
+
+pub fn range_spec() -> FunctionSpec
 
 pub fn raw_memory(String, fr? : String) -> String
 
@@ -142,6 +144,8 @@ pub let reg_vars : Array[String]
 pub fn region(String) -> String
 
 pub fn release_roots() -> Map[String, @hol_light_kernel.Term] raise
+
+pub fn result_block(Fragment, FunctionSpec, String, String, String) -> Fragment raise
 
 pub fn rw(Array[@hol_light_kernel.Thm]) -> (((@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)) -> ((@list.List[@hol_light_kernel.Term], (@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)])), @list.List[(@list.List[(String, @hol_light_kernel.Thm)], @hol_light_kernel.Term)], ((@list.List[(Int64, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.Term, @hol_light_kernel.Term)], @list.List[(@hol_light_kernel.HolType, @hol_light_kernel.HolType)]), @list.List[@hol_light_kernel.Thm]) -> @hol_light_kernel.Thm raise) raise) raise
 

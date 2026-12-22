@@ -1,0 +1,15 @@
+pkgtype(kind: "foreign_library")
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/gzip" @decoder,
+}
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/checksum/crc32",
+} for "test"
+
+options(
+  targets: { "export.mbt": [ "wasm" ], "gzip_test.mbt": [ "wasm" ] },
+)

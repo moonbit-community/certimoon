@@ -1,0 +1,9 @@
+import {
+  "moonbit-community/certimoon/gzipproof",
+  "moonbit-community/certimoon/logic",
+  "moonbitlang/hol_light/pp",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")

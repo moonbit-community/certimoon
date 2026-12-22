@@ -66,3 +66,11 @@ pub fn update(crc : UInt, data : BytesView) -> UInt {
 pub fn checksum(data : BytesView) -> UInt {
   update(0, data)
 }
+
+///|
+/// Read-only for the duration of a borrowed linear Wasm kernel call.
+#internal(unsafe, "Do not modify the shared lookup table")
+#borrow(self)
+pub fn Table::borrow_bytes(self : Table) -> FixedArray[Byte] {
+  self.bytes
+}

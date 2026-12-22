@@ -12,8 +12,9 @@ pub fn load() -> Unit raise {
   if theory.val is Some(_) {
     return
   }
+  @crc32.load()
   theory.val = Some(
-    @logic.extend_theory("compressspec", build, title="RFC 1950 and RFC 1951"),
+    @logic.extend_theory("compressspec", build, title="RFC 1950, RFC 1951 and RFC 1952"),
   )
 }
 
@@ -48,6 +49,10 @@ fn build() -> Unit raise {
   define_flate()
   define_zlib_dict()
   prove_flate_capacity()
+  section("RFC 1952 members and concatenation (spec_gzip.mbt)")
+  define_gzip()
+  gzip_progress()
+  gzip_capacity()
 }
 
 ///|

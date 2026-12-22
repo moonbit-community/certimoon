@@ -148,8 +148,8 @@ pub fn FunctionSpec::body(self : FunctionSpec) -> String {
 ///|
 pub fn typed(v : String) -> String {
   let ty = match v {
-    "input" | "out" | "buf" | "seed" | "dict" => bs
-    "upper" | "win" | "origin" => "Num"
+    "input" | "out" | "buf" | "seed" | "dict" | "tab" | "prefix" => bs
+    "upper" | "win" | "origin" | "pos" | "mask" | "nhead" | "endpos" => "Num"
     "zfact" => "Bool"
     "raw" | "member" => "MemberResult"
     _ => w32
@@ -206,7 +206,7 @@ pub fn memory(
       "pts(val((dst : Word[32])),\{data[0]})",
     ] +
     fields +
-    headers(),
+    leaf_headers(),
     fr,
   )
 }
@@ -221,7 +221,7 @@ pub fn raw_memory(r : String, fr~ : String = frame) -> String {
       "pts(val((src : Word[32])),(input : \{bs}))",
       "pts(val((dst : Word[32])),zdata((buf : \{bs}),zout(\{r})))",
       "zraw_meta((nw : Word[32]),(work : Word[32]),(m0 : Word[32]),(m1 : Word[32]),\{r})",
-    ] + headers(), fr,
+    ] + leaf_headers(), fr,
   )
 }
 
@@ -235,22 +235,22 @@ fn raw_params_for(framed : Bool) -> Array[String] {
 
 ///|
 fn raw_params() -> Array[String] {
-  raw_params_for(active_leaf.val.unwrap().framed)
+  if ranged_leaf() { range_params(false) } else { raw_params_for(active_leaf.val.unwrap().framed) }
 }
 
 ///|
 fn window_limit() -> String {
-  if active_leaf.val.unwrap().framed { "win <= 32768" } else { "win <= 32768 && 32768 <= win" }
+  if active_leaf.val.unwrap().framed && !ranged_leaf() { "win <= 32768" } else { "win <= 32768 && 32768 <= win" }
 }
 
 ///|
 fn fragment_name(name : String) -> String {
-  if active_leaf.val is Some({ framed: true, .. }) { "zlib_" + name } else { name }
+  if ranged_leaf() { "gzip_" + name } else if active_leaf.val is Some({ framed: true, .. }) { "zlib_" + name } else { name }
 }
 
 ///|
 fn raw_setup(framed : Bool) -> String {
-  seed_limits + " && " + (if framed {
+  seed_limits + " && " + (if ranged_leaf() { range_setup } else if framed {
     "origin <= LENGTH(input) && win <= 32768"
   } else {
     "origin == 0 && win == 32768"

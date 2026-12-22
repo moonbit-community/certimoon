@@ -4,7 +4,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ## Theorem `length_formula_correct`
 
-3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
 
 ### From logic (0)
 
@@ -13,6 +13,12 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -52,7 +58,7 @@ NUMERAL
 
 ## Theorem `distance_formula_correct`
 
-3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
 
 ### From logic (0)
 
@@ -61,6 +67,12 @@ NUMERAL
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -100,7 +112,7 @@ NUMERAL
 
 ## Theorem `cl_formula_correct`
 
-2 definitions: 0 in wasm, 0 in logic, 2 in compressspec.
+2 definitions: 0 in wasm, 0 in logic, 0 in crc32, 2 in compressspec.
 
 ### From logic (0)
 
@@ -109,6 +121,12 @@ NUMERAL
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -144,7 +162,7 @@ NUMERAL
 
 ## Theorem `copy_forward_index`
 
-1 definitions: 0 in wasm, 0 in logic, 1 in compressspec.
+1 definitions: 0 in wasm, 0 in logic, 0 in crc32, 1 in compressspec.
 
 ### From logic (0)
 
@@ -153,6 +171,12 @@ NUMERAL
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -187,7 +211,7 @@ REVERSE
 
 ## Theorem `copy_dict_splice`
 
-2 definitions: 0 in wasm, 0 in logic, 2 in compressspec.
+2 definitions: 0 in wasm, 0 in logic, 0 in crc32, 2 in compressspec.
 
 ### From logic (0)
 
@@ -196,6 +220,12 @@ REVERSE
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -233,7 +263,7 @@ REVERSE
 
 ## Theorem `adler_chunk_append`
 
-1 definitions: 0 in wasm, 0 in logic, 1 in compressspec.
+1 definitions: 0 in wasm, 0 in logic, 0 in crc32, 1 in compressspec.
 
 ### From logic (0)
 
@@ -242,6 +272,12 @@ REVERSE
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -276,7 +312,7 @@ NUMERAL
 
 ## Theorem `adler_nmax_bound`
 
-0 definitions: 0 in wasm, 0 in logic, 0 in compressspec.
+0 definitions: 0 in wasm, 0 in logic, 0 in crc32, 0 in compressspec.
 
 ### From logic (0)
 
@@ -285,6 +321,12 @@ NUMERAL
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -314,7 +356,7 @@ NUMERAL
 
 ## Theorem `adler32_seed_append`
 
-4 definitions: 0 in wasm, 0 in logic, 4 in compressspec.
+4 definitions: 0 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
 
 ### From logic (0)
 
@@ -323,6 +365,12 @@ NUMERAL
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -362,7 +410,7 @@ NUMERAL
 
 ## Theorem `inflate_raw_seeded_empty`
 
-66 definitions: 0 in wasm, 0 in logic, 66 in compressspec.
+66 definitions: 0 in wasm, 0 in logic, 0 in crc32, 66 in compressspec.
 
 ### From logic (0)
 
@@ -371,6 +419,12 @@ NUMERAL
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -495,7 +549,7 @@ list_of_seq
 
 ## Theorem `spec_decode_into_seeded_empty`
 
-78 definitions: 0 in wasm, 0 in logic, 78 in compressspec.
+78 definitions: 0 in wasm, 0 in logic, 0 in crc32, 78 in compressspec.
 
 ### From logic (0)
 
@@ -504,6 +558,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -640,7 +700,7 @@ list_of_seq
 
 ## Theorem `step_progress`
 
-59 definitions: 0 in wasm, 0 in logic, 59 in compressspec.
+59 definitions: 0 in wasm, 0 in logic, 0 in crc32, 59 in compressspec.
 
 ### From logic (0)
 
@@ -649,6 +709,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -767,7 +833,7 @@ list_of_seq
 
 ## Theorem `walk_never_exhausted`
 
-61 definitions: 0 in wasm, 0 in logic, 61 in compressspec.
+61 definitions: 0 in wasm, 0 in logic, 0 in crc32, 61 in compressspec.
 
 ### From logic (0)
 
@@ -776,6 +842,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -895,7 +967,7 @@ list_of_seq
 
 ## Theorem `decode_capacity`
 
-74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
+74 definitions: 0 in wasm, 0 in logic, 0 in crc32, 74 in compressspec.
 
 ### From logic (0)
 
@@ -904,6 +976,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -1037,7 +1115,7 @@ list_of_seq
 
 ## Theorem `decode_converse_success`
 
-74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
+74 definitions: 0 in wasm, 0 in logic, 0 in crc32, 74 in compressspec.
 
 ### From logic (0)
 
@@ -1046,6 +1124,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -1179,7 +1263,7 @@ list_of_seq
 
 ## Theorem `bounded_invalid_sound`
 
-74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
+74 definitions: 0 in wasm, 0 in logic, 0 in crc32, 74 in compressspec.
 
 ### From logic (0)
 
@@ -1188,6 +1272,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -1321,7 +1411,7 @@ list_of_seq
 
 ## Theorem `decode_overflow_witness`
 
-78 definitions: 0 in wasm, 0 in logic, 78 in compressspec.
+78 definitions: 0 in wasm, 0 in logic, 0 in crc32, 78 in compressspec.
 
 ### From logic (0)
 
@@ -1330,6 +1420,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -1468,7 +1564,7 @@ list_of_seq
 
 ## Theorem `spec_flate_dict_empty`
 
-69 definitions: 0 in wasm, 0 in logic, 69 in compressspec.
+69 definitions: 0 in wasm, 0 in logic, 0 in crc32, 69 in compressspec.
 
 ### From logic (0)
 
@@ -1477,6 +1573,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -1604,7 +1706,7 @@ list_of_seq
 
 ## Theorem `flate_capacity`
 
-65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
 
 ### From logic (0)
 
@@ -1613,6 +1715,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -1737,7 +1845,7 @@ list_of_seq
 
 ## Theorem `flate_converse_success`
 
-65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
 
 ### From logic (0)
 
@@ -1746,6 +1854,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -1870,7 +1984,7 @@ list_of_seq
 
 ## Theorem `flate_invalid_sound`
 
-65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
 
 ### From logic (0)
 
@@ -1879,6 +1993,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -2003,7 +2123,7 @@ list_of_seq
 
 ## Theorem `flate_overflow_witness`
 
-69 definitions: 0 in wasm, 0 in logic, 69 in compressspec.
+69 definitions: 0 in wasm, 0 in logic, 0 in crc32, 69 in compressspec.
 
 ### From logic (0)
 
@@ -2012,6 +2132,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -2141,7 +2267,7 @@ list_of_seq
 
 ## Theorem `flate_dict_capacity`
 
-65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
 
 ### From logic (0)
 
@@ -2150,6 +2276,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -2274,7 +2406,7 @@ list_of_seq
 
 ## Theorem `flate_dict_converse_success`
 
-65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
 
 ### From logic (0)
 
@@ -2283,6 +2415,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -2407,7 +2545,7 @@ list_of_seq
 
 ## Theorem `flate_dict_invalid_sound`
 
-65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
 
 ### From logic (0)
 
@@ -2416,6 +2554,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -2540,7 +2684,7 @@ list_of_seq
 
 ## Theorem `flate_dict_overflow_witness`
 
-66 definitions: 0 in wasm, 0 in logic, 66 in compressspec.
+66 definitions: 0 in wasm, 0 in logic, 0 in crc32, 66 in compressspec.
 
 ### From logic (0)
 
@@ -2549,6 +2693,12 @@ list_of_seq
 ```
 
 ### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
 
 ```
 
@@ -2673,9 +2823,1047 @@ REPLICATE
 list_of_seq
 ```
 
+## Theorem `gzip_member_min_length`
+
+90 definitions: 4 in wasm, 0 in logic, 5 in crc32, 81 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (4)
+
+```
+take
+drop
+num_of_bytes
+deserialise_i32
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (81)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+zbyte
+finish_flate
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+spec_gzip_member_into
+```
+
+### From hol_light (48 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+word_zx
+word_and
+word_not
+word_xor
+REPLICATE
+word_ushr
+list_of_seq
+```
+
+## Theorem `gzip_member_capacity`
+
+91 definitions: 4 in wasm, 0 in logic, 5 in crc32, 82 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (4)
+
+```
+take
+drop
+num_of_bytes
+deserialise_i32
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (82)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+zbyte
+finish_flate
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+spec_gzip_member
+spec_gzip_member_into
+```
+
+### From hol_light (48 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+word_zx
+word_and
+word_not
+word_xor
+REPLICATE
+word_ushr
+list_of_seq
+```
+
+## Theorem `gzip_member_overflow_witness`
+
+96 definitions: 4 in wasm, 0 in logic, 5 in crc32, 87 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (4)
+
+```
+take
+drop
+num_of_bytes
+deserialise_i32
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (87)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+zbyte
+seed_command
+seed_step
+seed_prefix_reaches
+seed_overflow_witness
+overflow_witness
+finish_flate
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+spec_gzip_member_into
+gzip_member_witness
+```
+
+### From hol_light (49 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+word_zx
+word_and
+word_not
+word_xor
+REPLICATE
+word_ushr
+list_of_seq
+```
+
+## Theorem `gzip_concat_capacity`
+
+95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (4)
+
+```
+take
+drop
+num_of_bytes
+deserialise_i32
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (86)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+zbyte
+finish_flate
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+gzip_remaining
+gzip_prepend
+gzip_join
+gzip_walk
+spec_gzip
+spec_gzip_into
+```
+
+### From hol_light (48 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+word_zx
+word_and
+word_not
+word_xor
+REPLICATE
+word_ushr
+list_of_seq
+```
+
+## Theorem `gzip_concat_overflow_witness`
+
+101 definitions: 4 in wasm, 0 in logic, 5 in crc32, 92 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (4)
+
+```
+take
+drop
+num_of_bytes
+deserialise_i32
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (92)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+zbyte
+seed_command
+seed_step
+seed_prefix_reaches
+seed_overflow_witness
+overflow_witness
+finish_flate
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+gzip_remaining
+gzip_prepend
+gzip_join
+gzip_walk
+spec_gzip_into
+gzip_member_witness
+gzip_overflow_path
+```
+
+### From hol_light (49 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+word_zx
+word_and
+word_not
+word_xor
+REPLICATE
+word_ushr
+list_of_seq
+```
+
+## Theorem `gzip_concat_append`
+
+95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (4)
+
+```
+take
+drop
+num_of_bytes
+deserialise_i32
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (86)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+zbyte
+finish_flate
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+spec_gzip_member_into
+gzip_remaining
+gzip_prepend
+gzip_join
+gzip_walk
+spec_gzip_into
+```
+
+### From hol_light (48 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+word_zx
+word_and
+word_not
+word_xor
+REPLICATE
+word_ushr
+list_of_seq
+```
+
 ## Examples
 
 Triples of verified programs, with what their statements depend on.
 
-| Example | Definitions | In wasm | In logic | In compressspec |
-|---|---|---|---|---|
+| Example | Definitions | In wasm | In logic | In crc32 | In compressspec |
+|---|---|---|---|---|---|

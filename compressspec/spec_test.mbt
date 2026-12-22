@@ -196,3 +196,28 @@ test "seeded checksum, crossing and FDICT decision order" {
   check_value(conv, "spec_zlib_dict_into(NONE,\{byte_list("78 9c 03 00 00 00 00 00")},0)", "ChecksumMismatch")
   @testkit.check_axioms()
 }
+
+///|
+test "gzip reference headers, trailer checks and concatenation" {
+  @compressspec.load()
+  let conv = decoder_conv()
+  let header = "1f 8b 08 1f 00 00 00 00 00 ff 01 00 41 62 00 63 00"
+  let fixed = "1f 8b 08 00 00 00 00 00 00 ff"
+  let payload = "73 04 00 8b 9e d9 d3 01 00 00 00"
+  let a = header + " 06 a2 " + payload
+  let pair = byte_list(fixed + " " + payload + " " + a)
+  let check = (expr : String, value : String) => check_value(conv, expr, value)
+  check("gzip_parse_header(\{pair},21)", "Ok(NIL,40)")
+  check("gzip_parse_header(\{byte_list(header + " 06")},0)", "Invalid")
+  check("gzip_parse_header(\{byte_list(header + " 07 a2")},0)", "ChecksumMismatch")
+  check("spec_gzip_member_into(\{pair},1)", "Ok([word(65)],21)")
+  check("spec_gzip_into(\{pair},2)", "Ok([word(65),word(65)],51)")
+  check("spec_gzip_into(\{pair},1)", "OutputFull")
+  check("spec_gzip_into(NIL,0)", "Invalid")
+  check("spec_gzip_into(\{byte_list(a + " 00")},1)", "Invalid")
+  for tail in ["8a 9e d9 d3 01 00 00 00", "8b 9e d9 d3 02 00 00 00"] {
+    let bad = byte_list(fixed + " 73 04 00 " + tail)
+    check("spec_gzip_member_into(\{bad},1)", "ChecksumMismatch")
+  }
+  @testkit.check_axioms()
+}

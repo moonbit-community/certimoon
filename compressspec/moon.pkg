@@ -1,4 +1,5 @@
 import {
+  "moonbit-community/certimoon/crc32",
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/drule",
@@ -21,6 +22,7 @@ import {
 }
 
 import {
+  "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light_library/words",
   "moonbitlang/hol_light/testkit",
   "moonbitlang/hol_light/theorems",

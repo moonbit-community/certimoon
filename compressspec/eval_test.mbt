@@ -10,6 +10,11 @@ fn decoder_conv() -> @equal.Conv raise {
   ].map(@lists.thm)
   defs.push(@pair.thm("FST"))
   defs.push(@pair.thm("SND"))
+  for name in ["crc32","crc_upd","crc_byte","crc_bits","crc_bit"] {
+    defs.push(@logic.thm(name))
+  }
+  let bytes = @equal.changed_conv(@wasm.compute_conv([]))
+  let word = @equal.changed_conv(@words.word_reduce_conv)
   for name in @compressspec.names() {
     let th = @logic.thm(name)
     let first = @basics.conjuncts(@kernel.concl(th)).head().unwrap()
@@ -86,7 +91,10 @@ fn decoder_conv() -> @equal.Conv raise {
     let name = @logic.head_name(c)
     let mut evaluated = @kernel.refl(c)
     for i, arg in args.to_array() {
-      if i > 0 && (name == "COND" || @basics.is_conj(t) || @basics.is_disj(t)) {
+      // gzip_checked rejects a failed header before inspecting the
+      // FHCRC span. Delay that argument until the flags byte is in range.
+      if (name == "gzip_checked" && i == 3) ||
+        (i > 0 && (name == "COND" || @basics.is_conj(t) || @basics.is_disj(t))) {
         evaluated = @equal.ap_thm(evaluated, arg)
       } else {
         evaluated = @kernel.mk_comb_rule(evaluated, eval(arg))
@@ -105,7 +113,12 @@ fn decoder_conv() -> @equal.Conv raise {
       @kernel.refl(cur)
     } else {
       let conv = if c is Abs(_, _) {
-        @equal.beta_conv
+        @equal.once_depth_conv(@equal.beta_conv)
+      } else if ["deserialise_i32","take","drop"].contains(name) {
+        bytes
+      } else if name.has_prefix("word_") || name == "bit" ||
+        (@basics.is_eq(cur) && @logic.head_name(@equal.lhs(cur)) == "word") {
+        word
       } else if name == "val" {
         @words.word_val_conv
       } else if suc.get(name) is Some(f) {

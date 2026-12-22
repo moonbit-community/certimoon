@@ -82,5 +82,25 @@ fn prove_fold(f : FunctionSpec) -> Fragment raise {
     seq([have("(i : Num) == val((n : Word[32]))",@int.asm_arith_tac),
       arw([thm("crc32_public"),thm("crc_cursor")])]),
   ],rws=[thm("xor_ones")])
-  pre.then_(words).then_(bytes).then_(end)
+  share_fold(pre.then_(words).then_(bytes).then_(end))
+}
+
+///|
+let shared_fold : Ref[Fragment?] = Ref::{ val: None }
+
+///|
+fn share_fold(proof : Fragment) -> Fragment {
+  shared_fold.val = Some(proof)
+  proof
+}
+
+///|
+/// Other closures can specialize this proof of the extracted instruction
+/// list to their own call environment and return assertion. The consumer
+/// must establish equality with its own extracted code in the kernel.
+pub fn fold_proof() -> (String, String, @kernel.Thm, @kernel.Thm) raise {
+  load()
+  let spec = functions()[role("fold").ordinal]
+  let proof = shared_fold.val.unwrap()
+  (spec.pre,spec.post,proof.safe,proof.term)
 }

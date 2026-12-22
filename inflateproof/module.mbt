@@ -164,7 +164,7 @@ pub fn prove_module(
       @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
       @tactics.match_mp_tac(thm("sl_funs_g")),
       @tactics.repeat_tac(@tactics.gen_tac),
-      @simp.rewrite_tac(ths([thm("\{scope}_spec")])),
+      @simp.pure_rewrite_tac(ths([thm("\{scope}_spec")])),
       @tactics.thenl(
         @tactics.repeat_tac(@tactics.strip_tac),
         @list.List(funcs.mapi((k, f) => prove_native(f, bodies[k]))),
