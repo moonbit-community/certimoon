@@ -5517,3 +5517,414 @@ The exact stored bound suffices for any sequence of validated dynamic prices, fi
     h,
     0) + t <= deflate_bound(n, h + t)
 ```
+
+## Streaming encoder schedules and finite progress
+
+definition `stream_flat`
+
+```
+∀ (x : List[Byte]) (cs : List[List[Byte]]),
+  stream_flat(NIL) == NIL
+  && stream_flat(CONS(x, cs)) == APPEND(x, stream_flat(cs))
+```
+
+definition `stream_enc_inv`
+
+The accepted prefix and the unconsumed input queue reconstruct the input. Delivered bytes and all bytes still to come reconstruct the wire.
+
+```
+∀ (input wire left seen sent : List[Byte]) (cs : List[List[Byte]]),
+  stream_enc_inv(input, wire, cs, left, seen, sent)
+    == (input == APPEND(seen, stream_flat(cs)) && wire == APPEND(sent, left))
+```
+
+definition `stream_done`
+
+```
+∀ (cs : List[List[Byte]]) (left : List[Byte]) (cap : Num),
+  stream_done(cs, left, cap) == (cs == NIL && LENGTH(left) <= cap)
+```
+
+definition `stream_wait`
+
+```
+∀ (cs : List[List[Byte]]) (left : List[Byte]) (cap p : Num),
+  stream_wait(cs, left, cap, p) == (cs == NIL || cap < p && cap <= LENGTH(left))
+```
+
+definition `stream_used`
+
+```
+∀ (cs : List[List[Byte]]) (b : Bool) (n : Num),
+  stream_used(cs, b, n)
+    == (if cs == NIL { NIL } else { if b { take(n, HD(cs)) } else { HD(cs) } })
+```
+
+definition `stream_queue`
+
+```
+∀ (cs : List[List[Byte]]) (b : Bool) (n : Num),
+  stream_queue(cs, b, n) == (
+    if cs == NIL { NIL } else {
+      if b { CONS(drop(n, HD(cs)), TL(cs)) } else { TL(cs) } })
+```
+
+definition `stream_count`
+
+```
+∀ (left : List[Byte]) (cap p : Num) (b : Bool),
+  stream_count(left, cap, b, p)
+    == (if b { cap } else { if p <= LENGTH(left) { p } else { LENGTH(left) } })
+```
+
+theorem `stream_step_progress`
+
+```
+∀ (cs : List[List[Byte]]) (left : List[Byte]) (cap n p : Num)
+if
+  1. 0 < cap
+  2. !stream_done(cs, left, cap)
+then
+  stream_enc_inv(
+    stream_flat(cs),
+    left,
+    stream_queue(cs, stream_wait(cs, left, cap, p), n),
+    drop(stream_count(left, cap, stream_wait(cs, left, cap, p), p), left),
+    stream_used(cs, stream_wait(cs, left, cap, p), n),
+    take(stream_count(left, cap, stream_wait(cs, left, cap, p), p), left))
+  && LENGTH(stream_queue(cs, stream_wait(cs, left, cap, p), n)) + LENGTH(
+       drop(stream_count(left, cap, stream_wait(cs, left, cap, p), p), left)) < LENGTH(
+       cs) + LENGTH(left)
+  && stream_count(left, cap, stream_wait(cs, left, cap, p), p) <= cap
+  && stream_count(left, cap, stream_wait(cs, left, cap, p), p) <= LENGTH(left)
+```
+
+theorem `stream_accept_chunk`
+
+```
+∀ (chunk left : List[Byte]) (cs : List[List[Byte]]) (cap n p : Num)
+if
+  1. p <= cap
+  2. p <= LENGTH(left)
+then
+  !stream_wait(CONS(chunk, cs), left, cap, p)
+  && stream_count(left, cap, stream_wait(CONS(chunk, cs), left, cap, p), p) == p
+  && stream_used(CONS(chunk, cs), stream_wait(CONS(chunk, cs), left, cap, p), n)
+       == chunk
+  && stream_queue(
+       CONS(chunk, cs),
+       stream_wait(CONS(chunk, cs), left, cap, p),
+       n)
+       == cs
+```
+
+theorem `stream_retry_suffix`
+
+```
+∀ (chunk left : List[Byte]) (cs : List[List[Byte]]) (cap n p : Num)
+if
+  1. cap < p
+  2. cap <= LENGTH(left)
+  3. n <= LENGTH(chunk)
+then
+  stream_wait(CONS(chunk, cs), left, cap, p)
+  && stream_count(left, cap, stream_wait(CONS(chunk, cs), left, cap, p), p)
+       == cap
+  && LENGTH(
+       stream_used(
+         CONS(chunk, cs),
+         stream_wait(CONS(chunk, cs), left, cap, p),
+         n))
+       == n
+  && stream_queue(
+       CONS(chunk, cs),
+       stream_wait(CONS(chunk, cs), left, cap, p),
+       n)
+       == CONS(drop(n, chunk), cs)
+```
+
+definition `stream_join`
+
+```
+∀ (x y : List[Byte]) (r : (List[Byte], List[Byte], Num)),
+  stream_join(x, y, r)
+    == (APPEND(x, FST(r)), APPEND(y, FST(SND(r))), SUC(SND(SND(r))))
+```
+
+definition `stream_drive`
+
+```
+∀ (cs : List[List[Byte]]) (left : List[Byte]) (caps u v : (Num) -> Num)
+  (i fuel : Num),
+  stream_drive(0, cs, left, caps, u, v, i) == (NIL, NIL, 0)
+  && stream_drive(SUC(fuel), cs, left, caps, u, v, i) == (
+       if stream_done(cs, left, caps(i)) { (NIL, left, 1) } else {
+         stream_join(
+           stream_used(cs, stream_wait(cs, left, caps(i), v(i)), u(i)),
+           take(
+             stream_count(
+               left,
+               caps(i),
+               stream_wait(cs, left, caps(i), v(i)),
+               v(i)),
+             left),
+           stream_drive(
+             fuel,
+             stream_queue(cs, stream_wait(cs, left, caps(i), v(i)), u(i)),
+             drop(
+               stream_count(
+                 left,
+                 caps(i),
+                 stream_wait(cs, left, caps(i), v(i)),
+                 v(i)),
+               left),
+             caps,
+             u,
+             v,
+             SUC(i))) })
+```
+
+theorem `stream_driver_termination`
+
+Every positive capacity schedule terminates within one call per chunk, one per wire byte and one final call. Empty chunks also count.
+
+```
+∀ (fuel i : Num) (cs : List[List[Byte]]) (left : List[Byte])
+  (caps u v : (Num) -> Num)
+if
+  1. ∀ j : Num, 0 < caps(j)
+  2. LENGTH(cs) + LENGTH(left) < fuel
+then
+  ∃ (steps : Num),
+    stream_drive(fuel, cs, left, caps, u, v, i)
+      == (stream_flat(cs), left, steps)
+    && 0 < steps
+    && steps <= fuel
+```
+
+definition `stream_seed`
+
+```
+∀ (f : Num) (d : Option[List[Byte]]),
+  stream_seed(f, d) == (if f == 2 { NIL } else { fast_seed(d) })
+```
+
+definition `stream_frame`
+
+```
+∀ (f : Num) (d : Option[List[Byte]]) (xs w : List[Byte]),
+  stream_frame(f, d, xs, w) == (
+    if f == 0 { w } else {
+      if f == 1 { fast_zlib(d, xs, w) } else { fast_gzip(xs, w) } })
+```
+
+definition `stream_overhead`
+
+```
+∀ (f : Num) (d : Option[List[Byte]]),
+  stream_overhead(f, d) == (
+    if f == 0 { 0 } else {
+      if f == 1 { if d == NONE { 6 } else { 10 } } else { 18 } })
+```
+
+definition `stream_payload`
+
+```
+∀ (m : Num) (seed xs w : List[Byte]),
+  stream_payload(m, seed, xs, w) == (
+    w == spec_store_blocks(xs)
+    || (
+         m == 1 && fast_wire(seed, xs, w)
+         || m == 2 && standard_wire(seed, xs, w))
+       && (
+            ∃ prices : (Num) -> Num,
+              LENGTH(w) <= fast_budget(
+                store_extra(LENGTH(xs)),
+                LENGTH(xs),
+                prices,
+                0,
+                0)))
+```
+
+lemma `stream_payload_bound`
+
+```
+∀ (m : Num) (seed xs w : List[Byte])
+if
+  1. stream_payload(m, seed, xs, w)
+then
+  LENGTH(w) <= deflate_bound(LENGTH(xs), 0)
+```
+
+lemma `stream_frame_bound`
+
+```
+∀ (f m : Num) (d : Option[List[Byte]]) (xs w : List[Byte])
+if
+  1. stream_payload(m, stream_seed(f, d), xs, w)
+then
+  LENGTH(stream_frame(f, d, xs, w)) <= deflate_bound(
+    LENGTH(xs),
+    stream_overhead(f, d))
+```
+
+theorem `stream_raw_inverse`
+
+```
+∀ (seed xs w z : List[Byte]) (m limit : Num)
+if
+  1. stream_payload(m, seed, xs, w)
+  2. LENGTH(xs) <= limit
+then
+  spec_flate_dict_into(seed, APPEND(w, z), limit) == Ok(xs, LENGTH(w))
+```
+
+theorem `stream_zlib_inverse`
+
+```
+∀ (d : Option[List[Byte]]) (m limit : Num) (xs w z : List[Byte])
+if
+  1. stream_payload(m, fast_seed(d), xs, w)
+  2. LENGTH(xs) <= limit
+then
+  spec_zlib_dict_into(d, APPEND(fast_zlib(d, xs, w), z), limit)
+    == Ok(xs, LENGTH(fast_zlib(d, xs, w)))
+```
+
+theorem `stream_gzip_inverse`
+
+```
+∀ (m limit : Num) (xs w z : List[Byte])
+if
+  1. stream_payload(m, NIL, xs, w)
+  2. LENGTH(xs) <= limit
+then
+  spec_gzip_member_into(APPEND(fast_gzip(xs, w), z), limit)
+    == Ok(xs, LENGTH(fast_gzip(xs, w)))
+```
+
+theorem `stream_frame_inverse`
+
+```
+∀ (f m limit : Num) (d : Option[List[Byte]]) (xs w z : List[Byte])
+if
+  1. f <= 2
+  2. stream_payload(m, stream_seed(f, d), xs, w)
+  3. LENGTH(xs) <= limit
+then
+  (
+    if f == 0 {
+      spec_flate_dict_into(
+        fast_seed(d),
+        APPEND(stream_frame(f, d, xs, w), z),
+        limit) } else {
+      if f == 1 {
+        spec_zlib_dict_into(d, APPEND(stream_frame(f, d, xs, w), z), limit) } else {
+        spec_gzip_member_into(APPEND(stream_frame(f, d, xs, w), z), limit) } })
+    == Ok(xs, LENGTH(stream_frame(f, d, xs, w)))
+```
+
+definition `stream_call_bound`
+
+```
+∀ (cs : List[List[Byte]]) (h : Num),
+  stream_call_bound(cs, h)
+    == LENGTH(cs) + deflate_bound(LENGTH(stream_flat(cs)), h) + 1
+```
+
+theorem `stream_chunks_inverse`
+
+For every valid block witness and every schedule, all input chunks and all wire bytes are accounted for. Decoding stops at exactly the member boundary for any trailing bytes.
+
+```
+∀ (f m : Num) (d : Option[List[Byte]]) (cs : List[List[Byte]])
+  (caps u v : (Num) -> Num) (w : List[Byte])
+if
+  1. f <= 2
+  2. m <= 2
+  3. ∀ j : Num, 0 < caps(j)
+  4. stream_payload(m, stream_seed(f, d), stream_flat(cs), w)
+then
+  LENGTH(stream_frame(f, d, stream_flat(cs), w)) <= deflate_bound(
+    LENGTH(stream_flat(cs)),
+    stream_overhead(f, d))
+  && ∃ steps : Num,
+       stream_drive(
+         stream_call_bound(cs, stream_overhead(f, d)),
+         cs,
+         stream_frame(f, d, stream_flat(cs), w),
+         caps,
+         u,
+         v,
+         0)
+         == (stream_flat(cs), stream_frame(f, d, stream_flat(cs), w), steps)
+       && 0 < steps
+       && steps <= stream_call_bound(cs, stream_overhead(f, d))
+  && ∀ z : List[Byte],
+       ∀ limit : Num,
+         LENGTH(stream_flat(cs)) <= limit → (
+           if f == 0 {
+             spec_flate_dict_into(
+               fast_seed(d),
+               APPEND(stream_frame(f, d, stream_flat(cs), w), z),
+               limit) } else {
+             if f == 1 {
+               spec_zlib_dict_into(
+                 d,
+                 APPEND(stream_frame(f, d, stream_flat(cs), w), z),
+                 limit) } else {
+               spec_gzip_member_into(
+                 APPEND(stream_frame(f, d, stream_flat(cs), w), z),
+                 limit) } }) == Ok(
+           stream_flat(cs),
+           LENGTH(stream_frame(f, d, stream_flat(cs), w)))
+```
+
+theorem `stream_chunks_exist`
+
+The stored fallback is always a legal choice. The preceding universal result also covers mixed fixed and dynamic paths.
+
+```
+∀ (f m : Num) (d : Option[List[Byte]]) (cs : List[List[Byte]])
+  (caps u v : (Num) -> Num)
+if
+  1. f <= 2
+  2. m <= 2
+  3. ∀ j : Num, 0 < caps(j)
+then
+  ∃ (w : List[Byte]),
+    stream_payload(m, stream_seed(f, d), stream_flat(cs), w)
+    && LENGTH(stream_frame(f, d, stream_flat(cs), w)) <= deflate_bound(
+         LENGTH(stream_flat(cs)),
+         stream_overhead(f, d))
+    && ∃ steps : Num,
+         stream_drive(
+           stream_call_bound(cs, stream_overhead(f, d)),
+           cs,
+           stream_frame(f, d, stream_flat(cs), w),
+           caps,
+           u,
+           v,
+           0)
+           == (stream_flat(cs), stream_frame(f, d, stream_flat(cs), w), steps)
+         && 0 < steps
+         && steps <= stream_call_bound(cs, stream_overhead(f, d))
+    && ∀ z : List[Byte],
+         ∀ limit : Num,
+           LENGTH(stream_flat(cs)) <= limit → (
+             if f == 0 {
+               spec_flate_dict_into(
+                 fast_seed(d),
+                 APPEND(stream_frame(f, d, stream_flat(cs), w), z),
+                 limit) } else {
+               if f == 1 {
+                 spec_zlib_dict_into(
+                   d,
+                   APPEND(stream_frame(f, d, stream_flat(cs), w), z),
+                   limit) } else {
+                 spec_gzip_member_into(
+                   APPEND(stream_frame(f, d, stream_flat(cs), w), z),
+                   limit) } }) == Ok(
+             stream_flat(cs),
+             LENGTH(stream_frame(f, d, stream_flat(cs), w)))
+```

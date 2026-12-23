@@ -60,7 +60,7 @@ fn fast_block_native(f : FunctionSpec) -> Fragment raise {
   let close = (tail : Array[String])=>seq([exs(values+tail),both(star_rules()),
     arw([@lists.thm("LENGTH_APPEND"),@lists.thm("LENGTH_MAP")])])
   let exit = @tactics.thenl(seq([rw(norm),strip()]),@list.List([close([nil,"0","0"]),close([packet_next,packet_y,packet_s])]))
-  proof.pre(tm(p),entry).returns(q,exit).post(q,exit).subst([("(G : \{@logic.specs_ty})","enc_spec(\{inst})")])
+  proof.pre(tm(p),entry).returns(q,exit).post(q,exit).subst([("(G : \{@logic.specs_ty})","\{f.scope}_spec(\{inst})")])
 }
 
 ///|

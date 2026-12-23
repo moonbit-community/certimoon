@@ -1,5 +1,5 @@
 ///|
-fn build_encoder() -> Unit raise {
+fn build_encoder(library~ : Bool = false) -> Unit raise {
   output_rules()
   arithmetic_rules()
   header_rules()
@@ -162,9 +162,8 @@ fn build_encoder() -> Unit raise {
   section("Encoder contracts and instruction-level proofs")
   placement()
   inversion_rules()
-  let active = fast_block_spec()
-  funcs.push(fast_native({..active,name:"fast_basic_block"},funcs.length()))
-  funcs.push(fast_native({..active,locals:2},funcs.length()))
+  funcs.push(fast_native({..fast_block_spec(),name:"fast_basic_block"},funcs.length()))
+  funcs.push(fast_native({..fast_block_spec(),locals:2},funcs.length()))
   funcs.push(fast_native(fast_blocks_spec(),funcs.length()))
   for name in ["raw","zlib","gzip"] {
     for inner in [true,false] {
@@ -184,6 +183,7 @@ fn build_encoder() -> Unit raise {
   stream_progress(standard=true)
   std_stream_progress()
   std_scratch_head()
+  if library { return }
   let specs = define_specs(funcs)
   let (table,safety) = link(funcs,specs)
   prove_proposal(funcs,specs,table)

@@ -96,7 +96,7 @@ fn module_bounds(
     let call = @logic.call_term(
       ok,
       @bool.spec_all(specs[i]),
-      ns[role(f.native_name()).ordinal],
+      ns[native_slot(funcs,f)],
       total,
       vs,
       lc,

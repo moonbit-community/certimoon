@@ -51,7 +51,7 @@ fn forward_block(f : FunctionSpec,funcs : Array[FunctionSpec],specs : Array[@ker
   let check = skip_standard(f.name+"_guard",ops,11,lc[6]).subst(only_registers(lc)+[
     ("(fp : \{rty})",pre),("(rp : \{sassn})",q),("(labs : List[\{sassn}])","[\{q}]"),
   ]).pre(a[5],seq([rw([thm("st")]),strip(),arw([@lists.thm("APPEND")])]))
-    .subst([("(G : \{@logic.specs_ty})","enc_spec(\{inst})")])
+    .subst([("(G : \{@logic.specs_ty})","\{f.scope}_spec(\{inst})")])
   a[5] = @logic.triple_l_terms(@kernel.concl(check.safe)).2
   let tail = @bool.list_mk_forall(vs,@basics.list_mk_icomb("sl_triple_g",@list.List(a)))
   let call = (pick(funcs,target).ordinal,[inst]+f.terms())

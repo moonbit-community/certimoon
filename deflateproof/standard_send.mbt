@@ -19,7 +19,7 @@ fn send_part(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> BoundBod
   let rp = body_post("(\{f.post})")
   let vars = (f.binders()+quote_names(3)+target_names).map(v=>"∀ \{v}, ").join("")
   let p = quote_state(3,false).replace_all(old=state_lambda,new=state_lambda+"(\{target_state}) && ")
-  let body = tm(module_vars+vars+"sl_triple_g(enc_spec(inst),fs,tabs,inst,\{rp},\{p},NIL,\{rp},[\{rp}])")
+  let body = tm(module_vars+vars+"sl_triple_g(\{funcs[0].scope}_spec(inst),fs,tabs,inst,\{rp},\{p},NIL,\{rp},[\{rp}])")
   let code = std_ops("try_dynamic")[150:].to_owned()
   let target = pick(funcs,"emit_dynamic_block")
   let l = @lists.thm

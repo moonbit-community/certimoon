@@ -71,3 +71,25 @@ fn encode_block(
   }
   basic_block(hist_ptr, hist_len, block_ptr, block_len, dst_ptr, dst_cap, mode, last, work)
 }
+
+///|
+/// Only the WAT leaves may access this interior pointer. It has no object
+/// header. Consume the temporary view explicitly without a reference-count
+/// operation, after the borrowed call has returned.
+fn work_view(ptr : Int) -> FixedArray[Byte] = "%identity"
+
+///|
+#owned(view)
+extern "wasm" fn end_view(view : FixedArray[Byte], result : Int) -> Int =
+  #|(func (param i32 i32) (result i32) local.get 1)
+
+///|
+pub fn encode_block_raw(
+  hist_ptr : Int, hist_len : Int, block_ptr : Int, block_len : Int,
+  dst_ptr : Int, dst_cap : Int, mode : Int, last : Int, work_ptr : Int,
+) -> Int {
+  let work = work_view(work_ptr)
+  let result = encode_block(hist_ptr, hist_len, block_ptr, block_len, dst_ptr,
+    dst_cap, mode, last, work)
+  end_view(work, result)
+}

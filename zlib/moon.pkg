@@ -1,8 +1,13 @@
+import {
+  "moonbit-community/certimoon/flate",
+}
+
 // Formally verified RFC 1950 (zlib) + RFC 1951 (DEFLATE) decompressor.
 // See PLAN.md for the architecture, verification roadmap, and trust boundary.
 
 #cfg(target="wasm")
 import {
   "moonbit-community/certimoon/internal/deflate",
+  "moonbit-community/certimoon/internal/stream",
   "moonbit-community/certimoon/zlib/internal/kernel",
 }

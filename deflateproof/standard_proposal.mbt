@@ -64,10 +64,10 @@ let offer_rejected : String = state_lambda+"vs == \{values([zero])} && (∃ scra
   "HD(scratch) == (saved : Word[32]) && \{offer_mem(std_scratch)}(h))"
 
 ///|
-fn offer_template(k : Int) -> @kernel.Term raise {
+fn offer_template(k : Int, scope : String) -> @kernel.Term raise {
   let vars = ["work","size","v2","v3","v4","v5","tape","saved"].map(typed)+offer_names(k)+["fp : \{rty}","labs : List[\{sassn}]"]
   tm(module_vars+vars.map(v=>"∀ \{v}, ").join("")+
-    "sl_triple_g(enc_spec(inst),fs,tabs,inst,\{offer_rejected},\{offer_state(k,false)},NIL,\{offer_state(k+1,true)},labs)")
+    "sl_triple_g(\{scope}_spec(inst),fs,tabs,inst,\{offer_rejected},\{offer_state(k,false)},NIL,\{offer_state(k+1,true)},labs)")
 }
 
 ///|
@@ -132,7 +132,7 @@ fn offer_part(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm],ops : Array
   let callee = pick(funcs,name)
   let bounds = [0,15,28,41,50,60,69,79,86]
   let code = ops[bounds[k]:bounds[k+1]].to_owned()
-  let body = offer_template(k)
+  let body = offer_template(k,funcs[0].scope)
   let lc = offer_regs(k)
   for j in [6,10,12,13,14] {lc[j] = offer_regs(k+1)[j]}
   let (fit,reject,accept) = offer_proof(s,k)

@@ -1,6 +1,11 @@
+import {
+  "moonbit-community/certimoon/flate",
+}
+
 #cfg(target="wasm")
 import {
   "moonbit-community/certimoon/internal/deflate",
+  "moonbit-community/certimoon/internal/stream",
   "moonbit-community/certimoon/gzip/internal/kernel",
   "moonbit-community/certimoon/checksum/crc32",
 }

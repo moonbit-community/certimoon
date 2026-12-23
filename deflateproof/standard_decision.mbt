@@ -3,12 +3,12 @@
 // while retaining every byte of the frame and the caller's old cursor.
 
 ///|
-fn quote_target(k : Int) -> @kernel.Term raise {
+fn quote_target(k : Int, scope : String) -> @kernel.Term raise {
   let f = std_try_spec()
   let rp = body_post("(\{f.post})")
   let vars = f.binders()+quote_names(k)
   tm(module_vars+vars.map(v=>"∀ \{v}, ").join("")+
-    "sl_triple_g(enc_spec(inst),fs,tabs,inst,\{rp},\{quote_state(k,false)},NIL,\{quote_state(k+1,true)},[\{rp}])")
+    "sl_triple_g(\{scope}_spec(inst),fs,tabs,inst,\{rp},\{quote_state(k,false)},NIL,\{quote_state(k+1,true)},[\{rp}])")
 }
 
 ///|
@@ -55,7 +55,7 @@ fn quote_part(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm],k : Int) ->
   let name = if k==0 {"validate_runs"} else {"price_dynamic"}
   let target = pick(funcs,name)
   let args = quote_args(k)
-  let body = quote_target(k)
+  let body = quote_target(k,funcs[0].scope)
   let bounds = [120,129,146]
   let code = std_ops("try_dynamic")[bounds[k]:bounds[k+1]].to_owned()
   let base = get_fact("enc_dest",[wp,"327744"])
@@ -78,13 +78,13 @@ fn quote_part(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm],k : Int) ->
 }
 
 ///|
-fn quote_capacity() -> Fragment raise {
+fn quote_capacity(scope : String) -> Fragment raise {
   let rp = body_post("(\{std_try_spec().post})")
   let ctx = build_framed(quote_facts(2),quote_keep()+quote_arrays(check_ws))
   let regs = quote_regs(2)
   let check = checked_fragment("enc_std_preflight").subst(only_registers(regs)+[
     ("(avail : Num)",transaction_space),("(needed : Num)",quote_price),("(fp : \{rty})",ctx),
-    ("(G : \{@logic.specs_ty})","enc_spec((inst : Inst))"),(build_labels,"[\{rp}]")])
+    ("(G : \{@logic.specs_ty})","\{scope}_spec((inst : Inst))"),(build_labels,"[\{rp}]")])
   let before = quote_state(2,false)
   let success = quote_state(3,true)
   let enter = seq([rw(build_call_rules()),gen(),@tactics.disch_then(@tactics.strip_assume_tac),arw([]),@int.asm_arith_tac])
@@ -102,7 +102,7 @@ fn quote_link(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm],module_th :
   let rule = @bool.spec_all(module_th)
   let table = @kernel.assume_rule(@basics.dest_imp(@kernel.concl(rule)).0)
   let ok = @bool.mp(rule,table)
-  let capcheck = quote_capacity()
+  let capcheck = quote_capacity(funcs[0].scope)
   let raw : Fragment = {safe:joined.safe,term:(joined.bound)(table,ok)}
   let start = seq([gen(),@tactics.disch_tac,@tactics.match_mp_tac(@equal.conv_rule(beta(),thm("enc_quote_start"))),use_hypotheses()])
   let checked = raw.pre(tm(candidate_state()),start)

@@ -87,6 +87,10 @@ fn build() -> Unit raise {
   dynamic_tree_rules()
   dynamic_header_rules()
   standard_rules()
+  section("Streaming encoder schedules and finite progress")
+  stream_driver_rules()
+  stream_frame_rules()
+  stream_finish_rules()
 }
 
 ///|

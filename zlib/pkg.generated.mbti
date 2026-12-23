@@ -2,6 +2,7 @@
 package "moonbit-community/certimoon/zlib"
 
 import {
+  "moonbit-community/certimoon/flate",
   "moonbitlang/core/debug",
 }
 
@@ -26,9 +27,17 @@ pub const STATUS_WORKSPACE_TOO_SMALL : Int32 = -4
 
 pub const STATUS_WRONG_DICTIONARY : Int32 = -6
 
+pub const STREAM_ENCODE_FAST_STATE_BYTES : Int32 = 295264
+
+pub const STREAM_ENCODE_STANDARD_STATE_BYTES : Int32 = 459104
+
+pub const STREAM_ENCODE_STORE_STATE_BYTES : Int32 = 98656
+
 pub const WORKSPACE_BYTES : Int32 = 4096
 
 pub fn encode_workspace_bytes(EncodeMode) -> Int32
+
+pub fn stream_encode_state_bytes(EncodeMode) -> Int32
 
 // Errors
 
@@ -65,5 +74,12 @@ pub(all) enum EncodeMode {
 }
 
 // Type aliases
+pub using @flate {type FlushAction}
+
+pub using @flate {type StreamError}
+
+pub using @flate {type StreamProgress}
+
+pub using @flate {type StreamStatus}
 
 // Traits

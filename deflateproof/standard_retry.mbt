@@ -67,5 +67,5 @@ fn std_retry_code(f : FunctionSpec) -> Fragment raise {
   let p = body_pre("(\{f.pre})","(args : List[Value])",f.zeros())
   let entry = seq([strip(),get_fact("enc_std_scratch_head",[wp,std_scratch],tac=use_hypotheses()),
     exs([fast_ts,fast_pool,fast_slots,std_scratch]),take_star(),arw([@lists.thm("APPEND")]+star_rules())])
-  body.pre(tm(p),entry).subst([("(labs : List[\{sassn}])","[\{q}]"),("(G : \{@logic.specs_ty})","enc_spec(\{inst})")])
+  body.pre(tm(p),entry).subst([("(labs : List[\{sassn}])","[\{q}]"),("(G : \{@logic.specs_ty})","\{f.scope}_spec(\{inst})")])
 }

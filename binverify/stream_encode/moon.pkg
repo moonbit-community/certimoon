@@ -1,0 +1,15 @@
+pkgtype(kind: "foreign_library")
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/internal/stream" @stream,
+}
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/checksum/crc32",
+} for "test"
+
+options(
+  targets: { "export.mbt": [ "wasm" ], "stream_encode_test.mbt": [ "wasm" ] },
+)

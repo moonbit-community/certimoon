@@ -3,17 +3,17 @@
 // body remains usable under the larger set of specifications.
 
 ///|
-fn std_inheritance() -> (@kernel.Thm,@kernel.Thm) raise {
+fn std_inheritance(parent : String, child : String) -> (@kernel.Thm,@kernel.Thm) raise {
   let a = "∀ a : Num, ∀ P : \{fprop}, ∀ Q : \{fprop}, "
   let spec = lemma("enc_std_inherit","∀ inst : Inst, "+a+
-    "enc_spec(inst,a,P,Q) → dyn_spec(inst,a,P,Q)",
-    seq([gen(),@tactics.disch_tac,@tactics.conv_tac(@simp.rewr_conv(thm("dyn_spec"))),@tactics.disj1_tac,use_hypotheses()]))
-  let valid = lemma("enc_std_restrict",module_vars+"∀ n : Num, specs_ok(n,dyn_spec(inst),fs,tabs,inst) → specs_ok(n,enc_spec(inst),fs,tabs,inst)",
+    "\{parent}_spec(inst,a,P,Q) → \{child}_spec(inst,a,P,Q)",
+    seq([gen(),@tactics.disch_tac,@tactics.conv_tac(@simp.rewr_conv(thm(child+"_spec"))),@tactics.disj1_tac,use_hypotheses()]))
+  let valid = lemma("enc_std_restrict",module_vars+"∀ n : Num, specs_ok(n,\{child}_spec(inst),fs,tabs,inst) → specs_ok(n,\{parent}_spec(inst),fs,tabs,inst)",
     seq([rw([thm("specs_ok")]),gen(),@tactics.disch_tac,gen(),@tactics.disch_tac,
       @tactics.first_assum(t=>@tactics.match_mp_tac(t)),@tactics.match_mp_tac(spec),use_hypotheses()]))
   let fields = "inst),fs,tabs,inst,rp,p,bs,q,ls)"
   let body = lemma("enc_std_inherit_body",module_vars+"∀ rp : \{sassn}, ∀ p : \{sassn}, ∀ bs : List[B_e], ∀ q : \{sassn}, ∀ ls : List[\{sassn}], "+
-    "sl_triple_g(enc_spec("+fields+" → sl_triple_g(dyn_spec("+fields,
+    "sl_triple_g(\{parent}_spec("+fields+" → sl_triple_g(\{child}_spec("+fields,
     seq([rw([thm("sl_triple_g")]),gen(),@tactics.disch_tac,gen(),@tactics.disch_then(t=>@tactics.strip_assume_tac(t)),
       @tactics.first_assum(t=>@tactics.match_mp_tac(t)),@tactics.conj_tac,
       @tactics.try_tac(@tactics.match_mp_tac(valid)),use_hypotheses()]))
@@ -32,19 +32,21 @@ fn link_standard(
 ) -> (Array[FunctionSpec],Array[@kernel.Thm],@kernel.Thm) raise {
   section("Standard calls and reduction bounds")
   let extra = []
+  let (parent, child) = if base[0].scope == "enc" { ("enc","dyn") } else { ("se_base","se_blocks") }
   let add = (f : FunctionSpec)=>{
     let client = std_native(f,base.length()+extra.length())
-    extra.push({..client,scope:"dyn"})
+    extra.push({..client,scope:child})
   }
-  add(std_try_spec())
-  add(std_block_spec())
-  add(block_loop(true).spec)
-  for name in ["raw","zlib","gzip"] {
-    for inner in [true,false] {add(format(name).std_spec(inner))}
+  for f in [std_try_spec(),std_block_spec()] { add(f) }
+  if parent == "enc" {
+    add(block_loop(true).spec)
+    for name in ["raw","zlib","gzip"] {
+      for inner in [true,false] {add(format(name).std_spec(inner))}
+    }
   }
   let funcs = base+extra
-  let clauses = define_specs(extra,parent="enc")
-  let (membership,lift) = std_inheritance()
+  let clauses = define_specs(extra,parent~)
+  let (membership,lift) = std_inheritance(parent,child)
   let specs = base_specs.map(t=>std_import(membership,t))+clauses
   let bodies = base_bodies.map(t=>std_import(lift,t))
   let priced : Map[String,(@kernel.Thm,@kernel.Thm) -> @kernel.Thm raise] = Map([])
@@ -61,19 +63,17 @@ fn link_standard(
     bodies.push(proof.safe)
     priced[f.name] = proof.bound
   }
-  let table = prove_module(funcs,bodies,parent="enc")
-  let order = []
-  for native in deflate_manifest.bottom_up() {
-    for f in extra { if f.index == native.index {order.push(f.ordinal)} }
-  }
+  let table = prove_module(funcs,bodies,parent~)
+  let order = deflate_manifest.bottom_up().fold(init=[],(indices,native)=>{
+    indices+extra.filter(f=>f.index==native.index).map(f=>f.ordinal)
+  })
   assert_eq(order.length(),extra.length())
   module_bounds(funcs,bodies,specs,table,order,{},custom=priced)
   (funcs,specs,table)
 }
 
 ///|
-/// The mode split supplies each unconditional export. The three active
-/// Standard contracts also form their own independently audited root.
+/// The three Standard contracts form an independently audited root.
 fn standard_link_rules() -> Unit raise {
   let active = ["deflate_raw","zlib_deflate","gzip_deflate"].map(name=>{
     let proof = thm(name+"_standard_total")

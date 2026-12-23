@@ -4,12 +4,12 @@
 
 ///|
 fn FunctionSpec::abbrev(f : FunctionSpec,tag : String) -> String {
-  "enc_"+f.name+"_"+tag+"("+f.terms().join(",")+")"
+  f.contract_name()+"_"+tag+"("+f.terms().join(",")+")"
 }
 
 ///|
 fn FunctionSpec::unfold(f : FunctionSpec) -> Array[@kernel.Thm] {
-  [thm("enc_"+f.name+"_pre"),thm("enc_"+f.name+"_post")]
+  [thm(f.contract_name()+"_pre"),thm(f.contract_name()+"_post")]
 }
 
 ///|
@@ -29,8 +29,8 @@ fn spec_cases(
 fn define_specs(funcs : Array[FunctionSpec],parent? : String) -> Array[@kernel.Thm] raise {
   let scope = funcs[0].scope
   let disj = funcs.map(f => {
-    def("enc_"+f.name+"_pre",f.abbrev("pre")+" == ("+f.pre+")")
-    def("enc_"+f.name+"_post",f.abbrev("post")+" == ("+f.post+")")
+    def(f.contract_name()+"_pre",f.abbrev("pre")+" == ("+f.pre+")")
+    def(f.contract_name()+"_post",f.abbrev("post")+" == ("+f.post+")")
     let vars = f.binders().map(v => "∃ \{v}, ").join("")
     "(a == sfunc_ind(inst,\{f.index}) && (\{vars}P == \{f.abbrev("pre")} && Q == \{f.abbrev("post")}))"
   })
@@ -99,9 +99,9 @@ fn FunctionSpec::local_types(self : FunctionSpec) -> String {
 }
 
 ///|
-fn natives(_funcs : Array[FunctionSpec]) -> String {
+fn natives(funcs : Array[FunctionSpec]) -> String {
   let roles = try! deflate_manifest.roles()
-  deflate_manifest.functions.map(g=>{
+  native_closure(funcs).map(g=>{
     let key = roles.keys().collect().filter(n=>roles[n].index==g.index)[0]
     let sig = "Tf(\{types(g.params.length())},\{types(g.results.length())})"
     let locals = hol_list(g.locals.map(t=>if t=="v128" {"T_vec(T_v128)"} else {"T_num(T_i32)"}))

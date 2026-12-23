@@ -145,7 +145,7 @@ fn prove_std_scan(f : FunctionSpec) -> (@kernel.Thm,Fragment) raise {
   ])
   let entry = seq([rw(norm),strip(),both([thm("arr")]+star_rules()),arw([@lists.thm("APPEND"),thm("length_words_bytes")]+star_rules()),strip(),arw([]),@int.asm_arith_tac])
   let finish = seq([rw(norm),strip(),arw([]),exs([fast_ts,fast_pool,fast_slots,std_links]),both(star_rules()),arw([])])
-  let body = proof.pre(tm(p),entry).returns(q,finish).post(q,finish).subst([("(G : \{@logic.specs_ty})","enc_spec(\{inst})")])
+  let body = proof.pre(tm(p),entry).returns(q,finish).post(q,finish).subst([("(G : \{@logic.specs_ty})","\{f.scope}_spec(\{inst})")])
   std_leaf(f,body)
 }
 

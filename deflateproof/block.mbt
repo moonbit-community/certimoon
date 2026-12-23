@@ -34,11 +34,12 @@ fn block_mem(p : String,i : String,k : String) -> String {
 }
 
 ///|
-fn block_spec() -> FunctionSpec {
+fn block_spec(streaming~ : Bool = false) -> FunctionSpec {
+  let count = if streaming { "(nw : Num)" } else { pos }
   let next = (a : String,b : String)=>"if \{block_ok} { \{a} } else { \{b} }"
-  function_spec("encode_block",fvars+["hp","hlen","src","xs","idx","flag","zfact"],
-    block_params,28,block_mem(prefix_bytes,idx,pos),next("word(\{chunk}+5)",full),
-    block_mem(next(written,prefix_bytes),next("\{idx}+\{chunk}",idx),next("\{pos}+(\{chunk}+5)",pos)),
+  function_spec("encode_block",fvars+["hp","hlen","src","xs","idx","flag","zfact"]+(if streaming {["nw"]} else {[]}),
+    block_params,28,block_mem(prefix_bytes,idx,count),next("word(\{chunk}+5)",full),
+    block_mem(next(written,prefix_bytes),next("\{idx}+\{chunk}",idx),next("\{count}+(\{chunk}+5)",count)),
     requires=block_req,ensures="zfact")
 }
 
@@ -50,10 +51,11 @@ fn prove_block(f : FunctionSpec) -> BoundBody raise {
   let parts = @basics.strip_comb(ops[1]).1.to_array()
   let lc = block_params+Array::make(f.locals,zero)
   let regs = tm(values(lc))
-  let state = tm("(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{block_req}) && \{block_mem(prefix_bytes,idx,pos)}(h)")
+  let count = if f.scope=="se_base" {"(nw : Num)"} else {pos}
+  let state = tm("(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{block_req}) && \{block_mem(prefix_bytes,idx,count)}(h)")
   let stack = tm("(NIL : List[Value])")
   let guard_args = [stack,regs,state,tm(as_word(zero))]+parts
-  let before = tm("st(NIL,\{values(lc)},(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{block_req}) && \{block_mem(prefix_bytes,idx,pos)}(h))")
+  let before = tm("st(NIL,\{values(lc)},(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{block_req}) && \{block_mem(prefix_bytes,idx,count)}(h))")
   let conditional = @bool.ispecl(@list.List(a[:5].to_owned()+guard_args+[before,a[8]]),thm("sl_if_st_g"))
   let simpl = @simp.rewrite_rule(ths([@lists.thm("APPEND")]))
   let nop = @basics.list_mk_icomb("Block",@list.List([parts[0],parts[2]]))
@@ -63,8 +65,8 @@ fn prove_block(f : FunctionSpec) -> BoundBody raise {
   let pre = @logic.triple_l_terms(@kernel.concl(branch)).0
   let first = segment("enc_block_mode",template,a[5],[ops[0]],pre)
   lc[16] = "word(\{chunk}+5)"
-  let ready = join_state(lc,block_req+" && "+block_ok,block_mem(prefix_bytes,idx,pos))
-  let join = join_state(lc,block_req+" && "+block_ok,block_mem(written,idx,pos))
+  let ready = join_state(lc,block_req+" && "+block_ok,block_mem(prefix_bytes,idx,count))
+  let join = join_state(lc,block_req+" && "+block_ok,block_mem(written,idx,count))
   let rest = segment("enc_store_write",template,before,ops[2:].to_owned(),a[7],vcs=block_vcs(),afters=[ready,join])
   let safe = link_body(f,compose(@equal.conv_rule(beta(),first),compose(branch,@equal.conv_rule(beta(),rest))))
   let bound = (_table : @kernel.Thm,ok : @kernel.Thm) => {

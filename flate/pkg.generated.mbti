@@ -18,9 +18,17 @@ pub const STATUS_OUTPUT_FULL : Int32 = -2
 
 pub const STATUS_WORKSPACE_TOO_SMALL : Int32 = -4
 
+pub const STREAM_ENCODE_FAST_STATE_BYTES : Int32 = 295264
+
+pub const STREAM_ENCODE_STANDARD_STATE_BYTES : Int32 = 459104
+
+pub const STREAM_ENCODE_STORE_STATE_BYTES : Int32 = 98656
+
 pub const WORKSPACE_BYTES : Int32 = 4096
 
 pub fn encode_workspace_bytes(EncodeMode) -> Int32
+
+pub fn stream_encode_state_bytes(EncodeMode) -> Int32
 
 // Errors
 
@@ -50,6 +58,33 @@ pub(all) enum EncodeMode {
   Store
   Fast
   Standard
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FlushAction {
+  Continue
+  Finish
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StreamError {
+  Invalid
+  StateTooSmall
+  WorkspaceTooSmall
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StreamProgress {
+  status : StreamStatus
+  consumed : Int32
+  produced : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StreamStatus {
+  Done
+  NeedInput
+  NeedOutput
 }
 
 // Type aliases

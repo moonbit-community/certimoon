@@ -139,11 +139,11 @@ fn alpha_state(k : Int,hidden : Bool) -> String {
 }
 
 ///|
-fn alpha_template(k : Int) -> @kernel.Term raise {
+fn alpha_template(k : Int, scope : String) -> @kernel.Term raise {
   let vars = ["work","size","v2","v3","v4","v5","tape","saved"].map(typed)+offer_names(8)[1:].to_owned()+
     alpha_names_at(k)+["fp : \{rty}","labs : List[\{sassn}]"]
   tm(module_vars+vars.map(v=>"∀ \{v}, ").join("")+
-    "sl_triple_g(enc_spec(inst),fs,tabs,inst,\{offer_rejected},\{alpha_state(k,false)},NIL,\{alpha_state(k+1,true)},labs)")
+    "sl_triple_g(\{scope}_spec(inst),fs,tabs,inst,\{offer_rejected},\{alpha_state(k,false)},NIL,\{alpha_state(k+1,true)},labs)")
 }
 
 ///|
@@ -186,7 +186,7 @@ fn alpha_part(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm],k : Int) ->
   let bounds = [86,97,105,113,120]
   let code = std_ops("try_dynamic")[bounds[k]:bounds[k+1]].to_owned()
   let (args,out,widths) = alpha_parts(k)
-  let body = alpha_template(k)
+  let body = alpha_template(k,funcs[0].scope)
   let base = get_fact("enc_dest",[wp,"327744"])
   let flat = @equal.gsym(@lists.thm("APPEND_ASSOC"))
   let regions = if k==3 {
