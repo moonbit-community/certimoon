@@ -35,7 +35,7 @@ let search_dist = "(\{search_cur}-(from : Num))"
 fn search_exit() -> String {
   let lc = search_regs()
   lc[15] = "word(k)"
-  let regs = [12,18,22,26,31,36]
+  let regs = [12,18,23,26,31,36]
   for j in regs { lc[j] = "t\{j}" }
   let temps = regs.map(j=>"∃ t\{j} : Word[32], ").join("")
   let valid = "3 <= k → (∃ from : Num, from < \{search_cur} && \{search_dist} <= 32768 && "+
@@ -58,7 +58,7 @@ fn search_compare_regs() -> Array[String] {
   lc[12] = "temp"
   lc[15] = "word(k)"
   lc[18] = "index"
-  lc[22] = "word(from)"
+  lc[23] = "word(from)"
   lc[26] = "word(limit)"
   lc[31] = "addr"
   lc[36] = "word(\{search_dist})"
@@ -90,7 +90,7 @@ fn search_loop() -> Fragment raise {
     ]))])
   let advance = seq([equal,exs([updated,"\{k}+1",prev,limit]),arw(rewrite),
     val_words_tac(),arw(rewrite),@int.asm_arith_tac])
-  let ops = field_ops("local.get 15\nlocal.get 22\ni32.add\nlocal.tee 18",30)
+  let ops = field_ops("local.get 15\nlocal.get 23\ni32.add\nlocal.tee 18",30)
   let body = fragment("fast_search_body",args,"rp",pre,ops,exit,"CONS(\{dec},CONS(\{exit},labs))",
     [read,read,@int.arith_tac,close(false),@int.arith_tac,advance,close(true)],rules=["enc_window_load","enc_src_load"]+store_rules)
   let project = seq([strip(),arw([]),exs(["\{limit}-\{k}"]),@tactics.conj_tac,
@@ -120,7 +120,7 @@ fn search_link(probe : Fragment,pre : String,regs : Array[String]) -> Unit raise
     exs([updated,"0",prev,limit]),arw([thm("enc_matched"),@arith.thm("LT")]),
     val_words_tac(),arw(checks),@class.cond_cases_tac,arw([]),val_words_tac(),@int.asm_arith_tac])
   let guard_ = fragment("fast_search_guard",args,"rp",pre,
-    field_ops("local.get 22\ni32.eqz\nbr_if 0",24),ready,labels,
+    field_ops("local.get 23\ni32.eqz\nbr_if 0",24),ready,labels,
     [@int.arith_tac,reject,@int.arith_tac,reject,@int.arith_tac,reject,ok],rules=store_rules)
   let looped = search_loop()
   let req = "\{fast_bounds} && i < \{chunk} && val(heads)+65536 <= 4294967296 && LENGTH(slots) == 16384"

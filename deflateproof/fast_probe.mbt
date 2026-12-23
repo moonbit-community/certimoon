@@ -23,7 +23,7 @@ fn probe_rules() -> Unit raise {
   let short = search_exit()
   regs[12] = "key"
   regs[18] = "word(\{fast_hlen}+i)"
-  regs[22] = "raw"
+  regs[23] = "raw"
   regs[31] = "addr"
   let ok = state_lambda+"vs == NIL && (∃ updated : \{word_list}, ∃ key : Word[32], ∃ raw : Word[32], ∃ addr : Word[32], "+
     "\{search_req} && 3 <= \{chunk}-i && \{fast_hlen}+i < 65536 && lc == \{values(regs)} && \{mem("updated")}(h))"

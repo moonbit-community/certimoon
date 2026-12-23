@@ -52,7 +52,7 @@ test "Fast workspace precedence, canonical longest match and atomic commit" {
   let work = FixedArray::make(196672, b'!')
   let dst = FixedArray::make(512, b'?')
   let data = Bytes::make(259, b'A')
-  for mode in [-1, 2, 99] {
+  for mode in [-1, 3, 99] {
     assert_eq(@deflate.deflate_raw(data, dst, mode, b"", 0, work), -1)
   }
   for n in [0, 63, 64, 196671] {
@@ -89,4 +89,39 @@ test "Fast falls back byte-for-byte to Store for costly literals" {
   assert_eq(control(work, 20), 0)
   assert_eq(Bytes::from_array(dst[:5]), b"\x01\x70\x00\x8f\xff")
   assert_eq(Bytes::from_array(dst[5:]), data)
+}
+
+///|
+test "Standard workspace gates, exact dynamic preflight and untouched gaps" {
+  let src = Bytes::make(10000, b'A')
+  let dst = FixedArray::make(1024, b'?')
+  for (mode, len, expected) in [(3, 63, -4), (3, 64, -1), (2, 64, -4),
+                               (2, 196672, -4), (2, 360511, -4), (99, 360512, -1)] {
+    let work = FixedArray::make(len, b'!')
+    assert_eq(@deflate.deflate_raw(src, dst, mode, b"", 0, work), expected)
+    assert_eq(Bytes::from_array(work[:]), Bytes::make(len, b'!'))
+  }
+  let work = FixedArray::make(360529, b'!')
+  let table = FixedArray::make(8191, b'x')
+  assert_eq(@deflate.gzip_deflate(src, dst, 3, table, work), -4)
+  assert_eq(@deflate.gzip_deflate(src, dst, 2, table, work), -4)
+  assert_eq(Bytes::from_array(work[:]), Bytes::make(360529, b'!'))
+  assert_eq(Bytes::from_array(dst[:]), Bytes::make(1024, b'?'))
+  let n = @deflate.deflate_raw(src, dst, 2, b"", 0, work)
+  assert_true(n > 0 && n < 100)
+  assert_eq(control(work, 0), 10000)
+  assert_eq(control(work, 4), n)
+  assert_eq(control(work, 8), 0)
+  assert_eq(control(work, 12), 0)
+  assert_eq(control(work, 20), 2)
+  assert_eq(dst[0].to_int() & 7, 5)
+  let short = FixedArray::make(n - 1, b'?')
+  assert_eq(@deflate.deflate_raw(src, short, 2, b"", 0, work), -2)
+  assert_eq(Bytes::from_array(short[:]), Bytes::make(n - 1, b'?'))
+  for i in 0..<24 { assert_eq(work[i], b'\x00') }
+  for (i, j) in [(24, 64), (196672, 327744), (360512, 360529)] {
+    assert_eq(Bytes::from_array(work[i:j]), Bytes::make(j - i, b'!'))
+  }
+  assert_eq(@deflate.deflate_raw(b"", dst, 2, b"", 0, work), 2)
+  assert_eq(control(work, 20), 1)
 }

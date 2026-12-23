@@ -5,6 +5,9 @@ import {
 }
 
 options(targets: {
+  "standard.mbt": [ "wasm" ],
+  "trees.wasm.mbt": [ "wasm" ],
+  "dynamic.wasm.mbt": [ "wasm" ],
   "entry.mbt": [ "wasm" ],
   "deflate.wasm.mbt": [ "wasm" ],
 })

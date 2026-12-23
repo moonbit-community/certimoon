@@ -63,7 +63,20 @@ fn DeflateClosure::roles(self : DeflateClosure) -> Map[String,DeflateFunction] r
   assert_eq(self.function(z).callees,lengths+[adler,head,loop_id,adler,zt])
   assert_eq(self.function(g).callees,lengths+[head,loop_id,crc,gt])
   assert_eq(self.function(loop_id).callees,[size,hptr,hlen,ptr,ptr,block])
-  { "raw":raw,"zlib":zlib,"gzip":gzip,
+  guard self.function(block).callees is [basic,p,dynamic_id,b1,b2] &&
+    self.function(dynamic_id).callees is [freq,build,build2,trim,trim2,rle,build3,order,c1,c2,c3,head_fields,runs,price,emit] &&
+    self.function(build).callees is [sort,pad,merge] else {
+    raise Failure("unexpected Standard call graph")
+  }
+  assert_eq([p,b1,b2,build2,trim2,build3,c2,c3],[ptr,basic,basic,build,trim,build,c1,c1])
+  { "basic_block":self.function(basic),"try_dynamic":self.function(dynamic_id),
+    "count_symbols":self.function(freq),"build_huffman_lengths":self.function(build),
+    "trim_lengths":self.function(trim),"rle_encode_lengths":self.function(rle),
+    "cl_order_size":self.function(order),"validate_and_assign_codes":self.function(c1),
+    "prepare_header":self.function(head_fields),"validate_runs":self.function(runs),
+    "price_dynamic":self.function(price),"emit_dynamic_block":self.function(emit),
+    "sort_leaves":self.function(sort),"add_cl_leaf":self.function(pad),"merge_queues":self.function(merge),
+    "raw":raw,"zlib":zlib,"gzip":gzip,
     "raw_entry":self.function(r),"zlib_entry":self.function(z),"gzip_entry":self.function(g),
     "length":self.function(len),"header":self.function(head),"blocks":self.function(loop_id),
     "encode_block":self.function(block),"size":self.function(size),"pointer":self.function(ptr),
@@ -89,12 +102,17 @@ fn attach(f : FunctionSpec) -> FunctionSpec raise {
 ///|
 fn check_closure() -> Unit raise {
   let roles = deflate_manifest.roles()
+  for f in deflate_manifest.functions {
+    assert_eq(f.params,Array::make(f.params.length(),"i32"))
+    assert_eq(f.results,["i32"])
+    assert_true(f.locals.iter().all(t=>t=="i32" || t=="v128"))
+  }
   assert_eq(deflate_export_name,"deflate_raw")
   assert_eq(deflate_export_index,roles["raw"].index)
   assert_eq(deflate_manifest.bottom_up().length(),roles.length())
   assert_eq(deflate_manifest.memory,Some((1,None)))
   assert_true(deflate_manifest.globals.is_empty())
   assert_eq(deflate_manifest.data,[(10008,[224,255,255,255])])
-  assert_eq(deflate_manifest.sha256,"a1cb0f2c7b3416dd3372497f9a99f0af94f1e99ee058afb013126cc2f4a54f0d")
+  assert_eq(deflate_manifest.sha256,"662215869f346fb9cbf51866ec85004b872f6716b0998cd8038dce113b0fcf5e")
   assert_false(deflate_manifest.producer.is_empty() || deflate_manifest.tools.is_empty())
 }

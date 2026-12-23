@@ -34,3 +34,22 @@ test "Fast flushes the final partial byte and reuses history across blocks" {
   assert_true(wire.length() <= 5)
   assert_true(@flate.decode_with_dict(wire, dict, data.length()) == Ok(data))
 }
+
+///|
+#cfg(target="wasm")
+test "Standard raw dynamic blocks and preset history" {
+  assert_eq(@flate.encode_workspace_bytes(Standard), 360512)
+  assert_eq(@flate.ENCODE_STANDARD_WORKSPACE_BYTES, 360512)
+  assert_eq(@flate.encode(b"", mode=Standard).unwrap(), b"\x03\x00")
+  let data = Bytes::make(131073, b'A')
+  let wire = @flate.encode(data, mode=Standard).unwrap()
+  assert_eq(wire[0].to_int() & 6, 4)
+  assert_true(wire.length() < @flate.encode(data, mode=Fast).unwrap().length())
+  let decoded = @flate.decode_prefix(wire + b"suffix", data.length()).unwrap()
+  assert_eq(decoded.output, data)
+  assert_eq(decoded.consumed, wire.length())
+  let dict = Bytes::make(40000, b'x') + b"preset history"
+  let src = b"preset history" + data
+  let compressed = @flate.encode(src, mode=Standard, dict~).unwrap()
+  assert_true(@flate.decode_with_dict(compressed, dict, src.length()) == Ok(src))
+}

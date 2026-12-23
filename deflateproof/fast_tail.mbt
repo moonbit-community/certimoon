@@ -16,20 +16,22 @@ fn active_raw_return(f : Format) -> @tactics.Tactic raise {
   let words = dirty[2:].to_owned().map(as_word)
   let cases = [@class.asm_cases_tac(tm("(ok : Bool)")),@class.asm_cases_tac(tm("\{has} == word(0)"))]
   let facts = member_rules()+[thm("enc_head"),@lists.thm("APPEND"),arith("!(0 == 10)"),arith("∀ n : Num, !(0 > n)")]
-  seq([exs(["(ok : Bool)",out,idx,workspace_tape,fast_slots]+words)]+cases+
+  seq([exs(["(ok : Bool)",out,idx,workspace_tape,fast_slots]+words+f.scratch_witness(false))]+cases+
     [@tactics.first_assum(t=>if @basics.aconv(@kernel.concl(t),tm("(ok : Bool)")) || @basics.aconv(@kernel.concl(t),tm("!(ok : Bool)")) {
       both([t]) } else {@tactics.no_tac}),@logic.split_conjs(),
-      take_star(),arw(facts),both(facts),@tactics.disch_tac,@tactics.conj_tac,@tactics.try_tac(exs([fast_wire_out])),arw(facts),exs([fast_wire_out]),arw(facts),@tactics.undisch_then(tm("fast_wire(\{f.fast_seed()},\{source},\{fast_wire_out})"),t=>seq([@tactics.mp_tac(t),arw([])]))])
+      take_star(),arw(facts),both(facts),@tactics.disch_tac,@tactics.conj_tac,@tactics.try_tac(exs([fast_wire_out])),arw(facts),exs([fast_wire_out]),arw(facts),@tactics.undisch_then(tm("\{f.active_wire()}(\{f.fast_seed()},\{source},\{fast_wire_out})"),t=>seq([@tactics.mp_tac(t),arw([])]))])
 }
 
 
 ///|
-let trailer_vars : Array[String] = ["out","tape","slots","tcount","btag"]
+fn Format::trailer_vars(f : Format) -> Array[String] {
+  ["out","tape","slots","tcount","btag"]+(if f.standard {["scratch"]} else {[]})
+}
 
 ///|
 fn Format::trailer_ready(f : Format) -> String {
-  "\{f.active_guard()} && LENGTH(\{f.fast_payload()}) <= \{cap} && \{fast_space(workspace_tape,fast_slots)} && "+
-    "fast_wire(\{f.fast_seed()},\{source},\{fast_wire_out}) && LENGTH(\{fast_wire_out}) <= deflate_bound(\{source_len},0)"
+  "\{f.active_guard()} && LENGTH(\{f.fast_payload()}) <= \{cap} && \{f.active_space()} && "+
+    "\{f.active_wire()}(\{f.fast_seed()},\{source},\{fast_wire_out}) && LENGTH(\{fast_wire_out}) <= deflate_bound(\{source_len},0)"
 }
 
 ///|
@@ -40,12 +42,12 @@ fn Format::trailer_ws(f : Format) -> Array[String] {
 ///|
 fn Format::trailer_start(f : Format,a : ActiveCuts,hide : Bool) -> String {
   let lc = a.locals.copy()
-  lc[if f.gzip {8} else {11}] = "word(LENGTH(\{f.fast_payload()}))"
+  lc[if f.gzip {9} else {12}] = "word(LENGTH(\{f.fast_payload()}))"
   let mem = stars([output(f.fast_payload())]+controls(f.trailer_ws())+
-    fast_private(workspace_tape,fast_slots)+unchanged,frame)
+    f.active_private(false)+unchanged,frame)
   let exact = join_state(lc,f.trailer_ready(),mem)
   if hide {
-    exact.replace_all(old=state_lambda,new=state_lambda+trailer_vars.map(v=>"∃ \{typed(v)}, ").join(""))
+    exact.replace_all(old=state_lambda,new=state_lambda+f.trailer_vars().map(v=>"∃ \{typed(v)}, ").join(""))
   } else {exact}
 }
 
@@ -56,7 +58,7 @@ fn Format::after_sections(f : Format,a : ActiveCuts) -> @kernel.Thm raise {
   let goal = if f.raw {dest} else {tm(f.trailer_start(a,true))}
   let code = if f.raw {[]} else {a.tail[:4].to_owned()}
   let conditions = if f.raw {[active_raw_return(f)]} else {f.active_block_vcs()}
-  segment("enc_fast_"+f.name+"_test",a.body,start,code,goal,vcs=conditions,rws=call_rules())
+  segment("enc_"+f.active_name()+"_test",a.body,start,code,goal,vcs=conditions,rws=call_rules())
 }
 
 ///|
@@ -67,9 +69,9 @@ fn Format::active_block_vcs(f : Format) -> Array[@tactics.Tactic] raise {
   let branch = (c : String)=>@tactics.undisch_then(tm(c),t=>seq([both([t]),@tactics.assume_tac(t),@logic.split_conjs()]))
   let frame = if f.gzip {@tactics.all_tac} else {@class.asm_cases_tac(tm("\{has} == word(0)"))}
   let fail = seq([sign,branch("!(ok : Bool)"),return_value(),exs([values([full])]),arw([]),
-    exs(["false",p,idx,workspace_tape,fast_slots]+dirty[2:].to_owned().map(as_word)),
+    exs(["false",p,idx,workspace_tape,fast_slots]+dirty[2:].to_owned().map(as_word)+f.scratch_witness(false)),
     frame,take_star(),arw(member_rules()),both(member_rules()+[thm("enc_zsize")]),arw([]),@tactics.disch_tac,arw([]),@int.asm_arith_tac])
-  let pass = seq([sign,branch(cap_ok),exs([fast_wire_out,workspace_tape,fast_slots,as_word("m4"),as_word("m5")]),
+  let pass = seq([sign,branch(cap_ok),exs([fast_wire_out,workspace_tape,fast_slots,as_word("m4"),as_word("m5")]+f.scratch_witness(false)),
     frame,take_star(),arw(member_rules()),rw(member_rules())])
   [fail,pass]
 }
@@ -81,25 +83,25 @@ fn Format::trailer_steps(
   let lc = a.locals.copy()
   let p = f.fast_payload()
   let n = "LENGTH(\{p})"
-  lc[if f.gzip {8} else {11}] = "word(\{n})"
-  let args = trailer_vars.map(x=>tm("(\{typed(x)})"))
+  lc[if f.gzip {9} else {12}] = "word(\{n})"
+  let args = f.trailer_vars().map(x=>tm("(\{typed(x)})"))
   let (vs,base) = @basics.strip_forall(a.body)
   let b = @basics.strip_comb(base).1.to_array()
   b[5] = tm(f.trailer_start(a,false))
   let body = @bool.list_mk_forall(@list.List(vs.to_array()+args),@basics.list_mk_icomb("sl_triple_g",@list.List(b)))
-  let private_ = fast_private(workspace_tape,fast_slots)
+  let private_ = f.active_private(false)
   let words = controls(f.trailer_ws())
   let rest = [output(p)]+words+headers+private_+(if f.gzip {[]} else {[table_mem]})
   let write = region(stars([words[0]]+words[2:].to_owned()+private_+unchanged,frame))
   let sum = if f.gzip {[src,source,tptr,table_data]} else {[as_word("word(1)"),src,as_word(zero),src,source,source_len]}
   let value = if f.gzip {[as_word("crc32(\{source})"),as_word("word(\{source_len})")]} else {["adler32(\{source})"]}
   let check = f.trailer_ready()
-  let calls = [(role(if f.gzip {"crc"} else {"update"}).ordinal,[inst]+sum+[check,region(stars(rest,frame))]),
-    (role(if f.gzip {"gtail"} else {"ztail"}).ordinal,[inst,dst,buf,p,wp]+value+[check,write])]
+  let calls = [(pick(funcs,if f.gzip {"crc"} else {"update"}).ordinal,[inst]+sum+[check,region(stars(rest,frame))]),
+    (pick(funcs,if f.gzip {"gtail"} else {"ztail"}).ordinal,[inst,dst,buf,p,wp]+value+[check,write])]
   let stack = [dst,as_word("word(\{n})"),as_word("word(\{cap})")]
   let start = seq([asimp([]),@tactics.conv_tac(@words.word_reduce_conv),rw([]),@int.asm_arith_tac])
   let vc = if f.gzip {[]} else {[rw([thm("enc_seed"),thm("adler32_seed_one"),thm("store_adler_bound")])]}
-  let steps = cuts(funcs,specs,body,"fast_"+f.name+"_tail",a.tail[4:].to_owned(),calls,_=>lc,i=>if i==0 {stack} else {[]},
+  let steps = cuts(funcs,specs,body,f.active_name()+"_tail",a.tail[4:].to_owned(),calls,_=>lc,i=>if i==0 {stack} else {[]},
     [[start],vc,[f.finish_member()]],{})
   (body,steps)
 }
@@ -110,7 +112,7 @@ fn Format::finish_member(f : Format) -> @tactics.Tactic raise {
   let wrote = "APPEND(\{f.fast_payload()},\{f.tail})"
   let ok = "LENGTH(\{f.fast_payload()})+\{n} <= \{cap}"
   let extra = [as_word(zero),as_word(zero),as_word("tcount"),as_word("btag")]
-  let final_ = (accepted : String,p : String)=>exs([accepted,p,source_len,workspace_tape,fast_slots]+extra)
+  let final_ = (accepted : String,p : String)=>exs([accepted,p,source_len,workspace_tape,fast_slots]+extra+f.scratch_witness(false))
   let facts = member_rules()+[thm("store_gtail"),thm("serialise_i32_length"),@lists.thm("APPEND_ASSOC"),@arith.thm("ADD_ASSOC"),arith("∀ n : Num, (n+4)+4 == n+8")]
   let good = seq([final_("true",wrote),take_star(),arw([thm("enc_work"),thm("enc_star_emp")]+star_rules()),
     rw(facts),calc(),rw(facts),@tactics.try_tac(@tactics.disch_tac),
@@ -125,7 +127,7 @@ fn Format::finish_member(f : Format) -> @tactics.Tactic raise {
 }
 
 ///|
-fn Format::fast_dispatch(f : Format,funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> BoundBody raise {
+fn Format::active_dispatch(f : Format,funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> BoundBody raise {
   let a = f.active_calls(funcs,specs)
   let test_ = f.after_sections(a)
   let front = a.prefix_+[Cut::{safe:test_,call:None}]
@@ -142,10 +144,10 @@ fn Format::fast_dispatch(f : Format,funcs : Array[FunctionSpec],specs : Array[@k
   let triple = @basics.strip_comb(@basics.strip_forall(@kernel.concl(last)).1).1.to_array()
   triple[5] = tm(f.trailer_start(a,true))
   let packed = @tactics.prove(@basics.list_mk_icomb("sl_triple_g",@list.List(triple)),
-    seq(Array::make(trailer_vars.length(),@logic.intro_tac())+[@tactics.match_accept_tac(last)]))
+    seq(Array::make(f.trailer_vars().length(),@logic.intro_tac())+[@tactics.match_accept_tac(last)]))
   let safe = finish(compose(guard_,packed))
   let bound = (table : @kernel.Thm,ok : @kernel.Thm)=>{
-    let suffix = hide_iteration(price(funcs,specs,body,steps,table,ok),trailer_vars.map(typed))
+    let suffix = hide_iteration(price(funcs,specs,body,steps,table,ok),f.trailer_vars().map(typed))
     price(funcs,specs,a.body,front,table,ok,rest=suffix)
   }
   {safe,bound}

@@ -81,7 +81,18 @@ fn prove_fast_native(f : FunctionSpec) -> (@kernel.Thm,Fragment) raise {
 /// Majorize it only under the actual body precondition, retaining the
 /// sharper (two span lengths) bound on enc_encode_block_fast itself.
 fn block_uniform_bound(proof : Fragment) -> Fragment raise {
-  let mono = lemma("enc_uniform_cost",module_vars+"∀ p : \{sassn}, ∀ ops : List[B_e], ∀ i : Num, ∀ j : Num, "+
+  let mono = thm("enc_uniform_cost")
+  let args = @basics.strip_comb(@kernel.concl(proof.term)).1.to_array()
+  let upper = tm("1000000000000")
+  let rule = @bool.ispecl(@list.List(args+[upper]),mono)
+  let le = @tactics.prove(@basics.dest_imp(@kernel.concl(rule)).0,
+    seq([@logic.beta_goal(),strip(),@int.asm_arith_tac]))
+  {..proof,term:@bool.mp(@bool.mp(rule,le),proof.term)}
+}
+
+///|
+fn uniform_cost_rule() -> Unit raise {
+  let _ = lemma("enc_uniform_cost",module_vars+"∀ p : \{sassn}, ∀ ops : List[B_e], ∀ i : Num, ∀ j : Num, "+
     "(\{state_all}p(vs,lc,gs,ms,h) → i <= j) → sl_term(fs,tabs,inst,p,ops,i) → sl_term(fs,tabs,inst,p,ops,j)",
     seq([rw([thm("sl_term")]),gen(),@tactics.disch_tac,@tactics.disch_tac,gen(),@tactics.disch_tac,
       @tactics.match_mp_tac(thm("bounded_mono")),exs(["(i : Num)"]),
@@ -90,10 +101,4 @@ fn block_uniform_bound(proof : Fragment) -> Fragment raise {
           strip(),@meson.asm_meson_tac(ths([]))]),
         seq([@tactics.first_assum(t=>@tactics.match_mp_tac(t)),exs(["(fr : \{hprop})"]),arw([])]),
       ]))]))
-  let args = @basics.strip_comb(@kernel.concl(proof.term)).1.to_array()
-  let upper = tm("1000000000000")
-  let rule = @bool.ispecl(@list.List(args+[upper]),mono)
-  let le = @tactics.prove(@basics.dest_imp(@kernel.concl(rule)).0,
-    seq([@logic.beta_goal(),strip(),@int.asm_arith_tac]))
-  {..proof,term:@bool.mp(@bool.mp(rule,le),proof.term)}
 }

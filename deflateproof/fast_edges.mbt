@@ -58,21 +58,28 @@ fn fast_edges() -> Unit raise {
   @logic.record("enc_fast_align_bound",@bool.gen_all(@bool.disch_all(pad.term)),kind="lemma")
 }
 ///|
-fn fast_finish() -> Unit raise {
+fn fast_finish(dynamic~ : Bool = false) -> Unit raise {
   let w = @words.thm
-  let lc = Array::makei(37,i=>"v\{i}")
-  lc[7] = "wasm_bool(last)"
-  lc[10] = "word_add(dst,word(\{pos}))"
-  lc[11] = "word(n)"
-  lc[14] = "word(x)"
+  let lc = Array::makei(if dynamic {18} else {37},i=>"v\{i}")
+  let (flag,ptr,bits,hold) = if dynamic { (6,4,7,8) } else { (7,10,11,14) }
+  lc[flag] = "wasm_bool(last)"
+  lc[ptr] = "word_add(dst,word(\{pos}))"
+  lc[bits] = "word(n)"
+  lc[hold] = "word(x)"
   let args = "∀ last : Bool, ∀ n : Num, ∀ x : Num, ∀ dst : Word[32], ∀ buf : \{bs}, ∀ prefix : \{bs}, ∀ rp : \{sassn}, "+fast_regs(lc)
   let put = "(last && !(n == 0))"
   let req = "n < 8 && x < EXP(2,n) && \{dest_bounds} && \{pos} <= \{cap} && (\{put} → \{pos} < \{cap})"
   let pre = join_state(lc,req,stars([output(prefix_bytes)],frame))
-  lc[14] = "word(if last { 0 } else { x })"
+  lc[hold] = "word(if last { 0 } else { x })"
   let bytes = "(if \{put} { APPEND(\{prefix_bytes},[(word(x) : Word[8])]) } else { prefix })"
-  let post = join_state(lc,"true",stars([output(bytes)],frame)).replace_all(old="vs == NIL",
-    new="vs == \{values(["word(if last { 0 } else { n })"])}")
+  let written = stars([output(bytes)],frame)
+  let post = if dynamic {
+    lc[bits] = "word(if last { 0 } else { n })"
+    join_state(lc,"true",written)
+  } else {
+    join_state(lc,"true",written).replace_all(old="vs == NIL",
+      new="vs == \{values(["word(if last { 0 } else { n })"])}")
+  }
   let gate = seq([both([thm("zand_bool"),@equal.gsym(w("VAL_EQ"))]),val_words_tac()])
   let write = seq([gate,have("\{pos} < \{cap}",@meson.asm_meson_tac(ths([]))),
     get_fact("enc_dest",[dst,pos]),arw([@arith.thm("ADD_CLAUSES")])])
@@ -83,7 +90,12 @@ fn fast_finish() -> Unit raise {
     have("(n : Num) == 0",@meson.asm_meson_tac(ths([]))),
     have("(x : Num) == 0",seq([@tactics.undisch_tac(tm("(x : Num) < EXP(2,(n : Num))")),arw([]),calc(),@int.arith_tac])),
     arw([])])
-  let close = fragment("fast_finish",args,"rp",pre,field_ops("local.get 7\nlocal.get 11\ni32.const 0\ni32.ne",15),
-    post,"labs",[write,stop,keep],rules=store_rules)
-  @logic.record("enc_fast_finish_bound",@bool.gen_all(@bool.disch_all(close.term)),kind="lemma")
+  let name = if dynamic {"std_finish"} else {"fast_finish"}
+  let ops = if dynamic {
+    std_ops("emit_dynamic_block")[16:22].to_owned()
+  } else {
+    field_ops("local.get 7\nlocal.get 11\ni32.const 0\ni32.ne",15)
+  }
+  let close = fragment(name,args,"rp",pre,ops,post,"labs",[write,stop,keep],rules=store_rules)
+  @logic.record("enc_"+name+"_bound",@bool.gen_all(@bool.disch_all(close.term)),kind="lemma")
 }

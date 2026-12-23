@@ -14,12 +14,13 @@ fn fast_image(p : String,ws : Array[String],tape : String,slots : String,m : Str
 }
 
 ///|
-fn Format::fast_guarantee(f : Format) -> @kernel.Thm raise {
+fn Format::compressed_guarantee(f : Format,standard : Bool) -> @kernel.Thm raise {
   let w = fast_wire_out
   let actual = "APPEND(\{f.fast_payload()},\{f.tail})"
   let target = if f.raw {w} else if f.gzip {"fast_gzip(\{source},\{w})"} else {"fast_zlib(\{f.option()},\{source},\{w})"}
   let all = (if f.gzip {[]} else {["has"]})+["input","buf","tab"]
-  let args = all.map(x=>"(\{typed(x)})")+active_fields
+  let fields = if standard {std_fields} else {active_fields}
+  let args = all.map(x=>"(\{typed(x)})")+fields
   let vs = args.map(x=>"∀ \{x[1:x.length()-1]}, ").join("")
   let split = if f.name=="zlib" {[@class.asm_cases_tac(tm("\{has} == word(0)"))]} else {[]}
   let wire = have("\{actual} == \{target}",seq(split+[
@@ -27,73 +28,90 @@ fn Format::fast_guarantee(f : Format) -> @kernel.Thm raise {
       [@lists.thm("APPEND"),@lists.thm("APPEND_NIL"),@lists.thm("APPEND_ASSOC")]),calc(),rw([@lists.thm("APPEND")])]))
   let seed = if f.name=="zlib" {[
     have("fast_seed(\{f.option()}) == \{f.fast_seed()}",seq(split+[arw([thm("fast_seed")])]))]} else {[]}
-  let g = lemma("enc_fast_"+f.name+"_guarantee",vs+"\{f.fast_outcome()} → \{f.fast_inverse()}",
+  let mode_name = if standard {"standard"} else {"fast"}
+  let result = if standard {f.std_outcome()} else {f.fast_outcome()}
+  let g = lemma("enc_"+mode_name+"_"+f.name+"_guarantee",vs+"\{result} → \{f.fast_inverse()}",
     seq([gen(),@class.bool_cases_tac(tm("(accepted : Bool)")),rw([]),strip(),wire]+seed+
-      [arw([]),@tactics.match_mp_tac(thm("deflate_fast_"+f.name+"_inverse")),arw([])]))
+      [arw([]),@tactics.match_mp_tac(thm("deflate_"+mode_name+"_"+f.name+"_inverse")),arw([])]))
   specialize(g,args)
 }
 
 ///|
-fn active_terminal(k : Format,mem : String) -> String {
-  let final_ = fast_image(active_written,active_words,workspace_tape,fast_slots,"EL(j,s_mems(s2))")
+fn active_terminal(k : Format,mem : String,standard : Bool) -> String {
+  let quant = if standard {std_exists} else {active_exists}
+  let result = if standard {k.std_outcome()} else {k.fast_outcome()}
+  let final_ = if standard {std_image(active_written,active_words,workspace_tape,fast_slots,std_scratch,"EL(j,s_mems(s2))")} else {fast_image(active_written,active_words,workspace_tape,fast_slots,"EL(j,s_mems(s2))")}
   let stack = "APPEND((vs0 : List[Value]),[\{i32(active_result)}])"
-  "(\{active_exists}es2 == MAP(v_to_e,\{stack}) && s_funcs(s2) == (fs : List[Cl]) && "+
+  "(\{quant}es2 == MAP(v_to_e,\{stack}) && s_funcs(s2) == (fs : List[Cl]) && "+
     "s_tabs(s2) == s_tabs(s) && f_inst(f2) == \{inst} && f_locs(f2) == f_locs((f : Wframe)) && "+
     "j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) && gvals(s2,f2) == gvals(s,f) && "+
-    "mem_length(EL(j,s_mems(s2))) == mem_length(\{mem}) && \{final_} && (\{k.fast_outcome()}) && \{k.fast_inverse()})"
+    "mem_length(EL(j,s_mems(s2))) == mem_length(\{mem}) && \{final_} && (\{result}) && \{k.fast_inverse()})"
 }
 
 ///|
-fn active_done(k : Format,frame_rules : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  let inv = k.fast_guarantee()
+fn active_done(k : Format,frame_rules : Array[@kernel.Thm],standard : Bool) -> @tactics.Tactic raise {
+  let inv = k.compressed_guarantee(standard)
   seq([@tactics.rule_assum_tac(@simp.rewrite_rule(ths(frame_rules))),@logic.split_conjs(),
-    @tactics.disj1_tac,exs(active_fields),
+    @tactics.disj1_tac,exs(if standard {std_fields} else {active_fields}),
     @tactics.mp_tac(inv),@tactics.thenl(@tactics.ants_tac,@list.List([use_hypotheses(),
-      seq([@tactics.disch_tac,asimp([thm("enc_fast_layout")])])]))])
+      seq([@tactics.disch_tac,asimp([thm(if standard {"enc_std_layout"} else {"enc_fast_layout"})])])]))])
 }
 
 ///|
-/// The case split is under the quantifiers over mode and all lengths.
-/// Only an enabled Fast call needs the scratch image. The other calls
-/// preserve that interval as part of their unchanged outer heap.
-fn export_cases(f : Format,store : Closure,fast : Closure) -> @kernel.Thm raise {
+/// Each active mode borrows a different scratch layout. The residual
+/// branch covers Store, bad modes and both short-workspace exits.
+fn export_cases(f : Format,store : Closure,fast : Closure,std : Closure) -> @kernel.Thm raise {
   let root = f.entry
   let size = root+"_step_bound(\{source_len}"+(if f.name=="zlib" {",\{table_len}"} else {""})+")"
   let mem = "EL((j : Num),s_mems((s : Wstore)))"
-  let rejected = if f.gzip {"(\{nw} < 196672 || \{short_tab})"} else {"\{nw} < 196672"}
-  let active = "(\{mode} == word(1) && !(\{rejected}))"
+  let rejected = (n : Int)=>if f.gzip {"(\{nw} < \{n} || \{short_tab})"} else {"\{nw} < \{n}"}
+  let guard_ = (i : Int,n : Int)=>"(\{mode} == word(\{i}) && !(\{rejected(n)}))"
+  let active = guard_(1,196672)
+  let dynamic = guard_(2,360512)
   let crc = if f.gzip {" && (!(\{short_tab}) → crc_table_ok(take(8192,\{table_data})))"} else {""}
   let start = fast_image(nil,dirty,fast_tape0,fast_heads0,mem)
-  let scratch = "(∃ tape0 : \{word_list}, ∃ heads0 : \{word_list}, \{fast_space(fast_tape0,fast_heads0)} && \{start})"
-  let layout = "(\{common}\{crc}) && (if \{active} { \{scratch} } else { \{image(nil,dirty,mem)} })"
+  let tree_start = std_image(nil,dirty,fast_tape0,fast_heads0,std_scratch0,mem)
+  let space = fast_space(fast_tape0,fast_heads0)
+  let bind = "∃ tape0 : \{word_list}, ∃ heads0 : \{word_list}, "
+  let scratch = "(\{bind}\{space} && \{start})"
+  let trees = "(\{bind}∃ scratch0 : \{word_list}, \{space} && LENGTH(\{std_scratch0}) == 8192 && \{tree_start})"
+  let layout = "(\{common}\{crc}) && (if \{active} { \{scratch} } else if \{dynamic} { \{trees} } else { \{image(nil,dirty,mem)} })"
   let total = store.statement.replace_all(old=store.layout,new=layout)
-    .replace_all(old=store.stop,new="(if \{active} { \{fast.stop} } else { \{store.stop} })")
+    .replace_all(old=store.stop,new="(if \{active} { \{fast.stop} } else if \{dynamic} { \{std.stop} } else { \{store.stop} })")
     .replace_all(old="(budget : Num)",new=size)
-  let guard_ = tm(active)
-  let accept = @kernel.assume_rule(guard_)
-  let reject = @kernel.assume_rule(tm("!\{active}"))
-  let ready = "196672 <= \{nw}"+(if f.gzip {" && 8192 <= \{table_len} && !(\{short_tab})"} else {""})
-  let lhs = tm(store.statement.replace_all(old="(budget : Num)",new=size))
-  let rhs = tm(fast.statement.replace_all(old="(budget : Num)",new=size))
+  let stmt = (c : Closure)=>tm(c.statement.replace_all(old="(budget : Num)",new=size))
+  let lhs = stmt(store)
+  let rhs = stmt(fast)
+  let third = stmt(std)
   let reduce = @tactics.prove(tm("∀ p : Bool, ∀ q : Bool, ((if true { p } else { q }) == p) && ((if false { p } else { q }) == q)"),rw([]))
-  let yes = seq([@simp.pure_rewrite_tac(ths([@bool.eqt_intro(accept),reduce])),
-    @simp.pure_rewrite_tac(ths([@bool.conjunct1(accept)])),
-    @tactics.disch_then(t=>@tactics.strip_assume_tac(t)),
-    have(ready,seq([@tactics.mp_tac(@bool.conjunct2(accept)),@int.arith_tac])),@logic.split_conjs(),
-    @tactics.match_mp_tac(@bool.spec_all(@kernel.assume_rule(rhs))),arw([]),@tactics.first_assum(t=>@tactics.match_mp_tac(t)),arw([])])
-  let no = seq([@simp.pure_rewrite_tac(ths([@bool.eqf_intro(reject),reduce])),
-    @tactics.disch_then(t=>@tactics.strip_assume_tac(t)),
-    have("\{mode} == word(1) → \{rejected}",seq([@tactics.mp_tac(reject),@meson.meson_tac(ths([]))])),
+  let accept = (cond : String,n : Int,target : @kernel.Term) => {
+    let fact = @kernel.assume_rule(tm(cond))
+    let ready = "\{n} <= \{nw}"+(if f.gzip {" && 8192 <= \{table_len} && !(\{short_tab})"} else {""})
+    seq([@simp.pure_rewrite_tac(ths([@bool.eqt_intro(fact),reduce])),
+      @simp.pure_rewrite_tac(ths([@bool.conjunct1(fact)])),
+      @tactics.disch_then(t=>@tactics.strip_assume_tac(t)),
+      have(ready,seq([@tactics.mp_tac(@bool.conjunct2(fact)),@int.arith_tac])),@logic.split_conjs(),
+      @tactics.match_mp_tac(@bool.spec_all(@kernel.assume_rule(target))),arw([]),
+      @tactics.first_assum(t=>@tactics.match_mp_tac(t)),arw([])])
+  }
+  let reject = (cond : String)=>@kernel.assume_rule(tm("!\{cond}"))
+  let skip = (cond : String)=>@simp.pure_rewrite_tac(ths([@bool.eqf_intro(reject(cond)),reduce]))
+  let no = seq([skip(dynamic),@tactics.disch_then(t=>@tactics.strip_assume_tac(t)),
+    have("\{mode} == word(1) → \{rejected(196672)}",seq([@tactics.mp_tac(reject(active)),@meson.meson_tac(ths([]))])),
+    have("\{mode} == word(2) → \{rejected(360512)}",seq([@tactics.mp_tac(reject(dynamic)),@meson.meson_tac(ths([]))])),
     @tactics.match_mp_tac(@bool.spec_all(@kernel.assume_rule(lhs))),arw([])])
-  @tactics.prove(@bool.mk_imp(lhs,@bool.mk_imp(rhs,tm(total))),
-    seq([@tactics.disch_tac,@tactics.disch_tac,gen(),@tactics.thenl(@class.asm_cases_tac(guard_),@list.List([yes,no])),@logic.show_goal("mode cases")]))
+  let rest = seq([skip(active),@tactics.thenl(@class.asm_cases_tac(tm(dynamic)),@list.List([accept(dynamic,360512,third),no]))])
+  @tactics.prove(@bool.mk_imp(lhs,@bool.mk_imp(rhs,@bool.mk_imp(third,tm(total)))),
+    seq([@tactics.disch_tac,@tactics.disch_tac,@tactics.disch_tac,gen(),
+      @tactics.thenl(@class.asm_cases_tac(tm(active)),@list.List([accept(active,196672,rhs),rest])),@logic.show_goal("mode cases")]))
 }
 
 ///|
-fn combine_export(f : Format,store : Closure,fast : Closure) -> Unit raise {
+fn combine_export(f : Format,store : Closure,fast : Closure,std : Closure) -> Unit raise {
   let root = f.entry
-  let proof = @bool.mp(@bool.mp(export_cases(f,store,fast),thm(root+"_store_total")),thm(root+"_active_total"))
-  @logic.record(root+"_total",proof,kind="theorem",doc="All modes and lengths. Every reduction is bounded. The returned prefix preserves the unused destination and outside heap, and every success decodes with arbitrary trailing bytes.")
+  let proof = @bool.mp(@bool.mp(export_cases(f,store,fast,std),thm(root+"_store_total")),thm(root+"_active_total"))
+  @logic.record(root+"_standard_lift",proof,kind="theorem",
+    doc="The active Standard theorem suffices to close the unconditional export contract, including all invalid and short-workspace calls.")
 }
 
 ///|

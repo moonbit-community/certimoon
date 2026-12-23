@@ -32,7 +32,7 @@ fn commit_regs() -> Array[String] {
   lc[11] = "word(\{wire_bits}+3)"
   lc[14] = "word(\{block_tag})"
   lc[16] = "word(\{block_charge})"
-  lc[23] = "word(LENGTH(\{fast_ts}))"
+  lc[20] = "word(LENGTH(\{fast_ts}))"
   lc[24] = "wasm_bool(\{fast_choice})"
   lc[33] = fast_tp
   lc[34] = zero

@@ -44,7 +44,7 @@ fn fast_hash() -> Unit raise {
   let req = "hlen <= 32768 && i < 32768"
   let before = join_state(regs,req,stars([cell("p",0,"old")],frame)).replace_all(old="vs == NIL",new="vs == \{values(["p"])}")
   regs[18] = "word(hlen+i)"
-  regs[22] = "old"
+  regs[23] = "old"
   let after = join_state(regs,"hlen+i < 65536",stars([cell("p",0,"word(hlen+i+1)")],frame))
   let replace = fragment("fast_replace",vars,"rp",before,field_ops(marker,19)[9:].to_owned(),after,"labs",
     [seq([have("(hlen : Num)+(i : Num) < 65536",@int.asm_arith_tac),take_star(),arw([@equal.gsym(w("WORD_ADD"))]+star_rules()),@int.asm_arith_tac])])
@@ -57,15 +57,15 @@ fn fast_candidate() -> Unit raise {
   let lc = Array::makei(37,i=>"v\{i}")
   lc[15] = "word(0)"
   lc[18] = "word(cur)"
-  lc[22] = "word(raw)"
+  lc[23] = "word(raw)"
   lc[26] = "word(avail)"
   let args = "∀ cur : Num, ∀ raw : Num, ∀ avail : Num, ∀ rp : \{sassn}, "+fast_regs(lc)
   let req = "cur < 65536 && raw < 4294967296 && 3 <= avail && avail <= 32768"
   let before = join_state(lc,req,frame)
-  lc[22] = "prev"
+  lc[23] = "prev"
   lc[36] = "delta"
   let reject = state_lambda+"vs == NIL && (∃ prev : Word[32], ∃ delta : Word[32], lc == \{values(lc)}) && \{frame}(h)"
-  lc[22] = "word(raw-1)"
+  lc[23] = "word(raw-1)"
   lc[36] = "word(cur-(raw-1))"
   lc[26] = "word(if avail >= 258 { 258 } else { avail })"
   let after = join_state(lc,"0 < raw && raw-1 < cur && 1 <= cur-(raw-1) && cur-(raw-1) <= 32768 && "+
@@ -79,7 +79,7 @@ fn fast_candidate() -> Unit raise {
     arw([]),val_words_tac(),get_fact("enc_sub",[cur,"\{r}-1"]),use_sub,arw([]),val_words_tac(),@class.cond_cases_tac,arw([]),val_words_tac(),@int.asm_arith_tac])
   let empty = lemma("enc_empty_stack","∃ vs : List[Value], NIL == vs",seq([exs(["(NIL : List[Value])"]),rw([])]))
   let bail = rw([@simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(empty)])
-  let inst = field_ops("local.get 22\ni32.eqz\nbr_if 0",24)
+  let inst = field_ops("local.get 23\ni32.eqz\nbr_if 0",24)
   let checked = fragment("fast_candidate",args,"rp",before,inst,after,"CONS(\{reject},labs)",[
     @int.arith_tac,bail,@int.arith_tac,bail,@int.arith_tac,bail,done],rules=store_rules)
   @logic.record("enc_fast_candidate_bound",@bool.gen_all(@bool.disch_all(checked.term)),kind="lemma")

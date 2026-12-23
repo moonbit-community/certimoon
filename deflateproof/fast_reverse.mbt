@@ -44,14 +44,14 @@ fn fast_reverse() -> Unit raise {
   })
   let n = "(n : Num)"
   let lc = Array::makei(37,i=>"v\{i}")
-  lc[20] = "word(c)"
+  lc[21] = "word(c)"
   lc[25] = "word(n)"
   let args = "∀ c : Num, ∀ n : Num, ∀ rp : \{sassn}, "+fast_regs(lc)
   let choices = widths.map(i=>"\{n} == \{i}").join(" || ")
   def("enc_code_width","enc_code_width(n) == (\{choices})")
   let pre = join_state(lc,"enc_code_width(n) && c < EXP(2,n)",frame)
-  lc[21] = "word(reverse_bits(n,c))"
-  let post = join_state(lc,"reverse_bits(n,c) < EXP(2,n)",frame).replace_all(old="vs == NIL",new="vs == \{values(["v14",lc[21]])}")
+  lc[22] = "word(reverse_bits(n,c))"
+  let post = join_state(lc,"reverse_bits(n,c) < EXP(2,n)",frame).replace_all(old="vs == NIL",new="vs == \{values(["v14",lc[22]])}")
   let bounds = widths.map(k=>@equal.conv_rule(@calc_num.num_reduce_conv,@bool.ispec(tm(k.to_string()),thm("reverse_bits_bound"))))
   let vc = seq([have("(\{choices})",seq([rw([@equal.gsym(thm("enc_code_width"))]),arw([])])),@tactics.pop_assum(t=>@tactics.strip_assume_tac(t)),subst_vars(),
     @tactics.rule_assum_tac(t=>@equal.conv_rule(@calc_num.num_reduce_conv,t)),
@@ -65,7 +65,7 @@ fn fast_reverse() -> Unit raise {
   let _ = lemma("enc_permutation","∀ c : Num, ∀ n : Num, enc_code_width(n) && c < EXP(2,n) → "+
     "word_jushr(\{flipped},word_sub(word(9),word(n))) == word(reverse_bits(n,c))",
     seq([strip(),vc]))
-  let code = field_ops("local.get 14\nlocal.get 20\ni32.const 1",45)
+  let code = field_ops("local.get 14\nlocal.get 21\ni32.const 1",45)
   let permutation = fragment("fast_reverse",args,"rp",pre,code,post,"labs",[vc])
   @logic.record("enc_fast_reverse_bound",@bool.gen_all(@bool.disch_all(permutation.term)),kind="lemma")
 }

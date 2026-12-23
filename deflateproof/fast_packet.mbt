@@ -63,7 +63,8 @@ fn packet_rules() -> Unit raise {
 }
 
 ///|
-fn packet_fixed() -> Unit raise {
+fn packet_fixed(standard~ : Bool = false) -> Unit raise {
+  let enc = if standard {"enc_std_"} else {"enc_"}
   let l = @lists.thm
   let a = @arith.thm
   let w = wire_bytes
@@ -75,11 +76,13 @@ fn packet_fixed() -> Unit raise {
   let q = "8*LENGTH(\{wire_pref})+\{n}"
   let last = "DIV(\{q}+7,8) == LENGTH(\{wire_front})+LENGTH(\{next})"
   let more = "\{q} == 8*LENGTH(APPEND(\{wire_front},\{next}))+\{s}"
-  let _ = lemma("enc_packet_cursor",packet_args+"∀ front : \{bs}, \{packet_result} → (if stop { \{last} } else { \{more} })",
-    seq([strip(),get_fact("enc_packet_size",[w,n,x,fast_stop,next,y,s],tac=arw([])),
-      @tactics.mp_tac(@bool.ispecl(@list.List([tm(n),tm("8")]),a("DIVISION"))),
-      @class.asm_cases_tac(tm(fast_stop)),arw([l("LENGTH_APPEND"),@equal.gsym(a("ADD_ASSOC"))]),
-      asimp([a("DIV_MULT_ADD"),arith("!(8 == 0)")]),@int.asm_arith_tac]))
+  if !standard {
+    let _ = lemma("enc_packet_cursor",packet_args+"∀ front : \{bs}, \{packet_result} → (if stop { \{last} } else { \{more} })",
+      seq([strip(),get_fact("enc_packet_size",[w,n,x,fast_stop,next,y,s],tac=arw([])),
+        @tactics.mp_tac(@bool.ispecl(@list.List([tm(n),tm("8")]),a("DIVISION"))),
+        @class.asm_cases_tac(tm(fast_stop)),arw([l("LENGTH_APPEND"),@equal.gsym(a("ADD_ASSOC"))]),
+        asimp([a("DIV_MULT_ADD"),arith("!(8 == 0)")]),@int.asm_arith_tac]))
+  }
   let fs = "fixed_block_fields(\{fast_stop},\{fast_ts})"
   let b = "enc_price(\{fast_ts})"
   let count = "\{wire_bits}+\{b}"
@@ -88,11 +91,12 @@ fn packet_fixed() -> Unit raise {
   let env = [w,count,bits,fast_stop,next,y,s,wire_front]
   let hyp = "enc_scan(hist,xs,LENGTH(xs),ts) && APPEND(seed,lead) == APPEND(past,hist) && "+
     "LENGTH(\{route_next}) <= \{source_len} && carry < EXP(2,rembits) && \{out}"
-  let price = lemma("enc_fixed_width","∀ stop : Bool, ∀ ts : \{token_list}, SND(pack_fields(\{fs})) == \{b}",
-    seq([gen(),@tactics.mp_tac(at("enc_price_width",[fast_stop,fast_ts])),rw([thm("encode_fixed_block")]),strip(),arw([])]))
-  let _ = lemma("enc_emitted_fixed",wire_step_args+"∀ ts : \{token_list}, ∀ hist : \{bs}, ∀ past : \{bs}, "+
+  let price = if standard { thm("enc_fixed_width") } else {lemma("enc_fixed_width","∀ stop : Bool, ∀ ts : \{token_list}, SND(pack_fields(\{fs})) == \{b}",
+    seq([gen(),@tactics.mp_tac(at("enc_price_width",[fast_stop,fast_ts])),rw([thm("encode_fixed_block")]),strip(),arw([])]))}
+  let wire_emit = wire_emit.replace_all(old="enc_emitted",new="\{enc}emitted")
+  let _ = lemma("\{enc}emitted_fixed",wire_step_args+"∀ ts : \{token_list}, ∀ hist : \{bs}, ∀ past : \{bs}, "+
     "\{hyp} → \{wire_emit}",
-    seq([rw([thm("enc_emitted")]),gen(),@tactics.disch_then(t=>@tactics.strip_assume_tac(t)),gen(),@tactics.disch_tac,
+    seq([rw([thm("\{enc}emitted")]),gen(),@tactics.disch_then(t=>@tactics.strip_assume_tac(t)),gen(),@tactics.disch_tac,
       get_fact("enc_scan_finish",[fast_hist,xs,chunk,fast_ts,fast_seed_bytes,route_prior,scan_past],
         tac=arw([l("REVERSE_REVERSE"),a("LE_REFL")])),
       get_fact("fixed_block_legal",[fast_ts,fast_seed_bytes,route_prior,fast_stop],tac=arw([])),
@@ -103,7 +107,7 @@ fn packet_fixed() -> Unit raise {
         seq([exs(["\{wire_cursor}+\{b}"]),@tactics.conj_tac]),
       ])),
       @tactics.first(@list.List([
-        solve(seq([@tactics.mp_tac(at("enc_transition_fixed",[fast_ip,fast_seed_bytes,source,lead,wire_cursor,xs,fast_stop,fast_ts,fast_hist,scan_past])),arw([])])),
+        solve(seq([@tactics.mp_tac(at("\{enc}transition_fixed",[fast_ip,fast_seed_bytes,source,lead,wire_cursor,xs,fast_stop,fast_ts,fast_hist,scan_past])),arw([])])),
         seq([@tactics.mp_tac(at("enc_packet_cursor",env)),arw([a("ADD_ASSOC")])]),
       ]))]),kind="theorem",doc="A replayable token tape and the actual drained packet suffice to extend a mixed-block prefix at any carry.")
 }

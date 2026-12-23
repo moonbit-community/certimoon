@@ -3,7 +3,7 @@
 // counts the symbol and distance passes still owed, including EOB.
 
 ///|
-let emit_temps : Array[Int] = [12,13,20,21,25,29,35]
+let emit_temps : Array[Int] = [12,13,21,22,25,29,35]
 
 ///|
 let emit_private = "∃ prefix : \{bs}, ∃ n : Num, ∃ x : Num, "
@@ -38,7 +38,7 @@ fn emit_regs() -> Array[String] {
   lc[11] = "word(n)"
   lc[14] = "word(x)"
   lc[19] = "prev"
-  lc[23] = "word(LENGTH(ws))"
+  lc[20] = "word(LENGTH(ws))"
   lc[33] = "tp"
   lc[34] = "wasm_bool(second)"
   for i in emit_temps { lc[i] = "t\{i}" }
@@ -74,13 +74,13 @@ fn emit_exit() -> String {
 ///|
 fn emit_selected() -> String {
   let lc = emit_regs()
-  lc[20] = "word(c)"
+  lc[21] = "word(c)"
   lc[25] = "word(width)"
   lc[29] = "word(extra)"
   lc[35] = "word(y)"
   state_lambda+"vs == NIL && ("+emit_private+emit_cursor+
     "∃ m : Num, ∃ tail : \{fast_fields_ty}, ∃ c : Num, ∃ width : Num, ∃ extra : Num, ∃ y : Num, "+
-    emit_hidden([12,13,21])+"\{emit_ready} && n < 8 && k == SUC(m) && "+
+    emit_hidden([12,13,22])+"\{emit_ready} && n < 8 && k == SUC(m) && "+
     "enc_slice(c,width,extra,y,fields,tail) && enc_feed(m,ws,j,second,prev,tail) && "+
     "lc == \{values(lc)} && \{emit_mem(prefix_bytes)}(h))"
 }
@@ -176,7 +176,7 @@ fn emit_append(chosen : Fragment,done : String,dec : String,labels : String) -> 
     exs([m,prefix_bytes,"\{n}+\{size}",next,feed_index,feed_second,feed_tail]),
     both([thm("append_bits"),@pair.thm("FST"),@equal.gsym(w("WORD_ADD"))]),
     arw([thm("enc_empty_stack"),a("ADD1")]),@int.asm_arith_tac])
-  let ops = field_ops("local.get 14\nlocal.get 20\ni32.const 1",61)
+  let ops = field_ops("local.get 14\nlocal.get 21\ni32.const 1",61)
   let emit = fragment("fast_emit_append",emit_vars+fast_regs(emit_regs()),"rp",emit_selected(),
     ops,done,labels,[@int.arith_tac,push])
   let step = chosen.then_(emit)

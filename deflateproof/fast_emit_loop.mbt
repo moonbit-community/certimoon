@@ -9,7 +9,7 @@ fn emit_loop(step : Fragment,done : String,dec : String) -> Unit raise {
   let other = "\{feed_state} && val(\{fast_tp})+131072 <= 4294967296 && LENGTH(\{feed_words})+LENGTH(\{fast_pool}) == 32768"
   let extra = region("(h : \{heap}) => (\{other}) && star(\{emit_table},\{frame},h)")
   let pairs = [(as_word("v9"),as_word("word(\{feed_index})")),(as_word("v19"),feed_prev),
-    (as_word("v23"),as_word("word(LENGTH(\{feed_words}))")),(as_word("v33"),fast_tp),
+    (as_word("v20"),as_word("word(LENGTH(\{feed_words}))")),(as_word("v33"),fast_tp),
     (as_word("v34"),as_word("wasm_bool(\{feed_second})"))]+
     emit_temps.map(i=>(as_word("v\{i}"),as_word(regs[i])))
   let drained = checked_fragment("enc_fast_field_drain").subst(pairs+[

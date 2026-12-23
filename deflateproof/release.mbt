@@ -1,7 +1,7 @@
 // Independent statements for the release audit. This file does not
 // inspect proof conclusions, specialize theorems or call the proof's
 // statement builders. The manifest supplies module indices and types.
-// The fourth root specializes all three exports to the active Fast branch.
+// Two additional roots specialize all three exports to Fast and Standard.
 
 ///|
 fn release_natives() -> String raise {
@@ -17,7 +17,8 @@ fn release_natives() -> String raise {
 }
 
 ///|
-fn expected_total(name : String,fast~ : Bool = false) -> @kernel.Term raise {
+fn expected_total(name : String,fast~ : Bool = false,standard~ : Bool = false) -> @kernel.Term raise {
+  let specialized = fast || standard
   let gzip = name=="gzip_deflate"
   let index = deflate_manifest.exported(name).index
   let dict = "(if has == word(0) { NONE } else { SOME(tab) })"
@@ -30,8 +31,8 @@ fn expected_total(name : String,fast~ : Bool = false) -> @kernel.Term raise {
     _ => raise Failure("unknown encoder")
   }
   let params = if gzip { ["src","dst","mode","t","work"] } else { ["src","dst","mode","t","has","work"] }
-  let bind = params.filter(p=>!fast || p!="mode").map(p=>"∀ \{p} : Word[32], ").join("")
-  let arguments = params.map(p=>if fast && p=="mode" {"word(1)"} else {p})
+  let bind = params.filter(p=>!specialized || p!="mode").map(p=>"∀ \{p} : Word[32], ").join("")
+  let arguments = params.map(p=>if specialized && p=="mode" {if standard {"word(2)"} else {"word(1)"}} else {p})
   let args = "APPEND(vs0,["+arguments.map(p=>"V_num(ConstInt32(\{p}))").join(",")+"])"
   let start = "(s,f,APPEND(MAP(v_to_e,\{args}),[Basic(Call(\{index}))]))"
   let reached = "reduce_trans(\{start},(s2,f2,es2))"
@@ -67,31 +68,53 @@ fn expected_total(name : String,fast~ : Bool = false) -> @kernel.Term raise {
   }
   let private_ = "LENGTH(tape0) == 32768 && LENGTH(heads0) == 16384"
   let initial = fast_view(dirty+",tape0,heads0","s")
-  let buffers = if fast {"∀ tape0 : List[Word[32]], ∀ heads0 : List[Word[32]], "} else {""}
+  let tree_view = (fields : String,s : String) => {
+    "region_image(enc_std_regions(src,dst,t,work,nw,input,buf,tab,\{fields}),outside,EL(j,s_mems(\{s})))"
+  }
+  let tree_initial = tree_view(dirty+",tape0,heads0,scratch0","s")
+  let supported = if gzip {"(nw < 360512 || LENGTH(tab) < 8192)"} else {"nw < 360512"}
+  let std_enabled = "(mode == word(2) && !(\{supported}))"
+  let std_private = private_+" && LENGTH(scratch0) == 8192"
+  let buffers = if specialized {
+    "∀ tape0 : List[Word[32]], ∀ heads0 : List[Word[32]], "+(if standard {"∀ scratch0 : List[Word[32]], "} else {""})
+  } else {""}
   let table = if gzip {" && 8192 <= LENGTH(tab) && crc_table_ok(take(8192,tab))"} else {""}
   let select = if fast {
     " && 196672 <= nw\{table} && \{private_}) && \{initial}"
+  } else if standard {
+    " && 360512 <= nw\{table} && \{std_private}) && \{tree_initial}"
   } else {
-    "\{pre}) && (if \{enabled} { (∃ tape0 : List[Word[32]], ∃ heads0 : List[Word[32]], \{private_} && \{initial}) } else { \{view(dirty,"s")} })"
+    "\{pre}) && (if \{enabled} { (∃ tape0 : List[Word[32]], ∃ heads0 : List[Word[32]], \{private_} && \{initial}) } "+
+      "else if \{std_enabled} { (∃ tape0 : List[Word[32]], ∃ heads0 : List[Word[32]], ∃ scratch0 : List[Word[32]], \{std_private} && \{tree_initial}) } "+
+      "else { \{view(dirty,"s")} })"
   }
   let result = "(if accepted { word(LENGTH(written)) } else { word(4294967294) })"
   let fields = "written,word(idx),word(LENGTH(written)),u2,u3,u4,u5,tape,slots"
-  let active =
+  let compressed = (trees : Bool) => {
+    let memory = if trees {tree_view(fields+",scratch","s2")} else {fast_view(fields,"s2")}
+    let more = if trees {"∃ scratch : List[Word[32]], "} else {""}
+    let extent = if trees {"LENGTH(scratch) == 8192 && "} else {""}
+    let wire = if trees {"standard_wire"} else {"fast_wire"}
+    (
     $|(∃ accepted : Bool, ∃ written : \{bs}, ∃ idx : Num, ∃ tape : List[Word[32]], ∃ slots : List[Word[32]],
-    #| ∃ u2 : Word[32], ∃ u3 : Word[32], ∃ u4 : Word[32], ∃ u5 : Word[32],
+    $| ∃ u2 : Word[32], ∃ u3 : Word[32], ∃ u4 : Word[32], ∃ u5 : Word[32], \{more}
     $| es2 == MAP(v_to_e,APPEND(vs0,[V_num(ConstInt32(\{result}))])) &&
     #| s_funcs(s2) == fs && s_tabs(s2) == s_tabs(s) && f_inst(f2) == inst &&
     #| f_locs(f2) == f_locs(f) && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) &&
     #| gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(EL(j,s_mems(s))) &&
-    $| \{fast_view(fields,"s2")} &&
-    #| (LENGTH(written) <= LENGTH(buf) && LENGTH(tape) == 32768 && LENGTH(slots) == 16384 &&
+    $| \{memory} &&
+    $| (\{extent}LENGTH(written) <= LENGTH(buf) && LENGTH(tape) == 32768 && LENGTH(slots) == 16384 &&
     #| (if accepted { idx == LENGTH(input) && u2 == word(0) && u3 == word(0) &&
     $|   LENGTH(written) <= \{count} && (∃ out : \{bs},
-    $|     written == APPEND(APPEND(\{h},out),\{t}) && fast_wire(\{seed},input,out))
+    $|     written == APPEND(APPEND(\{h},out),\{t}) && \{wire}(\{seed},input,out))
     $| } else { !(\{count} <= LENGTH(buf)) })) &&
     $| (accepted → (∀ z : \{bs}, ∀ limit : Num, LENGTH(input) <= limit →
     $|   \{decode}APPEND(written,z),limit) == Ok(input,LENGTH(written)))))
-  let post = if fast {active} else {"(if \{enabled} { \{active} } else { \{stored} })"}
+    )
+  }
+  let post = if specialized {compressed(standard)} else {
+    "(if \{enabled} { \{compressed(false)} } else if \{std_enabled} { \{compressed(true)} } else { \{stored} })"
+  }
   tm(
     (
       #|∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num,
@@ -119,5 +142,7 @@ pub fn release_roots() -> Map[String,@kernel.Term] raise {
   }
   let active = ["deflate_raw","zlib_deflate","gzip_deflate"].map(name=>expected_total(name,fast=true))
   roots["deflate_fast_total"] = @bool.list_mk_conj(@list.List(active))
+  let std = ["deflate_raw","zlib_deflate","gzip_deflate"].map(name=>expected_total(name,standard=true))
+  roots["deflate_standard_total"] = @bool.list_mk_conj(@list.List(std))
   roots
 }

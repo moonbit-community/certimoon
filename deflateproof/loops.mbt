@@ -94,7 +94,27 @@ fn Fragment::ranked(
   pre : String,
   dec : @tactics.Tactic,
   init : @tactics.Tactic,
+  result? : Bool = false,
 ) -> Fragment raise {
+  let ok = ok_specs()
+  let proof : BoundBody = {safe:body.safe,bound:(_,_)=>body.term}
+  let run = proof.ranked(name,variable,limit,pre,dec,init,result~)
+  {safe:run.safe,term:(run.bound)(ok,ok)}
+}
+
+///|
+/// Resolve the body cost once the module's native table has been proved.
+/// The rank and entry obligations are shared by both derivations.
+fn BoundBody::ranked(
+  body : BoundBody,
+  name : String,
+  variable : String,
+  limit : String,
+  pre : String,
+  dec : @tactics.Tactic,
+  init : @tactics.Tactic,
+  result? : Bool = false,
+) -> BoundBody raise {
   let start = @logic.fragment_start()
   defer @logic.fragment_end(name, start)
   let a = @basics.strip_comb(@kernel.concl(body.safe)).1.to_array()
@@ -114,7 +134,7 @@ fn Fragment::ranked(
     ]
   let rule = @equal.conv_rule(
     beta(),
-    @bool.ispecl(@list.List(args), thm("crc_loop_safe")),
+    @bool.ispecl(@list.List(args), thm(if result {"enc_result_loop_safe"} else {"crc_loop_safe"})),
   )
   let (all, points) = @basics.dest_conj(@basics.dest_imp(@kernel.concl(rule)).0)
   let (decrease, entry) = @basics.dest_conj(points)
@@ -142,9 +162,10 @@ fn Fragment::ranked(
       ),
     )
   }
-  let term = @logic.loop_term(
-    ok_specs(),
-    @logic.total_g(body.safe, body.term),
+  let bound_loop = if result {result_loop_term} else {@logic.loop_term}
+  let term = (table : @kernel.Thm,ok : @kernel.Thm) => bound_loop(
+    ok,
+    @logic.total_g(body.safe, (body.bound)(table,ok)),
     rank,
     bound,
     p,
@@ -152,5 +173,5 @@ fn Fragment::ranked(
     project(enter_th),
   )
   @logic.record("enc_"+name, @bool.gen_all(safe))
-  { safe, term, }
+  { safe, bound:term, }
 }

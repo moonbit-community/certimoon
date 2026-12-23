@@ -9,7 +9,7 @@ let greedy_vars : String = fast_span_vars+"∀ heads : Word[32], ∀ tp : Word[3
 let greedy_data : Array[String] = ["i : Num","ts : \{token_list}","pool : \{word_list}","slots : \{word_list}"]
 
 ///|
-let greedy_temps : Array[Int] = [10,12,13,15,18,19,22,26,27,28,31,32,36]
+let greedy_temps : Array[Int] = [10,12,13,15,18,19,23,26,27,28,31,32,36]
 
 ///|
 let greedy_ok : String = "\{fast_bounds} && val(\{fast_heads})+65536 <= 4294967296 && LENGTH(\{fast_slots}) == 16384 && "+
@@ -21,7 +21,7 @@ fn greedy_regs() -> Array[String] {
   lc[10] = "v10"
   lc[15] = "v15"
   lc[17] = "word(enc_price(ts))"
-  lc[23] = "word(LENGTH(ts))"
+  lc[20] = "word(LENGTH(ts))"
   lc[33] = "tp"
   lc
 }
@@ -121,12 +121,12 @@ fn greedy_iteration(step : Fragment) -> Unit raise {
   let extra = region("(h : \{heap}) => (\{keep}) && star(\{tape},\{frame},h)")
   let body = search.subst([
     (as_word("v17"),as_word("word(enc_price(\{fast_ts}))")),
-    (as_word("v23"),as_word("word(LENGTH(\{fast_ts}))")),
+    (as_word("v20"),as_word("word(LENGTH(\{fast_ts}))")),
     (as_word("v33"),fast_tp),("(fp : \{rty})",extra),("(labs : List[\{sassn}])",labels),
   ])
   let arg = @basics.strip_comb(@kernel.concl(body.safe)).1.to_array()
   let norm = [@equal.gsym(thm("star_assoc")),thm("star_pure_r"),thm("st"),@class.thm("ETA_AX")]
-  let regs = [12,18,22,26,31]
+  let regs = [12,18,23,26,31]
   let eligible = step.hide(["slots : \{word_list}","n : Num","d : Num"]+regs.map(j=>"v\{j} : Word[32]"))
   let k = "(k : Num)"
   let distance = "val((t36 : Word[32]))"

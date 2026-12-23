@@ -7,6 +7,7 @@ pub const ENCODE_WORKSPACE_BYTES : Int = 64
 pub(all) enum EncodeMode {
   Store
   Fast
+  Standard
 }
 
 ///|
@@ -14,10 +15,15 @@ pub(all) enum EncodeMode {
 pub const ENCODE_FAST_WORKSPACE_BYTES : Int = 196672
 
 ///|
+/// Fast workspace, reserved links and 32 KiB for dynamic Huffman tables.
+pub const ENCODE_STANDARD_WORKSPACE_BYTES : Int = 360512
+
+///|
 pub fn encode_workspace_bytes(mode : EncodeMode) -> Int {
   match mode {
     Store => ENCODE_WORKSPACE_BYTES
     Fast => ENCODE_FAST_WORKSPACE_BYTES
+    Standard => ENCODE_STANDARD_WORKSPACE_BYTES
   }
 }
 
@@ -30,7 +36,7 @@ pub(all) enum EncodeError {
 }
 
 ///|
-/// Exact Store size and upper bound for Fast. Returns -1 for a negative length or a size above Int::MAX.
+/// Exact Store size and upper bound for Fast and Standard. Returns -1 for a negative length or a size above Int::MAX.
 #cfg(target="wasm")
 pub fn deflate_bound(n : Int, dict? : Bytes) -> Int {
   @deflate.bound(n, if dict is Some(_) { 10 } else { 6 })
@@ -45,7 +51,7 @@ pub fn deflate_into(
   src : Bytes, dst : FixedArray[Byte], work : FixedArray[Byte],
   mode? : EncodeMode = Store, dict? : Bytes,
 ) -> Int {
-  let code = match mode { Store => 0; Fast => 1 }
+  let code = match mode { Store => 0; Fast => 1; Standard => 2 }
   match dict {
     None => @deflate.zlib_deflate(src, dst, code, b"", 0, work)
     Some(bytes) => @deflate.zlib_deflate(src, dst, code, bytes, 1, work)
@@ -53,7 +59,7 @@ pub fn deflate_into(
 }
 
 ///|
-/// Encode a single zlib stream using Store or greedy fixed Huffman coding.
+/// Encode a single zlib stream with stored, fixed or dynamic blocks.
 #cfg(target="wasm")
 pub fn encode(
   src : Bytes, mode? : EncodeMode = Store, dict? : Bytes,

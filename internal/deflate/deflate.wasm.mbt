@@ -5,7 +5,7 @@
 /// distance extra into 9 + 5 + 5 + 13 bits. A literal is its byte value.
 /// No control word or destination byte changes until the exact size fits.
 #borrow(work)
-extern "wasm" fn encode_block(
+extern "wasm" fn basic_block(
   hist_ptr : Int, hist_len : Int, block_ptr : Int, block_len : Int,
   dst_ptr : Int, dst_cap : Int, mode : Int, last : Int, work : FixedArray[Byte],
 ) -> Int =
@@ -109,6 +109,12 @@ extern "wasm" fn encode_block(
   #|      (local.set $count (i32.add (local.get $count) (i32.const 1)))
   #|      (local.set $pos (i32.add (local.get $pos) (local.get $len)))
   #|      (br $tokenize)
+  #|    ))
+  #|    ;; Standard borrows just the scanner. Publish the price in private
+  #|    ;; scratch and return the count without touching control or output.
+  #|    (if (i32.eq (local.get $mode) (i32.const 2)) (then
+  #|      (i32.store offset=327744 (local.get $w) (local.get $bits))
+  #|      (return (local.get $count))
   #|    ))
   #|    (local.set $size (i32.add (local.get $n) (i32.const 5)))
   #|    (local.set $fixed (i32.lt_u (local.get $bits) (i32.shl (local.get $size) (i32.const 3))))

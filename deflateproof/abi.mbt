@@ -118,7 +118,7 @@ fn FunctionSpec::terms(self : FunctionSpec) -> Array[String] {
 
 ///|
 fn FunctionSpec::code(self : FunctionSpec) -> String {
-  self.scope + "_" + self.native_name() + "_code"
+  "enc_" + self.native_name() + "_code"
 }
 
 ///|
@@ -144,12 +144,17 @@ fn typed(v : String) -> String {
   let ty = match v {
     "input" | "out" | "buf" | "seed" | "dict" | "tab" | "prefix" => bs
     "upper" | "win" | "origin" | "pos" | "mask" | "nhead" | "endpos" => "Num"
-    "zfact" | "stop" => "Bool"
+    "zfact" | "stop" | "allow" => "Bool"
+    "ls" | "ll" | "dl" | "cl" => "List[Num]"
+    "d" | "inputsize" | "fixedbits" | "headerbits" | "nr" => "Num"
+    "cmds" | "pool" | "headerw" => word_list
+    "numhdr" => "Num"
+    "fields" => fast_fields_ty
     "carry" | "rembits" => "Num"
     "hist" | "wire" | "lead" => bs
-    "tape0" | "heads0" | "before_tape" | "before_heads" | "tape" | "slots" => word_list
-    "nw" | "idx" | "size" | "id" | "hlen" | "flag" => "Num"
-    "head" | "suffix" | "xs" | "scratch" => bs
+    "tape0" | "heads0" | "before_tape" | "before_heads" | "before_scratch" | "frontws" | "bins" | "endws" | "weights" | "weights0" | "runsw" | "fields0" | "scratch" | "scratch0" | "tape" | "slots" => word_list
+    "nw" | "idx" | "lower" | "leaves" | "size" | "nl" | "nd" | "nc" | "id" | "hlen" | "flag" => "Num"
+    "head" | "suffix" | "xs" => bs
     _ => w32
   }
   "\{v} : \{ty}"
@@ -170,5 +175,5 @@ fn pick(funcs : Array[FunctionSpec], name : String) -> FunctionSpec raise {
 ///|
 /// Multiple contracts for one native share its extracted code equation.
 fn FunctionSpec::native_name(self : FunctionSpec) -> String {
-  self.name.replace_all(old="fast_",new="")
+  self.name.replace_all(old="fast_",new="").replace_all(old="std_",new="")
 }

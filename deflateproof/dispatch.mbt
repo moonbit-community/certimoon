@@ -69,26 +69,27 @@ fn Format::dispatch(f : Format,funcs : Array[FunctionSpec],specs : Array[@kernel
     vcs.push(proof)
   }
   push("length",load_length(2,f.valid),[],[],[])
-  lc[if f.raw {7} else if f.gzip {9} else {12}] = "word(\{nw})"
+  lc[if f.raw {6} else if f.gzip {7} else {8}] = "word(\{nw})"
   let work_ok = f.valid+" && !(\{short_work})"
   let first = join_state(lc,work_ok,base_mem)
   let modes = join_state(lc,f.checked()+" && enc_mode(\{mode})",base_mem)
+  let passed = join_state(lc,f.checked()+" && enc_after_fast(\{mode})",base_mem)
   let enabled = join_state(lc,f.active(),base_mem)
   if f.gzip {
     push("length",load_length(3,work_ok),[],[first],gate_vcs(f,64))
-    push("length",load_length(1,f.active()),[],[join_state(lc,f.checked(),base_mem),modes,enabled],gate_vcs(f,8192)+mode_vcs(f))
+    push("length",load_length(1,f.active()),[],[join_state(lc,f.checked(),base_mem),modes,passed,enabled],gate_vcs(f,8192)+mode_vcs(f))
   } else {
-    push("length",load_length(1,f.active()),[],[first,modes,enabled],gate_vcs(f,64)+mode_vcs(f))
+    push("length",load_length(1,f.active()),[],[first,modes,passed,enabled],gate_vcs(f,64)+mode_vcs(f))
   }
-  lc[base] = "word(\{cap})"
+  lc[if f.raw {7} else {base}] = "word(\{cap})"
   push("length",load_length(0,f.active()),[],[],[])
-  lc[if f.gzip {6} else {8}] = "word(\{source_len})"
+  lc[if f.gzip {6} else if f.raw {8} else {9}] = "word(\{source_len})"
   let hdr = [dst,as_word("word(\{cap})"),as_word("word(\{f.hsize})")]
   let one = as_word("word(1)")
   let off = as_word(zero)
   if !f.gzip {
     push("length",load_length(3,f.active()),[],[],[])
-    lc[9] = "word(\{table_len})"
+    lc[if f.raw {9} else {10}] = "word(\{table_len})"
     if !f.raw {
       let fp = region(stars([source_mem,output(nil),workspace(dirty)]+headers,frame))
       push("update",[one,tptr,off,tptr,table_data,table_len,f.active(),fp],hdr,[],
@@ -98,14 +99,14 @@ fn Format::dispatch(f : Format,funcs : Array[FunctionSpec],specs : Array[@kernel
   let prefix_ = [src,as_word("word(\{source_len})"),dst,as_word("word(\{cap})")]
   push("header",[dst,buf,f.hsize,f.id,wp]+dirty.map(as_word)+[f.active(),region(stars(unchanged,frame))],
     if f.raw {prefix_} else {[]},[],[write_header(f)])
-  if !f.raw { lc[2] = zero; lc[if f.gzip {7} else {10}] = "word(\{f.hsize})" }
+  if !f.raw { lc[2] = zero; lc[if f.gzip {8} else {11}] = "word(\{f.hsize})" }
   let reserved = controls(committed("0","0"))[2:].to_owned()
   let remain = region(stars(reserved+[table_mem]+headers,frame))
   push("blocks",[src,source,dst,buf,f.head,f.hist,f.hlen,wp,f.opened(),remain],[],
     if f.raw {[]} else {[join_state(lc,f.opened().replace_all(old=mode,new=as_word(zero)),f.open_mem())]},header_gate(f))
   if !f.raw {
     let p = "LENGTH(\{f.blocks()})"
-    lc[if f.gzip {8} else {11}] = "word(\{p})"
+    lc[if f.gzip {9} else {12}] = "word(\{p})"
     let stack = [dst,as_word("word(\{p})"),as_word("word(\{cap})")]
     let other = [output(f.blocks())]+controls(committed(source_len,p))+headers
     let done = [join_state(lc,f.complete().replace_all(old=mode,new=as_word(zero)),f.done_mem())]
@@ -133,18 +134,29 @@ fn gate_vcs(_f : Format,k : Int) -> Array[@tactics.Tactic] raise {
 }
 
 ///|
-fn mode_vcs(_f : Format) -> Array[@tactics.Tactic] raise {
-  let switch_ = [thm("enc_mode_test"),thm("enc_mode"),thm("zand_bool")]
+fn mode_vcs(f : Format) -> Array[@tactics.Tactic] raise {
+  let switch_ = [thm("enc_mode_test"),thm("enc_mode"),thm("enc_after_fast"),thm("zand_bool")]
   let invalid = seq([return_value(),both(switch_),@logic.split_conjs(),
-    have("!(\{mode} == word(0)) && !(\{mode} == word(1))",@meson.asm_meson_tac(ths([]))),
+    have("!(\{mode} == word(0)) && !(\{mode} == word(1)) && !(\{mode} == word(2))",@meson.asm_meson_tac(ths([]))),
     @logic.split_conjs(),take_star(),arw([thm("enc_status")]+star_rules())])
   let accepted = seq([both(switch_),arw([])])
-  let check = seq([get_fact("enc_lt_196672",[nw]),@tactics.pop_assum(t=>both([t]+switch_))])
-  let no_room = seq([check,return_value(),@logic.split_conjs(),take_star(),arw([thm("enc_status")]+star_rules()),
+  let check = (k : Int)=>seq([get_fact("enc_lt_\{k}",[nw]),@tactics.pop_assum(t=>both([t]+switch_))])
+  let no_room = (k : Int)=>seq([check(k),return_value(),@logic.split_conjs(),take_star(),arw([thm("enc_status")]+star_rules()),
     @tactics.conv_tac(@words.word_reduce_conv),rw(star_rules())])
-  let store = seq([check,have("\{mode} == word(0)",@meson.asm_meson_tac(ths([]))),
+  let advance = (i : Int,k : Int,other : String,goal : String) => {
+    let hit = "(\{mode} == word(\{i}))"
+    let small = "\{nw} < \{k}"
+    let reject = if f.gzip { "(\{small} || \{short_tab})" } else {small}
+    let condition = if f.gzip { " && !(\{short_tab})" } else {""}
+    let rule = @class.taut(tm("(\{other}) && !(\{hit} && \{small}) && (\{hit} → \{reject})\{condition} → (\{goal})"))
+    seq([@tactics.match_mp_tac(rule),@tactics.repeat_tac(@tactics.conj_tac),@tactics.first_assum(t=>@tactics.accept_tac(t))])
+  }
+  let either = "\{mode} == word(0) || mode == word(2)"
+  let passed = seq([check(196672),arw([]),
+    advance(1,196672,"\{mode} == word(0) || mode == word(1) || mode == word(2)",either)])
+  let store = seq([check(360512),have("\{mode} == word(0)",advance(2,360512,either,"\{mode} == word(0)")),
     arw([]),@tactics.conv_tac(@words.word_reduce_conv),rw(star_rules())])
-  [invalid,accepted,no_room,store]
+  [invalid,accepted,no_room(196672),passed,no_room(360512),store]
 }
 
 ///|

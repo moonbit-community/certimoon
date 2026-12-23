@@ -8,6 +8,8 @@ import {
 // Values
 pub const ENCODE_FAST_WORKSPACE_BYTES : Int32 = 196672
 
+pub const ENCODE_STANDARD_WORKSPACE_BYTES : Int32 = 360512
+
 pub const ENCODE_WORKSPACE_BYTES : Int32 = 64
 
 pub const STATUS_CHECKSUM_MISMATCH : Int32 = -7
@@ -59,6 +61,7 @@ pub(all) enum EncodeError {
 pub(all) enum EncodeMode {
   Store
   Fast
+  Standard
 }
 
 // Type aliases

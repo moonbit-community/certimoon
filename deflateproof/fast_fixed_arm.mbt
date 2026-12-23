@@ -26,7 +26,7 @@ fn fixed_arm() -> Unit raise {
   let mem = (words : Array[String])=>stars(controls(words)+[emit_table,output(emit_chunk)],frame)
   let after = state_lambda+"vs == \{values([result])} && ("+emit_hidden(temps)+"lc == \{values(lc)} && \{mem(dirty)}(h))"
   let join = seq([strip(),arw([]),exs(temps.map(j=>as_word("t\{j}"))),both(star_rules()),arw([])])
-  let words = ["word_add(m0,v3)","word_add(m1,v16)",lc[14],result,lc[23],lc[24]]
+  let words = ["word_add(m0,v3)","word_add(m1,v16)",lc[14],result,lc[20],lc[24]]
   let post = state_lambda+"vs == \{values(["v16"])} && \{mem(words)}(h)"
   let vars = dirty.map(m=>"∀ \{m} : Word[32], ").join("")+"∀ work : Word[32], ∀ last : Bool, "+
     "∀ wire : \{bs}, ∀ carry : Num, ∀ rembits : Num, ∀ dst : Word[32], ∀ buf : \{bs}, "+

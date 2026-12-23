@@ -51,7 +51,7 @@ fn scan_start(run : Fragment) -> Unit raise {
   let lc = seed_registers()
   lc[8] = "work"
   lc[17] = "word(10)"
-  lc[23] = zero
+  lc[20] = zero
   let vars = fast_span_vars+"∀ heads : Word[32], ∀ slots : \{word_list}, ∀ tp : Word[32], ∀ pool : \{word_list}, "+
     "∀ work : Word[32], ∀ rp : \{sassn}, "+fast_regs(lc)
   let tape = "arr(val(\{fast_tp}),\{fast_pool})"
@@ -65,7 +65,7 @@ fn scan_start(run : Fragment) -> Unit raise {
   let q = after_seed(keep,mem,lc)
   let extra = region("(h : \{heap}) => (\{keep}) && star(\{tape},\{frame},h)")
   let norm = [thm("st"),@lists.thm("APPEND"),@equal.gsym(thm("star_assoc")),thm("star_pure_r"),@class.thm("ETA_AX")]
-  let choose = seed.subst([(as_word("v8"),wp),(as_word("v17"),as_word("word(10)")),(as_word("v23"),as_word(zero)),("(fp : \{rty})",extra)])
+  let choose = seed.subst([(as_word("v8"),wp),(as_word("v17"),as_word("word(10)")),(as_word("v20"),as_word(zero)),("(fp : \{rty})",extra)])
   let enter = seq([rw(norm),strip(),arw([])])
   let exit = seq([rw(norm),strip(),@logic.subst_only("tp"),arw([]),exs([fast_slots]+seeded_temps.map(j=>as_word("t\{j}"))),arw([])])
   let branch = choose.pre(tm(cut),enter).post(q,exit)

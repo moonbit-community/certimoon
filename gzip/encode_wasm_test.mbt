@@ -29,3 +29,20 @@ test "Fast overlapping copies, member boundary and short scratch" {
   assert_eq(work[0], b'?')
   assert_eq(dst[0], b'!')
 }
+
+///|
+#cfg(target="wasm")
+test "Standard commits a dynamic member including CRC and ISIZE" {
+  assert_eq(@gzip.encode_workspace_bytes(Standard), 360512)
+  let data = Bytes::make(65537, b'k')
+  let wire = @gzip.encode(data, mode=Standard).unwrap()
+  assert_eq(wire[10].to_int() & 6, 4)
+  let result = @gzip.decode_prefix(wire + b"suffix", data.length()).unwrap()
+  assert_eq(result.output, data)
+  assert_eq(result.consumed, wire.length())
+  let dst = FixedArray::make(wire.length(), b'?')
+  let work = FixedArray::make(@gzip.ENCODE_STANDARD_WORKSPACE_BYTES - 1, b'!')
+  assert_eq(@gzip.deflate_into(data, dst, @crc32.Table::new(), work, mode=Standard), -4)
+  assert_eq(work[0], b'!')
+  assert_eq(dst[0], b'?')
+}

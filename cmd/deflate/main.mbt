@@ -1,4 +1,4 @@
-// Replay WasmCert, the core logic and the Store and Fast encoders in a fresh
+// Replay WasmCert, the core logic and all three encoders in a fresh
 // process with interface fast loading disabled. Emit one JSON record.
 
 ///|
@@ -17,8 +17,8 @@ fn main {
   let report = @logic.verify_release(
     "deflateproof", @deflateproof.load, () => {
       let roots = @deflateproof.release_roots()
-      assert_eq(roots.length(),4)
-      for name in ["deflate_raw_total","zlib_deflate_total","gzip_deflate_total","deflate_fast_total"] {
+      assert_eq(roots.length(),5)
+      for name in ["deflate_raw_total","zlib_deflate_total","gzip_deflate_total","deflate_fast_total","deflate_standard_total"] {
         assert_true(roots.contains(name))
       }
       roots

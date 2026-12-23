@@ -41,7 +41,7 @@ fn emit_output() -> Unit raise {
   let fin = checked_fragment("enc_fast_finish").subst([
     ("(n : Num)",wire_bits),("(x : Num)",wire_carry),(prefix_bytes,wire_bytes),
     (as_word("v9"),as_word("word(LENGTH(\{feed_words})+1)")),
-    (as_word("v23"),as_word("word(LENGTH(\{feed_words}))")),
+    (as_word("v20"),as_word("word(LENGTH(\{feed_words}))")),
     (as_word("v33"),fast_tp),(as_word("v34"),as_word(zero)),("(fp : \{rty})",focus),
   ])
   let temps = [19]+emit_temps

@@ -123,7 +123,8 @@ fn stored_fields_rules() -> Unit raise {
 }
 
 ///|
-fn stored_transition() -> Unit raise {
+fn stored_transition(standard~ : Bool = false) -> Unit raise {
+  let enc = if standard {"enc_std_"} else {"enc_"}
   let l = @lists.thm
   let a = @arith.thm
   let ip = fast_ip
@@ -135,9 +136,9 @@ fn stored_transition() -> Unit raise {
   let padded = "enc_padded(\{p},\{r},\{x})"
   let end_ = "align_byte(\{i}+3)+32+8*\{chunk}"
   let hyp = "LENGTH(\{route_next}) <= \{source_len} && \{chunk} <= 32768 && \{r} < 8 && \{c} < EXP(2,\{r})"
-  let result = "enc_emitted(seed,input,lead,wire,carry,rembits,xs,\{store_wire},0,0,stop)"
-  let _ = lemma("enc_emitted_stored",wire_params+"∀ xs : \{bs}, ∀ stop : Bool, \{hyp} → \{result}",
-    seq([rw([thm("enc_emitted")]),gen(),@tactics.disch_then(t=>@tactics.strip_assume_tac(t)),gen(),
+  let result = "\{enc}emitted(seed,input,lead,wire,carry,rembits,xs,\{store_wire},0,0,stop)"
+  let _ = lemma("\{enc}emitted_stored",wire_params+"∀ xs : \{bs}, ∀ stop : Bool, \{hyp} → \{result}",
+    seq([rw([thm("\{enc}emitted")]),gen(),@tactics.disch_then(t=>@tactics.strip_assume_tac(t)),gen(),
       @tactics.disch_tac,get_fact("enc_store_header",[r,c,fast_stop],tac=arw([])),
       get_fact("enc_pad_length",[p,r,x],tac=arw([])),
       get_fact("enc_seen_payload",[ip,padded,xs,i],tac=seq([both([l("APPEND_ASSOC"),thm("enc_pad_front")]),arw([])])),
@@ -145,7 +146,7 @@ fn stored_transition() -> Unit raise {
       get_fact("enc_seen_field",[ip,p,c,r,store_bit,"3"],tac=arw([thm("append_bits"),@pair.thm("FST")])),
       get_fact("enc_store_tag",[ip,i,fast_stop],tac=arw([])),
       get_fact("enc_store_end",[p,r,x,xs],tac=arw([])),
-      get_fact("enc_transition_stored",[ip,fast_seed_bytes,source,lead,i,xs,fast_stop],
+      get_fact("\{enc}transition_stored",[ip,fast_seed_bytes,source,lead,i,xs,fast_stop],
         tac=seq([@tactics.repeat_tac(@tactics.conj_tac),@tactics.first_assum(t=>@tactics.accept_tac(t))])),
       @tactics.thenl(@tactics.conj_tac,@list.List([@tactics.first_assum(t=>@tactics.accept_tac(t)),
         seq([exs([end_]),@tactics.thenl(@tactics.conj_tac,@list.List([@tactics.first_assum(t=>@tactics.accept_tac(t)),

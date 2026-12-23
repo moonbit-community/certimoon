@@ -14,7 +14,7 @@ fn stored_arm() -> Unit raise {
   lc[14] = "word(x)"
   lc[8] = "work"
   lc[16] = "word(fast_stored_size(r,\{chunk}))"
-  lc[23] = "word(LENGTH(\{fast_ts}))"
+  lc[20] = "word(LENGTH(\{fast_ts}))"
   lc[24] = zero
   let vars = dirty.map(m=>"∀ \{m} : Word[32], ").join("")+"∀ work : Word[32], ∀ ts : \{token_list}, ∀ src : Word[32], ∀ xs : \{bs}, ∀ r : Num, ∀ x : Num, ∀ dst : Word[32], ∀ buf : \{bs}, ∀ prefix : \{bs}, ∀ rp : \{sassn}, "+fast_regs(lc)
   let spill = "(5 < r)"

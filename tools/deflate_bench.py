@@ -1,4 +1,4 @@
-"""Benchmark one-shot Store and Fast on the same payloads as Python zlib."""
+"""Benchmark one-shot Store, Fast and Standard on the same payloads as Python zlib."""
 import gzip
 import hashlib
 import json
@@ -20,7 +20,7 @@ const {memory,deflate_raw,zlib_deflate,gzip_deflate} = new WebAssembly.Instance(
 const rows=[];
 for (const [payload,reps] of cfg.runs) {
   const data=Buffer.from(payload,"base64"), n=data.length;
-  const t=16384,w=t+8208,d=w+196688,s=d+16,o=s+n+16;
+  const t=16384,w=t+8208,d=w+360528,s=d+16,o=s+n+16;
   const bound=n+5*Math.max(1,Math.ceil(n/32768));
   const extra=o+bound+18-memory.buffer.byteLength;
   if (extra>0) memory.grow(Math.ceil(extra/65536));
@@ -31,8 +31,8 @@ for (const [payload,reps] of cfg.runs) {
   b.writeUInt32LE(0,d-4);
   b.writeUInt32LE(n,s-4);
   const row=[];
-  for (const mode of [0,1]) {
-    b.writeUInt32LE(mode ? 196672 : 64,w-4);
+  for (const mode of [0,1,2]) {
+    b.writeUInt32LE([64,196672,360512][mode],w-4);
     for (const [call,f] of [[()=>deflate_raw(s,o,mode,d,0,w),0],
                             [()=>zlib_deflate(s,o,mode,d,0,w),6],
                             [()=>gzip_deflate(s,o,mode,t,w),18]]) {
@@ -71,10 +71,20 @@ def main():
     runs = [(b64(data), max(8, 2**21 // len(data))) for _, data in samples]
     config = dict(binary=b64(expose_memory(binary)), table=b64(b"".join(reference_table())), runs=runs)
     bench = json.loads(subprocess.check_output(["node", "-e", RUN], input=json.dumps(config).encode()))
-    print("# M16 DEFLATE throughput and output size\n")
+    print("# M17 DEFLATE throughput and output size\n")
     print(f"Node.js {bench['version']} on {bench['cpu']} ({platform.system()}, {platform.machine()}). "
           f"Python {sys.version.split()[0]} uses zlib {zlib.ZLIB_RUNTIME_VERSION}.\n")
     print(f"Release `deflate.wasm` SHA-256 `{hashlib.sha256(binary).hexdigest()}`.\n")
+    print("## Raw DEFLATE comparison\n")
+    print("| Corpus | Fast bytes | Standard bytes | Size reduction | Fast MiB/s | Standard MiB/s |")
+    print("|---|---:|---:|---:|---:|---:|")
+    for (name, data), row in zip(samples, bench["rows"]):
+        (fast, fast_ns), (standard, std_ns) = row[3], row[6]
+        rate = len(data) * 1e9 / 2**20
+        print(f"| {name} | {fast:,} | {standard:,} | {1-standard/fast:.2%} | "
+              f"{rate/fast_ns:,.1f} | {rate/std_ns:,.1f} |")
+    print("\nStandard builds and validates a tree for each block. When fixed or stored "
+          "wins, Standard repeats the Fast scan before writing that block.\n")
     print("Throughput is the median input MiB/s of seven batches. Each Wasm call reuses "
           "preallocated buffers sized at the stored bound and an initialized CRC table. "
           "A warm-up batch precedes timing. Python allocates its output on each call. "
@@ -88,7 +98,7 @@ def main():
         print(f"\n## {name} ({n:,} bytes, {reps} calls per batch)\n")
         print("| Encoder | MiB/s | Output bytes | Ratio |")
         print("|---|---:|---:|---:|")
-        labels = [f"Wasm {mode} {fmt}" for mode in ("Store", "Fast") for fmt in ("raw", "zlib", "gzip")]
+        labels = [f"Wasm {mode} {fmt}" for mode in ("Store", "Fast", "Standard") for fmt in ("raw", "zlib", "gzip")]
         for fn in (zlib.compress, gzip.compress):
             for level in (0, 1, 6):
                 labels.append(f"Python {fn.__module__} -{level}")

@@ -6,7 +6,7 @@ priv struct BoundBody {
 
 ///|
 fn link_body(f : FunctionSpec,chain : @kernel.Thm) -> @kernel.Thm raise {
-  lemma(f.code()+"_body",f.body(),
+  lemma("enc_"+f.name+"_body",f.body(),
     seq([gen(),@simp.pure_rewrite_tac(ths([thm(f.code())])),@logic.beta_goal(),
       @tactics.accept_tac(@equal.conv_rule(beta(),@bool.spec_all(chain)))]))
 }

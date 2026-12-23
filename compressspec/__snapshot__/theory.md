@@ -4587,3 +4587,933 @@ theorem `fast_deflate_bound`
 ∀ (n h t : Num) (f : (Num) -> Num),
   fast_budget(store_extra(n), n, f, h, 0) + t <= deflate_bound(n, h + t)
 ```
+
+## Canonical dynamic Huffman symbols and transmitted trees
+
+lemma `dynamic_symbol_rank`
+
+```
+∀ (ls : List[Num]) (i w b : Num)
+if
+  1. i < LENGTH(ls)
+  2. EL(i, ls) == w
+  3. !(w == 0)
+then
+  count(widths_take(i, ls), w) < count(ls, w)
+  && symbol_at(ls, w, count(widths_take(i, ls), w), b) == b + i
+```
+
+lemma `dynamic_kraft_prefix`
+
+```
+∀ (k w : Num) (ls : List[Num])
+if
+  1. code_space(ls, w + k) <= EXP(2, w + k)
+then
+  code_space(ls, w) <= EXP(2, w)
+```
+
+lemma `dynamic_tree_space`
+
+```
+∀ (ls : List[Num]) (i w d : Num)
+if
+  1. tree_complete(ls, d) || tree_singleton(ls)
+  2. 1 <= d
+  3. i < LENGTH(ls)
+  4. EL(i, ls) == w
+  5. !(w == 0)
+then
+  w <= d
+  && code_space(ls, w) <= EXP(2, w)
+```
+
+theorem `dynamic_code_inverse`
+
+```
+∀ (ls : List[Num]) (i w d p : Num) (input : List[Byte])
+if
+  1. tree_complete(ls, d) || tree_singleton(ls)
+  2. 1 <= d
+  3. i < LENGTH(ls)
+  4. EL(i, ls) == w
+  5. !(w == 0)
+  6. fixed_field(
+       input,
+       p,
+       w,
+       reverse_bits(w, first(ls, w) + count(widths_take(i, ls), w)))
+then
+  decode_symbol(input, p, ls, d) == (i, p + w)
+```
+
+definition `dynamic_code`
+
+```
+∀ (ls : List[Num]) (i : Num),
+  dynamic_code(ls, i) == reverse_bits(
+    EL(i, ls),
+    first(ls, EL(i, ls)) + count(widths_take(i, ls), EL(i, ls)))
+```
+
+definition `dynamic_symbol`
+
+```
+∀ (input : List[Byte]) (p i : Num) (ls : List[Num]),
+  dynamic_symbol(input, p, ls, i) == (
+    i < LENGTH(ls)
+    && !(EL(i, ls) == 0)
+    && fixed_field(input, p, EL(i, ls), dynamic_code(ls, i)))
+```
+
+theorem `dynamic_symbol_inverse`
+
+For any complete or singleton tree of positive depth, the symbol's reversed canonical field suffices. No condition constrains bits beyond that field.
+
+```
+∀ (ls : List[Num]) (i d p : Num) (input : List[Byte])
+if
+  1. tree_complete(ls, d) || tree_singleton(ls)
+  2. 1 <= d
+  3. dynamic_symbol(input, p, ls, i)
+then
+  decode_symbol(input, p, ls, d) == (i, p + EL(i, ls))
+  && !(p + EL(i, ls) == 0)
+```
+
+definition `cl_slot`
+
+```
+∀ (input : List[Byte]) (p n s v x : Num) (xs : List[Num]),
+  cl_slot(NIL, input, p, n, s, v) == (v == 0)
+  && cl_slot(CONS(x, xs), input, p, n, s, v) == (
+       if n == 0 { v == 0 } else {
+         if x == s { fixed_field(input, p, 3, v) } else {
+           cl_slot(xs, input, p + 3, n - 1, s, v) } })
+```
+
+lemma `cl_slot_inverse`
+
+```
+∀ (order : List[Num]) (input : List[Byte]) (p n s v : Num)
+if
+  1. cl_slot(order, input, p, n, s, v)
+then
+  cl_width(order, input, p, n, s) == v
+```
+
+definition `cl_fields`
+
+```
+∀ (input : List[Byte]) (p n : Num) (cl : List[Num]),
+  cl_fields(input, p, n, cl) == (
+    LENGTH(cl) == 19
+    && (∀ i : Num, i < 19 → cl_slot(cl_order, input, p, n, i, EL(i, cl))))
+```
+
+theorem `cl_lengths_inverse`
+
+```
+∀ (input : List[Byte]) (p n : Num) (cl : List[Num])
+if
+  1. cl_fields(input, p, n, cl)
+then
+  cl_lengths(input, p, n) == cl
+```
+
+definition `run_fields`
+
+```
+∀ (input : List[Byte]) (p q r x : Num) (cl xs : List[Num]),
+  run_fields(input, p, cl, xs, q, r, x) == (
+    ∃ j : Num,
+      dynamic_symbol(input, p, cl, j)
+      && (
+           j < 16 && q == p + EL(j, cl) && r == 1 && x == j
+           || j == 16
+              && !(LENGTH(xs) == 0)
+              && q == p + EL(j, cl) + 2
+              && 3 <= r
+              && r <= 6
+              && fixed_field(input, p + EL(j, cl), 2, r - 3)
+              && x == LAST(xs)
+           || j == 17
+              && q == p + EL(j, cl) + 3
+              && 3 <= r
+              && r <= 10
+              && fixed_field(input, p + EL(j, cl), 3, r - 3)
+              && x == 0
+           || j == 18
+              && q == p + EL(j, cl) + 7
+              && 11 <= r
+              && r <= 138
+              && fixed_field(input, p + EL(j, cl), 7, r - 11)
+              && x == 0))
+```
+
+theorem `run_fields_inverse`
+
+```
+∀ (input : List[Byte]) (p q r x : Num) (cl xs : List[Num])
+if
+  1. valid_code_tree(cl)
+  2. run_fields(input, p, cl, xs, q, r, x)
+then
+  read_run(input, xs, decode_symbol(input, p, cl, 7)) == (q, r, x)
+```
+
+definition `run_stream`
+
+```
+∀ (cl xs ys : List[Num]) (input : List[Byte]) (p q f : Num),
+  run_stream(0, cl, input, p, xs, q, ys) == (p == q && xs == ys)
+  && run_stream(SUC(f), cl, input, p, xs, q, ys) == (
+       p == q && xs == ys
+       || (
+            ∃ k : Num,
+              ∃ r : Num,
+                ∃ x : Num,
+                  !(r == 0)
+                  && LENGTH(xs) + r <= LENGTH(ys)
+                  && run_fields(input, p, cl, xs, k, r, x)
+                  && run_stream(
+                       f,
+                       cl,
+                       input,
+                       k,
+                       APPEND(xs, REPLICATE(r, x)),
+                       q,
+                       ys)))
+```
+
+theorem `expand_inverse`
+
+```
+∀ (f p q : Num) (cl xs ys : List[Num]) (input : List[Byte])
+if
+  1. valid_code_tree(cl)
+  2. run_stream(f, cl, input, p, xs, q, ys)
+then
+  expand(f, LENGTH(ys), cl, input, p, xs) == (q, ys)
+```
+
+lemma `widths_split`
+
+```
+∀ (ll dl : List[Num]),
+  widths_take(LENGTH(ll), APPEND(ll, dl)) == ll
+  && widths_drop(LENGTH(ll), APPEND(ll, dl)) == dl
+```
+
+definition `dynamic_header_fields`
+
+```
+∀ (input : List[Byte]) (p n q : Num) (cl ll dl : List[Num]),
+  dynamic_header_fields(input, p, n, cl, ll, dl, q) == (
+    257 <= LENGTH(ll)
+    && LENGTH(ll) <= 286
+    && 1 <= LENGTH(dl)
+    && LENGTH(dl) <= 30
+    && 4 <= n
+    && n <= 19
+    && valid_code_tree(cl)
+    && in_bits(input, p, 14 + 3 * n)
+    && fixed_field(input, p, 5, LENGTH(ll) - 257)
+    && fixed_field(input, p + 5, 5, LENGTH(dl) - 1)
+    && fixed_field(input, p + 10, 4, n - 4)
+    && cl_fields(input, p + 14, n, cl)
+    && !(q == 0)
+    && run_stream(
+         LENGTH(ll) + LENGTH(dl),
+         cl,
+         input,
+         p + 14 + 3 * n,
+         NIL,
+         q,
+         APPEND(ll, dl)))
+```
+
+theorem `dynamic_header_inverse`
+
+```
+∀ (input : List[Byte]) (p n q : Num) (cl ll dl : List[Num])
+if
+  1. dynamic_header_fields(input, p, n, cl, ll, dl, q)
+then
+  dynamic_header(input, p, 4 + le_bits(input, p + 10, 4)) == (q, ll, dl)
+```
+
+theorem `dynamic_command_inverse`
+
+```
+∀ (input h : List[Byte]) (p n q : Num) (cl ll dl : List[Num]) (last : Bool)
+if
+  1. dynamic_header_fields(input, p, n, cl, ll, dl, q)
+  2. valid_litlen_tree(ll)
+  3. valid_distance_tree(dl)
+then
+  dynamic_command(
+    h,
+    last,
+    dynamic_header(input, p, 4 + le_bits(input, p + 10, 4)))
+    == (false, ZState(q, h, Tokens(last, ll, dl)))
+```
+
+lemma `dynamic_read_symbol`
+
+```
+∀ (input : List[Byte]) (p j : Num) (ls : List[Num])
+if
+  1. valid_litlen_tree(ls) || valid_distance_tree(ls)
+  2. dynamic_symbol(input, p, ls, j)
+then
+  decode_symbol(input, p, ls, 15) == (j, p + EL(j, ls))
+  && !(p + EL(j, ls) == 0)
+```
+
+theorem `dynamic_literal_inverse`
+
+```
+∀ (input seed h : List[Byte]) (p : Num) (last : Bool) (ll dl : List[Num])
+if
+  1. valid_litlen_tree(ll)
+  2. dynamic_symbol(input, p, ll, val((b : Byte)))
+then
+  phase_command(Tokens(last, ll, dl), seed, 32768, input, p, h) == (
+    false,
+    ZState(p + EL(val((b : Byte)), ll), CONS(b, h), Tokens(last, ll, dl)))
+```
+
+theorem `dynamic_eob_inverse`
+
+```
+∀ (input seed h : List[Byte]) (p : Num) (last : Bool) (ll dl : List[Num])
+if
+  1. valid_litlen_tree(ll)
+  2. dynamic_symbol(input, p, ll, 256)
+then
+  phase_command(Tokens(last, ll, dl), seed, 32768, input, p, h)
+    == (last, ZState(p + EL(256, ll), h, Header))
+```
+
+definition `dynamic_match_end`
+
+```
+∀ (p n d : Num) (ll dl : List[Num]),
+  dynamic_match_end(p, n, d, ll, dl) == p + EL(257 + fixed_length_index(n), ll) + EL(
+    fixed_length_index(n),
+    len_extra) + EL(fixed_distance_index(d), dl) + EL(
+    fixed_distance_index(d),
+    dist_extra)
+```
+
+definition `dynamic_match_fields`
+
+```
+∀ (input : List[Byte]) (p n d : Num) (ll dl : List[Num]),
+  dynamic_match_fields(input, p, n, d, ll, dl) == (
+    dynamic_symbol(input, p, ll, 257 + fixed_length_index(n))
+    && fixed_field(
+         input,
+         p + EL(257 + fixed_length_index(n), ll),
+         EL(fixed_length_index(n), len_extra),
+         n - EL(fixed_length_index(n), len_base))
+    && dynamic_symbol(
+         input,
+         p + EL(257 + fixed_length_index(n), ll) + EL(
+           fixed_length_index(n),
+           len_extra),
+         dl,
+         fixed_distance_index(d))
+    && fixed_field(
+         input,
+         p + EL(257 + fixed_length_index(n), ll) + EL(
+           fixed_length_index(n),
+           len_extra) + EL(fixed_distance_index(d), dl),
+         EL(fixed_distance_index(d), dist_extra),
+         d - EL(fixed_distance_index(d), dist_base)))
+```
+
+theorem `dynamic_match_inverse`
+
+```
+∀ (input seed h : List[Byte]) (p n d : Num) (last : Bool) (ll dl : List[Num])
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. 3 <= n
+  4. n <= 258
+  5. 1 <= d
+  6. d <= 32768
+  7. d <= LENGTH(h) + LENGTH(seed)
+  8. dynamic_match_fields(input, p, n, d, ll, dl)
+then
+  phase_command(Tokens(last, ll, dl), seed, 32768, input, p, h) == (
+    false,
+    ZState(
+      dynamic_match_end(p, n, d, ll, dl),
+      seed_copy(n, d, h, seed),
+      Tokens(last, ll, dl)))
+```
+
+theorem `dynamic_span_inverse`
+
+```
+∀ (input seed h xs : List[Byte]) (p d : Num) (last : Bool) (ll dl : List[Num])
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. 3 <= LENGTH(xs)
+  4. LENGTH(xs) <= 258
+  5. match_span(APPEND(seed, REVERSE(h)), xs, d)
+  6. dynamic_match_fields(input, p, LENGTH(xs), d, ll, dl)
+then
+  phase_command(Tokens(last, ll, dl), seed, 32768, input, p, h) == (
+    false,
+    ZState(
+      dynamic_match_end(p, LENGTH(xs), d, ll, dl),
+      APPEND(REVERSE(xs), h),
+      Tokens(last, ll, dl)))
+```
+
+definition `dynamic_emit`
+
+```
+∀ (input seed : List[Byte]) (s t : ZState) (stop : Bool),
+  dynamic_emit(input, seed, s, stop, t) == (
+    ∃ p : Num,
+      ∃ h : List[Byte],
+        ∃ last : Bool,
+          ∃ ll : List[Num],
+            ∃ dl : List[Num],
+              valid_litlen_tree(ll)
+              && valid_distance_tree(dl)
+              && (
+                   (
+                     ∃ n : Num,
+                       ∃ cl : List[Num],
+                         ∃ q : Num,
+                           s == ZState(p, h, Header)
+                           && in_bits(input, p, 3)
+                           && (stream_bit(input, p) == 1) == last
+                           && le_bits(input, p + 1, 2) == 2
+                           && dynamic_header_fields(
+                                input,
+                                p + 3,
+                                n,
+                                cl,
+                                ll,
+                                dl,
+                                q)
+                           && stop == false
+                           && t == ZState(q, h, Tokens(last, ll, dl)))
+                   || (
+                        ∃ b : Byte,
+                          s == ZState(p, h, Tokens(last, ll, dl))
+                          && dynamic_symbol(input, p, ll, val(b))
+                          && stop == false
+                          && t == ZState(
+                               p + EL(val(b), ll),
+                               CONS(b, h),
+                               Tokens(last, ll, dl)))
+                   || (
+                        ∃ xs : List[Byte],
+                          ∃ d : Num,
+                            s == ZState(p, h, Tokens(last, ll, dl))
+                            && 3 <= LENGTH(xs)
+                            && LENGTH(xs) <= 258
+                            && match_span(APPEND(seed, REVERSE(h)), xs, d)
+                            && dynamic_match_fields(
+                                 input,
+                                 p,
+                                 LENGTH(xs),
+                                 d,
+                                 ll,
+                                 dl)
+                            && stop == false
+                            && t == ZState(
+                                 dynamic_match_end(p, LENGTH(xs), d, ll, dl),
+                                 APPEND(REVERSE(xs), h),
+                                 Tokens(last, ll, dl)))
+                   || s == ZState(p, h, Tokens(last, ll, dl))
+                      && dynamic_symbol(input, p, ll, 256)
+                      && stop == last
+                      && t == ZState(p + EL(256, ll), h, Header)))
+```
+
+theorem `dynamic_emit_inverse`
+
+```
+∀ (input seed : List[Byte]) (s t : ZState) (stop : Bool)
+if
+  1. dynamic_emit(input, seed, s, stop, t)
+then
+  seed_command(seed, 32768, input, s) == (stop, t)
+```
+
+definition `standard_emit`
+
+```
+∀ (input seed : List[Byte]) (s t : ZState) (stop : Bool),
+  standard_emit(input, seed, s, stop, t) == (
+    fast_emit(input, seed, s, stop, t) || dynamic_emit(input, seed, s, stop, t))
+```
+
+lemma `standard_emit_inverse`
+
+```
+∀ (input seed : List[Byte]) (s t : ZState) (stop : Bool)
+if
+  1. standard_emit(input, seed, s, stop, t)
+then
+  seed_command(seed, 32768, input, s) == (stop, t)
+```
+
+definition `standard_range`
+
+```
+∀ (input seed xs : List[Byte]) (s t : ZState) (stop : Bool),
+  standard_range(input, seed, xs, s, stop, t) == (
+    standard_emit(input, seed, s, stop, t)
+    && cursor(s) < cursor(t)
+    && cursor(t) <= 8 * LENGTH(input)
+    && produced(s) <= produced(t)
+    && produced(t) <= LENGTH(xs))
+```
+
+lemma `standard_commit`
+
+```
+∀ (input seed xs : List[Byte]) (s t : ZState) (stop : Bool) (cap : Num)
+if
+  1. standard_range(input, seed, xs, s, stop, t)
+  2. LENGTH(xs) <= cap
+then
+  seed_step(seed, SOME(cap), 32768, input, s)
+    == (if stop { Halt(Ok(REVERSE(history(t)), cursor(t))) } else { Next(t) })
+```
+
+definition `standard_path`
+
+```
+∀ (input seed xs : List[Byte]) (s : ZState) (q k : Num),
+  standard_path(0, input, seed, xs, s, q)
+    == standard_range(input, seed, xs, s, true, ZState(q, REVERSE(xs), Header))
+  && standard_path(SUC(k), input, seed, xs, s, q) == (
+       ∃ t : ZState,
+         standard_range(input, seed, xs, s, false, t)
+         && standard_path(k, input, seed, xs, t, q))
+```
+
+theorem `standard_walk`
+
+```
+∀ (k q cap r : Num) (input seed xs : List[Byte]) (s : ZState)
+if
+  1. standard_path(k, input, seed, xs, s, q)
+  2. LENGTH(xs) <= cap
+then
+  seed_walk(SUC(k + r), seed, SOME(cap), 32768, input, s) == Ok(xs, q)
+```
+
+lemma `dynamic_byte_range`
+
+```
+∀ (input seed h xs : List[Byte]) (p : Num) (last : Bool) (ll dl : List[Num])
+  (b : Byte)
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. dynamic_symbol(input, p, ll, val(b))
+  4. LENGTH(CONS(b, h)) <= LENGTH(xs)
+then
+  standard_range(
+    input,
+    seed,
+    xs,
+    ZState(p, h, Tokens(last, ll, dl)),
+    false,
+    ZState(p + EL(val(b), ll), CONS(b, h), Tokens(last, ll, dl)))
+```
+
+lemma `dynamic_copy_range`
+
+```
+∀ (input seed h xs x : List[Byte]) (p d : Num) (last : Bool) (ll dl : List[Num])
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. 3 <= LENGTH(x)
+  4. LENGTH(x) <= 258
+  5. match_span(APPEND(seed, REVERSE(h)), x, d)
+  6. dynamic_match_fields(input, p, LENGTH(x), d, ll, dl)
+  7. LENGTH(APPEND(REVERSE(x), h)) <= LENGTH(xs)
+then
+  standard_range(
+    input,
+    seed,
+    xs,
+    ZState(p, h, Tokens(last, ll, dl)),
+    false,
+    ZState(
+      dynamic_match_end(p, LENGTH(x), d, ll, dl),
+      APPEND(REVERSE(x), h),
+      Tokens(last, ll, dl)))
+```
+
+definition `dynamic_token`
+
+```
+∀ (b : Byte) (input x : List[Byte]) (p r d : Num) (ll dl : List[Num]),
+  dynamic_token(EmitByte(b), input, p, ll, dl, r)
+    == (dynamic_symbol(input, p, ll, val(b)) && r == p + EL(val(b), ll))
+  && dynamic_token(EmitMatch(x, d), input, p, ll, dl, r) == (
+       dynamic_match_fields(input, p, LENGTH(x), d, ll, dl)
+       && r == dynamic_match_end(p, LENGTH(x), d, ll, dl))
+```
+
+lemma `dynamic_token_range`
+
+```
+∀ (input seed h xs : List[Byte]) (p r : Num) (last : Bool) (ll dl : List[Num])
+  (u : FixedToken)
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. token_ok(u, seed, h)
+  4. dynamic_token(u, input, p, ll, dl, r)
+  5. LENGTH(token_push(u, h)) <= LENGTH(xs)
+then
+  LENGTH(h) <= LENGTH(xs)
+  && standard_range(
+       input,
+       seed,
+       xs,
+       ZState(p, h, Tokens(last, ll, dl)),
+       false,
+       ZState(r, token_push(u, h), Tokens(last, ll, dl)))
+```
+
+definition `dynamic_payload`
+
+```
+∀ (input : List[Byte]) (p z : Num) (ll dl : List[Num]) (u : FixedToken)
+  (ts : List[FixedToken]),
+  dynamic_payload(NIL, input, p, ll, dl, z) == (p == z)
+  && dynamic_payload(CONS(u, ts), input, p, ll, dl, z) == (
+       ∃ r : Num,
+         dynamic_token(u, input, p, ll, dl, r)
+         && dynamic_payload(ts, input, r, ll, dl, z))
+```
+
+theorem `dynamic_tokens_inverse`
+
+```
+∀ (ts : List[FixedToken]) (input seed prior xs : List[Byte]) (p k z q : Num)
+  (last : Bool) (ll dl : List[Num])
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. tokens_ok(ts, seed, prior)
+  4. dynamic_payload(ts, input, p, ll, dl, z)
+  5. LENGTH(token_replay(ts, prior)) <= LENGTH(xs)
+  6. standard_path(
+       k,
+       input,
+       seed,
+       xs,
+       ZState(z, token_replay(ts, prior), Tokens(last, ll, dl)),
+       q)
+then
+  LENGTH(prior) <= LENGTH(xs)
+  && standard_path(
+       LENGTH(ts) + k,
+       input,
+       seed,
+       xs,
+       ZState(p, prior, Tokens(last, ll, dl)),
+       q)
+```
+
+lemma `dynamic_eob_range`
+
+```
+∀ (input seed h xs : List[Byte]) (p : Num) (last : Bool) (ll dl : List[Num])
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. dynamic_symbol(input, p, ll, 256)
+  4. LENGTH(h) <= LENGTH(xs)
+then
+  standard_range(
+    input,
+    seed,
+    xs,
+    ZState(p, h, Tokens(last, ll, dl)),
+    last,
+    ZState(p + EL(256, ll), h, Header))
+```
+
+lemma `dynamic_header_range`
+
+```
+∀ (input seed h xs : List[Byte]) (p n r : Num) (last : Bool)
+  (ll dl cl : List[Num])
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. in_bits(input, p, 3)
+  4. (stream_bit(input, p) == 1) == last
+  5. le_bits(input, p + 1, 2) == 2
+  6. dynamic_header_fields(input, p + 3, n, cl, ll, dl, r)
+  7. p < r
+  8. r <= 8 * LENGTH(input)
+  9. LENGTH(h) <= LENGTH(xs)
+then
+  standard_range(
+    input,
+    seed,
+    xs,
+    ZState(p, h, Header),
+    false,
+    ZState(r, h, Tokens(last, ll, dl)))
+```
+
+definition `standard_continue`
+
+```
+∀ (k p q : Num) (input seed xs h : List[Byte]) (last : Bool),
+  standard_continue(k, input, seed, xs, last, p, h, q) == (
+    if last { k == 0 && p == q && h == REVERSE(xs) } else {
+      ∃ j : Num,
+        k == SUC(j)
+        && standard_path(j, input, seed, xs, ZState(p, h, Header), q) })
+```
+
+lemma `standard_continue_path`
+
+```
+∀ (k p q : Num) (input seed xs h : List[Byte]) (s : ZState) (last : Bool)
+if
+  1. standard_range(input, seed, xs, s, last, ZState(p, h, Header))
+  2. standard_continue(k, input, seed, xs, last, p, h, q)
+then
+  standard_path(k, input, seed, xs, s, q)
+```
+
+theorem `dynamic_block_inverse`
+
+```
+∀ (input seed h xs : List[Byte]) (p n r z k q : Num) (last : Bool)
+  (ll dl cl : List[Num]) (ts : List[FixedToken])
+if
+  1. valid_litlen_tree(ll)
+  2. valid_distance_tree(dl)
+  3. in_bits(input, p, 3)
+  4. (stream_bit(input, p) == 1) == last
+  5. le_bits(input, p + 1, 2) == 2
+  6. dynamic_header_fields(input, p + 3, n, cl, ll, dl, r)
+  7. p < r
+  8. r <= 8 * LENGTH(input)
+  9. tokens_ok(ts, seed, h)
+  10. dynamic_payload(ts, input, r, ll, dl, z)
+  11. dynamic_symbol(input, z, ll, 256)
+  12. LENGTH(token_replay(ts, h)) <= LENGTH(xs)
+  13. standard_continue(
+        k,
+        input,
+        seed,
+        xs,
+        last,
+        z + EL(256, ll),
+        token_replay(ts, h),
+        q)
+then
+  standard_path(SUC(LENGTH(ts) + k), input, seed, xs, ZState(p, h, Header), q)
+```
+
+definition `standard_wire`
+
+A forward description of a complete member by its encoded fields at any byte-aligned embedding.
+
+```
+∀ (seed xs w : List[Byte]),
+  standard_wire(seed, xs, w) == (
+    ∀ p : List[Byte],
+      ∀ z : List[Byte],
+        ∃ k : Num,
+          ∃ q : Num,
+            k <= 8 * LENGTH(w)
+            && DIV(q + 7, 8) == LENGTH(p) + LENGTH(w)
+            && standard_path(
+                 k,
+                 APPEND(p, APPEND(w, z)),
+                 seed,
+                 xs,
+                 initial_state(8 * LENGTH(p)),
+                 q))
+```
+
+theorem `standard_inflate`
+
+```
+∀ (seed xs w p z : List[Byte]) (cap : Num)
+if
+  1. standard_wire(seed, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  ∃ (q : Num),
+    inflate_raw_seeded(
+      seed,
+      SOME(cap),
+      32768,
+      APPEND(p, APPEND(w, z)),
+      8 * LENGTH(p))
+      == Ok(xs, q)
+    && DIV(q + 7, 8) == LENGTH(p) + LENGTH(w)
+```
+
+lemma `standard_finish`
+
+```
+∀ (seed xs w p z : List[Byte]) (cap : Num)
+if
+  1. standard_wire(seed, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  finish_flate(
+    inflate_raw_seeded(
+      seed,
+      SOME(cap),
+      32768,
+      APPEND(p, APPEND(w, z)),
+      8 * LENGTH(p)))
+    == Ok(xs, LENGTH(p) + LENGTH(w))
+```
+
+theorem `deflate_standard_raw_inverse`
+
+```
+∀ (seed xs w z : List[Byte]) (cap : Num)
+if
+  1. standard_wire(seed, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_flate_dict_into(seed, APPEND(w, z), cap) == Ok(xs, LENGTH(w))
+```
+
+theorem `deflate_standard_flate_inverse`
+
+```
+∀ (xs w z : List[Byte]) (cap : Num)
+if
+  1. standard_wire(NIL, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_flate_into(APPEND(w, z), cap) == Ok(xs, LENGTH(w))
+```
+
+lemma `standard_zlib_plain`
+
+```
+∀ (xs w z : List[Byte]) (cap : Num)
+if
+  1. standard_wire(NIL, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(NONE, APPEND(fast_zlib(NONE, xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_zlib(NONE, xs, w)))
+```
+
+lemma `standard_zlib_preset`
+
+```
+∀ (d xs w z : List[Byte]) (cap : Num)
+if
+  1. standard_wire(d, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(SOME(d), APPEND(fast_zlib(SOME(d), xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_zlib(SOME(d), xs, w)))
+```
+
+theorem `deflate_standard_gzip_inverse`
+
+```
+∀ (xs w z : List[Byte]) (cap : Num)
+if
+  1. standard_wire(NIL, xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_gzip_member_into(APPEND(fast_gzip(xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_gzip(xs, w)))
+```
+
+theorem `deflate_standard_zlib_inverse`
+
+```
+∀ (d : Option[List[Byte]]) (xs w z : List[Byte]) (cap : Num)
+if
+  1. standard_wire(fast_seed(d), xs, w)
+  2. LENGTH(xs) <= cap
+then
+  spec_zlib_dict_into(d, APPEND(fast_zlib(d, xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_zlib(d, xs, w)))
+```
+
+definition `dynamic_price`
+
+```
+∀ (ncl runs payload : Num) (ll : List[Num]),
+  dynamic_price(ncl, runs, payload, ll)
+    == 17 + 3 * ncl + runs + payload + EL(256, ll)
+```
+
+definition `standard_best`
+
+```
+∀ (valid : Bool) (f d : Num),
+  standard_best(valid, f, d) == (if valid && d < f { d } else { f })
+```
+
+definition `standard_type`
+
+```
+∀ (valid : Bool) (r n f d : Num),
+  standard_type(valid, r, n, f, d) == (
+    if fast_use_fixed(r, n, standard_best(valid, f, d)) {
+      if valid && d < f { 2 } else { 1 } } else { 0 })
+```
+
+theorem `standard_dynamic_choice`
+
+```
+∀ (valid : Bool) (r n f d : Num),
+  (standard_type(valid, r, n, f, d) == 2)
+    == (valid && d < f && d < 8 * (n + 5) && r + d < 8 * fast_stored_size(r, n))
+```
+
+lemma `standard_fallback`
+
+```
+∀ (valid : Bool) (r n f d : Num)
+if
+  1. !(valid && d < f)
+then
+  standard_type(valid, r, n, f, d)
+    == (if fast_use_fixed(r, n, f) { 1 } else { 0 })
+```
+
+theorem `standard_deflate_bound`
+
+The exact stored bound suffices for any sequence of validated dynamic prices, fixed prices and failed proposals, including any partial final byte.
+
+```
+∀ (n h t : Num) (valid : (Num) -> Bool) (fixed proposal : (Num) -> Num),
+  fast_budget(
+    store_extra(n),
+    n,
+    (i : Num) => standard_best(valid(i), fixed(i), proposal(i)),
+    h,
+    0) + t <= deflate_bound(n, h + t)
+```

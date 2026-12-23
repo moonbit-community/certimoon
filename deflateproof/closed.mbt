@@ -12,6 +12,7 @@ priv struct Closure {
 /// the call budget. The linker supplies both call premises below.
 fn adequacy(funcs : Array[FunctionSpec],f : FunctionSpec) -> Closure raise {
   let fast = f.native_name()!=f.name
+  let standard = f.name.has_prefix("std_")
   let kind = format(f.native_name())
   let mem = "EL((j : Num),s_mems((s : Wstore)))"
   let fp = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (gs == gvals((s : Wstore),(f : Wframe)) && ms == mem_length(\{mem})) && \{outside}(h)"
@@ -33,14 +34,14 @@ fn adequacy(funcs : Array[FunctionSpec],f : FunctionSpec) -> Closure raise {
   let whole = apply("sl_term_whole",a+[b]+init)
   let adequate = apply("sl_triple_m_adequate_whole",a+[post]+init+final_vars)
   let store = "s_funcs(s) == fs && f_inst(f) == inst && smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f)"
-  let before = if fast {fast_image(nil,dirty,fast_tape0,fast_heads0,mem)} else {image(nil,dirty,mem)}
-  let valid = if fast {kind.fast_valid()} else {kind.valid}
+  let before = if standard {std_image(nil,dirty,fast_tape0,fast_heads0,std_scratch0,mem)} else if fast {fast_image(nil,dirty,fast_tape0,fast_heads0,mem)} else {image(nil,dirty,mem)}
+  let valid = if standard {kind.std_valid()} else if fast {kind.fast_valid()} else {kind.valid}
   let layout = "(\{valid}) && \{before}"
   let precond = "\{natives(funcs)} && \{store} && \{layout}"
   let res = kind.result
   let view = kind.memory("EL(j,s_mems(s2))")
   let outcome = kind.guarantee()
-  let stop = if fast {active_terminal(kind,mem)} else {"es2 == MAP(v_to_e,APPEND(\{base},[\{i32(res)}])) && s_funcs(s2) == (fs : List[Cl]) && s_tabs(s2) == s_tabs(s) && f_inst(f2) == \{inst} && f_locs(f2) == \{locs} && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) && gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(\{mem}) && (\{view}) && \{outcome}"}
+  let stop = if fast {active_terminal(kind,mem,standard)} else {"es2 == MAP(v_to_e,APPEND(\{base},[\{i32(res)}])) && s_funcs(s2) == (fs : List[Cl]) && s_tabs(s2) == s_tabs(s) && f_inst(f2) == \{inst} && f_locs(f2) == \{locs} && j < LENGTH(s_mems(s2)) && globs_ok(s2,f2) && gvals(s2,f2) == gvals(s,f) && mem_length(EL(j,s_mems(s2))) == mem_length(\{mem}) && (\{view}) && \{outcome}"}
   let ok = "(s2 : Wstore) => (f2 : Wframe) => (es2 : List[Einstr]) => \{stop}"
   let progress = apply("bounded_progress",[b,start,ok])
   let initial = "∀ fs : List[Cl], ∀ inst : Inst, ∀ s : Wstore, ∀ f : Wframe, ∀ j : Num, "+
@@ -49,15 +50,15 @@ fn adequacy(funcs : Array[FunctionSpec],f : FunctionSpec) -> Closure raise {
   let reached = "reduce_trans(\{start},(s2,f2,es2))"
   let total = "\{precond} → (∀ k : Num, ∀ out : (Wstore,Wframe,List[Einstr]), run_k(\{start},k,out) → k <= \{b}) && (∃ s2 : Wstore, ∃ f2 : Wframe, ∃ es2 : List[Einstr], \{reached} && (\{stop})) && (\{ends}\{reached} && irreducible((s2,f2,es2)) → (\{stop}))"
   let premises = "sl_triple_m(\{a.join(",")},\{post},NIL) && sl_term(\{a.join(",")},\{b})"
-  let frame_rules = [thm(if fast {"enc_frame_fast"} else {"enc_frame"}),@class.thm("ETA_AX")]
+  let frame_rules = [thm(if standard {"enc_frame_std"} else if fast {"enc_frame_fast"} else {"enc_frame"}),@class.thm("ETA_AX")]
   let entry = if fast {
-    seq([exs([values(f.params.map(as_word))]),rw(frame_rules),@tactics.first_x_assum(t=>if @logic.head_name(@kernel.concl(t))=="region_image" {@tactics.mp_tac(t)} else {@tactics.no_tac}),asimp([thm("enc_fast_layout")])])
+    seq([exs([values(f.params.map(as_word))]),rw(frame_rules),@tactics.first_x_assum(t=>if @logic.head_name(@kernel.concl(t))=="region_image" {@tactics.mp_tac(t)} else {@tactics.no_tac}),asimp([thm(if standard {"enc_std_layout"} else {"enc_fast_layout"})])])
   } else {seq([exs([values(f.params.map(as_word))]),rw(frame_rules),@tactics.rule_assum_tac(@simp.pure_rewrite_rule(ths([thm("enc_layout")]))),arw([])])}
   let start_ok = seq([@tactics.repeat_tac(@tactics.conj_tac),@tactics.first(@list.List([
     solve(arw([@lists.thm("MAP")])),solve(entry),@logic.show_goal("entry")]))])
   let step = seq([@tactics.disj2_tac,exs(["(s3 : Wstore)","(f3 : Wframe)","(es3 : List[Einstr])"]),
     @tactics.first_assum(t=>@tactics.accept_tac(t))])
-  let done = if fast {active_done(kind,frame_rules)} else {
+  let done = if fast {active_done(kind,frame_rules,standard)} else {
   let guarantee = @bool.gen_all(@bool.eqt_intro(@bool.spec_all(thm("enc_"+f.name+"_guarantee"))))
   let v = "(m : \{mem_type})"
   let ret = lemma("enc_"+f.name+"_return",
@@ -94,7 +95,7 @@ fn close_export(f : FunctionSpec,proof : Closure,call : @kernel.Thm) -> Unit rai
   let size = if preset {"\{name}(\{source_len},\{table_len})"} else {"\{name}(\{source_len})"}
   let budget = tm(size)
   let apply = (t : @kernel.Thm)=>@equal.conv_rule(beta(),specialize(t,proof.args))
-  let bound = apply(thm("enc_"+f.name+"_call_term"))
+  let bound = apply(thm(f.scope+"_"+f.name+"_call_term"))
   let args = @basics.strip_comb(@basics.dest_imp(@kernel.concl(bound)).1).1.to_array()
   let mono = @bool.ispecl(@list.List(args+[budget]),thm("enc_term_mono"))
   let le = @tactics.prove(@basics.dest_imp(@kernel.concl(mono)).0,
@@ -109,8 +110,11 @@ fn close_export(f : FunctionSpec,proof : Closure,call : @kernel.Thm) -> Unit rai
   let closed = @bool.mp(@equal.conv_rule(beta(),rule),@bool.conj(@bool.undisch(triple),term))
   let ready = @basics.dest_imp(@kernel.concl(closed)).0
   let terminal = @bool.mp(closed,@kernel.assume_rule(ready))
-  let _ = lemma(root+(if fast {"_active_total"} else {"_store_total"}),proof.statement.replace_all(old="(budget : Num)",new=size),
+  let claim = proof.statement.replace_all(old="(budget : Num)",new=size)
+  let standard = f.scope=="dyn"
+  let _ = lemma(root+(if standard {"_standard_total"} else if fast {"_active_total"} else {"_store_total"}),
+    claim,
     seq([gen(),@tactics.disch_tac,@tactics.match_mp_tac(@bool.disch(native,terminal)),@logic.split_conjs(),arw([])]),
     kind="theorem",
-    doc=if fast {"The active Fast export preserves the outside heap, fits at the stored bound and inverts for any suffix."} else {"The Store export and early rejections preserve the outside heap. Every Store success inverts for any suffix."})
+    doc=if standard {"Standard validates each candidate before emission. Its dynamic and fallback paths share the release bound and preserve the outside heap."} else if fast {"The active Fast export preserves the outside heap, fits at the stored bound and inverts for any suffix."} else {"The Store export and early rejections preserve the outside heap. Every Store success inverts for any suffix."})
 }

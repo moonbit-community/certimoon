@@ -99,13 +99,13 @@ let next_regs : Array[String] = params+["word(\{start})","word(\{pos})","word(\{
 let after_block : String = state_lambda+"vs == NIL && lc == \{values(next_regs)} && (\{iter_req}) && (\{ready}) && \{run_mem("\{start}+\{plen}",pnext)}(h)"
 
 ///|
-fn iter_calls() -> Array[(Int,Array[String])] raise {
+fn iter_calls(funcs : Array[FunctionSpec]) -> Array[(Int,Array[String])] raise {
   let fp = region(current_mem)
-  let p = (x : String)=>(role("pointer").ordinal,[inst,x,iter_req,fp])
-  [(role("size").ordinal,[inst,xs,iter_req,fp]),
-    (role("history_ptr").ordinal,[inst,hp,hn,src,start,iter_req,fp]),
-    (role("history_size").ordinal,[inst,hn,start,iter_req,fp]),p(src),p(dst),
-    (role("encode_block").ordinal,[inst,dst,buf,prefix_bytes,as_word("work"),window_ptr,window_len,here,part,start,last,iter_req,
+  let p = (x : String)=>(pick(funcs,"pointer").ordinal,[inst,x,iter_req,fp])
+  [(pick(funcs,"size").ordinal,[inst,xs,iter_req,fp]),
+    (pick(funcs,"history_ptr").ordinal,[inst,hp,hn,src,start,iter_req,fp]),
+    (pick(funcs,"history_size").ordinal,[inst,hn,start,iter_req,fp]),p(src),p(dst),
+    (pick(funcs,"encode_block").ordinal,[inst,dst,buf,prefix_bytes,as_word("work"),window_ptr,window_len,here,part,start,last,iter_req,
       region("star(\{saved},\{frame})")])]
 }
 
@@ -138,7 +138,7 @@ fn loop_step(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> (@kernel
   let t = tm(module_vars+vars+
     "sl_triple_g(enc_spec(inst),fs,tabs,inst,\{q},\{exact_loop},(ops : List[B_e]),\{end_state},[\{dec},\{q}])")
   let body = @kernel.vsubst(@list.List([(ops,tm("(ops : List[B_e])"))]),t)
-  let steps = cuts(funcs,specs,body,"walk",@basics.dest_list(ops).to_array(),iter_calls(),
+  let steps = cuts(funcs,specs,body,"walk",@basics.dest_list(ops).to_array(),iter_calls(funcs),
     walk_registers,held,[[walk_open()],[history_entry()],[history_entry()],[],[],[enter_block()],walk_close()],{6:[after_block]})
   (chain(body,steps),steps)
 }

@@ -63,7 +63,7 @@ fn Fragment::hide(f : Fragment, vars : Array[String]) -> Fragment raise {
     let x = tm("(\{v})")
     let a = @basics.strip_comb(@kernel.concl(proof.safe)).1.to_array()
     let q = @kernel.mk_abs(x,a[5])
-    let tag = if v.has_suffix("Num") {"num"} else if v.has_suffix(word_list) {"words"} else if v.has_suffix(token_list) {"tokens"} else if v.has_suffix(bs) {"bytes"} else if v.has_suffix("Bool") {"bool"} else if v.has_suffix(fast_fields_ty) {"fields"} else {"word"}
+    let tag = term_witness_tag(v)
     let rule = @bool.ispecl(@list.List(a[:5].to_owned()+[q]+a[6:].to_owned()),thm("sl_ex_g"))
     let term = @bool.ispecl(@list.List(a[1:4].to_owned()+[q,a[6],@kernel.rand(@kernel.concl(proof.term))]),thm("enc_term_ex_"+tag))
     proof = {
@@ -148,11 +148,11 @@ fn Fragment::wrap_block(f : Fragment,ty : @kernel.Term) -> Fragment raise {
 }
 
 ///|
-fn Fragment::if_one(f : Fragment,parts : Array[@kernel.Term]) -> Fragment raise {
+fn Fragment::if_one(f : Fragment,parts : Array[@kernel.Term],value~ : Int = 1) -> Fragment raise {
   let a = @basics.strip_comb(@kernel.concl(f.safe)).1.to_array()
   let stack = @basics.strip_comb(a[5]).1.to_array()
-  let test_ = stack+[tm(as_word("word(1)"))]+parts
-  let nz = @tactics.prove(tm("!((word(1) : Word[32]) == word(0))"),@tactics.conv_tac(@words.word_reduce_conv))
+  let test_ = stack+[tm(as_word("word(\{value})"))]+parts
+  let nz = @tactics.prove(tm("!((word(\{value}) : Word[32]) == word(0))"),@tactics.conv_tac(@words.word_reduce_conv))
   let reduce = @simp.rewrite_rule(ths([nz,@lists.thm("APPEND"),@arith.thm("MAX")]))
   let cond = @bool.ispecl(@list.List(a[:5].to_owned()+test_+[a[7],a[8]]),thm("sl_if_st_g"))
   let safe = @bool.mp(reduce(cond),reduce(f.safe))

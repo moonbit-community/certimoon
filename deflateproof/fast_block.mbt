@@ -69,7 +69,7 @@ fn block_active() -> Unit raise {
   ])
   let norm = [@equal.gsym(thm("star_assoc")),thm("star_pure_r"),@class.thm("ETA_AX")]
   let after = @basics.strip_comb(@kernel.concl(scan_.safe)).1.to_array()[7]
-  let enter = seq([rw(norm),strip(),@logic.subst_only("i"),exs([fast_ts,fast_pool,fast_slots]+greedy_temps.map(j=>as_word("t\{j}"))),
+  let enter = seq([rw(norm+[thm("st")]),strip(),@logic.subst_only("i"),exs([fast_ts,fast_pool,fast_slots]+greedy_temps.map(j=>as_word("t\{j}"))),
     both(star_rules()),arw([])])
   let plan = scan_.then_(tail.pre(after,enter))
   let mem = block_start_mem()
@@ -97,7 +97,7 @@ fn block_active() -> Unit raise {
 /// The active arm always returns. The Store suffix of the same native
 /// function is trivially safe on the impossible fallthrough.
 fn fast_block_code(run : Fragment,vars : String,input : String) -> Unit raise {
-  let ops = @basics.dest_list(@wasm.code_of_wat(role("encode_block").wat)).to_array()
+  let ops = @basics.dest_list(@wasm.code_of_wat(role("basic_block").wat)).to_array()
   let parts = @basics.strip_comb(ops[1]).1.to_array()
   let branch = run.as_state().wrap_block(@kernel.rand(parts[0])).if_one(parts)
   let mode = input.replace_all(old="vs == NIL",new="vs == \{values(["word(1)"])}")

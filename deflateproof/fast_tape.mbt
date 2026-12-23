@@ -40,7 +40,7 @@ fn tape_rules() -> Unit raise {
   lc[15] = "word(n)"
   lc[17] = "word(enc_price(ts))"
   lc[19] = "enc_token_word(u)"
-  lc[23] = "word(LENGTH(ts))"
+  lc[20] = "word(LENGTH(ts))"
   lc[33] = "tp"
   let args = scan_vars+"∀ u : FixedToken, ∀ n : Num, ∀ tp : Word[32], ∀ pool : \{word_list}, ∀ rp : \{sassn}, "+fast_regs(lc)
   let mem = (ts : String,p : String)=>stars([tape_mem(ts,p)],frame)
@@ -48,7 +48,7 @@ fn tape_rules() -> Unit raise {
     new="vs == \{values(["word_add(word(enc_price(ts)),word(enc_token_cost(u)))"])}")
   lc[9] = "word(i+n)"
   lc[17] = "word(enc_price(\{next}))"
-  lc[23] = "word(LENGTH(\{next}))"
+  lc[20] = "word(LENGTH(\{next}))"
   let post = join_state(lc,"enc_scan(hist,xs,i+n,\{next}) && LENGTH(\{next})+LENGTH(TL(pool)) == 32768 && "+
     "\{chunk}-(i+n) < \{chunk}-i",mem(next,"TL(\{fast_pool})"))
   let open_ = seq([get_fact("enc_scan_size",scan_args,tac=arw([])),have("!(\{qty} == 0)",@int.asm_arith_tac)])
@@ -56,7 +56,7 @@ fn tape_rules() -> Unit raise {
   let close = seq([open_,get_fact("enc_tape_snoc",[fast_ts,fast_pool,fast_u],tac=arw([])),take_star(),
     arw([thm("enc_price_snoc"),@equal.gsym(@words.thm("WORD_ADD")),l("LENGTH_APPEND"),l("LENGTH"),a("ADD1")]),
     val_words_tac(),calc(),arw([a("ADD_CLAUSES")]),@tactics.disch_tac,arw([]),@int.asm_arith_tac])
-  let ops = field_ops("local.set 17\nlocal.get 33\nlocal.get 23",16)
+  let ops = field_ops("local.set 17\nlocal.get 33\nlocal.get 20",16)
   let push = fragment("fast_token_store",args,"rp",pre,ops,post,"labs",[write,close])
   @logic.record("enc_fast_token_store_bound",@bool.gen_all(@bool.disch_all(push.term)),kind="lemma")
 }

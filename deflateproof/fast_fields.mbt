@@ -20,7 +20,7 @@ fn fast_fields() -> Unit raise {
   ds[19] = "enc_pack_token(a,b,c,d)"
   let start = join_state(ds,pre,frame)
   let params = vars+fast_regs(ds)
-  ds[20] = "word(c)"
+  ds[21] = "word(c)"
   ds[25] = "word(5)"
   ds[29] = "word(enc_dbits(c))"
   ds[34] = "word(0)"
@@ -35,7 +35,7 @@ fn fast_fields() -> Unit raise {
   let args = vars+fast_regs(ls)
   ls[12] = "wasm_bool(if a < 256 { a >= 144 } else { a >= 280 })"
   ls[13] = "word(a)"
-  ls[20] = "word(fixed_code(a))"
+  ls[21] = "word(fixed_code(a))"
   ls[25] = "word(fixed_width(a))"
   ls[29] = "word(enc_lbits(a))"
   ls[34] = "wasm_bool(a > 256)"

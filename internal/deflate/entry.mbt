@@ -59,8 +59,9 @@ pub fn deflate_raw(
 ) -> Int {
   let nw = work.length()
   if nw < 64 { return -4 }
-  if mode != 0 && mode != 1 { return -1 }
+  if mode.reinterpret_as_uint() > 2U { return -1 }
   if mode == 1 && nw < 196672 { return -4 }
+  if mode == 2 && nw < 360512 { return -4 }
   let cap = dst.length()
   let len = src.length()
   let nd = dict.length()
@@ -76,14 +77,15 @@ pub fn zlib_deflate(
 ) -> Int {
   let nw = work.length()
   if nw < 64 { return -4 }
-  if mode != 0 && mode != 1 { return -1 }
+  if mode.reinterpret_as_uint() > 2U { return -1 }
   if mode == 1 && nw < 196672 { return -4 }
+  if mode == 2 && nw < 360512 { return -4 }
   let cap = dst.length()
   let len = src.length()
   let nd = dict.length()
-  // Both supported modes have zero high bits. Keep the arbitrary-seed
+  // All supported modes have zero high bits. Keep the arbitrary-seed
   // checksum ABI in the closure so its existing binary proof applies.
-  let off = mode >> 1
+  let off = mode >> 2
   let id = @adler32.adler32_update(off + 1, dict, off, nd)
   let start = begin_frame(dst, cap, if has_dict == 0 { 2 } else { 6 }, id, work)
   if start < 0 { return start }
@@ -102,15 +104,16 @@ pub fn gzip_deflate(
   let nw = work.length()
   if nw < 64 { return -4 }
   if crc_table.length() < 8192 { return -4 }
-  if mode != 0 && mode != 1 { return -1 }
+  if mode.reinterpret_as_uint() > 2U { return -1 }
   if mode == 1 && nw < 196672 { return -4 }
+  if mode == 2 && nw < 360512 { return -4 }
   let cap = dst.length()
   let len = src.length()
   let start = begin_frame(dst, cap, 10, 0, work)
   if start < 0 { return start }
   let pos = blocks(src, len, dst, cap, start, src, 0, mode, work)
   if pos < 0 { return pos }
-  let off = mode >> 1
+  let off = mode >> 2
   let crc = @crc32.crc32_update(off, src, off, len, crc_table)
   end_gzip(dst, pos, cap, crc, len, work)
 }

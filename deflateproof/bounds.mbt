@@ -91,7 +91,7 @@ fn module_bounds(
     }
     let total = @bool.gen(
       tm("(args : List[Value])"),
-      @logic.total_g(safe, term),
+      @logic.total_g(safe, term) catch { e => raise Failure("totality of "+f.name+": "+e.to_string()) },
     )
     let call = @logic.call_term(
       ok,
@@ -103,7 +103,7 @@ fn module_bounds(
       tm("(\{f.zeros()} : List[Value])"),
       zeros_tac(),
       arity_tac(),
-    )
+    ) catch { e => raise Failure("call to "+f.name+": "+e.to_string()) }
     let vars = @basics.strip_forall(@kernel.concl(safety[i])).0.to_array()
     let closed = @bool.genl(
       @list.List(vars[:vars.length() - 1].to_owned() + [vs, lc]),

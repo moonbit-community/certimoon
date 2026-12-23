@@ -22,7 +22,7 @@ let word_list = "List[Word[32]]"
 
 ///|
 fn fast_arm() -> Array[@kernel.Term] raise {
-  let ops = @basics.dest_list(@wasm.code_of_wat(role("encode_block").wat)).to_array()
+  let ops = @basics.dest_list(@wasm.code_of_wat(role("basic_block").wat)).to_array()
   @basics.dest_list(@basics.strip_comb(ops[1]).1.to_array()[1]).to_array()
 }
 

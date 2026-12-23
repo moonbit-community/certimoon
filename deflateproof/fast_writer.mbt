@@ -4,7 +4,7 @@
 
 ///|
 fn field_ops(first : String, count : Int) -> Array[@kernel.Term] raise {
-  let lines = role("encode_block").wat.split("\n").take_while(s=>s != "end").map(s=>s.trim().to_owned()).collect()
+  let lines = role("basic_block").wat.split("\n").take_while(s=>s != "end").map(s=>s.trim().to_owned()).collect()
   let marker = first.split("\n").map(s=>s.to_owned()).collect()
   let matches = []
   for i,s in lines {
@@ -28,7 +28,7 @@ fn fast_writer() -> Unit raise {
   let lc = Array::makei(37,i=>"v\{i}")
   lc[11] = "word(r)"
   lc[14] = "word(hold)"
-  lc[21] = "word(x)"
+  lc[22] = "word(x)"
   lc[25] = "word(n)"
   lc[29] = "word(k)"
   lc[35] = "word(y)"
@@ -99,7 +99,7 @@ fn fast_commit() -> Unit raise {
   let args = names.map(s=>"∀ \{s} : Word[32], ").join("")+
     "∀ rp : \{sassn}, ∀ labs : List[\{sassn}], ∀ fp : \{rty}, "
   let before = join_state(lc,"true",stars(controls(dirty),frame))
-  let ws = ["word_add(m0,v3)","word_add(m1,v16)","v14","v11","v23","v24"]
+  let ws = ["word_add(m0,v3)","word_add(m1,v16)","v14","v11","v20","v24"]
   let after = join_state(lc,"true",stars(controls(ws),frame)).replace_all(old="vs == NIL",new="vs == \{values(["v16"])}")
   let commit = fragment("fast_commit",args,"rp",before,
     field_ops("local.get 8\nlocal.get 8\ni32.load offset=0 align=2**0\nlocal.get 3",25),

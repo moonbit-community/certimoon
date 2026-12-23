@@ -25,6 +25,7 @@ fn transaction_exit() -> String {
 ///|
 fn transaction_regs() -> Array[String] {
   let lc = commit_regs()
+  lc[6] = "word(1)"
   lc[4] = block_target
   lc[5] = "word(\{transaction_space})"
   lc[10] = "v10"
@@ -63,7 +64,7 @@ fn transaction_rules() -> Unit raise {
   let link = selected.then_(commit.pre(@basics.strip_comb(@kernel.concl(selected.safe)).1.to_array()[7],apply))
   let pass = seq([@tactics.rule_assum_tac(@simp.rewrite_rule(ths(norm))),@logic.split_conjs(),
     exs([fast_ts,fast_pool]),arw([]),exs([packet_next,packet_y,packet_s]),both(star_rules()),arw([])])
-  let finished = link.finish_return(pass)
+  let finished = fast_transaction_guard(link.finish_return(pass))
   @logic.record("enc_fast_transaction",@bool.gen_all(finished.safe),kind="theorem")
   @logic.record("enc_fast_transaction_bound",@bool.gen_all(@bool.disch_all(finished.term)),kind="theorem")
 }

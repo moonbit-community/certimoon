@@ -83,6 +83,10 @@ fn build() -> Unit raise {
   fixed_wire_rules()
   section("Stored fallback and the output budget")
   fixed_bound_rules()
+  section("Canonical dynamic Huffman symbols and transmitted trees")
+  dynamic_tree_rules()
+  dynamic_header_rules()
+  standard_rules()
 }
 
 ///|

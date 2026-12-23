@@ -71,6 +71,7 @@ priv struct Format {
   entry : String
   gzip : Bool
   raw : Bool
+  standard : Bool
   hsize : String
   id : String
   head : String
@@ -89,7 +90,7 @@ priv struct Format {
 }
 
 ///|
-fn format(name : String) -> Format {
+fn format(name : String,standard~ : Bool = false) -> Format {
   let gzip = name=="gzip"
   let raw = name=="raw"
   let entry = if raw { "deflate_raw" } else { name+"_deflate" }
@@ -103,7 +104,8 @@ fn format(name : String) -> Format {
   // Keep the early exits together with Store. The second contract for
   // this native entry borrows the scratch arrays after both Fast gates.
   let rejected = if gzip { "(\{nw} < 196672 || \{short_tab})" } else { "\{nw} < 196672" }
-  let valid = common+" && (\{mode} == word(1) → \{rejected})"+(if gzip {" && (!(\{short_tab}) → crc_table_ok(take(8192,\{table_data})))"} else {""})
+  let rejected_std = if gzip { "(\{nw} < 360512 || \{short_tab})" } else { "\{nw} < 360512" }
+  let valid = common+" && (\{mode} == word(1) → \{rejected}) && (\{mode} == word(2) → \{rejected_std})"+(if gzip {" && (!(\{short_tab}) → crc_table_ok(take(8192,\{table_data})))"} else {""})
   let enabled = "(!(\{short}) && \{mode} == word(0))"
   let args = ["src","dst","mode","t"]+(if gzip {[]} else {["has"]})+["work"]
   let vars = args+["input","buf","tab","nw"]+dirty
@@ -114,7 +116,7 @@ fn format(name : String) -> Format {
   let words = committed("FST(\{record_})","LENGTH(SND(\{record_}))")
   let final_ws = "(if \{enabled} { \{workspace(words)} } else { \{workspace(dirty)} })"
   let post = stars([source_mem,output(out),final_ws,table_mem]+headers,frame)
-  {name,entry,gzip,raw,hsize,id,head,tail,hist,hlen,short,valid,enabled,result,record_,post,args,vars,
+  {name,entry,gzip,raw,standard,hsize,id,head,tail,hist,hlen,short,valid,enabled,result,record_,post,args,vars,
     locals: if raw {4} else if gzip {6} else {7}}
 }
 
@@ -132,7 +134,7 @@ fn contract_rules() -> Unit raise {
   def("enc_hlen","enc_hlen(\{has},n) == (if \{has} == word(0) { (0 : Num) } else { n })")
   def("enc_wire","enc_wire(h,xs,t) == APPEND(h,APPEND(spec_store_blocks(xs),t))")
   def("enc_status","enc_status(b,\{mode},h,xs,t,k) == (if b { (word(4294967292) : Word[32]) } else if \{mode} == word(0) { "+
-    "if LENGTH(enc_wire(h,xs,t)) <= k { word(LENGTH(enc_wire(h,xs,t))) } else { \{full} } } else if \{mode} == word(1) { word(4294967292) } else { word(4294967295) })")
+    "if LENGTH(enc_wire(h,xs,t)) <= k { word(LENGTH(enc_wire(h,xs,t))) } else { \{full} } } else if \{mode} == word(1) || \{mode} == word(2) { word(4294967292) } else { word(4294967295) })")
   let _ = lemma("enc_header_length",
     "∀ n : Num, ∀ id : Num, enc_size(n) → LENGTH(enc_head(n,id)) == n",
     seq([rw([thm("enc_size")]),strip(),subst_vars(),rw([thm("enc_head"),thm("store_ghead"),thm("store_zhead"),thm("store_be32"),@lists.thm("LENGTH")]),calc(),rw([@lists.thm("LENGTH")]),calc(),rw([])]))

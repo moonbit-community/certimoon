@@ -54,7 +54,8 @@ test "kernel executions of Store, Fast literal blocks and capacity gates" {
     ("raw",[65],false,5,64,0,-2,[],0),
     ("raw",[65],false,6,63,1,-4,[],0),
     ("raw",[65],false,6,64,1,-4,[],0),
-    ("raw",[65],false,6,64,2,-1,[],0),
+    ("raw",[65],false,6,64,2,-4,[],0),
+    ("raw",[65],false,6,64,3,-1,[],0),
   ] {
     let dst = 8+data.length()
     let t = dst+cap+4

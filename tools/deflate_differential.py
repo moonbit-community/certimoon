@@ -1,4 +1,4 @@
-"""Compare both release modes with an independent, bit-exact Python model."""
+"""Compare all three release modes with an independent, bit-exact Python model."""
 import base64
 from bisect import bisect_right
 import gzip
@@ -11,6 +11,7 @@ import subprocess
 import zlib
 
 from crc32_differential import reference_table
+from deflate_dynamic import adversarial, dynamic, helper_exports
 from zlib_differential import b64, expose_memory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -104,23 +105,32 @@ def stream(fmt, data, dictionary, mode):
         history = data[i-32768:i] if i else (dictionary or b"")[-32768:]
         fields, tokens, heads = tokenize(history, block) if mode else ([], [], {})
         count = len(tokens)
-        if mode:
-            scratch.append(scratch_image(tokens, heads, n))
         bits = 10 + sum(w for _, w in fields)
-        fixed = int(mode and bits < 8*(n+5) and nb+bits < 8*(n+5+(nb > 5)))
-        put(final + fixed*2, 3)
-        if fixed:
+        tag = int(bool(mode))
+        regions = []
+        if mode == 2:
+            candidate, regions = dynamic(tokens, bits)
+            price = 3 + sum(w for _, w in candidate)
+            if price < bits:
+                fields, bits, tag = candidate, price, 2
+        if mode:
+            scratch.append((*scratch_image(tokens, heads, n), regions))
+        if bits >= 8*(n+5) or nb+bits >= 8*(n+5+(nb > 5)):
+            tag = 0
+        put(final + tag*2, 3)
+        if tag:
             for value, width in fields:
                 put(value, width)
-            put(*CODES[256])
-        if not fixed or final:
+            if tag == 1:
+                put(*CODES[256])
+        if not tag or final:
             put(0, -nb % 8)
-        if not fixed:
+        if not tag:
             encoded += struct.pack("<HH", n, 65535-n) + block
-        commits.append((i+n, len(encoded), hold, nb, count, fixed))
+        commits.append((i+n, len(encoded), hold, nb, count, tag))
         assert len(encoded)*8 + nb <= (len(header)+i+n+5*(1+i//32768))*8
     encoded += tail
-    commits.append((len(data), len(encoded), 0, 0, count, fixed))
+    commits.append((len(data), len(encoded), 0, 0, count, tag))
     bound = len(data) + 5*max(1, (len(data)+32767)//32768) + len(header) + len(tail)
     assert len(encoded) <= bound and (mode or len(encoded) == bound)
     return bytes(encoded), commits, bound, scratch
@@ -137,7 +147,12 @@ def corpora(rng):
     for fmt in ["flate", "zlib", "gzip"]:
         for label, data in [("text", code*7), ("overlap", b"Z"*131073),
                             ("window", page*4), ("short", b"abcdefabc"),
-                            ("longest", b"X"*259), ("tie", bytes(range(144,174)))]:
+                            ("longest", b"X"*259), ("single", b"A"*10000),
+                            ("two", bytes(rng.randrange(2) for _ in range(30000))),
+                            ("alphabet", bytes(range(256))), ("all", bytes(range(256))*420),
+                            ("no-distance", bytes(x for i in range(32) for j in range(32)
+                                                  for x in (i, j+32))),
+                            ("three-way", page + b"Q"*32768 + b"z"), ("tie", bytes(range(144,174)))]:
             yield label, fmt, data, None
         # Exercise all bit offsets, including two-byte stored headers.
         for i in range(16):
@@ -182,7 +197,7 @@ def vectors():
         yield from match_limits()
 
     for label, fmt, data, dictionary, token in probes():
-        for mode in [0, 1]:
+        for mode in [0, 1, 2]:
             encoded, commits, bound, scratch = stream(fmt, data, dictionary, mode)
             if mode:
                 if label in ("text", "overlap", "window", "dictionary"):
@@ -192,8 +207,17 @@ def vectors():
                 if label == "mixed":
                     carries.add(commits[2][3])
                     assert commits[3][-1] == 0
-                if label == "tie":
+                if label == "tie" and mode == 1:
                     assert commits[2][-1] == 0
+                if mode == 2:
+                    if label in ("text", "single", "two", "overlap", "no-distance"):
+                        assert commits[2][-1] == 2, (label, commits)
+                    if label == "no-distance":
+                        assert commits[2][4] == len(data)
+                    if len(data) <= 2:
+                        assert commits[2][-1] == 1
+                    if label == "three-way":
+                        assert [c[-1] for c in commits[2:-1]] == [0, 2, 1]
             suffix = rng.randbytes(1+rng.randrange(50))
             yield [fmt, b64(data), None if dictionary is None else b64(dictionary),
                    b64(encoded), commits, b64(suffix), mode, bound, token if mode else None, scratch]
@@ -241,13 +265,104 @@ function* placements(sizes) {
   }
 }
 const enc = modules.deflate, table = unpack(cfg.table);
+// Probe the same private functions with histograms and invalid proposals
+// that would be difficult or impossible to force through the matcher.
+{
+  const [b,[w]]=layout(enc,[360512],[0],0);
+  const a=w+327744;
+  const put=(p,arr)=>arr.forEach((v,i)=>b.writeUInt32LE(v,p+4*i));
+  const check=(p,arr)=>arr.forEach((v,i)=>{
+    if (b.readUInt32LE(p+4*i)!==v) throw Error(JSON.stringify({p,i,v,got:b.readUInt32LE(p+4*i)}));
+  });
+  for (const [freq,depth,lens,scaled] of cfg.probes.builds) {
+    put(a+64,freq);
+    if (enc.build(a+64,a+1536,freq.length,depth,a+8192)!==1) throw Error("tree builder");
+    check(a+1536,lens);
+    check(a+64,scaled);
+  }
+  for (const [ll,dd,runs] of cfg.probes.runs) {
+    put(a+1536,ll);
+    put(a+2688,dd);
+    b.fill(0,a+1344,a+1420);
+    if (enc.rle(a,ll.length,dd.length)!==runs.length) throw Error("run count");
+    check(a+3072,runs);
+  }
+  for (const [lens,d,empty,ok] of [
+      [[1],7,0,0], [[1,1],7,0,1], [[1,1,1],15,0,0], [[2],15,0,0],
+      [[1],15,0,1], [[0],15,1,1], [[0],15,0,0], [[16],15,0,0], [[8],7,0,0]]) {
+    put(a+1536,lens);
+    if (enc.assign(a+1536,lens.length,d,empty,a+6144)!==ok) throw Error("Kraft check");
+  }
+  put(a+2816,Array(19).fill(1));
+  put(a+1536,Array(257).fill(0));
+  put(a+2688,[0]);
+  for (const bad of [[16], [19], [0x100], [18 | 128<<8], [17 | 8<<8], [18], [18 | 127<<8,18 | 127<<8]]) {
+    put(a+3072,bad);
+    if (enc.runs(a,257,1,4,bad.length)!==0) throw Error("invalid RLE accepted");
+  }
+  // The same valid run stream must fail if its last output width changes,
+  // if a CL symbol is uncovered, or if a symbol 16 starts the stream.
+  const zeros=[18 | 127<<8,18 | 109<<8];
+  put(a+3072,zeros);
+  if (enc.runs(a,257,1,4,2)!==16) throw Error("exact RLE expansion");
+  put(a+2688,[1]);
+  if (enc.runs(a,257,1,4,2)!==0) throw Error("mismatched last distance");
+  put(a+2688,[0]);
+  put(a+2816+18*4,[0]);
+  if (enc.runs(a,257,1,4,2)!==0) throw Error("uncovered run");
+  put(a+2816,Array(19).fill(0));
+  put(a+2816,[1]);
+  put(a+2816+18*4,[1]);
+  if (enc.order(a)!==4 || enc.header(a,257,1,4)!==0) throw Error("missing EOB");
+  put(a+2560,[1]);
+  if (enc.header(a,257,1,4)!==1) throw Error("minimal header");
+  check(a+4608,[14,3,3,259,259]);
+  put(a+2816+15*4,[1]);
+  if (enc.order(a)!==19 || enc.header(a,257,1,18)!==0) throw Error("omitted CL suffix");
+
+  // A maximum match uses zero length extra bits and 13 distance extra
+  // bits. Test positive pricing before perturbing one condition at a time.
+  put(w+12,[0]);
+  put(a,[49]);
+  put(a+1536+285*4,[1]);
+  put(a+2688+29*4,[1]);
+  const price=(s,ds,nl=286,nd=30)=>{
+    put(w+64,[s | ds<<14]);
+    return enc.price(w,1,258,nl,nd,32,1);
+  };
+  if (price(285,29)!==6) throw Error("maximum-match price");
+  for (const args of [[285,29,285],[285,29,286,29],[256,0],[0,0],[284,29],[285,30]]) {
+    if (price(...args)!==0) throw Error("invalid token coverage");
+  }
+  put(a+2688+29*4,[0]);
+  if (price(285,29)!==0) throw Error("uncovered distance");
+  put(a+2688+29*4,[1]);
+  put(a,[48]);
+  if (price(285,29)!==0) throw Error("fixed tie");
+  put(a,[1000]);
+  for (const carry of [0,1,5,6,7]) {
+    put(w+12,[carry]);
+    for (const n of [1,2,4]) {
+      const stored=8*(n+5+(carry>5));
+      for (const bits of [8*(n+5)-1,8*(n+5),stored-carry-1,stored-carry]) {
+        const ok=bits<8*(n+5) && bits+carry<stored;
+        for (const last of [0,1]) {
+          const want=ok ? (bits+carry+7*last)>>3 : 0;
+          if (enc.price(w,0,n,257,1,bits-1,last)!==want) throw Error("stored tie");
+        }
+      }
+    }
+  }
+}
 let checks = 0, decodes = 0;
 for (const [fmt,input,seed,ref,commits,extra,mode,bound,token,images] of cfg.cases) {
-  const scratch = images.map(pair => pair.map(s => inflateSync(unpack(s))));
+  const unzip = s => inflateSync(unpack(s));
+  const scratch = images.map(([t,h,regions]) => [unzip(t),unzip(h),
+    regions.map(([off,raw])=>[off,unzip(raw)])]);
   const data = unpack(input), wire = unpack(ref), suffix = unpack(extra);
   const gz = fmt === "gzip", raw = fmt === "flate", has = seed === null ? 0 : 1;
   const aux = gz ? table : unpack(seed || "");
-  const n = data.length, work = mode ? 196672 : 64;
+  const n = data.length, work = [64,196672,360512][mode];
   const caps = new Set([bound, bound-1, 0, bound+37]);
   for (const [, k] of commits) if (k) { caps.add(k-1); caps.add(k); }
   const cases = [...caps].map(cap => [cap,mode,work+(cap===bound ? 0 : 17),
@@ -256,14 +371,15 @@ for (const [fmt,input,seed,ref,commits,extra,mode,bound,token,images] of cfg.cas
   if (!has && !gz) cases.push([bound,mode,work,32768,0]);
   if (mode) {
     for (const [m,nw] of [[0,0],[0,63],[-1,63],[-1,64],[2,64],[99,196671],
-                           [1,0],[1,63],[1,64],[1,196671]])
+                           [1,0],[1,63],[1,64],[1,196671],[2,63],[2,196672],[2,360511],
+                           [3,63],[3,64],[-1,360512],[3,360512],[99,360512]])
       cases.push([bound,m,nw,aux.length]);
-    if (gz) cases.push([bound,0,64,8191],[bound,2,64,0],[bound,1,196672,8191]);
+    if (gz) cases.push([bound,0,64,8191],[bound,2,64,0],[bound,1,196672,8191],[bound,2,360512,8191],[bound,3,360512,8191]);
   }
   let successes = 0;
   for (const [cap,m,nw,nt,flag=has] of cases) {
-    const status = nw < 64 || (gz && nt < 8192) ? -4 : ![0,1].includes(m) ? -1 :
-                   m && nw<196672 ? -4 : cap<wire.length ? -2 : wire.length;
+    const status = nw < 64 || (gz && nt < 8192) ? -4 : ![0,1,2].includes(m) ? -1 :
+                   nw<[64,196672,360512][m] ? -4 : cap<wire.length ? -2 : wire.length;
     const ctl = commits.filter(([, k]) => k<=cap).at(-1);
     const sizes = [n,cap,nt,nw];
     for (const [order,share] of placements(sizes)) {
@@ -282,6 +398,7 @@ for (const [fmt,input,seed,ref,commits,extra,mode,bound,token,images] of cfg.cas
         for (let i=0; i<scratch.length && cap>=commits[i+1][1]; i++) {
           scratch[i][0].copy(want,w+64);
           scratch[i][1].copy(want,w+131136);
+          for (const [off,bytes] of scratch[i][2]) bytes.copy(want,w+327744+off);
         }
       }
       if (result!==status || !b.equals(want)) {
@@ -325,9 +442,25 @@ def main():
             assert gzip.decompress(wire) == original
     modules = {m: b64(expose_memory((BUILD / m / f"{m}.wasm").read_bytes()))
                for m in ("deflate", "flate", "zlib", "gzip")}
+    # Resolve private functions from the extracted direct-call graph.
+    from extract_wasm_export import (disassemble_wasm, extract_export_closure,
+                                     find_wasm_tools, parse_module_wat)
+    binary = WASM.read_bytes()
+    parsed = parse_module_wat(disassemble_wasm(WASM, binary, find_wasm_tools()))
+    funcs, _, _, _ = extract_export_closure(parsed, ["deflate_raw", "zlib_deflate", "gzip_deflate"])
+    by_id = {f.orig_index: f for f in funcs}
+    def calls(i):
+        return [int(line.split()[1]) for line in by_id[i].wat.splitlines()
+                if line.strip().startswith("call ")]
+    entry, = calls(parsed.exports["deflate_raw"])
+    block = calls(calls(entry)[-1])[-1]
+    helper = calls(calls(block)[2])
+    ids = dict(build=helper[1], rle=helper[5], order=helper[7], assign=helper[8],
+               header=helper[11], runs=helper[12], price=helper[13])
+    modules["deflate"] = b64(helper_exports(expose_memory(binary), ids))
     orders = list(permutations(range(4)))
     random.Random(1951).shuffle(orders)
-    config = dict(modules=modules, cases=cases, orders=orders, table=b64(b"".join(reference_table())))
+    config = dict(modules=modules, cases=cases, probes=adversarial(), orders=orders, table=b64(b"".join(reference_table())))
     result = json.loads(subprocess.check_output(["node", "-e", RUNNER], input=json.dumps(config).encode()))
     print(f"{result['checks']} memory comparisons, {result['decodes']} Wasm prefix "
           f"decodes and {len(cases)} Python wire-image round trips passed")

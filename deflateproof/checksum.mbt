@@ -38,7 +38,7 @@ fn prove_crc(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> BoundBod
   let f = pick(funcs,"crc")
   let tail = "star(pts(val(\{tptr})+8192,drop(8192,\{table_data})),\{frame})"
   let fr = region("(h0 : \{heap}) => ((zfact : Bool) && \{table_valid} && \{source_ok} && \{table_ok}) && \{tail}(h0)")
-  let call = (role("fold").ordinal,[inst]+f.params.map(as_word)+[source,fr])
+  let call = (pick(funcs,"fold").ordinal,[inst]+f.params.map(as_word)+[source,fr])
   let focus = get_fact("crc_update_focus",[tptr,table_data],tac=arw([]))
   let pre = seq([val_words_tac(),focus,take_star(),arw([thm("crc_frame")]+star_rules()),strip(),arw([]),@int.asm_arith_tac])
   let take = @simp.rewrite_rule(ths([@lists.thm("APPEND_NIL")]))(at("crc_take_left",[source,nil]))

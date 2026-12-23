@@ -59,7 +59,7 @@ fn fast_compare() -> Unit raise {
   lc[2] = "src"
   lc[10] = "word_add(src,word(i))"
   lc[15] = "word(k)"
-  lc[22] = "word(from)"
+  lc[23] = "word(from)"
   let args = "∀ hp : Word[32], ∀ hist : \{bs}, ∀ src : Word[32], ∀ xs : \{bs}, "+
     "∀ i : Num, ∀ from : Num, ∀ k : Num, ∀ rp : \{sassn}, "+fast_regs(lc)
   let span = "\{nh} <= 32768 && \{chunk} <= 32768 && val(hp)+\{nh} <= 4294967296 && val(src)+\{chunk} <= 4294967296"
@@ -78,7 +78,7 @@ fn fast_compare() -> Unit raise {
   let addr = seq([rw(basic),val_words_tac(),arw([]),@int.asm_arith_tac])
   let done = seq([arw(basic),val_words_tac(),rw(basic),@class.cond_cases_tac,arw([])])
   let cmp = fragment("fast_compare",args,"rp",before,
-    field_ops("local.get 15\nlocal.get 22\ni32.add\nlocal.tee 18",22),after,"labs",[addr,addr,done],
+    field_ops("local.get 15\nlocal.get 23\ni32.add\nlocal.tee 18",22),after,"labs",[addr,addr,done],
     rules=["enc_window_load","enc_src_load"]+store_rules)
   @logic.record("enc_fast_compare_bound",@bool.gen_all(@bool.disch_all(cmp.term)),kind="lemma")
 }
@@ -134,7 +134,7 @@ fn fast_extend() -> Unit raise {
   lc[12] = "temp"
   lc[15] = "word(k)"
   lc[18] = "index"
-  lc[22] = "word(from)"
+  lc[23] = "word(from)"
   lc[26] = "word(limit)"
   let args = "∀ hp : Word[32], ∀ hist : \{bs}, ∀ src : Word[32], ∀ xs : \{bs}, "+
     "∀ i : Num, ∀ from : Num, ∀ limit : Num, ∀ r : Num, ∀ rp : \{sassn}, "+fast_regs(lc)
@@ -162,7 +162,7 @@ fn fast_extend() -> Unit raise {
     exs([if ok {"\{k}+1"} else {k}]),arw(rules),val_words_tac(),rw(rules),
     arw([]),@int.asm_arith_tac,
   ])
-  let ops = field_ops("local.get 15\nlocal.get 22\ni32.add\nlocal.tee 18",30)
+  let ops = field_ops("local.get 15\nlocal.get 23\ni32.add\nlocal.tee 18",30)
   let body = fragment("fast_extend_body",args,"rp",pre,ops,exit,"CONS(\{dec},CONS(\{exit},labs))",
     [addr,addr,@int.arith_tac,next(false),@int.arith_tac,next(true),next(true)],rules=["enc_window_load","enc_src_load"]+store_rules)
   let project = seq([strip(),arw([]),exs(["\{limit}-\{k}"]),@tactics.conj_tac,
