@@ -47,9 +47,10 @@ fn seed_conditional() -> Fragment raise {
 ///|
 fn scan_start(run : Fragment) -> Unit raise {
   let seed = seed_conditional()
-  let arm = fast_arm()
+  let arm = fast_scan_arm()
   let lc = seed_registers()
   lc[8] = "work"
+  lc[33] = "tp"
   lc[17] = "word(10)"
   lc[20] = zero
   let vars = fast_span_vars+"∀ heads : Word[32], ∀ slots : \{word_list}, ∀ tp : Word[32], ∀ pool : \{word_list}, "+
@@ -60,12 +61,12 @@ fn scan_start(run : Fragment) -> Unit raise {
   let mem = stars(fast_spans+[heads_view(fast_slots),tape],frame)
   let before = join_state(lc,req,mem)
   let cut = before.replace_all(old="vs == NIL",new="vs == \{values(["wasm_bool(\{chunk} >= 3)"])}")
-  let check = fragment("fast_seed_test",vars,"rp",before,arm[12:15].to_owned(),cut,"labs",
+  let check = fragment("fast_seed_test",vars,"rp",before,arm[4:7].to_owned(),cut,"labs",
     [seq([arw([thm("val_uge")]),val_words_tac(),arw([])])])
   let q = after_seed(keep,mem,lc)
   let extra = region("(h : \{heap}) => (\{keep}) && star(\{tape},\{frame},h)")
   let norm = [thm("st"),@lists.thm("APPEND"),@equal.gsym(thm("star_assoc")),thm("star_pure_r"),@class.thm("ETA_AX")]
-  let choose = seed.subst([(as_word("v8"),wp),(as_word("v17"),as_word("word(10)")),(as_word("v20"),as_word(zero)),("(fp : \{rty})",extra)])
+  let choose = seed.subst([(as_word("v33"),fast_tp),(as_word("v8"),wp),(as_word("v17"),as_word("word(10)")),(as_word("v20"),as_word(zero)),("(fp : \{rty})",extra)])
   let enter = seq([rw(norm),strip(),arw([])])
   let exit = seq([rw(norm),strip(),@logic.subst_only("tp"),arw([]),exs([fast_slots]+seeded_temps.map(j=>as_word("t\{j}"))),arw([])])
   let branch = choose.pre(tm(cut),enter).post(q,exit)
@@ -76,11 +77,11 @@ fn scan_start(run : Fragment) -> Unit raise {
   let clear = seq([exs(["0","(NIL : \{token_list})",fast_pool,fast_slots]),
     arw([address,thm("enc_scan_init"),thm("enc_price_nil"),@lists.thm("MAP"),@lists.thm("APPEND"),
       @lists.thm("LENGTH"),@arith.thm("ADD_CLAUSES")])])
-  let init = fragment("fast_scan_init",vars,"rp",q,arm[16:22].to_owned(),prepare,"labs",[clear])
+  let init = fragment("fast_scan_init",vars,"rp",q,arm[8:10].to_owned(),prepare,"labs",[clear])
   let scanning = run.subst([(as_word("v8"),wp)])
   let full = check.then_(branch).then_(init).then_(scanning)
   let extracted = @basics.dest_list(@logic.triple_l_terms(@kernel.concl(full.safe)).1).to_array()
-  guard extracted.length() == 11 && extracted.mapi((j,op)=>@basics.aconv(op,arm[12+j])).iter().all(b=>b) else {
+  guard extracted.length() == 7 && extracted.mapi((j,op)=>@basics.aconv(op,arm[4+j])).iter().all(b=>b) else {
     raise Failure("tokenizer does not match the release instructions")
   }
   @logic.record("enc_fast_scan",@bool.gen_all(full.safe),kind="theorem")

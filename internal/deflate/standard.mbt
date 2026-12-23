@@ -56,20 +56,18 @@ fn try_dynamic(
 }
 
 ///|
-/// In Standard, the first call stops at the end of the shared scanner.
-/// The original Fast transaction handles both fallbacks, including its
-/// capacity check. Rebuilding the hash table makes this pass independent
-/// of all scratch values left by the proposal.
+/// A rejected proposal leaves the tape and fixed price intact. The
+/// fixed/stored transaction uses the count directly, with no second scan.
 #borrow(work)
 fn encode_block(
   hist_ptr : Int, hist_len : Int, block_ptr : Int, block_len : Int,
   dst_ptr : Int, dst_cap : Int, mode : Int, last : Int, work : FixedArray[Byte],
 ) -> Int {
   if mode == 2 {
-    let count = basic_block(hist_ptr, hist_len, block_ptr, block_len, dst_ptr, dst_cap, 2, last, work)
+    let count = standard_scan(hist_ptr, hist_len, block_ptr, block_len, work)
     let size = try_dynamic(output_ptr(work), count, block_len, dst_ptr, dst_cap, last)
     if size != 0 { return size }
-    return basic_block(hist_ptr, hist_len, block_ptr, block_len, dst_ptr, dst_cap, 1, last, work)
+    return basic_block(hist_ptr, count, block_ptr, block_len, dst_ptr, dst_cap, 2, last, work)
   }
   basic_block(hist_ptr, hist_len, block_ptr, block_len, dst_ptr, dst_cap, mode, last, work)
 }

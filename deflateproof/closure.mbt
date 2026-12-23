@@ -63,13 +63,13 @@ fn DeflateClosure::roles(self : DeflateClosure) -> Map[String,DeflateFunction] r
   assert_eq(self.function(z).callees,lengths+[adler,head,loop_id,adler,zt])
   assert_eq(self.function(g).callees,lengths+[head,loop_id,crc,gt])
   assert_eq(self.function(loop_id).callees,[size,hptr,hlen,ptr,ptr,block])
-  guard self.function(block).callees is [basic,p,dynamic_id,b1,b2] &&
+  guard self.function(block).callees is [scan_id,p,dynamic_id,b1,basic] &&
     self.function(dynamic_id).callees is [freq,build,build2,trim,trim2,rle,build3,order,c1,c2,c3,head_fields,runs,price,emit] &&
     self.function(build).callees is [sort,pad,merge] else {
     raise Failure("unexpected Standard call graph")
   }
-  assert_eq([p,b1,b2,build2,trim2,build3,c2,c3],[ptr,basic,basic,build,trim,build,c1,c1])
-  { "basic_block":self.function(basic),"try_dynamic":self.function(dynamic_id),
+  assert_eq([p,b1,build2,trim2,build3,c2,c3],[ptr,basic,build,trim,build,c1,c1])
+  { "standard_scan":self.function(scan_id),"basic_block":self.function(basic),"try_dynamic":self.function(dynamic_id),
     "count_symbols":self.function(freq),"build_huffman_lengths":self.function(build),
     "trim_lengths":self.function(trim),"rle_encode_lengths":self.function(rle),
     "cl_order_size":self.function(order),"validate_and_assign_codes":self.function(c1),
@@ -113,6 +113,6 @@ fn check_closure() -> Unit raise {
   assert_eq(deflate_manifest.memory,Some((1,None)))
   assert_true(deflate_manifest.globals.is_empty())
   assert_eq(deflate_manifest.data,[(10008,[224,255,255,255])])
-  assert_eq(deflate_manifest.sha256,"662215869f346fb9cbf51866ec85004b872f6716b0998cd8038dce113b0fcf5e")
+  assert_eq(deflate_manifest.sha256,"2bb4f13f4b32a039f5845630fec7f29eee910e9bff97c626f90303b8148a0a73")
   assert_false(deflate_manifest.producer.is_empty() || deflate_manifest.tools.is_empty())
 }

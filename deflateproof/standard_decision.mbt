@@ -34,7 +34,7 @@ fn quote_restore() -> @tactics.Tactic raise {
   let inputs = [wp,alpha_ll,alpha_dl,alpha_cl,quote_front,check_proposed,quote_end,fast_ts]+quote_gap+[check_ws]
   seq([get_fact("enc_dest",[wp,"64"]),get_fact("enc_dest",[wp,"327744"]),
     get_fact("enc_quote_layout",inputs,tac=arw([])),take_star(),
-    arw([l("LENGTH_APPEND"),l("LENGTH_MAP"),@equal.gsym(@arith.thm("ADD_ASSOC"))]+star_rules()),calc(),arw(star_rules()),strip(),arw([]),@int.asm_arith_tac])
+    arw([l("HD"),l("LENGTH_APPEND"),l("LENGTH_MAP"),@equal.gsym(@arith.thm("ADD_ASSOC"))]+star_rules()),calc(),arw(star_rules()),strip(),arw([]),@int.asm_arith_tac])
 }
 
 ///|
@@ -63,7 +63,7 @@ fn quote_part(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm],k : Int) ->
   let norms = [@equal.gsym(a("ADD_ASSOC")),l("LENGTH_APPEND"),l("LENGTH_MAP"),
     @equal.gsym(w("WORD_MUL")),@equal.gsym(w("WORD_ADD")),a("MULT_SYM")]+star_rules()
   let close = seq([base,scan,take_star(),arw(norms),calc(),arw(star_rules()),strip(),arw([]),@int.asm_arith_tac])
-  let reject = seq([exs(["(NIL : List[Value])",values([zero])]),rw([l("APPEND")]),exs([as_word(zero)]),rw([]),exs([candidate_tape,fast_slots,quote_scratch(check_ws)]),quote_restore()])
+  let reject = seq([exs(["(NIL : List[Value])",values([zero])]),rw([l("APPEND")]),exs([as_word(zero)]),rw([]),exs([fast_ts,fast_pool,fast_slots,quote_scratch(check_ws)]),quote_restore()])
   let remain = quote_names(k+1).filter(v=>v!="nr : Num").map(v=>"(\{v})")
   let accept = if k==0 {
     seq([quote_unfold(),get_fact("enc_quote_preserved",[alpha_ll,alpha_dl,alpha_cl,check_nc,check_ws,check_initial],tac=arw([])),

@@ -50,6 +50,7 @@ test "Standard lifting rules agree with the independent release contracts" {
 test "Standard instruction proofs include their reduction bounds" {
   load()
   for name in [
+    "chain_seed", "chain_extend", "chain_probe", "chain_lazy", "chain_token_step", "chain_tokenize",
     "std_insert", "std_rescale", "std_sizes", "std_ncl", "std_nr",
     "std_cl_order", "std_header_counts", "std_kraft", "std_histogram", "std_slots", "std_packing", "std_slot", "std_reverse",
     "std_btype", "std_append", "std_reservoir", "std_field_drain", "std_output_loop", "std_finish",
@@ -66,7 +67,8 @@ test "Standard instruction proofs include their reduction bounds" {
 ///|
 test "Standard links all native calls and their termination proofs" {
   load()
-  for name in ["enc_emit_dynamic_block_body","enc_emit_dynamic_block_call_term","enc_codes_body_ok",
+  for name in ["enc_standard_scan_body","enc_standard_scan_call_term",
+    "enc_std_basic_block_body","enc_std_basic_block_call_term","enc_emit_dynamic_block_body","enc_emit_dynamic_block_call_term","enc_codes_body_ok",
     "enc_packet_fields","enc_emission_target","enc_try_send","enc_try_send_bound",
     "dyn_std_try_dynamic_call_term","dyn_std_encode_block_call_term","dyn_std_blocks_call_term",
     "dyn_std_raw_call_term","dyn_std_zlib_call_term","dyn_std_gzip_call_term",

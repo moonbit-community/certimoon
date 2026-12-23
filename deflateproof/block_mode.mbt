@@ -1,4 +1,4 @@
-// Both the outer dispatcher and the common scanner have a mode-2 guard.
+// The outer dispatcher and the common writer have a mode-2 guard.
 // At known modes 0 and 1 only the empty arm is reachable. Bound the
 // conditional by the cost of that arm, even when the other arm calls out.
 
@@ -25,17 +25,17 @@ fn skip_standard(name : String,ops : Array[@kernel.Term],n : Int,m : String) -> 
 }
 
 ///|
-fn fast_transaction_guard(tx : Fragment) -> Fragment raise {
-  let t = tx.as_state()
-  let a = @basics.strip_comb(@kernel.concl(t.safe)).1.to_array()
-  let ls = @basics.strip_comb(a[5]).1.to_array()
-  let lc = transaction_regs()
-  lc[6] = "word(1)"
-  let prefix_ = skip_standard("fast_proposal",fast_arm()[23:27].to_owned(),37,"word(1)").subst(only_registers(lc))
-  let sub = @list.List([(ls[2],tm("(fp : \{rty})")),(a[4],tm("(rp : \{sassn})"))])
-  let apply = (th : @kernel.Thm)=>@equal.conv_rule(beta(),@kernel.inst_rule(sub,th))
-  let start : Fragment = {safe:apply(prefix_.safe),term:apply(prefix_.term)}
-  start.then_(t)
+fn Fragment::if_zero(f : Fragment,parts : Array[@kernel.Term]) -> Fragment raise {
+  let a = @basics.strip_comb(@kernel.concl(f.safe)).1.to_array()
+  let stack = @basics.strip_comb(a[5]).1.to_array()
+  let test_ = stack+[tm(as_word(zero))]+parts
+  let reduce = @simp.rewrite_rule(ths([@lists.thm("APPEND"),@arith.thm("MAX")]))
+  let cond = @bool.ispecl(@list.List(a[:5].to_owned()+test_+[a[7],a[8]]),thm("sl_if_st_g"))
+  let safe = @bool.mp(reduce(cond),reduce(f.safe))
+  let inner = @kernel.rand(@kernel.rand(@kernel.concl(f.term)))
+  let rule = @bool.ispecl(@list.List(a[1:4].to_owned()+test_+[tm("0"),inner]),thm("sl_term_if"))
+  let term = @bool.mp(reduce(rule),reduce(f.term))
+  {safe,term}
 }
 
 ///|

@@ -22,8 +22,11 @@ fn std_input_mem() -> String {
 }
 
 ///|
-fn std_retry(t : String,s : String,a : String) -> String {
-  stars(controls(block_old)+fast_spans+[output(wire_bytes)]+std_private(t,s,a),frame)
+fn std_cached() -> String {
+  let mem = stars(controls(block_old)+fast_spans+[output(wire_bytes)]+fast_private(candidate_tape,fast_slots)+
+    ["arr(val(\{std_tree_ptr}),\{std_scratch})"],frame)
+  "(h : \{heap}) => ∃ ts : \{token_list}, ∃ pool : \{word_list}, ∃ slots : \{word_list}, ∃ scratch : \{word_list}, "+
+    "\{candidate_scan} && LENGTH(scratch) == 8192 && HD(scratch) == \{candidate_price} && \{mem}(h)"
 }
 
 ///|
@@ -31,11 +34,9 @@ fn std_try_spec() -> FunctionSpec {
   let args = fast_args.filter(x=>x!="tape0" && x!="heads0")+["ncmd"]
   let regs = [wp,std_count,"word(\{chunk})",block_target,"word(\{transaction_space})","wasm_bool(\{fast_stop})"]
   let f = function_spec("std_try_dynamic",args,regs,12,"("+std_input_mem()+")",zero,frame,requires=std_ready)
-  let unchanged = std_retry(workspace_tape,fast_slots,std_scratch)
-  let retry = "∃ tape : \{word_list}, ∃ slots : \{word_list}, ∃ scratch : \{word_list}, "+
-    "\{std_ready} && \{std_space(workspace_tape,fast_slots,std_scratch)} && \{unchanged}(h)"
+  let retry = "\{std_ready} && (\{std_cached()})(h)"
   let post = "(args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => "+
-    "∃ rc : Word[32], args == \{values(["rc"])} && (if rc == word(0) { \{retry} } else { (\{std_block_spec().post})(args,gs,ms,h) })"
+    "∃ rc : Word[32], args == \{values(["rc"])} && (if rc == word(0) { \{retry} } else { (\{std_block_post(false)})(args,gs,ms,h) })"
   {..f,post}
 }
 
@@ -71,7 +72,6 @@ fn ArmPart::safety(self : ArmPart) -> @kernel.Thm raise {
 
 ///|
 fn prove_std_arm(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> Array[ArmPart] raise {
-  std_scratch_head()
   let f = pick(funcs,"std_encode_block")
   let part = @basics.strip_comb(std_ops("encode_block")[3]).1.to_array()
   let arm = @basics.dest_list(part[1]).to_array()
@@ -90,47 +90,44 @@ fn prove_std_arm(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> Arra
   let pre = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{f.pre})(\{values(f.params)},gs,ms,h)"
   let initial = "st(NIL,\{values(start)},\{pre})"
   let locals = f.params+[std_count,zero]
-  let ready = join_state(locals,std_ready,"("+std_input_mem()+")")
-  let retry = join_state(locals,std_ready+" && "+std_space(before_tape,before_heads,before_scratch),std_retry(before_tape,before_heads,before_scratch))
+  let keep = stars([std_link_mem(before_links)],frame)
+  let facts = std_ready+" && LENGTH(\{before_links}) == 32768"
+  let input = "("+std_input_mem().replace_all(old=frame,new=keep)+")"
+  let cached = "("+std_cached().replace_all(old=frame,new=keep)+")"
+  let ready = join_state(locals,facts,input)
+  let retry = join_state(locals,facts,cached)
   let hide = (p : String,vs : Array[String])=>p.replace_all(old=state_lambda,new=state_lambda+vs.map(v=>"∃ \{typed(v)}, ").join(""))
-  let saved = ["ncmd"]
-  let all = saved+["before_tape","before_heads","before_scratch"]
+  let saved = ["ncmd","before_links"]
+  let all = saved
   let b = body(initial,hide(ready,saved),[])
-  let scan_ = pick(funcs,"std_basic_block")
+  let scan_ = pick(funcs,"standard_scan")
   let params = [inst]+fast_args.map(v=>if v=="zfact" {std_ready+" && LENGTH(TL(\{std_scratch0})) == 8191"} else {"(\{typed(v)})"})+
-    ["HD(\{std_scratch0})",region(stars([std_tail_mem],frame))]
+    [std_links0,"HD(\{std_scratch0})",region(stars([std_tail_mem],frame))]
   let split = seq([get_fact("enc_std_scratch_head",[wp,std_scratch0],tac=use_hypotheses()),take_star(),both(star_rules()),arw(star_rules())])
-  let scanned = seq([exs([fast_ts,fast_pool,fast_slots,"TL(\{std_scratch0})"]),take_star(),arw(star_rules())])
-  let begin = cuts(funcs,specs,b,"std_propose",arm[:11].to_owned(),[(scan_.ordinal,params)],_=>start,_=>[],[[split],[scanned]],{})
+  let scanned = seq([exs([std_links]),arw([]),exs([fast_ts,fast_pool,fast_slots,"TL(\{std_scratch0})"]),take_star(),arw(star_rules())])
+  let begin = cuts(funcs,specs,b,"std_propose",arm[:7].to_owned(),[(scan_.ordinal,params)],_=>start,_=>[],[[split],[scanned]],{})
   let first : ArmPart = {body:b,steps:begin,hidden:[]}
   let enter = body(ready,hide(retry,all),saved)
   let test_ = pick(funcs,"std_try_dynamic")
-  let ptr = (pick(funcs,"pointer").ordinal,[inst,wp,std_ready,region("("+std_input_mem()+")")])
-  let trial = (test_.ordinal,[inst]+test_.terms())
+  let ptr = (pick(funcs,"pointer").ordinal,[inst,wp,facts,region(input)])
+  let params_ = (callee : FunctionSpec)=>[inst]+callee.vars.map(v=>{
+    if v=="zfact" {"(zfact : Bool) && LENGTH(\{before_links}) == 32768"} else {"(\{typed(v)})"}
+  })+[region(keep)]
+  let trial = (test_.ordinal,params_(test_))
   let forward = seq([exs([fast_ts,fast_pool,fast_slots,std_scratch]),arw([])])
   let check = (cond : String)=>seq([@tactics.undisch_then(tm(cond),t=>seq([both([t]),@tactics.assume_tac(t)])),@tactics.first_x_assum(t=>if @basics.is_exists(@kernel.concl(t)) {@tactics.strip_assume_tac(t)} else {@tactics.no_tac}),@logic.split_conjs()])
   let rc = "(rc : Word[32]) == word(0)"
   let ret = seq([return_value(),check("!(\{rc})"),exs([values(["rc"])]),arw([]),
-    exs([std_rate,workspace_tape,fast_slots,std_scratch,packet_next,packet_y,packet_s,as_word("tcount"),as_word("btag")]),arw([])])
-  let again = seq([check(rc),exs([workspace_tape,fast_slots,std_scratch]),arw([])])
-  let try_ = cuts(funcs,specs,enter,"std_offer",arm[11:21].to_owned(),[ptr,trial],_=>locals,_=>[],[[forward],[forward],[ret,again]],{})
+    exs([std_rate,workspace_tape,fast_slots,before_links,std_scratch,packet_next,packet_y,packet_s,as_word("tcount"),as_word("btag")]),both(star_rules()),arw([])])
+  let again = seq([check(rc),exs([before_links]),arw([]),forward])
+  let try_ = cuts(funcs,specs,enter,"std_offer",arm[7:17].to_owned(),[ptr,trial],_=>locals,_=>[],[[forward],[forward],[ret,again]],{})
   let middle : ArmPart = {body:enter,steps:try_,hidden:saved}
   let last = body(retry,state_lambda+"false",all)
-  let fallback = pick(funcs,"fast_basic_block")
-  let extra = region(stars(["arr(val(\{std_tree_ptr}),\{before_scratch})"],frame))
-  let args = [inst]+fast_args.map(v=>match v {
-    "tape0"=>before_tape
-    "heads0"=>before_heads
-    "zfact"=>"(zfact : Bool) && LENGTH(\{before_scratch}) == 8192"
-    _=>"(\{typed(v)})"
-  })+[extra]
-  let fit = seq([take_star(),arw(star_rules()),@int.asm_arith_tac])
-  let finish = seq([return_value(),exs([values([fast_block_result])]),arw([]),
-    exs([fast_rate,workspace_tape,fast_slots,before_scratch,packet_next,packet_y,packet_s,
-      as_word("word(LENGTH(\{fast_ts}))"),as_word("wasm_bool(\{fast_choice})")]),arw([]),
-    @class.asm_cases_tac(tm(block_room)),@tactics.pop_assum(t=>both([t])),@logic.split_conjs(),
-    get_fact("enc_std_fallback",plan_values,tac=use_hypotheses()) |> @tactics.try_tac, both(star_rules()),arw([]),@logic.show_goal("retry")])
-  let run = cuts(funcs,specs,last,"std_retry",arm[21:].to_owned(),[(fallback.ordinal,args)],_=>locals,_=>[],[[fit],[finish]],{})
+  let fallback = pick(funcs,"std_basic_block")
+  let finish = seq([return_value(),exs([values([std_block_result])]),arw([]),
+    exs([std_rate,workspace_tape,fast_slots,before_links,std_scratch,packet_next,packet_y,packet_s,
+      as_word("tcount"),as_word("btag")]),both(star_rules()),arw([])])
+  let run = cuts(funcs,specs,last,"std_retry",arm[17:].to_owned(),[(fallback.ordinal,params_(fallback))],_=>locals,_=>[],[[forward],[finish]],{})
   let end_ : ArmPart = {body:last,steps:run,hidden:all}
   [first,middle,end_]
 }
@@ -184,8 +181,8 @@ fn prove_std_encode(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> B
     args[3] = a[5]
     let exact = @basics.list_mk_icomb("sl_term",@list.List(args))
     let raw = @kernel.eq_mp(@equal.sym(beta()(exact)),@equal.conv_rule(beta(),total))
-    // The surrounding loop hides the current spans. Bound the two
-    // scanner calls before quantifying over their lengths.
+    // The surrounding loop hides the current spans. Bound the scanner and
+    // both emission paths before quantifying over the span lengths.
     let mono = @bool.ispecl(@list.List(args+[tm("1800000000000")]),thm("enc_uniform_cost"))
     let limit = @tactics.prove(@basics.dest_imp(@kernel.concl(mono)).0,
       seq([@logic.beta_goal(),strip(),@tactics.repeat_tac(@class.cond_cases_tac),@int.asm_arith_tac]))

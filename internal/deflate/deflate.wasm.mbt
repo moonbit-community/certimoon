@@ -26,6 +26,12 @@ extern "wasm" fn basic_block(
   #|    (local.set $tokens (i32.add (local.get $w) (i32.const 64)))
   #|    (local.set $heads (i32.add (local.get $w) (i32.const 131136)))
   #|    (local.set $bits (i32.const 10)) ;; header and EOB
+  #|    ;; The private mode-2 entry consumes the already checked Standard tape.
+  #|    ;; Its history length argument carries the token count.
+  #|    (if (i32.eq (local.get $mode) (i32.const 2)) (then
+  #|      (local.set $bits (i32.load offset=327744 (local.get $w)))
+  #|      (local.set $count (local.get $hn))
+  #|    ) (else
   #|    ;; Hash three bytes, including triples straddling the history boundary.
   #|    (if (i32.ge_u (local.get $n) (i32.const 3)) (then
   #|      (memory.fill (local.get $heads) (i32.const 0) (i32.const 65536))
@@ -110,11 +116,6 @@ extern "wasm" fn basic_block(
   #|      (local.set $pos (i32.add (local.get $pos) (local.get $len)))
   #|      (br $tokenize)
   #|    ))
-  #|    ;; Standard borrows just the scanner. Publish the price in private
-  #|    ;; scratch and return the count without touching control or output.
-  #|    (if (i32.eq (local.get $mode) (i32.const 2)) (then
-  #|      (i32.store offset=327744 (local.get $w) (local.get $bits))
-  #|      (return (local.get $count))
   #|    ))
   #|    (local.set $size (i32.add (local.get $n) (i32.const 5)))
   #|    (local.set $fixed (i32.lt_u (local.get $bits) (i32.shl (local.get $size) (i32.const 3))))

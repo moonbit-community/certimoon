@@ -20,10 +20,10 @@ fn BlockLoop::after(m : BlockLoop) -> String {
   let lc = m.regs[:11].to_owned()+["word(\{plen})","word(\{m.cost()})","word(\{chunk})"]
   let words = ["word(\{start}+\{plen})","word(\{fast_loop_position}+\{m.cost()})","word(\{packet_y})","word(\{packet_s})"]+m.last_words()
   let mem = if m.standard {
-    stars([fast_pair,output(packet_next)]+controls(words)+std_private(workspace_tape,fast_slots,std_scratch),frame)
+    stars([fast_pair,output(packet_next)]+controls(words)+std_private(workspace_tape,fast_slots,std_links,std_scratch),frame)
   } else {fast_run_mem(packet_next,words,workspace_tape,fast_slots)}
   let plan = m.stream.step.replace_all(old=wire_bytes,new=framed_wire)
-  let bound = if m.standard {std_space(workspace_tape,fast_slots,std_scratch)} else {fast_space(workspace_tape,fast_slots)}
+  let bound = if m.standard {std_space(workspace_tape,fast_slots,std_links,std_scratch)} else {fast_space(workspace_tape,fast_slots)}
   let exists = if m.standard {std_block_exists} else {
     "∃ ts : \{token_list}, ∃ tape : \{word_list}, ∃ slots : \{word_list}, ∃ next : \{bs}, ∃ y : Num, ∃ s : Num, "
   }
@@ -39,7 +39,7 @@ fn BlockLoop::step_calls(m : BlockLoop,funcs : Array[FunctionSpec]) -> Array[(In
     (pick(funcs,"history_ptr").ordinal,[inst,hp,seed_len,src,start,m.step,fp]),
     (pick(funcs,"history_size").ordinal,[inst,seed_len,start,m.step,fp]),p(src),p(dst),
     (pick(funcs,m.name+"encode_block").ordinal,[inst,active_ptr,window_data,here,part,dst,buf,wp,is_end,framed_wire,
-      wire_carry,wire_bits,before_tape,before_heads,words[0],words[1],words[4],words[5],m.step]+(if m.standard {[before_scratch]} else {[]})+[
+      wire_carry,wire_bits,before_tape,before_heads,words[0],words[1],words[4],words[5],m.step]+(if m.standard {[before_links,before_scratch]} else {[]})+[
       region("star(\{fast_unused},\{frame})")])]
 }
 
@@ -106,10 +106,10 @@ fn active_close(m : BlockLoop) -> Array[@tactics.Tactic] raise {
     have("!(\{fast_run_limit} <= \{cap})",seq([@tactics.disch_tac,
       get_fact(m.stream.tag+"stream_preflight",fast_loop_args+[m.stream.witness,origin,"0",cap],tac=seq([rw([@arith.thm("ADD_CLAUSES")]),use_hypotheses()])),
       both([l("LENGTH_APPEND")]),@int.asm_arith_tac])),
-    exs([values([full])]),arw([]),exs(["false",wire_bytes,start,workspace_tape,fast_slots]+fast_loop_words[2:].to_owned().map(as_word)+(if m.standard {[std_scratch]} else {[]})),
+    exs([values([full])]),arw([]),exs(["false",wire_bytes,start,workspace_tape,fast_slots]+fast_loop_words[2:].to_owned().map(as_word)+(if m.standard {[std_links,std_scratch]} else {[]})),
     take_star(),arw([]),rw([@equal.gsym(l("LENGTH_EQ_NIL"))]+star_rules())])
   let items = if m.standard {
-    [std_rate,workspace_tape,fast_slots,std_scratch,packet_next,packet_y,packet_s,as_word("tcount"),as_word("btag")]
+    [std_rate,workspace_tape,fast_slots,std_links,std_scratch,packet_next,packet_y,packet_s,as_word("tcount"),as_word("btag")]
   } else {[fast_ts,workspace_tape,fast_slots,packet_next,packet_y,packet_s]}
   let ok = seq([sign(true),exs(items),
     take_star(),arw([sum]),rw([@equal.gsym(l("LENGTH_EQ_NIL"))]+star_rules())])
@@ -125,7 +125,7 @@ fn active_advance(m : BlockLoop,done : Bool) -> @tactics.Tactic raise {
   let slots = "(slots' : \{word_list})"
   let out = fast_wire_out
   let cost = m.cost().replace_all(old=m.stream.witness,new=ts)
-  let scratch = if m.standard {["(scratch' : \{word_list})"]} else {[]}
+  let scratch = if m.standard {["(links' : \{word_list})","(scratch' : \{word_list})"]} else {[]}
   let extra = if m.standard {[as_word("tcount"),as_word("btag")]} else {
     m.last_words().map(x=>as_word(x.replace_all(old=fast_ts,new=ts)))
   }

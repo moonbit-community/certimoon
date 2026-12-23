@@ -152,7 +152,7 @@ fn typed(v : String) -> String {
     "fields" => fast_fields_ty
     "carry" | "rembits" => "Num"
     "hist" | "wire" | "lead" => bs
-    "tape0" | "heads0" | "before_tape" | "before_heads" | "before_scratch" | "frontws" | "bins" | "endws" | "weights" | "weights0" | "runsw" | "fields0" | "scratch" | "scratch0" | "tape" | "slots" => word_list
+    "links" | "links0" | "before_links" | "tape0" | "heads0" | "before_tape" | "before_heads" | "before_scratch" | "frontws" | "bins" | "endws" | "weights" | "weights0" | "runsw" | "fields0" | "scratch" | "scratch0" | "tape" | "slots" => word_list
     "nw" | "idx" | "lower" | "leaves" | "size" | "nl" | "nd" | "nc" | "id" | "hlen" | "flag" => "Num"
     "head" | "suffix" | "xs" => bs
     _ => w32

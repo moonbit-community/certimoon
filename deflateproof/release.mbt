@@ -71,12 +71,12 @@ fn expected_total(name : String,fast~ : Bool = false,standard~ : Bool = false) -
   let tree_view = (fields : String,s : String) => {
     "region_image(enc_std_regions(src,dst,t,work,nw,input,buf,tab,\{fields}),outside,EL(j,s_mems(\{s})))"
   }
-  let tree_initial = tree_view(dirty+",tape0,heads0,scratch0","s")
+  let tree_initial = tree_view(dirty+",tape0,heads0,links0,scratch0","s")
   let supported = if gzip {"(nw < 360512 || LENGTH(tab) < 8192)"} else {"nw < 360512"}
   let std_enabled = "(mode == word(2) && !(\{supported}))"
-  let std_private = private_+" && LENGTH(scratch0) == 8192"
+  let std_private = private_+" && LENGTH(links0) == 32768 && LENGTH(scratch0) == 8192"
   let buffers = if specialized {
-    "∀ tape0 : List[Word[32]], ∀ heads0 : List[Word[32]], "+(if standard {"∀ scratch0 : List[Word[32]], "} else {""})
+    "∀ tape0 : List[Word[32]], ∀ heads0 : List[Word[32]], "+(if standard {"∀ links0 : List[Word[32]], ∀ scratch0 : List[Word[32]], "} else {""})
   } else {""}
   let table = if gzip {" && 8192 <= LENGTH(tab) && crc_table_ok(take(8192,tab))"} else {""}
   let select = if fast {
@@ -85,15 +85,15 @@ fn expected_total(name : String,fast~ : Bool = false,standard~ : Bool = false) -
     " && 360512 <= nw\{table} && \{std_private}) && \{tree_initial}"
   } else {
     "\{pre}) && (if \{enabled} { (∃ tape0 : List[Word[32]], ∃ heads0 : List[Word[32]], \{private_} && \{initial}) } "+
-      "else if \{std_enabled} { (∃ tape0 : List[Word[32]], ∃ heads0 : List[Word[32]], ∃ scratch0 : List[Word[32]], \{std_private} && \{tree_initial}) } "+
+      "else if \{std_enabled} { (∃ tape0 : List[Word[32]], ∃ heads0 : List[Word[32]], ∃ links0 : List[Word[32]], ∃ scratch0 : List[Word[32]], \{std_private} && \{tree_initial}) } "+
       "else { \{view(dirty,"s")} })"
   }
   let result = "(if accepted { word(LENGTH(written)) } else { word(4294967294) })"
   let fields = "written,word(idx),word(LENGTH(written)),u2,u3,u4,u5,tape,slots"
   let compressed = (trees : Bool) => {
-    let memory = if trees {tree_view(fields+",scratch","s2")} else {fast_view(fields,"s2")}
-    let more = if trees {"∃ scratch : List[Word[32]], "} else {""}
-    let extent = if trees {"LENGTH(scratch) == 8192 && "} else {""}
+    let memory = if trees {tree_view(fields+",links,scratch","s2")} else {fast_view(fields,"s2")}
+    let more = if trees {"∃ links : List[Word[32]], ∃ scratch : List[Word[32]], "} else {""}
+    let extent = if trees {"LENGTH(links) == 32768 && LENGTH(scratch) == 8192 && "} else {""}
     let wire = if trees {"standard_wire"} else {"fast_wire"}
     (
     $|(∃ accepted : Bool, ∃ written : \{bs}, ∃ idx : Num, ∃ tape : List[Word[32]], ∃ slots : List[Word[32]],

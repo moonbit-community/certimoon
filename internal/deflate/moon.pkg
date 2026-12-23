@@ -6,6 +6,7 @@ import {
 
 options(targets: {
   "standard.mbt": [ "wasm" ],
+  "matcher.wasm.mbt": [ "wasm" ],
   "trees.wasm.mbt": [ "wasm" ],
   "dynamic.wasm.mbt": [ "wasm" ],
   "entry.mbt": [ "wasm" ],

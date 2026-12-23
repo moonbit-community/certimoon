@@ -119,9 +119,45 @@ test "Standard workspace gates, exact dynamic preflight and untouched gaps" {
   assert_eq(@deflate.deflate_raw(src, short, 2, b"", 0, work), -2)
   assert_eq(Bytes::from_array(short[:]), Bytes::make(n - 1, b'?'))
   for i in 0..<24 { assert_eq(work[i], b'\x00') }
-  for (i, j) in [(24, 64), (196672, 327744), (360512, 360529)] {
+  for (i, j) in [(24, 64), (196672 + 2 * 9998, 327744), (360512, 360529)] {
     assert_eq(Bytes::from_array(work[i:j]), Bytes::make(j - i, b'!'))
   }
   assert_eq(@deflate.deflate_raw(b"", dst, 2, b"", 0, work), 2)
   assert_eq(control(work, 20), 1)
+}
+
+///|
+test "Standard reuses lazy and interior matches when fixed wins" {
+  let work = FixedArray::make(360512, b'!')
+  let dst = FixedArray::make(64, b'?')
+  for (data, dict, count, first, last) in [
+    (b"ABCDEFG", b"BCDEFG!ABC?", 2, 65, 260 | (6 << 14) | (3 << 19)),
+    (b"ABCDEFG!BCDE", b"ABCDEFG?", 3, 261 | (5 << 14) | (1 << 19), 258 | (5 << 14)),
+    (Bytes::make(258, b'x'), b"x", 1, 285, 285),
+  ] {
+    let n = @deflate.deflate_raw(data, dst, 2, dict, 1, work)
+    assert_true(n > 0)
+    assert_eq(control(work, 16), count)
+    assert_eq(control(work, 20), 1)
+    assert_eq(control(work, 64), first)
+    assert_eq(control(work, 64 + 4 * (count - 1)), last)
+    assert_eq(control(work, 196672) & 65535, 65535)
+    let short = FixedArray::make(n - 1, b'?')
+    assert_eq(@deflate.deflate_raw(data, short, 2, dict, 1, work), -2)
+    assert_eq(Bytes::from_array(short[:]), Bytes::make(n - 1, b'?'))
+    assert_eq(control(work, 64 + 4 * (count - 1)), last)
+  }
+}
+
+///|
+test "Standard indexes the final full-window trigram without aliasing the sentinel" {
+  let data = Bytes::make(32768, b'x')
+  let work = FixedArray::make(360512, b'!')
+  let dst = FixedArray::make(32773, b'?')
+  assert_true(@deflate.deflate_raw(data, dst, 2, Bytes::make(32768, b'x'), 1, work) > 0)
+  let links = 196672
+  assert_eq(control(work, links) & 65535, 65535)
+  assert_eq(control(work, links + 2 * 65533) & 65535, 65532)
+  assert_eq(control(work, links + 2 * 65534), 0x21212121)
+  assert_eq(control(work, 64), 285)
 }

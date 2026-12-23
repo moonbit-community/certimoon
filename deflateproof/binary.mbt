@@ -102,6 +102,11 @@ fn build_encoder() -> Unit raise {
   match_rules()
   literal_arm()
   greedy_step()
+  section("Standard bounded chains and one-byte lazy matching")
+  chain_access()
+  chain_match_rules()
+  ignore(chain_seed())
+  ignore(chain_tokenize())
   section("Standard queue safety and weight rescaling")
   std_queue_rules()
   std_insert()
@@ -167,6 +172,7 @@ fn build_encoder() -> Unit raise {
     }
   }
   funcs.push(std_native(std_scan_spec(),funcs.length()))
+  funcs.push(std_native(std_retry_spec(),funcs.length()))
   section("Standard mixed-block traversal")
   standard_routes()
   std_packet_header()
@@ -177,6 +183,7 @@ fn build_encoder() -> Unit raise {
   stream_rules(standard=true)
   stream_progress(standard=true)
   std_stream_progress()
+  std_scratch_head()
   let specs = define_specs(funcs)
   let (table,safety) = link(funcs,specs)
   prove_proposal(funcs,specs,table)

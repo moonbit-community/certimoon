@@ -13,6 +13,19 @@ fn FunctionSpec::unfold(f : FunctionSpec) -> Array[@kernel.Thm] {
 }
 
 ///|
+/// Keep clause selection logarithmic in the number of native contracts.
+/// The leaves and the proof branches have the same left-to-right order.
+fn spec_cases(
+  clauses : Array[String], paths : Array[Array[@tactics.Tactic]], lo : Int, hi : Int,
+) -> String {
+  if hi == lo+1 { return clauses[lo] }
+  let mid = (lo+hi)/2
+  for i in lo..<mid { paths[i].push(@tactics.disj1_tac) }
+  for i in mid..<hi { paths[i].push(@tactics.disj2_tac) }
+  "("+spec_cases(clauses,paths,lo,mid)+" || "+spec_cases(clauses,paths,mid,hi)+")"
+}
+
+///|
 fn define_specs(funcs : Array[FunctionSpec],parent? : String) -> Array[@kernel.Thm] raise {
   let scope = funcs[0].scope
   let disj = funcs.map(f => {
@@ -21,28 +34,30 @@ fn define_specs(funcs : Array[FunctionSpec],parent? : String) -> Array[@kernel.T
     let vars = f.binders().map(v => "∃ \{v}, ").join("")
     "(a == sfunc_ind(inst,\{f.index}) && (\{vars}P == \{f.abbrev("pre")} && Q == \{f.abbrev("post")}))"
   })
-  if parent is Some(base) { disj.insert(0,base+"_spec(inst,a,P,Q)") }
+  let paths : Array[Array[@tactics.Tactic]] = funcs.map(_=>[])
+  let inherited = if parent is Some(base) {
+    for path in paths { path.push(@tactics.disj2_tac) }
+    base+"_spec(inst,a,P,Q) || "
+  } else { "" }
+  let cases = spec_cases(disj,paths,0,funcs.length())
   def(
     "\{scope}_spec",
-    "\{scope}_spec((inst : Inst), (a : Num), (P : \{fprop}), (Q : \{fprop})) == (\{disj.join(" || ")})",
+    "\{scope}_spec((inst : Inst), (a : Num), (P : \{fprop}), (Q : \{fprop})) == (\{inherited}\{cases})",
   )
   funcs.mapi((idx, f) => {
-    let pick = Array::make(idx+(if parent is Some(_) {1} else {0}), @tactics.disj2_tac)
-    if idx + 1 < funcs.length() {
-      pick.push(@tactics.disj1_tac)
-    }
+    let fresh = f.binders().map(v=>tm("(arg_"+v+")"))
     let vars = f.binders().map(v => "∀ \{v}, ").join("")
     let named = lemma(
       "\{scope}_\{f.name}_spec",
       "∀ inst : Inst, \{vars}\{scope}_spec(inst,sfunc_ind(inst,\{f.index}),\{f.abbrev("pre")},\{f.abbrev("post")})",
       seq(
-        [
-          @tactics.repeat_tac(@tactics.gen_tac),
-          @tactics.conv_tac(@simp.rewr_conv(thm("\{scope}_spec"))),
-        ] +
-        pick +
+        // Use distinct names for the witnesses so substituting P and Q
+        // never captures a variable under the nested clause binders.
+        [@tactics.gen_tac]+fresh.map(v=>@tactics.x_gen_tac(v))+
+        [@tactics.conv_tac(@simp.rewr_conv(thm("\{scope}_spec")))]+
+        paths[idx] +
         [@tactics.thenl(@tactics.conj_tac,@list.List([@tactics.refl_tac,@tactics.all_tac]))] +
-        f.terms().map(v => @tactics.exists_tac(tm(v))) +
+        fresh.map(v => @tactics.exists_tac(v)) +
         [@tactics.conj_tac,@tactics.refl_tac],
       ),
     )

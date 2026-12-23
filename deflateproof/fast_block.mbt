@@ -44,6 +44,13 @@ fn block_answer() -> String {
 }
 
 ///|
+fn tape_address() -> @kernel.Thm raise {
+  let neg = @words.word_rule(tm("word_sub(\{wp},(k : Word[32])) == word_add(work,word_neg(k))"))
+  @tactics.prove(tm("word_sub(\{wp},word(4294967232)) == word_add(work,word(64))"),
+    seq([rw([@bool.gen_all(neg)]),@tactics.conv_tac(@words.word_reduce_conv),rw([])]))
+}
+
+///|
 fn block_active() -> Unit raise {
   let regs = block_initial()
   let rp = block_answer()
@@ -60,6 +67,7 @@ fn block_active() -> Unit raise {
   regs[11] = "word(\{wire_bits})"
   regs[14] = "word(\{wire_carry})"
   regs[17] = "word(10)"
+  regs[33] = block_tape_ptr
   regs[30] = block_heads_ptr
   let extra = region("(h : \{heap}) => (\{block_stable}) && "+
     stars(controls(block_old)+[output(wire_bytes)],frame)+"(h)")
@@ -71,7 +79,6 @@ fn block_active() -> Unit raise {
   let after = @basics.strip_comb(@kernel.concl(scan_.safe)).1.to_array()[7]
   let enter = seq([rw(norm+[thm("st")]),strip(),@logic.subst_only("i"),exs([fast_ts,fast_pool,fast_slots]+greedy_temps.map(j=>as_word("t\{j}"))),
     both(star_rules()),arw([])])
-  let plan = scan_.then_(tail.pre(after,enter))
   let mem = block_start_mem()
   let input = join_state(block_initial(),block_input,mem)
   let next = join_state(regs,block_input,mem)
@@ -79,11 +86,17 @@ fn block_active() -> Unit raise {
     "∀ carry : Num, ∀ rembits : Num, ∀ pool : \{word_list}, ∀ slots : \{word_list}, "+
     ["m0","m1","m4","m5"].map(m=>"∀ \{m} : Word[32], ").join("")+"∀ labs : List[\{sassn}], ∀ fp : \{rty}, "
   let arm = fast_arm()
-  let init = fragment("fast_block_loads",vars,rp,input,arm[:12].to_owned(),next,"labs",
-    [seq([take_star(),both(star_rules()),arw([])])],rules=store_rules).subst([])
+  regs[30] = zero
+  let loaded = join_state(regs,block_input,mem)
+  let pushed = loaded.replace_all(old="vs == NIL",new="vs == \{values([zero])}")
+  let init = fragment("fast_block_loads",vars,rp,input,arm[:15].to_owned(),pushed,"labs",
+    [seq([take_star(),both(star_rules()+[tape_address(),@wasm.thm("wasm_bool")]),@tactics.conv_tac(@words.word_reduce_conv),arw([])])],rules=store_rules).subst([])
   let prepare = seq([rw(norm),strip(),get_fact("enc_dest",[wp,"64"]),get_fact("enc_dest",[wp,"131136"]),
     both(star_rules()),arw([]),@int.asm_arith_tac])
-  let full = init.then_(plan.pre(tm(next),prepare))
+  let setup = fragment("fast_block_heads",vars,rp,loaded,fast_scan_arm()[:4].to_owned(),next,"labs",[arw([])]).subst([])
+  let parts = @basics.strip_comb(arm[15]).1.to_array()
+  let scan_arm = setup.then_(scan_.pre(tm(next),prepare)).as_state().wrap_block(@kernel.rand(parts[0])).if_zero(parts)
+  let full = init.then_(scan_arm.pre(tm(pushed),rw([thm("st"),@lists.thm("APPEND")]))).then_(tail.pre(after,enter))
   let ops = @basics.dest_list(@logic.triple_l_terms(@kernel.concl(full.safe)).1).to_array()
   guard ops.length() == arm.length() && ops.mapi((j,op)=>@basics.aconv(op,arm[j])).iter().all(b=>b) else {
     raise Failure("active encoder proof does not match release arm")

@@ -34,7 +34,7 @@ fn adequacy(funcs : Array[FunctionSpec],f : FunctionSpec) -> Closure raise {
   let whole = apply("sl_term_whole",a+[b]+init)
   let adequate = apply("sl_triple_m_adequate_whole",a+[post]+init+final_vars)
   let store = "s_funcs(s) == fs && f_inst(f) == inst && smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f)"
-  let before = if standard {std_image(nil,dirty,fast_tape0,fast_heads0,std_scratch0,mem)} else if fast {fast_image(nil,dirty,fast_tape0,fast_heads0,mem)} else {image(nil,dirty,mem)}
+  let before = if standard {std_image(nil,dirty,fast_tape0,fast_heads0,std_links0,std_scratch0,mem)} else if fast {fast_image(nil,dirty,fast_tape0,fast_heads0,mem)} else {image(nil,dirty,mem)}
   let valid = if standard {kind.std_valid()} else if fast {kind.fast_valid()} else {kind.valid}
   let layout = "(\{valid}) && \{before}"
   let precond = "\{natives(funcs)} && \{store} && \{layout}"

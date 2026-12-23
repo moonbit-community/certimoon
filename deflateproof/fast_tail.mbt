@@ -25,7 +25,7 @@ fn active_raw_return(f : Format) -> @tactics.Tactic raise {
 
 ///|
 fn Format::trailer_vars(f : Format) -> Array[String] {
-  ["out","tape","slots","tcount","btag"]+(if f.standard {["scratch"]} else {[]})
+  ["out","tape","slots","tcount","btag"]+(if f.standard {["links","scratch"]} else {[]})
 }
 
 ///|

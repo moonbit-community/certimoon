@@ -27,6 +27,11 @@ fn fast_arm() -> Array[@kernel.Term] raise {
 }
 
 ///|
+fn fast_scan_arm() -> Array[@kernel.Term] raise {
+  @basics.dest_list(@basics.strip_comb(fast_arm()[15]).1.to_array()[2]).to_array()
+}
+
+///|
 fn seed_rules() -> Unit raise {
   let w = @words.thm
   let add = @words.word_rule(tm("word_add(word_add(\{hp},(i : Word[32])),(k : Word[32])) == word_add(word_add(i,k),hp)"))
@@ -140,8 +145,8 @@ fn seed_loop() -> Fragment raise {
       raise Failure("missing hash store")
     },arw([thm("enc_update_length")]),@int.asm_arith_tac])
   let finish = seq([test_,exs([fast_slots]),have("\{i} == \{fast_hlen}",@int.asm_arith_tac),arw([@arith.thm("LE_REFL")])])
-  let arm = fast_arm()
-  let seed = @basics.dest_list(@basics.strip_comb(arm[15]).1.to_array()[1]).to_array()
+  let arm = fast_scan_arm()
+  let seed = @basics.dest_list(@basics.strip_comb(arm[7]).1.to_array()[1]).to_array()
   let ops = @basics.dest_list(@kernel.rand(seed[4])).to_array()
   let body = fragment("fast_seed_body",args,"rp",pre,ops,post,"CONS(\{dec},labs)",
     [read,read,read,@int.arith_tac,next,finish],rules=["enc_seed_byte","enc_heads_store"]+store_rules)

@@ -12033,6 +12033,413 @@ word_popcount
 _UNGUARDED_PATTERN
 ```
 
+## Theorem `enc_chain_tokenize_bound`
+
+289 definitions: 244 in wasm, 18 in logic, 0 in crc32, 23 in compressspec, 0 in crc32proof, 4 in deflateproof.
+
+### From logic (18)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+irreducible
+bounded
+sl_term
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (23)
+
+```
+len_base
+len_extra
+dist_base
+dist_extra
+length_formula
+distance_formula
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+match_span
+FixedToken
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (4)
+
+```
+enc_pack_token
+enc_token_word
+enc_price
+enc_scan
+```
+
+### From hol_light (77 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+\/
+_0
+==>
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_jushr
+_SEQPATTERN
+word_popcount
+_UNGUARDED_PATTERN
+```
+
 ## Theorem `enc_budget_step`
 
 15 definitions: 2 in wasm, 0 in logic, 0 in crc32, 10 in compressspec, 0 in crc32proof, 3 in deflateproof.
@@ -14837,9 +15244,9 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_fast_transaction`
 
-299 definitions: 244 in wasm, 17 in logic, 0 in crc32, 29 in compressspec, 0 in crc32proof, 9 in deflateproof.
+298 definitions: 244 in wasm, 16 in logic, 0 in crc32, 29 in compressspec, 0 in crc32proof, 9 in deflateproof.
 
-### From logic (17)
+### From logic (16)
 
 ```
 hdisj
@@ -14851,7 +15258,6 @@ heap_of
 gvals
 globs_ok
 lift
-st
 words_bytes
 arr
 keep
@@ -15254,9 +15660,9 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_fast_transaction_bound`
 
-291 definitions: 244 in wasm, 19 in logic, 0 in crc32, 23 in compressspec, 0 in crc32proof, 5 in deflateproof.
+290 definitions: 244 in wasm, 18 in logic, 0 in crc32, 23 in compressspec, 0 in crc32proof, 5 in deflateproof.
 
-### From logic (19)
+### From logic (18)
 
 ```
 hdisj
@@ -15268,7 +15674,6 @@ heap_of
 gvals
 globs_ok
 lift
-st
 words_bytes
 arr
 keep
@@ -21760,2135 +22165,7 @@ REPLICATE
 
 ## Theorem `enc_try_proposal`
 
-482 definitions: 244 in wasm, 18 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 127 in deflateproof.
-
-### From logic (18)
-
-```
-hdisj
-hunion
-star
-emp
-pts_heap
-pts
-heap_of
-gvals
-globs_ok
-lift
-words_bytes
-arr
-keep
-region_cells
-safer
-inv_ok
-specs_ok
-sl_triple_g
-```
-
-### From wasm (244)
-
-```
-take
-drop
-takefill
-list_update
-concat
-map_option
-pred_option
-those
-v128
-unop_vec
-binop_vec
-limit_t
-Ki64
-host
-t_num
-t_vec
-t_ref
-valtype
-tp_num
-tp_vec
-tf
-tb
-tab_t
-tab_t_lim
-tab_t_reftype
-v_num
-v_ref
-v_vec
-value
-sx
-sat
-unop_i
-unop_f
-unop
-binop_i
-binop_f
-binop
-testop
-relop_i
-relop_f
-relop
-cvtop
-shape_vec_i
-shape_vec_f
-shape_vec
-loadop_vec
-storeop_vec
-b_e
-inst
-cl
-tab_size
-tab_max
-global
-wstore
-wframe
-einstr
-lholed
-msb_byte
-zero_byte
-negone_byte
-bytes_takefill
-msbyte
-mem_length
-mem_max
-read_bytes
-write_bytes
-mem_append
-int_clz
-int_ctz
-int_popcnt
-int_div_u
-int_div_s
-int_rem_u
-int_rem_s
-int_eqz
-float_neg
-float_abs
-float_ceil
-float_floor
-float_trunc
-float_nearest
-float_sqrt
-float_add
-float_sub
-float_mul
-float_div
-float_min
-float_max
-float_copysign
-float_eq
-float_lt
-float_gt
-float_le
-float_ge
-zero_f32
-zero_f64
-app_ternop_vec_v
-app_test_vec_v
-app_shift_vec_v
-ui32_trunc_f32
-ui32_trunc_sat_f32
-si32_trunc_f32
-si32_trunc_sat_f32
-ui32_trunc_f64
-ui32_trunc_sat_f64
-si32_trunc_f64
-si32_trunc_sat_f64
-ui64_trunc_f32
-ui64_trunc_sat_f32
-si64_trunc_f32
-si64_trunc_sat_f32
-ui64_trunc_f64
-ui64_trunc_sat_f64
-si64_trunc_f64
-si64_trunc_sat_f64
-f32_convert_ui32
-f32_convert_si32
-f32_convert_ui64
-f32_convert_si64
-f64_convert_ui32
-f64_convert_si32
-f64_convert_ui64
-f64_convert_si64
-wasm_demote
-wasm_promote
-deserialise_f32
-deserialise_f64
-serialise_f32
-serialise_f64
-wasm_wrap
-wasm_extend_u
-wasm_extend_s
-le_bytes
-num_of_bytes
-zero_v128
-deserialise_v128
-serialise_v128
-serialise_i32
-serialise_i64
-deserialise_i32
-deserialise_i64
-wasm_bool
-int32_minus_one
-mem_size
-mem_grow
-load
-sign_extend
-load_packed
-store
-store_packed
-store_tab1
-load_tabs1
-store_tabs1
-grow_tab
-host_func_apply
-wasm_deserialise_num
-bits_num
-bits_vec
-bitzero_num
-bitzero_vec
-bitzero_ref
-bitzero
-n_zeros
-typeof_num
-is_null_ref
-vec_i_length
-vec_f_length
-vec_length
-vec_i_num
-vec_f_num
-vec_num
-t_num_length
-t_vec_length
-tp_num_length
-tp_vec_length
-tp_vec_num
-app_unop_i
-app_unop_i_v
-app_unop_f
-app_unop_f_v
-app_extend_s
-app_unop
-app_binop_i
-app_binop_i_v
-app_binop_f
-app_binop_f_v
-app_binop
-app_testop_i
-app_testop
-app_relop_i
-app_relop_i_v
-app_relop_f
-app_relop_f_v
-app_relop
-insert_lane_vec_bs
-lane_bytes
-v128_u8
-v128_u16
-v128_pack16
-v128_u32
-v128_pack32
-app_unop_vec_v
-v128_bin
-app_binop_vec_v
-app_unop_vec
-app_binop_vec
-app_ternop_vec
-app_test_vec
-app_shift_vec
-app_splat_vec
-app_extract_vec
-app_replace_vec
-read_bytes_vec
-load_packed_vec
-load_vec
-insert_lane_vec
-store_serialise_vec
-cvt_i32
-cvt_i64
-cvt_f32
-cvt_f64
-cvt
-wasm_reinterpret
-cl_type
-tb_tf
-stypes
-sfunc_ind
-sglob_ind
-sglob
-sglob_val
-smem_ind
-tab_cl_ind
-is_some_const_ref_func
-stab_cl_ind
-stab
-stab_ind
-update_glob
-supdate_glob
-v_to_e
-Lfilled
-reduce_simple
-reduce
-lfill
-lh_depth
-```
-
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (83)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-length_formula
-distance_formula
-fixed_litlen_lengths
-fixed_dist_lengths
-widths_take
-Phase
-ZState
-cursor
-history
-produced
-initial_state
-adler_chunk
-adler32
-adler_lo
-adler_hi
-adler32_seed_update
-deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
-store_be32
-store_zhead
-store_ghead
-store_gtail
-store_add
-store_fit
-store_prefix
-store_commit
-append_bits
-reverse_bits
-fixed_width
-fixed_code
-fixed_litlen
-fixed_dist
-fixed_length_index
-fixed_distance_index
-fixed_field
-fixed_symbol_field
-fixed_match_end
-fixed_match_fields
-match_span
-fast_stored_fields
-fast_emit
-fast_range
-fast_path
-fast_wire
-FixedToken
-field_end
-write_fields
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-packet_legal
-flush_bytes
-fast_stored_size
-fast_use_fixed
-fast_cost
-dynamic_code
-dynamic_symbol
-run_fields
-run_stream
-standard_best
-standard_type
-```
-
-### From crc32proof (5)
-
-```
-crc32_public
-crc_table_word
-crc_entry
-crc_slices
-crc_table_ok
-```
-
-### From deflateproof (127)
-
-```
-enc_out
-enc_size
-enc_head
-enc_pack_token
-enc_lbits
-enc_dbits
-enc_pending
-enc_backlog
-enc_used
-enc_kraft
-enc_shape
-enc_depth
-enc_cl_ordered
-enc_cl_prefix
-enc_token_word
-enc_price
-enc_field_word
-enc_coded
-enc_in_tree
-enc_covers
-enc_covered
-enc_dynamic_charge
-enc_dynamic_cost
-enc_book
-enc_fields_at
-enc_supply
-enc_scan
-enc_part
-enc_packet
-enc_padded
-enc_plan
-enc_header_regions
-enc_headers
-enc_extra
-enc_work
-enc_zsize
-enc_wire
-enc_status
-enc_length_pre
-enc_length_post
-enc_gtail_pre
-enc_gtail_post
-enc_ztail_pre
-enc_ztail_post
-enc_header_pre
-enc_header_post
-enc_size_pre
-enc_size_post
-enc_history_size_pre
-enc_history_size_post
-enc_history_ptr_pre
-enc_history_ptr_post
-enc_pointer_pre
-enc_pointer_post
-enc_basic_block_pre
-enc_basic_block_post
-enc_validate_runs_pre
-enc_validate_runs_post
-enc_validate_and_assign_codes_pre
-enc_validate_and_assign_codes_post
-enc_price_dynamic_pre
-enc_price_dynamic_post
-enc_prepare_header_pre
-enc_prepare_header_post
-enc_emit_dynamic_block_pre
-enc_emit_dynamic_block_post
-enc_rle_encode_lengths_pre
-enc_rle_encode_lengths_post
-enc_cl_order_size_pre
-enc_cl_order_size_post
-enc_trim_lengths_pre
-enc_trim_lengths_post
-enc_add_cl_leaf_pre
-enc_add_cl_leaf_post
-enc_merge_queues_pre
-enc_merge_queues_post
-enc_sort_leaves_pre
-enc_sort_leaves_post
-enc_count_symbols_pre
-enc_count_symbols_post
-enc_fold_pre
-enc_fold_post
-enc_update_pre
-enc_update_post
-enc_gzip_pre
-enc_gzip_post
-enc_zlib_pre
-enc_zlib_post
-enc_raw_pre
-enc_raw_post
-enc_gzip_entry_pre
-enc_gzip_entry_post
-enc_zlib_entry_pre
-enc_zlib_entry_post
-enc_raw_entry_pre
-enc_raw_entry_post
-enc_blocks_pre
-enc_blocks_post
-enc_encode_block_pre
-enc_encode_block_post
-enc_build_huffman_lengths_pre
-enc_build_huffman_lengths_post
-enc_crc_pre
-enc_crc_post
-enc_std_add_cl_leaf_pre
-enc_std_add_cl_leaf_post
-enc_fast_basic_block_pre
-enc_fast_basic_block_post
-enc_fast_encode_block_pre
-enc_fast_encode_block_post
-enc_fast_blocks_pre
-enc_fast_blocks_post
-enc_fast_raw_entry_pre
-enc_fast_raw_entry_post
-enc_fast_raw_pre
-enc_fast_raw_post
-enc_fast_zlib_entry_pre
-enc_fast_zlib_entry_post
-enc_fast_zlib_pre
-enc_fast_zlib_post
-enc_fast_gzip_entry_pre
-enc_fast_gzip_entry_post
-enc_fast_gzip_pre
-enc_fast_gzip_post
-enc_std_basic_block_pre
-enc_std_basic_block_post
-enc_spec
-```
-
-### From hol_light (85 constants)
-
-```
-*
-+
-,
--
-<
-=
->
-?
-F
-T
-~
-/\
-<=
->=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-GEQ
-MAP
-MOD
-NIL
-SND
-SUC
-bit
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-UNIV
-word
-APPEND
-FILTER
-ITLIST
-LENGTH
-_MATCH
-forall
-NUMERAL
-REVERSE
-word_or
-word_sx
-word_zx
-dimindex
-word_add
-word_and
-word_clz
-word_ctz
-word_ige
-word_igt
-word_ile
-word_ilt
-word_mul
-word_not
-word_shl
-word_sub
-word_uge
-word_ugt
-word_ule
-word_ult
-word_xor
-REPLICATE
-word_jdiv
-word_jrem
-word_jrol
-word_jror
-word_jshl
-word_jshr
-word_udiv
-word_umod
-word_ushr
-word_jushr
-_SEQPATTERN
-list_of_seq
-word_popcount
-_UNGUARDED_PATTERN
-```
-
-## Theorem `enc_try_proposal_bound`
-
-291 definitions: 242 in wasm, 15 in logic, 0 in crc32, 0 in compressspec, 0 in crc32proof, 34 in deflateproof.
-
-### From logic (15)
-
-```
-hdisj
-hunion
-star
-pts_heap
-pts
-heap_of
-gvals
-globs_ok
-lift
-words_bytes
-arr
-keep
-irreducible
-bounded
-sl_term
-```
-
-### From wasm (242)
-
-```
-take
-drop
-takefill
-list_update
-concat
-map_option
-pred_option
-those
-v128
-unop_vec
-binop_vec
-limit_t
-Ki64
-host
-t_num
-t_vec
-t_ref
-valtype
-tp_num
-tp_vec
-tf
-tb
-tab_t
-tab_t_lim
-tab_t_reftype
-v_num
-v_ref
-v_vec
-value
-sx
-sat
-unop_i
-unop_f
-unop
-binop_i
-binop_f
-binop
-testop
-relop_i
-relop_f
-relop
-cvtop
-shape_vec_i
-shape_vec_f
-shape_vec
-loadop_vec
-storeop_vec
-b_e
-inst
-cl
-tab_size
-tab_max
-global
-wstore
-wframe
-einstr
-lholed
-msb_byte
-zero_byte
-negone_byte
-bytes_takefill
-msbyte
-mem_length
-mem_max
-read_bytes
-write_bytes
-mem_append
-int_clz
-int_ctz
-int_popcnt
-int_div_u
-int_div_s
-int_rem_u
-int_rem_s
-int_eqz
-float_neg
-float_abs
-float_ceil
-float_floor
-float_trunc
-float_nearest
-float_sqrt
-float_add
-float_sub
-float_mul
-float_div
-float_min
-float_max
-float_copysign
-float_eq
-float_lt
-float_gt
-float_le
-float_ge
-zero_f32
-zero_f64
-app_ternop_vec_v
-app_test_vec_v
-app_shift_vec_v
-ui32_trunc_f32
-ui32_trunc_sat_f32
-si32_trunc_f32
-si32_trunc_sat_f32
-ui32_trunc_f64
-ui32_trunc_sat_f64
-si32_trunc_f64
-si32_trunc_sat_f64
-ui64_trunc_f32
-ui64_trunc_sat_f32
-si64_trunc_f32
-si64_trunc_sat_f32
-ui64_trunc_f64
-ui64_trunc_sat_f64
-si64_trunc_f64
-si64_trunc_sat_f64
-f32_convert_ui32
-f32_convert_si32
-f32_convert_ui64
-f32_convert_si64
-f64_convert_ui32
-f64_convert_si32
-f64_convert_ui64
-f64_convert_si64
-wasm_demote
-wasm_promote
-deserialise_f32
-deserialise_f64
-serialise_f32
-serialise_f64
-wasm_wrap
-wasm_extend_u
-wasm_extend_s
-le_bytes
-num_of_bytes
-zero_v128
-deserialise_v128
-serialise_v128
-serialise_i32
-serialise_i64
-deserialise_i32
-deserialise_i64
-wasm_bool
-int32_minus_one
-mem_size
-mem_grow
-load
-sign_extend
-load_packed
-store
-store_packed
-store_tab1
-load_tabs1
-store_tabs1
-grow_tab
-host_func_apply
-wasm_deserialise_num
-bits_num
-bits_vec
-bitzero_num
-bitzero_vec
-bitzero_ref
-bitzero
-n_zeros
-typeof_num
-is_null_ref
-vec_i_length
-vec_f_length
-vec_length
-vec_i_num
-vec_f_num
-vec_num
-t_num_length
-t_vec_length
-tp_num_length
-tp_vec_length
-tp_vec_num
-app_unop_i
-app_unop_i_v
-app_unop_f
-app_unop_f_v
-app_extend_s
-app_unop
-app_binop_i
-app_binop_i_v
-app_binop_f
-app_binop_f_v
-app_binop
-app_testop_i
-app_testop
-app_relop_i
-app_relop_i_v
-app_relop_f
-app_relop_f_v
-app_relop
-insert_lane_vec_bs
-lane_bytes
-v128_u8
-v128_u16
-v128_pack16
-v128_u32
-v128_pack32
-app_unop_vec_v
-v128_bin
-app_binop_vec_v
-app_unop_vec
-app_binop_vec
-app_ternop_vec
-app_test_vec
-app_shift_vec
-app_splat_vec
-app_extract_vec
-app_replace_vec
-read_bytes_vec
-load_packed_vec
-load_vec
-insert_lane_vec
-store_serialise_vec
-cvt_i32
-cvt_i64
-cvt_f32
-cvt_f64
-cvt
-wasm_reinterpret
-cl_type
-tb_tf
-stypes
-sfunc_ind
-sglob_ind
-sglob
-sglob_val
-smem_ind
-tab_cl_ind
-is_some_const_ref_func
-stab_cl_ind
-stab
-stab_ind
-update_glob
-supdate_glob
-v_to_e
-Lfilled
-reduce_simple
-reduce
-```
-
-### From crc32 (0)
-
-```
-
-```
-
-### From compressspec (0)
-
-```
-
-```
-
-### From crc32proof (0)
-
-```
-
-```
-
-### From deflateproof (34)
-
-```
-enc_length_code
-enc_gtail_code
-enc_ztail_code
-enc_header_code
-enc_size_code
-enc_history_size_code
-enc_history_ptr_code
-enc_pointer_code
-enc_basic_block_code
-enc_validate_runs_code
-enc_validate_and_assign_codes_code
-enc_price_dynamic_code
-enc_prepare_header_code
-enc_emit_dynamic_block_code
-enc_rle_encode_lengths_code
-enc_cl_order_size_code
-enc_trim_lengths_code
-enc_add_cl_leaf_code
-enc_merge_queues_code
-enc_sort_leaves_code
-enc_count_symbols_code
-enc_fold_code
-enc_update_code
-enc_gzip_code
-enc_zlib_code
-enc_raw_code
-enc_gzip_entry_code
-enc_zlib_entry_code
-enc_raw_entry_code
-enc_blocks_code
-enc_encode_block_code
-enc_try_dynamic_code
-enc_build_huffman_lengths_code
-enc_crc_code
-```
-
-### From hol_light (75 constants)
-
-```
-*
-+
-,
--
-<
-=
->
-?
-F
-T
-~
-/\
-<=
-EL
-HD
-\/
-_0
-==>
-DIV
-EXP
-FST
-GEQ
-MAP
-NIL
-SND
-SUC
-bit
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-UNIV
-word
-APPEND
-LENGTH
-_MATCH
-forall
-NUMERAL
-word_or
-word_sx
-word_zx
-dimindex
-word_add
-word_and
-word_clz
-word_ctz
-word_ige
-word_igt
-word_ile
-word_ilt
-word_mul
-word_not
-word_sub
-word_uge
-word_ugt
-word_ule
-word_ult
-word_xor
-REPLICATE
-word_jdiv
-word_jrem
-word_jrol
-word_jror
-word_jshl
-word_jshr
-word_udiv
-word_umod
-word_jushr
-_SEQPATTERN
-word_popcount
-_UNGUARDED_PATTERN
-```
-
-## Theorem `enc_try_alphabets`
-
-482 definitions: 244 in wasm, 18 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 127 in deflateproof.
-
-### From logic (18)
-
-```
-hdisj
-hunion
-star
-emp
-pts_heap
-pts
-heap_of
-gvals
-globs_ok
-lift
-words_bytes
-arr
-keep
-region_cells
-safer
-inv_ok
-specs_ok
-sl_triple_g
-```
-
-### From wasm (244)
-
-```
-take
-drop
-takefill
-list_update
-concat
-map_option
-pred_option
-those
-v128
-unop_vec
-binop_vec
-limit_t
-Ki64
-host
-t_num
-t_vec
-t_ref
-valtype
-tp_num
-tp_vec
-tf
-tb
-tab_t
-tab_t_lim
-tab_t_reftype
-v_num
-v_ref
-v_vec
-value
-sx
-sat
-unop_i
-unop_f
-unop
-binop_i
-binop_f
-binop
-testop
-relop_i
-relop_f
-relop
-cvtop
-shape_vec_i
-shape_vec_f
-shape_vec
-loadop_vec
-storeop_vec
-b_e
-inst
-cl
-tab_size
-tab_max
-global
-wstore
-wframe
-einstr
-lholed
-msb_byte
-zero_byte
-negone_byte
-bytes_takefill
-msbyte
-mem_length
-mem_max
-read_bytes
-write_bytes
-mem_append
-int_clz
-int_ctz
-int_popcnt
-int_div_u
-int_div_s
-int_rem_u
-int_rem_s
-int_eqz
-float_neg
-float_abs
-float_ceil
-float_floor
-float_trunc
-float_nearest
-float_sqrt
-float_add
-float_sub
-float_mul
-float_div
-float_min
-float_max
-float_copysign
-float_eq
-float_lt
-float_gt
-float_le
-float_ge
-zero_f32
-zero_f64
-app_ternop_vec_v
-app_test_vec_v
-app_shift_vec_v
-ui32_trunc_f32
-ui32_trunc_sat_f32
-si32_trunc_f32
-si32_trunc_sat_f32
-ui32_trunc_f64
-ui32_trunc_sat_f64
-si32_trunc_f64
-si32_trunc_sat_f64
-ui64_trunc_f32
-ui64_trunc_sat_f32
-si64_trunc_f32
-si64_trunc_sat_f32
-ui64_trunc_f64
-ui64_trunc_sat_f64
-si64_trunc_f64
-si64_trunc_sat_f64
-f32_convert_ui32
-f32_convert_si32
-f32_convert_ui64
-f32_convert_si64
-f64_convert_ui32
-f64_convert_si32
-f64_convert_ui64
-f64_convert_si64
-wasm_demote
-wasm_promote
-deserialise_f32
-deserialise_f64
-serialise_f32
-serialise_f64
-wasm_wrap
-wasm_extend_u
-wasm_extend_s
-le_bytes
-num_of_bytes
-zero_v128
-deserialise_v128
-serialise_v128
-serialise_i32
-serialise_i64
-deserialise_i32
-deserialise_i64
-wasm_bool
-int32_minus_one
-mem_size
-mem_grow
-load
-sign_extend
-load_packed
-store
-store_packed
-store_tab1
-load_tabs1
-store_tabs1
-grow_tab
-host_func_apply
-wasm_deserialise_num
-bits_num
-bits_vec
-bitzero_num
-bitzero_vec
-bitzero_ref
-bitzero
-n_zeros
-typeof_num
-is_null_ref
-vec_i_length
-vec_f_length
-vec_length
-vec_i_num
-vec_f_num
-vec_num
-t_num_length
-t_vec_length
-tp_num_length
-tp_vec_length
-tp_vec_num
-app_unop_i
-app_unop_i_v
-app_unop_f
-app_unop_f_v
-app_extend_s
-app_unop
-app_binop_i
-app_binop_i_v
-app_binop_f
-app_binop_f_v
-app_binop
-app_testop_i
-app_testop
-app_relop_i
-app_relop_i_v
-app_relop_f
-app_relop_f_v
-app_relop
-insert_lane_vec_bs
-lane_bytes
-v128_u8
-v128_u16
-v128_pack16
-v128_u32
-v128_pack32
-app_unop_vec_v
-v128_bin
-app_binop_vec_v
-app_unop_vec
-app_binop_vec
-app_ternop_vec
-app_test_vec
-app_shift_vec
-app_splat_vec
-app_extract_vec
-app_replace_vec
-read_bytes_vec
-load_packed_vec
-load_vec
-insert_lane_vec
-store_serialise_vec
-cvt_i32
-cvt_i64
-cvt_f32
-cvt_f64
-cvt
-wasm_reinterpret
-cl_type
-tb_tf
-stypes
-sfunc_ind
-sglob_ind
-sglob
-sglob_val
-smem_ind
-tab_cl_ind
-is_some_const_ref_func
-stab_cl_ind
-stab
-stab_ind
-update_glob
-supdate_glob
-v_to_e
-Lfilled
-reduce_simple
-reduce
-lfill
-lh_depth
-```
-
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (83)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-length_formula
-distance_formula
-fixed_litlen_lengths
-fixed_dist_lengths
-widths_take
-Phase
-ZState
-cursor
-history
-produced
-initial_state
-adler_chunk
-adler32
-adler_lo
-adler_hi
-adler32_seed_update
-deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
-store_be32
-store_zhead
-store_ghead
-store_gtail
-store_add
-store_fit
-store_prefix
-store_commit
-append_bits
-reverse_bits
-fixed_width
-fixed_code
-fixed_litlen
-fixed_dist
-fixed_length_index
-fixed_distance_index
-fixed_field
-fixed_symbol_field
-fixed_match_end
-fixed_match_fields
-match_span
-fast_stored_fields
-fast_emit
-fast_range
-fast_path
-fast_wire
-FixedToken
-field_end
-write_fields
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-packet_legal
-flush_bytes
-fast_stored_size
-fast_use_fixed
-fast_cost
-dynamic_code
-dynamic_symbol
-run_fields
-run_stream
-standard_best
-standard_type
-```
-
-### From crc32proof (5)
-
-```
-crc32_public
-crc_table_word
-crc_entry
-crc_slices
-crc_table_ok
-```
-
-### From deflateproof (127)
-
-```
-enc_out
-enc_size
-enc_head
-enc_pack_token
-enc_lbits
-enc_dbits
-enc_pending
-enc_backlog
-enc_used
-enc_kraft
-enc_shape
-enc_depth
-enc_cl_ordered
-enc_cl_prefix
-enc_token_word
-enc_price
-enc_field_word
-enc_coded
-enc_in_tree
-enc_covers
-enc_covered
-enc_dynamic_charge
-enc_dynamic_cost
-enc_book
-enc_fields_at
-enc_supply
-enc_scan
-enc_part
-enc_packet
-enc_padded
-enc_plan
-enc_header_regions
-enc_headers
-enc_extra
-enc_work
-enc_zsize
-enc_wire
-enc_status
-enc_length_pre
-enc_length_post
-enc_gtail_pre
-enc_gtail_post
-enc_ztail_pre
-enc_ztail_post
-enc_header_pre
-enc_header_post
-enc_size_pre
-enc_size_post
-enc_history_size_pre
-enc_history_size_post
-enc_history_ptr_pre
-enc_history_ptr_post
-enc_pointer_pre
-enc_pointer_post
-enc_basic_block_pre
-enc_basic_block_post
-enc_validate_runs_pre
-enc_validate_runs_post
-enc_validate_and_assign_codes_pre
-enc_validate_and_assign_codes_post
-enc_price_dynamic_pre
-enc_price_dynamic_post
-enc_prepare_header_pre
-enc_prepare_header_post
-enc_emit_dynamic_block_pre
-enc_emit_dynamic_block_post
-enc_rle_encode_lengths_pre
-enc_rle_encode_lengths_post
-enc_cl_order_size_pre
-enc_cl_order_size_post
-enc_trim_lengths_pre
-enc_trim_lengths_post
-enc_add_cl_leaf_pre
-enc_add_cl_leaf_post
-enc_merge_queues_pre
-enc_merge_queues_post
-enc_sort_leaves_pre
-enc_sort_leaves_post
-enc_count_symbols_pre
-enc_count_symbols_post
-enc_fold_pre
-enc_fold_post
-enc_update_pre
-enc_update_post
-enc_gzip_pre
-enc_gzip_post
-enc_zlib_pre
-enc_zlib_post
-enc_raw_pre
-enc_raw_post
-enc_gzip_entry_pre
-enc_gzip_entry_post
-enc_zlib_entry_pre
-enc_zlib_entry_post
-enc_raw_entry_pre
-enc_raw_entry_post
-enc_blocks_pre
-enc_blocks_post
-enc_encode_block_pre
-enc_encode_block_post
-enc_build_huffman_lengths_pre
-enc_build_huffman_lengths_post
-enc_crc_pre
-enc_crc_post
-enc_std_add_cl_leaf_pre
-enc_std_add_cl_leaf_post
-enc_fast_basic_block_pre
-enc_fast_basic_block_post
-enc_fast_encode_block_pre
-enc_fast_encode_block_post
-enc_fast_blocks_pre
-enc_fast_blocks_post
-enc_fast_raw_entry_pre
-enc_fast_raw_entry_post
-enc_fast_raw_pre
-enc_fast_raw_post
-enc_fast_zlib_entry_pre
-enc_fast_zlib_entry_post
-enc_fast_zlib_pre
-enc_fast_zlib_post
-enc_fast_gzip_entry_pre
-enc_fast_gzip_entry_post
-enc_fast_gzip_pre
-enc_fast_gzip_post
-enc_std_basic_block_pre
-enc_std_basic_block_post
-enc_spec
-```
-
-### From hol_light (85 constants)
-
-```
-*
-+
-,
--
-<
-=
->
-?
-F
-T
-~
-/\
-<=
->=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-GEQ
-MAP
-MOD
-NIL
-SND
-SUC
-bit
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-UNIV
-word
-APPEND
-FILTER
-ITLIST
-LENGTH
-_MATCH
-forall
-NUMERAL
-REVERSE
-word_or
-word_sx
-word_zx
-dimindex
-word_add
-word_and
-word_clz
-word_ctz
-word_ige
-word_igt
-word_ile
-word_ilt
-word_mul
-word_not
-word_shl
-word_sub
-word_uge
-word_ugt
-word_ule
-word_ult
-word_xor
-REPLICATE
-word_jdiv
-word_jrem
-word_jrol
-word_jror
-word_jshl
-word_jshr
-word_udiv
-word_umod
-word_ushr
-word_jushr
-_SEQPATTERN
-list_of_seq
-word_popcount
-_UNGUARDED_PATTERN
-```
-
-## Theorem `enc_try_alphabets_bound`
-
-293 definitions: 242 in wasm, 15 in logic, 0 in crc32, 1 in compressspec, 0 in crc32proof, 35 in deflateproof.
-
-### From logic (15)
-
-```
-hdisj
-hunion
-star
-pts_heap
-pts
-heap_of
-gvals
-globs_ok
-lift
-words_bytes
-arr
-keep
-irreducible
-bounded
-sl_term
-```
-
-### From wasm (242)
-
-```
-take
-drop
-takefill
-list_update
-concat
-map_option
-pred_option
-those
-v128
-unop_vec
-binop_vec
-limit_t
-Ki64
-host
-t_num
-t_vec
-t_ref
-valtype
-tp_num
-tp_vec
-tf
-tb
-tab_t
-tab_t_lim
-tab_t_reftype
-v_num
-v_ref
-v_vec
-value
-sx
-sat
-unop_i
-unop_f
-unop
-binop_i
-binop_f
-binop
-testop
-relop_i
-relop_f
-relop
-cvtop
-shape_vec_i
-shape_vec_f
-shape_vec
-loadop_vec
-storeop_vec
-b_e
-inst
-cl
-tab_size
-tab_max
-global
-wstore
-wframe
-einstr
-lholed
-msb_byte
-zero_byte
-negone_byte
-bytes_takefill
-msbyte
-mem_length
-mem_max
-read_bytes
-write_bytes
-mem_append
-int_clz
-int_ctz
-int_popcnt
-int_div_u
-int_div_s
-int_rem_u
-int_rem_s
-int_eqz
-float_neg
-float_abs
-float_ceil
-float_floor
-float_trunc
-float_nearest
-float_sqrt
-float_add
-float_sub
-float_mul
-float_div
-float_min
-float_max
-float_copysign
-float_eq
-float_lt
-float_gt
-float_le
-float_ge
-zero_f32
-zero_f64
-app_ternop_vec_v
-app_test_vec_v
-app_shift_vec_v
-ui32_trunc_f32
-ui32_trunc_sat_f32
-si32_trunc_f32
-si32_trunc_sat_f32
-ui32_trunc_f64
-ui32_trunc_sat_f64
-si32_trunc_f64
-si32_trunc_sat_f64
-ui64_trunc_f32
-ui64_trunc_sat_f32
-si64_trunc_f32
-si64_trunc_sat_f32
-ui64_trunc_f64
-ui64_trunc_sat_f64
-si64_trunc_f64
-si64_trunc_sat_f64
-f32_convert_ui32
-f32_convert_si32
-f32_convert_ui64
-f32_convert_si64
-f64_convert_ui32
-f64_convert_si32
-f64_convert_ui64
-f64_convert_si64
-wasm_demote
-wasm_promote
-deserialise_f32
-deserialise_f64
-serialise_f32
-serialise_f64
-wasm_wrap
-wasm_extend_u
-wasm_extend_s
-le_bytes
-num_of_bytes
-zero_v128
-deserialise_v128
-serialise_v128
-serialise_i32
-serialise_i64
-deserialise_i32
-deserialise_i64
-wasm_bool
-int32_minus_one
-mem_size
-mem_grow
-load
-sign_extend
-load_packed
-store
-store_packed
-store_tab1
-load_tabs1
-store_tabs1
-grow_tab
-host_func_apply
-wasm_deserialise_num
-bits_num
-bits_vec
-bitzero_num
-bitzero_vec
-bitzero_ref
-bitzero
-n_zeros
-typeof_num
-is_null_ref
-vec_i_length
-vec_f_length
-vec_length
-vec_i_num
-vec_f_num
-vec_num
-t_num_length
-t_vec_length
-tp_num_length
-tp_vec_length
-tp_vec_num
-app_unop_i
-app_unop_i_v
-app_unop_f
-app_unop_f_v
-app_extend_s
-app_unop
-app_binop_i
-app_binop_i_v
-app_binop_f
-app_binop_f_v
-app_binop
-app_testop_i
-app_testop
-app_relop_i
-app_relop_i_v
-app_relop_f
-app_relop_f_v
-app_relop
-insert_lane_vec_bs
-lane_bytes
-v128_u8
-v128_u16
-v128_pack16
-v128_u32
-v128_pack32
-app_unop_vec_v
-v128_bin
-app_binop_vec_v
-app_unop_vec
-app_binop_vec
-app_ternop_vec
-app_test_vec
-app_shift_vec
-app_splat_vec
-app_extract_vec
-app_replace_vec
-read_bytes_vec
-load_packed_vec
-load_vec
-insert_lane_vec
-store_serialise_vec
-cvt_i32
-cvt_i64
-cvt_f32
-cvt_f64
-cvt
-wasm_reinterpret
-cl_type
-tb_tf
-stypes
-sfunc_ind
-sglob_ind
-sglob
-sglob_val
-smem_ind
-tab_cl_ind
-is_some_const_ref_func
-stab_cl_ind
-stab
-stab_ind
-update_glob
-supdate_glob
-v_to_e
-Lfilled
-reduce_simple
-reduce
-```
-
-### From crc32 (0)
-
-```
-
-```
-
-### From compressspec (1)
-
-```
-cl_order
-```
-
-### From crc32proof (0)
-
-```
-
-```
-
-### From deflateproof (35)
-
-```
-enc_cl_ordered
-enc_length_code
-enc_gtail_code
-enc_ztail_code
-enc_header_code
-enc_size_code
-enc_history_size_code
-enc_history_ptr_code
-enc_pointer_code
-enc_basic_block_code
-enc_validate_runs_code
-enc_validate_and_assign_codes_code
-enc_price_dynamic_code
-enc_prepare_header_code
-enc_emit_dynamic_block_code
-enc_rle_encode_lengths_code
-enc_cl_order_size_code
-enc_trim_lengths_code
-enc_add_cl_leaf_code
-enc_merge_queues_code
-enc_sort_leaves_code
-enc_count_symbols_code
-enc_fold_code
-enc_update_code
-enc_gzip_code
-enc_zlib_code
-enc_raw_code
-enc_gzip_entry_code
-enc_zlib_entry_code
-enc_raw_entry_code
-enc_blocks_code
-enc_encode_block_code
-enc_try_dynamic_code
-enc_build_huffman_lengths_code
-enc_crc_code
-```
-
-### From hol_light (75 constants)
-
-```
-*
-+
-,
--
-<
-=
->
-?
-F
-T
-~
-/\
-<=
-EL
-HD
-\/
-_0
-==>
-DIV
-EXP
-FST
-GEQ
-MAP
-NIL
-SND
-SUC
-bit
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-UNIV
-word
-APPEND
-LENGTH
-_MATCH
-forall
-NUMERAL
-word_or
-word_sx
-word_zx
-dimindex
-word_add
-word_and
-word_clz
-word_ctz
-word_ige
-word_igt
-word_ile
-word_ilt
-word_mul
-word_not
-word_sub
-word_uge
-word_ugt
-word_ule
-word_ult
-word_xor
-REPLICATE
-word_jdiv
-word_jrem
-word_jrol
-word_jror
-word_jshl
-word_jshr
-word_udiv
-word_umod
-word_jushr
-_SEQPATTERN
-word_popcount
-_UNGUARDED_PATTERN
-```
-
-## Theorem `enc_alphabets_accepted`
-
-22 definitions: 2 in wasm, 1 in logic, 0 in crc32, 12 in compressspec, 0 in crc32proof, 7 in deflateproof.
-
-### From logic (1)
-
-```
-words_bytes
-```
-
-### From wasm (2)
-
-```
-le_bytes
-serialise_i32
-```
-
-### From crc32 (0)
-
-```
-
-```
-
-### From compressspec (12)
-
-```
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-cl_order
-widths_take
-reverse_bits
-dynamic_code
-```
-
-### From crc32proof (0)
-
-```
-
-```
-
-### From deflateproof (7)
-
-```
-enc_used
-enc_kraft
-enc_shape
-enc_cl_ordered
-enc_cl_prefix
-enc_field_word
-enc_coded
-```
-
-### From hol_light (36 constants)
-
-```
-*
-+
--
-<
-=
-F
-T
-~
-/\
-<=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-MOD
-NIL
-SUC
-val
-BIT0
-BIT1
-COND
-CONS
-word
-APPEND
-FILTER
-LENGTH
-forall
-NUMERAL
-word_or
-word_zx
-word_jshl
-```
-
-## Theorem `enc_try_candidate`
-
-500 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 130 in deflateproof.
+502 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 132 in deflateproof.
 
 ### From logic (18)
 
@@ -24285,7 +22562,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (130)
+### From deflateproof (132)
 
 ```
 enc_out
@@ -24415,6 +22692,2178 @@ enc_fast_gzip_entry_pre
 enc_fast_gzip_entry_post
 enc_fast_gzip_pre
 enc_fast_gzip_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+enc_spec
+```
+
+### From hol_light (85 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `enc_try_proposal_bound`
+
+292 definitions: 242 in wasm, 15 in logic, 0 in crc32, 0 in compressspec, 0 in crc32proof, 35 in deflateproof.
+
+### From logic (15)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+irreducible
+bounded
+sl_term
+```
+
+### From wasm (242)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (0)
+
+```
+
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (35)
+
+```
+enc_length_code
+enc_gtail_code
+enc_ztail_code
+enc_header_code
+enc_size_code
+enc_history_size_code
+enc_history_ptr_code
+enc_pointer_code
+enc_standard_scan_code
+enc_basic_block_code
+enc_validate_runs_code
+enc_validate_and_assign_codes_code
+enc_price_dynamic_code
+enc_prepare_header_code
+enc_emit_dynamic_block_code
+enc_rle_encode_lengths_code
+enc_cl_order_size_code
+enc_trim_lengths_code
+enc_add_cl_leaf_code
+enc_merge_queues_code
+enc_sort_leaves_code
+enc_count_symbols_code
+enc_fold_code
+enc_update_code
+enc_gzip_code
+enc_zlib_code
+enc_raw_code
+enc_gzip_entry_code
+enc_zlib_entry_code
+enc_raw_entry_code
+enc_blocks_code
+enc_encode_block_code
+enc_try_dynamic_code
+enc_build_huffman_lengths_code
+enc_crc_code
+```
+
+### From hol_light (75 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+\/
+_0
+==>
+DIV
+EXP
+FST
+GEQ
+MAP
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+LENGTH
+_MATCH
+forall
+NUMERAL
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_jushr
+_SEQPATTERN
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `enc_try_alphabets`
+
+502 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 132 in deflateproof.
+
+### From logic (18)
+
+```
+hdisj
+hunion
+star
+emp
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+region_cells
+safer
+inv_ok
+specs_ok
+sl_triple_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (98)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+deflate_bound
+store_extra
+store_le16
+store_header
+store_block
+store_stream
+spec_store_blocks
+store_be32
+store_zhead
+store_ghead
+store_gtail
+store_add
+store_fit
+store_prefix
+store_commit
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_range
+fast_path
+fast_wire
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (132)
+
+```
+enc_out
+enc_size
+enc_head
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_part
+enc_packet
+enc_padded
+enc_plan
+enc_header_regions
+enc_headers
+enc_extra
+enc_work
+enc_zsize
+enc_wire
+enc_status
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+enc_length_pre
+enc_length_post
+enc_gtail_pre
+enc_gtail_post
+enc_ztail_pre
+enc_ztail_post
+enc_header_pre
+enc_header_post
+enc_size_pre
+enc_size_post
+enc_history_size_pre
+enc_history_size_post
+enc_history_ptr_pre
+enc_history_ptr_post
+enc_pointer_pre
+enc_pointer_post
+enc_basic_block_pre
+enc_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+enc_gzip_pre
+enc_gzip_post
+enc_zlib_pre
+enc_zlib_post
+enc_raw_pre
+enc_raw_post
+enc_gzip_entry_pre
+enc_gzip_entry_post
+enc_zlib_entry_pre
+enc_zlib_entry_post
+enc_raw_entry_pre
+enc_raw_entry_post
+enc_blocks_pre
+enc_blocks_post
+enc_encode_block_pre
+enc_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_fast_blocks_pre
+enc_fast_blocks_post
+enc_fast_raw_entry_pre
+enc_fast_raw_entry_post
+enc_fast_raw_pre
+enc_fast_raw_post
+enc_fast_zlib_entry_pre
+enc_fast_zlib_entry_post
+enc_fast_zlib_pre
+enc_fast_zlib_post
+enc_fast_gzip_entry_pre
+enc_fast_gzip_entry_post
+enc_fast_gzip_pre
+enc_fast_gzip_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+enc_spec
+```
+
+### From hol_light (85 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `enc_try_alphabets_bound`
+
+294 definitions: 242 in wasm, 15 in logic, 0 in crc32, 1 in compressspec, 0 in crc32proof, 36 in deflateproof.
+
+### From logic (15)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+irreducible
+bounded
+sl_term
+```
+
+### From wasm (242)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (1)
+
+```
+cl_order
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (36)
+
+```
+enc_cl_ordered
+enc_length_code
+enc_gtail_code
+enc_ztail_code
+enc_header_code
+enc_size_code
+enc_history_size_code
+enc_history_ptr_code
+enc_pointer_code
+enc_standard_scan_code
+enc_basic_block_code
+enc_validate_runs_code
+enc_validate_and_assign_codes_code
+enc_price_dynamic_code
+enc_prepare_header_code
+enc_emit_dynamic_block_code
+enc_rle_encode_lengths_code
+enc_cl_order_size_code
+enc_trim_lengths_code
+enc_add_cl_leaf_code
+enc_merge_queues_code
+enc_sort_leaves_code
+enc_count_symbols_code
+enc_fold_code
+enc_update_code
+enc_gzip_code
+enc_zlib_code
+enc_raw_code
+enc_gzip_entry_code
+enc_zlib_entry_code
+enc_raw_entry_code
+enc_blocks_code
+enc_encode_block_code
+enc_try_dynamic_code
+enc_build_huffman_lengths_code
+enc_crc_code
+```
+
+### From hol_light (75 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+\/
+_0
+==>
+DIV
+EXP
+FST
+GEQ
+MAP
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+LENGTH
+_MATCH
+forall
+NUMERAL
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_jushr
+_SEQPATTERN
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `enc_alphabets_accepted`
+
+22 definitions: 2 in wasm, 1 in logic, 0 in crc32, 12 in compressspec, 0 in crc32proof, 7 in deflateproof.
+
+### From logic (1)
+
+```
+words_bytes
+```
+
+### From wasm (2)
+
+```
+le_bytes
+serialise_i32
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (12)
+
+```
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+cl_order
+widths_take
+reverse_bits
+dynamic_code
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (7)
+
+```
+enc_used
+enc_kraft
+enc_shape
+enc_cl_ordered
+enc_cl_prefix
+enc_field_word
+enc_coded
+```
+
+### From hol_light (36 constants)
+
+```
+*
++
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+MOD
+NIL
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+word_or
+word_zx
+word_jshl
+```
+
+## Theorem `enc_try_candidate`
+
+502 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 132 in deflateproof.
+
+### From logic (18)
+
+```
+hdisj
+hunion
+star
+emp
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+region_cells
+safer
+inv_ok
+specs_ok
+sl_triple_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (98)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+deflate_bound
+store_extra
+store_le16
+store_header
+store_block
+store_stream
+spec_store_blocks
+store_be32
+store_zhead
+store_ghead
+store_gtail
+store_add
+store_fit
+store_prefix
+store_commit
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_range
+fast_path
+fast_wire
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (132)
+
+```
+enc_out
+enc_size
+enc_head
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_part
+enc_packet
+enc_padded
+enc_plan
+enc_header_regions
+enc_headers
+enc_extra
+enc_work
+enc_zsize
+enc_wire
+enc_status
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+enc_length_pre
+enc_length_post
+enc_gtail_pre
+enc_gtail_post
+enc_ztail_pre
+enc_ztail_post
+enc_header_pre
+enc_header_post
+enc_size_pre
+enc_size_post
+enc_history_size_pre
+enc_history_size_post
+enc_history_ptr_pre
+enc_history_ptr_post
+enc_pointer_pre
+enc_pointer_post
+enc_basic_block_pre
+enc_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+enc_gzip_pre
+enc_gzip_post
+enc_zlib_pre
+enc_zlib_post
+enc_raw_pre
+enc_raw_post
+enc_gzip_entry_pre
+enc_gzip_entry_post
+enc_zlib_entry_pre
+enc_zlib_entry_post
+enc_raw_entry_pre
+enc_raw_entry_post
+enc_blocks_pre
+enc_blocks_post
+enc_encode_block_pre
+enc_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_fast_blocks_pre
+enc_fast_blocks_post
+enc_fast_raw_entry_pre
+enc_fast_raw_entry_post
+enc_fast_raw_pre
+enc_fast_raw_post
+enc_fast_zlib_entry_pre
+enc_fast_zlib_entry_post
+enc_fast_zlib_pre
+enc_fast_zlib_post
+enc_fast_gzip_entry_pre
+enc_fast_gzip_entry_post
+enc_fast_gzip_pre
+enc_fast_gzip_post
+enc_standard_scan_pre
+enc_standard_scan_post
 enc_std_basic_block_pre
 enc_std_basic_block_post
 enc_spec
@@ -24512,7 +24961,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_try_candidate_bound`
 
-319 definitions: 242 in wasm, 15 in logic, 0 in crc32, 23 in compressspec, 0 in crc32proof, 39 in deflateproof.
+320 definitions: 242 in wasm, 15 in logic, 0 in crc32, 23 in compressspec, 0 in crc32proof, 40 in deflateproof.
 
 ### From logic (15)
 
@@ -24821,7 +25270,7 @@ tokens_ok
 
 ```
 
-### From deflateproof (39)
+### From deflateproof (40)
 
 ```
 enc_out
@@ -24837,6 +25286,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -24949,7 +25399,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_try_quote`
 
-500 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 130 in deflateproof.
+502 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 132 in deflateproof.
 
 ### From logic (18)
 
@@ -25346,7 +25796,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (130)
+### From deflateproof (132)
 
 ```
 enc_out
@@ -25476,6 +25926,8 @@ enc_fast_gzip_entry_pre
 enc_fast_gzip_entry_post
 enc_fast_gzip_pre
 enc_fast_gzip_post
+enc_standard_scan_pre
+enc_standard_scan_post
 enc_std_basic_block_pre
 enc_std_basic_block_post
 enc_spec
@@ -25573,7 +26025,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_try_quote_bound`
 
-337 definitions: 242 in wasm, 15 in logic, 0 in crc32, 34 in compressspec, 0 in crc32proof, 46 in deflateproof.
+338 definitions: 242 in wasm, 15 in logic, 0 in crc32, 34 in compressspec, 0 in crc32proof, 47 in deflateproof.
 
 ### From logic (15)
 
@@ -25893,7 +26345,7 @@ dynamic_code
 
 ```
 
-### From deflateproof (46)
+### From deflateproof (47)
 
 ```
 enc_out
@@ -25916,6 +26368,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -26032,7 +26485,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_try_priced`
 
-500 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 130 in deflateproof.
+502 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 132 in deflateproof.
 
 ### From logic (18)
 
@@ -26429,7 +26882,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (130)
+### From deflateproof (132)
 
 ```
 enc_out
@@ -26559,6 +27012,8 @@ enc_fast_gzip_entry_pre
 enc_fast_gzip_entry_post
 enc_fast_gzip_pre
 enc_fast_gzip_post
+enc_standard_scan_pre
+enc_standard_scan_post
 enc_std_basic_block_pre
 enc_std_basic_block_post
 enc_spec
@@ -26656,7 +27111,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_try_priced_bound`
 
-319 definitions: 242 in wasm, 15 in logic, 0 in crc32, 23 in compressspec, 0 in crc32proof, 39 in deflateproof.
+320 definitions: 242 in wasm, 15 in logic, 0 in crc32, 23 in compressspec, 0 in crc32proof, 40 in deflateproof.
 
 ### From logic (15)
 
@@ -26965,7 +27420,7 @@ tokens_ok
 
 ```
 
-### From deflateproof (39)
+### From deflateproof (40)
 
 ```
 enc_out
@@ -26981,6 +27436,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -27093,7 +27549,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_try_send`
 
-500 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 130 in deflateproof.
+502 definitions: 244 in wasm, 18 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 132 in deflateproof.
 
 ### From logic (18)
 
@@ -27490,7 +27946,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (130)
+### From deflateproof (132)
 
 ```
 enc_out
@@ -27620,6 +28076,8 @@ enc_fast_gzip_entry_pre
 enc_fast_gzip_entry_post
 enc_fast_gzip_pre
 enc_fast_gzip_post
+enc_standard_scan_pre
+enc_standard_scan_post
 enc_std_basic_block_pre
 enc_std_basic_block_post
 enc_spec
@@ -27717,7 +28175,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_try_send_bound`
 
-359 definitions: 242 in wasm, 15 in logic, 0 in crc32, 49 in compressspec, 0 in crc32proof, 53 in deflateproof.
+360 definitions: 242 in wasm, 15 in logic, 0 in crc32, 49 in compressspec, 0 in crc32proof, 54 in deflateproof.
 
 ### From logic (15)
 
@@ -28052,7 +28510,7 @@ standard_type
 
 ```
 
-### From deflateproof (53)
+### From deflateproof (54)
 
 ```
 enc_out
@@ -28082,6 +28540,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -28200,7 +28659,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_try_dynamic_link`
 
-521 definitions: 244 in wasm, 18 in logic, 5 in crc32, 99 in compressspec, 5 in crc32proof, 150 in deflateproof.
+523 definitions: 244 in wasm, 18 in logic, 5 in crc32, 99 in compressspec, 5 in crc32proof, 152 in deflateproof.
 
 ### From logic (18)
 
@@ -28598,7 +29057,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (150)
+### From deflateproof (152)
 
 ```
 enc_out
@@ -28729,6 +29188,8 @@ enc_fast_gzip_entry_pre
 enc_fast_gzip_entry_post
 enc_fast_gzip_pre
 enc_fast_gzip_post
+enc_standard_scan_pre
+enc_standard_scan_post
 enc_std_basic_block_pre
 enc_std_basic_block_post
 enc_spec
@@ -28845,7 +29306,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_raw_call`
 
-316 definitions: 244 in wasm, 15 in logic, 0 in crc32, 15 in compressspec, 0 in crc32proof, 42 in deflateproof.
+317 definitions: 244 in wasm, 15 in logic, 0 in crc32, 15 in compressspec, 0 in crc32proof, 43 in deflateproof.
 
 ### From logic (15)
 
@@ -29148,7 +29609,7 @@ store_commit
 
 ```
 
-### From deflateproof (42)
+### From deflateproof (43)
 
 ```
 enc_out
@@ -29161,6 +29622,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -29278,7 +29740,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `deflate_raw_store_total`
 
-375 definitions: 243 in wasm, 11 in logic, 0 in crc32, 81 in compressspec, 0 in crc32proof, 40 in deflateproof.
+376 definitions: 243 in wasm, 11 in logic, 0 in crc32, 81 in compressspec, 0 in crc32proof, 41 in deflateproof.
 
 ### From logic (11)
 
@@ -29642,7 +30104,7 @@ store_commit
 
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_head
@@ -29654,6 +30116,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -29777,7 +30240,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_fast_raw_call`
 
-340 definitions: 244 in wasm, 17 in logic, 0 in crc32, 39 in compressspec, 0 in crc32proof, 40 in deflateproof.
+341 definitions: 244 in wasm, 17 in logic, 0 in crc32, 39 in compressspec, 0 in crc32proof, 41 in deflateproof.
 
 ### From logic (17)
 
@@ -30106,7 +30569,7 @@ fast_wire
 
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_out
@@ -30119,6 +30582,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -30235,7 +30699,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `deflate_raw_active_total`
 
-381 definitions: 243 in wasm, 12 in logic, 0 in crc32, 87 in compressspec, 0 in crc32proof, 39 in deflateproof.
+382 definitions: 243 in wasm, 12 in logic, 0 in crc32, 87 in compressspec, 0 in crc32proof, 40 in deflateproof.
 
 ### From logic (12)
 
@@ -30606,7 +31070,7 @@ fast_wire
 
 ```
 
-### From deflateproof (39)
+### From deflateproof (40)
 
 ```
 enc_head
@@ -30618,6 +31082,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -30740,7 +31205,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_std_raw_adequacy`
 
-411 definitions: 245 in wasm, 24 in logic, 0 in crc32, 98 in compressspec, 0 in crc32proof, 44 in deflateproof.
+412 definitions: 245 in wasm, 24 in logic, 0 in crc32, 98 in compressspec, 0 in crc32proof, 45 in deflateproof.
 
 ### From logic (24)
 
@@ -31136,7 +31601,7 @@ standard_wire
 
 ```
 
-### From deflateproof (44)
+### From deflateproof (45)
 
 ```
 enc_out
@@ -31149,6 +31614,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -31275,7 +31741,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `deflate_raw_standard_lift`
 
-409 definitions: 243 in wasm, 12 in logic, 0 in crc32, 112 in compressspec, 0 in crc32proof, 42 in deflateproof.
+410 definitions: 243 in wasm, 12 in logic, 0 in crc32, 112 in compressspec, 0 in crc32proof, 43 in deflateproof.
 
 ### From logic (12)
 
@@ -31671,7 +32137,7 @@ standard_wire
 
 ```
 
-### From deflateproof (42)
+### From deflateproof (43)
 
 ```
 enc_head
@@ -31683,6 +32149,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -31808,7 +32275,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `dyn_std_raw_call`
 
-361 definitions: 244 in wasm, 17 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 40 in deflateproof.
+362 definitions: 244 in wasm, 17 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 41 in deflateproof.
 
 ### From logic (17)
 
@@ -32158,7 +32625,7 @@ standard_wire
 
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_out
@@ -32171,6 +32638,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -32291,7 +32759,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `deflate_raw_standard_total`
 
-393 definitions: 243 in wasm, 12 in logic, 0 in crc32, 98 in compressspec, 0 in crc32proof, 40 in deflateproof.
+394 definitions: 243 in wasm, 12 in logic, 0 in crc32, 98 in compressspec, 0 in crc32proof, 41 in deflateproof.
 
 ### From logic (12)
 
@@ -32673,7 +33141,7 @@ standard_wire
 
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_head
@@ -32685,6 +33153,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -32808,7 +33277,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_zlib_call`
 
-317 definitions: 244 in wasm, 15 in logic, 0 in crc32, 15 in compressspec, 0 in crc32proof, 43 in deflateproof.
+318 definitions: 244 in wasm, 15 in logic, 0 in crc32, 15 in compressspec, 0 in crc32proof, 44 in deflateproof.
 
 ### From logic (15)
 
@@ -33111,7 +33580,7 @@ store_commit
 
 ```
 
-### From deflateproof (43)
+### From deflateproof (44)
 
 ```
 enc_out
@@ -33124,6 +33593,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -33242,7 +33712,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_deflate_store_total`
 
-385 definitions: 243 in wasm, 11 in logic, 0 in crc32, 90 in compressspec, 0 in crc32proof, 41 in deflateproof.
+386 definitions: 243 in wasm, 11 in logic, 0 in crc32, 90 in compressspec, 0 in crc32proof, 42 in deflateproof.
 
 ### From logic (11)
 
@@ -33615,7 +34085,7 @@ store_commit
 
 ```
 
-### From deflateproof (41)
+### From deflateproof (42)
 
 ```
 enc_head
@@ -33627,6 +34097,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -33751,7 +34222,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_fast_zlib_call`
 
-341 definitions: 244 in wasm, 17 in logic, 0 in crc32, 39 in compressspec, 0 in crc32proof, 41 in deflateproof.
+342 definitions: 244 in wasm, 17 in logic, 0 in crc32, 39 in compressspec, 0 in crc32proof, 42 in deflateproof.
 
 ### From logic (17)
 
@@ -34080,7 +34551,7 @@ fast_wire
 
 ```
 
-### From deflateproof (41)
+### From deflateproof (42)
 
 ```
 enc_out
@@ -34093,6 +34564,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -34210,7 +34682,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_deflate_active_total`
 
-391 definitions: 243 in wasm, 12 in logic, 0 in crc32, 96 in compressspec, 0 in crc32proof, 40 in deflateproof.
+392 definitions: 243 in wasm, 12 in logic, 0 in crc32, 96 in compressspec, 0 in crc32proof, 41 in deflateproof.
 
 ### From logic (12)
 
@@ -34590,7 +35062,7 @@ fast_wire
 
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_head
@@ -34602,6 +35074,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -34725,7 +35198,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_std_zlib_adequacy`
 
-421 definitions: 245 in wasm, 24 in logic, 0 in crc32, 107 in compressspec, 0 in crc32proof, 45 in deflateproof.
+422 definitions: 245 in wasm, 24 in logic, 0 in crc32, 107 in compressspec, 0 in crc32proof, 46 in deflateproof.
 
 ### From logic (24)
 
@@ -35130,7 +35603,7 @@ standard_wire
 
 ```
 
-### From deflateproof (45)
+### From deflateproof (46)
 
 ```
 enc_out
@@ -35143,6 +35616,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -35270,7 +35744,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_deflate_standard_lift`
 
-419 definitions: 243 in wasm, 12 in logic, 0 in crc32, 121 in compressspec, 0 in crc32proof, 43 in deflateproof.
+420 definitions: 243 in wasm, 12 in logic, 0 in crc32, 121 in compressspec, 0 in crc32proof, 44 in deflateproof.
 
 ### From logic (12)
 
@@ -35675,7 +36149,7 @@ standard_wire
 
 ```
 
-### From deflateproof (43)
+### From deflateproof (44)
 
 ```
 enc_head
@@ -35687,6 +36161,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -35813,7 +36288,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `dyn_std_zlib_call`
 
-362 definitions: 244 in wasm, 17 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 41 in deflateproof.
+363 definitions: 244 in wasm, 17 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 42 in deflateproof.
 
 ### From logic (17)
 
@@ -36163,7 +36638,7 @@ standard_wire
 
 ```
 
-### From deflateproof (41)
+### From deflateproof (42)
 
 ```
 enc_out
@@ -36176,6 +36651,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -36297,7 +36773,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_deflate_standard_total`
 
-403 definitions: 243 in wasm, 12 in logic, 0 in crc32, 107 in compressspec, 0 in crc32proof, 41 in deflateproof.
+404 definitions: 243 in wasm, 12 in logic, 0 in crc32, 107 in compressspec, 0 in crc32proof, 42 in deflateproof.
 
 ### From logic (12)
 
@@ -36688,7 +37164,7 @@ standard_wire
 
 ```
 
-### From deflateproof (41)
+### From deflateproof (42)
 
 ```
 enc_head
@@ -36700,6 +37176,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -36824,7 +37301,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_gzip_call`
 
-327 definitions: 244 in wasm, 16 in logic, 5 in crc32, 16 in compressspec, 4 in crc32proof, 42 in deflateproof.
+328 definitions: 244 in wasm, 16 in logic, 5 in crc32, 16 in compressspec, 4 in crc32proof, 43 in deflateproof.
 
 ### From logic (16)
 
@@ -37136,7 +37613,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (42)
+### From deflateproof (43)
 
 ```
 enc_out
@@ -37149,6 +37626,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -37268,7 +37746,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_deflate_store_total`
 
-403 definitions: 243 in wasm, 12 in logic, 5 in crc32, 99 in compressspec, 4 in crc32proof, 40 in deflateproof.
+404 definitions: 243 in wasm, 12 in logic, 5 in crc32, 99 in compressspec, 4 in crc32proof, 41 in deflateproof.
 
 ### From logic (12)
 
@@ -37658,7 +38136,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_head
@@ -37670,6 +38148,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -37794,7 +38273,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_fast_gzip_call`
 
-350 definitions: 244 in wasm, 17 in logic, 5 in crc32, 40 in compressspec, 4 in crc32proof, 40 in deflateproof.
+351 definitions: 244 in wasm, 17 in logic, 5 in crc32, 40 in compressspec, 4 in crc32proof, 41 in deflateproof.
 
 ### From logic (17)
 
@@ -38131,7 +38610,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_out
@@ -38144,6 +38623,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -38262,7 +38742,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_deflate_active_total`
 
-408 definitions: 243 in wasm, 12 in logic, 5 in crc32, 105 in compressspec, 4 in crc32proof, 39 in deflateproof.
+409 definitions: 243 in wasm, 12 in logic, 5 in crc32, 105 in compressspec, 4 in crc32proof, 40 in deflateproof.
 
 ### From logic (12)
 
@@ -38658,7 +39138,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (39)
+### From deflateproof (40)
 
 ```
 enc_head
@@ -38670,6 +39150,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -38793,7 +39274,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `enc_std_gzip_adequacy`
 
-438 definitions: 245 in wasm, 24 in logic, 5 in crc32, 116 in compressspec, 4 in crc32proof, 44 in deflateproof.
+439 definitions: 245 in wasm, 24 in logic, 5 in crc32, 116 in compressspec, 4 in crc32proof, 45 in deflateproof.
 
 ### From logic (24)
 
@@ -39214,7 +39695,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (44)
+### From deflateproof (45)
 
 ```
 enc_out
@@ -39227,6 +39708,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -39354,7 +39836,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_deflate_standard_lift`
 
-436 definitions: 243 in wasm, 12 in logic, 5 in crc32, 130 in compressspec, 4 in crc32proof, 42 in deflateproof.
+437 definitions: 243 in wasm, 12 in logic, 5 in crc32, 130 in compressspec, 4 in crc32proof, 43 in deflateproof.
 
 ### From logic (12)
 
@@ -39775,7 +40257,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (42)
+### From deflateproof (43)
 
 ```
 enc_head
@@ -39787,6 +40269,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -39913,7 +40396,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `dyn_std_gzip_call`
 
-371 definitions: 244 in wasm, 17 in logic, 5 in crc32, 61 in compressspec, 4 in crc32proof, 40 in deflateproof.
+372 definitions: 244 in wasm, 17 in logic, 5 in crc32, 61 in compressspec, 4 in crc32proof, 41 in deflateproof.
 
 ### From logic (17)
 
@@ -40271,7 +40754,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_out
@@ -40284,6 +40767,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -40406,7 +40890,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_deflate_standard_total`
 
-420 definitions: 243 in wasm, 12 in logic, 5 in crc32, 116 in compressspec, 4 in crc32proof, 40 in deflateproof.
+421 definitions: 243 in wasm, 12 in logic, 5 in crc32, 116 in compressspec, 4 in crc32proof, 41 in deflateproof.
 
 ### From logic (12)
 
@@ -40813,7 +41297,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (40)
+### From deflateproof (41)
 
 ```
 enc_head
@@ -40825,6 +41309,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -40949,7 +41434,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `deflate_fast_total`
 
-425 definitions: 243 in wasm, 12 in logic, 5 in crc32, 119 in compressspec, 4 in crc32proof, 42 in deflateproof.
+426 definitions: 243 in wasm, 12 in logic, 5 in crc32, 119 in compressspec, 4 in crc32proof, 43 in deflateproof.
 
 ### From logic (12)
 
@@ -41359,7 +41844,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (42)
+### From deflateproof (43)
 
 ```
 enc_head
@@ -41371,6 +41856,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -41497,7 +41983,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `deflate_raw_total`
 
-409 definitions: 243 in wasm, 12 in logic, 0 in crc32, 112 in compressspec, 0 in crc32proof, 42 in deflateproof.
+410 definitions: 243 in wasm, 12 in logic, 0 in crc32, 112 in compressspec, 0 in crc32proof, 43 in deflateproof.
 
 ### From logic (12)
 
@@ -41893,7 +42379,7 @@ standard_wire
 
 ```
 
-### From deflateproof (42)
+### From deflateproof (43)
 
 ```
 enc_head
@@ -41905,6 +42391,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -42030,7 +42517,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `zlib_deflate_total`
 
-419 definitions: 243 in wasm, 12 in logic, 0 in crc32, 121 in compressspec, 0 in crc32proof, 43 in deflateproof.
+420 definitions: 243 in wasm, 12 in logic, 0 in crc32, 121 in compressspec, 0 in crc32proof, 44 in deflateproof.
 
 ### From logic (12)
 
@@ -42435,7 +42922,7 @@ standard_wire
 
 ```
 
-### From deflateproof (43)
+### From deflateproof (44)
 
 ```
 enc_head
@@ -42447,6 +42934,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -42573,7 +43061,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_deflate_total`
 
-436 definitions: 243 in wasm, 12 in logic, 5 in crc32, 130 in compressspec, 4 in crc32proof, 42 in deflateproof.
+437 definitions: 243 in wasm, 12 in logic, 5 in crc32, 130 in compressspec, 4 in crc32proof, 43 in deflateproof.
 
 ### From logic (12)
 
@@ -42994,7 +43482,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (42)
+### From deflateproof (43)
 
 ```
 enc_head
@@ -43006,6 +43494,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code
@@ -43132,7 +43621,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `deflate_standard_total`
 
-437 definitions: 243 in wasm, 12 in logic, 5 in crc32, 130 in compressspec, 4 in crc32proof, 43 in deflateproof.
+438 definitions: 243 in wasm, 12 in logic, 5 in crc32, 130 in compressspec, 4 in crc32proof, 44 in deflateproof.
 
 ### From logic (12)
 
@@ -43553,7 +44042,7 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (43)
+### From deflateproof (44)
 
 ```
 enc_head
@@ -43565,6 +44054,7 @@ enc_size_code
 enc_history_size_code
 enc_history_ptr_code
 enc_pointer_code
+enc_standard_scan_code
 enc_basic_block_code
 enc_validate_runs_code
 enc_validate_and_assign_codes_code

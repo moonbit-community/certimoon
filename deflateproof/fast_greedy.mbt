@@ -48,36 +48,48 @@ let greedy_valid : String = "1 <= d && d <= 32768 && LENGTH(\{greedy_piece}) == 
 
 ///|
 fn greedy_step() -> Unit raise {
+  greedy_iteration(token_step(false))
+}
+
+///|
+/// Both scanners compile the same verified length/distance packing and
+/// tariff calculation. Standard can have advanced by one deferred literal.
+fn token_step(standard : Bool) -> Fragment raise {
   let l = @lists.thm
   let w = @words.thm
   let a = @arith.thm
   let n = "(n : Num)"
   let d = "(d : Num)"
-  let lc = greedy_regs()
-  lc[10] = "word_add(src,word(i))"
-  lc[15] = "word(n)"
-  lc[36] = "word(d)"
-  let vars = greedy_vars+greedy_data.map(v=>"∀ \{v}, ").join("")+"∀ n : Num, ∀ d : Num, "+fast_regs(lc)
-  let req = "\{greedy_ok} && i < \{chunk} && \{chunk}-i == r"
+  let lc = if standard {chain_tape_regs()} else {greedy_regs()}
+  let (p,len,delta,tok) = if standard {(9,6,16,17)} else {(10,15,36,19)}
+  let (x,sym,y,lkreg,dk) = if standard {(7,21,18,19,22)} else {(12,13,27,28,32)}
+  if !standard {lc[p] = "word_add(src,word(i))"}
+  lc[len] = "word(n)"
+  lc[delta] = "word(d)"
+  let vars = (if standard {chain_tape_vars+chain_tape_data.map(v=>"∀ \{v}, ").join("")} else {
+    greedy_vars+greedy_data.map(v=>"∀ \{v}, ").join("")
+  })+"∀ n : Num, ∀ d : Num, "+fast_regs(lc)
+  let req = if standard {chain_live} else {"\{greedy_ok} && i < \{chunk} && \{chunk}-i == r"}
   let tape = tape_mem(fast_ts,fast_pool)
-  let other = [fast_spans[0],heads_view(fast_slots)]
+  let other = [fast_spans[0],if standard {chain_mem} else {heads_view(fast_slots)}]
   let pre_mem = stars([fast_spans[1],tape]+other,frame)
   let post_mem = stars([tape,fast_spans[1]]+other,frame)
   let pre = join_state(lc,"\{req} && n <= 258 && (3 <= n → \{greedy_valid})",pre_mem)
+  lc[p] = "word_add(src,word(i))"
   let idx = "fixed_length_index(\{n})"
   let lk = "SND(length_formula(\{idx}))"
   let lx = "(\{n}-FST(length_formula(\{idx})))"
-  lc[12] = "word(n-3)"
-  lc[13] = "word(\{idx}+257)"
-  lc[27] = "word(d-1)"
-  lc[28] = "word(\{lk})"
+  lc[x] = "word(n-3)"
+  lc[sym] = "word(\{idx}+257)"
+  lc[y] = "word(d-1)"
+  lc[lkreg] = "word(\{lk})"
   let mask = "word_sub(word_jshl((word(1) : Word[32]),word(\{lk})),word(1))"
   let cut = join_state(lc,"\{req} && 3 <= n && n <= 258 && \{greedy_valid} && "+
-    "word_and(\{lc[12]},\{mask}) == word(\{lx})",pre_mem)
-  let temps = [12,13,27,28,32]
+    "word_and(\{lc[x]},\{mask}) == word(\{lx})",pre_mem)
+  let temps = [x,sym,y,lkreg,dk]
   for j in temps { lc[j] = "z\{j}" }
-  lc[15] = "word(k)"
-  lc[19] = "enc_token_word(u)"
+  lc[len] = "word(k)"
+  lc[tok] = "enc_token_word(u)"
   let total = "word_add(word(enc_price(ts)),word(enc_token_cost(u)))"
   let priced = state_lambda+"∃ u : FixedToken, ∃ k : Num, "+temps.map(j=>"∃ z\{j} : Word[32], ").join("")+
     "vs == \{values([total])} && lc == \{values(lc)} && \{req} && 0 < k && "+
@@ -98,16 +110,18 @@ fn greedy_step() -> Unit raise {
   let k = "(k : Num)"
   let close = seq([open_,get_fact("enc_tape_snoc",[fast_ts,fast_pool,fast_u],tac=arw([])),
     get_fact("enc_scan_size",[fast_hist,xs,"\{scan_i}+\{k}",next],tac=arw([])),
-    exs(["\{scan_i}+\{k}",next,"TL(\{fast_pool})",fast_slots]),take_star(),
+    exs(["\{scan_i}+\{k}",next,"TL(\{fast_pool})"]+(if standard {[]} else {[fast_slots]})),take_star(),
     arw([thm("enc_empty_stack"),thm("enc_price_snoc"),@equal.gsym(w("WORD_ADD")),l("LENGTH_APPEND"),l("LENGTH"),a("ADD1")]+star_rules()),
     val_words_tac(),calc(),arw([a("ADD_CLAUSES")]+star_rules()),@tactics.disch_tac,arw([]),@int.asm_arith_tac])
-  let ops = field_ops("local.get 15\ni32.const 3\ni32.lt_u\nif (result i32)",117)
-  let done = greedy_state("i == LENGTH(xs)")
-  let dec = greedy_state("LENGTH(xs)-i < r")
-  let step = fragment("fast_greedy_step",vars,"rp",pre,ops,done,"CONS(\{done},CONS(\{dec},labs))",
+  let ops = if standard {chain_cursor()[3:].to_owned()} else {field_ops("local.get 15\ni32.const 3\ni32.lt_u\nif (result i32)",117)}
+  let state = if standard {chain_tape_state} else {greedy_state}
+  let done = state("i == LENGTH(xs)")
+  let dec = state("LENGTH(xs)-i < r")
+  let name = if standard {"chain_token_step"} else {"fast_greedy_step"}
+  let step = fragment(name,vars,"rp",pre,ops,done,"CONS(\{done},CONS(\{dec},labs))",
     [read,emit,seq([match_,longest]),seq([match_,regular]),code,write,@int.arith_tac,close],afters=[priced,cut],rules=store_rules)
-  @logic.record("enc_fast_greedy_step_bound",@bool.gen_all(@bool.disch_all(step.term)),kind="lemma")
-  greedy_iteration(step)
+  std_record_bound(name,step)
+  step
 }
 
 ///|

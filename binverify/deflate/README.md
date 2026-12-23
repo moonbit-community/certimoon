@@ -71,8 +71,10 @@ stores a 9-bit literal or length symbol, 5 length extra bits, a 5-bit
 distance symbol and 13 distance extra bits, starting at the low end.
 Hash heads are one-based positions. Zero means no candidate.
 
-Standard reserves `[196672, 327744)` for 65,536 u16 history links.
-This implementation leaves the links untouched. It uses `[327744, 360512)`
+Standard uses `[196672, 327744)` for 65,536 little-endian u16 predecessors.
+Each entry points to the previous position with the same hash, or `0xffff`.
+The largest possible three-byte start is 65,533, so this sentinel is distinct
+from every indexed position. Standard uses `[327744, 360512)`
 for frequencies, sorted leaves, the merge queues, lengths, reversed canonical
 codes, RLE fields and the price of the fixed candidate.
 
@@ -80,10 +82,24 @@ The private block function takes
 `encode_block(hist_ptr, hist_len, block_ptr, block_len, dst_ptr, dst_cap, mode, final, work)`.
 It processes up to 32,768 bytes. The first history span is the last 32 KiB
 of the supplied dictionary, or empty for gzip. Later spans are the preceding
-32 KiB of the source. Fast and Standard seed a three-byte hash from the history, then
-check a single candidate byte by byte across both spans. A match may
-overlap its own output. The maximum length is 258, encoded with symbol
-285. Distances range from 1 through 32,768.
+32 KiB of the source. Fast checks one candidate per hash lookup. Both
+matchers compare bytes across the two spans and allow overlapping copies.
+The maximum length is 258, encoded with symbol 285. Distances range from
+1 through 32,768.
+
+The [Standard matcher](../../internal/deflate/matcher.wasm.mbt) indexes every
+trigram in increasing order, including those crossing the span boundary
+and those inside matches. Each position saves the hash head it would have
+seen just before insertion. This lets the scanner start at that predecessor
+even after it has indexed the whole block.
+
+Each search examines at most 64 predecessors. It stops at the end of the
+chain, an invalid distance, the available length or a match of at least
+128 bytes. A byte check at the current best length rules out candidates
+that cannot improve it. The matcher discards three-byte matches farther
+than 4,096 bytes away. For matches shorter than 32 bytes, it also checks
+the next position when a trigram remains. A strictly longer match there
+wins and the current byte becomes a literal.
 
 The fixed price includes three header bits, all code and extra bits, and
 seven EOB bits. For a payload of `n` bytes and `r` pending bits the stored
@@ -93,7 +109,7 @@ the stored size. A final fixed block pads its last byte with zeros.
 A stored block aligns after the header and writes LEN, NLEN and its payload.
 Empty input produces `01 00 00 ff ff` in Store and `03 00` in Fast and Standard.
 
-Standard counts the shared tokens and one EOB, and uses a one-bit distance
+Standard counts its tokens and one EOB, and uses a one-bit distance
 code for symbol zero if the block contains no matches. A two-queue merge
 combines sorted leaves and internal nodes. If a tree is too deep, the next
 attempt halves each nonzero frequency, rounding up. The builder allows 17
@@ -108,8 +124,9 @@ Kraft sums, omitted widths, EOB and token coverage. It assigns bit-reversed
 canonical codes. The dynamic price counts the three block bits, the 14
 count bits, three bits per transmitted code length, all RLE and payload
 fields and EOB. Dynamic must beat fixed strictly and pass both stored-size
-comparisons. On a tie, rejection or stored fallback the encoder reruns
-the deterministic Fast scan and uses its original transaction.
+comparisons. On a tie or rejection the common fixed/stored writer reads
+the saved price and token count. It uses the original Standard tape and
+performs the same capacity check as Fast, with no second scan.
 
 A header, each complete block and the trailer have separate capacity
 checks. On `-2`, read the first two control words for the committed prefix.
@@ -130,10 +147,10 @@ five [independently stated release theorems](../../deflateproof/release.mbt).
 mode values. `deflate_fast_total` and `deflate_standard_total` specialize all
 three exports to the respective active branches.
 
-The [release verifier](../../cmd/deflate/main.mbt) replayed 3,479 declarations
-in a fresh process and reported **`VERIFIED`** for all five roots. It checked
+The [release verifier](../../cmd/deflate/main.mbt) replays the proofs in a fresh
+process and reports **`VERIFIED`** for all five roots. It checks
 that each theorem has no open hypotheses and matches its independent
-statement. The audit counted zero added axioms (`axioms: 0`), the three
+statement. The audit counts zero added axioms (`axioms: 0`), the three
 foundational HOL axioms (`hol_axioms: 3`) and no trusted theory imports
 (`trusted: 0`).
 
@@ -149,7 +166,7 @@ same tape through three stages.
 2. The [alphabet checks](../../deflateproof/standard_alphabets.mbt) and
    [pricing proof](../../deflateproof/standard_decision.mbt) establish
    the canonical codes, exact run expansion, token coverage and exact
-   block size. A rejection returns `0` for the Fast retry. An accepted
+   block size. A rejection returns `0` and preserves the tape and its fixed price. An accepted
    block that exceeds capacity returns `-2`. Both exits preserve the
    destination and all six control words.
 3. The [field stream](../../deflateproof/standard_packet.mbt) has exactly
@@ -170,7 +187,10 @@ RLE expansion, mixed-block traversal and the output budget. The framing results 
 
 | Standard operation | Kernel-checked result |
 | --- | --- |
-| [Scanner](../../deflateproof/standard_scan.mbt) | The shared scanner returns the token count and saves the fixed price for the same tape. |
+| [Scanner](../../deflateproof/standard_scan.mbt) | The scanner returns the token count and saves the fixed price for the same tape. |
+| [Link construction](../../deflateproof/standard_seed.mbt) and [probe loop](../../deflateproof/standard_probe.mbt) | The halfword accesses stay in bounds. Each probe consumes one of 64 attempts and accepts candidates only after checking distance and comparing bytes. |
+| [Lazy selection](../../deflateproof/standard_lazy.mbt) and [tokenization](../../deflateproof/standard_tokenize.mbt) | A second probe can advance the replay prefix by one literal. Every iteration consumes input and keeps the tape and price consistent. |
+| [Fallback](../../deflateproof/standard_retry.mbt) | The saved tape and price suffice to emit fixed or stored blocks without another match search. |
 | [Symbol counting](../../deflateproof/standard_symbols.mbt) | Even for arbitrary tape words, the histogram writes stay in scratch. Both early exits preserve the tape and saved price. |
 | [Run proposal](../../deflateproof/standard_runs.mbt) | Both copies stay in scratch. The scan consumes at least one width per entry, produces at most `nl + nd` entries and preserves the saved price. |
 | [Tree helpers](../../deflateproof/standard_tree.mbt) | The trimming loop terminates within its input extent. The CL padding store chooses a distinct leaf. |
@@ -212,15 +232,15 @@ collisions and makes no assumption about the quality of the match.
 The [termination proof](../../deflateproof/closed.mbt) uses a budget of `2,000,000,000,000 × (n + 1)` Wasm reductions for raw and gzip.
 Zlib adds `200,000 × (dict_len + 1)`. These conservative bounds count
 administrative reductions and bulk-memory operations. The
-[workspace layout](../../deflateproof/fast_layout.mbt) separates the
-token tape and hash heads from the control gap and any workspace suffix.
+[Standard layout](../../deflateproof/standard_layout.mbt) separates the
+tape, heads, links and tree scratch from the control gap and any workspace suffix.
 The same outside heap appears in the initial and final memory images.
 
 ## Release closure
 
-The 6,925-byte binary has SHA-256
-`662215869f346fb9cbf51866ec85004b872f6716b0998cd8038dce113b0fcf5e`.
-It uses SIMD and bulk memory. The 34 direct-call functions below account
+The 7,716-byte binary has SHA-256
+`2bb4f13f4b32a039f5845630fec7f29eee910e9bff97c626f90303b8148a0a73`.
+It uses SIMD and bulk memory. The 35 direct-call functions below account
 for the entire module. It has no imports, allocator, reference-counting
 calls, indirect calls or `br_table`. The only active data is the four-byte
 MoonBit marker at address 10008.
@@ -235,32 +255,33 @@ MoonBit marker at address 10008.
 | 5 | `enc_history_size_code` | Clamp the history length |
 | 6 | `enc_history_ptr_code` | Select a dictionary or source suffix |
 | 7 | `enc_pointer_code` | Borrow payload address |
-| 8 | `enc_basic_block_code` | Shared two-span scanner and Store or Fast transaction |
-| 9 | `enc_validate_runs_code` | Check RLE coverage and expansion |
-| 10 | `enc_validate_and_assign_codes_code` | Check Kraft space and assign reversed canonical codes |
-| 11 | `enc_price_dynamic_code` | Check token coverage and select the cheapest block |
-| 12 | `enc_prepare_header_code` | Build the count and code-length fields |
-| 13 | `enc_emit_dynamic_block_code` | Emit fields, payload and EOB and commit all six words |
-| 14 | `enc_rle_encode_lengths_code` | Encode runs across the alphabet boundary |
-| 15 | `enc_cl_order_size_code` | Trim the permuted code-length alphabet |
-| 16 | `enc_trim_lengths_code` | Trim trailing zero widths |
-| 17 | `enc_add_cl_leaf_code` | Complete a one-symbol code-length alphabet |
-| 18 | `enc_merge_queues_code` | Merge leaves and internal nodes and recover depths |
-| 19 | `enc_sort_leaves_code` | Rescale and order nonzero weights |
-| 20 | `enc_count_symbols_code` | Count literals, matches and EOB |
-| 21 | `enc_fold_code` | Slice-by-8 CRC-32 |
-| 22 | `enc_update_code` | Seeded SIMD Adler-32 |
-| 23 | `enc_gzip_code` | Export `gzip_deflate` |
-| 24 | `enc_zlib_code` | Export `zlib_deflate` |
-| 25 | `enc_raw_code` | Export `deflate_raw` |
-| 26 | `enc_gzip_entry_code` | Gzip dispatcher |
-| 27 | `enc_zlib_entry_code` | Zlib dispatcher |
-| 28 | `enc_raw_entry_code` | Raw dispatcher |
-| 29 | `enc_blocks_code` | Ranked block loop |
-| 30 | `enc_encode_block_code` | Dispatch a two-span block and handle fallback |
-| 31 | `enc_try_dynamic_code` | Validate and preflight the dynamic candidate |
-| 32 | `enc_build_huffman_lengths_code` | Retry oversized trees with bounded rescaling |
-| 33 | `enc_crc_code` | CRC-32 update entry |
+| 8 | `enc_standard_scan_code` | Index history and input, search chains, select and price tokens |
+| 9 | `enc_basic_block_code` | Store and Fast paths and the fixed/stored writer for Standard |
+| 10 | `enc_validate_runs_code` | Check RLE coverage and expansion |
+| 11 | `enc_validate_and_assign_codes_code` | Check Kraft space and assign reversed canonical codes |
+| 12 | `enc_price_dynamic_code` | Check token coverage and select the cheapest block |
+| 13 | `enc_prepare_header_code` | Build the count and code-length fields |
+| 14 | `enc_emit_dynamic_block_code` | Emit fields, payload and EOB and commit all six words |
+| 15 | `enc_rle_encode_lengths_code` | Encode runs across the alphabet boundary |
+| 16 | `enc_cl_order_size_code` | Trim the permuted code-length alphabet |
+| 17 | `enc_trim_lengths_code` | Trim trailing zero widths |
+| 18 | `enc_add_cl_leaf_code` | Complete a one-symbol code-length alphabet |
+| 19 | `enc_merge_queues_code` | Merge leaves and internal nodes and recover depths |
+| 20 | `enc_sort_leaves_code` | Rescale and order nonzero weights |
+| 21 | `enc_count_symbols_code` | Count literals, matches and EOB |
+| 22 | `enc_fold_code` | Slice-by-8 CRC-32 |
+| 23 | `enc_update_code` | Seeded SIMD Adler-32 |
+| 24 | `enc_gzip_code` | Export `gzip_deflate` |
+| 25 | `enc_zlib_code` | Export `zlib_deflate` |
+| 26 | `enc_raw_code` | Export `deflate_raw` |
+| 27 | `enc_gzip_entry_code` | Gzip dispatcher |
+| 28 | `enc_zlib_entry_code` | Zlib dispatcher |
+| 29 | `enc_raw_entry_code` | Raw dispatcher |
+| 30 | `enc_blocks_code` | Ranked block loop |
+| 31 | `enc_encode_block_code` | Dispatch a two-span block and handle fallback |
+| 32 | `enc_try_dynamic_code` | Validate and preflight the dynamic candidate |
+| 33 | `enc_build_huffman_lengths_code` | Retry oversized trees with bounded rescaling |
+| 34 | `enc_crc_code` | CRC-32 update entry |
 
 The proof reuses the generic CRC fold from `crc32proof`. Four source links
 reuse the Adler proofs against this module's extracted update function.
@@ -285,7 +306,7 @@ python3 -B tools/extract_wasm_export.py \
   --wasm _build/wasm/release/build/moonbit-community/certimoon/binverify/deflate/deflate.wasm \
   --export deflate_raw --export zlib_deflate --export gzip_deflate --prefix deflate \
   --check deflateproof/deflate_code.mbt --theory deflateproof/__snapshot__/theory.md \
-  --theory-programs enc_length_code,enc_gtail_code,enc_ztail_code,enc_header_code,enc_size_code,enc_history_size_code,enc_history_ptr_code,enc_pointer_code,enc_basic_block_code,enc_validate_runs_code,enc_validate_and_assign_codes_code,enc_price_dynamic_code,enc_prepare_header_code,enc_emit_dynamic_block_code,enc_rle_encode_lengths_code,enc_cl_order_size_code,enc_trim_lengths_code,enc_add_cl_leaf_code,enc_merge_queues_code,enc_sort_leaves_code,enc_count_symbols_code,enc_fold_code,enc_update_code,enc_gzip_code,enc_zlib_code,enc_raw_code,enc_gzip_entry_code,enc_zlib_entry_code,enc_raw_entry_code,enc_blocks_code,enc_encode_block_code,enc_try_dynamic_code,enc_build_huffman_lengths_code,enc_crc_code
+  --theory-programs enc_length_code,enc_gtail_code,enc_ztail_code,enc_header_code,enc_size_code,enc_history_size_code,enc_history_ptr_code,enc_pointer_code,enc_standard_scan_code,enc_basic_block_code,enc_validate_runs_code,enc_validate_and_assign_codes_code,enc_price_dynamic_code,enc_prepare_header_code,enc_emit_dynamic_block_code,enc_rle_encode_lengths_code,enc_cl_order_size_code,enc_trim_lengths_code,enc_add_cl_leaf_code,enc_merge_queues_code,enc_sort_leaves_code,enc_count_symbols_code,enc_fold_code,enc_update_code,enc_gzip_code,enc_zlib_code,enc_raw_code,enc_gzip_entry_code,enc_zlib_entry_code,enc_raw_entry_code,enc_blocks_code,enc_encode_block_code,enc_try_dynamic_code,enc_build_huffman_lengths_code,enc_crc_code
 moon run cmd/deflate --target wasm-gc --release -- verify
 moon test -p moonbit-community/certimoon/deflateproof --target wasm-gc --release
 moon test -p moonbit-community/certimoon/compressspec --target wasm-gc --release
@@ -301,21 +322,28 @@ The differential suite checks every successful output against the
 corresponding Wasm decoder with a trailing suffix and against a byte-exact
 wire image decoded by Python. It varies buffer order, capacity and initial
 memory and tests all eight incoming bit offsets. The model predicts the
-whole memory image, including tokens and hash heads written before a
-failed capacity check. Single-match cases exercise both ends of every
+whole memory image, including tokens, hash heads, links and tree scratch
+written before a failed capacity check. Targeted cases cover the 64th
+and 65th predecessors, lazy selection, interior insertion and the short-match
+distance threshold. After a dynamic rejection, the fallback tests overwrite
+both lookup tables and check the entire memory image on success and on a
+one-byte capacity shortfall. Single-match cases exercise both ends of every
 length and distance range. Test-only exports of the unchanged helper bodies
 exercise depth overflow and rescaling in each alphabet, the CL singleton,
 run boundaries and invalid tree proposals.
 
-The [benchmark report](../../tools/benchmarks/deflate-m17.md) records the
-host, repetitions, throughput and sizes for all three modes and Python levels 0, 1 and 6.
+The [benchmark report](../../tools/benchmarks/deflate-m18.md) records the
+host, repetitions, throughput and sizes for all three modes, Python levels
+0, 1 and 6, and the installed MoonBit core zlib compressor. It checks the 5%
+size ceiling against Python zlib level 6 using aggregate byte counts and
+reports the maximum-distance workload separately.
 
 To inspect the review site locally, run the following commands after replay.
 
 ```sh
-python3 -B tools/review_site.py --out /tmp/certimoon_m17_review
+python3 -B tools/review_site.py --out /tmp/certimoon_m18_review
 for root in deflate_raw_total zlib_deflate_total gzip_deflate_total deflate_fast_total deflate_standard_total; do
-  test -s "/tmp/certimoon_m17_review/review/$root.html" || echo "Missing $root"
+  test -s "/tmp/certimoon_m18_review/review/$root.html" || echo "Missing $root"
 done
 (cd tools && python3 -B -m unittest discover -p '*_test.py')
 ```

@@ -40,7 +40,7 @@ fn Format::compressed_guarantee(f : Format,standard : Bool) -> @kernel.Thm raise
 fn active_terminal(k : Format,mem : String,standard : Bool) -> String {
   let quant = if standard {std_exists} else {active_exists}
   let result = if standard {k.std_outcome()} else {k.fast_outcome()}
-  let final_ = if standard {std_image(active_written,active_words,workspace_tape,fast_slots,std_scratch,"EL(j,s_mems(s2))")} else {fast_image(active_written,active_words,workspace_tape,fast_slots,"EL(j,s_mems(s2))")}
+  let final_ = if standard {std_image(active_written,active_words,workspace_tape,fast_slots,std_links,std_scratch,"EL(j,s_mems(s2))")} else {fast_image(active_written,active_words,workspace_tape,fast_slots,"EL(j,s_mems(s2))")}
   let stack = "APPEND((vs0 : List[Value]),[\{i32(active_result)}])"
   "(\{quant}es2 == MAP(v_to_e,\{stack}) && s_funcs(s2) == (fs : List[Cl]) && "+
     "s_tabs(s2) == s_tabs(s) && f_inst(f2) == \{inst} && f_locs(f2) == f_locs((f : Wframe)) && "+
@@ -70,11 +70,11 @@ fn export_cases(f : Format,store : Closure,fast : Closure,std : Closure) -> @ker
   let dynamic = guard_(2,360512)
   let crc = if f.gzip {" && (!(\{short_tab}) → crc_table_ok(take(8192,\{table_data})))"} else {""}
   let start = fast_image(nil,dirty,fast_tape0,fast_heads0,mem)
-  let tree_start = std_image(nil,dirty,fast_tape0,fast_heads0,std_scratch0,mem)
+  let tree_start = std_image(nil,dirty,fast_tape0,fast_heads0,std_links0,std_scratch0,mem)
   let space = fast_space(fast_tape0,fast_heads0)
   let bind = "∃ tape0 : \{word_list}, ∃ heads0 : \{word_list}, "
   let scratch = "(\{bind}\{space} && \{start})"
-  let trees = "(\{bind}∃ scratch0 : \{word_list}, \{space} && LENGTH(\{std_scratch0}) == 8192 && \{tree_start})"
+  let trees = "(\{bind}∃ links0 : \{word_list}, ∃ scratch0 : \{word_list}, \{space} && LENGTH(\{std_links0}) == 32768 && LENGTH(\{std_scratch0}) == 8192 && \{tree_start})"
   let layout = "(\{common}\{crc}) && (if \{active} { \{scratch} } else if \{dynamic} { \{trees} } else { \{image(nil,dirty,mem)} })"
   let total = store.statement.replace_all(old=store.layout,new=layout)
     .replace_all(old=store.stop,new="(if \{active} { \{fast.stop} } else if \{dynamic} { \{std.stop} } else { \{store.stop} })")

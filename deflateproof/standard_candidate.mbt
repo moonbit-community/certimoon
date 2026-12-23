@@ -62,7 +62,7 @@ fn offer_native(module_th : @kernel.Thm) -> Fragment raise {
     seq([@logic.beta_goal(),rw(expand),strip(),@int.asm_arith_tac]))
   let bounded : Fragment = {..raw,term:@bool.mp(@bool.mp(rule,le),raw.term)}
   let fail = seq([rw(expand),strip(),exs([as_word(zero)]),arw([]),
-    exs([candidate_tape,fast_slots,std_scratch]),take_star(),arw(lengths+star_rules())])
+    exs([fast_ts,fast_pool,fast_slots,std_scratch]),take_star(),arw(lengths+star_rules())])
   let assigned_fields = candidate_fields().map(v=>"(\{v})")
   let valid = get_fact("enc_alphabets_accepted",[wp,"LENGTH(\{fast_ts})",candidate_tape,as_word(candidate_price)]+assigned_fields,
     tac=seq([arw(lengths),@int.asm_arith_tac]))

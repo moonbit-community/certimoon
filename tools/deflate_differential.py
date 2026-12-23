@@ -26,32 +26,62 @@ CODES = [(int(f"{c:0{w}b}"[::-1], 2), w)
          for c in codes]
 
 
-def tokenize(history, block):
+def tokenize(history, block, standard=False):
     """Price canonical fields using the RFC tables, independently of Wasm clz."""
     buf = history + block
     heads = {}
     fields = []
     tokens = []
+    links = []
 
-    def insert(i):
+    # Insert online. The binary saves each prior head in a forward pass.
+    def index(i):
         key = (int.from_bytes(buf[i:i+3], "little") * 506832829 >> 18) & 16383
         previous = heads.get(key, -1)
+        if standard:
+            assert i == len(links)
+            links.append(previous & 65535)
         heads[key] = i
         return previous
 
-    if len(block) >= 3:
-        for i in range(len(history)):
-            insert(i)
-    i = len(history)
-    while i < len(buf):
-        j = insert(i) if i + 3 <= len(buf) else -1
-        length = 0
-        if 0 <= j < i and i - j <= 32768:
+    def search(i, j):
+        best, source = 0, -1
+        for _ in range(64 if standard else 1):
+            if not 0 <= j < i or i-j > 32768:
+                break
+            length = 0
             while length < min(258, len(buf)-i) and buf[j+length] == buf[i+length]:
                 length += 1
+            if length > best:
+                best, source = length, j
+            if not standard or best >= 128 or i+best == len(buf):
+                break
+            j = links[j]
+        if standard and best == 3 and i-source > 4096:
+            return 0, -1
+        return best, source
+
+    def literal(i):
+        tokens.append(buf[i])
+        fields.append(CODES[buf[i]])
+
+    if standard or len(block) >= 3:
+        for i in range(min(len(history), len(buf)-2)):
+            index(i)
+    i = len(history)
+    while i < len(buf):
+        length, j = search(i, index(i) if i+3 <= len(buf) else -1)
+        if standard and 3 <= length < 32 and i+4 <= len(buf):
+            second, k = search(i+1, index(i+1))
+            if second > length:
+                literal(i)
+                i += 1
+                length, j = second, k
+        if standard and length >= 3:
+            for h in range(len(links), min(i+length, len(buf)-2)):
+                index(h)
         if length < 3:
-            tokens.append(buf[i])
-            fields.append(CODES[buf[i]])
+            literal(i)
             i += 1
         else:
             li, di = bisect_right(LBASE, length)-1, bisect_right(DBASE, i-j)-1
@@ -59,19 +89,19 @@ def tokenize(history, block):
             fields.extend([CODES[257+li], (length-LBASE[li], 0 if li == 28 else max(0, li//4-1)),
                            CODES[288+di], (i-j-DBASE[di], max(0, di//2-1))])
             i += length
-    return fields, tokens, heads
+    return fields, tokens, heads, links
 
 
-def scratch_image(tokens, heads, block_length):
-    """Only the token prefix is replaced. Short blocks leave all heads intact."""
+def scratch_image(tokens, heads, links, block_length, standard):
+    """Only the token prefix is replaced. Only Fast skips clearing heads for short blocks."""
     def words(values):
         raw = struct.pack(f"<{len(values)}I", *values)
         return b64(zlib.compress(raw, 1))
 
-    table = [0] * 16384 if block_length >= 3 else []
+    table = [0] * 16384 if standard or block_length >= 3 else []
     for slot, position in heads.items():
         table[slot] = position + 1
-    return words(tokens), words(table)
+    return words(tokens), words(table), b64(zlib.compress(struct.pack(f"<{len(links)}H", *links), 1))
 
 
 def stream(fmt, data, dictionary, mode):
@@ -103,7 +133,7 @@ def stream(fmt, data, dictionary, mode):
         n = len(block)
         final = int(i+n == len(data))
         history = data[i-32768:i] if i else (dictionary or b"")[-32768:]
-        fields, tokens, heads = tokenize(history, block) if mode else ([], [], {})
+        fields, tokens, heads, links = tokenize(history, block, mode == 2) if mode else ([], [], {}, [])
         count = len(tokens)
         bits = 10 + sum(w for _, w in fields)
         tag = int(bool(mode))
@@ -114,7 +144,7 @@ def stream(fmt, data, dictionary, mode):
             if price < bits:
                 fields, bits, tag = candidate, price, 2
         if mode:
-            scratch.append((*scratch_image(tokens, heads, n), regions))
+            scratch.append((*scratch_image(tokens, heads, links, n, mode == 2), regions))
         if bits >= 8*(n+5) or nb+bits >= 8*(n+5+(nb > 5)):
             tag = 0
         put(final + tag*2, 3)
@@ -172,13 +202,15 @@ def match_limits():
     distances = sorted(set(DBASE + [n-1 for n in DBASE[1:]] + [32768]))
     for i in range(max(len(lengths), len(distances))):
         length, dist = lengths[i % len(lengths)], distances[i % len(distances)]
+        if length == 3 and dist > 4096:
+            length = 4  # Both modes can emit this distance despite the short-match cutoff.
         li = bisect_right(LBASE, length)-1
         di = bisect_right(DBASE, dist)-1
         # Regenerate a dictionary if a later hash collision hid position zero.
         for _ in range(100):
             seed = rng.randbytes(dist)
             data = (seed * ((length+dist-1)//dist))[:length]
-            fields, tokens, _ = tokenize(seed, data)
+            fields, tokens, _, _ = tokenize(seed, data)
             if len(tokens) == 1 and fields[2] == CODES[288+di] and fields[3][0] == dist-DBASE[di]:
                 assert fields[0] == CODES[257+li] and fields[1][0] == length-LBASE[li]
                 break
@@ -188,10 +220,35 @@ def match_limits():
         yield "limit", "flate" if i % 2 == 0 else "zlib", data, seed, token
 
 
+def chain_cases():
+    """Pin exact tokens, including the last affordable probe and the next one."""
+    def match(n, d):
+        li, di = bisect_right(LBASE, n)-1, bisect_right(DBASE, d)-1
+        return 257+li | (n-LBASE[li]) << 9 | di << 14 | (d-DBASE[di]) << 19
+
+    for count in (1, 63, 64):
+        seed = b"ABCxy!" + b"ABCx?" * count
+        want = [match(5, len(seed))] if count < 64 else [match(4, 5), 121]
+        yield f"chain-{count+1}", b"ABCxy", seed, want
+    for distance in (4096, 4097):
+        seed = b"ABC" + b"!" * (distance-3)
+        yield "cutoff", b"ABC", seed, [match(3, distance)] if distance == 4096 else list(b"ABC")
+    yield "lazy-fixed", b"ABCDEFG", b"BCDEFG!ABC?", [65, match(6, 12)]
+    # The second match starts in the first one's interior. Its distance
+    # distinguishes a complete index from a token-start-only index.
+    yield "interior", b"ABCDEFG!BCDE", b"ABCDEFG?", [match(7, 8), 33, match(4, 7)]
+    yield "seam", b"AB"*129, b"AB", [match(258, 2)]
+
+
 def vectors():
     rng = random.Random(195119521950)
     carries = set()
     def probes():
+        for name, data, seed, expected in chain_cases():
+            _, ts, _, _ = tokenize(seed, data, True)
+            assert ts == expected, (name, ts, expected)
+            yield name, "flate", data, seed, None
+            yield name, "zlib", data, seed, None
         for case in corpora(rng):
             yield (*case, None)
         yield from match_limits()
@@ -215,6 +272,8 @@ def vectors():
                     if label == "no-distance":
                         assert commits[2][4] == len(data)
                     if len(data) <= 2:
+                        assert commits[2][-1] == 1
+                    if label in ("lazy-fixed", "interior", "chain-64", "chain-65"):
                         assert commits[2][-1] == 1
                     if label == "three-way":
                         assert [c[-1] for c in commits[2:-1]] == [0, 2, 1]
@@ -354,10 +413,35 @@ const enc = modules.deflate, table = unpack(cfg.table);
     }
   }
 }
+// Exercise the actual fallback in isolation after dynamic rejection. Poison
+// both lookup tables to catch any attempt to rebuild the index or rescan.
+for (const tag of [0,1]) {
+  const [,input,seed,ref,commits]=cfg.cases.find(([fmt,input,seed,,cs,,mode])=>
+    fmt==="flate" && mode===2 && cs.length===4 && cs[2][5]===tag &&
+    (tag ? unpack(input).equals(Buffer.from("ABCDEFG")) : seed===null));
+  const src=unpack(input), hist=unpack(seed || ""), expected=unpack(ref);
+  const n=src.length, size=expected.length;
+  const [b,[s,h,d,w]]=layout(enc,[n,hist.length,size,360512],[0,1,2,3],5);
+  src.copy(b,s);
+  hist.copy(b,h);
+  b.fill(0,w,w+24);
+  const count=enc.scan(h,hist.length,s,n,w);
+  const price=b.readUInt32LE(w+327744);
+  if (count!==commits[2][4] || enc.propose(w,count,n,d,size,1)!==0 ||
+      b.readUInt32LE(w+327744)!==price) throw Error("rejected proposal");
+  b.fill(0xa5,w+131136,w+327744);
+  const image=Buffer.from(b);
+  if (enc.basic(h,count,s,n,d,size-1,2,1,w)!==-2 || !b.equals(image))
+    throw Error("short fallback");
+  expected.copy(image,d);
+  commits[2].forEach((value,i)=>image.writeUInt32LE(value,w+4*i));
+  if (enc.basic(h,count,s,n,d,size,2,1,w)!==size || !b.equals(image))
+    throw Error("fallback did not reuse the scan");
+}
 let checks = 0, decodes = 0;
 for (const [fmt,input,seed,ref,commits,extra,mode,bound,token,images] of cfg.cases) {
   const unzip = s => inflateSync(unpack(s));
-  const scratch = images.map(([t,h,regions]) => [unzip(t),unzip(h),
+  const scratch = images.map(([t,h,l,regions]) => [unzip(t),unzip(h),unzip(l),
     regions.map(([off,raw])=>[off,unzip(raw)])]);
   const data = unpack(input), wire = unpack(ref), suffix = unpack(extra);
   const gz = fmt === "gzip", raw = fmt === "flate", has = seed === null ? 0 : 1;
@@ -398,7 +482,8 @@ for (const [fmt,input,seed,ref,commits,extra,mode,bound,token,images] of cfg.cas
         for (let i=0; i<scratch.length && cap>=commits[i+1][1]; i++) {
           scratch[i][0].copy(want,w+64);
           scratch[i][1].copy(want,w+131136);
-          for (const [off,bytes] of scratch[i][2]) bytes.copy(want,w+327744+off);
+          scratch[i][2].copy(want,w+196672);
+          for (const [off,bytes] of scratch[i][3]) bytes.copy(want,w+327744+off);
         }
       }
       if (result!==status || !b.equals(want)) {
@@ -454,8 +539,11 @@ def main():
                 if line.strip().startswith("call ")]
     entry, = calls(parsed.exports["deflate_raw"])
     block = calls(calls(entry)[-1])[-1]
-    helper = calls(calls(block)[2])
-    ids = dict(build=helper[1], rle=helper[5], order=helper[7], assign=helper[8],
+    scan, _, propose, retry, basic = calls(block)
+    assert retry == basic and scan != basic
+    helper = calls(propose)
+    ids = dict(scan=scan, propose=propose, basic=basic,
+               build=helper[1], rle=helper[5], order=helper[7], assign=helper[8],
                header=helper[11], runs=helper[12], price=helper[13])
     modules["deflate"] = b64(helper_exports(expose_memory(binary), ids))
     orders = list(permutations(range(4)))

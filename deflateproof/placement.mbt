@@ -52,7 +52,7 @@ fn placement() -> Unit raise {
   scratch_layout(vars,joined,pending,rules)
   standard_layout(vars,joined,pending,rules)
   let pure = "(h1 : \{heap}) => (c : Bool) && (fr : \{hprop})(h1)"
-  for (name,extra) in [("enc_frame",[]),("enc_frame_fast",["tp","ht"]),("enc_frame_std",["tp","ht","trees"])] {
+  for (name,extra) in [("enc_frame",[]),("enc_frame_fast",["tp","ht"]),("enc_frame_std",["tp","ht","chain","trees"])] {
   let fields = extra+["a","b","d","e","u","v"]
   let fields = fields.map(v=>"\{v} : \{hprop}")
   let view = (tail : String)=>stars(fields.map(v=>"(\{v})"),tail)
