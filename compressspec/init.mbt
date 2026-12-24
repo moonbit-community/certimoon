@@ -91,6 +91,14 @@ fn build() -> Unit raise {
   stream_driver_rules()
   stream_frame_rules()
   stream_finish_rules()
+  section("Circular DEFLATE history")
+  ring_rules()
+  ring_copy_rules()
+  section("Raw decoder residuals and exact demand")
+  decode_prefixes()
+  decode_observations()
+  decode_traces()
+  decode_schedules()
 }
 
 ///|

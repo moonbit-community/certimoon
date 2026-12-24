@@ -47,6 +47,7 @@ PACKAGES = [
     "gzipproof",
     "deflateproof",
     "streamencodeproof",
+    "streamdecodeproof",
 ]
 DEFINING = {"definition", "relation", "datatype", "record", "constant",
             "type definition", "specification", "program"}

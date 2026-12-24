@@ -1,0 +1,8 @@
+options(
+  targets: {
+    "decode.wasm.mbt": [ "wasm" ],
+    "memory.wasm.mbt": [ "wasm" ],
+    "bits.wasm.mbt": [ "wasm" ],
+    "huffman.wasm.mbt": [ "wasm" ],
+  },
+)

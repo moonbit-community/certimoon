@@ -1,0 +1,10 @@
+pkgtype(kind: "foreign_library")
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/certimoon/internal/stream_decode" @decoder,
+}
+
+options(
+  targets: { "export.mbt": [ "wasm" ], "stream_decode_test.mbt": [ "wasm" ] },
+)

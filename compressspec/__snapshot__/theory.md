@@ -5928,3 +5928,757 @@ then
              stream_flat(cs),
              LENGTH(stream_frame(f, d, stream_flat(cs), w)))
 ```
+
+## Circular DEFLATE history
+
+definition `ring_len`
+
+```
+∀ (n : Num), ring_len(n) == (if n < 32768 { n } else { 32768 })
+```
+
+definition `ring_next`
+
+```
+∀ (p : Num), ring_next(p) == (if p == 32767 { 0 } else { SUC(p) })
+```
+
+definition `ring_slot`
+
+```
+∀ (p i : Num),
+  ring_slot(p, i) == (if i < p { p - SUC(i) } else { p + 32768 - SUC(i) })
+```
+
+definition `ring_read`
+
+```
+∀ (r : (Num) -> Byte) (p d : Num), ring_read(r, p, d) == r(ring_slot(p, d - 1))
+```
+
+definition `ring_history`
+
+```
+∀ (r : (Num) -> Byte) (p n : Num),
+  ring_history(r, p, n) == list_of_seq((j : Num) => r(ring_slot(p, j)), n)
+```
+
+definition `ring_push`
+
+```
+∀ (r : (Num) -> Byte) (p : Num) (x : Byte),
+  ring_push(r, p, x) == ((j : Num) => if j == p { x } else { r(j) })
+```
+
+definition `ring_tracks`
+
+```
+∀ (r : (Num) -> Byte) (p : Num) (h : List[Byte]),
+  ring_tracks(r, p, h) == (
+    p < 32768
+    && (∀ j : Num, j < LENGTH(h) && j < 32768 → r(ring_slot(p, j)) == EL(j, h)))
+```
+
+lemma `ring_slot_range`
+
+```
+∀ (p i : Num)
+if
+  1. p < 32768
+  2. i < 32768
+then
+  ring_slot(p, i) < 32768
+  && ring_slot(p, i) == MOD(p + 32768 - SUC(i), 32768)
+```
+
+lemma `ring_newest`
+
+```
+∀ (p : Num)
+if
+  1. p < 32768
+then
+  ring_next(p) < 32768
+  && ring_slot(ring_next(p), 0) == p
+```
+
+lemma `ring_older`
+
+```
+∀ (p i : Num)
+if
+  1. p < 32768
+  2. SUC(i) < 32768
+then
+  ring_slot(ring_next(p), SUC(i)) == ring_slot(p, i)
+  && !(ring_slot(p, i) == p)
+```
+
+lemma `ring_read_history`
+
+```
+∀ (r : (Num) -> Byte) (p d : Num) (h : List[Byte])
+if
+  1. ring_tracks(r, p, h)
+  2. 1 <= d
+  3. d <= LENGTH(h)
+  4. d <= 32768
+then
+  ring_read(r, p, d) == EL(d - 1, h)
+```
+
+theorem `ring_history_exact`
+
+```
+∀ (r : (Num) -> Byte) (p : Num) (h : List[Byte])
+if
+  1. ring_tracks(r, p, h)
+then
+  ring_history(r, p, ring_len(LENGTH(h))) == take(ring_len(LENGTH(h)), h)
+```
+
+theorem `ring_push_tracks`
+
+```
+∀ (r : (Num) -> Byte) (p : Num) (h : List[Byte]) (x : Byte)
+if
+  1. ring_tracks(r, p, h)
+then
+  ring_tracks(ring_push(r, p, x), ring_next(p), CONS(x, h))
+```
+
+definition `ring_start`
+
+```
+∀ (seed : List[Byte]),
+  ring_start(seed) == (if LENGTH(seed) < 32768 { LENGTH(seed) } else { 0 })
+```
+
+definition `ring_load_dict`
+
+```
+∀ (r : (Num) -> Byte) (seed : List[Byte]),
+  ring_load_dict(r, seed) == (
+    (i : Num) =>
+      if i < ring_len(LENGTH(seed)) {
+        EL(LENGTH(seed) - ring_len(LENGTH(seed)) + i, seed) } else { r(i) })
+```
+
+lemma `ring_seed_slot`
+
+```
+∀ (seed : List[Byte]) (j : Num)
+if
+  1. j < LENGTH(seed)
+  2. j < 32768
+then
+  ring_slot(ring_start(seed), j) < ring_len(LENGTH(seed))
+  && LENGTH(seed) - ring_len(LENGTH(seed)) + ring_slot(ring_start(seed), j)
+       == LENGTH(seed) - SUC(j)
+```
+
+theorem `ring_dictionary`
+
+```
+∀ (r : (Num) -> Byte) (seed : List[Byte]),
+  ring_tracks(ring_load_dict(r, seed), ring_start(seed), REVERSE(seed))
+```
+
+definition `copy_one`
+
+```
+∀ (d : Num) (h seed : List[Byte]),
+  copy_one(d, h, seed) == CONS(EL(d - 1, APPEND(h, REVERSE(seed))), h)
+```
+
+lemma `seed_copy_step`
+
+```
+∀ (n d : Num) (h seed : List[Byte]),
+  seed_copy(0, d, h, seed) == h
+  && seed_copy(SUC(n), d, h, seed)
+       == seed_copy(n, d, copy_one(d, h, seed), seed)
+```
+
+definition `ring_copy_match`
+
+```
+∀ (d p n : Num) (r : (Num) -> Byte) (h : List[Byte]),
+  ring_copy_match(0, d, r, p, h) == (r, p, h)
+  && ring_copy_match(SUC(n), d, r, p, h) == ring_copy_match(
+       n,
+       d,
+       ring_push(r, p, ring_read(r, p, d)),
+       ring_next(p),
+       CONS(ring_read(r, p, d), h))
+```
+
+theorem `ring_copy_seeded`
+
+Each iteration observes the preceding writes. This includes overlap, wraparound and matches that cross the dictionary boundary.
+
+```
+∀ (n d p : Num) (h seed : List[Byte]) (r : (Num) -> Byte)
+if
+  1. ring_tracks(r, p, APPEND(h, REVERSE(seed)))
+  2. 1 <= d
+  3. d <= 32768
+  4. d <= LENGTH(h) + LENGTH(seed)
+then
+  SND(SND(ring_copy_match(n, d, r, p, h))) == seed_copy(n, d, h, seed)
+  && ring_tracks(
+       FST(ring_copy_match(n, d, r, p, h)),
+       FST(SND(ring_copy_match(n, d, r, p, h))),
+       APPEND(seed_copy(n, d, h, seed), REVERSE(seed)))
+```
+
+## Raw decoder residuals and exact demand
+
+lemma `dec_prefix_bit`
+
+```
+∀ (c z : List[Byte]) (p : Num)
+if
+  1. p < 8 * LENGTH(c)
+then
+  stream_bit(APPEND(c, z), p) == stream_bit(c, p)
+```
+
+lemma `dec_prefix_bits`
+
+```
+∀ (n p : Num) (c z : List[Byte])
+if
+  1. p + n <= 8 * LENGTH(c)
+then
+  le_bits(APPEND(c, z), p, n) == le_bits(c, p, n)
+  && fixed_prefix(n, APPEND(c, z), p) == fixed_prefix(n, c, p)
+```
+
+theorem `dec_field_resume`
+
+```
+∀ (c z : List[Byte]) (p n k : Num)
+if
+  1. p + n <= 8 * LENGTH(c)
+then
+  le_bits(APPEND(c, z), p, n + k)
+    == le_bits(c, p, n) + EXP(2, n) * le_bits(APPEND(c, z), p + n, k)
+```
+
+definition `dec_misses`
+
+```
+∀ (c : List[Byte]) (p n : Num) (lens : List[Num]),
+  dec_misses(0, c, p, lens) == true
+  && dec_misses(SUC(n), c, p, lens) == (
+       dec_misses(n, c, p, lens)
+       && !(
+            first(lens, n + 1) <= fixed_prefix(SUC(n), c, p)
+            && fixed_prefix(SUC(n), c, p) < first(lens, n + 1) + count(
+                 lens,
+                 n + 1)))
+```
+
+theorem `dec_huffman_resume`
+
+The saved code and depth suffice for every suffix, including when fewer than eight bits remain in the search.
+
+```
+∀ (n p k : Num) (c z : List[Byte]) (lens : List[Num])
+if
+  1. p + n <= 8 * LENGTH(c)
+  2. dec_misses(n, c, p, lens)
+then
+  decode_symbol(APPEND(c, z), p, lens, n + k)
+    == huff_search(k, APPEND(c, z), p + n, lens, n + 1, fixed_prefix(n, c, p))
+```
+
+datatype `StreamDecState`
+
+Residual semantics, total bit cursor, low-order reservoir and remaining bit count, and output credit from already consumed input.
+
+```
+DecCont((List[Byte],Num) -> DecodeResult, Num, Num, Num, Num)
+```
+
+lemma `streamDecState_induct`
+
+```
+∀ (P : (StreamDecState) -> Bool) (x : StreamDecState)
+if
+  1. ∀ a0 : (List[Byte], Num) -> DecodeResult,
+       ∀ a1 : Num,
+         ∀ a2 : Num, ∀ a3 : Num, ∀ a4 : Num, P(DecCont(a0, a1, a2, a3, a4))
+then
+  P(x)
+```
+
+lemma `streamDecState_recursion`
+
+```
+∀ (f : ((List[Byte], Num) -> DecodeResult, Num, Num, Num, Num) -> Z),
+  ∃ fn_ : (StreamDecState) -> Z,
+    ∀ a0 : (List[Byte], Num) -> DecodeResult,
+      ∀ a1 : Num,
+        ∀ a2 : Num,
+          ∀ a3 : Num,
+            ∀ a4 : Num,
+              fn_(DecCont(a0, a1, a2, a3, a4)) == f(a0, a1, a2, a3, a4)
+```
+
+definition `dec_resume`
+
+```
+∀ (f : (List[Byte], Num) -> DecodeResult) (p v n a : Num),
+  dec_resume(DecCont(f, p, v, n, a)) == f
+```
+
+definition `dec_bits`
+
+```
+∀ (f : (List[Byte], Num) -> DecodeResult) (p v n a : Num),
+  dec_bits(DecCont(f, p, v, n, a)) == p
+```
+
+definition `dec_hold`
+
+```
+∀ (f : (List[Byte], Num) -> DecodeResult) (p v n a : Num),
+  dec_hold(DecCont(f, p, v, n, a)) == v
+```
+
+definition `dec_width`
+
+```
+∀ (f : (List[Byte], Num) -> DecodeResult) (p v n a : Num),
+  dec_width(DecCont(f, p, v, n, a)) == n
+```
+
+definition `dec_credit`
+
+```
+∀ (f : (List[Byte], Num) -> DecodeResult) (p v n a : Num),
+  dec_credit(DecCont(f, p, v, n, a)) == a
+```
+
+definition `dec_start`
+
+```
+∀ (seed : List[Byte]),
+  dec_start(seed) == DecCont(
+    (z : List[Byte]) => (lim : Num) => spec_flate_dict_into(seed, z, lim),
+    0,
+    0,
+    0,
+    0)
+```
+
+definition `dec_exact`
+
+```
+∀ (s : StreamDecState) (used : Num),
+  dec_exact(s, used) == (
+    dec_width(s) < 8
+    && dec_hold(s) < EXP(2, dec_width(s))
+    && dec_bits(s) + dec_width(s) == 8 * used)
+```
+
+theorem `dec_exact_bytes`
+
+```
+∀ (s : StreamDecState) (used : Num)
+if
+  1. dec_exact(s, used)
+then
+  DIV(dec_bits(s) + 7, 8) == used
+```
+
+lemma `dec_reservoir`
+
+```
+∀ (input : List[Byte]) (p n : Num)
+if
+  1. p + n == 8 * LENGTH(input)
+  2. n < 8
+then
+  le_bits(input, p, n) < EXP(2, n)
+  && DIV(p + 7, 8) == LENGTH(input)
+```
+
+definition `dec_lift`
+
+```
+∀ (ys x y : List[Byte]) (k id : Num),
+  dec_lift(Ok(ys, k), x, y) == Ok(APPEND(y, ys), LENGTH(x) + k)
+  && dec_lift(Invalid, x, y) == Invalid
+  && dec_lift(OutputFull, x, y) == OutputFull
+  && dec_lift(Exhausted, x, y) == Exhausted
+  && dec_lift(UnsupportedDictionary, x, y) == UnsupportedDictionary
+  && dec_lift(ChecksumMismatch, x, y) == ChecksumMismatch
+  && dec_lift(NeedDictionary(id), x, y) == NeedDictionary(id)
+  && dec_lift(WrongDictionary(id), x, y) == WrongDictionary(id)
+```
+
+definition `dec_cut`
+
+```
+∀ (ys x y : List[Byte]) (k id : Num),
+  dec_cut(Ok(ys, k), x, y) == Ok(drop(LENGTH(y), ys), k - LENGTH(x))
+  && dec_cut(Invalid, x, y) == Invalid
+  && dec_cut(OutputFull, x, y) == OutputFull
+  && dec_cut(Exhausted, x, y) == Exhausted
+  && dec_cut(UnsupportedDictionary, x, y) == UnsupportedDictionary
+  && dec_cut(ChecksumMismatch, x, y) == ChecksumMismatch
+  && dec_cut(NeedDictionary(id), x, y) == NeedDictionary(id)
+  && dec_cut(WrongDictionary(id), x, y) == WrongDictionary(id)
+```
+
+definition `dec_can_split`
+
+```
+∀ (ys x y : List[Byte]) (k id : Num),
+  dec_can_split(Ok(ys, k), x, y)
+    == (LENGTH(x) <= k && take(LENGTH(y), ys) == y && LENGTH(y) <= LENGTH(ys))
+  && dec_can_split(Invalid, x, y) == true
+  && dec_can_split(OutputFull, x, y) == true
+  && dec_can_split(Exhausted, x, y) == true
+  && dec_can_split(UnsupportedDictionary, x, y) == true
+  && dec_can_split(ChecksumMismatch, x, y) == true
+  && dec_can_split(NeedDictionary(id), x, y) == true
+  && dec_can_split(WrongDictionary(id), x, y) == true
+```
+
+lemma `dec_lift_empty`
+
+```
+∀ (r : DecodeResult), dec_lift(r, NIL, NIL) == r
+```
+
+lemma `dec_lift_compose`
+
+```
+∀ (r : DecodeResult) (x y c out : List[Byte]),
+  dec_lift(dec_lift(r, x, y), c, out)
+    == dec_lift(r, APPEND(c, x), APPEND(out, y))
+```
+
+lemma `dec_lift_cut`
+
+```
+∀ (r : DecodeResult) (x y : List[Byte])
+if
+  1. dec_can_split(r, x, y)
+then
+  dec_lift(dec_cut(r, x, y), x, y) == r
+```
+
+definition `dec_next`
+
+```
+∀ (s : StreamDecState) (x y : List[Byte]) (p v n a : Num),
+  dec_next(s, x, y, p, v, n, a) == DecCont(
+    (z : List[Byte]) => (lim : Num) =>
+      dec_cut(dec_resume(s, APPEND(x, z), LENGTH(y) + lim), x, y),
+    p,
+    v,
+    n,
+    a)
+```
+
+definition `dec_demand`
+
+Every successful extension consumes at least x and begins with y. No promise is made about the output of unsuccessful extensions.
+
+```
+∀ (s : StreamDecState) (x y : List[Byte]),
+  dec_demand(s, x, y) == (
+    ∀ z : List[Byte],
+      ∀ cap : Num,
+        dec_can_split(dec_resume(s, APPEND(x, z), LENGTH(y) + cap), x, y))
+```
+
+definition `dec_agrees`
+
+```
+∀ (seed c out : List[Byte]) (s : StreamDecState),
+  dec_agrees(seed, c, out, s) == (
+    dec_exact(s, LENGTH(c))
+    && (
+         ∀ z : List[Byte],
+           ∀ cap : Num,
+             spec_flate_dict_into(seed, APPEND(c, z), LENGTH(out) + cap)
+               == dec_lift(dec_resume(s, z, cap), c, out)))
+```
+
+lemma `dec_initial_agrees`
+
+```
+∀ (seed : List[Byte]), dec_agrees(seed, NIL, NIL, dec_start(seed))
+```
+
+theorem `dec_preserve`
+
+```
+∀ (seed c out x y : List[Byte]) (s : StreamDecState) (p v n a : Num)
+if
+  1. dec_agrees(seed, c, out, s)
+  2. dec_demand(s, x, y)
+  3. dec_exact(dec_next(s, x, y, p, v, n, a), LENGTH(c) + LENGTH(x))
+then
+  dec_agrees(seed, APPEND(c, x), APPEND(out, y), dec_next(s, x, y, p, v, n, a))
+```
+
+definition `dec_update`
+
+A consumed byte funds at most eight 258-byte copies. Unused credit permits draining a suspended copy with no fresh input.
+
+```
+∀ (s t : StreamDecState) (x y : List[Byte]),
+  dec_update(s, x, y, t) == (
+    dec_demand(s, x, y)
+    && dec_width(t) < 8
+    && dec_hold(t) < EXP(2, dec_width(t))
+    && dec_bits(t) + dec_width(t) == dec_bits(s) + dec_width(s) + 8 * LENGTH(x)
+    && LENGTH(y) + dec_credit(t) <= dec_credit(s) + 2064 * LENGTH(x)
+    && t == dec_next(
+         s,
+         x,
+         y,
+         dec_bits(t),
+         dec_hold(t),
+         dec_width(t),
+         dec_credit(t)))
+```
+
+definition `dec_complete`
+
+```
+∀ (t : StreamDecState),
+  dec_complete(t)
+    == (∀ z : List[Byte], ∀ lim : Num, dec_resume(t, z, lim) == Ok(NIL, 0))
+```
+
+definition `dec_reject`
+
+```
+∀ (t : StreamDecState) (z : List[Byte]),
+  dec_reject(t, z) == (∀ lim : Num, dec_resume(t, z, lim) == Invalid)
+```
+
+definition `dec_step`
+
+An observation of one active call. A syntax error rejects every extension, whereas EOF need only reject the actual truncated prefix.
+
+```
+∀ (s t : StreamDecState) (chunk x y : List[Byte]) (cap rc : Num) (eof : Bool),
+  dec_step(s, chunk, cap, eof, rc, x, y, t) == (
+    dec_update(s, x, y, t)
+    && LENGTH(x) <= LENGTH(chunk)
+    && take(LENGTH(x), chunk) == x
+    && LENGTH(y) <= cap
+    && (
+         rc == 1 && !eof && x == chunk
+         || rc == 2 && LENGTH(y) == cap
+         || rc == 0 && dec_complete(t)
+         || rc == 4294967295
+            && (
+                 eof && x == chunk && dec_reject(t, NIL)
+                 || (∀ z : List[Byte], dec_reject(t, z)))))
+```
+
+lemma `dec_update_agrees`
+
+```
+∀ (seed c out x y : List[Byte]) (s t : StreamDecState)
+if
+  1. dec_agrees(seed, c, out, s)
+  2. dec_update(s, x, y, t)
+then
+  dec_agrees(seed, APPEND(c, x), APPEND(out, y), t)
+```
+
+definition `dec_trace`
+
+Least relation closed under finite schedules of observations. The two byte strings record only the consumed input and the emitted output.
+
+```
+∀ (seed c out : List[Byte]) (s : StreamDecState),
+  dec_trace(seed, c, out, s) == (
+    ∀ pred : (List[Byte], List[Byte], StreamDecState) -> Bool,
+      pred(NIL, NIL, dec_start(seed))
+      && (
+           ∀ c : List[Byte],
+             ∀ out : List[Byte],
+               ∀ s : StreamDecState,
+                 ∀ x : List[Byte],
+                   ∀ y : List[Byte],
+                     ∀ t : StreamDecState,
+                       ∀ chunk : List[Byte],
+                         ∀ cap : Num,
+                           ∀ eof : Bool,
+                             ∀ rc : Num,
+                               pred(c, out, s)
+                               && dec_step(s, chunk, cap, eof, rc, x, y, t) → pred(
+                                    APPEND(c, x),
+                                    APPEND(out, y),
+                                    t)) → pred(c, out, s))
+```
+
+lemma `dec_trace_start`
+
+```
+∀ (seed : List[Byte]), dec_trace(seed, NIL, NIL, dec_start(seed))
+```
+
+lemma `dec_trace_next`
+
+```
+∀ (seed c out x y chunk : List[Byte]) (s t : StreamDecState) (cap rc : Num)
+  (eof : Bool)
+if
+  1. dec_trace(seed, c, out, s)
+  2. dec_step(s, chunk, cap, eof, rc, x, y, t)
+then
+  dec_trace(seed, APPEND(c, x), APPEND(out, y), t)
+```
+
+lemma `dec_trace_agrees`
+
+```
+∀ (seed c out : List[Byte]) (s : StreamDecState)
+if
+  1. dec_trace(seed, c, out, s)
+then
+  dec_agrees(seed, c, out, s)
+```
+
+theorem `dec_chunk_invariance`
+
+```
+∀ (seed c out : List[Byte]) (s : StreamDecState)
+if
+  1. dec_trace(seed, c, out, s)
+then
+  dec_width(s) < 8
+  && dec_hold(s) < EXP(2, dec_width(s))
+  && DIV(dec_bits(s) + 7, 8) == LENGTH(c)
+  && ∀ z : List[Byte],
+       ∀ cap : Num,
+         spec_flate_dict_into(seed, APPEND(c, z), LENGTH(out) + cap)
+           == dec_lift(dec_resume(s, z, cap), c, out)
+```
+
+theorem `dec_trace_complete`
+
+```
+∀ (seed c out z : List[Byte]) (s : StreamDecState) (cap : Num)
+if
+  1. dec_trace(seed, c, out, s)
+  2. dec_complete(s)
+then
+  spec_flate_dict_into(seed, APPEND(c, z), LENGTH(out) + cap)
+    == Ok(out, LENGTH(c))
+```
+
+theorem `dec_trace_reject`
+
+```
+∀ (seed c out z : List[Byte]) (s : StreamDecState) (cap : Num)
+if
+  1. dec_trace(seed, c, out, s)
+  2. dec_reject(s, z)
+then
+  spec_flate_dict_into(seed, APPEND(c, z), LENGTH(out) + cap) == Invalid
+```
+
+definition `dec_rank`
+
+```
+∀ (s : StreamDecState) (cs : List[List[Byte]]),
+  dec_rank(s, cs) == LENGTH(cs) + 2064 * LENGTH(stream_flat(cs)) + dec_credit(s)
+```
+
+definition `dec_offer`
+
+```
+∀ (cs : List[List[Byte]]),
+  dec_offer(cs) == (if cs == NIL { NIL } else { HD(cs) })
+```
+
+definition `dec_scheduled`
+
+The empty queue supplies one final empty slice with EOF. NeedOutput retries only the unconsumed suffix.
+
+```
+∀ (s t : StreamDecState) (cs : List[List[Byte]]) (cap rc : Num)
+  (x y : List[Byte]),
+  dec_scheduled(s, cs, cap, rc, x, y, t)
+    == (0 < cap && dec_step(s, dec_offer(cs), cap, cs == NIL, rc, x, y, t))
+```
+
+lemma `dec_retry`
+
+```
+∀ (s t : StreamDecState) (cs : List[List[Byte]]) (cap rc : Num)
+  (x y : List[Byte])
+if
+  1. dec_scheduled(s, cs, cap, rc, x, y, t)
+  2. rc == 1 || rc == 2
+then
+  LENGTH(y) + dec_credit(t) <= dec_credit(s) + 2064 * LENGTH(x)
+  && LENGTH(x) <= LENGTH(dec_offer(cs))
+  && take(LENGTH(x), dec_offer(cs)) == x
+  && rc == 1 && !(cs == NIL) && x == dec_offer(cs) || rc == 2 && 0 < LENGTH(y)
+```
+
+theorem `dec_rank_decreases`
+
+```
+∀ (s t : StreamDecState) (cs : List[List[Byte]]) (cap rc : Num)
+  (x y : List[Byte])
+if
+  1. dec_scheduled(s, cs, cap, rc, x, y, t)
+  2. rc == 1 || rc == 2
+then
+  dec_rank(t, stream_queue(cs, rc == 2, LENGTH(x))) < dec_rank(s, cs)
+```
+
+definition `dec_waits`
+
+Some schedule can make n consecutive nonterminal calls. The capacity and the accepted prefix may change on every call.
+
+```
+∀ (s : StreamDecState) (cs : List[List[Byte]]) (n : Num),
+  dec_waits(0, s, cs) == true
+  && dec_waits(SUC(n), s, cs) == (
+       ∃ cap : Num,
+         ∃ rc : Num,
+           ∃ x : List[Byte],
+             ∃ y : List[Byte],
+               ∃ t : StreamDecState,
+                 (
+                   dec_scheduled(s, cs, cap, rc, x, y, t)
+                   && (rc == 1 || rc == 2))
+                 && dec_waits(n, t, stream_queue(cs, rc == 2, LENGTH(x))))
+```
+
+theorem `dec_wait_bound`
+
+```
+∀ (n : Num) (s : StreamDecState) (cs : List[List[Byte]])
+if
+  1. dec_waits(n, s, cs)
+then
+  n <= dec_rank(s, cs)
+```
+
+theorem `dec_driver_termination`
+
+```
+∀ (seed : List[Byte]) (cs : List[List[Byte]]) (n : Num)
+if
+  1. dec_waits(n, dec_start(seed), cs)
+then
+  n <= LENGTH(cs) + 2064 * LENGTH(stream_flat(cs))
+```

@@ -12491,6 +12491,1337 @@ word_ushr
 list_of_seq
 ```
 
+## Theorem `ring_history_exact`
+
+5 definitions: 1 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (1)
+
+```
+take
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (4)
+
+```
+ring_len
+ring_slot
+ring_history
+ring_tracks
+```
+
+### From hol_light (18 constants)
+
+```
++
+-
+<
+=
+/\
+EL
+_0
+==>
+NIL
+SUC
+BIT0
+BIT1
+COND
+CONS
+LENGTH
+forall
+NUMERAL
+list_of_seq
+```
+
+## Theorem `ring_push_tracks`
+
+4 definitions: 0 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (4)
+
+```
+ring_next
+ring_slot
+ring_push
+ring_tracks
+```
+
+### From hol_light (16 constants)
+
+```
++
+-
+<
+=
+/\
+EL
+_0
+==>
+SUC
+BIT0
+BIT1
+COND
+CONS
+LENGTH
+forall
+NUMERAL
+```
+
+## Theorem `ring_dictionary`
+
+5 definitions: 0 in wasm, 0 in logic, 0 in crc32, 5 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (5)
+
+```
+ring_len
+ring_slot
+ring_tracks
+ring_start
+ring_load_dict
+```
+
+### From hol_light (16 constants)
+
+```
++
+-
+<
+=
+/\
+EL
+_0
+==>
+SUC
+BIT0
+BIT1
+COND
+LENGTH
+forall
+NUMERAL
+REVERSE
+```
+
+## Theorem `ring_copy_seeded`
+
+9 definitions: 0 in wasm, 0 in logic, 0 in crc32, 9 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (9)
+
+```
+copy
+unseed
+seed_copy
+ring_next
+ring_slot
+ring_read
+ring_push
+ring_tracks
+ring_copy_match
+```
+
+### From hol_light (24 constants)
+
+```
++
+,
+-
+<
+=
+/\
+<=
+EL
+TL
+_0
+==>
+FST
+NIL
+SND
+SUC
+BIT0
+BIT1
+COND
+CONS
+APPEND
+LENGTH
+forall
+NUMERAL
+REVERSE
+```
+
+## Theorem `dec_field_resume`
+
+2 definitions: 0 in wasm, 0 in logic, 0 in crc32, 2 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (2)
+
+```
+stream_bit
+le_bits
+```
+
+### From hol_light (19 constants)
+
+```
+*
++
+=
+/\
+<=
+EL
+_0
+==>
+DIV
+EXP
+MOD
+SUC
+val
+BIT0
+BIT1
+APPEND
+LENGTH
+forall
+NUMERAL
+```
+
+## Theorem `dec_huffman_resume`
+
+9 definitions: 0 in wasm, 0 in logic, 0 in crc32, 9 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (9)
+
+```
+stream_bit
+in_bits
+count
+first
+symbol_at
+huff_search
+decode_symbol
+fixed_prefix
+dec_misses
+```
+
+### From hol_light (28 constants)
+
+```
+*
++
+,
+-
+<
+=
+T
+~
+/\
+<=
+EL
+_0
+==>
+DIV
+EXP
+MOD
+NIL
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+```
+
+## Theorem `dec_exact_bytes`
+
+5 definitions: 0 in wasm, 0 in logic, 0 in crc32, 5 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (5)
+
+```
+StreamDecState (DecCont)
+dec_bits
+dec_hold
+dec_width
+dec_exact
+```
+
+### From hol_light (13 constants)
+
+```
+*
++
+<
+=
+/\
+_0
+==>
+DIV
+EXP
+BIT0
+BIT1
+forall
+NUMERAL
+```
+
+## Theorem `dec_preserve`
+
+78 definitions: 2 in wasm, 0 in logic, 0 in crc32, 76 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (76)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_into
+StreamDecState (DecCont)
+dec_resume
+dec_bits
+dec_hold
+dec_width
+dec_exact
+dec_lift
+dec_cut
+dec_can_split
+dec_next
+dec_demand
+dec_agrees
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `dec_chunk_invariance`
+
+83 definitions: 2 in wasm, 0 in logic, 0 in crc32, 81 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (81)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_into
+StreamDecState (DecCont)
+dec_resume
+dec_bits
+dec_hold
+dec_width
+dec_credit
+dec_start
+dec_lift
+dec_cut
+dec_can_split
+dec_next
+dec_demand
+dec_update
+dec_complete
+dec_reject
+dec_step
+dec_trace
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `dec_trace_complete`
+
+82 definitions: 2 in wasm, 0 in logic, 0 in crc32, 80 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (80)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_into
+StreamDecState (DecCont)
+dec_resume
+dec_bits
+dec_hold
+dec_width
+dec_credit
+dec_start
+dec_cut
+dec_can_split
+dec_next
+dec_demand
+dec_update
+dec_complete
+dec_reject
+dec_step
+dec_trace
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `dec_trace_reject`
+
+82 definitions: 2 in wasm, 0 in logic, 0 in crc32, 80 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (80)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_into
+StreamDecState (DecCont)
+dec_resume
+dec_bits
+dec_hold
+dec_width
+dec_credit
+dec_start
+dec_cut
+dec_can_split
+dec_next
+dec_demand
+dec_update
+dec_complete
+dec_reject
+dec_step
+dec_trace
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
+## Theorem `dec_rank_decreases`
+
+22 definitions: 2 in wasm, 0 in logic, 0 in crc32, 20 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (20)
+
+```
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+stream_flat
+stream_queue
+StreamDecState (DecCont)
+dec_resume
+dec_bits
+dec_hold
+dec_width
+dec_credit
+dec_cut
+dec_can_split
+dec_next
+dec_demand
+dec_update
+dec_complete
+dec_reject
+dec_step
+dec_rank
+dec_offer
+dec_scheduled
+```
+
+### From hol_light (25 constants)
+
+```
+*
++
+-
+<
+=
+T
+~
+/\
+<=
+HD
+TL
+\/
+_0
+==>
+EXP
+NIL
+SUC
+BIT0
+BIT1
+COND
+CONS
+APPEND
+LENGTH
+forall
+NUMERAL
+```
+
+## Theorem `dec_wait_bound`
+
+23 definitions: 2 in wasm, 0 in logic, 0 in crc32, 21 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (21)
+
+```
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+stream_flat
+stream_queue
+StreamDecState (DecCont)
+dec_resume
+dec_bits
+dec_hold
+dec_width
+dec_credit
+dec_cut
+dec_can_split
+dec_next
+dec_demand
+dec_update
+dec_complete
+dec_reject
+dec_step
+dec_rank
+dec_offer
+dec_scheduled
+dec_waits
+```
+
+### From hol_light (26 constants)
+
+```
+*
++
+-
+<
+=
+?
+T
+~
+/\
+<=
+HD
+TL
+\/
+_0
+==>
+EXP
+NIL
+SUC
+BIT0
+BIT1
+COND
+CONS
+APPEND
+LENGTH
+forall
+NUMERAL
+```
+
+## Theorem `dec_driver_termination`
+
+86 definitions: 2 in wasm, 0 in logic, 0 in crc32, 84 in compressspec.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase (Header, Tokens)
+ZState (ZState)
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
+StepResult (Next, Halt)
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+within_limit
+advances
+commit_command
+resume_walk
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_into
+stream_flat
+stream_queue
+StreamDecState (DecCont)
+dec_resume
+dec_bits
+dec_hold
+dec_width
+dec_credit
+dec_start
+dec_cut
+dec_can_split
+dec_next
+dec_demand
+dec_update
+dec_complete
+dec_reject
+dec_step
+dec_offer
+dec_scheduled
+dec_waits
+```
+
+### From hol_light (43 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+list_of_seq
+```
+
 ## Examples
 
 Triples of verified programs, with what their statements depend on.
