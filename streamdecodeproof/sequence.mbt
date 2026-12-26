@@ -78,7 +78,7 @@ fn scalar_safe(
       @list.List(a[:4].to_owned() + [rp_t, f_t, code, u_t, ls_t]),
     )
     let qvars = @kernel.frees(target)
-    let proof = @logic.sym_prove_term(
+    let proof = @logic.sym_prove_local(
       "sd_" + name,
       @bool.list_mk_forall(qvars, target),
       [],
@@ -86,7 +86,6 @@ fn scalar_safe(
       rules=extra_rules + ["sd_select"] + @logic.step_rules,
       rws=sd_stars() + [@class.thm("ETA_AX")] + rws,
       afters~,
-      kind="lemma",
     )
     let spec = @bool.specl(qvars, proof)
     let restored = if insts.is_empty() {

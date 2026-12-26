@@ -1762,9 +1762,9 @@ pub fn sym_prove(
 }
 
 ///|
-/// Symbolic execution with an already parsed goal.
-#callsite(autofill(loc))
-pub fn sym_prove_term(
+/// Symbolic execution with an already parsed goal, returning the kernel theorem
+/// without recording it in the package's theorem registry or listing.
+pub fn sym_prove_local(
   name : String,
   goal : @kernel.Term,
   invs : Array[String],
@@ -1775,9 +1775,6 @@ pub fn sym_prove_term(
   rws~ : Array[@kernel.Thm] = [],
   specs~ : Array[@kernel.Thm] = [],
   calls~ : Array[(Int32, Array[String])] = [],
-  kind~ : String = "example",
-  doc~ : String = "",
-  loc~ : SourceLoc,
 ) -> @kernel.Thm raise {
   let (_, body) = @basics.strip_forall(goal)
   let triple = if @basics.is_imp(body) {
@@ -1857,7 +1854,7 @@ pub fn sym_prove_term(
     },
     sym_tac(sym, sym_root),
   ])
-  let th = @tactics.prove(goal, @tactics.thenl(run, @list.List(vcs))) catch {
+  @tactics.prove(goal, @tactics.thenl(run, @list.List(vcs))) catch {
     e => {
       // say what is left
       let left = (run((@list.List([]), goal)) catch { _ => raise e }).1
@@ -1906,6 +1903,39 @@ pub fn sym_prove_term(
       raise Failure(msg.to_string())
     }
   }
+}
+
+///|
+/// Symbolic execution with an already parsed goal, recording the theorem in the
+/// package's listing.
+#callsite(autofill(loc))
+pub fn sym_prove_term(
+  name : String,
+  goal : @kernel.Term,
+  invs : Array[String],
+  vcs : Array[@tactics.Tactic],
+  afters~ : Array[String] = [],
+  rules~ : Array[String] = step_rules,
+  chunks~ : Array[@kernel.Thm] = [],
+  rws~ : Array[@kernel.Thm] = [],
+  specs~ : Array[@kernel.Thm] = [],
+  calls~ : Array[(Int32, Array[String])] = [],
+  kind~ : String = "example",
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> @kernel.Thm raise {
+  let th = sym_prove_local(
+    name,
+    goal,
+    invs,
+    vcs,
+    afters~,
+    rules~,
+    chunks~,
+    rws~,
+    specs~,
+    calls~,
+  )
   record(name, th, kind~, doc~, loc~)
   th
 }

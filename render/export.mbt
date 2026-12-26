@@ -146,6 +146,29 @@ pub fn export_entry(
 }
 
 ///|
+/// Stream entries of package `pkg` into a JSON object, one entry per line,
+/// encoding and stringifying each item incrementally so all `@json.Json`
+/// trees do not have to live in memory simultaneously.
+pub fn[T] render_json_map(
+  pkg : String,
+  items : Array[T],
+  encode : (T) -> @json.Json raise,
+) -> String raise {
+  let buf = StringBuilder()
+  buf.write_string("{\"package\": ")
+  buf.write_string(@json.Json::string(pkg).stringify())
+  buf.write_string(", \"entries\": [\n")
+  for i, x in items {
+    if i > 0 {
+      buf.write_string(",\n")
+    }
+    buf.write_string(encode(x).stringify())
+  }
+  buf.write_string("\n]}\n")
+  buf.to_string()
+}
+
+///|
 /// The entries of package `pkg` as a JSON object, one entry per line
 /// so that a snapshot's diff reads entry by entry.
 pub fn render_json(pkg : String, items : Array[@json.Json]) -> String {

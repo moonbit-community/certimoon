@@ -314,46 +314,43 @@ fn json_for(
   defs : Array[(String, String, Array[String], Array[String])],
   curries : Array[@render.Curry],
 ) -> String raise {
-  @render.render_json(
-    pkg,
-    view.map(fn(e) raise {
-      let rendered = entry_rendering(e, curries~)
-      let text = rendered.text
-      let uses = match e.th {
-        Some(th) => @render.term_constants(@kernel.concl(th))
-        None => []
-      }
-      if e.kind == "theorem" || e.kind == "example" {
-        let (deps, outside) = @render.depends_on(uses, defs)
-        let depends = deps.map(d => d.0 + "/" + d.1)
-        @render.export_entry(
-          e.kind,
-          e.name,
-          text,
-          uses,
-          e.defines,
-          e.loc,
-          depends~,
-          outside~,
-          references=rendered.references,
-          canonical=rendered.canonical,
-          doc=e.doc,
-        )
-      } else {
-        @render.export_entry(
-          e.kind,
-          e.name,
-          text,
-          uses,
-          e.defines,
-          e.loc,
-          references=rendered.references,
-          canonical=rendered.canonical,
-          doc=e.doc,
-        )
-      }
-    }),
-  )
+  @render.render_json_map(pkg, view, fn(e) raise {
+    let rendered = entry_rendering(e, curries~)
+    let text = rendered.text
+    let uses = match e.th {
+      Some(th) => @render.term_constants(@kernel.concl(th))
+      None => []
+    }
+    if e.kind == "theorem" || e.kind == "example" {
+      let (deps, outside) = @render.depends_on(uses, defs)
+      let depends = deps.map(d => d.0 + "/" + d.1)
+      @render.export_entry(
+        e.kind,
+        e.name,
+        text,
+        uses,
+        e.defines,
+        e.loc,
+        depends~,
+        outside~,
+        references=rendered.references,
+        canonical=rendered.canonical,
+        doc=e.doc,
+      )
+    } else {
+      @render.export_entry(
+        e.kind,
+        e.name,
+        text,
+        uses,
+        e.defines,
+        e.loc,
+        references=rendered.references,
+        canonical=rendered.canonical,
+        doc=e.doc,
+      )
+    }
+  })
 }
 
 ///|

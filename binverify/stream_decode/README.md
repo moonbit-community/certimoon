@@ -205,10 +205,10 @@ all 37 functions. The table lists distinct callees by original function index.
 
 The release verifier checks five unconditional theorems against
 [independently stated goals](../../streamdecodeproof/release.mbt). The
-audit reports `VERIFIED` across 5,157 declarations (`wasm: 489`, `logic: 886`,
+audit reports `VERIFIED` across 3,846 declarations (`wasm: 489`, `logic: 886`,
 `crc32: 59`, `compressspec: 631`, `crc32proof: 153`,
-`streamdecodeproof: 2,939`) with `axioms: 0`, `hol_axioms: 3` and
-`trusted: 0` in ~570 s.
+`streamdecodeproof: 1,628`) with `axioms: 0`, `hol_axioms: 3` and
+`trusted: 0`.
 
 | Release root | What the proof establishes |
 | --- | --- |

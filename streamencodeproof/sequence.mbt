@@ -98,7 +98,7 @@ fn scalar_piece(
     "sl_triple_g",
     @list.List(a[:5].to_owned() + [from, code, until, a[8]]),
   )
-  let proof = @logic.sym_prove_term(
+  let proof = @logic.sym_prove_local(
     "se_" + name,
     @bool.list_mk_forall(vars, target),
     [],
@@ -106,7 +106,6 @@ fn scalar_piece(
     rules=["enc_select"] + @logic.step_rules,
     rws=se_stars() + [@class.thm("ETA_AX")] + rws,
     afters~,
-    kind="lemma",
   )
   let safe = normal(@bool.specl(vars, proof))
   { safe, term: @logic.term_of_bound(module_ok(), safe), }

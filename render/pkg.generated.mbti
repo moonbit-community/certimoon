@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/certimoon/render"
 
 import {
@@ -23,6 +23,8 @@ pub let layout_note : String
 pub fn layout_statement(@hol_light_kernel.Term, abbreviate? : (String) -> String, infixes? : Array[Infix], atoms? : Array[Atom], curries? : Array[Curry], bind_frees? : Bool) -> String
 
 pub fn render_json(String, Array[@json.Json]) -> String
+
+pub fn[T] render_json_map(String, Array[T], (T) -> @json.Json raise) -> String raise
 
 pub fn render_listing(String, String, Array[(String, String, String)], docs? : Array[String]) -> String
 
