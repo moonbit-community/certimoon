@@ -85,6 +85,8 @@ fn ta_iteration(req : @kernel.Thm) -> @kernel.Thm raise {
     .then_(stage(2))
     .then_(stage(3))
     .then_(stage(4))
+    .then_(stage(5))
+    .then_(stage(6))
   let a = parts(@kernel.concl(turn.safe))
   let origin = tm(se_cursor() + "(" + ti_rank + ")")
   let safe = tx_vars(
@@ -110,7 +112,7 @@ fn ta_iteration(req : @kernel.Thm) -> @kernel.Thm raise {
     safe: se_accept(safe, [entered, turn.safe]),
     term: se_accept(term, [entered, turn.term]),
   }
-  let all = tx_limit(p, "33000000000000", @bool.conjunct1(req))
+  let all = tx_limit(p, "35000000000000", @bool.conjunct1(req))
   let eta = ths([@class.thm("ETA_AX")])
   let exp = ti_state.rev_fold(init=thm("se_reply"), (t, v) => {
     @kernel.abs_rule(tm(v), t)
@@ -132,7 +134,7 @@ fn ta_close() -> Unit raise {
     "se_iteration",
     se_tick_obligation(),
     seq([
-      se_witness(["33000000000000"]),
+      se_witness(["35000000000000"]),
       gen,
       @tactics.disch_then(cfg => {
         @tactics.disch_then(live => {

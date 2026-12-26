@@ -3,7 +3,7 @@
 
 ///|
 fn tx_code() -> Array[@kernel.Term] raise {
-  @basics.dest_list(@kernel.rand(ops(validation_contract())[59])).to_array()
+  @basics.dest_list(@kernel.rand(ops(validation_contract())[53])).to_array()
 }
 
 ///|
@@ -147,13 +147,13 @@ fn tx_emit(last : Bool) -> Unit raise {
   let depth = if last { 0 } else { 2 }
   let loop_ = tx_code()
   let arm = if last {
-    loop_[21:].to_owned()
+    loop_[29:].to_owned()
   } else {
-    tx_body(tx_body(loop_[17])[51])
+    tx_body(tx_body(loop_[21])[51])
   }
   let t = te_input()
   let name = if last { "final" } else { "slide" }
-  let post = tm(if last { @logic.sa_false } else { ti_stage(3) })
+  let post = tm(if last { @logic.sa_false } else { ti_stage(4) })
   let ctx = te_context()
   let args = ctx[:3].to_owned() +
     [ti_reply(), tx_labels(depth)] +
@@ -172,7 +172,7 @@ fn tx_emit(last : Bool) -> Unit raise {
   let result = parts(total)[7]
   let after = if last {
     let regs = t.registers()
-    regs[12] = "word(2)"
+    regs[10] = "word(2)"
     tf_st([], tm(values(regs)), parts(result)[2])
   } else {
     result

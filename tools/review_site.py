@@ -453,8 +453,10 @@ class Site:
                'SIMD); package <b>logic</b> is a separation and termination logic proved sound '
                'against it; <b>tlsf</b> verifies MoonBit\'s allocator; <b>crc32</b> and '
                '<b>binverify/*</b> verify compiled MoonBit binaries. <b>compressspec</b> defines '
-               'RFC 1950, RFC 1951 and RFC 1952. <b>inflateproof</b>, <b>zlibproof</b> and '
-               '<b>gzipproof</b> cover raw DEFLATE, zlib and gzip. These packages add no axioms. The '
+               'RFC 1950, RFC 1951 and RFC 1952. <b>crc32proof</b>, <b>inflateproof</b>, '
+               '<b>zlibproof</b>, <b>gzipproof</b>, <b>deflateproof</b>, <b>streamencodeproof</b> '
+               'and <b>streamdecodeproof</b> cover CRC-32, one-shot and incremental raw DEFLATE, '
+               'zlib and gzip. These packages add no axioms. The '
                'proofs are checked by the kernel when the packages load, so a review reads '
                'definitions and statements, not proofs.</div>'),
                f'<p>{n["definition"]} definitions and datatypes, {count(n["relation"], "relation")}, '

@@ -65,3 +65,29 @@ test "one byte in and one byte out with offsets and a final nonempty slice" {
     assert_true(dst[0] == b'!' && dst[2] == b'!')
   }
 }
+
+///|
+#cfg(target="wasm")
+test "incremental raw sync_flush emits immediately decodable segments and preserves history" {
+  let dict = b"shared-dictionary-prefix-"
+  for mode in [@flate.Store, Fast, Standard] {
+    let enc = @flate.IncrementalEncoder::new(mode~, dict~)
+    let dec = @flate.IncrementalDecoder::new(dict~)
+    let p1 = b"shared-dictionary-prefix-part-one "
+    let p2 = Bytes::make(30000, b'A') + b"part-two "
+    let p3 = b"shared-dictionary-prefix-part-one " + Bytes::make(5000, b'A')
+    let w1 = enc.sync_flush(src=p1).unwrap()
+    assert_eq(w1[w1.length() - 4:].to_owned(), b"\x00\x00\xff\xff")
+    assert_eq(dec.push(w1).unwrap(), p1)
+    let w_empty = enc.sync_flush().unwrap()
+    assert_eq(w_empty, b"\x00\x00\x00\xff\xff")
+    assert_eq(dec.push(w_empty).unwrap(), b"")
+    let w2 = enc.sync_flush(src=p2).unwrap()
+    assert_eq(w2[w2.length() - 4:].to_owned(), b"\x00\x00\xff\xff")
+    assert_eq(dec.push(w2).unwrap(), p2)
+    let w3 = enc.finish(src=p3).unwrap()
+    assert_eq(dec.push(w3, eof=true).unwrap(), p3)
+    assert_eq(dec.finish().unwrap(), b"")
+    assert_true(enc.sync_flush() is Err(Invalid))
+  }
+}

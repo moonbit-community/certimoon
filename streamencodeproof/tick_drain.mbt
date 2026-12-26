@@ -39,12 +39,12 @@ let td_old : String = "take(" + td_k + "," + td_dest + ")"
 
 ///|
 fn td_base() -> Turn {
-  ti_first().spill([(13, "word(" + td_d + ")"), (16, "word(" + td_end + ")")])
+  ti_first().spill([(14, "word(" + td_d + ")"), (17, "word(" + td_end + ")")])
 }
 
 ///|
 fn td_pick() -> Turn {
-  td_base().spill([(21, "word(" + td_room + ")"), (17, "word(" + td_k + ")")])
+  td_base().spill([(23, "word(" + td_room + ")"), (18, "word(" + td_k + ")")])
 }
 
 ///|
@@ -76,7 +76,7 @@ fn td_test(x : Tick) -> Piece raise {
   let a = ts_read(x, t, 16, "word(" + td_d + ")", 0, [])
   let b = ts_read(
     x,
-    t.spill([(13, "word(" + td_d + ")")]),
+    t.spill([(14, "word(" + td_d + ")")]),
     17,
     "word(" + td_end + ")",
     0,
@@ -205,7 +205,7 @@ fn td_copy(x : Tick) -> Piece raise {
     " } else { " +
     rem +
     " })"
-  let slots = td_base().spill([(21, rem), (17, choose)])
+  let slots = td_base().spill([(23, rem), (18, choose)])
   let raw = [
     word("dst"),
     "word_add(word((pos : Num)),word(" + td_count + "))",
@@ -282,22 +282,22 @@ fn td_limits(
   let nil = ts_num("!(" + ti_phase + " == 3)", [
     waiting,
     @simp.pure_rewrite_rule(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]))(
-      x.page[12],
+      x.page[13],
     ),
   ])
-  let initial = ts_num("!((phase : Num) == 3)", [
-    nil,
-    @simp.pure_rewrite_rule(ths([@equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]))(
-      x.lim[3],
-    ),
-  ])
-  let args = se_cfg + [t.accepted(), t.delivered(), tv_parts[12]]
+  let initial = ts_num("!((phase : Num) == 3)", [nil, x.lim[3]])
+  let fl = t.page_args()[8]
+  let args = se_cfg + [t.accepted(), t.delivered(), tv_parts[12], fl]
   let pair = [td_send, td_rest]
   let live = tx_inst(
     "se_buffered_drain",
     (args +
     [tv_parts[8], tv_parts[9], tv_parts[3], tv_parts[4], t.page_args()[7]] +
     pair).map(tm),
+  )
+  let flush_rule = tx_inst(
+    "se_flushing_drain",
+    (args + [tv_parts[8], tv_parts[9]] + pair).map(tm),
   )
   let sealed_rule = tx_inst("se_sealed_drain", (args + pair).map(tm))
   let both = @equal.sym(at("bulk_join", [tv_parts[12], td_k]))
@@ -308,21 +308,37 @@ fn td_limits(
     )
   }
   let model = @tactics.disch_then(valid => {
-    let old = @bool.mp(x.page[14], valid)
+    let old = @bool.mp(x.page[15], valid)
     seq([
       @tactics.thenl(
         @class.asm_cases_tac(tm(ti_phase + " == 1")),
-        @list.List(
-          [live, sealed_rule].map(rule => {
-            @tactics.pop_assum(branch_ => {
-              let prior = @simp.rewrite_rule(ths([branch_]))(old)
-              seq([
-                rw([assoc, branch_]),
-                @tactics.accept_tac(shift(rule, prior)),
-              ])
-            })
+        @list.List([
+          @tactics.pop_assum(branch_ => {
+            let norm = @simp.rewrite_rule(ths([branch_]))
+            let prior = norm(old)
+            seq([
+              rw([assoc, branch_]),
+              @tactics.accept_tac(shift(norm(live), prior)),
+            ])
           }),
-        ),
+          @tactics.pop_assum(not1 => {
+            @tactics.thenl(
+              @class.asm_cases_tac(tm(ti_phase + " == 4")),
+              @list.List(
+                [flush_rule, sealed_rule].map(rule => {
+                  @tactics.pop_assum(branch_ => {
+                    let norm = @simp.rewrite_rule(ths([not1, branch_]))
+                    let prior = norm(old)
+                    seq([
+                      rw([assoc, not1, branch_]),
+                      @tactics.accept_tac(shift(norm(rule), prior)),
+                    ])
+                  })
+                }),
+              ),
+            )
+          }),
+        ]),
       ),
     ])
   })
@@ -351,7 +367,7 @@ fn td_limits(
         @list.List(
           x.page[:7].to_owned().map(@tactics.accept_tac) +
           [lengths] +
-          x.page[8:12].to_owned().map(@tactics.accept_tac) +
+          x.page[8:13].to_owned().map(@tactics.accept_tac) +
           [rw([nil]), empty, model],
         ),
       ),
@@ -363,13 +379,15 @@ fn td_limits(
     x.lim[2],
     tf_tac(
       tm(
-        "((phase : Num) == 3 → " +
+        "(((phase : Num) == 3 || phase == 4) → (phase == 3 → " +
         ti_phase +
         " == 3 && " +
         u.sent +
-        " == NIL)",
+        " == NIL) && (phase == 4 → " +
+        ti_phase +
+        " == 4))",
       ),
-      rw([initial]),
+      seq([@tactics.mp_tac(x.lim[3]), rw([initial])]),
     ),
     x.lim[4],
     page,
@@ -473,16 +491,17 @@ fn td_partial(
   )
   let lengths = @equal.gsym(@lists.thm("LENGTH_EQ_NIL"))
   let reply = seq([
-    rw([lim[0], lim[1], lim[5]]),
+    rw([lim[0], lim[1], arith("!(2 == 4)"), lim[5]]),
     rw([full, rem]),
     @tactics.mp_tac(x.page[2]),
     @tactics.mp_tac(x.page[3]),
-    @tactics.mp_tac(x.page[12]),
+    @tactics.mp_tac(x.page[13]),
     @tactics.mp_tac(waiting),
     @tactics.mp_tac(x.lim[2]),
     @tactics.mp_tac(x.lim[3]),
     rw([lengths]),
-    @int.arith_tac,
+    @tactics.repeat_tac(@class.cond_cases_tac),
+    @int.asm_arith_tac,
   ])
   let report = tx_report(x, u, u.registers(), 2, code[6:].to_owned(), 2, reply)
   args.then_(write).then_(report)
@@ -535,7 +554,7 @@ fn td_decision(
     td_end +
     "))"
   let regs = u.registers()
-  regs[10] = "word(" + td_count + "+" + td_k + ")"
+  regs[11] = "word(" + td_count + "+" + td_k + ")"
   let latest = tf_st(
     ["wasm_bool(" + expected + ")"],
     tm(values(regs)),

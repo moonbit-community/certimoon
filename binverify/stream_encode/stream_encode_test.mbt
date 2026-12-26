@@ -40,7 +40,7 @@ test "step rejects invalid slices, action, undersized state and gzip scratch bef
       (1, 0, 98656, 1, 1, 0, 4, 0, -1),
       (1, 0, 98656, 0, 1, -1, 4, 0, -1),
       (1, 0, 98656, 0, 1, 1, 4, 0, -1),
-      (1, 0, 98656, 0, 1, 0, 4, 2, -1),
+      (1, 0, 98656, 0, 1, 0, 4, 3, -1),
       (1, 0, 98656, 0, 1, 0, 4, -1, -1),
       (-1, 0, 98656, 0, 0, 0, 0, 0, -1),
     ] {
@@ -200,6 +200,86 @@ test "a new byte resolves a full block before consuming the byte" {
     Bytes::from_array(dst[:]),
     b"\x00\x00\x80\xff\x7f" + block + b"\x01\x01\x00\xfe\xffZ",
   )
+}
+
+///|
+test "SyncFlush slides short blocks, survives 1-byte backpressure, and rejects bad retry" {
+  let table = @crc32.Table::new().borrow_bytes()
+  for (mode, n) in [(0, 98656), (1, 295264), (2, 459104)] {
+    for (format, has) in [(0, 0), (1, 0), (1, 1), (2, 0)] {
+      let state = FixedArray::make(n, b'!')
+      assert_eq(
+        @stream_encode.deflate_init(state, format, mode, b"DICT", has),
+        0,
+      )
+      let out : Array[Byte] = []
+      let dst = FixedArray::make(1, b'?')
+      // Flush a short chunk (5 bytes) with 1-byte output backpressure.
+      let mut off = 0
+      let chunk1 = b"hello"
+      for ;; {
+        let rc = @stream_encode.deflate_step(
+          state,
+          chunk1,
+          off,
+          chunk1.length() - off,
+          dst,
+          0,
+          1,
+          table,
+          2,
+        )
+        off += field(state, 0)
+        if field(state, 4) == 1 {
+          out.push(dst[0])
+        }
+        if field(state, 12) == 4 {
+          // While FLUSHING, Continue, Finish, and non-empty input must all fail atomically.
+          assert_eq(
+            @stream_encode.deflate_step(state, b"", 0, 0, dst, 0, 1, table, 0),
+            -1,
+          )
+          assert_eq(
+            @stream_encode.deflate_step(state, b"", 0, 0, dst, 0, 1, table, 1),
+            -1,
+          )
+          assert_eq(
+            @stream_encode.deflate_step(state, b"x", 0, 1, dst, 0, 1, table, 2),
+            -1,
+          )
+        }
+        if rc == 4 {
+          break
+        }
+        assert_eq(rc, 2)
+      }
+      assert_eq(off, 5)
+      assert_eq(field(state, 12), 1)
+      assert_eq(field(state, 56), 4 * has + 5)
+      assert_eq(field(state, 60), 0)
+      assert_eq(field(state, 52), 0)
+      let flushed1 = Bytes::from_array(out[:])
+      assert_eq(
+        flushed1[flushed1.length() - 4:].to_owned(),
+        b"\x00\x00\xff\xff",
+      )
+      // Empty back-to-back SyncFlush then Finish with a second chunk.
+      let dst2 = FixedArray::make(32800, b'\x00')
+      assert_eq(
+        @stream_encode.deflate_step(state, b"", 0, 0, dst2, 0, 32800, table, 2),
+        4,
+      )
+      assert_eq(field(state, 4), 5)
+      assert_eq(Bytes::from_array(dst2[:5]), b"\x00\x00\x00\xff\xff")
+      assert_eq(
+        @stream_encode.deflate_step(
+          state, b" world", 0, 6, dst2, 0, 32800, table, 1,
+        ),
+        0,
+      )
+      assert_eq(field(state, 12), 3)
+    }
+  }
 }
 
 ///|

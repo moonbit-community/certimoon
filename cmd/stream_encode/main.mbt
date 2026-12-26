@@ -21,6 +21,7 @@ fn main {
         let roots = @streamencodeproof.release_roots()
         let names = [
           "deflate_init_total", "deflate_step_total", "stream_encode_roundtrip",
+          "stream_encode_sync_roundtrip",
         ]
         assert_eq(roots.length(), names.length())
         for name in names {

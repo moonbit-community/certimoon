@@ -2,10 +2,10 @@
 // signed comparisons and unsigned field checks in step_entry.
 
 ///|
-let legal_fields : String = "mode <= 2 && format <= 2 && 1 <= phase && phase <= 3 && " +
+let legal_fields : String = "mode <= 2 && format <= 2 && 1 <= phase && phase <= 4 && " +
   "se_required(mode) <= len && len < 2147483648 && tablelen < 2147483648 && (format == 2 → 8192 <= tablelen) && " +
-  "srclen < 2147483648 && dstlen < 2147483648 && i+n <= srclen && j+cap <= dstlen && act <= 1 && " +
-  "(phase == 1 || (act == 1 && n == 0)) && hist <= 32768 && rawlen <= 32768 && " +
+  "srclen < 2147483648 && dstlen < 2147483648 && i+n <= srclen && j+cap <= dstlen && act <= 2 && " +
+  "(phase == 1 || (n == 0 && (if phase == 4 { act == 2 } else { act == 1 }))) && hist <= 32768 && rawlen <= 32768 && " +
   "drainoff <= endpos && endpos <= 32800 && tailbits < 8"
 
 ///|
@@ -149,13 +149,39 @@ fn checked_entry() -> Unit raise {
             []
           }
           let check = if i == 5 {
-            seq([
-              @tactics.repeat_tac(@tactics.strip_tac),
-              arw([@wasm.thm("wasm_bool")]),
-              @tactics.conv_tac(@words.word_reduce_conv),
-              rw([]),
-              @tactics.repeat_tac(seq([@class.cond_cases_tac, rw([])])),
-            ])
+            @tactics.thenl(
+              seq([@tactics.disch_tac, @logic.split_conjs()]),
+              @list.List([
+                arw([@wasm.thm("wasm_bool")]),
+                seq([
+                  have(
+                    "(phase : Num) == 1 || (phase : Num) == 2 || (phase : Num) == 3 || (phase : Num) == 4",
+                    @int.asm_arith_tac,
+                  ),
+                  @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
+                  @tactics.pop_assum(ph => {
+                    seq([
+                      @tactics.rule_assum_tac(
+                        @simp.rewrite_rule(
+                          ths([
+                            ph,
+                            arith(
+                              "!(1 == 4) && !(2 == 1) && !(2 == 4) && !(3 == 1) && !(3 == 4) && !(4 == 1)",
+                            ),
+                          ]),
+                        ),
+                      ),
+                      @tactics.assume_tac(ph),
+                    ])
+                  }),
+                  arw([@wasm.thm("wasm_bool")]),
+                  @tactics.try_tac(@tactics.conv_tac(@words.word_reduce_conv)),
+                  rw([]),
+                  @tactics.try_tac(@tactics.conv_tac(@words.word_reduce_conv)),
+                  rw([]),
+                ]),
+              ]),
+            )
           } else {
             seq(
               [@tactics.disch_tac, @logic.split_conjs()] +

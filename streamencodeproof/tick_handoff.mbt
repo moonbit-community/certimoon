@@ -38,13 +38,13 @@ fn te_pure(last : Bool) -> Unit raise {
   let t = te_input()
   let u = t.emitted(last, buf_seen)
   let vars = tv_args[:5].to_owned() +
-    tv_args[6:9].to_owned() +
+    tv_args[6:10].to_owned() +
     tv_parts[:11].to_owned() +
     tv_parts[13:].to_owned() +
     tp_new
   let page = (t : Turn) => {
     "se_page(" +
-    (tv_args[:5].to_owned() + [t.ph] + tv_args[6:9].to_owned() + t.fields).join(
+    (tv_args[:5].to_owned() + [t.ph] + tv_args[6:10].to_owned() + t.fields).join(
       ",",
     ) +
     ")"
@@ -73,6 +73,7 @@ fn te_pure(last : Bool) -> Unit raise {
       buf_seen,
       buf_sent,
       ti_nil,
+      "(flushes : Num)",
       t.fields[8],
       t.fields[9],
       t.fields[3],
@@ -95,7 +96,7 @@ fn te_pure(last : Bool) -> Unit raise {
     l("LENGTH"),
     @arith.thm("ADD_CLAUSES"),
     arith(
-      "!(1 == 3) && !(2 == 1) && !(2 == 3) && 1 <= 1 && 1 <= 2 && 1 <= 3 && 2 <= 3",
+      "!(1 == 2) && !(1 == 3) && !(1 == 4) && !(2 == 1) && !(2 == 3) && !(2 == 4) && 1 <= 1 && 1 <= 2 && 1 <= 4 && 2 <= 4",
     ),
   ]
   let _ = lemma(
@@ -197,7 +198,7 @@ fn te_limits(t : Turn, last : Bool) -> String {
 fn te_post(t : Turn, last : Bool) -> String {
   let regs = t.registers()
   if last {
-    regs[12] = "word(2)"
+    regs[10] = "word(2)"
   }
   "(gs : List[Value]) => (ms : Num) => (h : " +
   heap +
@@ -275,7 +276,7 @@ fn te_lift(last : Bool) -> Unit raise {
       "se_page_slide"
     },
     t.page_args()[:5].to_owned() +
-    t.page_args()[6:9].to_owned() +
+    t.page_args()[6:10].to_owned() +
     t.fields[:11].to_owned() +
     t.fields[13:].to_owned() +
     tp_new,
@@ -360,7 +361,11 @@ fn te_lift(last : Bool) -> Unit raise {
           rw([thm("se_contents")]),
           @logic.beta_goal(),
           @tactics.disch_tac,
-          tp_cells([@lists.thm("APPEND"), @arith.thm("ADD_CLAUSES")]),
+          tp_cells([
+            @lists.thm("APPEND"),
+            @arith.thm("ADD_CLAUSES"),
+            arith("!(2 == 1) && !(2 == 4)"),
+          ]),
         ])
         let enter = seq([
           gen,
@@ -406,7 +411,9 @@ fn te_lift(last : Bool) -> Unit raise {
                   ],
                 ),
               )
-              let page = @bool.mp(effect, lift)
+              let page = @simp.rewrite_rule(ths([arith("!(1 == 4)")]))(
+                @bool.mp(effect, lift),
+              )
               let post = seq([
                 point,
                 @tactics.mp_tac(a[a.length() - 1]),
@@ -464,7 +471,7 @@ fn te_lift(last : Bool) -> Unit raise {
                         h[6],
                         @lists.thm("LENGTH"),
                         thm("se_rank"),
-                        arith("!(2 == 1)"),
+                        arith("!(2 == 1) && !(2 == 4) && !(1 == 4)"),
                       ]),
                       @tactics.repeat_tac(@tactics.conj_tac),
                       @tactics.first(

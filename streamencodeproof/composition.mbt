@@ -7,7 +7,7 @@
 let se_init_cost = "1000000000000000"
 
 ///|
-let se_inv_type = "(\{bs},\{bs},\{bs},Num,Bool,Num) -> Bool"
+let se_inv_type = "(\{bs},\{bs},\{bs},Num,Bool,Num,Num) -> Bool"
 
 ///|
 fn se_open(
@@ -151,7 +151,7 @@ fn drive_base(boot : @kernel.Thm, base : @kernel.Thm) -> @tactics.Tactic raise {
 let drive_witness : String = "(t : Num) => (state : \{bs}) => (queue : \{se_queue_ty}) => (seen : \{bs}) => (sent : \{bs}) => " +
   "APPEND(seen,stream_flat(queue)) == stream_flat((chunks : \{se_queue_ty})) && " +
   "t+LENGTH(queue) <= LENGTH(chunks)+LENGTH(sent) && " +
-  "(∃ phase : Num, ∃ debt : Num, se_eligible(queue,(finish_last : Bool),phase) && (debt == 0 || 0 < LENGTH(se_front(queue))) && (driver_inv : \{se_inv_type})(state,seen,sent,phase,true,debt))"
+  "(∃ phase : Num, ∃ debt : Num, se_eligible(queue,(finish_last : Bool),phase) && (debt == 0 || 0 < LENGTH(se_front(queue))) && (driver_inv : \{se_inv_type})(state,seen,sent,phase,true,debt,0))"
 
 ///|
 fn drive_step(
@@ -180,7 +180,7 @@ fn drive_step(
         let budget = se_accept(at("se_driver_budget", sizes), [
           joined,
           paid,
-          @simp.rewrite_rule(ths([]))(state[7]),
+          @simp.rewrite_rule(ths([thm("sync_deflate_bound_zero")]))(state[7]),
         ])
         @tactics.thenl(
           @tactics.conj_tac,
@@ -286,7 +286,7 @@ fn drive_returns(
       let status = se_accept(
         at(
           "se_driver_status",
-          [v[1], v[2]] + se_sample + [names[1], names[3], extra[0], names[2]],
+          [v[1], v[2]] + se_sample + [names[1], names[3], extra[0], extra[1], names[2]],
         ),
         [inputs[0], inputs[2], cap, o[8], c[7]],
       )
@@ -300,7 +300,13 @@ fn drive_returns(
         ]),
         [o[1], inputs[3]],
       )
-      let keep = @simp.rewrite_rule(ths([slice, inputs[0], retry_input]))(c[6])
+      let no_sync = tf_tac(
+        tm("!(se_action(" + v[1] + "," + v[2] + ") == 2)"),
+        seq([@tactics.mp_tac(at("se_action_valid", [v[1], v[2]])), @int.arith_tac]),
+      )
+      let keep = @simp.rewrite_rule(
+        ths([slice, inputs[0], inputs[2], no_sync, retry_input]),
+      )(c[6])
       let tick = se_accept(
         at("se_driver_tick", v + [names[2], names[1], names[3], extra[0]]),
         [joined, paid, status],
@@ -311,8 +317,8 @@ fn drive_returns(
       let done = @tactics.disch_then(h => {
         let (all, phase) = @bool.conj_pair(h)
         let full = @simp.pure_rewrite_rule(ths([all]))(@bool.mp(result, phase))
-        let proof = @drule.match_mp(thm("se_done_inverse"))(
-          @bool.conj(fmt, full),
+        let proof = @simp.rewrite_rule(ths([thm("sync_deflate_bound_zero")]))(
+          @drule.match_mp(thm("se_done_inverse"))(@bool.conj(fmt, full)),
         )
         seq([rw([all, proof]), @tactics.mp_tac(budget), @int.arith_tac])
       })

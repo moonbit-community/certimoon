@@ -70,13 +70,13 @@ fn Turn::tuple(t : Turn) -> Array[String] {
 ///|
 fn Turn::registers(t : Turn) -> Array[String] {
   let lc = gate_registers()
-  lc[19] = "word(" + ti_init + ")"
+  lc[20] = "word(" + ti_init + ")"
   for i, k in se_spills {
     lc[k] = t.tmp[i]
   }
   lc[9] = "word(" + t.took + ")"
-  lc[10] = "word(LENGTH(" + t.sent + "))"
-  lc[12] = "word(" + t.ph + ")"
+  lc[10] = "word(" + t.ph + ")"
+  lc[11] = "word(LENGTH(" + t.sent + "))"
   lc
 }
 
@@ -115,7 +115,7 @@ fn Turn::context(t : Turn) -> Array[String] {
 }
 
 ///|
-fn Turn::page_args(t : Turn) -> Array[String] {
+fn Turn::page_args_fl(t : Turn, fl : String) -> Array[String] {
   se_cfg +
   [
     t.accepted(),
@@ -123,14 +123,28 @@ fn Turn::page_args(t : Turn) -> Array[String] {
     t.ph,
     "((proper : Bool) && ((debt : Num) == 0 || 0 < (n : Num)))",
     "((n : Num)-" + t.took + ")",
+    fl,
     ti_init,
   ] +
   t.fields
 }
 
 ///|
+fn Turn::page_args(t : Turn) -> Array[String] {
+  let fl = "(if (phase : Num) == 1 && (action : Num) == 2 && " +
+    t.ph +
+    " == 4 { (flushes : Num)+1 } else { (flushes : Num) })"
+  t.page_args_fl(fl)
+}
+
+///|
 fn Turn::page(t : Turn) -> String {
   "se_page(" + t.page_args().join(",") + ")"
+}
+
+///|
+fn Turn::page_fl(t : Turn, fl : String) -> String {
+  "se_page(" + t.page_args_fl(fl).join(",") + ")"
 }
 
 ///|
@@ -156,13 +170,17 @@ fn Turn::limits(t : Turn) -> String {
   y +
   ") <= (cap : Num) && (" +
   ph +
-  " == 1 || ((action : Num) == 1 && " +
+  " == 1 || (" +
   x +
-  " == n)) && ((phase : Num) == 3 → " +
+  " == n && (if " +
+  ph +
+  " == 4 { (action : Num) == 2 } else { (action : Num) == 1 }))) && (((phase : Num) == 3 || phase == 4) → (phase == 3 → " +
   ph +
   " == 3 && " +
   y +
-  " == NIL) && " +
+  " == NIL) && (phase == 4 → " +
+  ph +
+  " == 4)) && " +
   ti_rank +
   " == se_rank(n-" +
   x +
@@ -189,8 +207,10 @@ fn ti_stage(k : Int32) -> String {
 fn ti_condition(k : Int32) -> String {
   let extra = [
     "(waiting : " + bs + ") == NIL",
+    "!(" + ti_phase + " == 4)",
     ti_phase + " == 1",
     ti_take + " == (n : Num)",
+    "!((action : Num) == 0)",
     "(action : Num) == 1",
   ]
   if k == 0 {
@@ -206,7 +226,7 @@ fn ti_stages() -> Unit raise {
   let inputs = se_cursor_args() + [ti_rank] + ti_state
   let args = ti_state.join(",")
   let pre = "(" + t.limits() + ") && (" + t.stack([]) + ")(" + args + ")"
-  for k in 0..<5 {
+  for k in 0..<7 {
     def(
       "se_stage_" + k.to_string(),
       ti_stage(k) +
@@ -227,7 +247,7 @@ fn ti_stages() -> Unit raise {
   let one = [ti_now, ti_take, ti_out, ti_phase, ti_k] + ti_spills
   let need = se_cfg +
     [ti_now] +
-    t.page_args()[3:8].to_owned() +
+    t.page_args()[3:9].to_owned() +
     t.context() +
     tv_heap +
     [ti_k]
@@ -366,11 +386,15 @@ fn ti_reply_rule() -> Unit raise {
     args +
     ")",
   )
+  let fl_reply = "(if (phase : Num) == 1 && (action : Num) == 2 && ((status : Num) == 4 || " +
+    ti_phase +
+    " == 4) { (flushes : Num)+1 } else { (flushes : Num) })"
   let end_ = "(status == 0 && ph == 3 && action == 1 && taken == n)"
   let need = "(status == 1 && ph == 1 && action == 0 && taken == n && waiting == NIL)"
-  let wait = "(status == 2 && LENGTH(emitted) == cap && 0 < LENGTH(waiting) && (ph == 1 || (ph == 2 && action == 1 && taken == n)))"
-  let reply = "(" + end_ + " || " + need + " || " + wait + ")"
-  let done = "(phase == 3 → status == 0 && taken == 0 && emitted == NIL)"
+  let flushed_ = "(status == 4 && ph == 1 && action == 2 && taken == n && waiting == NIL && raw == NIL)"
+  let wait = "(status == 2 && LENGTH(emitted) == cap && 0 < LENGTH(waiting) && (ph == 1 || (ph == 2 && action == 1 && taken == n) || (ph == 4 && action == 2 && taken == n)))"
+  let reply = "(" + end_ + " || " + need + " || " + flushed_ + " || " + wait + ")"
+  let done = "((phase == 3 → status == 0 && taken == 0 && emitted == NIL) && (phase == 4 → status == 4 || (status == 2 && ph == 4)))"
   let claim = tick_bind(
       ctx +
       [ti_take, ti_out, ti_phase, status] +
@@ -383,7 +407,7 @@ fn ti_reply_rule() -> Unit raise {
     " && " +
     done +
     " && " +
-    t.page() +
+    t.page_fl(fl_reply) +
     " && " +
     t.contents() +
     "(gs,ms,h) → " +
@@ -391,7 +415,7 @@ fn ti_reply_rule() -> Unit raise {
     "(" +
     values(["word(status)"]) +
     ",lc,gs,ms,h)"
-  let ret = at("se_state_close", t.page_args() + t.context() + tv_heap)
+  let ret = at("se_state_close", t.page_args_fl(fl_reply) + t.context() + tv_heap)
   let dst = abi_regions(ti_now, t.dest())
     .replace_all(old="word_sub(src,", new="word_sub(" + word("src") + ",")
     .replace_all(old="word_sub(dst,", new="word_sub(" + word("dst") + ",")
@@ -414,9 +438,9 @@ fn ti_reply_rule() -> Unit raise {
       @tactics.disch_then(h => {
         let f = se_fields(h)
         let attrs = se_fields(
-          @simp.pure_rewrite_rule(ths([thm("se_page")]))(f[5]),
+          @simp.pure_rewrite_rule(ths([thm("se_page")]))(f[6]),
         )
-        let close = se_accept(ret, [f[0], f[5], f[6]])
+        let close = se_accept(ret, [f[0], f[6], f[7]])
         se_open([ti_now], body => {
           let g = se_fields(body)
           let mem = @simp.pure_rewrite_rule(ths([thm("se_step_memory")]))(g[8])
@@ -426,6 +450,7 @@ fn ti_reply_rule() -> Unit raise {
             @tactics.mp_tac(attrs[7]),
             @tactics.mp_tac(attrs[11]),
             @tactics.mp_tac(attrs[12]),
+            @tactics.mp_tac(attrs[13]),
             @tactics.mp_tac(f[1]),
             @tactics.mp_tac(f[2]),
             arw(
@@ -451,7 +476,7 @@ fn ti_reply_rule() -> Unit raise {
                 total,
                 seq([
                   se_witness([ti_phase, raw, start, start + "+" + n]),
-                  rw(g + [f[4]]),
+                  rw(g + [f[4], f[5]]),
                   total,
                 ]),
               ]),

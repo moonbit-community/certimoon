@@ -20,6 +20,9 @@ const DRAINING : Int32 = 2
 const DONE : Int32 = 3
 
 ///|
+const FLUSHING : Int32 = 4
+
+///|
 #inline
 fn short(n : Int32, mode : Int32) -> Bool {
   (mode == 1 && n < 295264) || (mode == 2 && n < 459104)
@@ -84,6 +87,9 @@ pub fn deflate_init(
 ///|
 /// Once the header is drained, all 32792 payload bytes are available
 /// for one block. The last eight bytes are reserved for the longest tail.
+/// `last == 2` encodes any buffered non-final block and appends an empty
+/// non-final stored sync marker (`00 00 ff ff`), leaving the bit reservoir
+/// empty and byte-aligned in pending[0..end) without sliding history yet.
 #borrow(state)
 fn emit(
   state : FixedArray[Byte],
@@ -93,17 +99,41 @@ fn emit(
 ) -> Unit {
   let p = address(state)
   let h = read(state, 56)
-  let written = @deflate.encode_block_raw(
-    p + CURRENT - h,
-    h,
-    p + CURRENT,
-    read(state, 60),
-    p + PENDING,
-    read(state, 44) + 24,
-    mode,
-    last,
-    p + WORK,
-  )
+  let pos = read(state, 60)
+  let mut written = 0
+  if last != 2 || pos != 0 {
+    written = @deflate.encode_block_raw(
+      p + CURRENT - h,
+      h,
+      p + CURRENT,
+      pos,
+      p + PENDING,
+      read(state, 44) + 24,
+      mode,
+      if last == 2 {
+        0
+      } else {
+        last
+      },
+      p + WORK,
+    )
+  }
+  if last == 2 {
+    let hold = read(state, WORK + 8)
+    let nb = read(state, WORK + 12)
+    let off = PENDING + written
+    ignore(write16(state, off, hold))
+    let sync = off + (if nb > 5 { 2 } else { 1 })
+    ignore(write16(state, sync, 0))
+    ignore(write16(state, sync + 2, 65535))
+    ignore(write(state, WORK + 8, 0))
+    ignore(write(state, WORK + 12, 0))
+    ignore(write(state, 48, 0))
+    ignore(write(state, 52, 0))
+    ignore(write(state, 68, sync + 4 - PENDING))
+    ignore(write(state, 12, FLUSHING))
+    return
+  }
   ignore(write(state, 60, 0))
   ignore(write(state, 48, read(state, WORK + 8)))
   ignore(write(state, 52, read(state, WORK + 12)))
@@ -170,7 +200,7 @@ pub fn deflate_step(
   if mode.reinterpret_as_uint() > 2U ||
     format.reinterpret_as_uint() > 2U ||
     phase < RUNNING ||
-    phase > DONE {
+    phase > FLUSHING {
     return -1
   }
   if format == 2 && crc_table.length() < 8192 {
@@ -182,10 +212,11 @@ pub fn deflate_step(
     dst_off < 0 ||
     dst_cap < 0 ||
     dst_off > dst.length() - dst_cap ||
-    action.reinterpret_as_uint() > 1U {
+    action.reinterpret_as_uint() > 2U {
     return -1
   }
-  if phase != RUNNING && (action != 1 || src_len != 0) {
+  if phase != RUNNING &&
+    (src_len != 0 || action != (if phase == FLUSHING { 2 } else { 1 })) {
     return -1
   }
   // Reject damaged continuation offsets before forming interior pointers.
@@ -214,6 +245,21 @@ pub fn deflate_step(
       }
       ignore(write(state, 64, 0))
       ignore(write(state, 68, 0))
+    }
+    if phase == FLUSHING {
+      let pos = read(state, 60)
+      if pos != 0 {
+        let h = read(state, 56)
+        let sum = h + pos
+        let new_h = if sum > BLOCK { BLOCK } else { sum }
+        let keep = new_h - pos
+        ignore(copy(state, PENDING, payload(state), CURRENT - keep, new_h))
+        ignore(copy(state, CURRENT - new_h, payload(state), PENDING, new_h))
+        ignore(write(state, 56, new_h))
+        ignore(write(state, 60, 0))
+      }
+      ignore(write(state, 12, RUNNING))
+      return report(state, consumed, produced, 4)
     }
     if phase != RUNNING {
       ignore(write(state, 12, DONE))
@@ -254,6 +300,11 @@ pub fn deflate_step(
     }
     if action == 0 {
       return report(state, consumed, produced, 1)
+    }
+    if action == 2 {
+      emit(state, format, mode, 2)
+      phase = FLUSHING
+      continue
     }
     emit(state, format, mode, 1)
     phase = DRAINING

@@ -53,17 +53,18 @@ input only. Gzip rejects dictionaries.
 | 1 Fast | 196,672 | 295,264 |
 | 2 Standard | 360,512 | 459,104 |
 
-Initialization returns 0 on success. Step accepts 0 (Continue) or 1
-(Finish). Pass source and destination offsets relative to their payloads.
-Both lengths may be zero. The only destination writes are the produced
-bytes starting at `dst_off`.
+Initialization returns 0 on success. Step accepts 0 (`Continue`), 1
+(`Finish`), or 2 (`SyncFlush`). Pass source and destination offsets
+relative to their payloads. Both lengths may be zero. The only
+destination writes are the produced bytes starting at `dst_off`.
 
 | Return | Meaning and next action |
 | ---: | --- |
 | 0 | Done. Further empty Finish calls return 0 with both counts zero. |
-| 1 | NeedInput. The complete slice was accepted. Supply another chunk or Finish. |
+| 1 | NeedInput. The complete slice was accepted. Supply another chunk, SyncFlush, or Finish. |
 | 2 | NeedOutput. Read both counts, advance the slices, and retry the unconsumed suffix with the same action, possibly with no input. |
-| -1 | Invalid format, mode, action, slice, header or post-Finish request. |
+| 4 | Flushed. All accepted input and a byte-aligned RFC 1951 empty stored sync marker (`00 00 ff ff`) have been delivered, and history has been slid for subsequent blocks. Supply another chunk, SyncFlush, or Finish. |
+| -1 | Invalid format, mode, action, slice, header or post-Finish/in-flight-SyncFlush request. |
 | -4 | Gzip CRC table shorter than 8,192 bytes. |
 | -8 | State below the minimum size or too small for its mode. |
 
@@ -71,9 +72,15 @@ Rejected calls leave **all** memory unchanged, including the previous
 counts. The minimum state check precedes all other reads of state. Init
 then checks the configuration and mode-specific size. Step checks
 mode-specific size, header, table, slices, action and continuation
-offsets before writing. Finish latches when the final block is staged.
-From then on, only empty Finish calls are legal. A pending header or
-earlier block may cause NeedOutput before the latch.
+offsets before writing. `SyncFlush` emits any buffered partial block
+(non-final) plus an empty stored block (`00 00 ff ff`) aligned to a byte
+boundary, enters phase 4 (`Flushing`) while pending bytes drain (during
+which only empty `SyncFlush` calls are legal), then slides history via
+two disjoint `memory.copy` passes through the drained pending buffer,
+returns to phase 1 (`Running`), and reports status 4 (`Flushed`). Finish
+latches when the final block is staged. From then on, only empty Finish
+calls are legal. A pending header or earlier block may cause NeedOutput
+before the latch.
 
 ### Block boundary decision
 
@@ -99,7 +106,7 @@ Header words are little-endian u32 values. All byte ranges are half-open.
 | --- | --- |
 | 0, 4 | Consumed and produced in the last successful call |
 | 8 | DICTID for zlib with FDICT, otherwise zero |
-| 12 | Phase 1 Running, 2 DrainingFinish, 3 Done |
+| 12 | Phase 1 Running, 2 DrainingFinish, 3 Done, 4 Flushing |
 | 16, 20 | Normalized dictionary flag and latched Finish flag |
 | 24, 28, 32 | Format, mode and last nonnegative status |
 | 36, 40 | Running checksum (seed 1 for zlib, 0 otherwise) and input size modulo 2³² |
@@ -120,10 +127,10 @@ is accessed at the interior address.
 
 ## Closure and proof scope
 
-The release artifact is 8,124 bytes, compiled with
+The release artifact is 8,446 bytes, compiled with
 `moonc v1.0.0-rc3+59b6157b9` and checked with wasm-tools 1.243.0.
 
-- stream_encode.wasm SHA-256 `401cf23b5c97b0d8619967c616c20cf9dc1bdc13367bf616695c04ec20813e9a`
+- stream_encode.wasm SHA-256 `a3e6abe77d72636d71f078c996a6f3dc64ce6587a510ed097d4cc76d9947e029`
 - deflate.wasm SHA-256 `2bb4f13f4b32a039f5845630fec7f29eee910e9bff97c626f90303b8148a0a73`
 
 The [extracted manifest](../../streamencodeproof/stream_code.mbt)
@@ -148,7 +155,7 @@ The [release checker](../../cmd/stream_encode/main.mbt) replays the proofs
 in a fresh process and compares each closed kernel theorem with its
 [independent statement](../../streamencodeproof/release.mbt). The statements
 select the two exported function indices from the extracted manifest.
-The M19 cold replay verified 4,632 declarations, including 1,701 in
+The M22 cold replay verified 4,221 declarations, including 1,144 in
 `streamencodeproof`, with zero added axioms, the three upstream HOL axioms
 and zero trusted interfaces. It uses the specification decoders from
 `compressspec` and loads no binary inflate proof package.
@@ -157,7 +164,8 @@ and zero trusted interfaces. It uses the specification decoders from
 | --- | --- |
 | `deflate_init_total` | All seven initialization cases terminate. Success establishes the live state and the exact initial array. Rejection preserves the whole memory image. |
 | `deflate_step_total` | Every admitted call terminates, preserves the invariant and reports the actual consumed and produced counts. Only the state and the delivered destination slice can change. Rejection preserves all memory. |
-| `stream_encode_roundtrip` | Initialization and a finite schedule of steps reach Done within the call bound. The emitted stream meets the size bound and its decoder recovers exactly the input while leaving every trailing suffix untouched. |
+| `stream_encode_roundtrip` | Initialization and a finite schedule of Continue/Finish steps reach Done within the call bound. The emitted stream meets `deflate_bound(N, F)` and its decoder recovers exactly the input while leaving every trailing suffix untouched. |
+| `stream_encode_sync_roundtrip` | Initialization and any finite schedule interleaving `Continue`, `SyncFlush`, and `Finish` steps reach Done within the flush-adjusted call bound. The emitted stream meets `sync_deflate_bound(N, flushes, F)` and its decoder recovers exactly the input while leaving every trailing suffix untouched. |
 
 For both exports, [whole-memory adequacy](../../streamencodeproof/adequacy.mbt)
 bounds every `run_k` prefix, proves that a returning execution exists,
@@ -177,28 +185,31 @@ checks the complete step loop, including calls that traverse it repeatedly.
 ### One iteration and its bound
 
 The [loop invariant](../../streamencodeproof/cursor.mbt) ties local 9
-to accepted bytes and local 10 to delivered bytes. The proof splits the
-extracted loop at four empty operand stacks and composes the following
-five instruction ranges into `se_iteration`.
+to accepted bytes and local 11 to delivered bytes. The proof splits the
+extracted loop at six empty operand stacks and composes the following
+seven instruction ranges into `se_iteration`.
 
 | Theorem | Effect |
 | --- | --- |
 | [`se_traverse_0`](../../streamencodeproof/tick_drain.mbt) | Drain pending bytes, return NeedOutput on a partial copy, or reset both offsets. This includes zero output capacity. |
-| [`se_traverse_1`](../../streamencodeproof/tick_path.mbt) | Advance DrainingFinish to Done or repeat Done with zero progress. |
-| [`se_traverse_2`](../../streamencodeproof/tick_fill.mbt) | Copy the accepted prefix, [update the checksum and wrapping size](../../streamencodeproof/tick_checksum.mbt), and emit a full nonfinal block only when more input remains. |
-| [`se_traverse_3`](../../streamencodeproof/tick_path.mbt) | Return NeedInput on Continue after consuming the entire slice. |
-| [`se_traverse_4`](../../streamencodeproof/tick_edges.mbt) | Emit the final block and format trailer, set DrainingFinish and return to the loop head. |
+| [`se_traverse_1`](../../streamencodeproof/tick_sync.mbt) | Complete `Flushing` (phase 4): slide the short buffered block into history via two disjoint `memory.copy` passes through drained pending space, return to phase 1 (`Running`), and report `Flushed` (status 4). |
+| [`se_traverse_2`](../../streamencodeproof/tick_path.mbt) | Advance DrainingFinish to Done or repeat Done with zero progress. |
+| [`se_traverse_3`](../../streamencodeproof/tick_fill.mbt) | Copy the accepted prefix, [update the checksum and wrapping size](../../streamencodeproof/tick_checksum.mbt), and emit a full nonfinal block only when more input remains. |
+| [`se_traverse_4`](../../streamencodeproof/tick_path.mbt) | Return NeedInput on Continue after consuming the entire slice. |
+| [`se_traverse_5`](../../streamencodeproof/tick_sync.mbt) | On `SyncFlush` (`action == 2`), emit any buffered block plus the byte-aligned empty stored sync marker (`00 00 ff ff`), enter phase 4 (`Flushing`), and return to the loop head. |
+| [`se_traverse_6`](../../streamencodeproof/tick_edges.mbt) | Emit the final block and format trailer, set DrainingFinish and return to the loop head. |
 
-All twelve [emission cases](../../streamencodeproof/tick_packet.mbt)
-cover the three modes with either a history slide or one of the three
-final formats. The two backward branches strictly decrease the
-[rank](../../streamencodeproof/rank.mbt). In Running it is the sum of
-remaining input bytes, buffered block bytes and one. In the other
-phases it is zero. The proof uses a uniform bound of
-`b = 33,000,000,000,000` Wasm reductions per traversal. Including the
+All sixteen emission cases ([`tick_packet.mbt`](../../streamencodeproof/tick_packet.mbt)
+and [`tick_sync_packet.mbt`](../../streamencodeproof/tick_sync_packet.mbt))
+cover the three modes with a history slide, one of the three final
+formats, or `SyncFlush` (empty or nonempty buffered block). The three
+backward branches strictly decrease the [rank](../../streamencodeproof/rank.mbt).
+In Running it is the sum of remaining input bytes, buffered block bytes
+and one. In the other phases it is zero. The proof uses a uniform bound
+of `b = 35,000,000,000,000` Wasm reductions per traversal. Including the
 prologue and export, an accepted step has the conservative bound
-`(src_len + 32770) * (b + 264)`. This bound proves termination. The
-benchmark below measures throughput.
+`(src_len + 32770) * (b + 254)`. This bound proves termination. The
+benchmark report measures throughput.
 
 ### Driver and decoder guarantees
 
@@ -221,7 +232,7 @@ Standard, including zlib with and without FDICT.
 
 ## Replay
 
-Run the three-root audit from the repository root with the release toolchain
+Run the four-root audit from the repository root with the release toolchain
 on your path.
 
 ```sh
@@ -229,17 +240,18 @@ ulimit -s 65520
 moon run cmd/stream_encode --target wasm-gc --release -- verify
 ```
 
-The JSON report lists all three release roots with `status` set to
+The JSON report lists all four release roots with `status` set to
 `VERIFIED`, `axioms` and `trusted` set to zero, and `hol_axioms` set to three.
 The separate `components` command checks 23 intermediate conclusions.
 
 ### Reproduction and regression checks
 
 The [differential test](../../tools/stream_encode_differential.py) compares
-against the one-shot encoder, Python decoders and release Wasm decoders.
-The M19 run matched all 5,130 schedules across 5,840,351 step calls and
-checked 43,697 memory images. The benchmark writes the
-[throughput report](../../tools/benchmarks/stream-encode-m19.md).
+against the one-shot encoder, Python decoders, `node:zlib` SyncFlush
+streams, and release Wasm decoders. The M22 run matched all 5,130
+Continue/Finish schedules (5,840,351 calls, 472,253 memory images),
+60 SyncFlush schedules (145,529 calls), and 3 4 GiB+ ISIZE wrap checks.
+The cross-codec benchmark writes [tools/benchmarks/v2-m22.md](../../tools/benchmarks/v2-m22.md).
 
 ```sh
 export PATH=/Users/whitepie/.moon/bin:/Users/whitepie/.nvm/versions/node/v22.0.0/bin:$PATH

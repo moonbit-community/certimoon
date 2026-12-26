@@ -115,3 +115,25 @@ test "incremental gzip bad CRC or ISIZE latches terminal ChecksumMismatch" {
     assert_eq(dec.push(wire, eof=true), Err(ChecksumMismatch))
   }
 }
+
+///|
+#cfg(target="wasm")
+test "incremental gzip sync_flush decodes immediately and verifies CRC-32 and ISIZE" {
+  for mode in [@gzip.Store, Fast, Standard] {
+    let enc = @gzip.IncrementalEncoder::new(mode~)
+    let dec = @gzip.IncrementalDecoder::new()
+    let p1 = b"gzip-sync-flush-first-message"
+    let p2 = Bytes::make(25000, b'G') + b"-second"
+    let p3 = b"-final-message"
+    let w1 = enc.sync_flush(src=p1).unwrap()
+    assert_eq(w1[w1.length() - 4:].to_owned(), b"\x00\x00\xff\xff")
+    assert_eq(dec.push(w1).unwrap(), p1)
+    let w2 = enc.sync_flush(src=p2).unwrap()
+    assert_eq(w2[w2.length() - 4:].to_owned(), b"\x00\x00\xff\xff")
+    assert_eq(dec.push(w2).unwrap(), p2)
+    let w3 = enc.finish(src=p3).unwrap()
+    assert_eq(dec.push(w3, eof=true).unwrap(), p3)
+    assert_eq(dec.finish().unwrap(), b"")
+    assert_true(enc.sync_flush() is Err(Invalid))
+  }
+}

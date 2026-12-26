@@ -319,11 +319,13 @@ fn driver_facts() -> Unit raise {
     "se_driver_ready",
     qs +
     "∀ ph : Num, \{selected} && se_eligible(q,b,ph) → " +
-    "a <= 1 && (ph == 1 || (a == 1 && n == 0))",
+    "a <= 2 && (ph == 1 || (n == 0 && (if ph == 4 { a == 2 } else { a == 1 })))",
     seq([
       rw([thm("se_eligible")]),
       strip,
-      arw([thm("se_action_valid"), @arith.thm("LE_REFL")]),
+      @tactics.mp_tac(at("se_action_valid", ["(q : \{se_queue_ty})", "(b : Bool)"])),
+      arw([arith("!(2 == 4)")]),
+      @int.asm_arith_tac,
     ]),
   )
   let _ = lemma(
@@ -339,35 +341,36 @@ fn driver_facts() -> Unit raise {
   let _ = lemma(
     "se_driver_status",
     qs +
-    "∀ cap : Num, ∀ used : Num, ∀ status : Num, ∀ ph : Num, ∀ part : \{bs}, " +
+    "∀ cap : Num, ∀ used : Num, ∀ status : Num, ∀ ph : Num, ∀ filled : Num, ∀ part : \{bs}, " +
     "\{selected} && 0 < cap && " +
-    "((status == 0 && a == 1 && used == n) || (status == 1 && a == 0 && used == n) || (status == 2 && LENGTH(part) == cap)) && " +
-    "((status == 0 && ph == 3) || (status == 1 && ph == 1) || (status == 2 && (ph == 1 || (ph == 2 && a == 1 && used == n)))) → " +
+    "((status == 0 && a == 1 && used == n) || (status == 1 && a == 0 && used == n) || (status == 4 && a == 2 && used == n) || (status == 2 && LENGTH(part) == cap)) && " +
+    "((status == 0 && ph == 3) || (status == 1 && ph == 1) || (status == 4 && ph == 1 && a == 2 && used == n && filled == 0) || (status == 2 && (ph == 1 || (ph == 2 && a == 1 && used == n) || (ph == 4 && a == 2 && used == n)))) → " +
     "((status == 0 && ph == 3 && se_action(q,b) == 1 && used == LENGTH(se_front(q))) || " +
     "(status == 1 && ph == 1 && se_action(q,b) == 0 && used == LENGTH(se_front(q))) || " +
     "(status == 2 && 0 < LENGTH(part) && (ph == 1 || (ph == 2 && se_action(q,b) == 1 && used == LENGTH(se_front(q))))))",
-    @int.arith_tac,
+    seq([
+      strip,
+      @tactics.mp_tac(at("se_action_valid", ["(q : \{se_queue_ty})", "(b : Bool)"])),
+      @int.asm_arith_tac,
+    ]),
   )
   let cfg = ["(fmt : Num)", "(mode : Num)", "(preset : Option[\{bs}])"]
   let src = "APPEND(sent,z),limit"
-  let all = cfg + ["(seen : \{bs})", "(body : \{bs})"]
+  let all = cfg + ["(seen : \{bs})", "(flushes : Num)", "(body : \{bs})"]
   let _ = lemma(
     "se_done_inverse",
     abi_types +
-    "∀ seen : \{bs}, ∀ sent : \{bs}, fmt <= 2 && " +
-    "(∃ body : \{bs}, se_trace(mode,stream_seed(fmt,preset),seen,body) && sent == stream_frame(fmt,preset,seen,body)) → " +
-    "LENGTH(sent) <= deflate_bound(LENGTH(seen),stream_overhead(fmt,preset)) && " +
+    "∀ seen : \{bs}, ∀ sent : \{bs}, ∀ flushes : Num, fmt <= 2 && " +
+    "(∃ body : \{bs}, stream_sync_payload(mode,stream_seed(fmt,preset),seen,flushes,body) && sent == stream_frame(fmt,preset,seen,body)) → " +
+    "LENGTH(sent) <= sync_deflate_bound(LENGTH(seen),flushes,stream_overhead(fmt,preset)) && " +
     "(∀ z : \{bs}, ∀ limit : Num, LENGTH(seen) <= limit → " +
     "(if fmt == 0 { spec_flate_dict_into(fast_seed(preset),\{src}) } else if fmt == 1 { spec_zlib_dict_into(preset,\{src}) } " +
     "else { spec_gzip_member_into(\{src}) }) == Ok(seen,LENGTH(sent)))",
     seq([
       gen,
       @tactics.disch_then(h => @tactics.strip_assume_tac(h)),
-      @tactics.first_assum(h => {
-        @tactics.assume_tac(@drule.match_mp(thm("se_trace_payload"))(h))
-      }),
-      @tactics.mp_tac(at("stream_frame_inverse", all)),
-      @tactics.mp_tac(at("stream_frame_bound", all)),
+      @tactics.mp_tac(at("stream_sync_frame_inverse", all)),
+      @tactics.mp_tac(at("stream_sync_frame_bound", all)),
       arw([]),
       @tactics.disch_tac,
       @tactics.disch_tac,

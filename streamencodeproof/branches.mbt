@@ -57,10 +57,7 @@ fn Piece::block(self : Piece, ty : @kernel.Term) -> Piece raise {
     thm("sl_block_st_g"),
   )
   let app = @simp.pure_rewrite_rule(
-    ths(
-      [@lists.thm("APPEND")] +
-      (if open_stack { [] } else { [@class.thm("ETA_AX")] }),
-    ),
+    ths([@lists.thm("APPEND"), @class.thm("ETA_AX")]),
   )
   let normalized = app(normal(rule))
   let label = @kernel.rand(@basics.dest_imp(@kernel.concl(normalized)).0)
@@ -119,6 +116,7 @@ fn Piece::only(
   op : @kernel.Term,
   test_ : String,
   take : Bool,
+  contra? : @tactics.Tactic,
 ) -> Piece raise {
   let pos = tm("!(\{word(test_)} == word(0))")
   let neg = tm("\{word(test_)} == word(0)")
@@ -127,16 +125,25 @@ fn Piece::only(
   let target = if take { neg } else { pos }
   let other = @basics.dest_list(op_args[if take { 2 } else { 1 }]).to_array()
   let dead = impossible(parts(@kernel.concl(self.safe)), other)
+  let default_contra = seq([
+    @tactics.rule_assum_tac(
+      @simp.rewrite_rule(
+        ths([
+          @wasm.thm("wasm_bool"),
+          @words.thm("WORD_OR_EQ_0"),
+          @words.thm("WORD_OR_0"),
+        ]),
+      ),
+    ),
+    @tactics.rule_assum_tac(t => @equal.conv_rule(@words.word_reduce_conv, t)),
+    @tactics.rule_assum_tac(@simp.rewrite_rule(ths([]))),
+    arw([thm("st")]),
+    strip,
+    @tactics.first_assum(t => @tactics.contr_tac(t)),
+  ])
   let skip = dead.pre(
     self.entry(),
-    seq([
-      arw([thm("st"), @wasm.thm("wasm_bool")]),
-      @tactics.rule_assum_tac(t => @equal.conv_rule(@words.word_reduce_conv, t)),
-      @tactics.try_tac(@tactics.conv_tac(@words.word_reduce_conv)),
-      arw([]),
-      strip,
-      @tactics.first_assum(t => @tactics.contr_tac(t)),
-    ]),
+    contra.unwrap_or(default_contra),
     assuming=target,
   )
   let y = (if take { self } else { skip }).block(ty)

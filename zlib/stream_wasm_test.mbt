@@ -157,3 +157,26 @@ test "incremental zlib bad checksum latches terminal ChecksumMismatch" {
   // Terminal error stays latched on subsequent calls.
   assert_eq(dec.push(wire, eof=true), Err(ChecksumMismatch))
 }
+
+///|
+#cfg(target="wasm")
+test "incremental zlib sync_flush decodes immediately and preserves FDICT and Adler-32" {
+  let dict = b"zlib-sync-flush-dict-"
+  for mode in [@zlib.Store, Fast, Standard] {
+    let enc = @zlib.IncrementalEncoder::new(mode~, dict~)
+    let dec = @zlib.IncrementalDecoder::new(dict~)
+    let p1 = b"zlib-sync-flush-dict-alpha"
+    let p2 = Bytes::make(4000, b'Z') + b"-beta"
+    let p3 = b"-gamma"
+    let w1 = enc.sync_flush(src=p1).unwrap()
+    assert_eq(w1[w1.length() - 4:].to_owned(), b"\x00\x00\xff\xff")
+    assert_eq(dec.push(w1).unwrap(), p1)
+    let w2 = enc.sync_flush(src=p2).unwrap()
+    assert_eq(w2[w2.length() - 4:].to_owned(), b"\x00\x00\xff\xff")
+    assert_eq(dec.push(w2).unwrap(), p2)
+    let w3 = enc.finish(src=p3).unwrap()
+    assert_eq(dec.push(w3, eof=true).unwrap(), p3)
+    assert_eq(dec.finish().unwrap(), b"")
+    assert_true(enc.sync_flush() is Err(Invalid))
+  }
+}

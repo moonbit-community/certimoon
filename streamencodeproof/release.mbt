@@ -52,8 +52,8 @@ fn expected_step() -> @kernel.Term raise {
       #|∀ phase : Num, ∀ pos : Num, ∀ available : Num, ∀ n : Num, ∀ cap : Num,
       #|∀ action : Num, ∀ sizes : (Num) -> Num, ∀ trailer : Num,
       #|(phase == 1 || ((phase == 2 || (phase == 3 && available == 0)) &&
-      #|  pos == 0 && n == 0 && action == 1)) &&
-      #|action <= 1 && pos <= 32768 && available <= 32800 && trailer <= 8 &&
+      #|  pos == 0 && n == 0 && action == 1) || (phase == 4 && n == 0 && action == 2)) &&
+      #|action <= 2 && pos <= 32768 && available <= 32800 && trailer <= 8 &&
       #|(∀ i : Num, sizes(i) <= 32774) →
       #|se_result(n,cap,action,se_run(n+pos+2,phase,pos,available,n,cap,action,sizes,trailer))
     ),
@@ -446,6 +446,18 @@ fn close_initialization() -> Unit raise {
     kind="theorem",
     doc="Eliminates initialization from the driver composition rule using deflate_init_total. The remaining premise is exactly the independent step statement.",
   )
+  let _ = @logic.lemma_term(
+    "se_sync_roundtrip_from_step",
+    @bool.mk_imp(expected_step_total(), expected_sync_roundtrip()),
+    @tactics.accept_tac(
+      @bool.mp(
+        thm("se_sync_driver_from_exports"),
+        @bool.conjunct1(@bool.conjunct2(total)),
+      ),
+    ),
+    kind="theorem",
+    doc="Eliminates initialization from the flush-schedule driver composition rule using deflate_init_total.",
+  )
 }
 
 ///|
@@ -781,6 +793,7 @@ fn abi_step_post(next : String) -> String {
     $|after == \{abi_regions("updated",edited)} &&
     #|((status == 0 && action == 1 && used == n) ||
     #| (status == 1 && action == 0 && used == n) ||
+    #| (status == 4 && action == 2 && used == n) ||
     #| (status == 2 && LENGTH(part) == cap)) &&
     $|(\{next})
   post
@@ -804,16 +817,19 @@ fn abi_step_run(next : String) -> String raise {
 ///|
 fn abi_advance() -> String {
   let accepted = "APPEND(seen,take(used,drop(off,input)))"
+  let fl_next = "(if phase == 1 && action == 2 && (status == 4 || next_phase == 4) { flushes+1 } else { flushes })"
   let advance =
     #|∃ next_phase : Num, ∃ filled : Num, ∃ drained : Num, ∃ pending_end : Num,
     $|\{abi_word("updated",60,"filled")} && \{abi_word("updated",64,"drained")} &&
     $|\{abi_word("updated",68,"pending_end")} && drained <= pending_end && pending_end <= 32800 &&
     #|se_result(n,cap,action,(status,next_phase,filled,pending_end-drained,n-used,cap-LENGTH(part))) &&
-    $|inv(updated,\{accepted},APPEND(sent,part),next_phase,proper && (debt == 0 || 0 < n),n-used) &&
+    $|inv(updated,\{accepted},APPEND(sent,part),next_phase,proper && (debt == 0 || 0 < n),n-used,\{fl_next}) &&
     #|((status == 0 && next_phase == 3) ||
     #| (status == 1 && next_phase == 1) ||
-    #| (status == 2 && (next_phase == 1 || (next_phase == 2 && action == 1 && used == n)))) &&
-    #|(phase == 3 → status == 0 && used == 0 && part == NIL)
+    #| (status == 4 && next_phase == 1 && action == 2 && used == n && filled == 0) ||
+    #| (status == 2 && (next_phase == 1 || (next_phase == 2 && action == 1 && used == n) || (next_phase == 4 && action == 2 && used == n)))) &&
+    #|((phase == 3 → status == 0 && used == 0 && part == NIL) &&
+    #| (phase == 4 → status == 4 || (status == 2 && next_phase == 4)))
   advance
 }
 
@@ -826,24 +842,24 @@ fn abi_advance() -> String {
 /// safety and the progress words unconditional even for a caller that
 /// drops that suffix and immediately issues an empty Finish.
 fn expected_step_total() -> @kernel.Term raise {
-  let inv = "inv(state,seen,sent,phase,proper,debt)"
+  let inv = "inv(state,seen,sent,phase,proper,debt,flushes)"
   let step = abi_step_run(abi_advance())
-  let bound = "deflate_bound(LENGTH(seen),stream_overhead(fmt,preset))"
+  let bound = "sync_deflate_bound(LENGTH(seen),flushes,stream_overhead(fmt,preset))"
   let induction = tm(
     (
       $|∃ cost : Num, 0 < cost && (\{abi_types}\{abi_config} →
-      $| (∃ inv : (\{bs},\{bs},\{bs},Num,Bool,Num) -> Bool,
+      $| (∃ inv : (\{bs},\{bs},\{bs},Num,Bool,Num,Num) -> Bool,
       $| (∀ dirty : \{bs}, se_required(mode) <= LENGTH(dirty) && LENGTH(dirty) < 2147483648 →
-      #|   inv(se_initial(dirty,fmt,mode,preset),NIL,NIL,1,true,0)) &&
-      $| (∀ state : \{bs}, ∀ seen : \{bs}, ∀ sent : \{bs}, ∀ phase : Num, ∀ proper : Bool, ∀ debt : Num, \{inv} →
+      #|   inv(se_initial(dirty,fmt,mode,preset),NIL,NIL,1,true,0,0)) &&
+      $| (∀ state : \{bs}, ∀ seen : \{bs}, ∀ sent : \{bs}, ∀ phase : Num, ∀ proper : Bool, ∀ debt : Num, ∀ flushes : Num, \{inv} →
       #|   se_required(mode) <= LENGTH(state) && LENGTH(state) < 2147483648 &&
-      $|   1 <= phase && phase <= 3 && \{abi_word("state",12,"phase")} &&
+      $|   1 <= phase && phase <= 4 && \{abi_word("state",12,"phase")} &&
       $|   \{abi_word("state",24,"fmt")} && \{abi_word("state",28,"mode")} &&
       $|   (proper → LENGTH(sent) <= \{bound}) &&
-      $|   (proper → phase == 3 → (∃ body : \{bs}, se_trace(mode,stream_seed(fmt,preset),seen,body) &&
+      $|   (proper → phase == 3 → (∃ body : \{bs}, stream_sync_payload(mode,stream_seed(fmt,preset),seen,flushes,body) &&
       #|      sent == stream_frame(fmt,preset,seen,body))) &&
       $|   (\{abi_context}\{abi_step_vars}∀ n : Num, ∀ cap : Num, ∀ action : Num,
-      $|     action <= 1 && (phase == 1 || (action == 1 && n == 0)) && \{abi_step_ready()} → \{step}))))
+      $|     action <= 2 && (phase == 1 || (n == 0 && (if phase == 4 { action == 2 } else { action == 1 }))) && \{abi_step_ready()} → \{step}))))
     ),
   )
   @bool.list_mk_conj(
@@ -917,6 +933,65 @@ fn expected_roundtrip() -> @kernel.Term raise {
 }
 
 ///|
+fn expected_sync_roundtrip() -> @kernel.Term raise {
+  let flat = "sync_flat(qs)"
+  let flushes = "sync_flushes(qs)"
+  let overhead = "stream_overhead(fmt,preset)"
+  let bound = "sync_deflate_bound(LENGTH(\{flat}),\{flushes},\{overhead})"
+  let budget = "LENGTH(qs)+\{bound}+1"
+  let initial = "[" +
+    abi_bytes("p", "dirty") +
+    "," +
+    abi_bytes("dict", "fast_seed(preset)") +
+    "]"
+  let booted = "[" +
+    abi_bytes("p", "first") +
+    "," +
+    abi_bytes("dict", "fast_seed(preset)") +
+    "]"
+  let boot = abi_execution(
+    "deflate_init",
+    ["p", "word(fmt)", "word(mode)", "dict", "has"],
+    "rc == word(0) && (∃ first : \{bs}, after == \{booted} && first == se_initial(dirty,fmt,mode,preset) && drive(0,first,qs,NIL,NIL))",
+    "cost",
+  )
+  let chunk = "(if queue == NIL { NIL } else { FST(HD(queue)) })"
+  let action = "(if queue == NIL { 1 } else if SND(HD(queue)) { 2 } else if finish_last && TL(queue) == NIL { 1 } else { 0 })"
+  let wire = "APPEND(sent,part)"
+  let accepted = "APPEND(seen,take(used,\{chunk}))"
+  let retry = "(if queue == NIL { NIL } else { CONS((drop(used,FST(HD(queue))),SND(HD(queue))),TL(queue)) })"
+  let remaining = "(if status == 2 { \{retry} } else { TL(queue) })"
+  let src = "APPEND(\{wire},z)"
+  let end =
+    $|  \{accepted} == \{flat} && 0 < t+1 && t+1 <= \{budget} &&
+    $|  LENGTH(\{wire}) <= \{bound} &&
+    $|  (∀ z : \{bs}, ∀ limit : Num, LENGTH(\{flat}) <= limit →
+    $|    (if fmt == 0 { spec_flate_dict_into(fast_seed(preset),\{src},limit) }
+    $|     else if fmt == 1 { spec_zlib_dict_into(preset,\{src},limit) }
+    $|     else { spec_gzip_member_into(\{src},limit) }) == Ok(\{flat},LENGTH(\{wire})))
+  let advance = "if status == 0 { \{end} } else { drive(t+1,updated,\{remaining},\{accepted},\{wire}) }"
+  let step = abi_step_run(advance)
+  tm(
+    (
+      $|\{abi_types}∀ qs : List[(\{bs},Bool)], ∀ caps : (Num) -> Num, ∀ finish_last : Bool,
+      $|\{abi_config} && (∀ i : Num, 0 < caps(i) && caps(i) < 2147483648) &&
+      $|ALL((ch : (\{bs},Bool)) => LENGTH(FST(ch)) < 2147483648,qs) →
+      $|(∃ cost : Num, ∃ drive : (Num,\{bs},List[(\{bs},Bool)],\{bs},\{bs}) -> Bool,
+      $| 0 < cost && (\{abi_context}∀ dirty : \{bs}, ∀ dict : Word[32], ∀ has : Word[32],
+      $|   \{abi_native} && se_required(mode) <= LENGTH(dirty) &&
+      $|   \{abi_allocation("p","dirty")} && \{abi_allocation("dict","fast_seed(preset)")} &&
+      $|   ((has == word(0)) == (preset == NONE)) && \{abi_image(initial)} → \{boot}) &&
+      $| (∀ t : Num, ∀ state : \{bs}, ∀ queue : List[(\{bs},Bool)], ∀ seen : \{bs}, ∀ sent : \{bs},
+      $|   drive(t,state,queue,seen,sent) → t < \{budget} &&
+      $|   APPEND(seen,sync_flat(queue)) == \{flat} &&
+      $|   (\{abi_context}\{abi_step_vars}∀ n : Num, ∀ cap : Num, ∀ action : Num,
+      $|     n == LENGTH(\{chunk}) && cap == caps(t) && action == \{action} &&
+      $|     take(n,drop(off,input)) == \{chunk} && \{abi_step_ready()} → \{step})))
+    ),
+  )
+}
+
+///|
 fn close_streaming() -> Unit raise {
   let total = @logic.lemma_term(
     "deflate_step_total",
@@ -934,6 +1009,13 @@ fn close_streaming() -> Unit raise {
     kind="theorem",
     doc="Every finite input partition and positive output schedule completes within the driver bound. The emitted stream meets deflate_bound and inverts against the format decoder for every suffix and sufficient output limit.",
   )
+  let _ = @logic.lemma_term(
+    "stream_encode_sync_roundtrip",
+    expected_sync_roundtrip(),
+    @tactics.accept_tac(@bool.mp(thm("se_sync_roundtrip_from_step"), total)),
+    kind="theorem",
+    doc="Every finite schedule of Continue and SyncFlush chunks followed by Finish completes within the flush-adjusted call and byte bounds and inverts against the format decoder for every suffix and sufficient output limit.",
+  )
 }
 
 ///|
@@ -944,5 +1026,6 @@ pub fn release_roots() -> Map[String, @kernel.Term] raise {
     "deflate_init_total": expected_init_total(),
     "deflate_step_total": expected_step_total(),
     "stream_encode_roundtrip": expected_roundtrip(),
+    "stream_encode_sync_roundtrip": expected_sync_roundtrip(),
   }
 }

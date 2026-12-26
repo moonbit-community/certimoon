@@ -212,7 +212,7 @@ let se_step_args : Array[String] = [
 let se_accepted : String = abi_context +
   abi_step_vars +
   "∀ n : Num, ∀ cap : Num, ∀ action : Num, " +
-  "action <= 1 && (phase == 1 || (action == 1 && n == 0)) && " +
+  "action <= 2 && (phase == 1 || (n == 0 && (if phase == 4 { action == 2 } else { action == 1 }))) && " +
   abi_step_ready() +
   " → "
 

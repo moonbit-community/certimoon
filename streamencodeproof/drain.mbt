@@ -164,8 +164,8 @@ fn drain_arm(
   let fr = own[:own.length() - 2].to_owned()
   let args = ["dst", "j", "p", pending_address, drain_count].map(word) +
     ["(prior : " + bs + ")", "(chunk : " + bs + ")", i.keep(fr)]
-  lc[21] = "cap"
-  lc[17] = drain_count
+  lc[23] = "cap"
+  lc[18] = drain_count
   let copy = ctx.call(body, "copy", args, lc).frame_norm()
   let rws = [
     thm("st"),
@@ -188,7 +188,7 @@ fn drain_arm(
       ]),
     ],
   )
-  lc[10] = drain_count
+  lc[11] = drain_count
   let cells = fr + i.transfer(true)
   let arm = if i.phase == 0 {
     reset_or_report(

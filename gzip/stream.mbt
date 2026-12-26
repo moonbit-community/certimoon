@@ -92,10 +92,10 @@ pub fn IncrementalEncoder::step(
     dst_off,
     dst_cap.unwrap_or(dst.length() - dst_off),
     self.table,
-    if action == Finish {
-      1
-    } else {
-      0
+    match action {
+      Continue => 0
+      Finish => 1
+      SyncFlush => 2
     },
   )
   if code < 0 {
@@ -104,6 +104,7 @@ pub fn IncrementalEncoder::step(
   let status : StreamStatus = match code {
     0 => Done
     1 => NeedInput
+    4 => Flushed
     _ => NeedOutput
   }
   Ok({
@@ -122,6 +123,17 @@ pub fn IncrementalEncoder::push(
   src : Bytes,
 ) -> Result[Bytes, StreamError] {
   @stream.collect(self.state, src, self.table, 0).map_err(stream_error)
+}
+
+///|
+/// Accept an optional chunk, flush all buffered data to a byte-aligned
+/// sync boundary (`00 00 ff ff`), and keep the stream open for more input.
+#cfg(target="wasm")
+pub fn IncrementalEncoder::sync_flush(
+  self : IncrementalEncoder,
+  src~ : Bytes = b"",
+) -> Result[Bytes, StreamError] {
+  @stream.collect(self.state, src, self.table, 2).map_err(stream_error)
 }
 
 ///|

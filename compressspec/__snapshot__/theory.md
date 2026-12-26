@@ -7424,3 +7424,163 @@ then
   spec_gzip_member_into(APPEND(hdr, APPEND(raw, trl)), LENGTH(out) + cap)
     == Invalid
 ```
+
+## SyncFlush markers, flush schedules and 4 GiB+ ISIZE wraparound
+
+definition `sync_marker`
+
+The 5- or 6-byte non-final empty stored block emitted by SyncFlush: the carried bit-reservoir byte (plus one zero byte if more than 5 bits were carried), followed by LEN=0x0000 and NLEN=0xffff.
+
+```
+∀ (c r : Num),
+  sync_marker(c, r) == APPEND(
+    if 5 < r { [word(c), 0w] } else { [word(c)] },
+    [0w, 0w, 255w, 255w])
+```
+
+theorem `sync_marker_length`
+
+```
+∀ (c r : Num),
+  LENGTH(sync_marker(c, r)) == 5 + (if 5 < r { 1 } else { 0 })
+  && 5 <= LENGTH(sync_marker(c, r))
+  && LENGTH(sync_marker(c, r)) <= 6
+```
+
+theorem `sync_marker_suffix`
+
+Every SyncFlush marker terminates with the exact four-byte RFC 1951 / Z_SYNC_FLUSH trailer 00 00 ff ff.
+
+```
+∀ (c r : Num),
+  drop(LENGTH(sync_marker(c, r)) - 4, sync_marker(c, r)) == [0w, 0w, 255w, 255w]
+```
+
+theorem `gzip_isize_wrap_word`
+
+32-bit ISIZE wraps modulo 2^32 and accumulates additively across arbitrary 4 GiB+ stream lengths.
+
+```
+∀ (n : Num),
+  (word : (Num) -> W32)(n + 4294967296) == (word : (Num) -> W32)(n)
+  && (word : (Num) -> W32)(MOD(n, 4294967296)) == (word : (Num) -> W32)(n)
+  && (∀ k : Num, (word(n) +₃₂ word(k)) == (word : (Num) -> W32)(n + k))
+```
+
+theorem `gzip_isize_wraparound`
+
+RFC 1952 gzip trailer verification accepts ISIZE = LENGTH(xs) mod 2^32 for payloads of 4 GiB and larger.
+
+```
+∀ (p xs z : List[Byte])
+if
+  1. 4294967296 <= LENGTH(xs)
+then
+  gzip_trailer(
+    APPEND(
+      p,
+      APPEND(
+        APPEND(
+          serialise_i32(crc32(xs)),
+          serialise_i32(word(MOD(LENGTH(xs), 4294967296)))),
+        z)),
+    xs,
+    LENGTH(p))
+    == Ok(xs, LENGTH(p) + 8)
+```
+
+theorem `gzip_member_4gib_inverse`
+
+Single-member gzip encoding and decoding invert exactly even when payload length exceeds 2^32 bytes.
+
+```
+∀ (xs w z : List[Byte]) (cap : Num)
+if
+  1. 4294967296 <= LENGTH(xs)
+  2. standard_wire(NIL, xs, w)
+  3. LENGTH(xs) <= cap
+then
+  spec_gzip_member_into(APPEND(fast_gzip(xs, w), z), cap)
+    == Ok(xs, LENGTH(fast_gzip(xs, w)))
+```
+
+definition `sync_flat`
+
+```
+∀ (x : (List[Byte], Bool)) (qs : List[(List[Byte], Bool)]),
+  sync_flat(NIL) == NIL
+  && sync_flat(CONS(x, qs)) == APPEND(FST(x), sync_flat(qs))
+```
+
+definition `sync_flushes`
+
+```
+∀ (x : (List[Byte], Bool)) (qs : List[(List[Byte], Bool)]),
+  sync_flushes(NIL) == 0
+  && sync_flushes(CONS(x, qs))
+       == (if SND(x) { SUC(sync_flushes(qs)) } else { sync_flushes(qs) })
+```
+
+definition `sync_deflate_bound`
+
+Byte bound with explicit SyncFlush calls: each SyncFlush adds at most one early block boundary (6 B) and one empty stored sync marker (6 B).
+
+```
+∀ (n flushes overhead : Num),
+  sync_deflate_bound(n, flushes, overhead)
+    == deflate_bound(n, overhead) + 12 * flushes
+```
+
+definition `stream_sync_payload`
+
+A SyncFlush-capable raw DEFLATE body: any valid sequence of stored, fixed, dynamic, and empty sync-marker blocks meeting the flush-adjusted byte bound.
+
+```
+∀ (m flushes : Num) (seed xs w : List[Byte]),
+  stream_sync_payload(m, seed, xs, flushes, w) == (
+    standard_wire(seed, xs, w)
+    && LENGTH(w) <= sync_deflate_bound(LENGTH(xs), flushes, 0))
+```
+
+theorem `sync_deflate_bound_zero`
+
+```
+∀ (n overhead : Num),
+  sync_deflate_bound(n, 0, overhead) == deflate_bound(n, overhead)
+```
+
+theorem `stream_sync_frame_bound`
+
+```
+∀ (f m flushes : Num) (d : Option[List[Byte]]) (xs w : List[Byte])
+if
+  1. stream_sync_payload(m, stream_seed(f, d), xs, flushes, w)
+then
+  LENGTH(stream_frame(f, d, xs, w)) <= sync_deflate_bound(
+    LENGTH(xs),
+    flushes,
+    stream_overhead(f, d))
+```
+
+theorem `stream_sync_frame_inverse`
+
+Every SyncFlush-capable framed stream decodes to the exact input and stops at the exact member boundary for any trailing suffix.
+
+```
+∀ (f m flushes limit : Num) (d : Option[List[Byte]]) (xs w z : List[Byte])
+if
+  1. f <= 2
+  2. stream_sync_payload(m, stream_seed(f, d), xs, flushes, w)
+  3. LENGTH(xs) <= limit
+then
+  (
+    if f == 0 {
+      spec_flate_dict_into(
+        fast_seed(d),
+        APPEND(stream_frame(f, d, xs, w), z),
+        limit) } else {
+      if f == 1 {
+        spec_zlib_dict_into(d, APPEND(stream_frame(f, d, xs, w), z), limit) } else {
+        spec_gzip_member_into(APPEND(stream_frame(f, d, xs, w), z), limit) } })
+    == Ok(xs, LENGTH(stream_frame(f, d, xs, w)))
+```

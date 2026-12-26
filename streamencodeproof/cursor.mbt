@@ -10,7 +10,7 @@ fn se_resume() -> Unit raise {
   let l = @lists.thm
   let fresh = "se_live(fmt,mode,preset,state,seen,sent,phase," +
     se_progress_ok +
-    ",n)"
+    ",n,flushes)"
   let goal = stream_detail +
     "∀ n : Num, " +
     stream_live +
@@ -53,11 +53,28 @@ fn se_resume() -> Unit raise {
           ])
           let other = @tactics.disch_then(t => {
             let empty = @bool.conjunct1(@bool.mp(facts[7], t))
-            seq([rw([empty]), @tactics.mp_tac(ready), rw([t])])
+            seq([
+              rw([empty]),
+              @tactics.mp_tac(ready),
+              @tactics.mp_tac(t),
+              @int.arith_tac,
+            ])
+          })
+          let flush_other = @tactics.disch_then(t => {
+            let keep = @bool.mp(facts[8], t)
+            seq([
+              rw([
+                @bool.conjunct1(keep),
+                @bool.conjunct1(@bool.conjunct2(keep)),
+              ]),
+              @tactics.mp_tac(ready),
+              @tactics.mp_tac(t),
+              @int.arith_tac,
+            ])
           })
           let model = @tactics.disch_then(t => {
             let (ok, more) = @bool.conj_pair(t)
-            let old = @bool.mp(facts[10], ok)
+            let old = @bool.mp(facts[11], ok)
             let update = at(
               "se_buffered_fill",
               se_cfg +
@@ -65,6 +82,7 @@ fn se_resume() -> Unit raise {
                 buf_seen,
                 buf_sent,
                 vars[12],
+                "(flushes : Num)",
                 vars[8],
                 vars[9],
                 vars[3],
@@ -96,8 +114,9 @@ fn se_resume() -> Unit raise {
                 facts[:7].to_owned().map(@tactics.accept_tac) +
                 [
                   other,
-                  @tactics.accept_tac(facts[8]),
+                  flush_other,
                   @tactics.accept_tac(facts[9]),
+                  @tactics.accept_tac(facts[10]),
                   model,
                 ],
               ),
@@ -117,7 +136,7 @@ fn se_resume() -> Unit raise {
 }
 
 ///|
-let se_spills : Array[Int32] = [13, 14, 16, 17, 18, 20, 21, 22]
+let se_spills : Array[Int32] = [14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25]
 
 ///|
 fn se_cursor_args() -> Array[String] {
@@ -142,15 +161,18 @@ fn se_begin_cursor() -> Unit raise {
     locals[k] = tmp[i]
   }
   locals[9] = "word(taken)"
-  locals[10] = "word(LENGTH(emitted))"
-  locals[12] = "word(ph)"
+  locals[10] = "word(ph)"
+  locals[11] = "word(LENGTH(emitted))"
   let edited = "APPEND(take(pos,buf),APPEND(emitted,drop(pos+LENGTH(emitted),buf)))"
   let accepted = "APPEND(seen,take(taken,drop(off,input)))"
+  let fl = "(if phase == 1 && action == 2 && ph == 4 { flushes+1 } else { flushes })"
   let current = "se_live(fmt,mode,preset,now," +
     accepted +
     ",APPEND(sent,emitted),ph," +
     se_progress_ok +
-    ",n-taken)"
+    ",n-taken," +
+    fl +
+    ")"
   let ctx = "se_step_memory(" +
     se_rc_env +
     abi_regions("now", edited) +
@@ -174,7 +196,7 @@ fn se_begin_cursor() -> Unit raise {
     "vs == NIL && lc == " +
     values(locals) +
     " && taken <= n && LENGTH(emitted) <= cap && " +
-    "LENGTH(now) == LENGTH(state) && (ph == 1 || (action == 1 && taken == n)) && (phase == 3 → ph == 3 && emitted == NIL) && " +
+    "LENGTH(now) == LENGTH(state) && (ph == 1 || (taken == n && (if ph == 4 { action == 2 } else { action == 1 }))) && ((phase == 3 || phase == 4) → (phase == 3 → ph == 3 && emitted == NIL) && (phase == 4 → ph == 4)) && " +
     "k <= 32768 && " +
     abi_word("now", 60, "k") +
     " && rank == se_rank(n-taken,k,ph == 1) && " +
@@ -213,7 +235,7 @@ fn se_begin_cursor() -> Unit raise {
             let lift = @drule.match_mp(
               @class.taut(
                 tm(
-                  "∀ x : Bool, ∀ y : Bool, ∀ z : Bool, x || (y && z) → x || z",
+                  "∀ x : Bool, ∀ y : Bool, ∀ z : Bool, x || (y && z) → x || y",
                 ),
               ),
             )(allowed)
@@ -234,7 +256,7 @@ fn se_begin_cursor() -> Unit raise {
                 rw([@bool.conjunct1(read), thm("se_cursor")]),
                 se_witness(
                   ["(state : " + bs + ")", "0", "(NIL : " + bs + ")", ph, k] +
-                  Array::make(8, word(z)),
+                  Array::make(11, word(z)),
                 ),
                 arw([
                   lc("LENGTH"),
@@ -246,10 +268,12 @@ fn se_begin_cursor() -> Unit raise {
                   @arith.thm("ADD_CLAUSES"),
                   @arith.thm("SUB_0"),
                   @arith.thm("LE_0"),
+                  arith("∀ ph : Num, ∀ a : Num, !(ph == 1 && a == 2 && ph == 4)"),
                   state,
                   read,
                 ]),
                 @tactics.mp_tac(allowed),
+                @class.cond_cases_tac,
                 @int.arith_tac,
               ])
             })(size)

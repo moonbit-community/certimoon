@@ -214,10 +214,10 @@ fn fill_arm(
     length.entry(),
     rws=[thm("st")],
   )
-  lc[18] = "rawlen"
-  lc[20] = "i"
-  lc[22] = "n"
-  lc[14] = "n"
+  lc[19] = "rawlen"
+  lc[22] = "i"
+  lc[25] = "n"
+  lc[15] = "n"
   let fr = cells[:18].to_owned() +
     cells[20:].to_owned() +
     [input_before, input_after]

@@ -4,20 +4,26 @@
 
 ///|
 let buf_vars : String = abi_types +
-  "∀ seen : \{bs}, ∀ sent : \{bs}, ∀ waiting : \{bs}, "
+  "∀ seen : \{bs}, ∀ sent : \{bs}, ∀ waiting : \{bs}, ∀ flushes : Num, "
 
 ///|
 let running_vars : String = buf_vars +
   "∀ hist : \{bs}, ∀ raw : \{bs}, ∀ c : Num, ∀ r : Num, ∀ debt : Num, "
 
 ///|
-let buf_current = "se_buffered(fmt,mode,preset,seen,sent,waiting,hist,raw,c,r,debt)"
+let flush_vars : String = buf_vars + "∀ hist : \{bs}, ∀ raw : \{bs}, "
 
 ///|
-let buf_ready = "se_buffered(fmt,mode,preset,seen,sent,NIL,hist,raw,c,r,debt)"
+let buf_current = "se_buffered(fmt,mode,preset,seen,sent,waiting,hist,raw,c,r,debt,flushes)"
 
 ///|
-let buf_sealed = "se_sealed(fmt,mode,preset,seen,sent,waiting)"
+let buf_ready = "se_buffered(fmt,mode,preset,seen,sent,NIL,hist,raw,c,r,debt,flushes)"
+
+///|
+let buf_flushing = "se_flushing(fmt,mode,preset,seen,sent,waiting,hist,raw,flushes)"
+
+///|
+let buf_sealed = "se_sealed(fmt,mode,preset,seen,sent,waiting,flushes)"
 
 ///|
 let buf_lead = "(lead : \{bs})"
@@ -44,10 +50,10 @@ fn buffered_rules() -> Unit raise {
     [seed, buf_lead, buf_wire]
   let source = "stream_seed(fmt,preset)"
   let nil = "(NIL : \{bs})"
-  let started = "se_buffered(fmt,mode,preset,NIL,NIL,se_header(fmt,preset),se_history(preset),NIL,0,0,0)"
-  let old = "se_prefix(mode,\{source},lead,wire,hist,c,r)"
-  let size = "deflate_bound(LENGTH(seen),stream_overhead(fmt,preset))"
-  let completed = "se_trace(mode,\{source},seen,body) && APPEND(sent,waiting) == stream_frame(fmt,preset,seen,body)"
+  let started = "se_buffered(fmt,mode,preset,NIL,NIL,se_header(fmt,preset),se_history(preset),NIL,0,0,0,0)"
+  let old = "se_sync_prefix(mode,\{source},lead,wire,hist,c,r,flushes,raw,debt)"
+  let size = "sync_deflate_bound(LENGTH(seen),flushes,stream_overhead(fmt,preset))"
+  let completed = "stream_sync_payload(mode,\{source},seen,flushes,body) && APPEND(sent,waiting) == stream_frame(fmt,preset,seen,body)"
   def(
     "se_trailer",
     "se_trailer(\{fmt},\{buf_seen}) == (if fmt == 0 { NIL } else if fmt == 1 { store_be32(adler32(seen)) } else { store_gtail(seen) })",
@@ -55,16 +61,22 @@ fn buffered_rules() -> Unit raise {
   def(
     "se_buffered",
     "se_buffered(" +
-    (se_cfg + [buf_seen, buf_sent, "(waiting : \{bs})"] + ctx + ["(debt : Num)"]).join(
+    (se_cfg + [buf_seen, buf_sent, "(waiting : \{bs})"] + ctx + ["(debt : Num)", "(flushes : Num)"]).join(
       ",",
     ) +
-    ") == (∃ lead : \{bs}, ∃ wire : \{bs}, seen == APPEND(lead,raw) && APPEND(sent,waiting) == APPEND(se_header(fmt,preset),wire) && " +
-    "\{old} && (lead == NIL || 0 < LENGTH(raw) || 0 < debt))",
+    ") == (∃ lead : \{bs}, ∃ wire : \{bs}, seen == APPEND(lead,raw) && APPEND(sent,waiting) == APPEND(se_header(fmt,preset),wire) && \{old})",
+  )
+  def(
+    "se_flushing",
+    "se_flushing(" +
+    (se_cfg + [buf_seen, buf_sent, "(waiting : \{bs})", ctx[0], ctx[1], "(flushes : Num)"]).join(",") +
+    ") == (∃ wire : \{bs}, APPEND(sent,waiting) == APPEND(se_header(fmt,preset),wire) && " +
+    "se_sync_prefix(mode,\{source},seen,wire,se_slide_window(hist,raw),0,0,flushes,NIL,0))",
   )
   def(
     "se_sealed",
     "se_sealed(" +
-    (se_cfg + [buf_seen, buf_sent, "(waiting : \{bs})"]).join(",") +
+    (se_cfg + [buf_seen, buf_sent, "(waiting : \{bs})", "(flushes : Num)"]).join(",") +
     ") == (∃ body : \{bs}, \{completed})",
   )
   let assoc = l("APPEND_ASSOC")
@@ -126,7 +138,7 @@ fn buffered_rules() -> Unit raise {
           }),
         ]),
       ),
-      @tactics.mp_tac(at("se_prefix_init", [mode, seed])),
+      @tactics.mp_tac(at("se_sync_prefix_init", [mode, seed])),
       arw([thm("se_history"), thm("enc_window"), l("LENGTH")]),
     ]),
     kind="theorem",
@@ -137,7 +149,7 @@ fn buffered_rules() -> Unit raise {
     running_vars +
     "∀ added : \{bs}, ∀ n : Num, " +
     "\{buf_current} && (debt == 0 || 0 < n) → " +
-    "se_buffered(fmt,mode,preset,APPEND(seen,added),sent,waiting,hist,APPEND(raw,added),c,r,n-LENGTH(added))",
+    "se_buffered(fmt,mode,preset,APPEND(seen,added),sent,waiting,hist,APPEND(raw,added),c,r,n-LENGTH(added),flushes)",
     seq([
       rw([thm("se_buffered")]),
       gen,
@@ -145,13 +157,16 @@ fn buffered_rules() -> Unit raise {
         let (before, valid) = @bool.conj_pair(h)
         se_open([buf_lead, buf_wire], data => {
           let parts = se_fields(data)
+          let step = se_accept(
+            at("se_sync_prefix_fill", [
+              mode, seed, buf_lead, buf_wire, ctx[0], ctx[2], ctx[3],
+              "(flushes : Num)", ctx[1], "(debt : Num)", "(added : \{bs})", "(n : Num)",
+            ]),
+            [parts[2], valid],
+          )
           seq([
             se_witness([buf_lead, buf_wire]),
-            rw([parts[0], parts[1], parts[2], l("LENGTH_APPEND")] + back),
-            @tactics.mp_tac(parts[3]),
-            @tactics.mp_tac(valid),
-            rw([@equal.gsym(l("LENGTH_EQ_NIL"))]),
-            @int.arith_tac,
+            rw([parts[0], parts[1], step] + back),
           ])
         })(before)
       }),
@@ -177,19 +192,94 @@ fn buffered_rules() -> Unit raise {
     running_vars +
     results +
     "\{buf_ready} && 0 < debt && LENGTH(raw) == 32768 && \{nonfinal} → " +
-    "se_buffered(fmt,mode,preset,seen,sent,piece,raw,NIL,y,s,debt)",
+    "se_buffered(fmt,mode,preset,seen,sent,piece,raw,NIL,y,s,debt,flushes)",
     open_((p, hs) => {
       let a = se_fields(p)
-      let proof = se_accept(at("se_prefix_slide", front), [a[2], hs[2], hs[3]])
+      let proof = se_accept(
+        at("se_sync_prefix_slide", front + ["(flushes : Num)", "(debt : Num)"]),
+        [a[2], hs[1], hs[2], hs[3]],
+      )
       let sent = @simp.rewrite_rule(ths([l("APPEND_NIL")]))(a[1])
       seq([
         se_witness([
           "APPEND(" + buf_lead + "," + ctx[1] + ")",
           "APPEND(" + buf_wire + "," + event_args[5] + ")",
         ]),
-        rw([proof, sent, a[0], hs[1], assoc, l("APPEND_NIL")]),
+        rw([proof, sent, a[0], assoc, l("APPEND_NIL")]),
       ])
     }),
+    kind="theorem",
+  )
+  let _ = lemma(
+    "se_buffered_sync_empty",
+    running_vars +
+    "\{buf_ready} && debt == 0 && raw == NIL && LENGTH(hist) <= 32768 → " +
+    "se_flushing(fmt,mode,preset,seen,sent,sync_marker(c,r),hist,NIL,SUC(flushes))",
+    open_((p, hs) => {
+      let a = se_fields(p)
+      let pre = @simp.pure_rewrite_rule(ths([hs[1], hs[2]]))(a[2])
+      let proof = @bool.mp(
+        at("se_sync_prefix_sync_empty", [
+          mode, seed, buf_lead, buf_wire, ctx[0], ctx[2], ctx[3], "(flushes : Num)",
+        ]),
+        pre,
+      )
+      let sent = @simp.rewrite_rule(ths([l("APPEND_NIL")]))(a[1])
+      let seen_eq = @simp.rewrite_rule(ths([hs[2], l("APPEND_NIL")]))(a[0])
+      let slide_nil = @bool.mp(at("se_slide_window_nil", [ctx[0]]), hs[3])
+      seq([
+        rw([thm("se_flushing")]),
+        se_witness(["APPEND(" + buf_wire + ",sync_marker(c,r))"]),
+        rw([proof, sent, seen_eq, slide_nil, assoc]),
+      ])
+    }),
+    kind="theorem",
+  )
+  let _ = lemma(
+    "se_buffered_sync_block",
+    running_vars +
+    results +
+    "\{buf_ready} && debt == 0 && 0 < LENGTH(raw) && LENGTH(raw) <= 32768 && \{nonfinal} → " +
+    "se_flushing(fmt,mode,preset,seen,sent,APPEND(piece,sync_marker(y,s)),hist,raw,SUC(flushes))",
+    open_((p, hs) => {
+      let a = se_fields(p)
+      let pre = @simp.pure_rewrite_rule(ths([hs[1]]))(a[2])
+      let proof = se_accept(
+        at("se_sync_prefix_sync_block", front + ["(flushes : Num)"]),
+        [pre, hs[2], hs[3], hs[4]],
+      )
+      let sent = @simp.rewrite_rule(ths([l("APPEND_NIL")]))(a[1])
+      seq([
+        rw([thm("se_flushing")]),
+        se_witness(["APPEND(" + buf_wire + ",APPEND(" + event_args[5] + ",sync_marker(y,s)))"]),
+        rw([
+          @simp.pure_rewrite_rule(ths([assoc]))(proof),
+          sent,
+          a[0],
+          assoc,
+        ]),
+      ])
+    }),
+    kind="theorem",
+  )
+  let _ = lemma(
+    "se_flushing_finish",
+    flush_vars +
+    "se_flushing(fmt,mode,preset,seen,sent,NIL,hist,raw,flushes) → " +
+    "se_buffered(fmt,mode,preset,seen,sent,NIL,se_slide_window(hist,raw),NIL,0,0,0,flushes)",
+    seq([
+      gen,
+      rw([thm("se_flushing"), thm("se_buffered")]),
+      @tactics.disch_then(
+        se_open([buf_wire], p => {
+          let a = se_fields(p)
+          seq([
+            se_witness([buf_seen, buf_wire]),
+            rw([a[0], a[1], l("APPEND_NIL")]),
+          ])
+        }),
+      ),
+    ]),
     kind="theorem",
   )
   let _ = lemma(
@@ -197,16 +287,14 @@ fn buffered_rules() -> Unit raise {
     running_vars +
     results +
     "\{buf_ready} && debt == 0 && LENGTH(raw) <= 32768 && \{final_} → " +
-    "se_sealed(fmt,mode,preset,seen,sent,APPEND(piece,se_trailer(fmt,seen)))",
+    "se_sealed(fmt,mode,preset,seen,sent,APPEND(piece,se_trailer(fmt,seen)),flushes)",
     open_((p, hs) => {
       let a = se_fields(p)
-      let legal = @simp.rewrite_rule(ths([hs[1], arith("!(0 < 0)")]))(a[3])
-      let proof = se_accept(at("se_prefix_finish", front), [
-        a[2],
-        legal,
-        hs[2],
-        hs[3],
-      ])
+      let pre = @simp.pure_rewrite_rule(ths([hs[1]]))(a[2])
+      let proof = se_accept(
+        at("se_sync_prefix_finish", front + ["(flushes : Num)"]),
+        [pre, hs[2], hs[3]],
+      )
       let sent = @simp.rewrite_rule(ths([l("APPEND_NIL")]))(a[1])
       seq([
         rw([thm("se_sealed")]),
@@ -223,6 +311,7 @@ fn buffered_rules() -> Unit raise {
   for
     (name, vars, rel) in [
       ("se_buffered", running_vars, buf_current),
+      ("se_flushing", flush_vars, buf_flushing),
       ("se_sealed", buf_vars, buf_sealed),
     ] {
     let _ = lemma(
@@ -241,23 +330,6 @@ fn buffered_rules() -> Unit raise {
     )
   }
   let _ = lemma(
-    "se_prefix_length",
-    prefix_vars +
-    "∀ m : Num, ∀ hist : \{bs}, ∀ c : Num, ∀ r : Num, ∀ n : Num, " +
-    "\{prefix_holds} && LENGTH(lead) <= n → LENGTH(wire) <= deflate_bound(n,0)",
-    seq([
-      gen,
-      rw([thm("se_prefix")]),
-      @tactics.disch_then(h => @tactics.strip_assume_tac(h)),
-      @tactics.mp_tac(at("store_extra_range", ["(n : Num)"])),
-      rw([thm("store_bound_extra")]),
-      @tactics.disch_tac,
-      @logic.split_conjs(),
-      have("(j : Num) <= store_extra((n : Num))+1", @int.asm_arith_tac),
-      @int.asm_arith_tac,
-    ]),
-  )
-  let _ = lemma(
     "se_buffered_bound",
     running_vars + "\{buf_current} → LENGTH(sent)+LENGTH(waiting) <= \{size}",
     seq([
@@ -275,12 +347,41 @@ fn buffered_rules() -> Unit raise {
             @tactics.mp_tac(at("se_frame_allowance", [fmt, d])),
             @tactics.mp_tac(
               at(
-                "se_prefix_length",
+                "se_sync_prefix_length",
                 [seed, buf_lead, buf_wire, mode] +
-                [ctx[0], ctx[2], ctx[3], "LENGTH(" + buf_seen + ")"],
+                [ctx[0], ctx[2], ctx[3], "(flushes : Num)", ctx[1], "(debt : Num)", "LENGTH(" + buf_seen + ")"],
               ),
             ),
-            rw([a[2], l("LENGTH_APPEND"), thm("store_bound_extra")]),
+            rw([a[2], l("LENGTH_APPEND"), thm("sync_deflate_bound"), thm("store_bound_extra")]),
+            @int.arith_tac,
+          ])
+        }),
+      ),
+    ]),
+    kind="theorem",
+  )
+  let _ = lemma(
+    "se_flushing_bound",
+    flush_vars + "\{buf_flushing} → LENGTH(sent)+LENGTH(waiting) <= \{size}",
+    seq([
+      gen,
+      rw([thm("se_flushing")]),
+      @tactics.disch_then(
+        se_open([buf_wire], p => {
+          let a = se_fields(p)
+          let length = (t : @kernel.Thm) => {
+            @equal.ap_term(tm("(LENGTH : (" + bs + ") -> Num)"), t)
+          }
+          seq([
+            @tactics.mp_tac(length(a[0])),
+            @tactics.mp_tac(at("se_frame_allowance", [fmt, d])),
+            @tactics.mp_tac(
+              at(
+                "se_sync_prefix_length",
+                [seed, buf_seen, buf_wire, mode, "se_slide_window(\{ctx[0]},\{ctx[1]})", "0", "0", "(flushes : Num)", nil, "0", "LENGTH(" + buf_seen + ")"],
+              ),
+            ),
+            rw([a[1], l("LENGTH_APPEND"), thm("sync_deflate_bound"), thm("store_bound_extra")]),
             @int.arith_tac,
           ])
         }),
@@ -296,12 +397,9 @@ fn buffered_rules() -> Unit raise {
       rw([thm("se_sealed")]),
       @tactics.disch_then(
         se_open(["(body : " + bs + ")"], p => {
-          let bound = @drule.match_mp(thm("se_trace_payload"))(
-            @bool.conjunct1(p),
-          )
           let le = @bool.mp(
-            at("stream_frame_bound", se_cfg + [buf_seen, "(body : " + bs + ")"]),
-            bound,
+            at("stream_sync_frame_bound", se_cfg + [buf_seen, "(flushes : Num)", "(body : " + bs + ")"]),
+            @bool.conjunct1(p),
           )
           @tactics.accept_tac(
             @simp.pure_rewrite_rule(

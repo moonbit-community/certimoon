@@ -13,7 +13,7 @@ fn se_check_layout() -> Unit raise {
     "word(if fmt == 1 && !(preset == NONE) { adler32(fast_seed(preset)) } else { 0 })",
     "word(phase)",
     "word(if preset == NONE { 0 } else { 1 })",
-    "word(if phase == 1 { 0 } else { 1 })",
+    "word(if phase == 1 || phase == 4 { 0 } else { 1 })",
     "word(fmt)",
     "word(mode)",
     "word(rc)",
@@ -345,11 +345,11 @@ fn se_admitted() -> Unit raise {
 
 ///|
 fn gate_registers() -> Array[String] {
-  let lc = abi_step_actuals + Array::make(14, z)
-  lc[11] = "word(fmt)"
-  lc[12] = "word(phase)"
-  lc[15] = "word(mode)"
-  lc[19] = "word(LENGTH(state))"
+  let lc = abi_step_actuals + Array::make(17, z)
+  lc[10] = "word(phase)"
+  lc[12] = "word(fmt)"
+  lc[13] = "word(mode)"
+  lc[20] = "word(LENGTH(state))"
   lc
 }
 
@@ -390,9 +390,9 @@ fn se_prologue() -> Unit raise {
     gate_pre() +
     ",(guard_code : List[B_e])," +
     gate_exit() +
-    ",labs,245)))"
+    ",labs,252)))"
   let code = @lists.mk_list(
-    @list.List(ops(validation_contract())[:59].to_owned()),
+    @list.List(ops(validation_contract())[:53].to_owned()),
     @kernel.type_of(tm("Drop")),
   )
   let goal = @kernel.vsubst(

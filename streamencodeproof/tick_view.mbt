@@ -14,7 +14,7 @@ let tv_len = "(total : Num)"
 let tv_sizes = "LENGTH(pad)+LENGTH(hist) == 32768 && LENGTH(raw)+LENGTH(free) == 32768 && LENGTH(drained)+LENGTH(waiting)+LENGTH(spare) == 32800"
 
 ///|
-let tv_ctl = "se_page(fmt,mode,preset,seen,sent,phase,proper,debt,total,used,made,rc,c,r,ix,written,pad,hist,raw,free,drained,waiting,spare,scratch)"
+let tv_ctl = "se_page(fmt,mode,preset,seen,sent,phase,proper,debt,flushes,total,used,made,rc,c,r,ix,written,pad,hist,raw,free,drained,waiting,spare,scratch)"
 
 ///|
 let tv_args : Array[String] = se_cfg +
@@ -46,7 +46,7 @@ fn tv_cells() -> Array[String] {
     "word(if fmt == 1 && !(preset == NONE) { adler32(fast_seed(preset)) } else { 0 })",
     "word(phase)",
     "word(if preset == NONE { 0 } else { 1 })",
-    "word(if phase == 1 { 0 } else { 1 })",
+    "word(if phase == 1 || phase == 4 { 0 } else { 1 })",
     "word(fmt)",
     "word(mode)",
     "word(rc)",
@@ -118,6 +118,8 @@ fn tv_scatter() -> Unit raise {
   let l = @lists.thm
   let model = "(if phase == 1 { " +
     buf_current +
+    " } else if phase == 4 { " +
+    buf_flushing +
     " } else { " +
     buf_sealed +
     " })"
@@ -126,9 +128,9 @@ fn tv_scatter() -> Unit raise {
     "se_page(" +
     tv_args.join(",") +
     ") == (" +
-    "se_required(mode) <= total && total < 2147483648 && 1 <= phase && phase <= 3 && total == 98608+LENGTH(scratch) && " +
+    "se_required(mode) <= total && total < 2147483648 && 1 <= phase && phase <= 4 && total == 98608+LENGTH(scratch) && " +
     tv_sizes +
-    " && r < 8 && c < EXP(2,r) && (mode == 0 → r == 0 && c == 0) && (!(phase == 1) → raw == NIL && debt == 0) && (phase == 3 → waiting == NIL) && (waiting == NIL → drained == NIL) && (proper → " +
+    " && r < 8 && c < EXP(2,r) && (mode == 0 → r == 0 && c == 0) && ((phase == 2 || phase == 3) → raw == NIL && debt == 0) && (phase == 4 → r == 0 && c == 0 && debt == 0) && (phase == 3 → waiting == NIL) && (waiting == NIL → drained == NIL) && (proper → " +
     model +
     "))",
   )

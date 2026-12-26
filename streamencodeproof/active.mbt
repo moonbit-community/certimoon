@@ -297,6 +297,8 @@ fn active_dispatch(
     ),
   ]
   let focus = seq([
+    @tactics.conv_tac(@words.word_reduce_conv),
+    rw([]),
     @tactics.first_x_assum(t => {
       if @logic.head_name(@kernel.concl(t)) == "star" {
         @tactics.mp_tac(t)
@@ -314,12 +316,90 @@ fn active_dispatch(
     e.tag() + "_dispatch",
     body,
     prefix_.exit_(),
-    code[23:30].to_owned(),
+    code[16:28].to_owned(),
     block.entry(),
     rws~,
     vcs=[focus],
   )
   prefix_.then_(setup).then_(block)
+}
+
+///|
+fn active_set_written(
+  e : Emission,
+  body : @kernel.Term,
+  lc : Array[String],
+  op : @kernel.Term,
+  begin : Piece,
+) -> Piece raise {
+  let done = { ..e, committed: true, }
+  let lc_after = lc.copy()
+  lc_after[4] = done.qty()
+  let cells = done.header(false) + done.payload(true)
+  let bind = done.outputs().map(x => "∃ \{x.0}, ").join("")
+  let post = tm(
+    "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => " +
+    "\{bind}(" +
+    se_point(lc_after, [], "true", done.keep(cells)) +
+    ")(vs,lc,gs,ms,h)",
+  )
+  let step = scalar_piece(
+    e.tag() + "_set4",
+    body,
+    tm(se_point(lc, [done.qty()], "true", done.keep(cells))),
+    [op],
+    post,
+    vcs=[
+      seq(
+        done.outputs().map(x => @tactics.exists_tac(tm("(" + x.0 + ")"))) +
+        [
+          arw([]),
+          @tactics.first_x_assum(t => {
+            if @logic.head_name(@kernel.concl(t)) == "star" {
+              @tactics.mp_tac(t)
+            } else {
+              @tactics.no_tac
+            }
+          }),
+          arw(se_stars()),
+          rw(se_stars()),
+        ],
+      ),
+    ],
+  )
+  done.join_block(begin, step)
+}
+
+///|
+fn Emission::join_after_if(
+  e : Emission,
+  begin : Piece,
+  tail : Piece,
+) -> Piece raise {
+  let mut hidden = tail
+  for (v, tag) in e.outputs().rev() {
+    hidden = hidden.hide("(" + v + ")", tag)
+  }
+  let tac = seq([
+    @tactics.repeat_tac(@tactics.gen_tac),
+    @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
+    seq(
+      e.outputs().map(x => @tactics.exists_tac(tm("(" + x.0 + ")"))) +
+      [
+        arw([]),
+        @tactics.first_x_assum(t => {
+          if @logic.head_name(@kernel.concl(t)) == "star" {
+            @tactics.mp_tac(t)
+          } else {
+            @tactics.no_tac
+          }
+        }),
+        arw(se_stars()),
+        rw(se_stars()),
+      ],
+    ),
+  ])
+  begin.then_(hidden.pre(begin.exit_(), tac))
 }
 
 ///|

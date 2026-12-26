@@ -296,17 +296,16 @@ fn emit_begin(
     1,
     56,
     "word(\{e.hsize()})",
-    [raw_span],
+    [],
   )
   let hp = scalar_piece(
     e.tag() + "_history",
     body,
     ptr.exit_(),
-    code[2:7].to_owned(),
+    code[2:5].to_owned(),
     history.entry(),
   )
   lc[7] = "word(\{e.hsize()})"
-  let prefix_ = ["word_sub(\{raw_span},word(\{e.hsize()}))", lc[7], raw_span]
   let raw = emit_read(
     ctx,
     e,
@@ -316,15 +315,19 @@ fn emit_begin(
     2,
     60,
     "word(\{raw_size})",
-    prefix_,
+    [],
   )
   let input = scalar_piece(
     e.tag() + "_raw",
     body,
     history.exit_(),
-    code[8:16].to_owned(),
+    code[6:9].to_owned(),
     raw.entry(),
   )
+  lc[9] = "word(\{raw_size})"
+  let cond_val = "word_or(word(\{raw_size}),word(1))"
+  let then_ops = @basics.dest_list(parts(code[15])[1]).to_array()
+  let prefix_ = ["word_sub(\{raw_span},word(\{e.hsize()}))", lc[7], raw_span]
   let width = emit_read(
     ctx,
     e,
@@ -339,115 +342,160 @@ fn emit_begin(
   let out = scalar_piece(
     e.tag() + "_width",
     body,
-    raw.exit_(),
-    code[17:22].to_owned(),
+    emit_state(e, lc, cells),
+    then_ops[:15].to_owned(),
     width.entry(),
+    rws=[thm("st")],
   )
-  let prefix = load
-    .then_(ptr)
-    .then_(hp)
-    .then_(history)
-    .then_(input)
-    .then_(raw)
-    .then_(out)
-    .then_(width)
-  if e.mode != 0 {
-    return active_dispatch(ctx, e, body, lc, code, prefix)
+  let inside = out.then_(width)
+  let branch_ = if e.mode != 0 {
+    let call = active_dispatch(ctx, e, body, lc, then_ops, inside)
+    let set4 = active_set_written(e, body, lc, then_ops[29], call)
+    set4.only(code[15], cond_val, true)
+  } else {
+    let args = [
+      output_span,
+      emit_buf,
+      "(NIL : " + bs + ")",
+      work_span,
+      prefix_[0],
+      e.hsize(),
+      raw_span,
+      raw_data,
+      "(idx : Num)",
+      e.flag(),
+      "true",
+      "(nw : Num)",
+      e.keep(e.header(false)),
+    ]
+    let block = ctx.call(body, "block_raw", args, lc).frame_norm()
+    let setup = scalar_piece(
+      e.tag() + "_dispatch",
+      body,
+      width.exit_(),
+      then_ops[16:28].to_owned(),
+      block.entry(),
+      vcs=[
+        seq([
+          @tactics.conv_tac(@words.word_reduce_conv),
+          rw([]),
+          @int.asm_arith_tac,
+        ]),
+      ],
+      rws=[
+        @lists.thm("LENGTH"),
+        @words.thm("WORD_ADD_0"),
+        @arith.thm("SUB_0"),
+        @wasm.thm("wasm_bool"),
+        @tactics.prove(
+          tm("(word_add(word(32768),word(24)) : Word[32]) == word(32792)"),
+          @tactics.conv_tac(@words.word_reduce_conv),
+        ),
+      ],
+    )
+    let target = tm(
+      se_point(lc, [emit_size], "true", e.keep(e.header(false) + e.payload(true))),
+    )
+    let after = block.post_under(
+      target,
+      tm("true"),
+      seq([
+        rw(
+          [@lists.thm("APPEND"), @lists.thm("LENGTH"), @arith.thm("ADD_CLAUSES")] +
+          se_stars(),
+        ),
+        strip,
+        have("\{raw_size}+5 <= LENGTH(\{emit_buf})", @int.asm_arith_tac),
+        @tactics.first_x_assum(t => {
+          if @logic.head_name(@kernel.concl(t)) == "star" {
+            @tactics.mp_tac(t)
+          } else {
+            @tactics.no_tac
+          }
+        }),
+        arw(se_stars()),
+      ]),
+    )
+    let block = {
+      ..after,
+      safe: normal(
+        @bool.prove_hyp(@tactics.prove(tm("true"), rw([])), after.safe),
+      ),
+    }
+    let lc_after = lc.copy()
+    lc_after[4] = emit_size
+    let set4 = scalar_piece(
+      e.tag() + "_set4",
+      body,
+      block.exit_(),
+      [then_ops[29]],
+      tm(se_point(lc_after, [], "true", e.keep(e.header(false) + e.payload(true)))),
+    )
+    inside.then_(setup).then_(block).then_(set4).only(code[15], cond_val, true)
   }
-  let args = [
-    output_span,
-    emit_buf,
-    "(NIL : " + bs + ")",
-    work_span,
-    prefix_[0],
-    e.hsize(),
-    raw_span,
-    raw_data,
-    "(idx : Num)",
-    e.flag(),
-    "true",
-    "(nw : Num)",
-    e.keep(e.header(false)),
-  ]
-  let block = ctx.call(body, "block_raw", args, lc).frame_norm()
-  let setup = scalar_piece(
-    e.tag() + "_dispatch",
+  let guard_ = scalar_piece(
+    e.tag() + "_guard",
     body,
-    width.exit_(),
-    code[23:30].to_owned(),
-    block.entry(),
-    vcs=[@int.asm_arith_tac],
-    rws=[
-      @lists.thm("LENGTH"),
-      @words.thm("WORD_ADD_0"),
-      @arith.thm("SUB_0"),
-      @tactics.prove(
-        tm("(word_add(word(32768),word(24)) : Word[32]) == word(32792)"),
-        @tactics.conv_tac(@words.word_reduce_conv),
-      ),
-    ],
+    raw.exit_(),
+    code[10:15].to_owned(),
+    branch_.entry(),
+    rws=[thm("st"), @wasm.thm("wasm_bool")],
+    vcs=[reduce_test()],
   )
-  let target = tm(
-    se_point(lc, [emit_size], "true", e.keep(e.header(false) + e.payload(true))),
-  )
-  let after = block.post_under(
-    target,
-    tm("true"),
-    seq([
-      rw(
-        [@lists.thm("APPEND"), @lists.thm("LENGTH"), @arith.thm("ADD_CLAUSES")] +
-        se_stars(),
-      ),
-      strip,
-      have("\{raw_size}+5 <= LENGTH(\{emit_buf})", @int.asm_arith_tac),
-      @tactics.first_x_assum(t => {
-        if @logic.head_name(@kernel.concl(t)) == "star" {
-          @tactics.mp_tac(t)
-        } else {
-          @tactics.no_tac
-        }
-      }),
-      arw(se_stars()),
-    ]),
-  )
-  let block = {
-    ..after,
-    safe: normal(
-      @bool.prove_hyp(@tactics.prove(tm("true"), rw([])), after.safe),
-    ),
-  }
-  prefix.then_(setup).then_(block)
+  load
+  .then_(ptr)
+  .then_(hp)
+  .then_(history)
+  .then_(input)
+  .then_(raw)
+  .then_(guard_)
+  .then_(branch_)
 }
 
 ///|
 fn emit_body(ctx : Calls, e : Emission) -> @kernel.Thm raise {
   let f = e.contract()
   let body = arbitrary_labels(tm(f.goal()))
-  let lc = e.params() + Array::make(4, z)
+  let lc = e.params() + Array::make(9, z)
   let code = ops(f)
   let begin = emit_begin(ctx, e, body, lc, code)
   let e = { ..e, committed: true, }
+  lc[4] = e.qty()
+  let cells = e.header(false) + e.payload(true)
   let before = if e.mode == 0 {
     begin.exit_()
   } else {
-    tm(
-      se_point(lc, [e.qty()], "true", e.keep(e.header(false) + e.payload(true))),
-    )
+    tm(se_point(lc, [], "true", e.keep(cells)))
   }
-  lc[4] = e.qty()
-  let cells = e.header(false) + e.payload(true)
+  let skip_sync = scalar_piece(
+    e.tag() + "_skip_sync",
+    body,
+    emit_state(e, lc, cells),
+    [],
+    emit_state(e, lc, cells),
+    rws=[thm("st")],
+  ).only(code[19], z, false)
+  let check_sync = scalar_piece(
+    e.tag() + "_check_sync",
+    body,
+    before,
+    code[16:19].to_owned(),
+    skip_sync.entry(),
+    rws=[thm("st"), @wasm.thm("wasm_bool")],
+    vcs=[reduce_test()],
+  )
   let clear = emit_write(ctx, e, body, lc, cells, 2, 60, z, "word(\{raw_size})")
   let reset = scalar_piece(
     e.tag() + "_reset",
     body,
-    before,
-    code[31:35].to_owned(),
+    skip_sync.exit_(),
+    code[20:23].to_owned(),
     clear.entry(),
-    rws=[@lists.thm("LENGTH"), @lists.thm("APPEND"), @arith.thm("ADD_CLAUSES")],
+    rws=[thm("st"), @lists.thm("LENGTH"), @lists.thm("APPEND"), @arith.thm("ADD_CLAUSES")],
   )
-  let mut steps = reset.then_(clear)
+  let mut steps = check_sync.then_(skip_sync).then_(reset).then_(clear)
   for k in [0, 1] {
-    let ptr = 36 + 6 * k
+    let ptr = 24 + 6 * k
     let off = 48 + 4 * k
     let x = e.carry(k)
     let read = emit_read(ctx, e, body, lc, cells, 8 + k, 98600 + 4 * k, x, [
@@ -485,12 +533,12 @@ fn emit_body(ctx : Calls, e : Emission) -> @kernel.Thm raise {
     )
     steps = steps.then_(pre).then_(read).then_(post).then_(save)
   }
-  let end_ = emit_finish(ctx, e, body, lc, cells, code[49])
+  let end_ = emit_finish(ctx, e, body, lc, cells, code[37])
   let test_ = scalar_piece(
     e.tag() + "_last",
     body,
     steps.exit_(),
-    [code[48]],
+    [code[36]],
     end_.entry(),
     rws=[thm("st")],
   )
@@ -499,7 +547,7 @@ fn emit_body(ctx : Calls, e : Emission) -> @kernel.Thm raise {
     e.tag() + "_drop",
     body,
     end_.exit_(),
-    code[50:].to_owned(),
+    code[38:].to_owned(),
     a[7],
     vcs=if e.mode == 0 { [] } else { [e.pack()] },
   )
@@ -507,7 +555,7 @@ fn emit_body(ctx : Calls, e : Emission) -> @kernel.Thm raise {
   let all = if e.mode == 0 {
     begin.then_(suffix)
   } else {
-    e.join_block(begin, suffix)
+    e.join_after_if(begin, suffix)
   }
   ctx.finish(f, restrict_labels(f, all))
 }

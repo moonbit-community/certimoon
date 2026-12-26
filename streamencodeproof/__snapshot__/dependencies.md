@@ -17083,7 +17083,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_write16_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -17365,7 +17365,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -17451,6 +17451,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -17499,7 +17500,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_write16_code
@@ -17688,6 +17689,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -17783,7 +17792,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_copy_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -18065,7 +18074,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -18151,6 +18160,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -18199,7 +18209,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_copy_code
@@ -18388,6 +18398,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -18483,7 +18501,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_clear_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -18765,7 +18783,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -18851,6 +18869,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -18899,7 +18918,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_clear_code
@@ -19088,6 +19107,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -19183,7 +19210,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_write_be_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -19465,7 +19492,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -19551,6 +19578,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -19599,7 +19627,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_write_be_code
@@ -19788,6 +19816,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -19883,7 +19919,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_write_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -20165,7 +20201,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -20251,6 +20287,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -20299,7 +20336,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_write_code
@@ -20488,6 +20525,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -20583,7 +20628,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_read_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -20865,7 +20910,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -20951,6 +20996,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -20999,7 +21045,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_read_code
@@ -21188,6 +21234,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -21283,7 +21337,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_be_cell_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -21565,7 +21619,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -21651,6 +21705,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -21699,7 +21754,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_write_be_code
@@ -21888,6 +21943,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -21983,7 +22046,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_report_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -22265,7 +22328,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -22351,6 +22414,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -22399,7 +22463,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_report_code
@@ -22588,6 +22652,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -22683,7 +22755,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_validated`
 
-572 definitions: 244 in wasm, 17 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 187 in streamencodeproof.
+581 definitions: 244 in wasm, 17 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 195 in streamencodeproof.
 
 ### From logic (17)
 
@@ -22966,7 +23038,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -23052,6 +23124,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -23100,7 +23173,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (187)
+### From streamencodeproof (195)
 
 ```
 enc_length_pre
@@ -23288,6 +23361,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -23383,7 +23464,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_crc_slice_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -23665,7 +23746,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -23751,6 +23832,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -23799,7 +23881,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_crc_code
@@ -23988,6 +24070,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -24083,7 +24173,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_block_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -24365,7 +24455,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -24451,6 +24541,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -24499,7 +24590,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_block_raw_code
@@ -24688,6 +24779,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -24783,7 +24882,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_fast_block_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -25065,7 +25164,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -25151,6 +25250,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -25199,7 +25299,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_block_raw_code
@@ -25388,6 +25488,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -25483,7 +25591,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_std_block_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -25765,7 +25873,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -25851,6 +25959,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -25899,7 +26008,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_block_raw_code
@@ -26088,6 +26197,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -26183,7 +26300,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_entry_short_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -26465,7 +26582,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -26551,6 +26668,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -26599,7 +26717,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_entry_code
@@ -26788,6 +26906,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -26883,7 +27009,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_short_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -27165,7 +27291,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -27251,6 +27377,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -27299,7 +27426,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -27488,6 +27615,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -27583,7 +27718,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_entry_reject_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -27865,7 +28000,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -27951,6 +28086,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -27999,7 +28135,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_entry_code
@@ -28188,6 +28324,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -28283,7 +28427,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_reject_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -28565,7 +28709,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -28651,6 +28795,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -28699,7 +28844,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -28888,6 +29033,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -28983,7 +29136,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_short_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -29265,7 +29418,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -29351,6 +29504,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -29399,7 +29553,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_code
@@ -29588,6 +29742,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -29683,7 +29845,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_short_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -29965,7 +30127,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -30051,6 +30213,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -30099,7 +30262,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -30288,6 +30451,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -30383,7 +30554,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_reject_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -30665,7 +30836,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -30751,6 +30922,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -30799,7 +30971,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_code
@@ -30988,6 +31160,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -31083,7 +31263,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_reject_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -31365,7 +31545,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -31451,6 +31631,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -31499,7 +31680,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -31688,6 +31869,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -31783,7 +31972,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_entry_zlib_dict_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -32065,7 +32254,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -32151,6 +32340,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -32199,7 +32389,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_entry_code
@@ -32388,6 +32578,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -32483,7 +32681,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_entry_raw_dict_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -32765,7 +32963,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -32851,6 +33049,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -32899,7 +33098,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_entry_code
@@ -33088,6 +33287,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -33183,7 +33390,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_entry_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -33465,7 +33672,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -33551,6 +33758,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -33599,7 +33807,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_entry_code
@@ -33788,6 +33996,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -33883,7 +34099,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_entry_zlib_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -34165,7 +34381,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -34251,6 +34467,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -34299,7 +34516,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_entry_code
@@ -34488,6 +34705,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -34583,7 +34808,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_entry_gzip_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -34865,7 +35090,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -34951,6 +35176,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -34999,7 +35225,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_entry_code
@@ -35188,6 +35414,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -35283,7 +35517,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_zlib_dict_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -35565,7 +35799,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -35651,6 +35885,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -35699,7 +35934,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_code
@@ -35888,6 +36123,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -35983,7 +36226,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_raw_dict_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -36265,7 +36508,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -36351,6 +36594,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -36399,7 +36643,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_code
@@ -36588,6 +36832,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -36683,7 +36935,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -36965,7 +37217,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -37051,6 +37303,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -37099,7 +37352,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_code
@@ -37288,6 +37541,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -37383,7 +37644,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_zlib_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -37665,7 +37926,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -37751,6 +38012,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -37799,7 +38061,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_code
@@ -37988,6 +38250,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -38083,7 +38353,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_init_gzip_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -38365,7 +38635,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -38451,6 +38721,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -38499,7 +38770,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_init_code
@@ -38688,6 +38959,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -38783,7 +39062,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_need_output_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -39065,7 +39344,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -39151,6 +39430,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -39199,7 +39479,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -39388,6 +39668,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -39483,7 +39771,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_flush_continue_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -39765,7 +40053,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -39851,6 +40139,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -39899,7 +40188,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -40088,6 +40377,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -40183,7 +40480,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_flush_finish_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -40465,7 +40762,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -40551,6 +40848,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -40599,7 +40897,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -40788,6 +41086,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -40883,7 +41189,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_need_input_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -41165,7 +41471,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -41251,6 +41557,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -41299,7 +41606,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -41488,6 +41795,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -41583,7 +41898,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_drained_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -41865,7 +42180,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -41951,6 +42266,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -41999,7 +42315,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -42188,6 +42504,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -42283,7 +42607,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_done_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -42565,7 +42889,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -42651,6 +42975,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -42699,7 +43024,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -42888,6 +43213,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -42983,7 +43316,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_fill_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -43265,7 +43598,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -43351,6 +43684,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -43399,7 +43733,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -43588,6 +43922,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -43683,7 +44025,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_fill_zlib_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -43965,7 +44307,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -44051,6 +44393,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -44099,7 +44442,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -44288,6 +44631,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -44383,7 +44734,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_fill_gzip_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -44665,7 +45016,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -44751,6 +45102,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -44799,7 +45151,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_entry_code
@@ -44988,6 +45340,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -45083,7 +45443,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_need_output_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -45365,7 +45725,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -45451,6 +45811,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -45499,7 +45860,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -45688,6 +46049,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -45783,7 +46152,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_flush_continue_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -46065,7 +46434,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -46151,6 +46520,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -46199,7 +46569,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -46388,6 +46758,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -46483,7 +46861,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_flush_finish_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -46765,7 +47143,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -46851,6 +47229,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -46899,7 +47278,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -47088,6 +47467,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -47183,7 +47570,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_need_input_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -47465,7 +47852,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -47551,6 +47938,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -47599,7 +47987,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -47788,6 +48176,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -47883,7 +48279,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_drained_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -48165,7 +48561,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -48251,6 +48647,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -48299,7 +48696,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -48488,6 +48885,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -48583,7 +48988,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_done_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -48865,7 +49270,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -48951,6 +49356,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -48999,7 +49405,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -49188,6 +49594,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -49283,7 +49697,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_fill_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -49565,7 +49979,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -49651,6 +50065,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -49699,7 +50114,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -49888,6 +50303,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -49983,7 +50406,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_fill_zlib_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -50265,7 +50688,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -50351,6 +50774,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -50399,7 +50823,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -50588,6 +51012,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -50683,7 +51115,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_fill_gzip_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -50965,7 +51397,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -51051,6 +51483,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -51099,7 +51532,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_step_code
@@ -51288,6 +51721,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -51383,7 +51824,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_fast_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -51665,7 +52106,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -51751,6 +52192,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -51799,7 +52241,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -51988,6 +52430,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -52083,7 +52533,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_fast_slide_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -52365,7 +52815,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -52451,6 +52901,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -52499,7 +52950,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -52688,6 +53139,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -52783,7 +53242,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_fast_zlib_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -53065,7 +53524,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -53151,6 +53610,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -53199,7 +53659,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -53388,6 +53848,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -53483,7 +53951,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_fast_gzip_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -53765,7 +54233,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -53851,6 +54319,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -53899,7 +54368,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -54088,6 +54557,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -54183,7 +54660,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_std_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -54465,7 +54942,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -54551,6 +55028,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -54599,7 +55077,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -54788,6 +55266,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -54883,7 +55369,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_std_slide_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -55165,7 +55651,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -55251,6 +55737,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -55299,7 +55786,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -55488,6 +55975,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -55583,7 +56078,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_std_zlib_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -55865,7 +56360,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -55951,6 +56446,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -55999,7 +56495,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -56188,6 +56684,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -56283,7 +56787,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_std_gzip_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -56565,7 +57069,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -56651,6 +57155,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -56699,7 +57204,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -56888,6 +57393,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -56983,7 +57496,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_store_raw_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -57265,7 +57778,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -57351,6 +57864,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -57399,7 +57913,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -57588,6 +58102,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -57683,7 +58205,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_store_slide_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -57965,7 +58487,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -58051,6 +58573,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -58099,7 +58622,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -58288,6 +58811,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -58383,7 +58914,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_store_zlib_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -58665,7 +59196,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -58751,6 +59282,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -58799,7 +59331,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -58988,6 +59520,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -59083,7 +59623,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_emit_store_gzip_native`
 
-572 definitions: 244 in wasm, 16 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 188 in streamencodeproof.
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
 
 ### From logic (16)
 
@@ -59365,7 +59905,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -59451,6 +59991,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -59499,7 +60040,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (188)
+### From streamencodeproof (196)
 
 ```
 se_emit_code
@@ -59688,6 +60229,2850 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_emit_sync_empty_native`
+
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
+
+### From logic (16)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (196)
+
+```
+se_emit_code
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_emit_store_sync_native`
+
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
+
+### From logic (16)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (196)
+
+```
+se_emit_code
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_emit_fast_sync_native`
+
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
+
+### From logic (16)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (196)
+
+```
+se_emit_code
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_emit_std_sync_native`
+
+581 definitions: 244 in wasm, 16 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 196 in streamencodeproof.
+
+### From logic (16)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (196)
+
+```
+se_emit_code
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -59783,7 +63168,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_module_specs`
 
-606 definitions: 244 in wasm, 15 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 223 in streamencodeproof.
+615 definitions: 244 in wasm, 15 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 231 in streamencodeproof.
 
 ### From logic (15)
 
@@ -60064,7 +63449,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (84)
 
 ```
 stream_bit
@@ -60150,6 +63535,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -60198,7 +63584,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (223)
+### From streamencodeproof (231)
 
 ```
 se_length_code
@@ -60422,6 +63808,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 ```
@@ -85501,6 +88895,1662 @@ word_popcount
 _UNGUARDED_PATTERN
 ```
 
+## Theorem `se_emit_sync_empty_call_term`
+
+292 definitions: 242 in wasm, 13 in logic, 0 in crc32, 0 in compressspec, 0 in crc32proof, 1 in deflateproof, 36 in streamencodeproof.
+
+### From logic (13)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+keep
+irreducible
+bounded
+sl_term
+```
+
+### From wasm (242)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (0)
+
+```
+
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (1)
+
+```
+enc_out
+```
+
+### From streamencodeproof (36)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+```
+
+### From hol_light (74 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+\/
+_0
+==>
+DIV
+EXP
+FST
+GEQ
+MAP
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+LENGTH
+_MATCH
+forall
+NUMERAL
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_jushr
+_SEQPATTERN
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_emit_store_sync_call_term`
+
+292 definitions: 242 in wasm, 13 in logic, 0 in crc32, 0 in compressspec, 0 in crc32proof, 1 in deflateproof, 36 in streamencodeproof.
+
+### From logic (13)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+keep
+irreducible
+bounded
+sl_term
+```
+
+### From wasm (242)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (0)
+
+```
+
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (1)
+
+```
+enc_out
+```
+
+### From streamencodeproof (36)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+```
+
+### From hol_light (74 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+\/
+_0
+==>
+DIV
+EXP
+FST
+GEQ
+MAP
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+LENGTH
+_MATCH
+forall
+NUMERAL
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_jushr
+_SEQPATTERN
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_emit_fast_sync_call_term`
+
+294 definitions: 242 in wasm, 15 in logic, 0 in crc32, 0 in compressspec, 0 in crc32proof, 1 in deflateproof, 36 in streamencodeproof.
+
+### From logic (15)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+irreducible
+bounded
+sl_term
+```
+
+### From wasm (242)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (0)
+
+```
+
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (1)
+
+```
+enc_out
+```
+
+### From streamencodeproof (36)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+```
+
+### From hol_light (74 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+\/
+_0
+==>
+DIV
+EXP
+FST
+GEQ
+MAP
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+LENGTH
+_MATCH
+forall
+NUMERAL
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_jushr
+_SEQPATTERN
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_emit_std_sync_call_term`
+
+294 definitions: 242 in wasm, 15 in logic, 0 in crc32, 0 in compressspec, 0 in crc32proof, 1 in deflateproof, 36 in streamencodeproof.
+
+### From logic (15)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+words_bytes
+arr
+keep
+irreducible
+bounded
+sl_term
+```
+
+### From wasm (242)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (0)
+
+```
+
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (1)
+
+```
+enc_out
+```
+
+### From streamencodeproof (36)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+```
+
+### From hol_light (74 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+\/
+_0
+==>
+DIV
+EXP
+FST
+GEQ
+MAP
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+LENGTH
+_MATCH
+forall
+NUMERAL
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_jushr
+_SEQPATTERN
+word_popcount
+_UNGUARDED_PATTERN
+```
+
 ## Theorem `se_init_short_total`
 
 291 definitions: 243 in wasm, 11 in logic, 0 in crc32, 0 in compressspec, 0 in crc32proof, 0 in deflateproof, 37 in streamencodeproof.
@@ -93238,7 +98288,7 @@ NUMERAL
 
 ## Theorem `se_done_inverse`
 
-181 definitions: 6 in wasm, 0 in logic, 5 in crc32, 155 in compressspec, 0 in crc32proof, 12 in deflateproof, 3 in streamencodeproof.
+149 definitions: 6 in wasm, 0 in logic, 5 in crc32, 138 in compressspec, 0 in crc32proof, 0 in deflateproof, 0 in streamencodeproof.
 
 ### From logic (0)
 
@@ -93267,7 +98317,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (155)
+### From compressspec (138)
 
 ```
 stream_bit
@@ -93368,17 +98418,10 @@ gzip_body
 gzip_member_at
 spec_gzip_member_into
 deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -93396,18 +98439,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -93421,10 +98452,12 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
 stream_overhead
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -93433,32 +98466,19 @@ stream_overhead
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (0)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
-```
-
-### From streamencodeproof (3)
 
 ```
-se_fast_blocks
-se_std_blocks
-se_trace
+
+### From streamencodeproof (0)
+
 ```
 
-### From hol_light (50 constants)
+```
+
+### From hol_light (49 constants)
 
 ```
 *
@@ -93467,7 +98487,6 @@ se_trace
 -
 <
 =
->
 ?
 F
 T
@@ -93515,7 +98534,7 @@ list_of_seq
 
 ## Theorem `se_driver_from_exports`
 
-493 definitions: 243 in wasm, 12 in logic, 5 in crc32, 157 in compressspec, 4 in crc32proof, 12 in deflateproof, 60 in streamencodeproof.
+461 definitions: 243 in wasm, 12 in logic, 5 in crc32, 140 in compressspec, 4 in crc32proof, 0 in deflateproof, 57 in streamencodeproof.
 
 ### From logic (12)
 
@@ -93792,7 +98811,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (157)
+### From compressspec (140)
 
 ```
 stream_bit
@@ -93893,17 +98912,10 @@ gzip_body
 gzip_member_at
 spec_gzip_member_into
 deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -93921,18 +98933,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -93946,12 +98946,14 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_flat
 stream_seed
 stream_frame
 stream_overhead
 stream_call_bound
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (4)
@@ -93963,24 +98965,13 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (12)
+### From deflateproof (0)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+
 ```
 
-### From streamencodeproof (60)
+### From streamencodeproof (57)
 
 ```
 se_length_code
@@ -94033,9 +99024,751 @@ se_put
 se_initial_header
 se_initial
 se_execution
-se_fast_blocks
-se_std_blocks
-se_trace
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+PAIRWISE
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_sync_driver_budget`
+
+4 definitions: 0 in wasm, 0 in logic, 0 in crc32, 4 in compressspec, 0 in crc32proof, 0 in deflateproof, 0 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (4)
+
+```
+deflate_bound
+sync_flat
+sync_flushes
+sync_deflate_bound
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (0)
+
+```
+
+```
+
+### From streamencodeproof (0)
+
+```
+
+```
+
+### From hol_light (21 constants)
+
+```
+*
++
+<
+=
+/\
+<=
+_0
+==>
+DIV
+FST
+NIL
+SND
+SUC
+BIT0
+BIT1
+COND
+CONS
+APPEND
+LENGTH
+forall
+NUMERAL
+```
+
+## Theorem `se_sync_driver_tick`
+
+8 definitions: 2 in wasm, 0 in logic, 0 in crc32, 2 in compressspec, 0 in crc32proof, 0 in deflateproof, 4 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (2)
+
+```
+sync_flat
+sync_flushes
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (0)
+
+```
+
+```
+
+### From streamencodeproof (4)
+
+```
+se_sfront
+se_saction
+se_sretry
+se_seligible
+```
+
+### From hol_light (24 constants)
+
+```
++
+,
+-
+<
+=
+/\
+<=
+HD
+TL
+\/
+_0
+==>
+FST
+NIL
+SND
+SUC
+BIT0
+BIT1
+COND
+CONS
+APPEND
+LENGTH
+forall
+NUMERAL
+```
+
+## Theorem `se_sync_driver_from_exports`
+
+461 definitions: 243 in wasm, 12 in logic, 5 in crc32, 140 in compressspec, 4 in crc32proof, 0 in deflateproof, 57 in streamencodeproof.
+
+### From logic (12)
+
+```
+hdisj
+hunion
+pts_heap
+heap_of
+gvals
+globs_ok
+words_bytes
+region_bytes
+region_heap
+region_image
+irreducible
+run_k
+```
+
+### From wasm (243)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+reduce_trans
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (140)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase
+ZState
+DecodeResult
+StepResult
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+adler_chunk
+adler32
+zbyte
+zheader_valid
+zwindow
+has_dictionary
+adler_trailer
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_into
+check_dict_trailer
+finish_dict
+dict_payload
+dict_request
+spec_zlib_dict_into
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+spec_gzip_member_into
+deflate_bound
+store_be32
+store_zhead
+store_ghead
+store_gtail
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+fast_zlib
+fast_gzip
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_wire
+stream_seed
+stream_frame
+stream_overhead
+sync_flat
+sync_flushes
+sync_deflate_bound
+stream_sync_payload
+```
+
+### From crc32proof (4)
+
+```
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (0)
+
+```
+
+```
+
+### From streamencodeproof (57)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_status
+se_phase
+se_pos
+se_pending
+se_left
+se_room
+se_result
+se_required
+se_header
+se_history
+se_put
+se_initial_header
+se_initial
+se_execution
 se_check_6
 se_check_5
 se_check_4
@@ -95370,9 +101103,9 @@ REVERSE
 REPLICATE
 ```
 
-## Theorem `se_buffered_init`
+## Theorem `se_sync_prefix_finish`
 
-101 definitions: 2 in wasm, 0 in logic, 0 in crc32, 79 in compressspec, 0 in crc32proof, 12 in deflateproof, 8 in streamencodeproof.
+90 definitions: 2 in wasm, 0 in logic, 0 in crc32, 74 in compressspec, 0 in crc32proof, 12 in deflateproof, 2 in streamencodeproof.
 
 ### From logic (0)
 
@@ -95393,7 +101126,7 @@ drop
 
 ```
 
-### From compressspec (79)
+### From compressspec (74)
 
 ```
 stream_bit
@@ -95421,17 +101154,11 @@ ZState
 cursor
 history
 produced
-adler_chunk
-adler32
-store_extra
+initial_state
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
-store_be32
-store_zhead
-store_ghead
 append_bits
 reverse_bits
 fixed_width
@@ -95447,7 +101174,6 @@ fixed_match_fields
 match_span
 fast_stored_fields
 fast_emit
-fast_seed
 FixedToken
 pack_fields
 token_fields
@@ -95474,7 +101200,9 @@ standard_emit
 standard_range
 standard_path
 standard_continue
-stream_seed
+standard_wire
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -95489,31 +101217,25 @@ stream_seed
 enc_pending
 enc_price
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (8)
+### From streamencodeproof (2)
 
 ```
-se_header
-se_history
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
-se_buffered
+se_event
+se_sync_prefix
 ```
 
-### From hol_light (43 constants)
+### From hol_light (40 constants)
 
 ```
 *
@@ -95522,7 +101244,162 @@ se_buffered
 -
 <
 =
->
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+```
+
+## Theorem `se_buffered_init`
+
+69 definitions: 2 in wasm, 0 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 3 in deflateproof, 4 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (60)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+store_be32
+store_zhead
+store_ghead
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+stream_seed
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (3)
+
+```
+enc_seen
+enc_std_route
+enc_std_prefix
+```
+
+### From streamencodeproof (4)
+
+```
+se_header
+se_history
+se_sync_prefix
+se_buffered
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
 ?
 F
 T
@@ -95563,7 +101440,7 @@ REPLICATE
 
 ## Theorem `se_buffered_fill`
 
-100 definitions: 2 in wasm, 0 in logic, 0 in crc32, 79 in compressspec, 0 in crc32proof, 12 in deflateproof, 7 in streamencodeproof.
+68 definitions: 2 in wasm, 0 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 3 in deflateproof, 3 in streamencodeproof.
 
 ### From logic (0)
 
@@ -95584,7 +101461,7 @@ drop
 
 ```
 
-### From compressspec (79)
+### From compressspec (60)
 
 ```
 stream_bit
@@ -95612,18 +101489,12 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -95639,18 +101510,6 @@ match_span
 fast_stored_fields
 fast_emit
 fast_seed
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -95664,7 +101523,6 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
 stream_seed
 ```
 
@@ -95674,36 +101532,23 @@ stream_seed
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (7)
+### From streamencodeproof (3)
 
 ```
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_sync_prefix
 se_buffered
 ```
 
-### From hol_light (43 constants)
+### From hol_light (42 constants)
 
 ```
 *
@@ -95712,7 +101557,6 @@ se_buffered
 -
 <
 =
->
 ?
 F
 T
@@ -95753,7 +101597,7 @@ REPLICATE
 
 ## Theorem `se_buffered_slide`
 
-101 definitions: 2 in wasm, 0 in logic, 0 in crc32, 79 in compressspec, 0 in crc32proof, 12 in deflateproof, 8 in streamencodeproof.
+95 definitions: 2 in wasm, 0 in logic, 0 in crc32, 77 in compressspec, 0 in crc32proof, 12 in deflateproof, 4 in streamencodeproof.
 
 ### From logic (0)
 
@@ -95774,7 +101618,7 @@ drop
 
 ```
 
-### From compressspec (79)
+### From compressspec (77)
 
 ```
 stream_bit
@@ -95802,14 +101646,12 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -95870,31 +101712,27 @@ stream_seed
 enc_pending
 enc_price
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (8)
+### From streamencodeproof (4)
 
 ```
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
 se_event
-se_prefix
+se_sync_prefix
 se_buffered
 ```
 
-### From hol_light (43 constants)
+### From hol_light (42 constants)
 
 ```
 *
@@ -95903,7 +101741,512 @@ se_buffered
 -
 <
 =
->
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+```
+
+## Theorem `se_buffered_sync_empty`
+
+71 definitions: 2 in wasm, 0 in logic, 0 in crc32, 61 in compressspec, 0 in crc32proof, 3 in deflateproof, 5 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (61)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+store_be32
+store_zhead
+store_ghead
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+stream_seed
+sync_marker
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (3)
+
+```
+enc_seen
+enc_std_route
+enc_std_prefix
+```
+
+### From streamencodeproof (5)
+
+```
+se_header
+se_slide_window
+se_sync_prefix
+se_buffered
+se_flushing
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+```
+
+## Theorem `se_buffered_sync_block`
+
+98 definitions: 2 in wasm, 0 in logic, 0 in crc32, 78 in compressspec, 0 in crc32proof, 12 in deflateproof, 6 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (78)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+store_le16
+store_header
+store_block
+store_be32
+store_zhead
+store_ghead
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+FixedToken
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+flush_bytes
+fast_stored_size
+fast_use_fixed
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+stream_seed
+sync_marker
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (12)
+
+```
+enc_pending
+enc_price
+enc_scan
+enc_seen
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_route
+enc_std_prefix
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (6)
+
+```
+se_header
+se_event
+se_slide_window
+se_sync_prefix
+se_buffered
+se_flushing
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+```
+
+## Theorem `se_flushing_finish`
+
+70 definitions: 2 in wasm, 0 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 3 in deflateproof, 5 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (60)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+store_be32
+store_zhead
+store_ghead
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+stream_seed
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (3)
+
+```
+enc_seen
+enc_std_route
+enc_std_prefix
+```
+
+### From streamencodeproof (5)
+
+```
+se_header
+se_slide_window
+se_sync_prefix
+se_buffered
+se_flushing
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
 ?
 F
 T
@@ -95944,7 +102287,7 @@ REPLICATE
 
 ## Theorem `se_buffered_finish`
 
-114 definitions: 4 in wasm, 0 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 10 in streamencodeproof.
+112 definitions: 4 in wasm, 0 in logic, 5 in crc32, 85 in compressspec, 0 in crc32proof, 12 in deflateproof, 6 in streamencodeproof.
 
 ### From logic (0)
 
@@ -95971,7 +102314,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -95999,14 +102342,13 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -96055,8 +102397,11 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -96071,33 +102416,29 @@ stream_frame
 enc_pending
 enc_price
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (10)
+### From streamencodeproof (6)
 
 ```
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
 se_event
-se_prefix
+se_sync_prefix
 se_trailer
 se_buffered
 se_sealed
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -96106,7 +102447,6 @@ se_sealed
 -
 <
 =
->
 ?
 F
 T
@@ -96152,7 +102492,7 @@ word_ushr
 
 ## Theorem `se_buffered_drain`
 
-100 definitions: 2 in wasm, 0 in logic, 0 in crc32, 79 in compressspec, 0 in crc32proof, 12 in deflateproof, 7 in streamencodeproof.
+68 definitions: 2 in wasm, 0 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 3 in deflateproof, 3 in streamencodeproof.
 
 ### From logic (0)
 
@@ -96173,7 +102513,7 @@ drop
 
 ```
 
-### From compressspec (79)
+### From compressspec (60)
 
 ```
 stream_bit
@@ -96201,18 +102541,12 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -96228,18 +102562,6 @@ match_span
 fast_stored_fields
 fast_emit
 fast_seed
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -96253,7 +102575,6 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
 stream_seed
 ```
 
@@ -96263,36 +102584,23 @@ stream_seed
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (7)
+### From streamencodeproof (3)
 
 ```
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_sync_prefix
 se_buffered
 ```
 
-### From hol_light (43 constants)
+### From hol_light (42 constants)
 
 ```
 *
@@ -96301,7 +102609,164 @@ se_buffered
 -
 <
 =
->
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+```
+
+## Theorem `se_flushing_drain`
+
+69 definitions: 2 in wasm, 0 in logic, 0 in crc32, 60 in compressspec, 0 in crc32proof, 3 in deflateproof, 4 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (60)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+store_be32
+store_zhead
+store_ghead
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+stream_seed
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (3)
+
+```
+enc_seen
+enc_std_route
+enc_std_prefix
+```
+
+### From streamencodeproof (4)
+
+```
+se_header
+se_slide_window
+se_sync_prefix
+se_flushing
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
 ?
 F
 T
@@ -96342,7 +102807,7 @@ REPLICATE
 
 ## Theorem `se_sealed_drain`
 
-108 definitions: 4 in wasm, 0 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 4 in streamencodeproof.
+78 definitions: 4 in wasm, 0 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 0 in deflateproof, 1 in streamencodeproof.
 
 ### From logic (0)
 
@@ -96369,7 +102834,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -96397,19 +102862,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -96427,18 +102887,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -96452,9 +102900,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -96463,33 +102913,19 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (0)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
-```
-
-### From streamencodeproof (4)
 
 ```
-se_fast_blocks
-se_std_blocks
-se_trace
+
+### From streamencodeproof (1)
+
+```
 se_sealed
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -96498,7 +102934,6 @@ se_sealed
 -
 <
 =
->
 ?
 F
 T
@@ -96544,7 +102979,7 @@ word_ushr
 
 ## Theorem `se_buffered_bound`
 
-102 definitions: 2 in wasm, 0 in logic, 0 in crc32, 81 in compressspec, 0 in crc32proof, 12 in deflateproof, 7 in streamencodeproof.
+71 definitions: 2 in wasm, 0 in logic, 0 in crc32, 63 in compressspec, 0 in crc32proof, 3 in deflateproof, 3 in streamencodeproof.
 
 ### From logic (0)
 
@@ -96565,7 +103000,7 @@ drop
 
 ```
 
-### From compressspec (81)
+### From compressspec (63)
 
 ```
 stream_bit
@@ -96593,19 +103028,13 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -96621,18 +103050,6 @@ match_span
 fast_stored_fields
 fast_emit
 fast_seed
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -96646,9 +103063,9 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
 stream_seed
 stream_overhead
+sync_deflate_bound
 ```
 
 ### From crc32proof (0)
@@ -96657,36 +103074,23 @@ stream_overhead
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (7)
+### From streamencodeproof (3)
 
 ```
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_sync_prefix
 se_buffered
 ```
 
-### From hol_light (43 constants)
+### From hol_light (42 constants)
 
 ```
 *
@@ -96695,7 +103099,167 @@ se_buffered
 -
 <
 =
->
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+REPLICATE
+```
+
+## Theorem `se_flushing_bound`
+
+72 definitions: 2 in wasm, 0 in logic, 0 in crc32, 63 in compressspec, 0 in crc32proof, 3 in deflateproof, 4 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (0)
+
+```
+
+```
+
+### From compressspec (63)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+deflate_bound
+store_be32
+store_zhead
+store_ghead
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+stream_seed
+stream_overhead
+sync_deflate_bound
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (3)
+
+```
+enc_seen
+enc_std_route
+enc_std_prefix
+```
+
+### From streamencodeproof (4)
+
+```
+se_header
+se_slide_window
+se_sync_prefix
+se_flushing
+```
+
+### From hol_light (42 constants)
+
+```
+*
++
+,
+-
+<
+=
 ?
 F
 T
@@ -96736,7 +103300,7 @@ REPLICATE
 
 ## Theorem `se_sealed_bound`
 
-110 definitions: 4 in wasm, 0 in logic, 5 in crc32, 85 in compressspec, 0 in crc32proof, 12 in deflateproof, 4 in streamencodeproof.
+79 definitions: 4 in wasm, 0 in logic, 5 in crc32, 69 in compressspec, 0 in crc32proof, 0 in deflateproof, 1 in streamencodeproof.
 
 ### From logic (0)
 
@@ -96763,7 +103327,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (85)
+### From compressspec (69)
 
 ```
 stream_bit
@@ -96791,20 +103355,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -96822,18 +103380,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -96847,10 +103393,12 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
 stream_overhead
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -96859,33 +103407,19 @@ stream_overhead
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (0)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
-```
-
-### From streamencodeproof (4)
 
 ```
-se_fast_blocks
-se_std_blocks
-se_trace
+
+### From streamencodeproof (1)
+
+```
 se_sealed
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -96894,7 +103428,6 @@ se_sealed
 -
 <
 =
->
 ?
 F
 T
@@ -96940,7 +103473,7 @@ word_ushr
 
 ## Theorem `se_live_initial`
 
-120 definitions: 4 in wasm, 0 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 16 in streamencodeproof.
+94 definitions: 4 in wasm, 0 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 3 in deflateproof, 14 in streamencodeproof.
 
 ### From logic (0)
 
@@ -96967,7 +103500,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -96995,19 +103528,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -97025,18 +103553,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -97050,9 +103566,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -97061,24 +103579,15 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (16)
+### From streamencodeproof (14)
 
 ```
 se_required
@@ -97087,19 +103596,17 @@ se_history
 se_put
 se_initial_header
 se_initial
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
 se_live
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -97108,7 +103615,6 @@ se_live
 -
 <
 =
->
 ?
 F
 T
@@ -97154,7 +103660,7 @@ word_ushr
 
 ## Theorem `se_live_observe`
 
-118 definitions: 4 in wasm, 0 in logic, 5 in crc32, 85 in compressspec, 0 in crc32proof, 12 in deflateproof, 12 in streamencodeproof.
+91 definitions: 4 in wasm, 0 in logic, 5 in crc32, 69 in compressspec, 0 in crc32proof, 3 in deflateproof, 10 in streamencodeproof.
 
 ### From logic (0)
 
@@ -97181,7 +103687,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (85)
+### From compressspec (69)
 
 ```
 stream_bit
@@ -97209,20 +103715,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -97240,18 +103740,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -97265,10 +103753,12 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
 stream_overhead
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -97277,41 +103767,30 @@ stream_overhead
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (12)
+### From streamencodeproof (10)
 
 ```
 se_required
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
 se_live
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -97320,7 +103799,6 @@ se_live
 -
 <
 =
->
 ?
 F
 T
@@ -99064,7 +105542,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_from_entry`
 
-659 definitions: 245 in wasm, 24 in logic, 5 in crc32, 96 in compressspec, 5 in crc32proof, 34 in deflateproof, 250 in streamencodeproof.
+667 definitions: 245 in wasm, 24 in logic, 5 in crc32, 98 in compressspec, 5 in crc32proof, 34 in deflateproof, 256 in streamencodeproof.
 
 ### From logic (24)
 
@@ -99355,7 +105833,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (96)
+### From compressspec (98)
 
 ```
 stream_bit
@@ -99385,18 +105863,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
 deflate_bound
-store_extra
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -99449,11 +105925,15 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
 stream_overhead
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -99494,18 +105974,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (250)
+### From streamencodeproof (256)
 
 ```
 se_length_code
@@ -99615,9 +106095,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -99747,11 +106224,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -99970,7 +106456,7 @@ word_ushr
 
 ## Theorem `se_step_admitted`
 
-209 definitions: 36 in wasm, 12 in logic, 5 in crc32, 83 in compressspec, 4 in crc32proof, 12 in deflateproof, 57 in streamencodeproof.
+183 definitions: 36 in wasm, 12 in logic, 5 in crc32, 68 in compressspec, 4 in crc32proof, 3 in deflateproof, 55 in streamencodeproof.
 
 ### From logic (12)
 
@@ -100040,7 +106526,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -100068,19 +106554,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -100098,18 +106579,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -100123,9 +106592,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (4)
@@ -100137,24 +106608,15 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (57)
+### From streamencodeproof (55)
 
 ```
 se_length_code
@@ -100196,9 +106658,6 @@ se_natives
 se_required
 se_header
 se_image
-se_fast_blocks
-se_std_blocks
-se_trace
 se_check_6
 se_check_5
 se_check_4
@@ -100206,9 +106665,10 @@ se_check_3
 se_check_2
 se_check_1
 se_check_0
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -100216,7 +106676,7 @@ se_live
 se_step_memory
 ```
 
-### From hol_light (65 constants)
+### From hol_light (64 constants)
 
 ```
 *
@@ -100225,7 +106685,6 @@ se_step_memory
 -
 <
 =
->
 ?
 F
 T
@@ -100288,7 +106747,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_prologue`
 
-643 definitions: 244 in wasm, 24 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 237 in streamencodeproof.
+652 definitions: 244 in wasm, 24 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 243 in streamencodeproof.
 
 ### From logic (24)
 
@@ -100578,7 +107037,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -100608,17 +107067,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -100671,10 +107129,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -100715,18 +107177,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (237)
+### From streamencodeproof (243)
 
 ```
 se_length_code
@@ -100824,9 +107286,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -100956,11 +107415,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -101061,7 +107529,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_resume`
 
-116 definitions: 4 in wasm, 0 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 12 in streamencodeproof.
+90 definitions: 4 in wasm, 0 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 3 in deflateproof, 10 in streamencodeproof.
 
 ### From logic (0)
 
@@ -101088,7 +107556,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -101116,19 +107584,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -101146,18 +107609,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -101171,9 +107622,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -101182,41 +107635,30 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (12)
+### From streamencodeproof (10)
 
 ```
 se_required
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
 se_live
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -101225,7 +107667,6 @@ se_live
 -
 <
 =
->
 ?
 F
 T
@@ -101271,7 +107712,7 @@ word_ushr
 
 ## Theorem `se_begin_cursor`
 
-204 definitions: 36 in wasm, 11 in logic, 5 in crc32, 83 in compressspec, 4 in crc32proof, 12 in deflateproof, 53 in streamencodeproof.
+178 definitions: 36 in wasm, 11 in logic, 5 in crc32, 68 in compressspec, 4 in crc32proof, 3 in deflateproof, 51 in streamencodeproof.
 
 ### From logic (11)
 
@@ -101340,7 +107781,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -101368,19 +107809,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -101398,18 +107834,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -101423,9 +107847,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (4)
@@ -101437,24 +107863,15 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (53)
+### From streamencodeproof (51)
 
 ```
 se_length_code
@@ -101497,12 +107914,10 @@ se_rank
 se_required
 se_header
 se_image
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -101512,7 +107927,7 @@ se_step_memory
 se_cursor
 ```
 
-### From hol_light (58 constants)
+### From hol_light (57 constants)
 
 ```
 *
@@ -101521,7 +107936,6 @@ se_cursor
 -
 <
 =
->
 ?
 F
 T
@@ -101577,7 +107991,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_entry_from_iteration`
 
-654 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 249 in streamencodeproof.
+663 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 255 in streamencodeproof.
 
 ### From logic (23)
 
@@ -101866,7 +108280,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -101896,17 +108310,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -101959,10 +108372,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -102003,18 +108420,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (249)
+### From streamencodeproof (255)
 
 ```
 se_length_code
@@ -102121,9 +108538,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -102253,11 +108667,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -102361,2976 +108784,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_store_slide`
 
-614 definitions: 244 in wasm, 21 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 225 in streamencodeproof.
-
-### From logic (21)
-
-```
-hdisj
-hunion
-star
-pts_heap
-pts
-heap_of
-gvals
-globs_ok
-lift
-st
-words_bytes
-arr
-keep
-safer
-inv_ok
-specs_ok
-sl_triple_g
-irreducible
-bounded
-sl_term
-sl_total_g
-```
-
-### From wasm (244)
-
-```
-take
-drop
-takefill
-list_update
-concat
-map_option
-pred_option
-those
-v128
-unop_vec
-binop_vec
-limit_t
-Ki64
-host
-t_num
-t_vec
-t_ref
-valtype
-tp_num
-tp_vec
-tf
-tb
-tab_t
-tab_t_lim
-tab_t_reftype
-v_num
-v_ref
-v_vec
-value
-sx
-sat
-unop_i
-unop_f
-unop
-binop_i
-binop_f
-binop
-testop
-relop_i
-relop_f
-relop
-cvtop
-shape_vec_i
-shape_vec_f
-shape_vec
-loadop_vec
-storeop_vec
-b_e
-inst
-cl
-tab_size
-tab_max
-global
-wstore
-wframe
-einstr
-lholed
-msb_byte
-zero_byte
-negone_byte
-bytes_takefill
-msbyte
-mem_length
-mem_max
-read_bytes
-write_bytes
-mem_append
-int_clz
-int_ctz
-int_popcnt
-int_div_u
-int_div_s
-int_rem_u
-int_rem_s
-int_eqz
-float_neg
-float_abs
-float_ceil
-float_floor
-float_trunc
-float_nearest
-float_sqrt
-float_add
-float_sub
-float_mul
-float_div
-float_min
-float_max
-float_copysign
-float_eq
-float_lt
-float_gt
-float_le
-float_ge
-zero_f32
-zero_f64
-app_ternop_vec_v
-app_test_vec_v
-app_shift_vec_v
-ui32_trunc_f32
-ui32_trunc_sat_f32
-si32_trunc_f32
-si32_trunc_sat_f32
-ui32_trunc_f64
-ui32_trunc_sat_f64
-si32_trunc_f64
-si32_trunc_sat_f64
-ui64_trunc_f32
-ui64_trunc_sat_f32
-si64_trunc_f32
-si64_trunc_sat_f32
-ui64_trunc_f64
-ui64_trunc_sat_f64
-si64_trunc_f64
-si64_trunc_sat_f64
-f32_convert_ui32
-f32_convert_si32
-f32_convert_ui64
-f32_convert_si64
-f64_convert_ui32
-f64_convert_si32
-f64_convert_ui64
-f64_convert_si64
-wasm_demote
-wasm_promote
-deserialise_f32
-deserialise_f64
-serialise_f32
-serialise_f64
-wasm_wrap
-wasm_extend_u
-wasm_extend_s
-le_bytes
-num_of_bytes
-zero_v128
-deserialise_v128
-serialise_v128
-serialise_i32
-serialise_i64
-deserialise_i32
-deserialise_i64
-wasm_bool
-int32_minus_one
-mem_size
-mem_grow
-load
-sign_extend
-load_packed
-store
-store_packed
-store_tab1
-load_tabs1
-store_tabs1
-grow_tab
-host_func_apply
-wasm_deserialise_num
-bits_num
-bits_vec
-bitzero_num
-bitzero_vec
-bitzero_ref
-bitzero
-n_zeros
-typeof_num
-is_null_ref
-vec_i_length
-vec_f_length
-vec_length
-vec_i_num
-vec_f_num
-vec_num
-t_num_length
-t_vec_length
-tp_num_length
-tp_vec_length
-tp_vec_num
-app_unop_i
-app_unop_i_v
-app_unop_f
-app_unop_f_v
-app_extend_s
-app_unop
-app_binop_i
-app_binop_i_v
-app_binop_f
-app_binop_f_v
-app_binop
-app_testop_i
-app_testop
-app_relop_i
-app_relop_i_v
-app_relop_f
-app_relop_f_v
-app_relop
-insert_lane_vec_bs
-lane_bytes
-v128_u8
-v128_u16
-v128_pack16
-v128_u32
-v128_pack32
-app_unop_vec_v
-v128_bin
-app_binop_vec_v
-app_unop_vec
-app_binop_vec
-app_ternop_vec
-app_test_vec
-app_shift_vec
-app_splat_vec
-app_extract_vec
-app_replace_vec
-read_bytes_vec
-load_packed_vec
-load_vec
-insert_lane_vec
-store_serialise_vec
-cvt_i32
-cvt_i64
-cvt_f32
-cvt_f64
-cvt
-wasm_reinterpret
-cl_type
-tb_tf
-stypes
-sfunc_ind
-sglob_ind
-sglob
-sglob_val
-smem_ind
-tab_cl_ind
-is_some_const_ref_func
-stab_cl_ind
-stab
-stab_ind
-update_glob
-supdate_glob
-v_to_e
-Lfilled
-reduce_simple
-reduce
-lfill
-lh_depth
-```
-
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (83)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-length_formula
-distance_formula
-fixed_litlen_lengths
-fixed_dist_lengths
-widths_take
-Phase
-ZState
-cursor
-history
-produced
-adler_chunk
-adler32
-adler_lo
-adler_hi
-adler32_seed_update
-store_le16
-store_header
-store_block
-store_be32
-append_bits
-reverse_bits
-fixed_width
-fixed_code
-fixed_litlen
-fixed_dist
-fixed_length_index
-fixed_distance_index
-fixed_field
-fixed_symbol_field
-fixed_match_end
-fixed_match_fields
-match_span
-fast_stored_fields
-fast_emit
-FixedToken
-field_end
-write_fields
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-packet_legal
-flush_bytes
-fast_stored_size
-fast_use_fixed
-fast_cost
-dynamic_code
-dynamic_symbol
-cl_slot
-cl_fields
-run_fields
-run_stream
-dynamic_header_fields
-dynamic_match_end
-dynamic_match_fields
-dynamic_emit
-standard_emit
-standard_range
-standard_path
-standard_continue
-standard_best
-standard_type
-```
-
-### From crc32proof (5)
-
-```
-crc32_public
-crc_table_word
-crc_entry
-crc_slices
-crc_table_ok
-```
-
-### From deflateproof (31)
-
-```
-enc_out
-enc_pack_token
-enc_lbits
-enc_dbits
-enc_pending
-enc_backlog
-enc_used
-enc_kraft
-enc_shape
-enc_depth
-enc_cl_ordered
-enc_cl_prefix
-enc_token_word
-enc_price
-enc_field_word
-enc_coded
-enc_in_tree
-enc_covers
-enc_covered
-enc_dynamic_charge
-enc_dynamic_cost
-enc_book
-enc_fields_at
-enc_supply
-enc_scan
-enc_packet
-enc_padded
-enc_plan
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
-```
-
-### From streamencodeproof (225)
-
-```
-se_length_code
-se_write16_code
-se_copy_code
-se_clear_code
-se_write_be_code
-se_write_code
-se_read_code
-se_pointer_code
-se_standard_scan_code
-se_basic_block_code
-se_validate_runs_code
-se_validate_and_assign_codes_code
-se_price_dynamic_code
-se_prepare_header_code
-se_emit_dynamic_block_code
-se_rle_encode_lengths_code
-se_cl_order_size_code
-se_trim_lengths_code
-se_add_cl_leaf_code
-se_merge_queues_code
-se_sort_leaves_code
-se_count_symbols_code
-se_fold_code
-se_update_code
-se_step_code
-se_init_code
-se_step_entry_code
-se_report_code
-se_emit_code
-se_init_entry_code
-se_block_raw_code
-se_encode_block_code
-se_try_dynamic_code
-se_build_huffman_lengths_code
-se_crc_code
-se_natives
-enc_length_pre
-enc_length_post
-enc_pointer_pre
-enc_pointer_post
-se_store_basic_block_pre
-se_store_basic_block_post
-enc_validate_runs_pre
-enc_validate_runs_post
-enc_validate_and_assign_codes_pre
-enc_validate_and_assign_codes_post
-enc_price_dynamic_pre
-enc_price_dynamic_post
-enc_prepare_header_pre
-enc_prepare_header_post
-enc_emit_dynamic_block_pre
-enc_emit_dynamic_block_post
-enc_rle_encode_lengths_pre
-enc_rle_encode_lengths_post
-enc_cl_order_size_pre
-enc_cl_order_size_post
-enc_trim_lengths_pre
-enc_trim_lengths_post
-enc_add_cl_leaf_pre
-enc_add_cl_leaf_post
-enc_merge_queues_pre
-enc_merge_queues_post
-enc_sort_leaves_pre
-enc_sort_leaves_post
-enc_count_symbols_pre
-enc_count_symbols_post
-enc_fold_pre
-enc_fold_post
-enc_update_pre
-enc_update_post
-se_store_encode_block_pre
-se_store_encode_block_post
-enc_build_huffman_lengths_pre
-enc_build_huffman_lengths_post
-enc_crc_pre
-enc_crc_post
-enc_std_add_cl_leaf_pre
-enc_std_add_cl_leaf_post
-enc_fast_basic_block_pre
-enc_fast_basic_block_post
-enc_fast_encode_block_pre
-enc_fast_encode_block_post
-enc_standard_scan_pre
-enc_standard_scan_post
-enc_std_basic_block_pre
-enc_std_basic_block_post
-se_base_spec
-enc_std_try_dynamic_pre
-enc_std_try_dynamic_post
-enc_std_encode_block_pre
-enc_std_encode_block_post
-se_blocks_spec
-se_bad_config
-se_small_mode
-se_check_6
-se_check_5
-se_check_4
-se_check_3
-se_check_2
-se_check_1
-se_check_0
-se_write16_pre
-se_write16_post
-se_copy_pre
-se_copy_post
-se_clear_pre
-se_clear_post
-se_write_be_pre
-se_write_be_post
-se_write_pre
-se_write_post
-se_read_pre
-se_read_post
-se_be_cell_pre
-se_be_cell_post
-se_report_pre
-se_report_post
-se_crc_slice_pre
-se_crc_slice_post
-se_block_raw_pre
-se_block_raw_post
-se_fast_block_raw_pre
-se_fast_block_raw_post
-se_std_block_raw_pre
-se_std_block_raw_post
-se_init_entry_short_pre
-se_init_entry_short_post
-se_step_entry_short_pre
-se_step_entry_short_post
-se_init_entry_reject_pre
-se_init_entry_reject_post
-se_step_entry_reject_pre
-se_step_entry_reject_post
-se_init_short_pre
-se_init_short_post
-se_step_short_pre
-se_step_short_post
-se_init_reject_pre
-se_init_reject_post
-se_step_reject_pre
-se_step_reject_post
-se_init_entry_zlib_dict_pre
-se_init_entry_zlib_dict_post
-se_init_entry_raw_dict_pre
-se_init_entry_raw_dict_post
-se_init_entry_raw_pre
-se_init_entry_raw_post
-se_init_entry_zlib_pre
-se_init_entry_zlib_post
-se_init_entry_gzip_pre
-se_init_entry_gzip_post
-se_init_zlib_dict_pre
-se_init_zlib_dict_post
-se_init_raw_dict_pre
-se_init_raw_dict_post
-se_init_raw_pre
-se_init_raw_post
-se_init_zlib_pre
-se_init_zlib_post
-se_init_gzip_pre
-se_init_gzip_post
-se_step_entry_need_output_pre
-se_step_entry_need_output_post
-se_step_entry_flush_continue_pre
-se_step_entry_flush_continue_post
-se_step_entry_flush_finish_pre
-se_step_entry_flush_finish_post
-se_step_entry_need_input_pre
-se_step_entry_need_input_post
-se_step_entry_drained_pre
-se_step_entry_drained_post
-se_step_entry_done_pre
-se_step_entry_done_post
-se_step_entry_fill_raw_pre
-se_step_entry_fill_raw_post
-se_step_entry_fill_zlib_pre
-se_step_entry_fill_zlib_post
-se_step_entry_fill_gzip_pre
-se_step_entry_fill_gzip_post
-se_step_need_output_pre
-se_step_need_output_post
-se_step_flush_continue_pre
-se_step_flush_continue_post
-se_step_flush_finish_pre
-se_step_flush_finish_post
-se_step_need_input_pre
-se_step_need_input_post
-se_step_drained_pre
-se_step_drained_post
-se_step_done_pre
-se_step_done_post
-se_step_fill_raw_pre
-se_step_fill_raw_post
-se_step_fill_zlib_pre
-se_step_fill_zlib_post
-se_step_fill_gzip_pre
-se_step_fill_gzip_post
-se_emit_fast_raw_pre
-se_emit_fast_raw_post
-se_emit_fast_slide_pre
-se_emit_fast_slide_post
-se_emit_fast_zlib_pre
-se_emit_fast_zlib_post
-se_emit_fast_gzip_pre
-se_emit_fast_gzip_post
-se_emit_std_raw_pre
-se_emit_std_raw_post
-se_emit_std_slide_pre
-se_emit_std_slide_post
-se_emit_std_zlib_pre
-se_emit_std_zlib_post
-se_emit_std_gzip_pre
-se_emit_std_gzip_post
-se_emit_store_raw_pre
-se_emit_store_raw_post
-se_emit_store_slide_pre
-se_emit_store_slide_post
-se_emit_store_zlib_pre
-se_emit_store_zlib_post
-se_emit_store_gzip_pre
-se_emit_store_gzip_post
-se_extra_spec
-se_spec
-se_event
-se_sum
-```
-
-### From hol_light (84 constants)
-
-```
-*
-+
-,
--
-<
-=
->
-?
-F
-T
-~
-/\
-<=
->=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-GEQ
-MAP
-MOD
-NIL
-SND
-SUC
-bit
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-UNIV
-word
-APPEND
-FILTER
-LENGTH
-_MATCH
-forall
-NUMERAL
-REVERSE
-word_or
-word_sx
-word_zx
-dimindex
-word_add
-word_and
-word_clz
-word_ctz
-word_ige
-word_igt
-word_ile
-word_ilt
-word_mul
-word_not
-word_shl
-word_sub
-word_uge
-word_ugt
-word_ule
-word_ult
-word_xor
-REPLICATE
-word_jdiv
-word_jrem
-word_jrol
-word_jror
-word_jshl
-word_jshr
-word_udiv
-word_umod
-word_ushr
-word_jushr
-_SEQPATTERN
-list_of_seq
-word_popcount
-_UNGUARDED_PATTERN
-```
-
-## Theorem `se_call_emit_fast_slide`
-
-614 definitions: 244 in wasm, 21 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 225 in streamencodeproof.
-
-### From logic (21)
-
-```
-hdisj
-hunion
-star
-pts_heap
-pts
-heap_of
-gvals
-globs_ok
-lift
-st
-words_bytes
-arr
-keep
-safer
-inv_ok
-specs_ok
-sl_triple_g
-irreducible
-bounded
-sl_term
-sl_total_g
-```
-
-### From wasm (244)
-
-```
-take
-drop
-takefill
-list_update
-concat
-map_option
-pred_option
-those
-v128
-unop_vec
-binop_vec
-limit_t
-Ki64
-host
-t_num
-t_vec
-t_ref
-valtype
-tp_num
-tp_vec
-tf
-tb
-tab_t
-tab_t_lim
-tab_t_reftype
-v_num
-v_ref
-v_vec
-value
-sx
-sat
-unop_i
-unop_f
-unop
-binop_i
-binop_f
-binop
-testop
-relop_i
-relop_f
-relop
-cvtop
-shape_vec_i
-shape_vec_f
-shape_vec
-loadop_vec
-storeop_vec
-b_e
-inst
-cl
-tab_size
-tab_max
-global
-wstore
-wframe
-einstr
-lholed
-msb_byte
-zero_byte
-negone_byte
-bytes_takefill
-msbyte
-mem_length
-mem_max
-read_bytes
-write_bytes
-mem_append
-int_clz
-int_ctz
-int_popcnt
-int_div_u
-int_div_s
-int_rem_u
-int_rem_s
-int_eqz
-float_neg
-float_abs
-float_ceil
-float_floor
-float_trunc
-float_nearest
-float_sqrt
-float_add
-float_sub
-float_mul
-float_div
-float_min
-float_max
-float_copysign
-float_eq
-float_lt
-float_gt
-float_le
-float_ge
-zero_f32
-zero_f64
-app_ternop_vec_v
-app_test_vec_v
-app_shift_vec_v
-ui32_trunc_f32
-ui32_trunc_sat_f32
-si32_trunc_f32
-si32_trunc_sat_f32
-ui32_trunc_f64
-ui32_trunc_sat_f64
-si32_trunc_f64
-si32_trunc_sat_f64
-ui64_trunc_f32
-ui64_trunc_sat_f32
-si64_trunc_f32
-si64_trunc_sat_f32
-ui64_trunc_f64
-ui64_trunc_sat_f64
-si64_trunc_f64
-si64_trunc_sat_f64
-f32_convert_ui32
-f32_convert_si32
-f32_convert_ui64
-f32_convert_si64
-f64_convert_ui32
-f64_convert_si32
-f64_convert_ui64
-f64_convert_si64
-wasm_demote
-wasm_promote
-deserialise_f32
-deserialise_f64
-serialise_f32
-serialise_f64
-wasm_wrap
-wasm_extend_u
-wasm_extend_s
-le_bytes
-num_of_bytes
-zero_v128
-deserialise_v128
-serialise_v128
-serialise_i32
-serialise_i64
-deserialise_i32
-deserialise_i64
-wasm_bool
-int32_minus_one
-mem_size
-mem_grow
-load
-sign_extend
-load_packed
-store
-store_packed
-store_tab1
-load_tabs1
-store_tabs1
-grow_tab
-host_func_apply
-wasm_deserialise_num
-bits_num
-bits_vec
-bitzero_num
-bitzero_vec
-bitzero_ref
-bitzero
-n_zeros
-typeof_num
-is_null_ref
-vec_i_length
-vec_f_length
-vec_length
-vec_i_num
-vec_f_num
-vec_num
-t_num_length
-t_vec_length
-tp_num_length
-tp_vec_length
-tp_vec_num
-app_unop_i
-app_unop_i_v
-app_unop_f
-app_unop_f_v
-app_extend_s
-app_unop
-app_binop_i
-app_binop_i_v
-app_binop_f
-app_binop_f_v
-app_binop
-app_testop_i
-app_testop
-app_relop_i
-app_relop_i_v
-app_relop_f
-app_relop_f_v
-app_relop
-insert_lane_vec_bs
-lane_bytes
-v128_u8
-v128_u16
-v128_pack16
-v128_u32
-v128_pack32
-app_unop_vec_v
-v128_bin
-app_binop_vec_v
-app_unop_vec
-app_binop_vec
-app_ternop_vec
-app_test_vec
-app_shift_vec
-app_splat_vec
-app_extract_vec
-app_replace_vec
-read_bytes_vec
-load_packed_vec
-load_vec
-insert_lane_vec
-store_serialise_vec
-cvt_i32
-cvt_i64
-cvt_f32
-cvt_f64
-cvt
-wasm_reinterpret
-cl_type
-tb_tf
-stypes
-sfunc_ind
-sglob_ind
-sglob
-sglob_val
-smem_ind
-tab_cl_ind
-is_some_const_ref_func
-stab_cl_ind
-stab
-stab_ind
-update_glob
-supdate_glob
-v_to_e
-Lfilled
-reduce_simple
-reduce
-lfill
-lh_depth
-```
-
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (83)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-length_formula
-distance_formula
-fixed_litlen_lengths
-fixed_dist_lengths
-widths_take
-Phase
-ZState
-cursor
-history
-produced
-adler_chunk
-adler32
-adler_lo
-adler_hi
-adler32_seed_update
-store_le16
-store_header
-store_block
-store_be32
-append_bits
-reverse_bits
-fixed_width
-fixed_code
-fixed_litlen
-fixed_dist
-fixed_length_index
-fixed_distance_index
-fixed_field
-fixed_symbol_field
-fixed_match_end
-fixed_match_fields
-match_span
-fast_stored_fields
-fast_emit
-FixedToken
-field_end
-write_fields
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-packet_legal
-flush_bytes
-fast_stored_size
-fast_use_fixed
-fast_cost
-dynamic_code
-dynamic_symbol
-cl_slot
-cl_fields
-run_fields
-run_stream
-dynamic_header_fields
-dynamic_match_end
-dynamic_match_fields
-dynamic_emit
-standard_emit
-standard_range
-standard_path
-standard_continue
-standard_best
-standard_type
-```
-
-### From crc32proof (5)
-
-```
-crc32_public
-crc_table_word
-crc_entry
-crc_slices
-crc_table_ok
-```
-
-### From deflateproof (31)
-
-```
-enc_out
-enc_pack_token
-enc_lbits
-enc_dbits
-enc_pending
-enc_backlog
-enc_used
-enc_kraft
-enc_shape
-enc_depth
-enc_cl_ordered
-enc_cl_prefix
-enc_token_word
-enc_price
-enc_field_word
-enc_coded
-enc_in_tree
-enc_covers
-enc_covered
-enc_dynamic_charge
-enc_dynamic_cost
-enc_book
-enc_fields_at
-enc_supply
-enc_scan
-enc_packet
-enc_padded
-enc_plan
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
-```
-
-### From streamencodeproof (225)
-
-```
-se_length_code
-se_write16_code
-se_copy_code
-se_clear_code
-se_write_be_code
-se_write_code
-se_read_code
-se_pointer_code
-se_standard_scan_code
-se_basic_block_code
-se_validate_runs_code
-se_validate_and_assign_codes_code
-se_price_dynamic_code
-se_prepare_header_code
-se_emit_dynamic_block_code
-se_rle_encode_lengths_code
-se_cl_order_size_code
-se_trim_lengths_code
-se_add_cl_leaf_code
-se_merge_queues_code
-se_sort_leaves_code
-se_count_symbols_code
-se_fold_code
-se_update_code
-se_step_code
-se_init_code
-se_step_entry_code
-se_report_code
-se_emit_code
-se_init_entry_code
-se_block_raw_code
-se_encode_block_code
-se_try_dynamic_code
-se_build_huffman_lengths_code
-se_crc_code
-se_natives
-enc_length_pre
-enc_length_post
-enc_pointer_pre
-enc_pointer_post
-se_store_basic_block_pre
-se_store_basic_block_post
-enc_validate_runs_pre
-enc_validate_runs_post
-enc_validate_and_assign_codes_pre
-enc_validate_and_assign_codes_post
-enc_price_dynamic_pre
-enc_price_dynamic_post
-enc_prepare_header_pre
-enc_prepare_header_post
-enc_emit_dynamic_block_pre
-enc_emit_dynamic_block_post
-enc_rle_encode_lengths_pre
-enc_rle_encode_lengths_post
-enc_cl_order_size_pre
-enc_cl_order_size_post
-enc_trim_lengths_pre
-enc_trim_lengths_post
-enc_add_cl_leaf_pre
-enc_add_cl_leaf_post
-enc_merge_queues_pre
-enc_merge_queues_post
-enc_sort_leaves_pre
-enc_sort_leaves_post
-enc_count_symbols_pre
-enc_count_symbols_post
-enc_fold_pre
-enc_fold_post
-enc_update_pre
-enc_update_post
-se_store_encode_block_pre
-se_store_encode_block_post
-enc_build_huffman_lengths_pre
-enc_build_huffman_lengths_post
-enc_crc_pre
-enc_crc_post
-enc_std_add_cl_leaf_pre
-enc_std_add_cl_leaf_post
-enc_fast_basic_block_pre
-enc_fast_basic_block_post
-enc_fast_encode_block_pre
-enc_fast_encode_block_post
-enc_standard_scan_pre
-enc_standard_scan_post
-enc_std_basic_block_pre
-enc_std_basic_block_post
-se_base_spec
-enc_std_try_dynamic_pre
-enc_std_try_dynamic_post
-enc_std_encode_block_pre
-enc_std_encode_block_post
-se_blocks_spec
-se_bad_config
-se_small_mode
-se_check_6
-se_check_5
-se_check_4
-se_check_3
-se_check_2
-se_check_1
-se_check_0
-se_write16_pre
-se_write16_post
-se_copy_pre
-se_copy_post
-se_clear_pre
-se_clear_post
-se_write_be_pre
-se_write_be_post
-se_write_pre
-se_write_post
-se_read_pre
-se_read_post
-se_be_cell_pre
-se_be_cell_post
-se_report_pre
-se_report_post
-se_crc_slice_pre
-se_crc_slice_post
-se_block_raw_pre
-se_block_raw_post
-se_fast_block_raw_pre
-se_fast_block_raw_post
-se_std_block_raw_pre
-se_std_block_raw_post
-se_init_entry_short_pre
-se_init_entry_short_post
-se_step_entry_short_pre
-se_step_entry_short_post
-se_init_entry_reject_pre
-se_init_entry_reject_post
-se_step_entry_reject_pre
-se_step_entry_reject_post
-se_init_short_pre
-se_init_short_post
-se_step_short_pre
-se_step_short_post
-se_init_reject_pre
-se_init_reject_post
-se_step_reject_pre
-se_step_reject_post
-se_init_entry_zlib_dict_pre
-se_init_entry_zlib_dict_post
-se_init_entry_raw_dict_pre
-se_init_entry_raw_dict_post
-se_init_entry_raw_pre
-se_init_entry_raw_post
-se_init_entry_zlib_pre
-se_init_entry_zlib_post
-se_init_entry_gzip_pre
-se_init_entry_gzip_post
-se_init_zlib_dict_pre
-se_init_zlib_dict_post
-se_init_raw_dict_pre
-se_init_raw_dict_post
-se_init_raw_pre
-se_init_raw_post
-se_init_zlib_pre
-se_init_zlib_post
-se_init_gzip_pre
-se_init_gzip_post
-se_step_entry_need_output_pre
-se_step_entry_need_output_post
-se_step_entry_flush_continue_pre
-se_step_entry_flush_continue_post
-se_step_entry_flush_finish_pre
-se_step_entry_flush_finish_post
-se_step_entry_need_input_pre
-se_step_entry_need_input_post
-se_step_entry_drained_pre
-se_step_entry_drained_post
-se_step_entry_done_pre
-se_step_entry_done_post
-se_step_entry_fill_raw_pre
-se_step_entry_fill_raw_post
-se_step_entry_fill_zlib_pre
-se_step_entry_fill_zlib_post
-se_step_entry_fill_gzip_pre
-se_step_entry_fill_gzip_post
-se_step_need_output_pre
-se_step_need_output_post
-se_step_flush_continue_pre
-se_step_flush_continue_post
-se_step_flush_finish_pre
-se_step_flush_finish_post
-se_step_need_input_pre
-se_step_need_input_post
-se_step_drained_pre
-se_step_drained_post
-se_step_done_pre
-se_step_done_post
-se_step_fill_raw_pre
-se_step_fill_raw_post
-se_step_fill_zlib_pre
-se_step_fill_zlib_post
-se_step_fill_gzip_pre
-se_step_fill_gzip_post
-se_emit_fast_raw_pre
-se_emit_fast_raw_post
-se_emit_fast_slide_pre
-se_emit_fast_slide_post
-se_emit_fast_zlib_pre
-se_emit_fast_zlib_post
-se_emit_fast_gzip_pre
-se_emit_fast_gzip_post
-se_emit_std_raw_pre
-se_emit_std_raw_post
-se_emit_std_slide_pre
-se_emit_std_slide_post
-se_emit_std_zlib_pre
-se_emit_std_zlib_post
-se_emit_std_gzip_pre
-se_emit_std_gzip_post
-se_emit_store_raw_pre
-se_emit_store_raw_post
-se_emit_store_slide_pre
-se_emit_store_slide_post
-se_emit_store_zlib_pre
-se_emit_store_zlib_post
-se_emit_store_gzip_pre
-se_emit_store_gzip_post
-se_extra_spec
-se_spec
-se_event
-se_sum
-```
-
-### From hol_light (84 constants)
-
-```
-*
-+
-,
--
-<
-=
->
-?
-F
-T
-~
-/\
-<=
->=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-GEQ
-MAP
-MOD
-NIL
-SND
-SUC
-bit
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-UNIV
-word
-APPEND
-FILTER
-LENGTH
-_MATCH
-forall
-NUMERAL
-REVERSE
-word_or
-word_sx
-word_zx
-dimindex
-word_add
-word_and
-word_clz
-word_ctz
-word_ige
-word_igt
-word_ile
-word_ilt
-word_mul
-word_not
-word_shl
-word_sub
-word_uge
-word_ugt
-word_ule
-word_ult
-word_xor
-REPLICATE
-word_jdiv
-word_jrem
-word_jrol
-word_jror
-word_jshl
-word_jshr
-word_udiv
-word_umod
-word_ushr
-word_jushr
-_SEQPATTERN
-list_of_seq
-word_popcount
-_UNGUARDED_PATTERN
-```
-
-## Theorem `se_call_emit_std_slide`
-
-614 definitions: 244 in wasm, 21 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 225 in streamencodeproof.
-
-### From logic (21)
-
-```
-hdisj
-hunion
-star
-pts_heap
-pts
-heap_of
-gvals
-globs_ok
-lift
-st
-words_bytes
-arr
-keep
-safer
-inv_ok
-specs_ok
-sl_triple_g
-irreducible
-bounded
-sl_term
-sl_total_g
-```
-
-### From wasm (244)
-
-```
-take
-drop
-takefill
-list_update
-concat
-map_option
-pred_option
-those
-v128
-unop_vec
-binop_vec
-limit_t
-Ki64
-host
-t_num
-t_vec
-t_ref
-valtype
-tp_num
-tp_vec
-tf
-tb
-tab_t
-tab_t_lim
-tab_t_reftype
-v_num
-v_ref
-v_vec
-value
-sx
-sat
-unop_i
-unop_f
-unop
-binop_i
-binop_f
-binop
-testop
-relop_i
-relop_f
-relop
-cvtop
-shape_vec_i
-shape_vec_f
-shape_vec
-loadop_vec
-storeop_vec
-b_e
-inst
-cl
-tab_size
-tab_max
-global
-wstore
-wframe
-einstr
-lholed
-msb_byte
-zero_byte
-negone_byte
-bytes_takefill
-msbyte
-mem_length
-mem_max
-read_bytes
-write_bytes
-mem_append
-int_clz
-int_ctz
-int_popcnt
-int_div_u
-int_div_s
-int_rem_u
-int_rem_s
-int_eqz
-float_neg
-float_abs
-float_ceil
-float_floor
-float_trunc
-float_nearest
-float_sqrt
-float_add
-float_sub
-float_mul
-float_div
-float_min
-float_max
-float_copysign
-float_eq
-float_lt
-float_gt
-float_le
-float_ge
-zero_f32
-zero_f64
-app_ternop_vec_v
-app_test_vec_v
-app_shift_vec_v
-ui32_trunc_f32
-ui32_trunc_sat_f32
-si32_trunc_f32
-si32_trunc_sat_f32
-ui32_trunc_f64
-ui32_trunc_sat_f64
-si32_trunc_f64
-si32_trunc_sat_f64
-ui64_trunc_f32
-ui64_trunc_sat_f32
-si64_trunc_f32
-si64_trunc_sat_f32
-ui64_trunc_f64
-ui64_trunc_sat_f64
-si64_trunc_f64
-si64_trunc_sat_f64
-f32_convert_ui32
-f32_convert_si32
-f32_convert_ui64
-f32_convert_si64
-f64_convert_ui32
-f64_convert_si32
-f64_convert_ui64
-f64_convert_si64
-wasm_demote
-wasm_promote
-deserialise_f32
-deserialise_f64
-serialise_f32
-serialise_f64
-wasm_wrap
-wasm_extend_u
-wasm_extend_s
-le_bytes
-num_of_bytes
-zero_v128
-deserialise_v128
-serialise_v128
-serialise_i32
-serialise_i64
-deserialise_i32
-deserialise_i64
-wasm_bool
-int32_minus_one
-mem_size
-mem_grow
-load
-sign_extend
-load_packed
-store
-store_packed
-store_tab1
-load_tabs1
-store_tabs1
-grow_tab
-host_func_apply
-wasm_deserialise_num
-bits_num
-bits_vec
-bitzero_num
-bitzero_vec
-bitzero_ref
-bitzero
-n_zeros
-typeof_num
-is_null_ref
-vec_i_length
-vec_f_length
-vec_length
-vec_i_num
-vec_f_num
-vec_num
-t_num_length
-t_vec_length
-tp_num_length
-tp_vec_length
-tp_vec_num
-app_unop_i
-app_unop_i_v
-app_unop_f
-app_unop_f_v
-app_extend_s
-app_unop
-app_binop_i
-app_binop_i_v
-app_binop_f
-app_binop_f_v
-app_binop
-app_testop_i
-app_testop
-app_relop_i
-app_relop_i_v
-app_relop_f
-app_relop_f_v
-app_relop
-insert_lane_vec_bs
-lane_bytes
-v128_u8
-v128_u16
-v128_pack16
-v128_u32
-v128_pack32
-app_unop_vec_v
-v128_bin
-app_binop_vec_v
-app_unop_vec
-app_binop_vec
-app_ternop_vec
-app_test_vec
-app_shift_vec
-app_splat_vec
-app_extract_vec
-app_replace_vec
-read_bytes_vec
-load_packed_vec
-load_vec
-insert_lane_vec
-store_serialise_vec
-cvt_i32
-cvt_i64
-cvt_f32
-cvt_f64
-cvt
-wasm_reinterpret
-cl_type
-tb_tf
-stypes
-sfunc_ind
-sglob_ind
-sglob
-sglob_val
-smem_ind
-tab_cl_ind
-is_some_const_ref_func
-stab_cl_ind
-stab
-stab_ind
-update_glob
-supdate_glob
-v_to_e
-Lfilled
-reduce_simple
-reduce
-lfill
-lh_depth
-```
-
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (83)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-length_formula
-distance_formula
-fixed_litlen_lengths
-fixed_dist_lengths
-widths_take
-Phase
-ZState
-cursor
-history
-produced
-adler_chunk
-adler32
-adler_lo
-adler_hi
-adler32_seed_update
-store_le16
-store_header
-store_block
-store_be32
-append_bits
-reverse_bits
-fixed_width
-fixed_code
-fixed_litlen
-fixed_dist
-fixed_length_index
-fixed_distance_index
-fixed_field
-fixed_symbol_field
-fixed_match_end
-fixed_match_fields
-match_span
-fast_stored_fields
-fast_emit
-FixedToken
-field_end
-write_fields
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-packet_legal
-flush_bytes
-fast_stored_size
-fast_use_fixed
-fast_cost
-dynamic_code
-dynamic_symbol
-cl_slot
-cl_fields
-run_fields
-run_stream
-dynamic_header_fields
-dynamic_match_end
-dynamic_match_fields
-dynamic_emit
-standard_emit
-standard_range
-standard_path
-standard_continue
-standard_best
-standard_type
-```
-
-### From crc32proof (5)
-
-```
-crc32_public
-crc_table_word
-crc_entry
-crc_slices
-crc_table_ok
-```
-
-### From deflateproof (31)
-
-```
-enc_out
-enc_pack_token
-enc_lbits
-enc_dbits
-enc_pending
-enc_backlog
-enc_used
-enc_kraft
-enc_shape
-enc_depth
-enc_cl_ordered
-enc_cl_prefix
-enc_token_word
-enc_price
-enc_field_word
-enc_coded
-enc_in_tree
-enc_covers
-enc_covered
-enc_dynamic_charge
-enc_dynamic_cost
-enc_book
-enc_fields_at
-enc_supply
-enc_scan
-enc_packet
-enc_padded
-enc_plan
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
-```
-
-### From streamencodeproof (225)
-
-```
-se_length_code
-se_write16_code
-se_copy_code
-se_clear_code
-se_write_be_code
-se_write_code
-se_read_code
-se_pointer_code
-se_standard_scan_code
-se_basic_block_code
-se_validate_runs_code
-se_validate_and_assign_codes_code
-se_price_dynamic_code
-se_prepare_header_code
-se_emit_dynamic_block_code
-se_rle_encode_lengths_code
-se_cl_order_size_code
-se_trim_lengths_code
-se_add_cl_leaf_code
-se_merge_queues_code
-se_sort_leaves_code
-se_count_symbols_code
-se_fold_code
-se_update_code
-se_step_code
-se_init_code
-se_step_entry_code
-se_report_code
-se_emit_code
-se_init_entry_code
-se_block_raw_code
-se_encode_block_code
-se_try_dynamic_code
-se_build_huffman_lengths_code
-se_crc_code
-se_natives
-enc_length_pre
-enc_length_post
-enc_pointer_pre
-enc_pointer_post
-se_store_basic_block_pre
-se_store_basic_block_post
-enc_validate_runs_pre
-enc_validate_runs_post
-enc_validate_and_assign_codes_pre
-enc_validate_and_assign_codes_post
-enc_price_dynamic_pre
-enc_price_dynamic_post
-enc_prepare_header_pre
-enc_prepare_header_post
-enc_emit_dynamic_block_pre
-enc_emit_dynamic_block_post
-enc_rle_encode_lengths_pre
-enc_rle_encode_lengths_post
-enc_cl_order_size_pre
-enc_cl_order_size_post
-enc_trim_lengths_pre
-enc_trim_lengths_post
-enc_add_cl_leaf_pre
-enc_add_cl_leaf_post
-enc_merge_queues_pre
-enc_merge_queues_post
-enc_sort_leaves_pre
-enc_sort_leaves_post
-enc_count_symbols_pre
-enc_count_symbols_post
-enc_fold_pre
-enc_fold_post
-enc_update_pre
-enc_update_post
-se_store_encode_block_pre
-se_store_encode_block_post
-enc_build_huffman_lengths_pre
-enc_build_huffman_lengths_post
-enc_crc_pre
-enc_crc_post
-enc_std_add_cl_leaf_pre
-enc_std_add_cl_leaf_post
-enc_fast_basic_block_pre
-enc_fast_basic_block_post
-enc_fast_encode_block_pre
-enc_fast_encode_block_post
-enc_standard_scan_pre
-enc_standard_scan_post
-enc_std_basic_block_pre
-enc_std_basic_block_post
-se_base_spec
-enc_std_try_dynamic_pre
-enc_std_try_dynamic_post
-enc_std_encode_block_pre
-enc_std_encode_block_post
-se_blocks_spec
-se_bad_config
-se_small_mode
-se_check_6
-se_check_5
-se_check_4
-se_check_3
-se_check_2
-se_check_1
-se_check_0
-se_write16_pre
-se_write16_post
-se_copy_pre
-se_copy_post
-se_clear_pre
-se_clear_post
-se_write_be_pre
-se_write_be_post
-se_write_pre
-se_write_post
-se_read_pre
-se_read_post
-se_be_cell_pre
-se_be_cell_post
-se_report_pre
-se_report_post
-se_crc_slice_pre
-se_crc_slice_post
-se_block_raw_pre
-se_block_raw_post
-se_fast_block_raw_pre
-se_fast_block_raw_post
-se_std_block_raw_pre
-se_std_block_raw_post
-se_init_entry_short_pre
-se_init_entry_short_post
-se_step_entry_short_pre
-se_step_entry_short_post
-se_init_entry_reject_pre
-se_init_entry_reject_post
-se_step_entry_reject_pre
-se_step_entry_reject_post
-se_init_short_pre
-se_init_short_post
-se_step_short_pre
-se_step_short_post
-se_init_reject_pre
-se_init_reject_post
-se_step_reject_pre
-se_step_reject_post
-se_init_entry_zlib_dict_pre
-se_init_entry_zlib_dict_post
-se_init_entry_raw_dict_pre
-se_init_entry_raw_dict_post
-se_init_entry_raw_pre
-se_init_entry_raw_post
-se_init_entry_zlib_pre
-se_init_entry_zlib_post
-se_init_entry_gzip_pre
-se_init_entry_gzip_post
-se_init_zlib_dict_pre
-se_init_zlib_dict_post
-se_init_raw_dict_pre
-se_init_raw_dict_post
-se_init_raw_pre
-se_init_raw_post
-se_init_zlib_pre
-se_init_zlib_post
-se_init_gzip_pre
-se_init_gzip_post
-se_step_entry_need_output_pre
-se_step_entry_need_output_post
-se_step_entry_flush_continue_pre
-se_step_entry_flush_continue_post
-se_step_entry_flush_finish_pre
-se_step_entry_flush_finish_post
-se_step_entry_need_input_pre
-se_step_entry_need_input_post
-se_step_entry_drained_pre
-se_step_entry_drained_post
-se_step_entry_done_pre
-se_step_entry_done_post
-se_step_entry_fill_raw_pre
-se_step_entry_fill_raw_post
-se_step_entry_fill_zlib_pre
-se_step_entry_fill_zlib_post
-se_step_entry_fill_gzip_pre
-se_step_entry_fill_gzip_post
-se_step_need_output_pre
-se_step_need_output_post
-se_step_flush_continue_pre
-se_step_flush_continue_post
-se_step_flush_finish_pre
-se_step_flush_finish_post
-se_step_need_input_pre
-se_step_need_input_post
-se_step_drained_pre
-se_step_drained_post
-se_step_done_pre
-se_step_done_post
-se_step_fill_raw_pre
-se_step_fill_raw_post
-se_step_fill_zlib_pre
-se_step_fill_zlib_post
-se_step_fill_gzip_pre
-se_step_fill_gzip_post
-se_emit_fast_raw_pre
-se_emit_fast_raw_post
-se_emit_fast_slide_pre
-se_emit_fast_slide_post
-se_emit_fast_zlib_pre
-se_emit_fast_zlib_post
-se_emit_fast_gzip_pre
-se_emit_fast_gzip_post
-se_emit_std_raw_pre
-se_emit_std_raw_post
-se_emit_std_slide_pre
-se_emit_std_slide_post
-se_emit_std_zlib_pre
-se_emit_std_zlib_post
-se_emit_std_gzip_pre
-se_emit_std_gzip_post
-se_emit_store_raw_pre
-se_emit_store_raw_post
-se_emit_store_slide_pre
-se_emit_store_slide_post
-se_emit_store_zlib_pre
-se_emit_store_zlib_post
-se_emit_store_gzip_pre
-se_emit_store_gzip_post
-se_extra_spec
-se_spec
-se_event
-se_sum
-```
-
-### From hol_light (84 constants)
-
-```
-*
-+
-,
--
-<
-=
->
-?
-F
-T
-~
-/\
-<=
->=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-GEQ
-MAP
-MOD
-NIL
-SND
-SUC
-bit
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-UNIV
-word
-APPEND
-FILTER
-LENGTH
-_MATCH
-forall
-NUMERAL
-REVERSE
-word_or
-word_sx
-word_zx
-dimindex
-word_add
-word_and
-word_clz
-word_ctz
-word_ige
-word_igt
-word_ile
-word_ilt
-word_mul
-word_not
-word_shl
-word_sub
-word_uge
-word_ugt
-word_ule
-word_ult
-word_xor
-REPLICATE
-word_jdiv
-word_jrem
-word_jrol
-word_jror
-word_jshl
-word_jshr
-word_udiv
-word_umod
-word_ushr
-word_jushr
-_SEQPATTERN
-list_of_seq
-word_popcount
-_UNGUARDED_PATTERN
-```
-
-## Theorem `se_packet_slide`
-
-615 definitions: 244 in wasm, 21 in logic, 5 in crc32, 83 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
-
-### From logic (21)
-
-```
-hdisj
-hunion
-star
-pts_heap
-pts
-heap_of
-gvals
-globs_ok
-lift
-st
-words_bytes
-arr
-keep
-safer
-inv_ok
-specs_ok
-sl_triple_g
-irreducible
-bounded
-sl_term
-sl_total_g
-```
-
-### From wasm (244)
-
-```
-take
-drop
-takefill
-list_update
-concat
-map_option
-pred_option
-those
-v128
-unop_vec
-binop_vec
-limit_t
-Ki64
-host
-t_num
-t_vec
-t_ref
-valtype
-tp_num
-tp_vec
-tf
-tb
-tab_t
-tab_t_lim
-tab_t_reftype
-v_num
-v_ref
-v_vec
-value
-sx
-sat
-unop_i
-unop_f
-unop
-binop_i
-binop_f
-binop
-testop
-relop_i
-relop_f
-relop
-cvtop
-shape_vec_i
-shape_vec_f
-shape_vec
-loadop_vec
-storeop_vec
-b_e
-inst
-cl
-tab_size
-tab_max
-global
-wstore
-wframe
-einstr
-lholed
-msb_byte
-zero_byte
-negone_byte
-bytes_takefill
-msbyte
-mem_length
-mem_max
-read_bytes
-write_bytes
-mem_append
-int_clz
-int_ctz
-int_popcnt
-int_div_u
-int_div_s
-int_rem_u
-int_rem_s
-int_eqz
-float_neg
-float_abs
-float_ceil
-float_floor
-float_trunc
-float_nearest
-float_sqrt
-float_add
-float_sub
-float_mul
-float_div
-float_min
-float_max
-float_copysign
-float_eq
-float_lt
-float_gt
-float_le
-float_ge
-zero_f32
-zero_f64
-app_ternop_vec_v
-app_test_vec_v
-app_shift_vec_v
-ui32_trunc_f32
-ui32_trunc_sat_f32
-si32_trunc_f32
-si32_trunc_sat_f32
-ui32_trunc_f64
-ui32_trunc_sat_f64
-si32_trunc_f64
-si32_trunc_sat_f64
-ui64_trunc_f32
-ui64_trunc_sat_f32
-si64_trunc_f32
-si64_trunc_sat_f32
-ui64_trunc_f64
-ui64_trunc_sat_f64
-si64_trunc_f64
-si64_trunc_sat_f64
-f32_convert_ui32
-f32_convert_si32
-f32_convert_ui64
-f32_convert_si64
-f64_convert_ui32
-f64_convert_si32
-f64_convert_ui64
-f64_convert_si64
-wasm_demote
-wasm_promote
-deserialise_f32
-deserialise_f64
-serialise_f32
-serialise_f64
-wasm_wrap
-wasm_extend_u
-wasm_extend_s
-le_bytes
-num_of_bytes
-zero_v128
-deserialise_v128
-serialise_v128
-serialise_i32
-serialise_i64
-deserialise_i32
-deserialise_i64
-wasm_bool
-int32_minus_one
-mem_size
-mem_grow
-load
-sign_extend
-load_packed
-store
-store_packed
-store_tab1
-load_tabs1
-store_tabs1
-grow_tab
-host_func_apply
-wasm_deserialise_num
-bits_num
-bits_vec
-bitzero_num
-bitzero_vec
-bitzero_ref
-bitzero
-n_zeros
-typeof_num
-is_null_ref
-vec_i_length
-vec_f_length
-vec_length
-vec_i_num
-vec_f_num
-vec_num
-t_num_length
-t_vec_length
-tp_num_length
-tp_vec_length
-tp_vec_num
-app_unop_i
-app_unop_i_v
-app_unop_f
-app_unop_f_v
-app_extend_s
-app_unop
-app_binop_i
-app_binop_i_v
-app_binop_f
-app_binop_f_v
-app_binop
-app_testop_i
-app_testop
-app_relop_i
-app_relop_i_v
-app_relop_f
-app_relop_f_v
-app_relop
-insert_lane_vec_bs
-lane_bytes
-v128_u8
-v128_u16
-v128_pack16
-v128_u32
-v128_pack32
-app_unop_vec_v
-v128_bin
-app_binop_vec_v
-app_unop_vec
-app_binop_vec
-app_ternop_vec
-app_test_vec
-app_shift_vec
-app_splat_vec
-app_extract_vec
-app_replace_vec
-read_bytes_vec
-load_packed_vec
-load_vec
-insert_lane_vec
-store_serialise_vec
-cvt_i32
-cvt_i64
-cvt_f32
-cvt_f64
-cvt
-wasm_reinterpret
-cl_type
-tb_tf
-stypes
-sfunc_ind
-sglob_ind
-sglob
-sglob_val
-smem_ind
-tab_cl_ind
-is_some_const_ref_func
-stab_cl_ind
-stab
-stab_ind
-update_glob
-supdate_glob
-v_to_e
-Lfilled
-reduce_simple
-reduce
-lfill
-lh_depth
-```
-
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (83)
-
-```
-stream_bit
-in_bits
-le_bits
-align_byte
-count
-first
-code_space
-tree_complete
-tree_singleton
-valid_code_tree
-valid_litlen_tree
-valid_distance_tree
-len_base
-len_extra
-dist_base
-dist_extra
-cl_order
-length_formula
-distance_formula
-fixed_litlen_lengths
-fixed_dist_lengths
-widths_take
-Phase
-ZState
-cursor
-history
-produced
-adler_chunk
-adler32
-adler_lo
-adler_hi
-adler32_seed_update
-store_le16
-store_header
-store_block
-store_be32
-append_bits
-reverse_bits
-fixed_width
-fixed_code
-fixed_litlen
-fixed_dist
-fixed_length_index
-fixed_distance_index
-fixed_field
-fixed_symbol_field
-fixed_match_end
-fixed_match_fields
-match_span
-fast_stored_fields
-fast_emit
-FixedToken
-field_end
-write_fields
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-packet_legal
-flush_bytes
-fast_stored_size
-fast_use_fixed
-fast_cost
-dynamic_code
-dynamic_symbol
-cl_slot
-cl_fields
-run_fields
-run_stream
-dynamic_header_fields
-dynamic_match_end
-dynamic_match_fields
-dynamic_emit
-standard_emit
-standard_range
-standard_path
-standard_continue
-standard_best
-standard_type
-```
-
-### From crc32proof (5)
-
-```
-crc32_public
-crc_table_word
-crc_entry
-crc_slices
-crc_table_ok
-```
-
-### From deflateproof (31)
-
-```
-enc_out
-enc_pack_token
-enc_lbits
-enc_dbits
-enc_pending
-enc_backlog
-enc_used
-enc_kraft
-enc_shape
-enc_depth
-enc_cl_ordered
-enc_cl_prefix
-enc_token_word
-enc_price
-enc_field_word
-enc_coded
-enc_in_tree
-enc_covers
-enc_covered
-enc_dynamic_charge
-enc_dynamic_cost
-enc_book
-enc_fields_at
-enc_supply
-enc_scan
-enc_packet
-enc_padded
-enc_plan
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
-```
-
-### From streamencodeproof (226)
-
-```
-se_length_code
-se_write16_code
-se_copy_code
-se_clear_code
-se_write_be_code
-se_write_code
-se_read_code
-se_pointer_code
-se_standard_scan_code
-se_basic_block_code
-se_validate_runs_code
-se_validate_and_assign_codes_code
-se_price_dynamic_code
-se_prepare_header_code
-se_emit_dynamic_block_code
-se_rle_encode_lengths_code
-se_cl_order_size_code
-se_trim_lengths_code
-se_add_cl_leaf_code
-se_merge_queues_code
-se_sort_leaves_code
-se_count_symbols_code
-se_fold_code
-se_update_code
-se_step_code
-se_init_code
-se_step_entry_code
-se_report_code
-se_emit_code
-se_init_entry_code
-se_block_raw_code
-se_encode_block_code
-se_try_dynamic_code
-se_build_huffman_lengths_code
-se_crc_code
-se_natives
-se_required
-enc_length_pre
-enc_length_post
-enc_pointer_pre
-enc_pointer_post
-se_store_basic_block_pre
-se_store_basic_block_post
-enc_validate_runs_pre
-enc_validate_runs_post
-enc_validate_and_assign_codes_pre
-enc_validate_and_assign_codes_post
-enc_price_dynamic_pre
-enc_price_dynamic_post
-enc_prepare_header_pre
-enc_prepare_header_post
-enc_emit_dynamic_block_pre
-enc_emit_dynamic_block_post
-enc_rle_encode_lengths_pre
-enc_rle_encode_lengths_post
-enc_cl_order_size_pre
-enc_cl_order_size_post
-enc_trim_lengths_pre
-enc_trim_lengths_post
-enc_add_cl_leaf_pre
-enc_add_cl_leaf_post
-enc_merge_queues_pre
-enc_merge_queues_post
-enc_sort_leaves_pre
-enc_sort_leaves_post
-enc_count_symbols_pre
-enc_count_symbols_post
-enc_fold_pre
-enc_fold_post
-enc_update_pre
-enc_update_post
-se_store_encode_block_pre
-se_store_encode_block_post
-enc_build_huffman_lengths_pre
-enc_build_huffman_lengths_post
-enc_crc_pre
-enc_crc_post
-enc_std_add_cl_leaf_pre
-enc_std_add_cl_leaf_post
-enc_fast_basic_block_pre
-enc_fast_basic_block_post
-enc_fast_encode_block_pre
-enc_fast_encode_block_post
-enc_standard_scan_pre
-enc_standard_scan_post
-enc_std_basic_block_pre
-enc_std_basic_block_post
-se_base_spec
-enc_std_try_dynamic_pre
-enc_std_try_dynamic_post
-enc_std_encode_block_pre
-enc_std_encode_block_post
-se_blocks_spec
-se_bad_config
-se_small_mode
-se_check_6
-se_check_5
-se_check_4
-se_check_3
-se_check_2
-se_check_1
-se_check_0
-se_write16_pre
-se_write16_post
-se_copy_pre
-se_copy_post
-se_clear_pre
-se_clear_post
-se_write_be_pre
-se_write_be_post
-se_write_pre
-se_write_post
-se_read_pre
-se_read_post
-se_be_cell_pre
-se_be_cell_post
-se_report_pre
-se_report_post
-se_crc_slice_pre
-se_crc_slice_post
-se_block_raw_pre
-se_block_raw_post
-se_fast_block_raw_pre
-se_fast_block_raw_post
-se_std_block_raw_pre
-se_std_block_raw_post
-se_init_entry_short_pre
-se_init_entry_short_post
-se_step_entry_short_pre
-se_step_entry_short_post
-se_init_entry_reject_pre
-se_init_entry_reject_post
-se_step_entry_reject_pre
-se_step_entry_reject_post
-se_init_short_pre
-se_init_short_post
-se_step_short_pre
-se_step_short_post
-se_init_reject_pre
-se_init_reject_post
-se_step_reject_pre
-se_step_reject_post
-se_init_entry_zlib_dict_pre
-se_init_entry_zlib_dict_post
-se_init_entry_raw_dict_pre
-se_init_entry_raw_dict_post
-se_init_entry_raw_pre
-se_init_entry_raw_post
-se_init_entry_zlib_pre
-se_init_entry_zlib_post
-se_init_entry_gzip_pre
-se_init_entry_gzip_post
-se_init_zlib_dict_pre
-se_init_zlib_dict_post
-se_init_raw_dict_pre
-se_init_raw_dict_post
-se_init_raw_pre
-se_init_raw_post
-se_init_zlib_pre
-se_init_zlib_post
-se_init_gzip_pre
-se_init_gzip_post
-se_step_entry_need_output_pre
-se_step_entry_need_output_post
-se_step_entry_flush_continue_pre
-se_step_entry_flush_continue_post
-se_step_entry_flush_finish_pre
-se_step_entry_flush_finish_post
-se_step_entry_need_input_pre
-se_step_entry_need_input_post
-se_step_entry_drained_pre
-se_step_entry_drained_post
-se_step_entry_done_pre
-se_step_entry_done_post
-se_step_entry_fill_raw_pre
-se_step_entry_fill_raw_post
-se_step_entry_fill_zlib_pre
-se_step_entry_fill_zlib_post
-se_step_entry_fill_gzip_pre
-se_step_entry_fill_gzip_post
-se_step_need_output_pre
-se_step_need_output_post
-se_step_flush_continue_pre
-se_step_flush_continue_post
-se_step_flush_finish_pre
-se_step_flush_finish_post
-se_step_need_input_pre
-se_step_need_input_post
-se_step_drained_pre
-se_step_drained_post
-se_step_done_pre
-se_step_done_post
-se_step_fill_raw_pre
-se_step_fill_raw_post
-se_step_fill_zlib_pre
-se_step_fill_zlib_post
-se_step_fill_gzip_pre
-se_step_fill_gzip_post
-se_emit_fast_raw_pre
-se_emit_fast_raw_post
-se_emit_fast_slide_pre
-se_emit_fast_slide_post
-se_emit_fast_zlib_pre
-se_emit_fast_zlib_post
-se_emit_fast_gzip_pre
-se_emit_fast_gzip_post
-se_emit_std_raw_pre
-se_emit_std_raw_post
-se_emit_std_slide_pre
-se_emit_std_slide_post
-se_emit_std_zlib_pre
-se_emit_std_zlib_post
-se_emit_std_gzip_pre
-se_emit_std_gzip_post
-se_emit_store_raw_pre
-se_emit_store_raw_post
-se_emit_store_slide_pre
-se_emit_store_slide_post
-se_emit_store_zlib_pre
-se_emit_store_zlib_post
-se_emit_store_gzip_pre
-se_emit_store_gzip_post
-se_extra_spec
-se_spec
-se_event
-se_sum
-```
-
-### From hol_light (84 constants)
-
-```
-*
-+
-,
--
-<
-=
->
-?
-F
-T
-~
-/\
-<=
->=
-EL
-HD
-TL
-\/
-_0
-==>
-ALL
-DIV
-EXP
-FST
-GEQ
-MAP
-MOD
-NIL
-SND
-SUC
-bit
-val
-BIT0
-BIT1
-COND
-CONS
-LAST
-NONE
-SOME
-UNIV
-word
-APPEND
-FILTER
-LENGTH
-_MATCH
-forall
-NUMERAL
-REVERSE
-word_or
-word_sx
-word_zx
-dimindex
-word_add
-word_and
-word_clz
-word_ctz
-word_ige
-word_igt
-word_ile
-word_ilt
-word_mul
-word_not
-word_shl
-word_sub
-word_uge
-word_ugt
-word_ule
-word_ult
-word_xor
-REPLICATE
-word_jdiv
-word_jrem
-word_jrol
-word_jror
-word_jshl
-word_jshr
-word_udiv
-word_umod
-word_ushr
-word_jushr
-_SEQPATTERN
-list_of_seq
-word_popcount
-_UNGUARDED_PATTERN
-```
-
-## Theorem `se_call_emit_store_raw`
-
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+623 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 233 in streamencodeproof.
 
 ### From logic (21)
 
@@ -105656,7 +109110,6 @@ store_le16
 store_header
 store_block
 store_be32
-store_gtail
 append_bits
 reverse_bits
 fixed_width
@@ -105704,6 +109157,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -105752,7 +109206,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (233)
 
 ```
 se_length_code
@@ -105976,6 +109430,3020 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_call_emit_fast_slide`
+
+623 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 233 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (233)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_call_emit_std_slide`
+
+623 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 233 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (233)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_packet_slide`
+
+624 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (234)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_required
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_call_emit_store_raw`
+
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (85)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+store_gtail
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (234)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -106074,7 +112542,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_store_zlib`
 
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -106361,7 +112829,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -106448,6 +112916,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -106496,7 +112965,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -106720,6 +113189,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -106818,7 +113295,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_store_gzip`
 
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -107105,7 +113582,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -107192,6 +113669,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -107240,7 +113718,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -107464,6 +113942,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -107562,7 +114048,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_fast_raw`
 
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -107849,7 +114335,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -107936,6 +114422,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -107984,7 +114471,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -108208,6 +114695,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -108306,7 +114801,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_fast_zlib`
 
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -108593,7 +115088,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -108680,6 +115175,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -108728,7 +115224,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -108952,6 +115448,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -109050,7 +115554,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_fast_gzip`
 
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -109337,7 +115841,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -109424,6 +115928,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -109472,7 +115977,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -109696,6 +116201,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -109794,7 +116307,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_std_raw`
 
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -110081,7 +116594,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -110168,6 +116681,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -110216,7 +116730,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -110440,6 +116954,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -110538,7 +117060,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_std_zlib`
 
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -110825,7 +117347,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -110912,6 +117434,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -110960,7 +117483,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -111184,6 +117707,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -111282,7 +117813,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_call_emit_std_gzip`
 
-616 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 226 in streamencodeproof.
+625 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -111569,7 +118100,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -111656,6 +118187,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -111704,7 +118236,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (226)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -111928,6 +118460,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
@@ -112026,7 +118566,761 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_packet_final`
 
-617 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 227 in streamencodeproof.
+626 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 235 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (85)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+store_gtail
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (235)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_required
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
+se_trailer
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_call_emit_sync_empty`
+
+624 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
 
 ### From logic (21)
 
@@ -112352,7 +119646,6 @@ store_le16
 store_header
 store_block
 store_be32
-store_gtail
 append_bits
 reverse_bits
 fixed_width
@@ -112400,6 +119693,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -112448,7 +119742,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (227)
+### From streamencodeproof (234)
 
 ```
 se_length_code
@@ -112673,10 +119967,3022 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_event
-se_trailer
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_call_emit_store_sync`
+
+623 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 233 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (233)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_call_emit_fast_sync`
+
+623 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 233 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (233)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_call_emit_std_sync`
+
+623 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 233 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (233)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
+se_sum
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_packet_sync`
+
+624 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 234 in streamencodeproof.
+
+### From logic (21)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (84)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+store_le16
+store_header
+store_block
+store_be32
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_best
+standard_type
+sync_marker
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (31)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (234)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_required
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_event
 se_sum
 ```
 
@@ -112771,7 +123077,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_page_pack`
 
-117 definitions: 4 in wasm, 0 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 13 in streamencodeproof.
+91 definitions: 4 in wasm, 0 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 3 in deflateproof, 11 in streamencodeproof.
 
 ### From logic (0)
 
@@ -112798,7 +123104,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -112826,19 +123132,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -112856,18 +123157,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -112881,9 +123170,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -112892,34 +123183,23 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (13)
+### From streamencodeproof (11)
 
 ```
 se_required
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -112927,7 +123207,7 @@ se_live
 se_page
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -112936,7 +123216,6 @@ se_page
 -
 <
 =
->
 ?
 F
 T
@@ -113099,7 +123378,7 @@ word_ushr
 
 ## Theorem `se_state_open`
 
-133 definitions: 9 in wasm, 8 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 16 in streamencodeproof.
+107 definitions: 9 in wasm, 8 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 3 in deflateproof, 14 in streamencodeproof.
 
 ### From logic (8)
 
@@ -113138,7 +123417,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -113166,19 +123445,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -113196,18 +123470,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -113221,9 +123483,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -113232,35 +123496,24 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (16)
+### From streamencodeproof (14)
 
 ```
 se_required
 se_header
 se_image
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -113270,7 +123523,7 @@ se_page
 se_contents
 ```
 
-### From hol_light (53 constants)
+### From hol_light (52 constants)
 
 ```
 *
@@ -113279,7 +123532,6 @@ se_contents
 -
 <
 =
->
 ?
 F
 T
@@ -113330,7 +123582,7 @@ word_ushr
 
 ## Theorem `se_state_close`
 
-133 definitions: 9 in wasm, 8 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 16 in streamencodeproof.
+107 definitions: 9 in wasm, 8 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 3 in deflateproof, 14 in streamencodeproof.
 
 ### From logic (8)
 
@@ -113369,7 +123621,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -113397,19 +123649,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -113427,18 +123674,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -113452,9 +123687,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -113463,35 +123700,24 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (16)
+### From streamencodeproof (14)
 
 ```
 se_required
 se_header
 se_image
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -113501,7 +123727,7 @@ se_page
 se_contents
 ```
 
-### From hol_light (53 constants)
+### From hol_light (52 constants)
 
 ```
 *
@@ -113510,7 +123736,6 @@ se_contents
 -
 <
 =
->
 ?
 F
 T
@@ -113561,7 +123786,7 @@ word_ushr
 
 ## Theorem `se_stage_enter`
 
-139 definitions: 11 in wasm, 9 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 19 in streamencodeproof.
+113 definitions: 11 in wasm, 9 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 3 in deflateproof, 17 in streamencodeproof.
 
 ### From logic (9)
 
@@ -113603,7 +123828,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -113631,19 +123856,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -113661,18 +123881,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -113686,9 +123894,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -113697,36 +123907,25 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (19)
+### From streamencodeproof (17)
 
 ```
 se_rank
 se_required
 se_header
 se_image
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -113738,7 +123937,7 @@ se_contents
 se_stage_0
 ```
 
-### From hol_light (53 constants)
+### From hol_light (52 constants)
 
 ```
 *
@@ -113747,7 +123946,6 @@ se_stage_0
 -
 <
 =
->
 ?
 F
 T
@@ -113798,7 +123996,7 @@ word_ushr
 
 ## Theorem `se_stage_leave`
 
-139 definitions: 11 in wasm, 9 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 19 in streamencodeproof.
+113 definitions: 11 in wasm, 9 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 3 in deflateproof, 17 in streamencodeproof.
 
 ### From logic (9)
 
@@ -113840,7 +124038,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -113868,19 +124066,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -113898,18 +124091,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -113923,9 +124104,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -113934,36 +124117,25 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (19)
+### From streamencodeproof (17)
 
 ```
 se_rank
 se_required
 se_header
 se_image
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -113975,7 +124147,7 @@ se_contents
 se_stage_0
 ```
 
-### From hol_light (53 constants)
+### From hol_light (52 constants)
 
 ```
 *
@@ -113984,7 +124156,6 @@ se_stage_0
 -
 <
 =
->
 ?
 F
 T
@@ -114035,7 +124206,7 @@ word_ushr
 
 ## Theorem `se_reply_ready`
 
-143 definitions: 11 in wasm, 8 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 24 in streamencodeproof.
+117 definitions: 11 in wasm, 8 in logic, 5 in crc32, 68 in compressspec, 0 in crc32proof, 3 in deflateproof, 22 in streamencodeproof.
 
 ### From logic (8)
 
@@ -114076,7 +124247,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (68)
 
 ```
 stream_bit
@@ -114104,19 +124275,14 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
+deflate_bound
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -114134,18 +124300,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -114159,9 +124313,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -114170,24 +124326,15 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (24)
+### From streamencodeproof (22)
 
 ```
 se_status
@@ -114200,12 +124347,10 @@ se_result
 se_required
 se_header
 se_image
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -114216,7 +124361,7 @@ se_contents
 se_reply
 ```
 
-### From hol_light (53 constants)
+### From hol_light (52 constants)
 
 ```
 *
@@ -114225,7 +124370,6 @@ se_reply
 -
 <
 =
->
 ?
 F
 T
@@ -114276,7 +124420,7 @@ word_ushr
 
 ## Theorem `se_turn_report`
 
-615 definitions: 244 in wasm, 21 in logic, 5 in crc32, 84 in compressspec, 5 in crc32proof, 31 in deflateproof, 225 in streamencodeproof.
+624 definitions: 244 in wasm, 21 in logic, 5 in crc32, 85 in compressspec, 5 in crc32proof, 31 in deflateproof, 233 in streamencodeproof.
 
 ### From logic (21)
 
@@ -114563,7 +124707,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (84)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -114650,6 +124794,7 @@ standard_path
 standard_continue
 standard_best
 standard_type
+sync_marker
 ```
 
 ### From crc32proof (5)
@@ -114698,7 +124843,7 @@ enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (225)
+### From streamencodeproof (233)
 
 ```
 se_length_code
@@ -114922,6 +125067,14 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
 se_sum
@@ -115019,7 +125172,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_page_slide`
 
-115 definitions: 4 in wasm, 0 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 11 in streamencodeproof.
+115 definitions: 4 in wasm, 0 in logic, 5 in crc32, 85 in compressspec, 0 in crc32proof, 12 in deflateproof, 9 in streamencodeproof.
 
 ### From logic (0)
 
@@ -115046,7 +125199,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -115074,14 +125227,13 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -115130,8 +125282,11 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -115146,34 +125301,32 @@ stream_frame
 enc_pending
 enc_price
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (11)
+### From streamencodeproof (9)
 
 ```
 se_required
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
 se_event
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_page
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -115182,7 +125335,6 @@ se_page
 -
 <
 =
->
 ?
 F
 T
@@ -115228,7 +125380,7 @@ word_ushr
 
 ## Theorem `se_turn_slide`
 
-648 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 243 in streamencodeproof.
+657 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 249 in streamencodeproof.
 
 ### From logic (23)
 
@@ -115517,7 +125669,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -115547,17 +125699,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -115610,10 +125761,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -115654,18 +125809,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (243)
+### From streamencodeproof (249)
 
 ```
 se_length_code
@@ -115765,9 +125920,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -115897,11 +126049,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -116006,7 +126167,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_branch_slide`
 
-658 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 253 in streamencodeproof.
+667 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 259 in streamencodeproof.
 
 ### From logic (23)
 
@@ -116295,7 +126456,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -116325,17 +126486,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -116388,10 +126548,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -116432,18 +126596,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (253)
+### From streamencodeproof (259)
 
 ```
 se_length_code
@@ -116550,9 +126714,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -116682,11 +126843,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -116697,7 +126867,7 @@ se_step_answer
 se_cursor
 se_page
 se_contents
-se_stage_3
+se_stage_4
 se_reply
 ```
 
@@ -116794,7 +126964,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_page_final`
 
-116 definitions: 4 in wasm, 0 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 12 in streamencodeproof.
+116 definitions: 4 in wasm, 0 in logic, 5 in crc32, 85 in compressspec, 0 in crc32proof, 12 in deflateproof, 10 in streamencodeproof.
 
 ### From logic (0)
 
@@ -116821,7 +126991,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (85)
 
 ```
 stream_bit
@@ -116849,14 +127019,13 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -116905,8 +127074,11 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -116921,35 +127093,33 @@ stream_frame
 enc_pending
 enc_price
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (12)
+### From streamencodeproof (10)
 
 ```
 se_required
 se_header
-se_fast_blocks
-se_std_blocks
-se_trace
-se_path
 se_event
-se_prefix
+se_slide_window
+se_sync_prefix
 se_trailer
 se_buffered
+se_flushing
 se_sealed
 se_page
 ```
 
-### From hol_light (48 constants)
+### From hol_light (47 constants)
 
 ```
 *
@@ -116958,7 +127128,6 @@ se_page
 -
 <
 =
->
 ?
 F
 T
@@ -117004,7 +127173,7 @@ word_ushr
 
 ## Theorem `se_turn_final`
 
-648 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 243 in streamencodeproof.
+657 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 249 in streamencodeproof.
 
 ### From logic (23)
 
@@ -117293,7 +127462,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -117323,17 +127492,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -117386,10 +127554,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -117430,18 +127602,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (243)
+### From streamencodeproof (249)
 
 ```
 se_length_code
@@ -117541,9 +127713,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -117673,11 +127842,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -117782,7 +127960,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_branch_final`
 
-657 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 252 in streamencodeproof.
+666 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 258 in streamencodeproof.
 
 ### From logic (23)
 
@@ -118071,7 +128249,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -118101,17 +128279,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -118164,10 +128341,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -118208,18 +128389,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (252)
+### From streamencodeproof (258)
 
 ```
 se_length_code
@@ -118326,9 +128507,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -118458,11 +128636,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -118473,6 +128660,3394 @@ se_step_answer
 se_cursor
 se_page
 se_contents
+se_reply
+```
+
+### From hol_light (86 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+PAIRWISE
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_page_sync`
+
+116 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec, 0 in crc32proof, 12 in deflateproof, 9 in streamencodeproof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (4)
+
+```
+take
+drop
+le_bytes
+serialise_i32
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (86)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+deflate_bound
+store_le16
+store_header
+store_block
+store_be32
+store_zhead
+store_ghead
+store_gtail
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+fast_zlib
+fast_gzip
+FixedToken
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+flush_bytes
+fast_stored_size
+fast_use_fixed
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_wire
+stream_seed
+stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From deflateproof (12)
+
+```
+enc_pending
+enc_price
+enc_scan
+enc_seen
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_route
+enc_std_prefix
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (9)
+
+```
+se_required
+se_header
+se_event
+se_slide_window
+se_sync_prefix
+se_buffered
+se_flushing
+se_sealed
+se_page
+```
+
+### From hol_light (47 constants)
+
+```
+*
++
+,
+-
+<
+=
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+word
+APPEND
+FILTER
+LENGTH
+forall
+NUMERAL
+REVERSE
+word_zx
+word_not
+word_xor
+REPLICATE
+word_ushr
+```
+
+## Theorem `se_turn_sync`
+
+657 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 249 in streamencodeproof.
+
+### From logic (23)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+region_bytes
+region_heap
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (97)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+deflate_bound
+store_le16
+store_header
+store_block
+store_be32
+store_zhead
+store_ghead
+store_gtail
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+fast_zlib
+fast_gzip
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_wire
+standard_best
+standard_type
+stream_seed
+stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (34)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_seen
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_route
+enc_std_prefix
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (249)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_min
+se_rank
+se_required
+se_header
+se_image
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_slide_window
+se_sync_prefix
+se_buffered
+se_flushing
+se_sealed
+se_sum
+se_control
+se_live
+se_step_back
+se_step_memory
+se_cursor
+se_page
+se_contents
+```
+
+### From hol_light (86 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+PAIRWISE
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_branch_sync`
+
+667 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 259 in streamencodeproof.
+
+### From logic (23)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+region_bytes
+region_heap
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (97)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+deflate_bound
+store_le16
+store_header
+store_block
+store_be32
+store_zhead
+store_ghead
+store_gtail
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+fast_zlib
+fast_gzip
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_wire
+standard_best
+standard_type
+stream_seed
+stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (34)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_seen
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_route
+enc_std_prefix
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (259)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_min
+se_rank
+se_status
+se_phase
+se_pos
+se_pending
+se_left
+se_room
+se_result
+se_required
+se_header
+se_image
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_slide_window
+se_sync_prefix
+se_buffered
+se_flushing
+se_sealed
+se_sum
+se_control
+se_live
+se_step_back
+se_step_memory
+se_step_answer
+se_cursor
+se_page
+se_contents
+se_stage_6
+se_reply
+```
+
+### From hol_light (86 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+PAIRWISE
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_traverse_6`
+
+667 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 259 in streamencodeproof.
+
+### From logic (23)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+region_bytes
+region_heap
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (97)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+deflate_bound
+store_le16
+store_header
+store_block
+store_be32
+store_zhead
+store_ghead
+store_gtail
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+fast_zlib
+fast_gzip
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_wire
+standard_best
+standard_type
+stream_seed
+stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (34)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_seen
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_route
+enc_std_prefix
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (259)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_min
+se_rank
+se_status
+se_phase
+se_pos
+se_pending
+se_left
+se_room
+se_result
+se_required
+se_header
+se_image
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_slide_window
+se_sync_prefix
+se_buffered
+se_flushing
+se_sealed
+se_sum
+se_control
+se_live
+se_step_back
+se_step_memory
+se_step_answer
+se_cursor
+se_page
+se_contents
+se_stage_6
+se_reply
+```
+
+### From hol_light (86 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+>=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+PAIRWISE
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_shl
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `se_traverse_5`
+
+668 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 260 in streamencodeproof.
+
+### From logic (23)
+
+```
+hdisj
+hunion
+star
+pts_heap
+pts
+heap_of
+gvals
+globs_ok
+lift
+st
+words_bytes
+arr
+keep
+region_bytes
+region_heap
+safer
+inv_ok
+specs_ok
+sl_triple_g
+irreducible
+bounded
+sl_term
+sl_total_g
+```
+
+### From wasm (244)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+lfill
+lh_depth
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (97)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+length_formula
+distance_formula
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+adler_lo
+adler_hi
+adler32_seed_update
+deflate_bound
+store_le16
+store_header
+store_block
+store_be32
+store_zhead
+store_ghead
+store_gtail
+append_bits
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+fast_zlib
+fast_gzip
+FixedToken
+field_end
+write_fields
+pack_fields
+token_fields
+token_ok
+token_push
+token_stream
+token_replay
+tokens_ok
+fixed_block_fields
+packet_legal
+flush_bytes
+fast_stored_size
+fast_use_fixed
+fast_cost
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_continue
+standard_wire
+standard_best
+standard_type
+stream_seed
+stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
+```
+
+### From crc32proof (5)
+
+```
+crc32_public
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (34)
+
+```
+enc_out
+enc_pack_token
+enc_lbits
+enc_dbits
+enc_pending
+enc_backlog
+enc_used
+enc_kraft
+enc_shape
+enc_depth
+enc_cl_ordered
+enc_cl_prefix
+enc_token_word
+enc_price
+enc_field_word
+enc_coded
+enc_in_tree
+enc_covers
+enc_covered
+enc_dynamic_charge
+enc_dynamic_cost
+enc_book
+enc_fields_at
+enc_supply
+enc_scan
+enc_seen
+enc_packet
+enc_padded
+enc_plan
+enc_std_transition
+enc_std_route
+enc_std_prefix
+enc_std_dynamic
+enc_std_plan
+```
+
+### From streamencodeproof (260)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_min
+se_rank
+se_status
+se_phase
+se_pos
+se_pending
+se_left
+se_room
+se_result
+se_required
+se_header
+se_image
+enc_length_pre
+enc_length_post
+enc_pointer_pre
+enc_pointer_post
+se_store_basic_block_pre
+se_store_basic_block_post
+enc_validate_runs_pre
+enc_validate_runs_post
+enc_validate_and_assign_codes_pre
+enc_validate_and_assign_codes_post
+enc_price_dynamic_pre
+enc_price_dynamic_post
+enc_prepare_header_pre
+enc_prepare_header_post
+enc_emit_dynamic_block_pre
+enc_emit_dynamic_block_post
+enc_rle_encode_lengths_pre
+enc_rle_encode_lengths_post
+enc_cl_order_size_pre
+enc_cl_order_size_post
+enc_trim_lengths_pre
+enc_trim_lengths_post
+enc_add_cl_leaf_pre
+enc_add_cl_leaf_post
+enc_merge_queues_pre
+enc_merge_queues_post
+enc_sort_leaves_pre
+enc_sort_leaves_post
+enc_count_symbols_pre
+enc_count_symbols_post
+enc_fold_pre
+enc_fold_post
+enc_update_pre
+enc_update_post
+se_store_encode_block_pre
+se_store_encode_block_post
+enc_build_huffman_lengths_pre
+enc_build_huffman_lengths_post
+enc_crc_pre
+enc_crc_post
+enc_std_add_cl_leaf_pre
+enc_std_add_cl_leaf_post
+enc_fast_basic_block_pre
+enc_fast_basic_block_post
+enc_fast_encode_block_pre
+enc_fast_encode_block_post
+enc_standard_scan_pre
+enc_standard_scan_post
+enc_std_basic_block_pre
+enc_std_basic_block_post
+se_base_spec
+enc_std_try_dynamic_pre
+enc_std_try_dynamic_post
+enc_std_encode_block_pre
+enc_std_encode_block_post
+se_blocks_spec
+se_bad_config
+se_small_mode
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+se_write16_pre
+se_write16_post
+se_copy_pre
+se_copy_post
+se_clear_pre
+se_clear_post
+se_write_be_pre
+se_write_be_post
+se_write_pre
+se_write_post
+se_read_pre
+se_read_post
+se_be_cell_pre
+se_be_cell_post
+se_report_pre
+se_report_post
+se_crc_slice_pre
+se_crc_slice_post
+se_block_raw_pre
+se_block_raw_post
+se_fast_block_raw_pre
+se_fast_block_raw_post
+se_std_block_raw_pre
+se_std_block_raw_post
+se_init_entry_short_pre
+se_init_entry_short_post
+se_step_entry_short_pre
+se_step_entry_short_post
+se_init_entry_reject_pre
+se_init_entry_reject_post
+se_step_entry_reject_pre
+se_step_entry_reject_post
+se_init_short_pre
+se_init_short_post
+se_step_short_pre
+se_step_short_post
+se_init_reject_pre
+se_init_reject_post
+se_step_reject_pre
+se_step_reject_post
+se_init_entry_zlib_dict_pre
+se_init_entry_zlib_dict_post
+se_init_entry_raw_dict_pre
+se_init_entry_raw_dict_post
+se_init_entry_raw_pre
+se_init_entry_raw_post
+se_init_entry_zlib_pre
+se_init_entry_zlib_post
+se_init_entry_gzip_pre
+se_init_entry_gzip_post
+se_init_zlib_dict_pre
+se_init_zlib_dict_post
+se_init_raw_dict_pre
+se_init_raw_dict_post
+se_init_raw_pre
+se_init_raw_post
+se_init_zlib_pre
+se_init_zlib_post
+se_init_gzip_pre
+se_init_gzip_post
+se_step_entry_need_output_pre
+se_step_entry_need_output_post
+se_step_entry_flush_continue_pre
+se_step_entry_flush_continue_post
+se_step_entry_flush_finish_pre
+se_step_entry_flush_finish_post
+se_step_entry_need_input_pre
+se_step_entry_need_input_post
+se_step_entry_drained_pre
+se_step_entry_drained_post
+se_step_entry_done_pre
+se_step_entry_done_post
+se_step_entry_fill_raw_pre
+se_step_entry_fill_raw_post
+se_step_entry_fill_zlib_pre
+se_step_entry_fill_zlib_post
+se_step_entry_fill_gzip_pre
+se_step_entry_fill_gzip_post
+se_step_need_output_pre
+se_step_need_output_post
+se_step_flush_continue_pre
+se_step_flush_continue_post
+se_step_flush_finish_pre
+se_step_flush_finish_post
+se_step_need_input_pre
+se_step_need_input_post
+se_step_drained_pre
+se_step_drained_post
+se_step_done_pre
+se_step_done_post
+se_step_fill_raw_pre
+se_step_fill_raw_post
+se_step_fill_zlib_pre
+se_step_fill_zlib_post
+se_step_fill_gzip_pre
+se_step_fill_gzip_post
+se_emit_fast_raw_pre
+se_emit_fast_raw_post
+se_emit_fast_slide_pre
+se_emit_fast_slide_post
+se_emit_fast_zlib_pre
+se_emit_fast_zlib_post
+se_emit_fast_gzip_pre
+se_emit_fast_gzip_post
+se_emit_std_raw_pre
+se_emit_std_raw_post
+se_emit_std_slide_pre
+se_emit_std_slide_post
+se_emit_std_zlib_pre
+se_emit_std_zlib_post
+se_emit_std_gzip_pre
+se_emit_std_gzip_post
+se_emit_store_raw_pre
+se_emit_store_raw_post
+se_emit_store_slide_pre
+se_emit_store_slide_post
+se_emit_store_zlib_pre
+se_emit_store_zlib_post
+se_emit_store_gzip_pre
+se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
+se_extra_spec
+se_spec
+se_slide_window
+se_sync_prefix
+se_buffered
+se_flushing
+se_sealed
+se_sum
+se_control
+se_live
+se_step_back
+se_step_memory
+se_step_answer
+se_cursor
+se_page
+se_contents
+se_stage_5
+se_stage_6
 se_reply
 ```
 
@@ -118569,7 +132144,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_traverse_4`
 
-658 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 253 in streamencodeproof.
+668 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 260 in streamencodeproof.
 
 ### From logic (23)
 
@@ -118858,7 +132433,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -118888,17 +132463,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -118951,10 +132525,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -118995,18 +132573,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (253)
+### From streamencodeproof (260)
 
 ```
 se_length_code
@@ -119113,9 +132691,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -119245,11 +132820,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -119261,6 +132845,7 @@ se_cursor
 se_page
 se_contents
 se_stage_4
+se_stage_5
 se_reply
 ```
 
@@ -119355,9 +132940,9 @@ word_popcount
 _UNGUARDED_PATTERN
 ```
 
-## Theorem `se_traverse_3`
+## Theorem `se_traverse_2`
 
-659 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 254 in streamencodeproof.
+668 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 260 in streamencodeproof.
 
 ### From logic (23)
 
@@ -119646,7 +133231,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -119676,17 +133261,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -119739,10 +133323,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -119783,18 +133371,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (254)
+### From streamencodeproof (260)
 
 ```
 se_length_code
@@ -119901,9 +133489,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -120033,11 +133618,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -120048,8 +133642,8 @@ se_step_answer
 se_cursor
 se_page
 se_contents
+se_stage_2
 se_stage_3
-se_stage_4
 se_reply
 ```
 
@@ -120146,7 +133740,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_traverse_1`
 
-659 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 254 in streamencodeproof.
+668 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 260 in streamencodeproof.
 
 ### From logic (23)
 
@@ -120435,7 +134029,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -120465,17 +134059,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -120528,10 +134121,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -120572,18 +134169,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (254)
+### From streamencodeproof (260)
 
 ```
 se_length_code
@@ -120690,9 +134287,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -120822,11 +134416,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -120935,7 +134538,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_traverse_0`
 
-659 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 254 in streamencodeproof.
+668 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 260 in streamencodeproof.
 
 ### From logic (23)
 
@@ -121224,7 +134827,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -121254,17 +134857,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -121317,10 +134919,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -121361,18 +134967,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (254)
+### From streamencodeproof (260)
 
 ```
 se_length_code
@@ -121479,9 +135085,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -121611,11 +135214,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -121722,9 +135334,9 @@ word_popcount
 _UNGUARDED_PATTERN
 ```
 
-## Theorem `se_traverse_2`
+## Theorem `se_traverse_3`
 
-659 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 254 in streamencodeproof.
+668 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 260 in streamencodeproof.
 
 ### From logic (23)
 
@@ -122013,7 +135625,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -122043,17 +135655,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -122106,10 +135717,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -122150,18 +135765,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (254)
+### From streamencodeproof (260)
 
 ```
 se_length_code
@@ -122268,9 +135883,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -122400,11 +136012,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -122415,8 +136036,8 @@ se_step_answer
 se_cursor
 se_page
 se_contents
-se_stage_2
 se_stage_3
+se_stage_4
 se_reply
 ```
 
@@ -122513,7 +136134,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_iteration`
 
-654 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 249 in streamencodeproof.
+663 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 255 in streamencodeproof.
 
 ### From logic (23)
 
@@ -122802,7 +136423,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -122832,17 +136453,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -122895,10 +136515,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -122939,18 +136563,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (249)
+### From streamencodeproof (255)
 
 ```
 se_length_code
@@ -123057,9 +136681,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -123189,11 +136810,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -123297,7 +136927,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_step_entry_total`
 
-650 definitions: 244 in wasm, 23 in logic, 5 in crc32, 94 in compressspec, 5 in crc32proof, 34 in deflateproof, 245 in streamencodeproof.
+659 definitions: 244 in wasm, 23 in logic, 5 in crc32, 97 in compressspec, 5 in crc32proof, 34 in deflateproof, 251 in streamencodeproof.
 
 ### From logic (23)
 
@@ -123586,7 +137216,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (94)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -123616,17 +137246,16 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
 adler_lo
 adler_hi
 adler32_seed_update
-store_extra
+deflate_bound
 store_le16
 store_header
 store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
@@ -123679,10 +137308,14 @@ standard_emit
 standard_range
 standard_path
 standard_continue
+standard_wire
 standard_best
 standard_type
 stream_seed
 stream_frame
+sync_marker
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (5)
@@ -123723,18 +137356,18 @@ enc_book
 enc_fields_at
 enc_supply
 enc_scan
-enc_part
-enc_rest
+enc_seen
 enc_packet
 enc_padded
 enc_plan
-enc_window
 enc_std_transition
+enc_std_route
+enc_std_prefix
 enc_std_dynamic
 enc_std_plan
 ```
 
-### From streamencodeproof (245)
+### From streamencodeproof (251)
 
 ```
 se_length_code
@@ -123839,9 +137472,6 @@ enc_std_try_dynamic_post
 enc_std_encode_block_pre
 enc_std_encode_block_post
 se_blocks_spec
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
 se_check_6
@@ -123971,11 +137601,20 @@ se_emit_store_zlib_pre
 se_emit_store_zlib_post
 se_emit_store_gzip_pre
 se_emit_store_gzip_post
+se_emit_sync_empty_pre
+se_emit_sync_empty_post
+se_emit_store_sync_pre
+se_emit_store_sync_post
+se_emit_fast_sync_pre
+se_emit_fast_sync_post
+se_emit_std_sync_pre
+se_emit_std_sync_post
 se_extra_spec
 se_spec
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -124077,7 +137716,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `deflate_init_total`
 
-409 definitions: 243 in wasm, 11 in logic, 5 in crc32, 83 in compressspec, 0 in crc32proof, 12 in deflateproof, 55 in streamencodeproof.
+384 definitions: 243 in wasm, 11 in logic, 5 in crc32, 69 in compressspec, 0 in crc32proof, 3 in deflateproof, 53 in streamencodeproof.
 
 ### From logic (11)
 
@@ -124353,7 +137992,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (83)
+### From compressspec (69)
 
 ```
 stream_bit
@@ -124381,19 +138020,15 @@ ZState
 cursor
 history
 produced
+initial_state
 adler_chunk
 adler32
-store_extra
+deflate_bound
 store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -124411,18 +138046,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -124436,9 +138059,11 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (0)
@@ -124447,24 +138072,15 @@ stream_frame
 
 ```
 
-### From deflateproof (12)
+### From deflateproof (3)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+enc_seen
+enc_std_route
+enc_std_prefix
 ```
 
-### From streamencodeproof (55)
+### From streamencodeproof (53)
 
 ```
 se_length_code
@@ -124510,14 +138126,12 @@ se_put
 se_initial_header
 se_initial
 se_execution
-se_fast_blocks
-se_std_blocks
-se_trace
 se_bad_config
 se_small_mode
-se_path
-se_prefix
+se_slide_window
+se_sync_prefix
 se_buffered
+se_flushing
 se_sealed
 se_sum
 se_control
@@ -124614,7 +138228,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `se_roundtrip_from_step`
 
-493 definitions: 243 in wasm, 12 in logic, 5 in crc32, 157 in compressspec, 4 in crc32proof, 12 in deflateproof, 60 in streamencodeproof.
+461 definitions: 243 in wasm, 12 in logic, 5 in crc32, 140 in compressspec, 4 in crc32proof, 0 in deflateproof, 57 in streamencodeproof.
 
 ### From logic (12)
 
@@ -124891,7 +138505,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (157)
+### From compressspec (140)
 
 ```
 stream_bit
@@ -124992,17 +138606,10 @@ gzip_body
 gzip_member_at
 spec_gzip_member_into
 deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -125020,18 +138627,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -125045,12 +138640,14 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_flat
 stream_seed
 stream_frame
 stream_overhead
 stream_call_bound
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (4)
@@ -125062,24 +138659,13 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (12)
+### From deflateproof (0)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+
 ```
 
-### From streamencodeproof (60)
+### From streamencodeproof (57)
 
 ```
 se_length_code
@@ -125132,9 +138718,6 @@ se_put
 se_initial_header
 se_initial
 se_execution
-se_fast_blocks
-se_std_blocks
-se_trace
 se_check_6
 se_check_5
 se_check_4
@@ -125233,9 +138816,9 @@ word_popcount
 _UNGUARDED_PATTERN
 ```
 
-## Theorem `deflate_step_total`
+## Theorem `se_sync_roundtrip_from_step`
 
-421 definitions: 243 in wasm, 12 in logic, 5 in crc32, 85 in compressspec, 4 in crc32proof, 12 in deflateproof, 60 in streamencodeproof.
+461 definitions: 243 in wasm, 12 in logic, 5 in crc32, 140 in compressspec, 4 in crc32proof, 0 in deflateproof, 57 in streamencodeproof.
 
 ### From logic (12)
 
@@ -125512,7 +139095,7 @@ crc_upd
 crc32
 ```
 
-### From compressspec (85)
+### From compressspec (140)
 
 ```
 stream_bit
@@ -125527,33 +139110,96 @@ tree_singleton
 valid_code_tree
 valid_litlen_tree
 valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
 len_base
 len_extra
 dist_base
 dist_extra
 cl_order
+copy
 fixed_litlen_lengths
 fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
 widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
 Phase
 ZState
+DecodeResult
+StepResult
 cursor
 history
+zphase
 produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
 adler_chunk
 adler32
+zbyte
+zheader_valid
+zwindow
+has_dictionary
+adler_trailer
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_into
+check_dict_trailer
+finish_dict
+dict_payload
+dict_request
+spec_zlib_dict_into
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+spec_gzip_member_into
 deflate_bound
-store_extra
-store_le16
-store_header
-store_block
-store_stream
-spec_store_blocks
 store_be32
 store_zhead
 store_ghead
 store_gtail
-append_bits
 reverse_bits
 fixed_width
 fixed_code
@@ -125571,18 +139217,6 @@ fast_emit
 fast_seed
 fast_zlib
 fast_gzip
-FixedToken
-pack_fields
-token_fields
-token_ok
-token_push
-token_stream
-token_replay
-tokens_ok
-fixed_block_fields
-flush_bytes
-fast_stored_size
-fast_use_fixed
 dynamic_code
 dynamic_symbol
 cl_slot
@@ -125596,10 +139230,14 @@ dynamic_emit
 standard_emit
 standard_range
 standard_path
-standard_continue
+standard_wire
 stream_seed
 stream_frame
 stream_overhead
+sync_flat
+sync_flushes
+sync_deflate_bound
+stream_sync_payload
 ```
 
 ### From crc32proof (4)
@@ -125611,24 +139249,13 @@ crc_slices
 crc_table_ok
 ```
 
-### From deflateproof (12)
+### From deflateproof (0)
 
 ```
-enc_pending
-enc_price
-enc_scan
-enc_part
-enc_rest
-enc_packet
-enc_padded
-enc_plan
-enc_window
-enc_std_transition
-enc_std_dynamic
-enc_std_plan
+
 ```
 
-### From streamencodeproof (60)
+### From streamencodeproof (57)
 
 ```
 se_length_code
@@ -125681,9 +139308,525 @@ se_put
 se_initial_header
 se_initial
 se_execution
-se_fast_blocks
-se_std_blocks
-se_trace
+se_check_6
+se_check_5
+se_check_4
+se_check_3
+se_check_2
+se_check_1
+se_check_0
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+PAIRWISE
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `deflate_step_total`
+
+390 definitions: 243 in wasm, 12 in logic, 5 in crc32, 69 in compressspec, 4 in crc32proof, 0 in deflateproof, 57 in streamencodeproof.
+
+### From logic (12)
+
+```
+hdisj
+hunion
+pts_heap
+heap_of
+gvals
+globs_ok
+words_bytes
+region_bytes
+region_heap
+region_image
+irreducible
+run_k
+```
+
+### From wasm (243)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+reduce_trans
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (69)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+fixed_litlen_lengths
+fixed_dist_lengths
+widths_take
+Phase
+ZState
+cursor
+history
+produced
+initial_state
+adler_chunk
+adler32
+deflate_bound
+store_be32
+store_zhead
+store_ghead
+store_gtail
+reverse_bits
+fixed_width
+fixed_code
+fixed_litlen
+fixed_dist
+fixed_length_index
+fixed_distance_index
+fixed_field
+fixed_symbol_field
+fixed_match_end
+fixed_match_fields
+match_span
+fast_stored_fields
+fast_emit
+fast_seed
+fast_zlib
+fast_gzip
+dynamic_code
+dynamic_symbol
+cl_slot
+cl_fields
+run_fields
+run_stream
+dynamic_header_fields
+dynamic_match_end
+dynamic_match_fields
+dynamic_emit
+standard_emit
+standard_range
+standard_path
+standard_wire
+stream_seed
+stream_frame
+stream_overhead
+sync_deflate_bound
+stream_sync_payload
+```
+
+### From crc32proof (4)
+
+```
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (0)
+
+```
+
+```
+
+### From streamencodeproof (57)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_status
+se_phase
+se_pos
+se_pending
+se_left
+se_room
+se_result
+se_required
+se_header
+se_history
+se_put
+se_initial_header
+se_initial
+se_execution
 se_check_6
 se_check_5
 se_check_4
@@ -126169,6 +140312,548 @@ fast_seed
 stream_flat
 stream_overhead
 stream_call_bound
+```
+
+### From crc32proof (4)
+
+```
+crc_table_word
+crc_entry
+crc_slices
+crc_table_ok
+```
+
+### From deflateproof (0)
+
+```
+
+```
+
+### From streamencodeproof (43)
+
+```
+se_length_code
+se_write16_code
+se_copy_code
+se_clear_code
+se_write_be_code
+se_write_code
+se_read_code
+se_pointer_code
+se_standard_scan_code
+se_basic_block_code
+se_validate_runs_code
+se_validate_and_assign_codes_code
+se_price_dynamic_code
+se_prepare_header_code
+se_emit_dynamic_block_code
+se_rle_encode_lengths_code
+se_cl_order_size_code
+se_trim_lengths_code
+se_add_cl_leaf_code
+se_merge_queues_code
+se_sort_leaves_code
+se_count_symbols_code
+se_fold_code
+se_update_code
+se_step_code
+se_init_code
+se_step_entry_code
+se_report_code
+se_emit_code
+se_init_entry_code
+se_block_raw_code
+se_encode_block_code
+se_try_dynamic_code
+se_build_huffman_lengths_code
+se_crc_code
+se_natives
+se_required
+se_header
+se_history
+se_put
+se_initial_header
+se_initial
+se_execution
+```
+
+### From hol_light (84 constants)
+
+```
+*
++
+,
+-
+<
+=
+>
+?
+F
+T
+~
+/\
+<=
+EL
+HD
+TL
+\/
+_0
+==>
+ALL
+DIV
+EXP
+FST
+GEQ
+MAP
+MOD
+NIL
+SND
+SUC
+bit
+val
+BIT0
+BIT1
+COND
+CONS
+LAST
+NONE
+SOME
+UNIV
+word
+APPEND
+FILTER
+ITLIST
+LENGTH
+_MATCH
+forall
+NUMERAL
+REVERSE
+word_or
+word_sx
+word_zx
+PAIRWISE
+dimindex
+word_add
+word_and
+word_clz
+word_ctz
+word_ige
+word_igt
+word_ile
+word_ilt
+word_mul
+word_not
+word_sub
+word_uge
+word_ugt
+word_ule
+word_ult
+word_xor
+REPLICATE
+word_jdiv
+word_jrem
+word_jrol
+word_jror
+word_jshl
+word_jshr
+word_udiv
+word_umod
+word_ushr
+word_jushr
+_SEQPATTERN
+list_of_seq
+word_popcount
+_UNGUARDED_PATTERN
+```
+
+## Theorem `stream_encode_sync_roundtrip`
+
+413 definitions: 243 in wasm, 12 in logic, 5 in crc32, 106 in compressspec, 4 in crc32proof, 0 in deflateproof, 43 in streamencodeproof.
+
+### From logic (12)
+
+```
+hdisj
+hunion
+pts_heap
+heap_of
+gvals
+globs_ok
+words_bytes
+region_bytes
+region_heap
+region_image
+irreducible
+run_k
+```
+
+### From wasm (243)
+
+```
+take
+drop
+takefill
+list_update
+concat
+map_option
+pred_option
+those
+v128
+unop_vec
+binop_vec
+limit_t
+Ki64
+host
+t_num
+t_vec
+t_ref
+valtype
+tp_num
+tp_vec
+tf
+tb
+tab_t
+tab_t_lim
+tab_t_reftype
+v_num
+v_ref
+v_vec
+value
+sx
+sat
+unop_i
+unop_f
+unop
+binop_i
+binop_f
+binop
+testop
+relop_i
+relop_f
+relop
+cvtop
+shape_vec_i
+shape_vec_f
+shape_vec
+loadop_vec
+storeop_vec
+b_e
+inst
+cl
+tab_size
+tab_max
+global
+wstore
+wframe
+einstr
+lholed
+msb_byte
+zero_byte
+negone_byte
+bytes_takefill
+msbyte
+mem_length
+mem_max
+read_bytes
+write_bytes
+mem_append
+int_clz
+int_ctz
+int_popcnt
+int_div_u
+int_div_s
+int_rem_u
+int_rem_s
+int_eqz
+float_neg
+float_abs
+float_ceil
+float_floor
+float_trunc
+float_nearest
+float_sqrt
+float_add
+float_sub
+float_mul
+float_div
+float_min
+float_max
+float_copysign
+float_eq
+float_lt
+float_gt
+float_le
+float_ge
+zero_f32
+zero_f64
+app_ternop_vec_v
+app_test_vec_v
+app_shift_vec_v
+ui32_trunc_f32
+ui32_trunc_sat_f32
+si32_trunc_f32
+si32_trunc_sat_f32
+ui32_trunc_f64
+ui32_trunc_sat_f64
+si32_trunc_f64
+si32_trunc_sat_f64
+ui64_trunc_f32
+ui64_trunc_sat_f32
+si64_trunc_f32
+si64_trunc_sat_f32
+ui64_trunc_f64
+ui64_trunc_sat_f64
+si64_trunc_f64
+si64_trunc_sat_f64
+f32_convert_ui32
+f32_convert_si32
+f32_convert_ui64
+f32_convert_si64
+f64_convert_ui32
+f64_convert_si32
+f64_convert_ui64
+f64_convert_si64
+wasm_demote
+wasm_promote
+deserialise_f32
+deserialise_f64
+serialise_f32
+serialise_f64
+wasm_wrap
+wasm_extend_u
+wasm_extend_s
+le_bytes
+num_of_bytes
+zero_v128
+deserialise_v128
+serialise_v128
+serialise_i32
+serialise_i64
+deserialise_i32
+deserialise_i64
+wasm_bool
+int32_minus_one
+mem_size
+mem_grow
+load
+sign_extend
+load_packed
+store
+store_packed
+store_tab1
+load_tabs1
+store_tabs1
+grow_tab
+host_func_apply
+wasm_deserialise_num
+bits_num
+bits_vec
+bitzero_num
+bitzero_vec
+bitzero_ref
+bitzero
+n_zeros
+typeof_num
+is_null_ref
+vec_i_length
+vec_f_length
+vec_length
+vec_i_num
+vec_f_num
+vec_num
+t_num_length
+t_vec_length
+tp_num_length
+tp_vec_length
+tp_vec_num
+app_unop_i
+app_unop_i_v
+app_unop_f
+app_unop_f_v
+app_extend_s
+app_unop
+app_binop_i
+app_binop_i_v
+app_binop_f
+app_binop_f_v
+app_binop
+app_testop_i
+app_testop
+app_relop_i
+app_relop_i_v
+app_relop_f
+app_relop_f_v
+app_relop
+insert_lane_vec_bs
+lane_bytes
+v128_u8
+v128_u16
+v128_pack16
+v128_u32
+v128_pack32
+app_unop_vec_v
+v128_bin
+app_binop_vec_v
+app_unop_vec
+app_binop_vec
+app_ternop_vec
+app_test_vec
+app_shift_vec
+app_splat_vec
+app_extract_vec
+app_replace_vec
+read_bytes_vec
+load_packed_vec
+load_vec
+insert_lane_vec
+store_serialise_vec
+cvt_i32
+cvt_i64
+cvt_f32
+cvt_f64
+cvt
+wasm_reinterpret
+cl_type
+tb_tf
+stypes
+sfunc_ind
+sglob_ind
+sglob
+sglob_val
+smem_ind
+tab_cl_ind
+is_some_const_ref_func
+stab_cl_ind
+stab
+stab_ind
+update_glob
+supdate_glob
+v_to_e
+Lfilled
+reduce_simple
+reduce
+reduce_trans
+```
+
+### From crc32 (5)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
+```
+
+### From compressspec (106)
+
+```
+stream_bit
+in_bits
+le_bits
+align_byte
+count
+first
+code_space
+tree_complete
+tree_singleton
+valid_code_tree
+valid_litlen_tree
+valid_distance_tree
+symbol_at
+huff_search
+decode_symbol
+len_base
+len_extra
+dist_base
+dist_extra
+cl_order
+copy
+fixed_litlen_lengths
+fixed_dist_lengths
+cl_width
+cl_lengths
+length_run
+read_run
+expand
+widths_take
+widths_drop
+dynamic_trees
+expand_trees
+dynamic_header
+Phase
+ZState
+DecodeResult
+StepResult
+cursor
+history
+zphase
+produced
+initial_state
+bad_command
+stored_bytes
+stored_command
+dynamic_command
+block_command
+unseed
+seed_copy
+match_command
+distance_command
+length_command
+token_command
+phase_command
+command
+within_limit
+advances
+commit_command
+step
+resume_walk
+walk
+inflate_raw
+adler_chunk
+adler32
+zbyte
+zheader_valid
+zwindow
+has_dictionary
+adler_trailer
+seed_command
+seed_step
+seed_walk
+inflate_raw_seeded
+finish_flate
+spec_flate_dict_into
+check_dict_trailer
+finish_dict
+dict_payload
+dict_request
+spec_zlib_dict_into
+gzip_flag
+gzip_le16
+gzip_le32
+gzip_fixed
+gzip_nul
+gzip_string
+gzip_name
+gzip_comment
+gzip_count
+gzip_hcrc
+gzip_checked
+gzip_parse_header
+gzip_trailer
+gzip_finish
+gzip_body
+gzip_member_at
+spec_gzip_member_into
+deflate_bound
+store_be32
+store_zhead
+store_ghead
+fast_seed
+stream_overhead
+sync_flat
+sync_flushes
+sync_deflate_bound
 ```
 
 ### From crc32proof (4)

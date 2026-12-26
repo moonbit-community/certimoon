@@ -209,11 +209,11 @@ fn FirstExit::contract(i : FirstExit) -> Contract {
 
 ///|
 fn FirstExit::setup(i : FirstExit) -> Array[String] {
-  let lc = i.params() + Array::make(14, z)
-  lc[11] = if i.fill is Some(fmt) { "word(\{fmt})" } else { "format" }
-  lc[12] = if i.phase == 0 { "phase" } else { "word(\{i.phase})" }
-  lc[15] = "mode"
-  lc[19] = "len"
+  let lc = i.params() + Array::make(17, z)
+  lc[10] = if i.phase == 0 { "phase" } else { "word(\{i.phase})" }
+  lc[12] = if i.fill is Some(fmt) { "word(\{fmt})" } else { "format" }
+  lc[13] = "mode"
+  lc[20] = "len"
   lc
 }
 
@@ -244,7 +244,7 @@ fn exit_report(
       word("p"),
       word("word(12)"),
       word("word(3)"),
-      word(lc[12]),
+      word(lc[10]),
       region(extra),
     ]
     let set = ctx.call(body, "write", args, lc)
@@ -316,7 +316,7 @@ fn exit_iteration(
     drain.entry(),
     rws=[thm("st")],
   )
-  lc[13] = "drainoff"
+  lc[14] = "drainoff"
   let end = read(68, ["drainoff"])
   let pair = scalar_piece(
     i.tag() + "_second",
@@ -325,7 +325,7 @@ fn exit_iteration(
     code[3:6].to_owned(),
     end.entry(),
   )
-  lc[16] = if i.pending { "endpos" } else { "drainoff" }
+  lc[17] = if i.pending { "endpos" } else { "drainoff" }
   let clean = i.at_regs(lc)
   let view = tm(se_point(lc, [], "true", i.keep(i.cells(false))))
   let arm = if i.pending {
@@ -374,12 +374,12 @@ fn exit_iteration(
   let nop = scalar_piece(i.tag() + "_fallthrough", body, base, [], clean_view, rws=[
     thm("st"),
   ])
-  let stop = if i.phase == 1 { 20 } else { 13 }
+  let stop = if i.phase == 1 { 24 } else { 17 }
   let mut cut = 10
-  for k in (if i.phase == 0 { [] } else { [13, 17, 20] }) {
+  for k in (if i.phase == 0 { [] } else { [13, 17, 21, 24] }) {
     let exit = k == stop
-    let fill = k == 17 && i.fill is Some(_)
-    let arm = if k == 13 && i.fill is Some(_) {
+    let fill = k == 21 && i.fill is Some(_)
+    let arm = if (k == 13 || k == 17) && i.fill is Some(_) {
       arm
     } else if fill {
       fill_arm(
@@ -415,7 +415,7 @@ fn exit_iteration(
       from,
       code[cut:k].to_owned(),
       choose.entry(),
-      vcs=if exit && k == 13 {
+      vcs=if k == 13 || (exit && k == 17) {
         [seq([@tactics.conv_tac(@words.word_reduce_conv), rw([])])]
       } else {
         []
@@ -479,7 +479,7 @@ fn exit_body(ctx : Calls, i : FirstExit, prefix_ : Piece) -> @kernel.Thm raise {
     rws=[thm("st")],
   )
   let code = ops(f)
-  let loop_ = exit_iteration(ctx, i, body, code[59])
+  let loop_ = exit_iteration(ctx, i, body, code[53])
   let bridge = scalar_piece(
     i.tag() + "_validated",
     body,
@@ -488,7 +488,7 @@ fn exit_body(ctx : Calls, i : FirstExit, prefix_ : Piece) -> @kernel.Thm raise {
     loop_.entry(),
     rws=[thm("st")],
   )
-  let tail = dead_end(body, code[60:].to_owned())
+  let tail = dead_end(body, code[54:].to_owned())
   let run = enter.then_(prefix_).then_(bridge).then_(loop_).then_(tail)
   ctx.finish(f, restrict_labels(f, run))
 }

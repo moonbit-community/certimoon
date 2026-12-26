@@ -1,0 +1,112 @@
+# End-to-end verification workflow:
+# 1. Build all 7 release Wasm codecs, validate with wasm-tools, verify extraction
+#    snapshots, run MoonBit Wasm unit tests, Python differential tests, and JS ABI tests.
+# 2. Replay all 7 independent release HOL verifiers in parallel (axioms: 0, trusted: 0).
+# 3. Build the static review site from committed theory snapshots.
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wasm-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install MoonBit CLI
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install wasm-tools
+        run: |
+          cargo install --locked wasm-tools || true
+      - name: Build all 7 release Wasm binaries
+        run: |
+          for pkg in crc32 flate zlib gzip deflate stream_encode stream_decode; do
+            moon build "binverify/$pkg" --target wasm --release
+          done
+      - name: Validate release binaries and JS ABI exports
+        run: |
+          python3 -B tools/export_js_abi.py
+          python3 -B tools/export_js_abi.py --check
+      - name: Check extracted Wasm code matches release binaries
+        run: |
+          BUILD=_build/wasm/release/build/moonbit-community/certimoon/binverify
+          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/crc32/crc32.wasm" \
+            --export crc32_init_table --export crc32_update --prefix crc32 --check crc32proof/crc32_code.mbt
+          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/flate/flate.wasm" \
+            --export flate_inflate --export flate_inflate_dict --prefix flate --check inflateproof/flate_code.mbt
+          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/zlib/zlib.wasm" \
+            --export zlib_inflate --export zlib_inflate_dict --export adler32_update --prefix zlib --check zlibproof/zlib_code.mbt
+          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/gzip/gzip.wasm" \
+            --export gzip_inflate_member --export gzip_inflate --prefix gzip --check gzipproof/gzip_code.mbt
+          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/deflate/deflate.wasm" \
+            --export deflate_raw --export zlib_deflate --export gzip_deflate --prefix deflate --check deflateproof/deflate_code.mbt
+          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/stream_encode/stream_encode.wasm" \
+            --export deflate_init --export deflate_step --prefix stream --check streamencodeproof/stream_code.mbt
+          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/stream_decode/stream_decode.wasm" \
+            --export inflate_init --export inflate_step --prefix sdec --check streamdecodeproof/sdec_code.mbt
+      - name: Run MoonBit Wasm runtime unit tests
+        run: |
+          for pkg in checksum/crc32 flate zlib gzip binverify/crc32 binverify/flate binverify/zlib binverify/gzip binverify/deflate binverify/stream_encode binverify/stream_decode; do
+            moon test -p "moonbit-community/certimoon/$pkg" --target wasm --release
+          done
+      - name: Run Python tool unit tests and differential suites
+        run: |
+          (cd tools && python3 -B -m unittest discover -p '*_test.py')
+          python3 -B tools/crc32_differential.py
+          python3 -B tools/flate_differential.py
+          python3 -B tools/zlib_differential.py
+          python3 -B tools/gzip_differential.py
+          python3 -B tools/deflate_differential.py
+          python3 -B tools/stream_encode_differential.py
+          python3 -B tools/stream_decode_differential.py
+      - name: Run Node.js JS ABI integration tests
+        run: node js/certimoon_test.mjs
+      - name: Build review site
+        run: python3 -B tools/review_site.py --out _site
+
+  hol-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        codec:
+          - crc32
+          - flate
+          - zlib
+          - gzip
+          - deflate
+          - stream_encode
+          - stream_decode
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit CLI
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Replay HOL proofs for ${{ matrix.codec }}
+        run: |
+          ulimit -s 65520
+          moon run "cmd/${{ matrix.codec }}" --target wasm-gc --release -- verify | tee result.json
+          python3 -c '
+          import json
+          d = json.load(open("result.json"))
+          assert d["status"] == "VERIFIED", d
+          assert d["axioms"] == 0, d
+          assert d["hol_axioms"] == 3, d
+          assert d["trusted"] == 0, d
+          '

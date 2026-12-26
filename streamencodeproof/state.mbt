@@ -10,6 +10,7 @@ let stream_params : Array[String] = [
   "phase : Num",
   "proper : Bool",
   "debt : Num",
+  "flushes : Num",
 ]
 
 ///|
@@ -26,7 +27,7 @@ let stream_detail : String = abi_types +
   stream_params.map(v => "∀ " + v + ", ").join("")
 
 ///|
-let stream_live = "se_live(fmt,mode,preset,state,seen,sent,phase,proper,debt)"
+let stream_live = "se_live(fmt,mode,preset,state,seen,sent,phase,proper,debt,flushes)"
 
 ///|
 let stream_ctl = "se_control(fmt,mode,preset,phase,seen,used,made,rc,c,r,hist,raw,drained,waiting)"
@@ -54,7 +55,7 @@ fn fields_state() -> Unit raise {
   )
   let num = [
     "used", "made", "if fmt == 1 && !(preset == NONE) { adler32(fast_seed(preset)) } else { 0 }",
-    "phase", "if preset == NONE { 0 } else { 1 }", "if phase == 1 { 0 } else { 1 }",
+    "phase", "if preset == NONE { 0 } else { 1 }", "if phase == 1 || phase == 4 { 0 } else { 1 }",
     "fmt", "mode", "rc", "0", "LENGTH(seen)", "32768", "c", "r", "LENGTH(hist)",
     "LENGTH(raw)", "LENGTH(drained)", "LENGTH(drained)+LENGTH(waiting)",
   ]
@@ -163,6 +164,8 @@ fn fields_state() -> Unit raise {
     "LENGTH(drained)+LENGTH(waiting)+LENGTH(spare) == 32800"
   let model = "(if phase == 1 { " +
     buf_current +
+    " } else if phase == 4 { " +
+    buf_flushing +
     " } else { " +
     buf_sealed +
     " })"
@@ -175,14 +178,15 @@ fn fields_state() -> Unit raise {
     "se_live",
     state +
     " == (se_required(mode) <= LENGTH(state) && LENGTH(state) < 2147483648 && " +
-    "1 <= phase && phase <= 3 && (" +
+    "1 <= phase && phase <= 4 && (" +
     bindings +
     " state == " +
     se_join_bytes(sections) +
     " && " +
     lengths +
     " && r < 8 && c < EXP(2,r) && (mode == 0 → r == 0 && c == 0) && " +
-    "(!(phase == 1) → raw == NIL && debt == 0) && (phase == 3 → waiting == NIL) && (waiting == NIL → drained == NIL) && (proper → " +
+    "((phase == 2 || phase == 3) → raw == NIL && debt == 0) && (phase == 4 → r == 0 && c == 0 && debt == 0) && " +
+    "(phase == 3 → waiting == NIL) && (waiting == NIL → drained == NIL) && (proper → " +
     model +
     ")))",
   )
@@ -194,7 +198,7 @@ let live_base : String = abi_types +
   " → (∀ dirty : " +
   bs +
   ", se_required(mode) <= LENGTH(dirty) && LENGTH(dirty) < 2147483648 → " +
-  "se_live(fmt,mode,preset,se_initial(dirty,fmt,mode,preset),NIL,NIL,1,true,0))"
+  "se_live(fmt,mode,preset,se_initial(dirty,fmt,mode,preset),NIL,NIL,1,true,0,0))"
 
 ///|
 fn initial_state() -> Unit raise {
@@ -277,7 +281,7 @@ fn initial_state() -> Unit raise {
                       thm("se_live"),
                       extent,
                       bounds,
-                      arith("1 <= 1 && 1 <= 3"),
+                      arith("1 <= 1 && 1 <= 4"),
                     ]),
                     se_witness(init),
                     rw(
@@ -290,7 +294,7 @@ fn initial_state() -> Unit raise {
                         @arith.thm("ADD_CLAUSES"),
                         @equal.gsym(l("APPEND_ASSOC")),
                         thm("se_zero_i32"),
-                        arith("0 < 8 && 0 < EXP(2,0) && !(1 == 3)"),
+                        arith("0 < 8 && 0 < EXP(2,0) && !(1 == 2) && !(1 == 3) && !(1 == 4)"),
                       ] +
                       cleared,
                     ),
@@ -321,14 +325,14 @@ fn observed_state() -> Unit raise {
     ["(phase : Num)", buf_seen] +
     n[:5].to_owned() +
     [n[8], n[9], n[11], n[12]]
-  let size = "deflate_bound(LENGTH(seen),stream_overhead(fmt,preset))"
+  let size = "sync_deflate_bound(LENGTH(seen),flushes,stream_overhead(fmt,preset))"
   let end = "(∃ body : " +
     bs +
-    ", se_trace(mode,stream_seed(fmt,preset),seen,body) && sent == stream_frame(fmt,preset,seen,body))"
+    ", stream_sync_payload(mode,stream_seed(fmt,preset),seen,flushes,body) && sent == stream_frame(fmt,preset,seen,body))"
   let goal = stream_detail +
     stream_live +
     " → se_required(mode) <= LENGTH(state) && LENGTH(state) < 2147483648 && " +
-    "1 <= phase && phase <= 3 && " +
+    "1 <= phase && phase <= 4 && " +
     abi_word("state", 12, "phase") +
     " && " +
     abi_word("state", 24, "fmt") +
@@ -358,7 +362,7 @@ fn observed_state() -> Unit raise {
           )
           let words = se_fields(header)
           let bound = @tactics.disch_then(p => {
-            let model = @bool.mp(parts[10], p)
+            let model = @bool.mp(parts[11], p)
             let branch = (name : String) => {
               @tactics.disch_then(t => {
                 seq([
@@ -368,22 +372,32 @@ fn observed_state() -> Unit raise {
               })
             }
             @tactics.thenl(
-              seq([@tactics.mp_tac(model), @class.cond_cases_tac, rw([])]),
-              @list.List([branch("se_buffered"), branch("se_sealed")]),
+              seq([
+                @tactics.mp_tac(model),
+                @class.cond_cases_tac,
+                rw([]),
+              ]),
+              @list.List([
+                branch("se_buffered"),
+                @tactics.thenl(
+                  seq([@class.cond_cases_tac, rw([])]),
+                  @list.List([branch("se_flushing"), branch("se_sealed")]),
+                ),
+              ]),
             )
           })
           let done = @tactics.disch_then(p => {
             @tactics.disch_then(ph => {
-              let empty = @bool.mp(parts[8], ph)
+              let empty = @bool.mp(parts[9], ph)
               let complete = @simp.rewrite_rule(
                 ths([
                   ph,
-                  arith("!(3 == 1)"),
+                  arith("!(3 == 1) && !(3 == 4)"),
                   thm("se_sealed"),
                   empty,
                   @lists.thm("APPEND_NIL"),
                 ]),
-              )(@bool.mp(parts[10], p))
+              )(@bool.mp(parts[11], p))
               @tactics.accept_tac(complete)
             })
           })

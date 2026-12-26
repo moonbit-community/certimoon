@@ -95,7 +95,7 @@ fn checks() -> Array[Check] {
         { reads: [], value: gt("format", 2), },
         {
           reads: [],
-          value: "word_or(wasm_bool(word_ile(\{word("phase")},word(0))),wasm_bool(word_igt(phase,word(3))))",
+          value: "word_or(wasm_bool(word_ile(\{word("phase")},word(0))),wasm_bool(word_igt(phase,word(4))))",
         },
       ],
       error: b,
@@ -123,25 +123,29 @@ fn checks() -> Array[Check] {
         { reads: [], value: lt("cap"), },
         {
           reads: ["dstlen"],
-          value: "word_or(\{space("dstlen","cap","j")},\{gt("act",1)})",
+          value: "word_or(\{space("dstlen","cap","j")},\{gt("act",2)})",
         },
       ],
       error: b,
     },
     {
       start: 41,
-      stop: 51,
+      stop: 45,
       tests: [
+        { reads: [], value: bool_("!(\{word("phase")} == word(1))"), },
+        { reads: [], value: word("n"), },
         {
           reads: [],
-          value: "if wasm_bool(!(\{word("phase")} == word(1))) == word(0) { word(0) } else { word_or(wasm_bool(!(\{word("act")} == word(1))),\{word("n")}) }",
+          value: bool_(
+            "!((if wasm_bool(\{word("phase")} == word(4)) == word(0) { word(1) } else { word(2) }) == \{word("act")})",
+          ),
         },
       ],
       error: b,
     },
     {
-      start: 52,
-      stop: 58,
+      start: 46,
+      stop: 52,
       tests: [
         {
           reads: ["blockwidth"],
@@ -168,7 +172,7 @@ fn Check::result(c : Check, k : Int32) -> String {
     return head
   }
   let tail = c.result(k + 1)
-  if c.start == 31 {
+  if c.start == 31 || (c.start == 41 && k == 0) {
     "if \{head} == word(0) { word(0) } else { \{tail} }"
   } else {
     "if \{head} == word(0) { \{tail} } else { word(1) }"
@@ -293,7 +297,7 @@ fn expression(
     }
     let name = test_.reads[read]
     if name == "phase" {
-      lc[11] = "format"
+      lc[12] = "format"
     }
     let call = read_field(
       ctx,
@@ -320,9 +324,9 @@ fn expression(
     cut = pos + 1
     read = read + 1
     match name {
-      "len" => lc[19] = "len"
-      "mode" => lc[15] = "mode"
-      "phase" => lc[12] = "phase"
+      "len" => lc[20] = "len"
+      "mode" => lc[13] = "mode"
+      "phase" => lc[10] = "phase"
       _ => ()
     }
   }
@@ -344,7 +348,7 @@ fn expression(
   }
   let op = code[stop]
   let alt = parts(op)
-  let crc = check.start == 31
+  let crc = check.start == 31 || (check.start == 41 && k == 0)
   let chosen = @basics.dest_list(alt[if crc { 1 } else { 2 }]).to_array()
   let other = @basics.dest_list(alt[if crc { 2 } else { 1 }]).to_array()
   let next = expression(ctx, body, stage, check, k + 1, chosen, lc)
@@ -373,8 +377,8 @@ fn validation_body(ctx : Calls, f : Contract) -> @kernel.Thm raise {
   let body = arbitrary_labels(tm(f.goal()))
   let a = parts(@basics.strip_forall(body).1)
   let code = ops(f)
-  let lc = step_regs + Array::make(14, "word(0)")
-  let tail = dead_end(body, code[59:].to_owned())
+  let lc = step_regs + Array::make(17, "word(0)")
+  let tail = dead_end(body, code[53:].to_owned())
   let stages = checks()
   let pieces = []
   let start = scalar_piece(
@@ -441,7 +445,7 @@ fn validated_prefix(ctx : Calls) -> Piece raise {
     @bool.mk_forall(rp, @basics.list_mk_icomb("sl_triple_g", @list.List(a))),
   )
   let code = ops(f)
-  let lc = step_regs + Array::make(14, z)
+  let lc = step_regs + Array::make(17, z)
   let pieces = []
   for i, c in checks() {
     let k = i + 7

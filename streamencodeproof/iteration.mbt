@@ -27,7 +27,7 @@ fn se_tick_obligation() -> @kernel.Term raise {
   @kernel.vsubst(
     @list.List([
       (
-        @kernel.rand(ops(validation_contract())[59]),
+        @kernel.rand(ops(validation_contract())[53]),
         tm("(iteration : List[B_e])"),
       ),
     ]),
@@ -104,14 +104,14 @@ fn se_compose_tick(
     term: se_accept(term, [point, full.term]),
   }
   a[7] = rp
-  let suffix = impossible(a, code[60:].to_owned())
+  let suffix = impossible(a, code[54:].to_owned())
   let run = prefix.join_with(loop_body, ok).join_with(suffix, ok)
   let pack = @simp.pure_rewrite_rule(
     ths([@equal.sym(thm("se_step_entry_code"))]),
   )
   let cost = pack(run.term)
   let args = parts(@kernel.concl(cost))
-  let limit = tm("((n : Num)+32770)*((b : Num)+247)")
+  let limit = tm("((n : Num)+32770)*((b : Num)+254)")
   let mono = @bool.ispecl(@list.List(args + [limit]), thm("enc_term_mono"))
   let le = @tactics.prove(
     @basics.dest_imp(@kernel.concl(mono)).0,
@@ -136,7 +136,7 @@ fn se_enter_loop() -> Unit raise {
     @tactics.disch_then(
       @tactics.x_choose_then(tm("(b : Num)"))(clock => {
         seq([
-          se_witness(["(b : Num)+247"]),
+          se_witness(["(b : Num)+254"]),
           gen,
           @tactics.disch_then(cfg => {
             @tactics.disch_then(live => {

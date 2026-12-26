@@ -34,10 +34,10 @@ let tu_tail : String = "drop(" + tu_k + "," + tv_parts[10] + ")"
 ///|
 fn tu_pick() -> Turn {
   ti_first().spill([
-    (18, "word(" + tu_raw + ")"),
-    (20, "word(" + tu_i + ")"),
-    (22, "word(" + tu_left + ")"),
-    (14, "word(" + tu_k + ")"),
+    (19, "word(" + tu_raw + ")"),
+    (22, "word(" + tu_i + ")"),
+    (25, "word(" + tu_left + ")"),
+    (15, "word(" + tu_k + ")"),
   ])
 }
 
@@ -63,7 +63,7 @@ fn tu_full() -> Turn {
 
 ///|
 fn tu_code() -> Array[@kernel.Term] raise {
-  tx_body(tx_code()[17])
+  tx_body(tx_code()[21])
 }
 
 ///|
@@ -185,7 +185,7 @@ fn tu_copy(x : Tick, take : @kernel.Thm) -> Piece raise {
     " } else { " +
     n +
     " })"
-  let regs = t.spill([(20, i), (22, n), (14, choose)])
+  let regs = t.spill([(22, i), (25, n), (15, choose)])
   let top = [
     word("p"),
     "word_add(word(" + tu_raw + "),word(33024))",
@@ -230,7 +230,7 @@ fn tu_limits(x : Tick, take : @kernel.Thm) -> Array[@kernel.Thm] raise {
   let facts = tu_facts(x, take)
   let n = ts_take(tu_src, tu_k, facts)
   let add = tu_add()
-  let run = x.cond[1]
+  let run = x.cond[2]
   let left = "((n : Num)-" + tu_next + ")"
   let end = ts_num(tu_next + " <= (n : Num)", facts)
   let eq = ts_num(left + " == " + tu_left + "-" + tu_k, facts)
@@ -239,6 +239,7 @@ fn tu_limits(x : Tick, take : @kernel.Thm) -> Array[@kernel.Thm] raise {
       t.accepted(),
       t.delivered(),
       tv_parts[12],
+      t.page_args()[8],
       tv_parts[8],
       tv_parts[9],
       tv_parts[3],
@@ -249,9 +250,10 @@ fn tu_limits(x : Tick, take : @kernel.Thm) -> Array[@kernel.Thm] raise {
     ]
   let fill = tx_inst("se_buffered_fill", before.map(tm))
   let model = @tactics.disch_then(valid => {
-    let old = @simp.rewrite_rule(ths([run]))(@bool.mp(x.page[14], valid))
+    let norm = @simp.rewrite_rule(ths([run]))
+    let old = norm(@bool.mp(x.page[15], valid))
     let step = tx_apply(
-      fill,
+      norm(fill),
       seq([rw([old]), @tactics.mp_tac(take), @int.arith_tac]),
     )
     seq([
@@ -274,8 +276,8 @@ fn tu_limits(x : Tick, take : @kernel.Thm) -> Array[@kernel.Thm] raise {
           x.page[:6].to_owned().map(@tactics.accept_tac) +
           [width] +
           x.page[7:11].to_owned().map(@tactics.accept_tac) +
-          [rw([run])] +
-          x.page[12:14].to_owned().map(@tactics.accept_tac) +
+          [rw([run, arith("!(1 == 2) && !(1 == 3)")]), rw([run, arith("!(1 == 4)")])] +
+          x.page[13:15].to_owned().map(@tactics.accept_tac) +
           [model],
         ),
       ),
@@ -300,7 +302,12 @@ fn tu_limits(x : Tick, take : @kernel.Thm) -> Array[@kernel.Thm] raise {
   )
   let phase = @bool.disj1(
     run,
-    tm("(action : Num) == 1 && " + tu_next + " == (n : Num)"),
+    tm(
+      tu_next +
+      " == (n : Num) && (if " +
+      ti_phase +
+      " == 4 { (action : Num) == 2 } else { (action : Num) == 1 })",
+    ),
   )
   [end, x.lim[1], phase, x.lim[3], rank, page]
 }
@@ -314,8 +321,8 @@ fn tu_slide(
 ) -> Piece raise {
   let t = tu_full()
   let nil = x.cond[0]
-  let drained = @bool.mp(x.page[13], nil)
-  let norm = ths([nil, drained, x.cond[1]])
+  let drained = @bool.mp(x.page[14], nil)
+  let norm = ths([nil, drained, x.cond[2]])
   let bound = se_fields(at("se_min_le", [tu_left, tu_room]))
   let facts = tu_facts(x, take)
   let n = ts_take(tu_src, tu_k, facts)
@@ -346,7 +353,7 @@ fn tu_fill(x : Tick) -> @tactics.Tactic raise {
   let cond = "word_igt(" + word("word(" + n + ")") + ",word(" + ti_take + "))"
   let head = tx_walk(
     "has_input",
-    loop_[14:17].to_owned(),
+    loop_[18:21].to_owned(),
     tx_st(t, []),
     tx_st(t, ["wasm_bool(" + cond + ")"]),
     0,
@@ -360,8 +367,8 @@ fn tu_fill(x : Tick) -> @tactics.Tactic raise {
     let go = tx_rewrite(head, [ts_bool(cond, has, [h], [gt])])
     if !has {
       let end = ts_num(ti_take + " == " + n, [h, x.lim[0]])
-      let skip = tx_next(3, t, 1, x.cond + [end], x.lim)
-      return tx_decide(2, x, go.then_(skip.only(loop_[17], z, false)))
+      let skip = tx_next(4, t, 1, x.cond + [end], x.lim)
+      return tx_decide(3, x, go.then_(skip.only(loop_[21], z, false)))
     }
     let code = tu_code()
     let u = tu_full()
@@ -393,7 +400,7 @@ fn tu_fill(x : Tick) -> @tactics.Tactic raise {
         tu_slide(x, h, left, lim)
       } else {
         let end = ts_num(tu_next + " == " + n, [left, lim[0]])
-        tx_next(3, u, 2, x.cond + [end], lim)
+        tx_next(4, u, 2, x.cond + [end], lim)
       }
       let decide = arm.only(
         code[51],
@@ -406,7 +413,7 @@ fn tu_fill(x : Tick) -> @tactics.Tactic raise {
       )
       let commit = tx_rewrite(count, [ts_bool(test_, partial_, [left], [lt])])
       let branch_ = before.then_(commit).then_(decide)
-      tx_decide(2, x, go.then_(branch_.only(loop_[17], "word(1)", true)))
+      tx_decide(3, x, go.then_(branch_.only(loop_[21], "word(1)", true)))
     })
   })
 }

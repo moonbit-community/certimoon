@@ -46,13 +46,17 @@ test "borrowed memory, wrappers and local block traces have closed proofs" {
       "se_fast_encode_block_body", "se_encode_block_body", "se_std_plan_append",
       "se_plan_append", "se_slide", "se_run_total", "se_done_idempotent", "se_fast_blocks_payload",
       "se_std_blocks_payload", "se_prefix_init", "se_prefix_slide", "se_prefix_finish",
-      "se_buffered_init", "se_buffered_fill", "se_buffered_slide", "se_buffered_finish",
-      "se_buffered_drain", "se_sealed_drain", "se_live_initial", "se_live_observe",
-      "se_validated", "se_step_loop_total", "se_forward_total", "se_step_into_run",
-      "se_step_from_entry", "se_roundtrip_from_step", "se_check_layout", "se_step_admitted",
-      "se_total_local", "se_packet_final", "se_packet_slide", "se_state_open", "se_state_close",
-      "se_reply_ready", "se_branch_slide", "se_branch_final", "se_traverse_0", "se_traverse_1",
-      "se_traverse_2", "se_traverse_3", "se_traverse_4", "se_iteration", "se_step_entry_total",
+      "se_buffered_init", "se_buffered_fill", "se_buffered_slide", "se_buffered_sync_empty",
+      "se_buffered_sync_block", "se_flushing_finish", "se_buffered_finish",
+      "se_buffered_drain", "se_flushing_drain", "se_sealed_drain", "se_live_initial",
+      "se_live_observe", "se_validated", "se_step_loop_total", "se_forward_total",
+      "se_step_into_run", "se_step_from_entry", "se_roundtrip_from_step",
+      "se_sync_roundtrip_from_step", "se_check_layout", "se_step_admitted",
+      "se_total_local", "se_packet_final", "se_packet_slide", "se_packet_sync",
+      "se_state_open", "se_state_close", "se_reply_ready", "se_branch_slide",
+      "se_branch_final", "se_branch_sync", "se_traverse_0", "se_traverse_1",
+      "se_traverse_2", "se_traverse_3", "se_traverse_4", "se_traverse_5",
+      "se_traverse_6", "se_iteration", "se_step_entry_total",
       "se_step_prologue", "se_resume", "se_begin_cursor", "se_entry_from_iteration",
     ] {
     assert_true(@kernel.hyp(thm(name)).is_empty(), msg=name)
@@ -105,10 +109,16 @@ test "each release theorem is closed and matches its independent statement" {
   )
   assert_true(@basics.aconv(requires, step))
   assert_true(@basics.aconv(result, goals["stream_encode_roundtrip"]))
-  assert_eq(goals.length(), 3)
+  let (sync_req, sync_res) = @basics.dest_imp(
+    @kernel.concl(thm("se_sync_roundtrip_from_step")),
+  )
+  assert_true(@basics.aconv(sync_req, step))
+  assert_true(@basics.aconv(sync_res, goals["stream_encode_sync_roundtrip"]))
+  assert_eq(goals.length(), 4)
   for
     name in [
       "deflate_init_total", "deflate_step_total", "stream_encode_roundtrip",
+      "stream_encode_sync_roundtrip",
     ] {
     assert_true(goals.contains(name), msg=name)
     let proof = thm(name)

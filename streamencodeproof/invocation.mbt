@@ -205,7 +205,7 @@ fn se_native_total(
   b : String,
   g~ : String = "G",
 ) -> String {
-  let start = @logic.body_pre(p, "args", values(Array::make(14, z)))
+  let start = @logic.body_pre(p, "args", values(Array::make(17, z)))
   let end = @logic.body_post(q)
   "(∀ args : List[Value], sl_total_g(" +
   g +

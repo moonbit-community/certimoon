@@ -528,6 +528,7 @@ fn link_stream() -> Unit raise {
   id_rule()
   sum_four()
   tail_rules()
+  sync_tail_rules()
   validation_rules()
   let ios = io_contracts() + [be_cell_contract()]
   let report = report_contract()
@@ -569,6 +570,12 @@ fn link_stream() -> Unit raise {
     }
   }
   let exits = idle.map(i => i.contract())
+  let sync_emits = [
+    sync_empty_contract(),
+    sync_block_contract(0),
+    sync_block_contract(1),
+    sync_block_contract(2),
+  ]
   let fs = ios +
     [report] +
     aliases.map(adapter_contract) +
@@ -578,7 +585,8 @@ fn link_stream() -> Unit raise {
     active.map(as_export) +
     exits +
     exits.map(as_export) +
-    emissions.map(e => e.contract())
+    emissions.map(e => e.contract()) +
+    sync_emits
   let ctx : Calls = { specs: define_table(fs), bounds: {}, }
   let bodies = ios.map(io_body)
   for i, f in ios {
@@ -619,6 +627,10 @@ fn link_stream() -> Unit raise {
   }
   for e in emissions {
     bodies.push(emit_body(ctx, e))
+  }
+  bodies.push(sync_empty_body(ctx))
+  for mode in [0, 1, 2] {
+    bodies.push(sync_block_body(ctx, mode))
   }
   ctx.close(link_table(fs, bodies))
   image_rules()

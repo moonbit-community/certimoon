@@ -102,6 +102,8 @@ fn build() -> Unit raise {
   section("Framed streaming shifts, Zlib/Gzip composition and concatenation")
   stream_framed_shift()
   stream_framed_specs()
+  section("SyncFlush markers, flush schedules and 4 GiB+ ISIZE wraparound")
+  stream_sync_rules()
 }
 
 ///|

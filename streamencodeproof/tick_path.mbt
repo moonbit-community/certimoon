@@ -1,11 +1,12 @@
 // Split a traversal only where the operand stack is empty.
 
 ///|
-let tx_starts : Array[Int32] = [0, 10, 14, 18, 21, 29]
+let tx_starts : Array[Int32] = [0, 10, 14, 18, 22, 25, 29, 37]
 
 ///|
 let tx_prices : Array[String] = [
-  "200000000000", "200", "30000000000000", "200", "2000000000100",
+  "200000000000", "200000000000", "200", "30000000000000", "200",
+  "2000000001000", "2000000000100",
 ]
 
 ///|
@@ -13,7 +14,7 @@ let tx_req : String = "se_natives(inst,fs) && mode <= 2 && fmt <= 2 && val(p)+LE
   te_mem +
   " && " +
   ti_bound +
-  " && action <= 1 && (phase == 1 || (action == 1 && n == 0)) && " +
+  " && action <= 2 && (phase == 1 || (n == 0 && (if phase == 4 { action == 2 } else { action == 1 }))) && " +
   abi_allocation("src", "input") +
   " && " +
   abi_allocation("dst", "buf") +
@@ -78,13 +79,13 @@ fn tx_back(
 ///|
 fn tx_finish(x : Tick) -> @tactics.Tactic raise {
   let nil = x.cond[0]
-  let drained = @bool.mp(x.page[13], nil)
-  let norm = @simp.pure_rewrite_rule(ths([nil, drained, x.cond[1]]))
+  let drained = @bool.mp(x.page[14], nil)
+  let norm = @simp.pure_rewrite_rule(ths([nil, drained, x.cond[2]]))
   let lim = x.lim.map(norm)
-  let back = tx_back(x, true, te_input(), lim, [x.cond[3], x.cond[2]])
+  let back = tx_back(x, true, te_input(), lim, [x.cond[5], x.cond[3]])
   seq([
-    @simp.pure_rewrite_tac(ths([nil, drained, x.cond[1]])),
-    @tactics.accept_tac(tx_limit(back, tx_prices[4], x.req[0])),
+    @simp.pure_rewrite_tac(ths([nil, drained, x.cond[2]])),
+    @tactics.accept_tac(tx_limit(back, tx_prices[6], x.req[0])),
   ])
 }
 
@@ -92,7 +93,7 @@ fn tx_finish(x : Tick) -> @tactics.Tactic raise {
 fn tx_stage(k : Int32, handler : (Tick) -> @tactics.Tactic raise) -> Unit raise {
   let code = tx_code()[tx_starts[k]:tx_starts[k + 1]].to_owned()
   let vars = mod_args + se_cursor_args() + [ti_rank]
-  let post = if k == 4 { @logic.sa_false } else { ti_stage(k + 1) }
+  let post = if k == 6 { @logic.sa_false } else { ti_stage(k + 1) }
   let target = @basics.list_mk_icomb(
     "sl_total_g",
     @list.List(
@@ -192,14 +193,16 @@ fn tx_next(
 }
 
 ///|
-fn tx_report(
+fn tx_report_fl(
   x : Tick,
   t : Turn,
   lc : Array[String],
   status : Int32,
   code : Array[@kernel.Term],
   depth : Int32,
+  fl_reply : String,
   prove : @tactics.Tactic,
+  tag~ : String = "",
 ) -> Piece raise {
   let regs = tm(values(lc))
   let rc = status.to_string()
@@ -212,7 +215,7 @@ fn tx_report(
   )
   let from = tf_st([], regs, tm(t.contents()))
   let load = tx_walk(
-    "report_" + rc,
+    "report_" + rc + tag,
     code[:4].to_owned(),
     from,
     call.entry(),
@@ -222,8 +225,12 @@ fn tx_report(
   let after = tm(
     if status == 2 {
       @logic.sa_false
+    } else if status == 4 {
+      ti_stage(2)
+    } else if status == 0 {
+      ti_stage(3)
     } else {
-      ti_stage([2, 4][status])
+      ti_stage(5)
     },
   )
   let rule = tx_vars(
@@ -244,7 +251,10 @@ fn tx_report(
       gen,
       @tactics.disch_then(mem => {
         let echo = tf_tac(
-          @basics.mk_eq(tm(t.report(rc).page()), tm(t.page())),
+          @basics.mk_eq(
+            tm(t.report(rc).page_fl(fl_reply)),
+            tm(t.page_fl(fl_reply)),
+          ),
           rw([thm("se_page")]),
         )
         let ok = tx_apply(
@@ -261,6 +271,25 @@ fn tx_report(
   )
   let ret = Piece::{ safe, term: @logic.term_of_bound(module_ok(), safe), }
   load.then_(call).then_(ret)
+}
+
+///|
+fn tx_report(
+  x : Tick,
+  t : Turn,
+  lc : Array[String],
+  status : Int32,
+  code : Array[@kernel.Term],
+  depth : Int32,
+  prove : @tactics.Tactic,
+) -> Piece raise {
+  let rc = status.to_string()
+  let fl_reply = "(if (phase : Num) == 1 && (action : Num) == 2 && (" +
+    rc +
+    " == 4 || " +
+    t.ph +
+    " == 4) { (flushes : Num)+1 } else { (flushes : Num) })"
+  tx_report_fl(x, t, lc, status, code, depth, fl_reply, prove)
 }
 
 ///|
@@ -299,39 +328,51 @@ fn tx_action(x : Tick) -> @tactics.Tactic raise {
   let test_ = word("word((action : Num))") + " == word(0)"
   let head = tx_walk(
     "action",
-    loop_[18:20].to_owned(),
+    loop_[22:24].to_owned(),
     tx_st(t, []),
     tx_st(t, ["wasm_bool(" + test_ + ")"]),
     0,
   )
   tx_cases("(action : Num) == 0", (take, h) => {
-    let eq = if take {
-      h
-    } else {
-      tf_tac(
-        tm("(action : Num) == 1"),
-        seq([tx_assume([h, x.req[6]]), @int.asm_arith_tac]),
-      )
-    }
     let arm = if take {
       let reply = seq([
-        rw([x.lim[0], x.lim[1], x.lim[5]]),
-        rw(x.cond + [eq]),
+        rw([x.lim[0], x.lim[1], arith("!(1 == 4)"), x.lim[5]]),
+        rw(x.cond + [h, arith("!(1 == 4)")]),
         @tactics.mp_tac(x.lim[3]),
-        rw(x.cond + [eq]),
+        rw(x.cond + [h]),
         @int.arith_tac,
       ])
-      tx_report(x, t, t.registers(), 1, tx_body(loop_[20]), 1, reply)
+      tx_report(x, t, t.registers(), 1, tx_body(loop_[24]), 1, reply)
     } else {
-      tx_next(4, t, 1, x.cond + [eq], x.lim)
+      tx_next(5, t, 1, x.cond + [h], x.lim)
     }
-    let chosen = arm.only(loop_[20], if take { "word(1)" } else { z }, take)
-    let set = tx_cond(
-      test_,
-      take,
-      seq([rw([eq]), @tactics.conv_tac(@words.word_reduce_conv), rw([])]),
-    )
-    tx_decide(3, x, tx_rewrite(head, [set]).then_(chosen))
+    let chosen = arm.only(loop_[24], if take { "word(1)" } else { z }, take)
+    let set = if take {
+      tx_cond(
+        test_,
+        true,
+        seq([rw([h]), @tactics.conv_tac(@words.word_reduce_conv), rw([])]),
+      )
+    } else {
+      let eq = tf_tac(
+        tm("!(" + test_ + ")"),
+        seq([
+          @tactics.disch_then(same => {
+            let num = @equal.ap_term(tm("(val : (Word[32]) -> Num)"), same)
+            seq([
+              tx_assume([h, x.req[6]]),
+              tp_use(at("zval", ["(action : Num)"])),
+              @tactics.mp_tac(num),
+              arw([]),
+              @tactics.conv_tac(@words.word_reduce_conv),
+              @int.asm_arith_tac,
+            ])
+          }),
+        ]),
+      )
+      tx_cond(test_, false, rw([eq]))
+    }
+    tx_decide(4, x, tx_rewrite(head, [set]).then_(chosen))
   })
 }
 
@@ -347,11 +388,12 @@ fn tx_seal(x : Tick, h : @kernel.Thm) -> Piece raise {
   let u = { ..t, ph: "3", }
   let regs = t.registers()
   let lc = tm(values(regs))
-  let code = tx_body(tx_code()[13])
+  let code = tx_body(tx_code()[17])
   let args = [word("p"), word("word(12)"), word("word(3)")]
   let post = seq([
     @tactics.assume_tac(h),
-    @tactics.assume_tac(arith("!(3 == 1)")),
+    @tactics.assume_tac(x.cond[1]),
+    @tactics.assume_tac(arith("!(3 == 1) && !(3 == 4)")),
   ])
   let write = tf_call(
     "write",
@@ -375,13 +417,27 @@ fn tx_seal(x : Tick, h : @kernel.Thm) -> Piece raise {
     set.entry(),
     1,
   )
+  let fl_reply = "(if (phase : Num) == 1 && (action : Num) == 2 && (0 == 4 || 3 == 4) { (flushes : Num)+1 } else { (flushes : Num) })"
   let page = tf_tac(
-    tm(u.page()),
+    tm(u.page_fl(fl_reply)),
     seq([
       @tactics.mp_tac(x.lim[5]),
-      rw([thm("se_page"), h, arith("!(3 == 1) && 1 <= 3 && 3 <= 3"), x.cond[0]]),
+      rw([
+        thm("se_page"),
+        h,
+        x.cond[1],
+        arith("!(3 == 1) && !(3 == 4) && !(0 == 4) && 1 <= 3 && 3 <= 4"),
+        x.cond[0],
+      ]),
       @tactics.disch_tac,
       @logic.split_conjs(),
+      have(
+        ti_phase + " == 2 || " + ti_phase + " == 3",
+        seq([tx_assume([h, x.cond[1]]), @int.asm_arith_tac]),
+      ),
+      @tactics.pop_assum(p23 => {
+        @tactics.rule_assum_tac(@simp.rewrite_rule(ths([p23])))
+      }),
       arw([]),
     ]),
   )
@@ -391,7 +447,8 @@ fn tx_seal(x : Tick, h : @kernel.Thm) -> Piece raise {
     @tactics.mp_tac(x.lim[0]),
     @tactics.mp_tac(x.lim[2]),
     @tactics.mp_tac(x.lim[3]),
-    rw([h, @equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]),
+    rw([h, x.cond[1], @equal.gsym(@lists.thm("LENGTH_EQ_NIL"))]),
+    @tactics.repeat_tac(@class.cond_cases_tac),
     @int.arith_tac,
   ])
   let out = tx_report(x, u, regs, 0, code[4:].to_owned(), 1, reply)
@@ -405,19 +462,19 @@ fn tx_phase(x : Tick) -> @tactics.Tactic raise {
   let test_ = "!(" + word("word(" + ti_phase + ")") + " == word(1))"
   let head = tx_walk(
     "phase",
-    loop_[10:13].to_owned(),
+    loop_[14:17].to_owned(),
     tx_st(t, []),
     tx_st(t, ["wasm_bool(" + test_ + ")"]),
     0,
   )
   tx_cases(ti_phase + " == 1", (running, h) => {
     let arm = if running {
-      tx_next(2, t, 1, x.cond + [h], x.lim)
+      tx_next(3, t, 1, x.cond + [h], x.lim)
     } else {
       tx_seal(x, h)
     }
     let chosen = arm.only(
-      loop_[13],
+      loop_[17],
       if running {
         z
       } else {
@@ -446,6 +503,6 @@ fn tx_phase(x : Tick) -> @tactics.Tactic raise {
       )
     }
     let set = tx_cond(test_, !running, rw([eq]))
-    tx_decide(1, x, tx_rewrite(head, [set]).then_(chosen))
+    tx_decide(2, x, tx_rewrite(head, [set]).then_(chosen))
   })
 }

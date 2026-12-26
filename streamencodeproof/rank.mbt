@@ -44,7 +44,7 @@ fn step_loop_rule() -> Unit raise {
     head(slide) +
     "))))",
   )
-  let step = ops(validation_contract())[59]
+  let step = ops(validation_contract())[53]
   let code = @kernel.rand(step)
   let inv = tm(family)
   let n = tm("(n : Num)")
