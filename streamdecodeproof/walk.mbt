@@ -102,10 +102,11 @@ fn sd_walk_step() -> Unit raise {
   let next = "ZState(\{q},REVERSE(\{out}),(ph1 : Phase))"
   let input = "APPEND(\{c},\{z})"
   let limit = "SOME(LENGTH(\{out})+(cap : Num))"
-  let call = "seed_command(\{seed},32768,\{input},\{old})"
-  let run = "sd_walk(seed,c,out,h,p,phase,z,cap)"
-  let env = "∀ seed : \{bs}, ∀ c : \{bs}, ∀ out : \{bs}, ∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, ∀ z : \{bs}, ∀ cap : Num, "
-  let args = [seed, limit, "32768", input, old]
+  let win = "(win : Num)"
+  let call = "seed_command(\{seed},\{win},\{input},\{old})"
+  let run = "sd_walk(seed,win,c,out,h,p,phase,z,cap)"
+  let env = "∀ seed : \{bs}, ∀ win : Num, ∀ c : \{bs}, ∀ out : \{bs}, ∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, ∀ z : \{bs}, ∀ cap : Num, "
+  let args = [seed, limit, win, input, old]
   let rules = [
     thm("seed_step"),
     thm("commit_command"),
@@ -149,7 +150,7 @@ fn sd_walk_step() -> Unit raise {
     env +
     "∀ q : Num, ∀ ph1 : Phase, ∀ stop : Bool, " +
     "\{checks} && \{call} == (stop,\{next}) → " +
-    "\{run} == (if stop { Ok(out,LENGTH(c)) } else { sd_walk(seed,c,out,out,q,ph1,z,cap) })",
+    "\{run} == (if stop { Ok(out,LENGTH(c)) } else { sd_walk(seed,win,c,out,out,q,ph1,z,cap) })",
     seq([
       strip,
       @logic.have(
@@ -205,16 +206,17 @@ fn sd_command_step() -> Unit raise {
   let q = "(q : Num)"
   let z = "(z : \{bs})"
   let cap = "(cap : Num)"
-  let env = "∀ seed : \{bs}, ∀ c : \{bs}, ∀ out : \{bs}, ∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, ∀ v : StreamDecState, " +
+  let win = "(win : Num)"
+  let env = "∀ seed : \{bs}, ∀ win : Num, ∀ c : \{bs}, ∀ out : \{bs}, ∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, ∀ v : StreamDecState, " +
     "∀ x : \{bs}, ∀ y : \{bs}, ∀ q : Num, ∀ hold : Num, ∀ width : Num, ∀ credit : Num, "
   let regs = [q, "(hold : Num)", "(width : Num)", "(credit : Num)"]
   let t = "dec_next(\{v},\{x},\{y},\{regs.join(",")})"
   let cs = "APPEND(\{c},\{x})"
   let ys = "APPEND(\{out},\{y})"
-  let args = [seed, c, out, h, p, phase, v, x, y] + regs
-  let step = [seed, cs, ys, h, p, phase, z, cap]
-  let boundary = "sd_boundary(v,seed,c,out,h,p,phase)"
-  let call = "seed_command(\{seed},32768,APPEND(\{cs},z),ZState(\{p},REVERSE(\{h}),\{phase}))"
+  let args = [seed, win, c, out, h, p, phase, v, x, y] + regs
+  let step = [seed, win, cs, ys, h, p, phase, z, cap]
+  let boundary = "sd_boundary(v,seed,win,c,out,h,p,phase)"
+  let call = "seed_command(\{seed},\{win},APPEND(\{cs},z),ZState(\{p},REVERSE(\{h}),\{phase}))"
   let _ = lemma(
     "sd_command_invalid",
     env +
@@ -231,7 +233,7 @@ fn sd_command_step() -> Unit raise {
     kind="theorem",
   )
   let cmd = "(\{stop},ZState(\{q},REVERSE(\{ys}),\{next}))"
-  let result = "(if stop { dec_complete(\{t}) } else { sd_boundary(\{t},seed,\{cs},\{ys},\{ys},q,ph1) })"
+  let result = "(if stop { dec_complete(\{t}) } else { sd_boundary(\{t},seed,win,\{cs},\{ys},\{ys},q,ph1) })"
   let _ = lemma(
     "sd_command_commit",
     env +
@@ -259,7 +261,7 @@ fn sd_command_step() -> Unit raise {
             ),
             arw([@arith.thm("LE_REFL")]),
             gen,
-            sd_fact("sd_walk_split", [seed, cs, ys, q, next], arw([])),
+            sd_fact("sd_walk_split", [seed, win, cs, ys, q, next], arw([])),
             @tactics.mp_tac(at("sd_walk_commit", step + [q, next, stop])),
             arw([]),
           ]),

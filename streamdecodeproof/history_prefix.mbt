@@ -377,8 +377,8 @@ fn sd_walk_prefix() -> Unit raise {
   )
   let _ = lemma(
     "sd_walk_split",
-    "∀ seed : \{bs}, ∀ c : \{bs}, ∀ out : \{bs}, ∀ p : Num, ∀ phase : Phase, " +
-    "8*LENGTH(c) <= p+7 → (∀ z : \{bs}, ∀ cap : Num, dec_can_split(sd_walk(seed,c,out,out,p,phase,z,cap),c,out))",
+    "∀ seed : \{bs}, ∀ win : Num, ∀ c : \{bs}, ∀ out : \{bs}, ∀ p : Num, ∀ phase : Phase, " +
+    "8*LENGTH(c) <= p+7 → (∀ z : \{bs}, ∀ cap : Num, dec_can_split(sd_walk(seed,win,c,out,out,p,phase,z,cap),c,out))",
     seq([
       gen,
       @tactics.disch_tac,
@@ -389,7 +389,7 @@ fn sd_walk_prefix() -> Unit raise {
           c,
           "REVERSE((out : \{bs}))",
           "(p : Num)",
-          "seed_walk(1+(8*LENGTH(APPEND(\{c},(z : \{bs})))-(p : Num)),\{seed},SOME(LENGTH((out : \{bs}))+(cap : Num)),32768,APPEND(c,z),ZState(p,REVERSE(out),(phase : Phase)))",
+          "seed_walk(1+(8*LENGTH(APPEND(\{c},(z : \{bs})))-(p : Num)),\{seed},SOME(LENGTH((out : \{bs}))+(cap : Num)),(win : Num),APPEND(c,z),ZState(p,REVERSE(out),(phase : Phase)))",
         ]),
       ),
       rw([@lists.thm("REVERSE_REVERSE")]),

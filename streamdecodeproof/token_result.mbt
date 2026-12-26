@@ -129,11 +129,11 @@ fn sd_token_equation(sub : Int32, path : String) -> Unit raise {
     (if sub == 2 {
       "3 <= val(\{sum}) && val(\{sum}) <= 258"
     } else {
-      "1 <= val(\{sum}) && val(\{sum}) <= 32768 && val(\{word("hist0")}) <= 32768 && " +
+      "1 <= val(\{sum}) && val(\{sum}) <= 32768 && val(\{word("hist0")}) <= 32768 && val(\{word("win0")}) <= 32768 && " +
       (if path == "far" {
-        "val(hist0) < val(\{sum})"
+        "(val(hist0) < val(\{sum}) || val(win0) < val(\{sum}))"
       } else {
-        "val(\{sum}) <= val(hist0)"
+        "val(\{sum}) <= val(hist0) && val(\{sum}) <= val(win0)"
       })
     })
   }
@@ -167,7 +167,7 @@ fn sd_token_equation(sub : Int32, path : String) -> Unit raise {
     ]
   } else if !huff && path != "wait" {
     [small(word("a")), small(sum)] +
-    (if sub == 2 { [] } else { [small(word("hist0"))] })
+    (if sub == 2 { [] } else { [small(word("hist0")), small(word("win0"))] })
   } else {
     []
   }
@@ -259,6 +259,27 @@ fn sd_token_equation(sub : Int32, path : String) -> Unit raise {
         seq([
           @class.cond_cases_tac,
           @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
+          @tactics.try_tac(
+            @logic.solve(
+              @tactics.first_x_assum(u => {
+                seq([
+                  @tactics.mp_tac(u),
+                  @class.cond_cases_tac,
+                  @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
+                  rw([
+                    @wasm.thm("wasm_bool"),
+                    @words.thm("VAL_WORD_0"),
+                    @words.thm("VAL_WORD_1"),
+                  ]),
+                  @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
+                  @class.cond_cases_tac,
+                  @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
+                  rw([@words.thm("VAL_WORD_0"), @words.thm("VAL_WORD_1")]),
+                  @int.asm_arith_tac,
+                ])
+              }),
+            ),
+          ),
           rw([]),
         ]),
       ),

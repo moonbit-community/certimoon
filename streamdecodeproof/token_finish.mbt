@@ -20,6 +20,7 @@ fn sd_token_reject(
   }
   let env = [
     ("(last : Bool)", last),
+    ("(win : Num)", "sd_at((view : \{bs}),44)"),
     ("(c : \{bs})", sd_token_slice()),
     ("(h : \{bs})", "(out : \{bs})"),
   ]
@@ -31,8 +32,9 @@ fn sd_token_reject(
     []
   }
   let nums = sd_numbers(facts)
+  let disjs = facts.filter(t => @basics.is_disj(@kernel.concl(t)))
   let reject = sd_apply(sd_instance(name, env + selected), facts, solve=g => {
-    sd_arithmetic(nums, g)
+    sd_arithmetic(nums + disjs, g)
   })
   let rule = sd_instance("sd_move_reject", [
     ("(phase : Phase)", sd_token_phase()),
@@ -63,6 +65,7 @@ fn sd_token_eob(data : Array[@kernel.Thm]) -> @kernel.Thm raise {
   let last = "sd_at(\{view},16) == 1"
   let common = [
     ("(last : Bool)", last),
+    ("(win : Num)", "sd_at(\{view},44)"),
     ("(c : \{bs})", sd_token_slice()),
     ("(h : \{bs})", "(out : \{bs})"),
     ("(q : Num)", pos),

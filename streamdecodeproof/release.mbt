@@ -12,10 +12,10 @@ fn expected_init() -> @kernel.Term raise {
       #|smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f) &&
       #|(!(val(len) < 40960) → LENGTH(header) == 256 && val(p)+256 <= 4294967296) &&
       #|region_image(CONS((val(p),header),CONS((val(word_sub(p,word(4))),serialise_i32(len)),rest)),outside,EL(j,s_mems(s))) →
-      #|sd_execution(12,fs,inst,s,f,j,outside,vs0,[V_num(ConstInt32(p)),V_num(ConstInt32(format))],
+      #|sd_execution(15,fs,inst,s,f,j,outside,vs0,[V_num(ConstInt32(p)),V_num(ConstInt32(format))],
       $| (rc : Word[32]) => (rs : \{regions}) => rc == FST(sd_init(len,format,header)) &&
       #| rs == CONS((val(p),SND(sd_init(len,format,header))),CONS((val(word_sub(p,word(4))),serialise_i32(len)),rest)),
-      #| 4+(2+(4+8589934607)))
+      #| 4+(2+(4+8589934622)))
     ),
   )
 }
@@ -33,12 +33,12 @@ fn expected_short() -> @kernel.Term raise {
       #|smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f) &&
       #|word_ilt(len,word(40960)) &&
       #|region_image(CONS((val(word_sub(p,word(4))),serialise_i32(len)),rest),outside,EL(j,s_mems(s))) →
-      #|sd_execution(11,fs,inst,s,f,j,outside,vs0,
+      #|sd_execution(14,fs,inst,s,f,j,outside,vs0,
       #| [V_num(ConstInt32(p)),V_num(ConstInt32(src)),V_num(ConstInt32(i)),V_num(ConstInt32(n)),
       #|  V_num(ConstInt32(dst)),V_num(ConstInt32(off)),V_num(ConstInt32(cap)),V_num(ConstInt32(dict)),
       #|  V_num(ConstInt32(has)),V_num(ConstInt32(table)),V_num(ConstInt32(eof))],
       $| (rc : Word[32]) => (rs : \{regions}) => rc == word(4294967288) &&
-      #| rs == CONS((val(word_sub(p,word(4))),serialise_i32(len)),rest),4+(10+(4+12)))
+      #| rs == CONS((val(word_sub(p,word(4))),serialise_i32(len)),rest),4+(11+(4+12)))
     ),
   )
 }
@@ -56,6 +56,26 @@ fn expected_schedule() -> @kernel.Term raise {
     (
       $|∀ seed : \{bs}, ∀ cs : List[\{bs}], ∀ tail : \{bs}, 40704 <= LENGTH(tail) →
       #|sd_drive(SUC(LENGTH(cs)+2064*LENGTH(stream_flat(cs))),seed,NIL,NIL,cs,APPEND(sd_initial,tail))
+    ),
+  )
+}
+
+///|
+fn expected_zlib_schedule() -> @kernel.Term raise {
+  tm(
+    (
+      $|∀ dopt : Option[\{bs}], ∀ cs : List[\{bs}], ∀ tail : \{bs}, 40704 <= LENGTH(tail) →
+      #|sd_zlib_drive(LENGTH(cs)+2064*LENGTH(stream_flat(cs))+16,dopt,NIL,NIL,cs,APPEND(sd_initial_zlib,tail))
+    ),
+  )
+}
+
+///|
+fn expected_gzip_schedule() -> @kernel.Term raise {
+  tm(
+    (
+      $|∀ cs : List[\{bs}], ∀ tail : \{bs}, 40704 <= LENGTH(tail) →
+      #|sd_gzip_drive(LENGTH(cs)+2064*LENGTH(stream_flat(cs))+16,NIL,NIL,cs,APPEND(sd_initial_gzip,tail))
     ),
   )
 }
@@ -83,6 +103,14 @@ pub fn release_roots() -> Map[String, @kernel.Term] raise {
     "stream_decode_chunk_invariance": @bool.mk_conj(
       expected_init(),
       expected_schedule(),
+    ),
+    "zlib_stream_decode_total": @bool.mk_conj(
+      expected_init(),
+      expected_zlib_schedule(),
+    ),
+    "gzip_stream_decode_total": @bool.mk_conj(
+      expected_init(),
+      expected_gzip_schedule(),
     ),
   }
 }

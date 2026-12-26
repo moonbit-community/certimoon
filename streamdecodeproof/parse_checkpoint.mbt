@@ -4,6 +4,7 @@
 ///|
 fn sd_read_ahead() -> Unit raise {
   let seed = "(seed : \{bs})"
+  let win = "(win : Num)"
   let c = "(c : \{bs})"
   let a = "(a : \{bs})"
   let out = "(out : \{bs})"
@@ -16,18 +17,18 @@ fn sd_read_ahead() -> Unit raise {
   let nil = "(NIL : \{bs})"
   let input = "APPEND(APPEND(\{c},\{a}),\{z})"
   let state = "ZState(\{p},REVERSE(\{out}),\{ph})"
-  let cmd = "SND(seed_command(\{seed},32768,APPEND(\{c},\{z}),\{state}))"
+  let cmd = "SND(seed_command(\{seed},\{win},APPEND(\{c},\{z}),\{state}))"
   def(
     "sd_read_ahead",
-    "sd_read_ahead(\{seed},\{c},\{out},\{p},\{ph},\{q}) == (∀ z : \{bs}, cursor(\{cmd}) == 0 || q <= cursor(\{cmd}))",
+    "sd_read_ahead(\{seed},\{win},\{c},\{out},\{p},\{ph},\{q}) == (∀ z : \{bs}, cursor(\{cmd}) == 0 || q <= cursor(\{cmd}))",
   )
   let pre = tm(
-    "sd_boundary(\{t},\{seed},\{c},\{out},out,\{p},\{ph}) && \{p} <= \{q} && \{q}+\{w} == 8*LENGTH(APPEND(c,\{a})) && width < 8 && sd_read_ahead(seed,APPEND(c,a),out,p,phase,q)",
+    "sd_boundary(\{t},\{seed},\{win},\{c},\{out},out,\{p},\{ph}) && \{p} <= \{q} && \{q}+\{w} == 8*LENGTH(APPEND(c,\{a})) && width < 8 && sd_read_ahead(seed,win,APPEND(c,a),out,p,phase,q)",
   )
   let facts = sd_fields(@kernel.assume_rule(pre))
   let enough = @bool.spec(tm(z), sd_unfold("sd_read_ahead", facts[4])[0])
   let partial = at("sd_partial_checkpoint", [
-    seed, c, out, out, p, ph, t, a, nil, q, w,
+    seed, win, c, out, out, p, ph, t, a, nil, q, w,
   ])
   let proof = sd_apply(partial, facts, solve=g => {
     sd_under(
@@ -37,7 +38,7 @@ fn sd_read_ahead() -> Unit raise {
         gen,
         @tactics.disch_then(h => {
           let keep = @bool.mp(
-            at("sd_keeps_command", [seed, "32768", input, state]),
+            at("sd_keeps_command", [seed, win, input, state]),
             h,
           )
           let progress = sd_unfold("advances", h)
@@ -79,8 +80,8 @@ fn sd_read_account() -> Unit raise {
   let nil = "(NIL : \{bs})"
   let pre = tm(
     "sd_account(\{view},\{args[1]},\{args[7]},\{args[8]},\{args[9]},\{seed},\{c},\{out}) && " +
-    "sd_boundary(t,seed,c,out,out,\{p},\{ph}) && p <= \{q} && q+\{w} == 8*LENGTH(APPEND(c,\{a})) && width < 8 && " +
-    "sd_read_ahead(seed,APPEND(c,a),out,p,phase,q) && sd_command(\{next},seed,APPEND(c,a),out,NIL,p,q,phase) && " +
+    "sd_boundary(t,seed,sd_at(next,44),c,out,out,\{p},\{ph}) && p <= \{q} && q+\{w} == 8*LENGTH(APPEND(c,\{a})) && width < 8 && " +
+    "sd_read_ahead(seed,sd_at(next,44),APPEND(c,a),out,p,phase,q) && sd_command(\{next},seed,APPEND(c,a),out,NIL,p,q,phase) && " +
     "sd_history(next,seed,out) && sd_at(next,40) == sd_at(view,40) && sd_at(next,48) == le_bits(APPEND(c,a),q,width) && " +
     "sd_at(next,52) == width && sd_at(next,0) == sd_at(view,0)+LENGTH(a) && sd_at(next,4) == sd_at(view,4)",
   )
@@ -88,7 +89,10 @@ fn sd_read_account() -> Unit raise {
   let old = [view, args[1], seed, c, out, args[7], args[8], args[9]]
   let reader = sd_fields(sd_apply(at("sd_account_reader", old), facts))
   let resumed = sd_fields(
-    sd_apply(@bool.spec_all(thm("sd_read_checkpoint")), facts),
+    sd_apply(
+      sd_instance("sd_read_checkpoint", [("(win : Num)", "sd_at(\{next},44)")]),
+      facts,
+    ),
   )
   let laws = [
     @lists.thm("APPEND_NIL"),
@@ -111,6 +115,7 @@ fn sd_read_account() -> Unit raise {
 /// finite walk with an empty suffix fails for every output limit.
 fn sd_read_eof() -> Unit raise {
   let seed = "(seed : \{bs})"
+  let win = "(win : Num)"
   let c = "(c : \{bs})"
   let out = "(out : \{bs})"
   let p = "(p : Num)"
@@ -119,9 +124,9 @@ fn sd_read_eof() -> Unit raise {
   let nil = "(NIL : \{bs})"
   let input = "APPEND(\{c},\{nil})"
   let state = "ZState(\{p},REVERSE(\{out}),\{ph})"
-  let cmd = "SND(seed_command(\{seed},32768,\{input},\{state}))"
+  let cmd = "SND(seed_command(\{seed},\{win},\{input},\{state}))"
   let pre = tm(
-    "sd_boundary(\{t},\{seed},\{c},\{out},out,\{p},\{ph}) && sd_read_ahead(seed,c,out,p,phase,8*LENGTH(c)+1)",
+    "sd_boundary(\{t},\{seed},\{win},\{c},\{out},out,\{p},\{ph}) && sd_read_ahead(seed,win,c,out,p,phase,8*LENGTH(c)+1)",
   )
   let f = sd_fields(@kernel.assume_rule(pre))
   let enough = @bool.spec(tm(nil), sd_unfold("sd_read_ahead", f[1])[0])
@@ -139,7 +144,7 @@ fn sd_read_eof() -> Unit raise {
     ]),
   )
   let proof = sd_apply(
-    at("sd_boundary_eof", [seed, c, out, out, p, ph, t]),
+    at("sd_boundary_eof", [seed, win, c, out, out, p, ph, t]),
     f,
     solve=g => {
       sd_under(

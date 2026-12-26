@@ -77,7 +77,7 @@ fn sd_tables_after(ok : String) -> String {
 fn sd_eob_contract() -> Contract {
   let buf = region(["pts(val(\{sd_ll_base}),\{sd_lwidth})"])
   exact_contract(
-    7,
+    8,
     ["p"],
     ["ls : " + bs],
     ["p", "word(512)"],

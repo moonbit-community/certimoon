@@ -1,9 +1,13 @@
-# Incremental raw DEFLATE on linear Wasm
+# Incremental raw DEFLATE, zlib, and gzip on linear Wasm
 
-The [two exports](export.mbt) decode one RFC 1951 stream. The caller owns
-all buffers. Stored, fixed and dynamic blocks may occur in any order. Raw
-preset dictionaries are optional. Use the [MoonBit wrapper](../../flate/stream_decode.mbt)
-to manage the state automatically.
+The [two exports](export.mbt) decode one RFC 1951 raw DEFLATE, RFC 1950 zlib
+(including `FDICT` preset dictionaries and strict `CINFO` windows), or
+RFC 1952 gzip member incrementally. The caller owns all buffers. Stored,
+fixed and dynamic blocks may occur in any order. Use the MoonBit wrappers in
+[`flate/stream_decode.mbt`](../../flate/stream_decode.mbt),
+[`zlib/stream_decode.mbt`](../../zlib/stream_decode.mbt), and
+[`gzip/stream_decode.mbt`](../../gzip/stream_decode.mbt) to manage the state
+and reusable 8 KiB CRC-32 table automatically.
 
 ```mbt
 let decoder = @flate.IncrementalDecoder::new()
@@ -37,25 +41,43 @@ the pointer and length must be at most 2³². These bounds also apply to
 empty slices and the reserved CRC table.
 
 The two mutable buffers are `state` and `dst`. The other
-three are borrowed read-only. The raw kernel ignores `crc_table`. The
-release module keeps memory private. The Node test harness exposes memory
-in a separate in-memory copy.
+three are borrowed read-only. Raw and zlib calls ignore the contents of
+`crc_table`; gzip calls require an initialized 8,192-byte slice-by-8 CRC-32
+table (`crc32_init_table`) and return `-4` with zero writes if `crc_table`
+is shorter than 8,192 bytes. The release module keeps memory private. The
+Node test harness exposes memory in a separate in-memory copy.
 
 `inflate_init` checks the size first, then the format. It requires at least
-40,960 bytes and accepts only format 0. Success clears bytes [0,256), sets
-phase 1 and window 32,768, and returns 0. Formats 1 and 2 are reserved.
-Rejection leaves all memory unchanged. Reinitialize to start a new member.
+40,960 bytes and accepts formats `0` (raw DEFLATE), `1` (zlib), and `2`
+(gzip). Success clears bytes `[0,256)` and initializes:
 
-The first valid step copies the last `min(dict.length(), 32768)` dictionary
-bytes when `has_dict != 0`. Set `has_dict` to zero for an unseeded stream.
-Later calls ignore the dictionary. Seeding does not count as output.
+- format `0`: phase `1`, window `32,768`, checksum `0`;
+- format `1`: phase `12`, window `32,768`, checksum `1` (Adler-32 seed);
+- format `2`: phase `15`, window `32,768`, checksum `0` (CRC-32 seed).
+
+Rejection leaves all memory unchanged. Reinitialize to start a new member
+(for concatenated gzip streams, advance past `consumed` and call
+`inflate_init(..., 2)` again).
+
+For raw format (`0`), the first valid step copies the last
+`min(dict.length(), 32768)` dictionary bytes when `has_dict != 0` and later
+calls ignore `dict`. For zlib format (`1`) when `FDICT = 1`, the decoder
+reads the 4-byte `DICTID` into `state[8..11]`, returns `3` (`NeedDictionary`)
+if `has_dict == 0`, checks `Adler32(dict) == DICTID` (returning resumable
+`-6` `WrongDictionary` on mismatch without latching failure), and seeds the
+ring with the last `min(dict.length(), window)` bytes on match. Seeding does
+not count as output.
 
 | Result | Meaning and caller action |
 | --- | --- |
-| 0 | Done. The member ended, even if the buffer filled exactly. Keep the unconsumed input for the next parser. |
+| 0 | Done. The member ended cleanly (including verified Adler-32 or CRC-32/ISIZE), even if the output buffer filled exactly. Keep the unconsumed input suffix for the next member or parser. |
 | 1 | NeedInput. The whole slice was consumed. Offer another slice or signal EOF. |
 | 2 | NeedOutput. At least one byte awaits output. Advance by `consumed`, retain the suffix and retry with space. The suffix may be empty. |
-| −1 | Invalid. Bad arguments and rejected state headers change no bytes. Syntax errors and truncation latch phase 11. |
+| 3 | NeedDictionary. Zlib `FDICT = 1` header parsed; `state[8..11]` holds the requested `DICTID`. Retry with matching `dict` and `has_dict = 1`. |
+| −1 | Invalid. Bad arguments and rejected state headers change no bytes. Syntax errors, reserved flags/windows, and truncation latch phase 11. |
+| −4 | WorkspaceTooSmall. Gzip `crc_table` is shorter than 8,192 bytes. No writes occur. |
+| −6 | WrongDictionary. Zlib `FDICT = 1` dictionary has `Adler32(dict) != DICTID`. Resumable: phase stays at 14 so the caller may retry with another dictionary. |
+| −7 | ChecksumMismatch. Framed zlib Adler-32 or gzip FHCRC / CRC-32 / ISIZE mismatch. Latches phase 11 with status `-7`. |
 | −8 | StateTooSmall. The state payload is shorter than 40,960 bytes. No writes occur. |
 
 Offsets and lengths must be nonnegative and each slice must fit its
@@ -78,13 +100,13 @@ little-endian u32. Ranges are half-open.
 | Offset or range | Contents |
 | --- | --- |
 | 0, 4 | Bytes consumed and produced in the current call |
-| 8 | DICTID, zero for raw |
+| 8 | DICTID (`0` for raw/gzip or zlib `FDICT = 0`; big-endian u32 for zlib `FDICT = 1`) |
 | 12 | Phase |
 | 16, 20 | BFINAL and the current slice's EOF flag |
-| 24, 28 | Format and mode, both zero |
-| 32 | Last active status, signed i32 |
-| 36, 40 | Checksum, zero for raw, and total output modulo 2³² |
-| 44 | Window size 32,768 |
+| 24, 28 | Format (`0` raw, `1` zlib, `2` gzip) and mode (`0`) |
+| 32 | Last active status, signed i32 (`0`, `1`, `2`, `3`, `-1`, `-6`, `-7`) |
+| 36, 40 | Running checksum (Adler-32 for zlib, CRC-32 for gzip, `0` for raw) and total output modulo 2³² |
+| 44 | Window size (`32,768` for raw/gzip; `2^(CINFO+8)` in `{256, …, 32768}` for zlib) |
 | 48, 52 | Low-order reservoir `hold` and bit count `nbits` |
 | 56, 60 | Valid history length and next write position |
 | 64, 68 | Partial little-endian field and number of bits read |
@@ -94,19 +116,28 @@ little-endian u32. Ranges are half-open.
 | 100, 104 | Width-vector index and suspended repeat symbol |
 | 108 | Stored half or token subphase |
 | 112, 116 | Pending literal or numeric base and extra-bit width |
-| [120,256) | Reserved, cleared by initialization |
+| 120 | Framing byte/flags register (zlib CMF or gzip FLG) |
+| 124 | Framing counter (`0..10` for headers, `0..8` for trailers, remaining `XLEN` in phase 17) |
+| 128 | Framing accumulator (DICTID, XLEN, FHCRC, Adler-32, or CRC-32) |
+| 132 | Secondary framing accumulator (gzip `ISIZE` in phase 22) |
+| 136 | Running gzip header CRC-32 (for `FHCRC` verification in phase 20) |
+| [140,256) | Reserved, cleared by initialization |
 | [256,576) | 320 widths. Dynamic headers use at most 286 + 32. Fixed blocks use all 320. |
 | [576,4096) | Continuation scratch. The 19 code-length widths start at 576 and their canonical table at 640. |
 | [4096,8192) | Huffman scratch. Literal/length table at 4096 and distance table at 5120. |
 | [8192,40960) | 32 KiB circular history |
 | [40960,end) | Untouched |
 
-The phase values are 0 uninitialized, 1 start, 2 block header, 3 stored
-header, 4 stored payload, 5 dynamic counts, 6 code-length widths, 7 width
-runs, 8 tokens, 9 match copy, 10 done and 11 failed. Stored subphase 0
-reads LEN and 1 reads NLEN. Token subphases 0 through 4 read a symbol,
-emit a pending literal, read length extra bits, read a distance symbol and
-read distance extra bits respectively.
+The phase values are `0` uninitialized, `1` raw start, `2` block header,
+`3` stored header, `4` stored payload, `5` dynamic counts, `6` code-length
+widths, `7` width runs, `8` tokens, `9` match copy, `10` done, `11` failed,
+`12` zlib CMF/FLG, `13` zlib DICTID, `14` zlib wait dictionary, `15` gzip
+10-byte fixed header, `16` gzip XLEN, `17` gzip FEXTRA skip, `18` gzip FNAME
+NUL scan, `19` gzip FCOMMENT NUL scan, `20` gzip FHCRC, `21` zlib 4-byte
+Adler-32 trailer, and `22` gzip 8-byte CRC-32/ISIZE trailer. Stored subphase
+`0` reads LEN and `1` reads NLEN. Token subphases `0` through `4` read a
+symbol, emit a pending literal, read length extra bits, read a distance
+symbol and read distance extra bits respectively.
 
 Each canonical table stores its search limit at +0, counts for depths
 1 to 15 at +4 through +60, first codes at +64, offsets at +128 and
@@ -135,47 +166,57 @@ from dictionary history into newly decoded bytes.
 
 ## Release closure
 
-The 4,680-byte release binary was built with
+The 8,448-byte release binary was built with
 `moonc v1.0.0-rc3+59b6157b9` and checked with `wasm-tools 1.243.0`.
-Its SHA-256 is `14cfee516f276077e07ab0f39ec3834bbd2068d70e3127f539e771e55583847b`.
+Its SHA-256 is `21eff21e7c9b88818037bc3600da36e204adb4a93117faea9454216d97e9c1a6`.
 It declares one memory with a one-page minimum and no maximum. The sole
 data segment is the compiler's four-byte marker `e0 ff ff ff` at 10008.
 There are no imports, globals, indirect calls, `br_table` instructions,
 reference-counting helpers or allocator calls.
 
 The [generated manifest](../../streamdecodeproof/decoder_code.mbt)
-records signatures, locals, every call site and the instruction bodies.
-The table lists distinct callees by original function index.
+records signatures, locals, every call site and the instruction bodies for
+all 37 functions. The table lists distinct callees by original function index.
 
 | Index | Role | Direct callees |
 | ---: | --- | --- |
-| 0–4 | Length, field, symbol, table build, ring emission | None |
-| 5–10 | Copy, fill, width, put, read, init body | None |
-| 11 | `inflate_step` | 13 |
-| 12 | `inflate_init` | 10 |
-| 13 | Step body | 0, 9, 22, 26, 24, 16, 18, 17, 23, 15, 14 |
-| 14 | Block headers | 1, 26, 25, 21, 9, 17, 20, 3, 2, 19 |
-| 15 | Tokens | 9, 2, 26, 1, 17 |
-| 16 | Report | 26 |
-| 17 | End block | 9 |
-| 18 | Advance history and output | 9, 26 |
-| 19 | Expand code lengths | 9, 7, 25, 26, 21 |
-| 20 | Code-length order | None |
-| 21 | Build both alphabets | 7, 3 |
-| 22 | Check state | 9 |
-| 23–26 | Emit, copy, fill and put entry points | 4, 5, 6 and 8 respectively |
+| 0–13 | Length, field, symbol, table build, ring emission, copy, fill, NUL scan, width, put, read, init body, raw slice-by-8 CRC-32, SIMD Adler-32 | None |
+| 14 | `inflate_step` | 16 |
+| 15 | `inflate_init` | 11 |
+| 16 | Step body (framing + raw dispatch) | 0, 10, 13, 17, 25, 26, 28, 30, 31, 35, 36 |
+| 17 | Raw DEFLATE body | 10, 18, 19, 23, 24, 29, 32, 33, 35 |
+| 18 | Tokens | 1, 2, 10, 23, 35 |
+| 19 | Block headers | 1, 2, 3, 10, 20, 21, 22, 23, 34, 35 |
+| 20 | Expand code lengths | 8, 10, 21, 34, 35 |
+| 21 | Build both alphabets | 3, 8 |
+| 22 | Code-length order | None |
+| 23 | End block | 10 |
+| 24 | Advance history and output | 10, 35 |
+| 25 | Zlib and gzip trailer verifier | 8, 10, 29, 35 |
+| 26 | Gzip header parser (phases 15–20) | 7, 8, 10, 27, 29, 35, 36 |
+| 27 | Gzip next-header phase selector | None |
+| 28 | Zlib header and `FDICT` parser (phases 12–14) | 0, 8, 10, 13, 29, 30, 35 |
+| 29 | Report status and counters | 35 |
+| 30 | Seed circular ring from dictionary | 0, 33, 35 |
+| 31 | Check state | 10 |
+| 32–36 | Emit, copy, fill, put, and CRC-32 entry wrappers | 4, 5, 6, 9, and 12 respectively |
 
 ## Proof status
 
-The release verifier checks three unconditional theorems against
+The release verifier checks five unconditional theorems against
 [independently stated goals](../../streamdecodeproof/release.mbt). The
-audit reports `VERIFIED` with `axioms: 0`, `hol_axioms: 3` and `trusted: 0`.
+audit reports `VERIFIED` across 5,157 declarations (`wasm: 489`, `logic: 886`,
+`crc32: 59`, `compressspec: 631`, `crc32proof: 153`,
+`streamdecodeproof: 2,939`) with `axioms: 0`, `hol_axioms: 3` and
+`trusted: 0` in ~570 s.
 
 | Release root | What the proof establishes |
 | --- | --- |
-| `inflate_init_total` | The initialization export terminates with the specified return code and memory image. |
-| `inflate_step_total` | The step export handles control paths and active decoding with a common representation of saved state. |
-| `stream_decode_chunk_invariance` | Initialization and the driver satisfy the decoder specification for every input chunk list and dictionary seed. |
+| `inflate_init_total` | The initialization export terminates with the specified return code and memory image for formats `0`, `1`, and `2` (and rejects short states or other formats with zero writes). |
+| `inflate_step_total` | The step export handles all control paths (`-8`, `-1`, `-4`, latched `10`/`11`) and active raw DEFLATE decoding with a common representation of saved state. |
+| `stream_decode_chunk_invariance` | Initialization and the raw DEFLATE driver satisfy the RFC 1951 specification for every finite input chunk list, positive output capacity schedule, and dictionary seed. |
+| `zlib_stream_decode_total` | Initialization and the framed zlib driver satisfy `spec_zlib_dict` (including `FDICT`, strict `CINFO` window enforcement, resumable `NeedDictionary`/`WrongDictionary`, and Adler-32 verification) across arbitrary input chunkings and positive output capacities. |
+| `gzip_stream_decode_total` | Initialization and the framed gzip driver satisfy `spec_gzip_member` (including incremental `FEXTRA`/`FNAME`/`FCOMMENT`/`FHCRC`, slice-by-8 CRC-32, `ISIZE mod 2³²`, and exact member-boundary stop for zero-loss concatenation) across arbitrary input chunkings and positive output capacities. |
 
 The `components` command separately checks initialization, the short-state
 return and two intermediate implications used to compose the driver.
@@ -286,15 +327,33 @@ For [dynamic width runs](../../streamdecodeproof/rle_cover.mbt), the word
 at offset 104 tells the decoder whether to look up a new symbol or resume
 reading extra bits for a saved repeat.
 
-Together these cases prove `sd_active(sd_rep)`. Using `sd_rep` as the
-witness for the active contract and combining it with `sd_controls_total`
-gives `inflate_step_total`. Applying `sd_chunk_from_step` to this theorem
-proves `stream_decode_chunk_invariance`.
+Together these cases prove `sd_raw_body_total` for function 17 (`raw_body`).
+[Framed step composition](../../streamdecodeproof/frame_step.mbt) lifts
+`raw_body` through function 16 (`step_body`) and export 14 (`inflate_step`),
+proving `sd_active(sd_raw_rep)`, `inflate_step_total`, and
+`stream_decode_chunk_invariance`.
+
+For framed formats, [`frame_checksum.mbt`](../../streamdecodeproof/frame_checksum.mbt),
+[`frame_helpers.mbt`](../../streamdecodeproof/frame_helpers.mbt),
+[`frame_zlib.mbt`](../../streamdecodeproof/frame_zlib.mbt),
+[`frame_gzip.mbt`](../../streamdecodeproof/frame_gzip.mbt), and
+[`frame_trailer.mbt`](../../streamdecodeproof/frame_trailer.mbt) verify the
+SIMD Adler-32 helper, slice-by-8 CRC-32 helper, NUL scanner, dictionary ring
+seeder, zlib header + `FDICT` state machine, gzip header state machine, and
+both trailer verifiers. [`frame_active.mbt`](../../streamdecodeproof/frame_active.mbt)
+and [`frame_driver.mbt`](../../streamdecodeproof/frame_driver.mbt) lift all
+six framed step paths (header, body, and trailer for zlib and gzip) into
+export 14, and [`frame_zlib_driver.mbt`](../../streamdecodeproof/frame_zlib_driver.mbt)
+and [`frame_gzip_driver.mbt`](../../streamdecodeproof/frame_gzip_driver.mbt)
+compose arbitrary multi-chunk schedules against
+[`compressspec/stream_framed.mbt`](../../compressspec/stream_framed.mbt) to
+establish `zlib_stream_decode_total` and `gzip_stream_decode_total`.
 
 ## Replay
 
 Run from the repository root. The differential and timing scripts also
-read the existing release `binverify/flate/flate.wasm` in the build tree.
+read the existing release `flate.wasm`, `zlib.wasm`, and `gzip.wasm`
+binaries in the build tree.
 
 ```sh
 export PATH=/Users/whitepie/.moon/bin:/Users/whitepie/.nvm/versions/node/v22.0.0/bin:$PATH
@@ -303,12 +362,14 @@ moon build binverify/stream_decode --target wasm --release
 wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/stream_decode/stream_decode.wasm
 wasm-tools validate "$wasm"
 shasum -a 256 "$wasm"
-programs=sd_length_code,sd_field_code,sd_symbol_code,sd_build_code,sd_emit_code,sd_copy_code,sd_fill_code,sd_width_code,sd_put_code,sd_read_code,sd_init_body_code,sd_step_code,sd_init_code,sd_step_body_code,sd_header_code,sd_token_code,sd_report_code,sd_end_block_code,sd_advance_code,sd_expand_code,sd_cl_order_code,sd_tables_code,sd_valid_code,sd_emit_entry_code,sd_copy_entry_code,sd_fill_entry_code,sd_put_entry_code
+programs=sd_length_code,sd_field_code,sd_symbol_code,sd_build_code,sd_emit_code,sd_copy_code,sd_fill_code,sd_scan_nul_code,sd_width_code,sd_put_code,sd_read_code,sd_init_body_code,sd_crc32_update_raw_code,sd_adler32_update_code,sd_step_code,sd_init_code,sd_step_body_code,sd_raw_body_code,sd_token_code,sd_header_code,sd_expand_code,sd_tables_code,sd_cl_order_code,sd_end_block_code,sd_advance_code,sd_trailer_code,sd_gzip_header_code,sd_gzip_next_code,sd_zlib_header_code,sd_report_code,sd_seed_ring_code,sd_valid_code,sd_emit_entry_code,sd_copy_entry_code,sd_fill_entry_code,sd_put_entry_code,sd_crc32_update_code
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --export inflate_init --export inflate_step --prefix decoder \
   --check streamdecodeproof/decoder_code.mbt \
   --theory streamdecodeproof/__snapshot__/theory.md --theory-programs "$programs"
 moon test -p moonbit-community/certimoon/flate --target wasm --release
+moon test -p moonbit-community/certimoon/zlib --target wasm --release
+moon test -p moonbit-community/certimoon/gzip --target wasm --release
 moon test -p moonbit-community/certimoon/binverify/stream_decode --target wasm --release
 python3 -B tools/stream_decode_differential.py
 python3 -B tools/stream_decode_bench.py
@@ -318,5 +379,6 @@ moon run cmd/stream_decode --target wasm-gc --release -- components
 moon run cmd/stream_decode --target wasm-gc --release -- verify
 ```
 
-The [benchmark report](../../tools/benchmarks/stream-decode-m20.md) gives
-Node v22 throughput for 4 KiB and 32 KiB input and output slices.
+The [benchmark report](../../tools/benchmarks/stream-decode-m21.md) gives
+Node v22 throughput for 4 KiB and 32 KiB input and output slices across
+raw DEFLATE, zlib, and gzip.

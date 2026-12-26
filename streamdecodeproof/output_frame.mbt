@@ -80,7 +80,7 @@ fn sd_payload_frame(
       frame.push("pts(val(\{word("p")})+\{k},\{bytes})")
     }
   }
-  for j, cell in sd_live_cells(sd_xs, "(y : \{bs})") {
+  for j, cell in sd_raw_cells(sd_xs, "(y : \{bs})") {
     if !other.contains(j) {
       frame.push(cell)
     }

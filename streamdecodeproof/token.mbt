@@ -8,13 +8,13 @@ let sd_tok_args : Array[String] = ["p", "src", "off", "len"]
 
 ///|
 let sd_tok_offsets : Array[Int32] = [
-  0, 48, 52, 64, 68, 72, 76, 16, 56, 80, 84, 108, 112, 116,
+  0, 48, 52, 64, 68, 72, 76, 16, 56, 80, 84, 108, 112, 116, 44,
 ]
 
 ///|
 let sd_tok_words : Array[String] = [
   "used0", "hold0", "bits0", "acc0", "got0", "code0", "depth0", "last", "hist0",
-  "count0", "dist0", "sub", "base0", "extra0",
+  "count0", "dist0", "sub", "base0", "extra0", "win0",
 ]
 
 ///|
@@ -160,20 +160,20 @@ fn sd_tok_call(
     }
   }
   match index {
-    9 | 26 => {
+    10 | 35 => {
       let j = sd_tok_number(args[1])
       let i = sd_tok_index(offsets, j)
       let old = cells[i]
       let saved = frame([j])
-      if index == 9 {
+      if index == 10 {
         stack.push(old)
       } else {
         cells[i] = args[2]
       }
       (roles[index], args + [old, saved], prefix)
     }
-    19 => sd_rle_expand(args, cells, stack, prefix)
-    20 => {
+    20 => sd_rle_expand(args, cells, stack, prefix)
+    22 => {
       stack.push("sd_permute(\{args[0]})")
       ("cl_order", args + [frame([])], prefix)
     }
@@ -186,8 +186,8 @@ fn sd_tok_call(
       stack.push("wasm_bool(\{sd_fx_good()})")
       call
     }
-    25 => sd_hdr_fill(phase, args, cells, prefix)
-    17 => {
+    34 => sd_hdr_fill(phase, args, cells, prefix)
+    23 => {
       let last = cells[7]
       stack.push("(if \{last} == word(1) { word(10) } else { word(2) })")
       (roles[index], args + [last, frame([16])], prefix)
@@ -406,7 +406,7 @@ fn TokPath::expected(self : TokPath) -> @kernel.Term raise {
 ///|
 fn sd_token_contract() -> (Contract, TokPath) raise {
   let instructions = @basics.dest_list(
-    @wasm.code_of_wat(decoder_manifest.functions[15].wat),
+    @wasm.code_of_wat(decoder_manifest.functions[18].wat),
   ).to_array()
   let path = sd_token_path(
     instructions[:instructions.length() - 1].to_owned(),
@@ -415,7 +415,7 @@ fn sd_token_contract() -> (Contract, TokPath) raise {
   def("sd_token_result", "\{sd_tok_output} == \{path.result()}")
   path.formulas()
   let f = exact_contract(
-    15,
+    18,
     sd_tok_args + sd_tok_words,
     sd_tok_buffers.map(v => v + " : " + bs),
     sd_tok_args,

@@ -10,7 +10,7 @@ fn sd_select_passes() -> Unit raise {
   let sample = normal(@bool.spec_all(thm("sd_cover_pending_full")))
   let (base, example) = @basics.dest_imp(@kernel.concl(sample))
   let pre = @bool.list_mk_conj(
-    @list.List(@basics.conjuncts(base).to_array()[:7].to_owned()),
+    @list.List(@basics.conjuncts(base).to_array()[:5].to_owned()),
   )
   let facts = sd_fields(@kernel.assume_rule(pre))
   let before = parts(example)[0]
@@ -22,7 +22,14 @@ fn sd_select_passes() -> Unit raise {
     @basics.list_mk_icomb("sd_entails", @list.List([before, target]))
   }
   let goal = join("sd_dispatch_cases")
-  let modes = sd_from_fields(@bool.spec_all(thm("sd_dispatch_modes")), facts)
+  let chunk = tm("take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))")
+  let modes = sd_from_fields(
+    @kernel.inst_rule(
+      @list.List([(chunk, tm("(chunk : \{bs})"))]),
+      @bool.spec_all(thm("sd_dispatch_modes")),
+    ),
+    facts,
+  )
   let passes = []
   let mut rest = @kernel.concl(modes)
   for _ in 0..<9 {

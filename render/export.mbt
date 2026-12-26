@@ -149,9 +149,28 @@ pub fn export_entry(
 /// The entries of package `pkg` as a JSON object, one entry per line
 /// so that a snapshot's diff reads entry by entry.
 pub fn render_json(pkg : String, items : Array[@json.Json]) -> String {
-  "{\"package\": " +
-  @json.Json::string(pkg).stringify() +
-  ", \"entries\": [\n" +
-  items.map(j => j.stringify()).join(",\n") +
-  "\n]}\n"
+  let head = "{\"package\": " +
+    @json.Json::string(pkg).stringify() +
+    ", \"entries\": [\n"
+  let tail = "\n]}\n"
+  let n = items.length()
+  let lines : Array[String] = Array(capacity=n)
+  let mut total = head.length() + tail.length() + (if n > 1 { (n - 1) * 2 } else { 0 })
+  for i = 0; i < n; i = i + 1 {
+    let s = items[i].stringify()
+    items[i] = @json.Json::null()
+    total += s.length()
+    lines.push(s)
+  }
+  let buf = StringBuilder(capacity=total)
+  buf.write_string(head)
+  for i = 0; i < n; i = i + 1 {
+    if i > 0 {
+      buf.write_string(",\n")
+    }
+    buf.write_string(lines[i])
+    lines[i] = ""
+  }
+  buf.write_string(tail)
+  buf.to_string()
 }

@@ -158,8 +158,10 @@ fn sd_cover_header_widths() -> Unit raise {
     sd_recover(@bool.mp(at("sd_payload_unpack", [sd_xs]), inputs[0]), payload => {
       let info = sd_fields(payload)
       let pair = sd_header_view_read(old, inputs, info)
+      let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
       let law = sd_instance("sd_cl_point_limit", [
         ("(view : \{bs})", sd_header_view()),
+        ("(chunk : \{bs})", chunk),
       ])
       let limit = sd_apply(
         @simp.pure_rewrite_rule(ths([thm("sd_payload_cells")]))(law),

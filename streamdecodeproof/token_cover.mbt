@@ -3,39 +3,34 @@
 
 ///|
 fn sd_parse_premises(
-  live : @kernel.Term,
   ready : @kernel.Term,
   old : @kernel.Thm,
 ) -> Array[@kernel.Thm] raise {
-  let (start, caller) = @bool.conj_pair(@kernel.assume_rule(live))
-  let opened = @bool.mp(
-    at("sd_live_header", [
-      "sd_rep",
-      sd_state,
-      "(seed : \{bs})",
-      "(v : StreamDecState)",
-    ]),
-    start,
-  )
   let inputs = sd_fields(@kernel.assume_rule(ready))
-  let size = inputs.filter(t => {
-      @basics.aconv(@kernel.concl(t), tm("(size : Num) == val(\{word("cap")})"))
-    })[0]
-  let post = @simp.pure_rewrite_rule(ths([size]))(caller)
+  let chunk = tm("take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))")
+  let last = tm("val(\{word("eof")}) == 1")
+  let chunk_eq = @kernel.refl(chunk)
+  let last_eq = @kernel.refl(last)
   let slice = sd_fields(
-    sd_apply(@bool.spec_all(thm("sd_dispatch_slice")), inputs),
+    sd_apply(
+      @kernel.inst_rule(
+        @list.List([(chunk, tm("(chunk : \{bs})")), (last, tm("(last : Bool)"))]),
+        @bool.spec_all(thm("sd_dispatch_slice")),
+      ),
+      inputs + [chunk_eq, last_eq],
+    ),
   )
   let room = sd_fields(
     sd_apply(
       @bool.spec_all(thm("sd_dispatch_room")),
-      inputs + sd_fields(opened) + sd_unfold("sd_point", old),
+      inputs + sd_unfold("sd_point", old),
     ),
   )
   let bound = sd_arithmetic(
     [room[0]] + sd_unfold("sd_room", room[1]),
     tm("val(\{word("p")})+40960 <= 4294967296"),
   )
-  [room[0], room[1], bound, post] + slice + inputs
+  [room[0], room[1], bound] + slice + [chunk_eq] + inputs
 }
 
 ///|
@@ -46,18 +41,23 @@ fn sd_token_cover(
   inputs : Array[@kernel.Thm],
 ) -> @kernel.Thm raise {
   let fp = "(fp : \{rty})"
-  let chunk = "(chunk : \{bs})"
+  let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
   let view = sd_bytes32(sd_phase_cells(word("r10"), sd_parts32()))
   let raw = sd_bytes32(sd_token_new_cells())
   let guards = sd_fields(@kernel.assume_rule(guard_))
   let addrs = ["sd_parse_addresses", "sd_payload_addresses"].map(s => {
     @bool.mp(at(s, [word("p")]), inputs[2])
   })
-  let input = sd_fields(sd_apply(sd_instance("sd_parse_slice", []), inputs))
-  let keep = sd_payload_frame(sd_tok_offsets + [4, 60, 120], [0, 2], [
+  let input = sd_fields(
+    sd_apply(
+      sd_instance("sd_parse_slice", [("(chunk : \{bs})", chunk)]),
+      inputs,
+    ),
+  )
+  let keep = sd_payload_frame(sd_tok_offsets + [4, 60, 120], [0, 1], [
     sd_parse_sides(),
     sd_rows_frame(),
-  ]).replace_all(old=fp, new="(" + sd_heap_frame + ")")
+  ]).replace_all(old=fp, new="(" + sd_raw_frame + ")")
   let inner = region([put_cell(4, "c4"), put_cell(60, "c60")]).replace_all(
     old=fp,
     new="(" + keep + ")",
@@ -95,6 +95,7 @@ fn sd_token_cover(
       let rule = normal(
         sd_instance("sd_token_point_step", [
           ("(view : \{bs})", view),
+          ("(chunk : \{bs})", chunk),
           (fp, inner),
         ]),
       )
@@ -141,7 +142,7 @@ fn sd_token_cover(
         sd_stars()
       let before = [info[2], sd_split_payload(sd_parts32(), info)] + common
       let after = [sd_split_payload(fresh, info)] + common
-      let nums = sd_fields(limits) + [inputs[4], input[0], tables[0], tables[1]]
+      let nums = sd_fields(limits) + [inputs[3], input[0], tables[0], tables[1]]
       sd_recover(proof, helper => {
         let (actual, result) = @bool.conj_pair(helper)
         let snapshot = sd_apply(image, info)

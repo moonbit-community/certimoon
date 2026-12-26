@@ -6682,3 +6682,745 @@ if
 then
   n <= LENGTH(cs) + 2064 * LENGTH(stream_flat(cs))
 ```
+
+## Framed streaming shifts, Zlib/Gzip composition and concatenation
+
+definition `shift_zstate`
+
+```
+∀ (k : Num) (s : ZState),
+  shift_zstate(k, s) == ZState(k + cursor(s), history(s), zphase(s))
+```
+
+lemma `shift_zstate_fields`
+
+```
+∀ (k p : Num) (h : List[Byte]) (ph : Phase),
+  shift_zstate(k, ZState(p, h, ph)) == ZState(k + p, h, ph)
+  && cursor(shift_zstate(k, ZState(p, h, ph))) == k + p
+  && history(shift_zstate(k, ZState(p, h, ph))) == h
+  && zphase(shift_zstate(k, ZState(p, h, ph))) == ph
+```
+
+lemma `shift_zstate_zero`
+
+```
+∀ (s : ZState), shift_zstate(0, s) == s
+```
+
+definition `shift_result`
+
+```
+∀ (out : List[Byte]) (k m id : Num),
+  shift_result(Ok(out, k), m) == Ok(out, m + k)
+  && shift_result(Invalid, m) == Invalid
+  && shift_result(OutputFull, m) == OutputFull
+  && shift_result(UnsupportedDictionary, m) == UnsupportedDictionary
+  && shift_result(Exhausted, m) == Exhausted
+  && shift_result(ChecksumMismatch, m) == ChecksumMismatch
+  && shift_result(NeedDictionary(id), m) == NeedDictionary(id)
+  && shift_result(WrongDictionary(id), m) == WrongDictionary(id)
+```
+
+lemma `finish_flate_shift`
+
+```
+∀ (r : DecodeResult) (m : Num),
+  finish_flate(shift_result(r, 8 * m)) == shift_result(finish_flate(r), m)
+```
+
+lemma `dec_shift_byte`
+
+```
+∀ (pre body : List[Byte]) (i : Num),
+  EL(LENGTH(pre) + i, APPEND(pre, body)) == EL(i, body)
+```
+
+lemma `dec_div8_shift`
+
+```
+∀ (m p : Num),
+  DIV(8 * m + p, 8) == m + DIV(p, 8) && MOD(8 * m + p, 8) == MOD(p, 8)
+```
+
+lemma `dec_shift_bit`
+
+```
+∀ (pre body : List[Byte]) (p : Num),
+  stream_bit(APPEND(pre, body), 8 * LENGTH(pre) + p) == stream_bit(body, p)
+```
+
+lemma `dec_shift_in_bits`
+
+```
+∀ (pre body : List[Byte]) (p n : Num),
+  in_bits(APPEND(pre, body), 8 * LENGTH(pre) + p, n) == in_bits(body, p, n)
+```
+
+lemma `dec_shift_bits`
+
+```
+∀ (n p : Num) (pre body : List[Byte]),
+  le_bits(APPEND(pre, body), 8 * LENGTH(pre) + p, n) == le_bits(body, p, n)
+```
+
+lemma `dec_shift_align`
+
+```
+∀ (m p : Num), align_byte(8 * m + p) == 8 * m + align_byte(p)
+```
+
+lemma `dec_shift_stored`
+
+```
+∀ (n i : Num) (pre body h : List[Byte]),
+  stored_bytes(n, APPEND(pre, body), LENGTH(pre) + i, h)
+    == stored_bytes(n, body, i, h)
+```
+
+lemma `dec_shift_huff`
+
+```
+∀ (rem p w acc : Num) (pre body : List[Byte]) (lens : List[Num]),
+  huff_search(rem, APPEND(pre, body), 8 * LENGTH(pre) + p, lens, w, acc) == (
+    FST(huff_search(rem, body, p, lens, w, acc)),
+    if SND(huff_search(rem, body, p, lens, w, acc)) == 0 { 0 } else {
+      8 * LENGTH(pre) + SND(huff_search(rem, body, p, lens, w, acc)) })
+```
+
+lemma `dec_shift_symbol`
+
+```
+∀ (pre body : List[Byte]) (p cap : Num) (lens : List[Num]),
+  decode_symbol(APPEND(pre, body), 8 * LENGTH(pre) + p, lens, cap) == (
+    FST(decode_symbol(body, p, lens, cap)),
+    if SND(decode_symbol(body, p, lens, cap)) == 0 { 0 } else {
+      8 * LENGTH(pre) + SND(decode_symbol(body, p, lens, cap)) })
+```
+
+lemma `dec_shift_cl_width`
+
+```
+∀ (ord : List[Num]) (pre body : List[Byte]) (p n sym : Num),
+  cl_width(ord, APPEND(pre, body), 8 * LENGTH(pre) + p, n, sym)
+    == cl_width(ord, body, p, n, sym)
+```
+
+lemma `dec_shift_cl_lengths`
+
+```
+∀ (pre body : List[Byte]) (p n : Num),
+  cl_lengths(APPEND(pre, body), 8 * LENGTH(pre) + p, n)
+    == cl_lengths(body, p, n)
+```
+
+lemma `dec_shift_run`
+
+```
+∀ (pre body : List[Byte]) (lens : List[Num]) (tok : (Num, Num)),
+  read_run(
+    APPEND(pre, body),
+    lens,
+    (FST(tok), if SND(tok) == 0 { 0 } else { 8 * LENGTH(pre) + SND(tok) })) == (
+    (r : (Num, Num, Num)) =>
+      (
+        if FST(r) == 0 { 0 } else { 8 * LENGTH(pre) + FST(r) },
+        FST(SND(r)),
+        SND(SND(r))))(read_run(body, lens, tok))
+```
+
+lemma `dec_run_pos`
+
+```
+∀ (body : List[Byte]) (lens : List[Num]) (tok : (Num, Num))
+if
+  1. !(FST(SND(read_run(body, lens, tok))) == 0)
+then
+  0 < FST(read_run(body, lens, tok))
+```
+
+lemma `dec_shift_expand`
+
+```
+∀ (rem target p : Num) (tree lens : List[Num]) (pre body : List[Byte])
+if
+  1. 0 < p
+then
+  expand(rem, target, tree, APPEND(pre, body), 8 * LENGTH(pre) + p, lens) == (
+    if FST(expand(rem, target, tree, body, p, lens)) == 0 { 0 } else {
+      8 * LENGTH(pre) + FST(expand(rem, target, tree, body, p, lens)) },
+    SND(expand(rem, target, tree, body, p, lens)))
+```
+
+definition `shift_cmd`
+
+```
+∀ (k : Num) (cmd : (Bool, ZState)),
+  shift_cmd(k, cmd) == (
+    if cursor(SND(cmd))
+      == 0 { bad_command } else { (FST(cmd), shift_zstate(k, SND(cmd))) })
+```
+
+lemma `dec_shift_stored_cmd`
+
+```
+∀ (pre body h : List[Byte]) (q n : Num) (last : Bool),
+  stored_command(APPEND(pre, body), 8 * LENGTH(pre) + q, h, last, n)
+    == shift_cmd(8 * LENGTH(pre), stored_command(body, q, h, last, n))
+```
+
+lemma `dec_shift_dyn_header`
+
+```
+∀ (pre body : List[Byte]) (p ncl : Num),
+  dynamic_header(APPEND(pre, body), 8 * LENGTH(pre) + p, ncl) == (
+    (t : (Num, List[Num], List[Num])) =>
+      (if FST(t) == 0 { 0 } else { 8 * LENGTH(pre) + FST(t) }, SND(t)))(
+    dynamic_header(body, p, ncl))
+```
+
+lemma `dec_shift_dyn_cmd`
+
+```
+∀ (pre h : List[Byte]) (last : Bool) (t : (Num, List[Num], List[Num])),
+  dynamic_command(
+    h,
+    last,
+    (if FST(t) == 0 { 0 } else { 8 * LENGTH(pre) + FST(t) }, SND(t)))
+    == shift_cmd(8 * LENGTH(pre), dynamic_command(h, last, t))
+```
+
+lemma `dec_shift_dist_cmd`
+
+```
+∀ (seed pre body h : List[Byte]) (win n : Num) (ph : Phase) (tok : (Num, Num)),
+  distance_command(
+    seed,
+    win,
+    APPEND(pre, body),
+    h,
+    ph,
+    n,
+    (FST(tok), if SND(tok) == 0 { 0 } else { 8 * LENGTH(pre) + SND(tok) })) == shift_cmd(
+    8 * LENGTH(pre),
+    distance_command(seed, win, body, h, ph, n, tok))
+```
+
+lemma `dec_shift_len_cmd`
+
+```
+∀ (seed pre body h : List[Byte]) (win q i : Num) (ph : Phase)
+  (dlens : List[Num]),
+  length_command(
+    seed,
+    win,
+    APPEND(pre, body),
+    8 * LENGTH(pre) + q,
+    h,
+    ph,
+    dlens,
+    i) == shift_cmd(
+    8 * LENGTH(pre),
+    length_command(seed, win, body, q, h, ph, dlens, i))
+```
+
+lemma `dec_shift_command`
+
+```
+∀ (seed pre body h : List[Byte]) (win p : Num) (ph : Phase),
+  seed_command(seed, win, APPEND(pre, body), ZState(8 * LENGTH(pre) + p, h, ph)) == shift_cmd(
+    8 * LENGTH(pre),
+    seed_command(seed, win, body, ZState(p, h, ph)))
+```
+
+lemma `dec_shift_walk`
+
+```
+∀ (rem win : Num) (seed pre body : List[Byte]) (limit : Option[Num])
+  (s : ZState),
+  seed_walk(
+    rem,
+    seed,
+    limit,
+    win,
+    APPEND(pre, body),
+    shift_zstate(8 * LENGTH(pre), s))
+    == shift_result(seed_walk(rem, seed, limit, win, body, s), 8 * LENGTH(pre))
+```
+
+theorem `dec_shift_inflate_raw_seeded`
+
+```
+∀ (seed pre body : List[Byte]) (limit : Option[Num]) (win : Num),
+  finish_flate(
+    inflate_raw_seeded(seed, limit, win, APPEND(pre, body), 8 * LENGTH(pre))) == shift_result(
+    finish_flate(inflate_raw_seeded(seed, limit, win, body, 0)),
+    LENGTH(pre))
+```
+
+definition `spec_flate_win_into`
+
+```
+∀ (seed input : List[Byte]) (win cap : Num),
+  spec_flate_win_into(seed, win, input, cap)
+    == finish_flate(inflate_raw_seeded(seed, SOME(cap), win, input, 0))
+```
+
+lemma `spec_flate_win_32768`
+
+```
+∀ (seed input : List[Byte]) (cap : Num),
+  spec_flate_win_into(seed, 32768, input, cap)
+    == spec_flate_dict_into(seed, input, cap)
+```
+
+definition `dec_start_win`
+
+```
+∀ (seed : List[Byte]) (win : Num),
+  dec_start_win(seed, win) == DecCont(
+    (z : List[Byte]) => (lim : Num) => spec_flate_win_into(seed, win, z, lim),
+    0,
+    0,
+    0,
+    0)
+```
+
+definition `dec_agrees_win`
+
+```
+∀ (seed c out : List[Byte]) (win : Num) (s : StreamDecState),
+  dec_agrees_win(seed, win, c, out, s) == (
+    dec_exact(s, LENGTH(c))
+    && (
+         ∀ z : List[Byte],
+           ∀ cap : Num,
+             spec_flate_win_into(seed, win, APPEND(c, z), LENGTH(out) + cap)
+               == dec_lift(dec_resume(s, z, cap), c, out)))
+```
+
+lemma `dec_initial_agrees_win`
+
+```
+∀ (seed : List[Byte]) (win : Num),
+  dec_agrees_win(seed, win, NIL, NIL, dec_start_win(seed, win))
+```
+
+theorem `dec_preserve_win`
+
+```
+∀ (seed c out x y : List[Byte]) (win p v n a : Num) (s : StreamDecState)
+if
+  1. dec_agrees_win(seed, win, c, out, s)
+  2. dec_demand(s, x, y)
+  3. dec_exact(dec_next(s, x, y, p, v, n, a), LENGTH(c) + LENGTH(x))
+then
+  dec_agrees_win(
+    seed,
+    win,
+    APPEND(c, x),
+    APPEND(out, y),
+    dec_next(s, x, y, p, v, n, a))
+```
+
+lemma `dec_update_agrees_win`
+
+```
+∀ (seed c out x y : List[Byte]) (win : Num) (s t : StreamDecState)
+if
+  1. dec_agrees_win(seed, win, c, out, s)
+  2. dec_update(s, x, y, t)
+then
+  dec_agrees_win(seed, win, APPEND(c, x), APPEND(out, y), t)
+```
+
+definition `dec_trace_win`
+
+```
+∀ (seed c out : List[Byte]) (win : Num) (s : StreamDecState),
+  dec_trace_win(seed, win, c, out, s) == (
+    ∀ pred : (List[Byte], List[Byte], StreamDecState) -> Bool,
+      pred(NIL, NIL, dec_start_win(seed, win))
+      && (
+           ∀ c : List[Byte],
+             ∀ out : List[Byte],
+               ∀ s : StreamDecState,
+                 ∀ x : List[Byte],
+                   ∀ y : List[Byte],
+                     ∀ t : StreamDecState,
+                       ∀ chunk : List[Byte],
+                         ∀ cap : Num,
+                           ∀ eof : Bool,
+                             ∀ rc : Num,
+                               pred(c, out, s)
+                               && dec_step(s, chunk, cap, eof, rc, x, y, t) → pred(
+                                    APPEND(c, x),
+                                    APPEND(out, y),
+                                    t)) → pred(c, out, s))
+```
+
+lemma `dec_trace_win_start`
+
+```
+∀ (seed : List[Byte]) (win : Num),
+  dec_trace_win(seed, win, NIL, NIL, dec_start_win(seed, win))
+```
+
+lemma `dec_trace_win_next`
+
+```
+∀ (seed c out x y chunk : List[Byte]) (win cap rc : Num) (s t : StreamDecState)
+  (eof : Bool)
+if
+  1. dec_trace_win(seed, win, c, out, s)
+  2. dec_step(s, chunk, cap, eof, rc, x, y, t)
+then
+  dec_trace_win(seed, win, APPEND(c, x), APPEND(out, y), t)
+```
+
+lemma `dec_trace_win_agrees`
+
+```
+∀ (seed c out : List[Byte]) (win : Num) (s : StreamDecState)
+if
+  1. dec_trace_win(seed, win, c, out, s)
+then
+  dec_agrees_win(seed, win, c, out, s)
+```
+
+theorem `dec_chunk_invariance_win`
+
+```
+∀ (seed c out : List[Byte]) (win : Num) (s : StreamDecState)
+if
+  1. dec_trace_win(seed, win, c, out, s)
+then
+  dec_width(s) < 8
+  && dec_hold(s) < EXP(2, dec_width(s))
+  && DIV(dec_bits(s) + 7, 8) == LENGTH(c)
+  && ∀ z : List[Byte],
+       ∀ cap : Num,
+         spec_flate_win_into(seed, win, APPEND(c, z), LENGTH(out) + cap)
+           == dec_lift(dec_resume(s, z, cap), c, out)
+```
+
+theorem `dec_trace_win_complete`
+
+```
+∀ (seed c out z : List[Byte]) (win cap : Num) (s : StreamDecState)
+if
+  1. dec_trace_win(seed, win, c, out, s)
+  2. dec_complete(s)
+then
+  spec_flate_win_into(seed, win, APPEND(c, z), LENGTH(out) + cap)
+    == Ok(out, LENGTH(c))
+```
+
+theorem `dec_trace_win_reject`
+
+```
+∀ (seed c out z : List[Byte]) (win cap : Num) (s : StreamDecState)
+if
+  1. dec_trace_win(seed, win, c, out, s)
+  2. dec_reject(s, z)
+then
+  spec_flate_win_into(seed, win, APPEND(c, z), LENGTH(out) + cap) == Invalid
+```
+
+definition `zlib_header_ok`
+
+```
+∀ (hdr seed : List[Byte]) (dopt : Option[List[Byte]]) (win : Num),
+  zlib_header_ok(hdr, dopt, seed, win) == (
+    zheader_valid(hdr)
+    && win == zwindow(hdr)
+    && (
+         LENGTH(hdr) == 2 && !has_dictionary(hdr) && seed == NIL
+         || LENGTH(hdr) == 6
+            && has_dictionary(hdr)
+            && dopt == SOME(seed)
+            && adler_trailer(hdr, 2) == adler32(seed)))
+```
+
+lemma `zbyte_append_left`
+
+```
+∀ (xs ys : List[Byte]) (i : Num)
+if
+  1. i < LENGTH(xs)
+then
+  zbyte(APPEND(xs, ys), i) == zbyte(xs, i)
+```
+
+lemma `zheader_prefix`
+
+```
+∀ (hdr z : List[Byte])
+if
+  1. 2 <= LENGTH(hdr)
+then
+  zheader_valid(APPEND(hdr, z)) == zheader_valid(hdr)
+  && zwindow(APPEND(hdr, z)) == zwindow(hdr)
+  && has_dictionary(APPEND(hdr, z)) == has_dictionary(hdr)
+```
+
+lemma `adler_trailer_append_left`
+
+```
+∀ (xs ys : List[Byte]) (i : Num)
+if
+  1. i + 4 <= LENGTH(xs)
+then
+  adler_trailer(APPEND(xs, ys), i) == adler_trailer(xs, i)
+```
+
+lemma `adler_trailer_shift`
+
+```
+∀ (pre body : List[Byte]) (i : Num),
+  adler_trailer(APPEND(pre, body), LENGTH(pre) + i) == adler_trailer(body, i)
+```
+
+lemma `adler_trailer_shift2`
+
+```
+∀ (hdr raw trl z : List[Byte])
+if
+  1. 4 <= LENGTH(trl)
+then
+  adler_trailer(
+    APPEND(hdr, APPEND(raw, APPEND(trl, z))),
+    LENGTH(hdr) + LENGTH(raw))
+    == adler_trailer(trl, 0)
+```
+
+theorem `zlib_stream_ok`
+
+```
+∀ (hdr raw trl out seed z : List[Byte]) (dopt : Option[List[Byte]])
+  (win cap : Num)
+if
+  1. zlib_header_ok(hdr, dopt, seed, win)
+  2. LENGTH(trl) == 4
+  3. ∀ z : List[Byte],
+       ∀ cap : Num,
+         spec_flate_win_into(seed, win, APPEND(raw, z), LENGTH(out) + cap)
+           == Ok(out, LENGTH(raw))
+then
+  spec_zlib_dict_into(
+    dopt,
+    APPEND(APPEND(hdr, APPEND(raw, trl)), z),
+    LENGTH(out) + cap) == (
+    if adler_trailer(trl, 0) == adler32(out) {
+      Ok(out, LENGTH(hdr) + LENGTH(raw) + 4) } else { ChecksumMismatch })
+```
+
+theorem `zlib_need_wrong_dict`
+
+```
+∀ (hdr dict z : List[Byte]) (cap : Num)
+if
+  1. LENGTH(hdr) == 6
+  2. zheader_valid(hdr)
+  3. has_dictionary(hdr)
+then
+  spec_zlib_dict_into(NONE, APPEND(hdr, z), cap)
+    == NeedDictionary(adler_trailer(hdr, 2))
+  && !(adler_trailer(hdr, 2) == adler32(dict)) → spec_zlib_dict_into(
+       SOME(dict),
+       APPEND(hdr, z),
+       cap)
+       == WrongDictionary(adler_trailer(hdr, 2))
+```
+
+lemma `gzip_flag_append`
+
+```
+∀ (hdr z : List[Byte]) (p mask : Num)
+if
+  1. p + 4 <= LENGTH(hdr)
+then
+  gzip_flag(APPEND(hdr, z), p, mask) == gzip_flag(hdr, p, mask)
+```
+
+lemma `gzip_le16_append`
+
+```
+∀ (hdr z : List[Byte]) (i : Num)
+if
+  1. i + 2 <= LENGTH(hdr)
+then
+  gzip_le16(APPEND(hdr, z), i) == gzip_le16(hdr, i)
+```
+
+lemma `gzip_nul_append`
+
+```
+∀ (n m i : Num) (hdr z : List[Byte])
+if
+  1. i + n <= LENGTH(hdr)
+  2. !(gzip_nul(n, hdr, i) == 0)
+then
+  gzip_nul(n + m, APPEND(hdr, z), i) == gzip_nul(n, hdr, i)
+```
+
+lemma `drop_append_len`
+
+```
+∀ (pre ys : List[Byte]) (i : Num),
+  drop(LENGTH(pre) + i, APPEND(pre, ys)) == drop(i, ys)
+```
+
+lemma `drop_append_left`
+
+```
+∀ (xs ys : List[Byte]) (i : Num)
+if
+  1. i <= LENGTH(xs)
+then
+  drop(i, APPEND(xs, ys)) == APPEND(drop(i, xs), ys)
+```
+
+lemma `take_append_left`
+
+```
+∀ (n : Num) (xs ys : List[Byte])
+if
+  1. n <= LENGTH(xs)
+then
+  take(n, APPEND(xs, ys)) == take(n, xs)
+```
+
+lemma `gzip_le32_shift`
+
+```
+∀ (pre trl z : List[Byte]) (i : Num)
+if
+  1. i + 4 <= LENGTH(trl)
+then
+  gzip_le32(APPEND(APPEND(pre, trl), z), LENGTH(pre) + i) == gzip_le32(trl, i)
+```
+
+lemma `gzip_le32_shift2`
+
+```
+∀ (hdr raw trl z : List[Byte]) (i : Num)
+if
+  1. i + 4 <= LENGTH(trl)
+then
+  gzip_le32(
+    APPEND(hdr, APPEND(raw, APPEND(trl, z))),
+    LENGTH(hdr) + LENGTH(raw) + i)
+    == gzip_le32(trl, i)
+```
+
+theorem `gzip_stream_ok`
+
+```
+∀ (hdr raw trl out z : List[Byte]) (cap : Num)
+if
+  1. ∀ z : List[Byte],
+       gzip_parse_header(APPEND(hdr, z), 0) == Ok(NIL, LENGTH(hdr))
+  2. LENGTH(trl) == 8
+  3. ∀ z : List[Byte],
+       ∀ cap : Num,
+         spec_flate_win_into(NIL, 32768, APPEND(raw, z), LENGTH(out) + cap)
+           == Ok(out, LENGTH(raw))
+then
+  spec_gzip_member_into(
+    APPEND(APPEND(hdr, APPEND(raw, trl)), z),
+    LENGTH(out) + cap) == (
+    if crc32(out) == gzip_le32(trl, 0)
+    && word(LENGTH(out)) == gzip_le32(trl, 4) {
+         Ok(out, LENGTH(hdr) + LENGTH(raw) + 8) } else { ChecksumMismatch })
+```
+
+theorem `gzip_concat_stream_step`
+
+```
+∀ (c1 rest o1 o2 : List[Byte]) (cap : Num)
+if
+  1. 0 < LENGTH(rest)
+  2. ∀ z : List[Byte],
+       ∀ lim : Num,
+         spec_gzip_member_into(APPEND(c1, z), LENGTH(o1) + lim)
+           == Ok(o1, LENGTH(c1))
+  3. gzip_walk(
+       LENGTH(APPEND(c1, rest)),
+       SOME(cap),
+       APPEND(c1, rest),
+       LENGTH(c1))
+       == Ok(o2, LENGTH(APPEND(c1, rest)))
+then
+  spec_gzip_into(APPEND(c1, rest), LENGTH(o1) + cap)
+    == Ok(APPEND(o1, o2), LENGTH(c1) + LENGTH(rest))
+```
+
+theorem `gzip_concat_single`
+
+```
+∀ (c1 o1 : List[Byte]) (cap : Num)
+if
+  1. spec_gzip_member_into(c1, cap) == Ok(o1, LENGTH(c1))
+then
+  spec_gzip_into(c1, cap) == Ok(o1, LENGTH(c1))
+```
+
+theorem `zlib_stream_reject`
+
+```
+∀ (hdr raw out seed : List[Byte]) (dopt : Option[List[Byte]]) (win cap : Num)
+if
+  1. zlib_header_ok(hdr, dopt, seed, win)
+  2. ∀ cap : Num,
+       spec_flate_win_into(seed, win, raw, LENGTH(out) + cap) == Invalid
+then
+  spec_zlib_dict_into(dopt, APPEND(hdr, raw), LENGTH(out) + cap) == Invalid
+```
+
+theorem `zlib_stream_trunc`
+
+```
+∀ (hdr raw trl out seed : List[Byte]) (dopt : Option[List[Byte]])
+  (win cap : Num)
+if
+  1. zlib_header_ok(hdr, dopt, seed, win)
+  2. LENGTH(trl) < 4
+  3. ∀ z : List[Byte],
+       ∀ cap : Num,
+         spec_flate_win_into(seed, win, APPEND(raw, z), LENGTH(out) + cap)
+           == Ok(out, LENGTH(raw))
+then
+  spec_zlib_dict_into(dopt, APPEND(hdr, APPEND(raw, trl)), LENGTH(out) + cap)
+    == Invalid
+```
+
+theorem `gzip_stream_reject`
+
+```
+∀ (hdr raw out : List[Byte]) (cap : Num)
+if
+  1. ∀ z : List[Byte],
+       gzip_parse_header(APPEND(hdr, z), 0) == Ok(NIL, LENGTH(hdr))
+  2. ∀ cap : Num,
+       spec_flate_win_into(NIL, 32768, raw, LENGTH(out) + cap) == Invalid
+then
+  spec_gzip_member_into(APPEND(hdr, raw), LENGTH(out) + cap) == Invalid
+```
+
+theorem `gzip_stream_trunc`
+
+```
+∀ (hdr raw trl out : List[Byte]) (cap : Num)
+if
+  1. ∀ z : List[Byte],
+       gzip_parse_header(APPEND(hdr, z), 0) == Ok(NIL, LENGTH(hdr))
+  2. LENGTH(trl) < 8
+  3. ∀ z : List[Byte],
+       ∀ cap : Num,
+         spec_flate_win_into(NIL, 32768, APPEND(raw, z), LENGTH(out) + cap)
+           == Ok(out, LENGTH(raw))
+then
+  spec_gzip_member_into(APPEND(hdr, APPEND(raw, trl)), LENGTH(out) + cap)
+    == Invalid
+```

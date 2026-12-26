@@ -68,7 +68,7 @@ fn sd_token_start_formula() -> String {
   let c = "APPEND((base : \{bs}),\{args[7]})"
   let phase = "Tokens(sd_at(\{view},16) == 1,(ll : \{sd_ns}),(dd : \{sd_ns}))"
   "sd_point(\{args.join(",")}) && 40960 <= LENGTH(view) && sd_running(view) && sd_account(view,v,x,y,t,\{seed},\{c},\{out}) && " +
-  "sd_boundary(t,seed,\{c},out,out,(p : Num),\{phase}) && sd_alphabets(view,ll,dd) && sd_at(view,104) == 0"
+  "sd_boundary(t,seed,sd_at(view,44),\{c},out,out,(p : Num),\{phase}) && sd_alphabets(view,ll,dd) && sd_at(view,104) == 0"
 }
 
 ///|
@@ -178,8 +178,8 @@ fn sd_token_case_pre(sub : Int32, path : String) -> @kernel.Term raise {
     let guard_ = match path {
       "wait" => "\{g} < \{size} && \{pause}"
       "count" => "\{g} == \{size}"
-      "match" => "\{g} == \{size} && \{n} <= sd_at(\{view},56)"
-      _ => "\{g} == \{size} && sd_at(\{view},56) < \{n}"
+      "match" => "\{g} == \{size} && \{n} <= sd_at(\{view},56) && \{n} <= sd_at(\{view},44)"
+      _ => "\{g} == \{size} && (sd_at(\{view},56) < \{n} || sd_at(\{view},44) < \{n})"
     }
     "val(\{word("a")}) == le_bits(\{end_},\{start},\{g}) && \{guard_}"
   }
@@ -252,7 +252,7 @@ fn sd_token_data(
     past +
     sizes +
     [idle, zero, prior[0]] +
-    [history, common[11], private_[7], private_[12], private_[13]]
+    [history, common[6], common[7], common[12], private_[7], private_[12], private_[13]]
   let extra = if sub == 0 || sub == 3 {
     let depth = sd_fields(
       sd_apply(

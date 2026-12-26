@@ -64,3 +64,54 @@ test "one byte in and one byte out with offsets and a final nonempty slice" {
     assert_true(dst[0] == b'!' && dst[2] == b'!')
   }
 }
+
+///|
+#cfg(target="wasm")
+test "incremental gzip decoder handles 1-byte chunks and concatenated members" {
+  let m1 = @gzip.encode(b"first gzip member " + Bytes::make(400, b'1'), mode=Standard).unwrap()
+  let m2 = @gzip.encode(b"", mode=Store).unwrap()
+  let m3 = @gzip.encode(b"third member!", mode=Fast).unwrap()
+  let expected = b"first gzip member " + Bytes::make(400, b'1') + b"third member!"
+  let combined = m1 + m2 + m3
+  let dec = @gzip.IncrementalDecoder::new()
+  let out = @buffer.Buffer()
+  for i in 0..<combined.length() {
+    out.write_bytesview(dec.push(combined[i:i + 1].to_owned()).unwrap())
+  }
+  out.write_bytesview(dec.finish().unwrap())
+  assert_eq(out.to_bytes(), expected)
+  // Low-level step stops at exact member boundaries with zero over-consumption.
+  let dec2 = @gzip.IncrementalDecoder::new(concatenated=false)
+  let dst = FixedArray::make(1024, b'\x00')
+  let r1 = dec2.step(combined, 0, combined.length(), dst, 0, 1024, eof=false).unwrap()
+  assert_eq(r1.status, Done)
+  assert_eq(r1.consumed, m1.length())
+  dec2.reset()
+  let r2 = dec2
+    .step(combined, m1.length(), combined.length() - m1.length(), dst, 0, 1024, eof=false)
+    .unwrap()
+  assert_eq(r2.status, Done)
+  assert_eq(r2.consumed, m2.length())
+  assert_eq(r2.produced, 0)
+  dec2.reset()
+  let off3 = m1.length() + m2.length()
+  let r3 = dec2
+    .step(combined, off3, combined.length() - off3, dst, 0, 1024, eof=true)
+    .unwrap()
+  assert_eq(r3.status, Done)
+  assert_eq(r3.consumed, m3.length())
+  assert_eq(Bytes::from_array(dst[:r3.produced]), b"third member!")
+}
+
+///|
+#cfg(target="wasm")
+test "incremental gzip bad CRC or ISIZE latches terminal ChecksumMismatch" {
+  let wire = @gzip.encode(b"checksum check", mode=Fast).unwrap()
+  for flip in [wire.length() - 8, wire.length() - 1] {
+    let bad = FixedArray::from_iter(wire.iter())
+    bad[flip] = bad[flip] ^ b'\x01'
+    let dec = @gzip.IncrementalDecoder::new()
+    assert_eq(dec.push(Bytes::from_array(bad[:]), eof=true), Err(ChecksumMismatch))
+    assert_eq(dec.push(wire, eof=true), Err(ChecksumMismatch))
+  }
+}

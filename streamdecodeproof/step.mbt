@@ -58,9 +58,9 @@ fn step_adequacy() -> Unit raise {
     @simp.pure_rewrite_rule(ths([thm("sl_total_g")]))(call),
   )
   let fields = parts(@kernel.concl(safe))
-  let budget = "4+(10+(4+b))"
+  let budget = "4+(11+(4+b))"
   let rule = at("sd_call_adequacy", [
-    "11",
+    "14",
     fs,
     inst,
     "(s : Wstore)",
@@ -71,7 +71,7 @@ fn step_adequacy() -> Unit raise {
     args,
     "(initial : \{regions})",
     "(result : \{sd_rel})",
-    "4+(10+(4+\{b}))",
+    "4+(11+(4+\{b}))",
   ])
   let pre = seq([
     rw([thm("sd_before")]),
@@ -126,7 +126,7 @@ fn step_adequacy() -> Unit raise {
     sd_registers +
     "∀ initial : \{regions}, ∀ result : \{sd_rel}, ∀ G : \{@logic.specs_ty}, ∀ b : Num, " +
     "(\{spec}) && (\{body}) && \{sd_established} && region_image(initial,outside,\{sd_memory}) → " +
-    "sd_execution(11,fs,inst,s,f,j,outside,vs0,\{args},result,\{budget})"
+    "sd_execution(14,fs,inst,s,f,j,outside,vs0,\{args},result,\{budget})"
   let _ = lemma(
     "sd_step_from_native",
     goal,

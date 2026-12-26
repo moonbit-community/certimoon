@@ -16,7 +16,7 @@ fn sd_owned(xs : String) -> String {
 fn sd_publish_contract() -> Contract {
   let params = ["p", "phase", "status"]
   exact_contract(
-    16,
+    29,
     params,
     ["xs : " + bs],
     params,
@@ -87,17 +87,27 @@ fn sd_publish_body(ctx : Calls, f : Contract) -> @kernel.Thm raise {
 }
 
 ///|
+let sd_raw_regs : Array[String] = [
+  "p", "src", "i", "n", "dst", "off", "cap", "eof",
+]
+
+///|
+fn sd_raw_proto() -> Contract {
+  exact_contract(17, sd_raw_regs, [], sd_raw_regs, [], "fp", "fp")
+}
+
+///|
 fn sd_dispatch_locals() -> Array[String] {
-  Array::makei(decoder_manifest.functions[13].locals.length(), i => "r\{10+i}")
+  Array::makei(decoder_manifest.functions[17].locals.length(), i => "r\{10+i}")
 }
 
 ///|
 fn sd_dispatch_context() -> @kernel.Term raise {
   let proto = exact_contract(
-    13,
-    sd_body_regs + sd_dispatch_locals(),
+    17,
+    sd_raw_regs + sd_dispatch_locals(),
     ["xs : " + bs],
-    sd_body_regs,
+    sd_raw_regs,
     [],
     "fp",
     "fp",
@@ -107,7 +117,7 @@ fn sd_dispatch_context() -> @kernel.Term raise {
 
 ///|
 fn sd_dispatch_regs() -> Array[String] {
-  (sd_body_regs + sd_dispatch_locals()).map(word)
+  (sd_raw_regs + sd_dispatch_locals()).map(word)
 }
 
 ///|
@@ -155,9 +165,9 @@ fn sd_publish_arm(
 ///|
 fn sd_starved_total(ctx : Calls) -> Piece raise {
   let body = sd_dispatch_context()
-  let code = ops(Control::Done.contract())
+  let code = ops(sd_raw_proto())
   let regs = sd_dispatch_regs()
-  let op = code[41]
+  let op = code[20]
   let yes = sd_publish_arm(
     ctx,
     body,
@@ -193,7 +203,7 @@ fn sd_starved_total(ctx : Calls) -> Piece raise {
     "starved_flag",
     body,
     sd_exp_view(regs, [], sd_dispatch_mem()),
-    code[38:40].to_owned(),
+    code[17:19].to_owned(),
     cell.entry(),
     rws=rules,
     vcs=[@int.arith_tac],
@@ -208,7 +218,7 @@ fn sd_starved_total(ctx : Calls) -> Piece raise {
   )
   let suffix = args.then_(cell).then_(load).then_(arm)
   let expected = @lists.mk_list(
-    @list.List(code[38:].to_owned()),
+    @list.List(code[17:].to_owned()),
     @kernel.type_of(tm("Drop")),
   )
   assert_true(@basics.aconv(parts(@kernel.concl(suffix.safe))[6], expected))
@@ -248,7 +258,7 @@ fn sd_publish_rules() -> Unit raise {
   let saved = "sd_write(\{xs},12,\{phase})"
   let next = sd_publish(xs, "phase", "status")
   let vars = "∀ xs : \{bs}, ∀ phase : Word[32], ∀ status : Word[32], "
-  let fields = [0, 4, 20, 40, 48, 52]
+  let fields = [0, 4, 8, 20, 24, 28, 36, 40, 44, 48, 52]
   let unchanged = fields
     .map(k => "sd_at(\{next},\{k}) == sd_at(xs,\{k})")
     .join(" && ")
@@ -318,12 +328,12 @@ fn sd_terminal_pass(ctx : Calls, done : Bool) -> Unit raise {
   let phase = if done { "word(10)" } else { "word(11)" }
   let status = if done { "word(0)" } else { "word(4294967295)" }
   let name = if done { "loop_done" } else { "loop_failed" }
-  let code = ops(Control::Done.contract())
-  let loop_ = sd_arms(code[37], 1)
+  let code = ops(sd_raw_proto())
+  let loop_ = sd_arms(code[16], 1)
   let block = loop_[0]
   let ins = sd_arms(block, 1)
   let regs = sd_dispatch_regs()
-  regs[10] = word(phase)
+  regs[8] = word(phase)
   let pre = sd_exp_view(regs, [], sd_dispatch_mem())
   let post = sd_exp_view(
     regs,
@@ -346,7 +356,7 @@ fn sd_terminal_pass(ctx : Calls, done : Bool) -> Unit raise {
       break
     }
     let op = ins[i]
-    let test_ = "wasm_bool(\{regs[10]} == word(\{if i == 3 {10} else {11}}))"
+    let test_ = "wasm_bool(\{regs[8]} == word(\{if i == 3 {10} else {11}}))"
     let target = if i == cut { a[7] } else { pre }
     let yes = if i == cut {
       let ops_ = sd_arms(op, 1)
@@ -377,11 +387,11 @@ fn sd_terminal_pass(ctx : Calls, done : Bool) -> Unit raise {
     .rev_fold(init=tail, (q, p) => p.then_(q))
     .block(@kernel.rand(parts(block)[0]))
   assert_true(
-    @basics.aconv(parts(@kernel.concl(full.safe))[6], parts(code[37])[1]),
+    @basics.aconv(parts(@kernel.concl(full.safe))[6], parts(code[16])[1]),
     msg=name,
   )
   sd_fragment_total("sd_" + name + "_total", full)
-  sd_last_pass(name, full, sd_dead_code(body, code[38:].to_owned()))
+  sd_last_pass(name, full, sd_dead_code(body, code[17:].to_owned()))
 }
 
 ///|

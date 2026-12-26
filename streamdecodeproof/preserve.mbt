@@ -147,8 +147,8 @@ fn sd_preserve_residual() -> Unit raise {
   let entry = [s, a, x]
   let check = "120 <= LENGTH(state) && (a == 0 || a == 4 || a == 20 || a == 32)"
   let hold = [
-    12, 16, 40, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108,
-    112, 116,
+    12, 16, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104,
+    108, 112, 116,
   ]
   let views = hold.map(i => {
     sd_fact("sd_write_other32", entry + [i.to_string()], @int.asm_arith_tac)

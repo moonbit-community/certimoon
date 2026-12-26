@@ -57,7 +57,8 @@ fn sd_token_reply(
   data : Array[@kernel.Thm],
 ) -> @kernel.Thm raise {
   let law = sd_instance("sd_token_result_\{sub}_\{path}", sd_token_env())
-  let nums = sd_numbers(data)
+  let nums = sd_numbers(data) +
+    data.filter(t => @basics.is_disj(@kernel.concl(t)))
   sd_apply(law, data, solve=g => {
     sd_under(
       g,

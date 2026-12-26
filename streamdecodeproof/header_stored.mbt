@@ -212,6 +212,7 @@ fn sd_header_closed_block(
   let done = path == "done"
   let name = if bad { "sd_stored_bad_header" } else { "sd_stored_empty_header" }
   let law = sd_instance(name, [
+    ("(win : Num)", "sd_at((view : \{bs}),44)"),
     ("(c : \{bs})", sd_token_slice()),
     (
       "(last : Bool)",

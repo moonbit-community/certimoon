@@ -61,10 +61,10 @@ fn sd_min_rules() -> Unit raise {
 fn sd_pass_context(extras : Array[String]) -> @kernel.Term raise {
   sd_entry_context(
     exact_contract(
-      13,
-      sd_body_regs + sd_dispatch_locals(),
+      17,
+      sd_raw_regs + sd_dispatch_locals(),
       extras,
-      sd_body_regs,
+      sd_raw_regs,
       [],
       "fp",
       "fp",
@@ -147,11 +147,11 @@ fn OutputPath::invoke(
     ctx.call(self.body, name, args + extra, self.regs, prefix~)
   }
   match index {
-    9 | 26 => {
+    10 | 35 => {
       let off = sd_tok_number(args[1])
       let old = self.fields[off]
       let fr = self.memory(omit=[off])
-      if index == 9 {
+      if index == 10 {
         stack.push(old)
         call("read", [old, fr])
       } else {
@@ -159,12 +159,12 @@ fn OutputPath::invoke(
         call("put_entry", [old, fr])
       }
     }
-    17 => {
+    23 => {
       let last = self.fields[16]
       stack.push("if \{last} == word(1) { word(10) } else { word(2) }")
       call("end_block", [last, self.memory(omit=[16])])
     }
-    18 => {
+    24 => {
       let before = sd_adv_offsets.map(k => self.fields[k])
       let fr = self.memory(omit=sd_adv_offsets)
       for i, k in sd_adv_offsets {
@@ -176,7 +176,7 @@ fn OutputPath::invoke(
       }
       call("advance", before + [fr])
     }
-    23 => {
+    32 => {
       let ring = "(ring : \{bs})"
       let buf = "(buf : \{bs})"
       let result = "sd_emit_run(val(\{args[6]}),\{args[2:6].to_owned().join(",")},\{ring},\{buf})"
@@ -185,7 +185,7 @@ fn OutputPath::invoke(
       self.stores[1] = "pts(val(\{word("dst")}),SND(\{result}))"
       call("emit_entry", [ring, buf, fr])
     }
-    24 => {
+    33 => {
       let j = if @basics.aconv(tm(args[0]), tm(word("dst"))) { 0 } else { 1 }
       let old = "(old\{j} : \{bs})"
       let data = "(data : \{bs})"
@@ -282,9 +282,9 @@ fn sd_output_path(ctx : Calls, stored : Bool, literal : Bool) -> Unit raise {
     )
   }
   let regs = sd_dispatch_regs()
-  regs[11] = fields[4]
-  regs[12] = fields[0]
-  regs[15] = fields[60]
+  regs[9] = fields[4]
+  regs[10] = fields[0]
+  regs[12] = fields[60]
   let path : OutputPath = {
     name,
     body: sd_pass_context(extra),
@@ -314,10 +314,10 @@ fn sd_output_path(ctx : Calls, stored : Bool, literal : Bool) -> Unit raise {
   if stored {
     let op = arm[stop]
     let (yes, _) = path.span(ctx, sd_arms(op, 1))
-    regs[10] = word("r10")
+    regs[8] = word("r10")
     let (no, _) = path.span(ctx, sd_arms(op, 2))
     let last = fields[16]
-    regs[10] = "if \{word(stack[0])} == word(0) { \{word("r10")} } else if \{last} == word(1) { word(10) } else { word(2) }"
+    regs[8] = "if \{word(stack[0])} == word(0) { \{word("r10")} } else if \{last} == word(1) { word(10) } else { word(2) }"
     let gate = branch(
       op,
       stack[0],

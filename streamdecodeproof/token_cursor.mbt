@@ -60,10 +60,10 @@ fn sd_code_cursor() -> Unit raise {
 ///|
 fn sd_distance_cursor() -> Unit raise {
   let tok = "(tok : (Num,Num))"
-  let cmd = "distance_command(seed,32768,input,hist,phase,n,tok)"
+  let cmd = "distance_command(seed,win,input,hist,phase,n,tok)"
   let _ = lemma(
     "sd_distance_cursor",
-    "∀ seed : \{bs}, ∀ input : \{bs}, ∀ hist : \{bs}, ∀ phase : Phase, ∀ n : Num, ∀ tok : (Num,Num), " +
+    "∀ seed : \{bs}, ∀ win : Num, ∀ input : \{bs}, ∀ hist : \{bs}, ∀ phase : Phase, ∀ n : Num, ∀ tok : (Num,Num), " +
     "cursor(SND(\{cmd})) == 0 || (0 < SND(\{tok}) && SND(tok)+EL(FST(tok),dist_extra) <= cursor(SND(\{cmd})))",
     seq([
       gen,
@@ -87,10 +87,10 @@ fn sd_length_cursor() -> Unit raise {
   let i = "(i : Num)"
   let lens = "(lens : \{sd_ns})"
   let end_ = "\{a}+EL(\{i},len_extra)"
-  let cmd = "length_command(seed,32768,input,a,hist,phase,lens,i)"
+  let cmd = "length_command(seed,win,input,a,hist,phase,lens,i)"
   let _ = lemma(
     "sd_length_cursor",
-    "∀ seed : \{bs}, ∀ input : \{bs}, ∀ hist : \{bs}, ∀ phase : Phase, ∀ a : Num, ∀ lens : \{sd_ns}, ∀ i : Num, " +
+    "∀ seed : \{bs}, ∀ win : Num, ∀ input : \{bs}, ∀ hist : \{bs}, ∀ phase : Phase, ∀ a : Num, ∀ lens : \{sd_ns}, ∀ i : Num, " +
     "cursor(SND(\{cmd})) == 0 || \{end_} < cursor(SND(\{cmd}))",
     seq([
       gen,
@@ -110,6 +110,7 @@ fn sd_length_cursor() -> Unit raise {
       @tactics.mp_tac(
         at("sd_distance_cursor", [
           "(seed : \{bs})",
+          "(win : Num)",
           input,
           "(hist : \{bs})",
           "(phase : Phase)",
@@ -125,10 +126,10 @@ fn sd_length_cursor() -> Unit raise {
 ///|
 fn sd_token_cursor() -> Unit raise {
   let tok = "(tok : (Num,Num))"
-  let cmd = "token_command(seed,32768,input,hist,last,ll,dd,tok)"
+  let cmd = "token_command(seed,win,input,hist,last,ll,dd,tok)"
   let _ = lemma(
     "sd_token_cursor",
-    "∀ seed : \{bs}, ∀ input : \{bs}, ∀ hist : \{bs}, ∀ last : Bool, ∀ ll : \{sd_ns}, ∀ dd : \{sd_ns}, ∀ tok : (Num,Num), " +
+    "∀ seed : \{bs}, ∀ win : Num, ∀ input : \{bs}, ∀ hist : \{bs}, ∀ last : Bool, ∀ ll : \{sd_ns}, ∀ dd : \{sd_ns}, ∀ tok : (Num,Num), " +
     "cursor(SND(\{cmd})) == 0 || (0 < SND(tok) && SND(tok) <= cursor(SND(\{cmd})))",
     seq([
       gen,
@@ -144,6 +145,7 @@ fn sd_token_cursor() -> Unit raise {
       @tactics.mp_tac(
         at("sd_length_cursor", [
           "(seed : \{bs})",
+          "(win : Num)",
           "(input : \{bs})",
           "(hist : \{bs})",
           "Tokens((last : Bool),(ll : \{sd_ns}),(dd : \{sd_ns}))",
@@ -180,7 +182,7 @@ fn sd_token_bound() -> Unit raise {
   let phase = "Tokens(\{last},\{ll},\{dd})"
   let hist = "REVERSE(\{h})"
   let input = "APPEND(\{c},\{z})"
-  let pos = "cursor(SND(seed_command(\{seed},32768,\{input},ZState(\{p},\{hist},\{phase}))))"
+  let pos = "cursor(SND(seed_command(\{seed},(win : Num),\{input},ZState(\{p},\{hist},\{phase}))))"
   let len = "EL(\{i},len_base)+le_bits(\{input},\{a},EL(i,len_extra))"
   let d = "\{a}+EL(\{i},len_extra)"
   let tok = "decode_symbol(\{input},\{p},\{ll},15)"
@@ -224,14 +226,16 @@ fn sd_token_bound() -> Unit raise {
     arw([thm("length_command")]),
   ])
   let dist_bound = at("sd_distance_cursor", [
-    seed, input, hist, phase, len, dist,
+    seed, "(win : Num)", input, hist, phase, len, dist,
   ])
   let proof = [
     seq([
       rw(start),
       symbol(p, ll),
       @tactics.mp_tac(
-        at("sd_token_cursor", [seed, input, hist, last, ll, dd, tok]),
+        at("sd_token_cursor", [
+          seed, "(win : Num)", input, hist, last, ll, dd, tok,
+        ]),
       ),
       @int.asm_arith_tac,
     ]),
@@ -239,7 +243,7 @@ fn sd_token_bound() -> Unit raise {
     seq([
       next,
       @tactics.mp_tac(
-        at("sd_length_cursor", [seed, input, hist, phase, a, dd, i]),
+        at("sd_length_cursor", [seed, "(win : Num)", input, hist, phase, a, dd, i]),
       ),
       field,
       @int.asm_arith_tac,
@@ -310,11 +314,11 @@ fn sd_token_ahead() -> Unit raise {
   let vars = [s, c, seed, h]
   let rest = [p, q, dd, ll]
   let copy = vars + ["(NIL : \{bs})"] + rest
-  let bound = sd_instance("sd_token_bound", [])
+  let bound = sd_instance("sd_token_bound", [("(win : Num)", "sd_at(\{s},44)")])
   let pending = seq([@tactics.mp_tac(bound), arw([]), @int.asm_arith_tac])
   sd_all(
     "sd_token_ahead",
-    "\{tok} && sd_at(state,84) <= 32768 && q <= 8*LENGTH(c) → sd_read_ahead(\{seed},\{c},\{h},\{p},\{phase},\{q})",
+    "\{tok} && q <= 8*LENGTH(c) → sd_read_ahead(\{seed},sd_at(state,44),\{c},\{h},\{p},\{phase},\{q})",
     seq([
       gen,
       rw([thm("sd_read_ahead")]),
@@ -330,6 +334,15 @@ fn sd_token_ahead() -> Unit raise {
       @tactics.try_tac(
         @logic.solve(
           seq([
+            @logic.have(
+              "sd_at(\{s},84) <= sd_at(\{s},44)",
+              seq([
+                @tactics.undisch_tac(tm(tok)),
+                rw([thm("sd_token_prefix"), thm("sd_distance_prefix")]),
+                strip,
+                @int.asm_arith_tac,
+              ]),
+            ),
             sd_fact("sd_match_command", copy + [z], arw([])),
             arw([@pair.thm("SND"), thm("cursor")]),
             @int.arith_tac,
@@ -340,7 +353,7 @@ fn sd_token_ahead() -> Unit raise {
       @tactics.try_tac(
         @logic.solve(
           seq([
-            sd_fact("sd_literal_command", vars + rest + [z], arw([])),
+            sd_fact("sd_literal_command", vars + rest + ["sd_at(\{s},44)", z], arw([])),
             arw([@pair.thm("SND"), thm("cursor")]),
             @int.arith_tac,
           ]),
@@ -352,7 +365,7 @@ fn sd_token_ahead() -> Unit raise {
   sd_all(
     "sd_token_needs_bit",
     "\{tok} && \{ph} == 8 && !(\{sub} == 1) && (\{sub} == 4 → 0 < sd_at(state,116)) → " +
-    "sd_read_ahead(\{seed},\{c},\{h},\{p},\{phase},\{q}+1)",
+    "sd_read_ahead(\{seed},sd_at(state,44),\{c},\{h},\{p},\{phase},\{q}+1)",
     seq([
       gen,
       rw([thm("sd_read_ahead")]),

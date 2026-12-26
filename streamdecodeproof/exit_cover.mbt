@@ -1,6 +1,4 @@
-// Lift both kinds of published answers through the continuation selected
-// by the caller. No assumption is needed about the values of scratch
-// locals on return.
+// Lift published raw_body answers into sd_raw_post.
 
 ///|
 fn sd_from_fields(
@@ -25,54 +23,34 @@ fn sd_from_fields(
 
 ///|
 fn sd_exit_return() -> Unit raise {
-  let obligation = @basics.dest_imp(
-      @kernel.concl(thm("sd_active_from_dispatch")),
-    ).0
-  let live = @basics.dest_imp(@basics.strip_forall(obligation).1).0
-  let caller = @basics.dest_conj(live).1
-  let post = @kernel.vsubst(
-    @list.List([(tm("val(\{word("cap")})"), tm("(size : Num)"))]),
-    caller,
-  )
-  let room = tm(
-    "val(\{word("off")})+val(\{word("cap")}) <= LENGTH((dst0 : \{bs}))",
-  )
+  let chunk = tm("take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))")
+  let last = tm("val(\{word("eof")}) == 1")
+  let sub = @list.List([
+    (chunk, tm("(chunk : \{bs})")),
+    (last, tm("(last : Bool)")),
+  ])
   for kind in ["wait", "terminal", "truncated"] {
-    let answer = @bool.spec_all(thm("sd_point_" + kind))
+    let answer = @kernel.inst_rule(sub, @bool.spec_all(thm("sd_point_" + kind)))
     let need = @basics.dest_imp(@kernel.concl(answer)).0
-    let pre = @bool.mk_conj(post, @bool.mk_conj(room, need))
-    let inputs = sd_fields(@kernel.assume_rule(pre))
     let answered = @bool.undisch(answer)
     let a = parts(@kernel.concl(answered))
-    let apply = @bool.specl(@list.List(a[7:].to_owned()), inputs[0])
-    let result = @bool.mp(apply, answered)
-    let view = @simp.pure_once_rewrite_rule(ths([thm("sd_point")]))(inputs[2])
-    let obs = @simp.pure_once_rewrite_rule(ths([thm("sd_answer")]))(answered)
     let frame = @kernel.inst_rule(
       @list.List([
-        (a[8], tm("(next : \{bs})")),
-        (@kernel.rand(a[7]), tm(word("code"))),
+        (a[7], tm("(next : \{bs})")),
+        (@kernel.rand(a[6]), tm(word("code"))),
+        (a[8], tm("(x : \{bs})")),
+        (a[9], tm("(y : \{bs})")),
       ]),
       @bool.spec_all(thm("sd_return_frame")),
     )
-    let step = sd_from_fields(
-      frame,
-      inputs + sd_fields(view) + sd_fields(obs) + [result],
-    )
-    let done = @bool.prove_hyp(
-      @bool.conjunct2(@bool.conjunct2(@kernel.assume_rule(pre))),
-      step,
-    )
-    let proof = @bool.gen_all(@bool.disch(pre, done))
+    let step = @bool.mp(frame, answered)
+    let proof = @bool.gen_all(@bool.disch(need, step))
     assert_true(@kernel.hyp(proof).is_empty())
     @logic.record("sd_return_" + kind, proof, kind="theorem")
   }
 }
 
 ///|
-/// Instantiate the native path's region variable by the other nine
-/// regions and the outside heap. The only overwritten payload on a stop
-/// is the state. The output already produced remains in place.
 fn sd_cover_stop(name : String, phase : String, status : String) -> Unit raise {
   let rip = tm(word("r10"))
   let code = tm(word(status))
@@ -80,21 +58,21 @@ fn sd_cover_stop(name : String, phase : String, status : String) -> Unit raise {
   let exhausted = name == "stored_exhausted"
   let ph = if terminal { tm(word(phase)) } else { rip }
   let regs = sd_dispatch_regs()
-  regs[10] = if terminal { word(phase) } else { word("r10") }
+  regs[8] = if terminal { word(phase) } else { word("r10") }
   let end_regs = if terminal { regs } else { sd_pass_regs() }
   let room = tm(sd_room_check)
-  let frame = sd_live_cells(sd_xs, "(y : \{bs})")
+  let frame = sd_raw_cells(sd_xs, "(y : \{bs})")
   let image = (cells : Array[String]) => {
     region(cells).replace_all(
       old="(fp : \{rty})",
-      new="(" + sd_heap_frame + ")",
+      new="(" + sd_raw_frame + ")",
     )
   }
   let keep = tm(image(frame[1:].to_owned()))
   let before = sd_exp_view(regs, [], image(frame))
   let returns = if exhausted {
     @kernel.inst_rule(
-      @list.List([11, 12, 15].map(j => (tm(end_regs[j]), tm(regs[j])))),
+      @list.List([9, 10, 12].map(j => (tm(end_regs[j]), tm(regs[j])))),
       @bool.spec_all(thm("sd_cover_suffix")),
     )
   } else {
@@ -110,7 +88,7 @@ fn sd_cover_stop(name : String, phase : String, status : String) -> Unit raise {
     )
   }
   let (pre, exit) = @basics.dest_imp(@kernel.concl(returns))
-  let facts = @basics.conjuncts(pre).to_array()[:6].to_owned() + [room]
+  let facts = @basics.conjuncts(pre).to_array()[:4].to_owned() + [room]
   if exhausted {
     facts.push(tm("val(\{word("r10")}) == 4"))
     facts.push(tm("LENGTH((x : \{bs})) == val(\{word("n")})"))
@@ -138,7 +116,7 @@ fn sd_cover_stop(name : String, phase : String, status : String) -> Unit raise {
     @list.List([ret, after, tm("(jump : \{sa})")]),
   )
   let entail = @basics.list_mk_icomb("sd_entails", @list.List([before, target]))
-  let point = facts[2]
+  let point = facts[0]
   let view = @simp.pure_once_rewrite_rule(ths([thm("sd_point")]))(
     @kernel.assume_rule(point),
   )
@@ -183,7 +161,7 @@ fn sd_cover_stop(name : String, phase : String, status : String) -> Unit raise {
   ])
   let eof = if exhausted {
     @logic.have(
-      "(last : Bool) → dec_reject((t : StreamDecState),NIL)",
+      "val(\{word("eof")}) == 1 → dec_reject((t : StreamDecState),NIL)",
       seq([
         @tactics.disch_tac,
         sd_fact("sd_write_view", [sd_xs, "12", word("r10")], @int.asm_arith_tac),
@@ -196,7 +174,7 @@ fn sd_cover_stop(name : String, phase : String, status : String) -> Unit raise {
           at("sd_stored_rejection", [
             "sd_write(\{sd_xs},12,\{word("r10")})",
             "(t : StreamDecState)",
-            "(seed' : \{bs})",
+            "(seed : \{bs})",
             "APPEND((base : \{bs}),(x : \{bs}))",
             "(out : \{bs})",
           ]),

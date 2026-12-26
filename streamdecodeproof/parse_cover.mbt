@@ -14,24 +14,18 @@ fn sd_parse_resume(
 ) -> @kernel.Thm raise {
   let (point, change) = @bool.conj_pair(transition)
   if !starved {
-    let jump = sd_jump_output(
+    return sd_jump_output(
       goal,
       old,
       point,
       raw,
       sd_fields(change).map(@simp.rewrite_rule(ths([thm("sd_payload_cells")]))),
     )
-    return normal(
-      @kernel.inst_rule(
-        @list.List([(tm(sd_heap_frame), tm("(fp : \{rty})"))]),
-        jump,
-      ),
-    )
   }
   let regs = @basics.dest_list(parts(parts(goal)[0])[1]).to_array()
   let args = parts(@kernel.concl(point))
   let subst = sd_dispatch_locals().mapi((i, name) => {
-      (@kernel.rand(@kernel.rand(regs[10 + i])), tm(word(name)))
+      (@kernel.rand(@kernel.rand(regs[8 + i])), tm(word(name)))
     }) +
     [
       (tm(raw), tm(sd_xs)),
@@ -45,7 +39,7 @@ fn sd_parse_resume(
   )
   let rule = @simp.pure_rewrite_rule(ths([thm("sd_payload_phase")]))(suffix)
   let (consumed, bad) = @bool.conj_pair(change)
-  let reject = @bool.disch(tm("(last : Bool)"), bad)
+  let reject = @bool.disch(tm("val(\{word("eof")}) == 1"), bad)
   sd_apply(rule, facts + [point, room, consumed, reject], solve=g => {
     sd_arithmetic([phase], g)
   })
@@ -81,6 +75,7 @@ fn sd_parse_jump(
       @tactics.disch_then(u => {
         let actual = @simp.rewrite_rule(ths(rules))(u)
         seq([
+          rw([@class.thm("ETA_AX")]),
           @tactics.match_mp_tac(deduce),
           @tactics.repeat_tac(@tactics.conj_tac),
           @tactics.first(

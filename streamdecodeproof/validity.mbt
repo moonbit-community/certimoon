@@ -27,6 +27,18 @@ fn sd_guard_rules() -> Unit raise {
     "(((if ok { word(0) } else { t }) == word(0)) == (!ok → t == word(0)))",
     choose,
   )
+  let _ = lemma(
+    "sd_guard_when",
+    vars +
+    "(((if ok { t } else { word(0) }) == word(0)) == (ok → t == word(0)))",
+    choose,
+  )
+  let _ = lemma(
+    "sd_guard_nonzero",
+    vars +
+    "(((if ok { word(1) } else { t }) == word(0)) == (!ok && t == word(0)))",
+    choose,
+  )
   for (op, b) in [("and", "&&"), ("or", "||")] {
     let _ = lemma(
       "sd_bool_" + op,
@@ -85,7 +97,7 @@ fn sd_guard_rules() -> Unit raise {
   )
   let _ = lemma(
     "sd_phase_test",
-    "∀ a : Word[32], (!word_ile(a,word(0)) && !word_igt(a,word(11))) == (1 <= val(a) && val(a) <= 11)",
+    "∀ a : Word[32], (!word_ile(a,word(0)) && !word_igt(a,word(22))) == (1 <= val(a) && val(a) <= 22)",
     seq([
       gen,
       @tactics.mp_tac(@bool.ispec(tm(word("a")), w("VAL_BOUND"))),
@@ -105,7 +117,8 @@ fn sd_guard_check(tree : CheckTree) -> Unit raise {
   guard tree is Test(e, _, _, _) else { raise Failure("missing state check") }
   def("sd_guard", "sd_guard(\{sd_xs}) == (\{word(e.value)} == word(0))")
   let expand = [
-    "sd_guard", "sd_guard_next", "sd_guard_skip", "sd_bool_and", "sd_bool_or", "wasm_bool_zero",
+    "sd_guard", "sd_guard_next", "sd_guard_skip", "sd_guard_when", "sd_guard_nonzero",
+    "sd_bool_and", "sd_bool_or", "wasm_bool_zero",
   ].map(thm)
   let left = @equal.rhs(
     @kernel.concl(@simp.rewrite_conv(ths(expand))(tm("sd_guard(\{sd_xs})"))),
@@ -119,13 +132,13 @@ fn sd_guard_check(tree : CheckTree) -> Unit raise {
   )
   let guards = sd_fields(@kernel.assume_rule(left))
   let fields = sd_fields(@kernel.assume_rule(right))
-  assert_eq(guards.length(), 28)
-  assert_eq(fields.length(), 28)
+  assert_eq(guards.length(), 29)
+  assert_eq(fields.length(), 29)
   let phase = @bool.spec(tm(word(sd_cell_value("12"))), thm("sd_phase_test"))
   let phase = @simp.pure_rewrite_rule(ths([thm("sd_cell_val")]))(phase)
   let allowed = @kernel.eq_mp(phase, @bool.conj(guards[0], guards[1]))
-  let tests = @kernel.eq_mp(@equal.sym(phase), @bool.conj(fields[1], fields[2]))
-  let passed = [fields[0], @bool.conjunct1(allowed), @bool.conjunct2(allowed)]
+  let tests = @kernel.eq_mp(@equal.sym(phase), @bool.conj(fields[0], fields[1]))
+  let passed = [@bool.conjunct1(allowed), @bool.conjunct2(allowed)]
   let checks = [@bool.conjunct1(tests), @bool.conjunct2(tests)]
   let mask = lemma(
     "sd_mask_positive",
@@ -137,17 +150,16 @@ fn sd_guard_check(tree : CheckTree) -> Unit raise {
     ]),
   )
   let cell = (i : Int32) => "sd_at(\{sd_xs},\{i})"
-  for k = 2; k < 28; k = k + 1 {
-    let idx = if k == 2 { 0 } else { k }
+  for k = 2; k < 29; k = k + 1 {
     let deps = match k {
-      10 | 15 | 17 => [k - 1]
-      13 => [11]
-      18 | 19 => [14, 16]
+      11 | 16 | 18 => [k - 1]
+      14 => [12]
+      19 | 20 => [15, 17]
       _ => []
     }
     let extra = match k {
-      10 | 15 | 17 => {
-        let off = if k == 10 { 52 } else if k == 15 { 68 } else { 76 }
+      11 | 16 | 18 => {
+        let off = if k == 11 { 52 } else if k == 16 { 68 } else { 76 }
         let n = tm(cell(off))
         [
           sd_from_limits(
@@ -157,24 +169,24 @@ fn sd_guard_check(tree : CheckTree) -> Unit raise {
           sd_from_limits(@bool.spec(n, mask), deps.map(j => fields[j])),
         ]
       }
-      13 => [sd_from_limits(at("sd_ival_word", [cell(56)]), [fields[11]])]
-      18 =>
+      14 => [sd_from_limits(at("sd_ival_word", [cell(56)]), [fields[12]])]
+      19 =>
         [
           sd_from_limits(
             at("sd_ival_word", [cell(68) + "+" + cell(76)]),
             deps.map(j => fields[j]),
           ),
         ]
-      19 =>
+      20 =>
         [
-          sd_from_limits(at("sd_ival_word", [cell(68)]), [fields[14]]),
-          sd_from_limits(at("sd_ival_word", [cell(76)]), [fields[16]]),
+          sd_from_limits(at("sd_ival_word", [cell(68)]), [fields[15]]),
+          sd_from_limits(at("sd_ival_word", [cell(76)]), [fields[17]]),
         ]
       _ => []
     }
     let goal = @basics.mk_eq(
       @kernel.concl(guards[k]),
-      @kernel.concl(fields[idx]),
+      @kernel.concl(fields[k]),
     )
     let goal = extra.rev_fold(init=goal, (acc, t) => {
       @bool.mk_imp(@kernel.concl(t), acc)
@@ -191,21 +203,17 @@ fn sd_guard_check(tree : CheckTree) -> Unit raise {
       let evidence = deps.fold(init=t, (pr, j) => @bool.prove_hyp(fields[j], pr))
       @bool.mp(acc, evidence)
     })
-    checks.push(@kernel.eq_mp(@equal.sym(reverse), fields[idx]))
+    checks.push(@kernel.eq_mp(@equal.sym(reverse), fields[k]))
     let forward = extra.fold(init=eq, (acc, t) => {
       let evidence = deps.fold(init=t, (pr, j) => @bool.prove_hyp(passed[j], pr))
       @bool.mp(acc, evidence)
     })
     let fact = @kernel.eq_mp(forward, guards[k])
-    if k == 2 {
-      passed[0] = fact
-    } else {
-      passed.push(fact)
-    }
+    passed.push(fact)
   }
   let all = @bool.conj(
-    sd_pack(passed[:14].to_owned()),
-    sd_pack(passed[14:].to_owned()),
+    sd_pack(passed[:15].to_owned()),
+    sd_pack(passed[15:].to_owned()),
   )
   let proof = @bool.imp_antisym_rule(
     @bool.disch(left, all),
@@ -280,8 +288,30 @@ fn sd_check_phases(tree : CheckTree) -> Unit raise {
     "∀ xs : \{bs}, sd_verdict(xs) == (if sd_guard(xs) { sd_phase_result(xs) } else { word(0) })",
     rw(["sd_verdict", "sd_guard", "sd_phase_result"].map(thm)),
   )
-  let cases = Array::makei(11, i => "n == \{i+1}").join(" || ")
-  let choose = arith("∀ n : Num, 1 <= n && n <= 11 → \{cases}")
+  let mut choose = arith("∀ n : Num, 22 <= n && n <= 22 → n == 22")
+  for k = 21; k >= 1; k = k - 1 {
+    let tail = Array::makei(22 - k, j => "n == \{k + 1 + j}").join(" || ")
+    let step = arith(
+      "∀ n : Num, \{k} <= n && n <= 22 → n == \{k} || (\{k + 1} <= n && n <= 22)",
+    )
+    choose = @tactics.prove(
+      tm("∀ n : Num, \{k} <= n && n <= 22 → n == \{k} || \{tail}"),
+      seq([
+        strip,
+        @tactics.mp_tac(@bool.spec(tm("(n : Num)"), step)),
+        arw([]),
+        strip,
+        @tactics.first(
+          @list.List([
+            @logic.solve(seq([@tactics.disj1_tac, arw([])])),
+            @logic.solve(
+              seq([@tactics.disj2_tac, @tactics.match_mp_tac(choose), arw([])]),
+            ),
+          ]),
+        ),
+      ]),
+    )
+  }
   let lemmas = [
     "(if a { b } else { false }) == (a && b)", "(if a { b } else { true }) == (!a || b)",
     "(if a { true } else { b }) == (a || b)", "(if a { false } else { b }) == (!a && b)",
@@ -295,6 +325,30 @@ fn sd_check_phases(tree : CheckTree) -> Unit raise {
     ] +
     lemmas
   let cell = (i : Int32) => "sd_at(\{sd_xs},\{i})"
+  let faux_test = lemma(
+    "sd_faux_test",
+    "∀ n : Num, n < 4294967296 → ((!(ival((word(n) : Word[32])) > int_of_num(0)) || !(n <= 65535)) == (!(0 < n) || !(n <= 65535)))",
+    seq([
+      strip,
+      @class.asm_cases_tac(tm("(n : Num) <= 65535")),
+      @tactics.first(
+        @list.List([
+          @logic.solve(
+            seq([
+              sd_fact("sd_ival_word", ["(n : Num)"], @int.asm_arith_tac),
+              arw([@int.thm("INT_OF_NUM_GT")]),
+              @int.asm_arith_tac,
+            ]),
+          ),
+          @logic.solve(arw([])),
+        ]),
+      ),
+    ]),
+  )
+  let faux_cell = @bool.mp(
+    @bool.ispec(tm(cell(132)), faux_test),
+    at("sd_at_bound", [sd_xs, "132"]),
+  )
   let _ = lemma(
     "sd_phase_correct",
     "∀ xs : \{bs}, sd_common(xs) && sd_private(xs) → " +
@@ -308,28 +362,29 @@ fn sd_check_phases(tree : CheckTree) -> Unit raise {
         )
         let phase = @bool.mp(
           @bool.spec(tm(cell(12)), choose),
-          @bool.conj(fields[1], fields[2]),
+          @bool.conj(fields[0], fields[1]),
         )
         let narrow = (rule : String, x : String, idx : Array[Int32]) => {
           let bound = sd_from_limits(at(rule, [x]), idx.map(k => fields[k]))
           idx.fold(init=bound, (pr, k) => @bool.prove_hyp(fields[k], pr))
         }
         let pairs = [
-          (56, 11),
-          (68, 14),
-          (108, 20),
-          (88, 22),
-          (92, 23),
-          (96, 24),
-          (100, 25),
-          (80, 26),
-          (84, 27),
+          (44, 7),
+          (56, 12),
+          (68, 15),
+          (108, 21),
+          (88, 23),
+          (92, 24),
+          (96, 25),
+          (100, 26),
+          (80, 27),
+          (84, 28),
         ]
         let small = pairs.map(p => narrow("sd_ival_word", cell(p.0), [p.1])) +
           [
-            narrow("sd_ival_word", cell(88) + "+" + cell(92), [22, 23]),
+            narrow("sd_ival_word", cell(88) + "+" + cell(92), [23, 24]),
             narrow("sd_val_word", cell(68) + "+" + cell(52) + "+" + cell(76), [
-              9, 14, 16,
+              10, 15, 17,
             ]),
           ]
         let before = rw([common, priv_, thm("sd_valid"), thm("sd_phase_result")])
@@ -350,7 +405,7 @@ fn sd_check_phases(tree : CheckTree) -> Unit raise {
             small,
           ),
           sd_numeric(),
-          rw(rules),
+          rw(rules + [faux_cell]),
           @int.arith_tac,
         ])
         seq([before, @tactics.strip_assume_tac(phase), single])

@@ -44,7 +44,7 @@ fn sd_emit_account() -> Unit raise {
     let mode = if literal {
       "sd_at(state,12) == 8 && sd_at(state,108) == 1"
     } else {
-      "sd_at(state,12) == 9 && sd_at(state,84) <= 32768 && " +
+      "sd_at(state,12) == 9 && sd_at(state,84) <= sd_at(state,44) && " +
       "seed_copy(LENGTH(b),sd_at(state,84),REVERSE(\{out}),seed) == REVERSE(\{os}) && " +
       (if more {
         "sd_at(next,12) == 9 && sd_at(next,80)+LENGTH(b) == sd_at(state,80) && sd_at(next,84) == sd_at(state,84)"
@@ -56,10 +56,19 @@ fn sd_emit_account() -> Unit raise {
     let taken = if literal { "" } else { "∀ part : \{bs}, ∀ b : \{bs}, " }
     let point = "sd_checkpoint(\{t},\{c},\{out},\{nil},\{b},\{q},dec_width(t))"
     let before = "sd_account(state,v,x,y,t,seed,c,\{out}) && sd_output_view(\{s},\{next},\{seed},\{out},\{nil},\{b}) && " +
-      "sd_boundary(\{t},seed,c,\{out},h,p,\{ph}) && sd_token_prefix(state,c,seed,h,\{part},p,\{q},dd,ll) && \{mode} && \{setup}"
+      "sd_boundary(\{t},seed,sd_at(state,44),c,\{out},h,p,\{ph}) && sd_token_prefix(state,c,seed,h,\{part},p,\{q},dd,ll) && \{mode} && \{setup}"
     let result = "sd_account(next,v,x,APPEND(y,\{b}),\{point},seed,c,\{os})"
     let init = if more {
-      sd_fact("sd_match_move", parse + [b, next], arw([]))
+      sd_fact(
+        "sd_match_move",
+        parse + [b, next],
+        seq([
+          @tactics.rule_assum_tac(
+            @simp.rewrite_rule(ths([thm("sd_output_view")])),
+          ),
+          arw([]),
+        ]),
+      )
     } else {
       seq([
         @tactics.undisch_tac(tm("dec_exact(\{t},LENGTH(\{c}))")),
@@ -91,7 +100,7 @@ fn sd_emit_account() -> Unit raise {
         sd_fact("sd_account_reader", old, arw([])),
         sd_fact(
           commit,
-          parse + (if literal { [t] } else { [b, t] }),
+          parse + (if literal { ["sd_at(\{s},44)", t] } else { [b, t] }),
           seq([arw([]), @int.asm_arith_tac]),
         ),
         init,
@@ -120,6 +129,18 @@ fn sd_emit_account() -> Unit raise {
               @tactics.repeat_tac(@tactics.conj_tac),
               @tactics.try_tac(
                 @logic.solve(@tactics.first_assum(t => @tactics.accept_tac(t))),
+              ),
+              @tactics.try_tac(
+                @logic.solve(
+                  seq([
+                    @tactics.undisch_tac(
+                      tm("sd_output_view(\{s},\{next},\{seed},\{out},\{nil},\{b})"),
+                    ),
+                    rw([thm("sd_output_view")]),
+                    strip,
+                    arw([]),
+                  ]),
+                ),
               ),
               rw([@lists.thm("APPEND_ASSOC")]),
             ]),

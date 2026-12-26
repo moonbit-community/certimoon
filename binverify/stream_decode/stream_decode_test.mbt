@@ -13,8 +13,8 @@ test "init changes only the first 256 bytes, and rejection is atomic" {
     (n, f, err) in [
       (0, 1, -8),
       (40959, 0, -8),
-      (40960, 1, -1),
-      (40961, 2, -1),
+      (40960, 3, -1),
+      (40961, 99, -1),
       (40960, -1, -1),
     ] {
     let s = FixedArray::make(n, b'?')
@@ -40,6 +40,16 @@ test "init changes only the first 256 bytes, and rejection is atomic" {
     )
   }
   assert_eq(Bytes::from_array(s[256:]), Bytes::make(40961 - 256, b'?'))
+  assert_eq(@stream_decode.inflate_init(s, 1), 0)
+  assert_eq(word(s, 12), 12)
+  assert_eq(word(s, 24), 1)
+  assert_eq(word(s, 36), 1)
+  assert_eq(word(s, 44), 32768)
+  assert_eq(@stream_decode.inflate_init(s, 2), 0)
+  assert_eq(word(s, 12), 15)
+  assert_eq(word(s, 24), 2)
+  assert_eq(word(s, 36), 0)
+  assert_eq(word(s, 44), 32768)
 }
 
 ///|

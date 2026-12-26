@@ -88,18 +88,19 @@ fn sd_resumption_rules() -> Unit raise {
     kind="theorem",
   )
   let seed = "(seed : \{bs})"
+  let win = "(win : Num)"
   let h = "(h : \{bs})"
   let p = "(p : Num)"
   let ph = "(phase : Phase)"
-  let walk = "sd_walk(\{seed},\{c},\{out},\{h},\{p},\{ph},\{z},\{cap})"
+  let walk = "sd_walk(\{seed},\{win},\{c},\{out},\{h},\{p},\{ph},\{z},\{cap})"
   def(
     "sd_walk",
-    "\{walk} == finish_flate(seed_walk(1+(8*LENGTH(APPEND(c,z))-p),seed,SOME(LENGTH(out)+cap),32768,APPEND(c,z),ZState(p,REVERSE(h),phase)))",
+    "\{walk} == finish_flate(seed_walk(1+(8*LENGTH(APPEND(c,z))-p),seed,SOME(LENGTH(out)+cap),win,APPEND(c,z),ZState(p,REVERSE(h),phase)))",
   )
-  let header = "∀ seed : \{bs}, " +
+  let header = "∀ seed : \{bs}, ∀ win : Num, " +
     bytes +
     "∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, "
-  let boundary = "sd_boundary(v,seed,c,out,h,p,phase)"
+  let boundary = "sd_boundary(v,seed,win,c,out,h,p,phase)"
   let _ = lemma(
     "sd_walk_boundary",
     header +
@@ -111,7 +112,7 @@ fn sd_resumption_rules() -> Unit raise {
       arw([]),
     ]),
   )
-  let extended = "sd_walk(seed,APPEND(c,x),APPEND(out,y),h,p,phase,z,cap)"
+  let extended = "sd_walk(seed,win,APPEND(c,x),APPEND(out,y),h,p,phase,z,cap)"
   let claim = "∀ z : \{bs}, ∀ cap : Num, \{extended} == dec_lift(f(z,cap),APPEND(c,x),APPEND(out,y))"
   let _ = lemma(
     "sd_boundary_factor",
@@ -129,7 +130,7 @@ fn sd_resumption_rules() -> Unit raise {
           out,
         ]),
       ),
-      @tactics.mp_tac(at("sd_walk_boundary", [seed, c, out, h, p, ph, v])),
+      @tactics.mp_tac(at("sd_walk_boundary", [seed, win, c, out, h, p, ph, v])),
       @tactics.thenl(
         @tactics.ants_tac,
         @list.List([
@@ -172,19 +173,20 @@ fn sd_boundary_rules() -> Unit raise {
   let y = "(y : \{bs})"
   let v = "(v : StreamDecState)"
   let seed = "(seed : \{bs})"
+  let win = "(win : Num)"
   let h = "(h : \{bs})"
   let p = "(p : Num)"
   let ph = "(phase : Phase)"
-  let old = [seed, c, out, h, p, ph, v]
-  let env = "∀ seed : \{bs}, ∀ c : \{bs}, ∀ out : \{bs}, ∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, ∀ v : StreamDecState, "
+  let old = [seed, win, c, out, h, p, ph, v]
+  let env = "∀ seed : \{bs}, ∀ win : Num, ∀ c : \{bs}, ∀ out : \{bs}, ∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, ∀ v : StreamDecState, "
   let more = "∀ x : \{bs}, ∀ y : \{bs}, ∀ q : Num, ∀ hold : Num, ∀ width : Num, ∀ credit : Num, "
   let args = ["(q : Num)", "(hold : Num)", "(width : Num)", "(credit : Num)"]
   let t = "dec_next(\{v},\{x},\{y},\{args.join(",")})"
   let cs = "APPEND(\{c},\{x})"
   let ys = "APPEND(\{out},\{y})"
-  let boundary = "sd_boundary(v,seed,c,out,h,p,phase)"
-  let walk = "sd_walk(\{seed},\{cs},\{ys},\{h},\{p},\{ph},z,cap)"
-  let next = "sd_walk(\{seed},\{cs},\{ys},(h1 : \{bs}),(p1 : Num),(ph1 : Phase),z,cap)"
+  let boundary = "sd_boundary(v,seed,win,c,out,h,p,phase)"
+  let walk = "sd_walk(\{seed},\{win},\{cs},\{ys},\{h},\{p},\{ph},z,cap)"
+  let next = "sd_walk(\{seed},\{win},\{cs},\{ys},(h1 : \{bs}),(p1 : Num),(ph1 : Phase),z,cap)"
   let all = "∀ z : \{bs}, ∀ cap : Num, "
   let transfer = (result : String, premise : @tactics.Tactic) => {
     let f = "(z : \{bs}) => (cap : Num) => \{result}"
@@ -243,7 +245,7 @@ fn sd_boundary_rules() -> Unit raise {
   let _ = lemma(
     "sd_boundary_eof",
     env +
-    "\{boundary} && (∀ cap : Num, sd_walk(seed,c,out,h,p,phase,NIL,cap) == Invalid) → dec_reject(v,NIL)",
+    "\{boundary} && (∀ cap : Num, sd_walk(seed,win,c,out,h,p,phase,NIL,cap) == Invalid) → dec_reject(v,NIL)",
     seq([
       gen,
       @tactics.disch_then(u => @tactics.strip_assume_tac(u)),
@@ -283,7 +285,7 @@ fn sd_boundary_rules() -> Unit raise {
     env +
     more +
     "∀ h1 : \{bs}, ∀ p1 : Num, ∀ ph1 : Phase, " +
-    "\{boundary} && p1 <= q && LENGTH(h1) <= 258*p1 && (\{both}) → dec_demand(v,x,y) && sd_boundary(\{t},seed,\{cs},\{ys},h1,p1,ph1)",
+    "\{boundary} && p1 <= q && LENGTH(h1) <= 258*p1 && (\{both}) → dec_demand(v,x,y) && sd_boundary(\{t},seed,win,\{cs},\{ys},h1,p1,ph1)",
     seq([
       gen,
       @tactics.disch_then(u => @tactics.strip_assume_tac(u)),

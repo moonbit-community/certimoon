@@ -77,7 +77,7 @@ fn sd_header_ahead_rule(mode : Int32) -> Unit raise {
       ]),
     )
   }
-  let pos = "sd_read_ahead((seed : \{bs}),\{c},(out : \{bs}),\{p},Header,"
+  let pos = "sd_read_ahead((seed : \{bs}),(win : Num),\{c},(out : \{bs}),\{p},Header,"
   let both = sd_under(
     tm("\{pos}\{q}) && \{pos}\{q}+1)"),
     [],

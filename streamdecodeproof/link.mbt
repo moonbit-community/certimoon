@@ -23,9 +23,18 @@ fn Contract::terms(f : Contract) -> Array[String] {
 
 ///|
 fn Contract::zeros(f : Contract) -> String {
-  values(
-    Array::make(decoder_manifest.functions[f.index].locals.length(), "word(0)"),
-  )
+  let locals = decoder_manifest.functions[f.index].locals
+  if locals.is_empty() {
+    return "NIL"
+  }
+  let items = locals.map(t => {
+    if t == "i32" {
+      "V_num(ConstInt32((word(0) : Word[32])))"
+    } else {
+      "V_vec(ConstVec128(mk_v128((word(0) : Word[128]))))"
+    }
+  })
+  "[" + items.join(",") + "]"
 }
 
 ///|
@@ -124,17 +133,21 @@ fn native_proof(f : Contract, body : @kernel.Thm) -> @tactics.Tactic raise {
     body,
   )
   let native = decoder_manifest.functions[f.index]
-  let types = (n : Int32) => {
-    if n == 0 {
+  let types = (ts : Array[String]) => {
+    if ts.is_empty() {
       "(NIL : List[Valtype])"
     } else {
-      "[" + Array::make(n, "T_num(T_i32)").join(",") + "]"
+      "[" +
+      ts
+      .map(t => if t == "i32" { "T_num(T_i32)" } else { "T_vec(T_v128)" })
+      .join(",") +
+      "]"
     }
   }
   let witnesses = [
-    types(native.params.length()),
-    types(native.results.length()),
-    types(native.locals.length()),
+    types(native.params),
+    types(native.results),
+    types(native.locals),
     code(roles[f.index]),
     "(\{f.zeros()} : List[Value])",
   ]
@@ -167,11 +180,11 @@ fn link_table(
   bodies : Array[@kernel.Thm],
 ) -> @kernel.Thm raise {
   assert_eq(fs.length(), bodies.length())
-  // Initialization and both export forwarders are proved separately.
-  // The step body has a row for each of its control exits.
+  // Initialization, both export forwarders, step_body, and raw_body are proved
+  // at the outer layer (or via sd_module_specs).
   for i, native in decoder_manifest.functions {
     let linked = fs.iter().any(f => f.index == i)
-    assert_eq(linked, i < 10 || i >= 13, msg=roles[i])
+    assert_eq(linked, i != 11 && i != 14 && i != 15 && i != 16 && i != 17, msg=roles[i])
     if linked {
       for j in native.callees {
         assert_true(fs.iter().any(f => f.index == j), msg=roles[j])

@@ -103,31 +103,39 @@ fn sd_entry_state() -> Unit raise {
   def(
     "sd_started",
     "\{head} == (sd_running(view) && LENGTH(view) == LENGTH(state) && drop(40960,view) == drop(40960,state) && " +
-    "sd_at(view,20) == val(eof) && sd_at(view,40) == sd_at(state,40) && " +
+    "sd_at(view,20) == val(eof) && sd_at(view,40) == sd_at(state,40) && sd_frame_same(state,view) && " +
     "(∃ seed : \{bs}, ∃ c : \{bs}, ∃ out : \{bs}, sd_account(view,v,NIL,NIL,v,seed,c,out)))",
   )
   let resumed = "sd_write(\{sd_cleared(s)},20,\{eof})"
   let zero = word("word(0)")
   let _ = lemma(
     "sd_started_resume",
-    "∀ state : \{bs}, ∀ v : StreamDecState, ∀ eof : Word[32], sd_rep(state,v) && val(eof) <= 1 → " +
+    "∀ state : \{bs}, ∀ v : StreamDecState, ∀ eof : Word[32], sd_running_rep(state,v) && val(eof) <= 1 → " +
     "sd_started(state,v,sd_write(\{resumed},12,word(sd_at(state,12))),eof)",
     seq([
-      rw([thm("sd_rep")]),
+      rw([thm("sd_running_rep")]),
       strip,
-      sd_fact("sd_running_valid", [s], arw([])),
-      @logic.have(
-        "sd_running(\{s})",
-        seq([
-          @tactics.undisch_tac(tm("sd_valid(\{s})")),
-          arw([]),
-          strip,
-          arw([]),
-        ]),
-      ),
       sd_fact("sd_running_resume", [s, eof], arw([])),
       suffix(s, [(0, zero), (4, zero), (20, eof)]),
-      arw([thm("sd_started")]),
+      seq(
+        [8, 24, 28, 36, 44].map(k => {
+          let ks = k.to_string()
+          seq([
+            sd_fact("sd_write_other32", [s, "0", zero, ks], @int.asm_arith_tac),
+            sd_fact(
+              "sd_write_other32",
+              ["sd_write(\{s},0,\{zero})", "4", zero, ks],
+              @int.asm_arith_tac,
+            ),
+            sd_fact(
+              "sd_write_other32",
+              [sd_cleared(s), "20", eof, ks],
+              @int.asm_arith_tac,
+            ),
+          ])
+        }),
+      ),
+      arw([thm("sd_started"), thm("sd_frame_same")]),
       sd_witness([seed, c, out]),
       @tactics.match_mp_tac(at("sd_account_resume", [s, v, seed, c, out, eof])),
       arw([]),
@@ -144,7 +152,7 @@ fn sd_entry_state() -> Unit raise {
       sd_fact("sd_seed_suffix", fresh_args, arw([])),
       sd_fact("sd_seed_scratch_view", [tail, seed], arw([])),
       sd_fact("sd_running_seed", [scratch, seed, eof], arw([])),
-      arw([thm("sd_started"), thm("sd_initial_cells")]),
+      arw([thm("sd_started"), thm("sd_frame_same"), thm("sd_initial_cells")]),
       sd_witness([seed, "(NIL : \{bs})", "(NIL : \{bs})"]),
       @tactics.match_mp_tac(thm("sd_account_start")),
       arw([]),

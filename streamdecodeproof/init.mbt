@@ -13,11 +13,12 @@ pub fn load() -> Unit raise {
     return
   }
   @compressspec.load()
+  @crc32proof.load()
   theory.val = Some(
     @logic.extend_theory(
       "streamdecodeproof",
       build,
-      title="Incremental raw DEFLATE decoder",
+      title="Incremental raw DEFLATE, zlib, and gzip streaming decoder",
     ),
   )
 }
@@ -31,11 +32,11 @@ fn build() -> Unit raise {
   memory_rules()
   section("Direct calls and whole memory")
   invocation_rule()
-  forward_total(12, 10, sd_args, sd_args)
+  forward_total(15, 11, sd_args, sd_args)
   let regs = [
     "p", "src", "i", "n", "dst", "j", "cap", "dict", "has", "table", "eof",
   ]
-  forward_total(11, 13, regs, regs.filter(x => x != "table"))
+  forward_total(14, 16, regs, regs)
   adequacy()
   section("Initialization")
   init_body()
@@ -70,12 +71,15 @@ fn build() -> Unit raise {
   sd_literal_rules()
   sd_match_rules()
   section("Native helper contracts and reduction bounds")
-  link_decoder()
+  let ctx = link_decoder()
+  section("Control paths")
+  let (_, _, screen) = sd_prove_controls(ctx)
+  sd_control_rules()
+  sd_live_checks()
   section("Driver composition")
   sd_driver_rules()
   sd_induction()
   sd_composition()
-  sd_dispatch_composition()
   section("Concrete payload and table slices")
   sd_payload_def()
   sd_payload_unpack()
@@ -339,7 +343,8 @@ fn build() -> Unit raise {
   sd_cover_header_rle()
   section("Release theorems")
   sd_header_total()
-  sd_release_totals()
+  sd_raw_body_totals()
+  sd_prove_raw_active(ctx, screen)
 }
 
 ///|

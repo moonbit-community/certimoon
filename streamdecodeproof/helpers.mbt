@@ -102,7 +102,7 @@ fn io_contracts() -> Array[Contract] {
       req="0 < \{k} && LENGTH(old) == \{k} && \{addr}+\{k} <= 4294967296",
     ),
     exact_contract(
-      7,
+      8,
       ["p", "j"],
       ["data : " + bs],
       ["p", "j"],
@@ -112,7 +112,7 @@ fn io_contracts() -> Array[Contract] {
       req="val(p)+LENGTH(data) <= 4294967296 && val(j) < LENGTH(data)",
     ),
     exact_contract(
-      8,
+      9,
       ["p", "j", "x", "old"],
       [],
       ["p", "j", "x"],
@@ -120,9 +120,9 @@ fn io_contracts() -> Array[Contract] {
       cell,
       mem("serialise_i32((x : Word[32]))"),
     ),
-    exact_contract(9, ["p", "j", "old"], [], ["p", "j"], ["old"], cell, cell),
+    exact_contract(10, ["p", "j", "old"], [], ["p", "j"], ["old"], cell, cell),
     exact_contract(
-      9,
+      10,
       ["p", "j"],
       ["xs : " + bs],
       ["p", "j"],
@@ -133,7 +133,7 @@ fn io_contracts() -> Array[Contract] {
       name="read_at",
     ),
     exact_contract(
-      8,
+      9,
       ["p", "j", "x"],
       ["xs : " + bs],
       ["p", "j", "x"],
@@ -146,18 +146,18 @@ fn io_contracts() -> Array[Contract] {
       name="put_at",
     ),
     exact_contract(
-      9,
+      10,
       ["p", "j"],
       ["xs : " + bs],
       ["p", "j"],
       ["word(sd_at(xs,val(j)))"],
       buf,
       buf,
-      req="sd_room(p,xs) && val(j)+4 <= 120",
+      req="sd_room(p,xs) && val(j)+4 <= 140",
       ensures="sd_room(p,xs)",
       name="header_read",
     ),
-    exact_contract(20, ["i"], [], ["i"], ["sd_permute(i)"], "fp", "fp"),
+    exact_contract(22, ["i"], [], ["i"], ["sd_permute(i)"], "fp", "fp"),
   ]
 }
 
@@ -225,10 +225,10 @@ fn wrapper_body(
 }
 
 ///|
-fn link_decoder() -> Unit raise {
+fn link_decoder() -> Calls raise {
   def(
     "sd_room",
-    "sd_room((p : Word[32]),(xs : \{bs})) == (120 <= LENGTH(xs) && val(p)+LENGTH(xs) <= 4294967296)",
+    "sd_room((p : Word[32]),(xs : \{bs})) == (140 <= LENGTH(xs) && val(p)+LENGTH(xs) <= 4294967296)",
   )
   sd_select_rule()
   cl_order_rules()
@@ -240,23 +240,23 @@ fn link_decoder() -> Unit raise {
   sd_field_rules()
   let field = sd_field_contract()
   let emit_body = sd_emit_contract()
-  let emit_entry = { ..emit_body, index: 23, name: roles[23], }
+  let emit_entry = { ..emit_body, index: 32, name: roles[32], }
   sd_bulk_rule()
   let bulk = sd_bulk_contract()
   let leaves = io_contracts() + [bulk]
   let targets = [leaves[1], leaves[2], leaves[4]]
   let wrappers = targets.mapi((i, f) => {
     ..f,
-    index: 24 + i,
-    name: roles[24 + i],
+    index: 33 + i,
+    name: roles[33 + i],
   })
-  wrappers.push({ ..bulk, index: 24, name: "copy_slice_entry", })
+  wrappers.push({ ..bulk, index: 33, name: "copy_slice_entry", })
   targets.push(bulk)
   let report = report_contract()
   let publish = sd_publish_contract()
   let end_ = end_contract()
   let advance = advance_contract()
-  let write = { ..leaves[7], index: 26, name: "write_at", }
+  let write = { ..leaves[7], index: 35, name: "write_at", }
   let tree = sd_check_tree()
   sd_guard_rules()
   sd_field_bits()
@@ -323,7 +323,6 @@ fn link_decoder() -> Unit raise {
   sd_publish_answer()
   sd_account_exit()
   sd_entry_state()
-  sd_entry_images()
   sd_point_rules()
   sd_stored_rejection()
   sd_eof_header()
@@ -335,14 +334,36 @@ fn link_decoder() -> Unit raise {
     "\{sd_cl_limits()} == (\{sd_cl_success()} → (\{sd_cl_ready()}))",
   )
   sd_rle_defs()
+  sd_adler_machine_rules()
+  sd_frame_word_rules()
+  sd_scan_nul_rules()
+  sd_gzip_next_rules()
+  sd_trailer_math_rules()
+  sd_trailer_defs()
+  sd_zlib_hdr_defs()
+  sd_gzip_hdr_defs()
+  let scan_nul = sd_scan_nul_contract()
+  let crc_raw = sd_crc32_raw_contract()
+  let crc_upd = sd_crc32_contract()
+  let adler_upd = sd_adler32_contract()
+  let gzip_next = sd_gzip_next_contract()
+  let seed_ring = sd_seed_ring_contract()
+  let trailer_z = sd_trailer_contract(true)
+  let trailer_g = sd_trailer_contract(false)
+  let zlib_hdr = sd_zlib_hdr_contract()
+  let gzip_hdr = sd_gzip_hdr_contract()
   let headers = sd_hdr_phases.map(sd_header_contract)
-  let stops = sd_stops.map(c => c.contract())
   let fs = leaves +
-    [field, symbol, builder, eob, tables, emit_body, emit_entry] +
+    [
+      field, symbol, builder, eob, tables, emit_body, emit_entry,
+    ] +
     wrappers +
     [prev, expand, write, report, publish, end_, advance, token, valid] +
     headers.map(pair => pair.0) +
-    stops
+    [
+      scan_nul, crc_raw, crc_upd, adler_upd, gzip_next, seed_ring,
+      trailer_z, trailer_g, zlib_hdr, gzip_hdr,
+    ]
   let ctx : Calls = { specs: define_table(fs), bounds: {}, }
   let bodies = leaves.map(io_body)
   for i, f in leaves {
@@ -386,13 +407,19 @@ fn link_decoder() -> Unit raise {
   for i, pair in headers {
     bodies.push(sd_header_body(ctx, pair.0, pair.1, sd_hdr_phases[i]))
   }
-  let screen = sd_screen(ctx)
-  for i, c in sd_stops {
-    bodies.push(sd_control_body(ctx, stops[i], c, screen))
-  }
+  bodies.push(sd_scan_nul_body(ctx, scan_nul))
+  bodies.push(sd_crc32_raw_body(ctx, crc_raw))
+  bodies.push(sd_crc32_wrapper_body(ctx, crc_upd))
+  bodies.push(sd_adler32_body(ctx, adler_upd))
+  bodies.push(sd_gzip_next_body(ctx, gzip_next))
+  bodies.push(sd_seed_ring_body(ctx, seed_ring))
+  bodies.push(sd_trailer_body(ctx, trailer_z, true))
+  bodies.push(sd_trailer_body(ctx, trailer_g, false))
+  bodies.push(sd_zlib_hdr_body(ctx, zlib_hdr))
+  bodies.push(sd_gzip_hdr_body(ctx, gzip_hdr))
   ctx.close(link_table(fs, bodies))
-  section("Active entry and control exits")
-  sd_active_entry(ctx, screen)
+  section("Raw body entry and loop passes")
+  sd_raw_entry(ctx)
   let suffix = sd_starved_total(ctx)
   sd_terminal_pass(ctx, true)
   sd_terminal_pass(ctx, false)
@@ -420,11 +447,6 @@ fn link_decoder() -> Unit raise {
   sd_family_rules()
   sd_point_backedge()
   sd_ranked_call()
-  for c in sd_stops {
-    sd_control_whole(c)
-  }
-  sd_control_rules()
-  sd_live_checks()
   sd_cover_entries()
   sd_ranked_entry()
   sd_return_frame()
@@ -439,4 +461,5 @@ fn link_decoder() -> Unit raise {
   sd_cover_stop("stored_exhausted", "r10", "word(1)")
   sd_select_passes()
   sd_active_from_passes()
+  ctx
 }

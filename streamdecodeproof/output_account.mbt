@@ -59,7 +59,8 @@ fn sd_output_account() -> Unit raise {
   def(
     "sd_output_view",
     "\{view} == (sd_at(next,0) == sd_at(state,0)+LENGTH(a) && sd_at(next,4) == sd_at(state,4)+LENGTH(b) && " +
-    "sd_at(next,40) == MOD(sd_at(state,40)+LENGTH(b),4294967296) && sd_at(next,48) == sd_at(state,48) && sd_at(next,52) == sd_at(state,52) && sd_history(next,seed,\{os}))",
+    "sd_at(next,40) == MOD(sd_at(state,40)+LENGTH(b),4294967296) && sd_at(next,44) == sd_at(state,44) && " +
+    "sd_at(next,48) == sd_at(state,48) && sd_at(next,52) == sd_at(state,52) && sd_history(next,seed,\{os}))",
   )
   let u = "sd_checkpoint(\{t},\{c},\{out},\{a},\{b},\{q},\{w})"
   let args = [s, v, seed, c, out, x, y, t]
@@ -68,7 +69,7 @@ fn sd_output_account() -> Unit raise {
     "sd_account_output",
     vars +
     "∀ a : \{bs}, ∀ b : \{bs}, ∀ q : Num, ∀ next : \{bs}, ∀ h : \{bs}, ∀ part : \{bs}, ∀ p : Num, ∀ phase : Phase, " +
-    "\{now} && \{view} && \{agree} && dec_demand(t,a,b) && sd_boundary(\{u},seed,\{cs},\{os},h,p,phase) && " +
+    "\{now} && \{view} && \{agree} && dec_demand(t,a,b) && sd_boundary(\{u},seed,sd_at(next,44),\{cs},\{os},h,p,phase) && " +
     "\{os} == APPEND(h,part) && sd_command(next,seed,\{cs},h,part,p,q,phase) → " +
     "sd_account(next,v,APPEND(x,a),APPEND(y,b),\{u},seed,\{cs},\{os})",
     seq([

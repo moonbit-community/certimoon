@@ -130,7 +130,7 @@ fn sd_run_after() -> String {
 fn sd_last_contract() -> Contract {
   let mem = region(["pts(val(\{sd_pre_addr}),\{sd_prior})"])
   exact_contract(
-    7,
+    8,
     ["p", "i"],
     ["prior : " + bs],
     ["p", "word_add(i,word(255))"],
@@ -174,7 +174,7 @@ fn sd_last_body(f : Contract) -> @kernel.Thm raise {
 fn sd_expand_contract() -> Contract {
   let args = sd_rle_state_args("sym", "extra", "(fp : \{rty})")
   exact_contract(
-    19,
+    20,
     ["p", "sym", "extra", "i", "nl", "nd"],
     [
       "prior : " + bs,

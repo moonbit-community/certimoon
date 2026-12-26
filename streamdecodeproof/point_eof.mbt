@@ -42,10 +42,22 @@ fn sd_stored_rejection() -> Unit raise {
         @list.List([
           seq([
             @tactics.match_mp_tac(
-              at("sd_stored_eof", [s, c, p, "dec_bits(\{t})", part, h, seed, t]),
+              at("sd_stored_eof", [
+                s,
+                c,
+                p,
+                "dec_bits(\{t})",
+                part,
+                h,
+                seed,
+                "sd_at(\{s},44)",
+                t,
+              ]),
             ),
             @tactics.undisch_tac(
-              tm("sd_boundary(\{t},\{seed},\{c},\{out},\{h},\{p},\{phase})"),
+              tm(
+                "sd_boundary(\{t},\{seed},sd_at(\{s},44),\{c},\{out},\{h},\{p},\{phase})",
+              ),
             ),
             arw([]),
             @tactics.disch_tac,
@@ -97,7 +109,7 @@ fn sd_eof_header() -> Unit raise {
           arith("!(11 == 1)"),
           arith("!(11 == 10)"),
           arith("1 <= 11"),
-          arith("11 <= 11"),
+          arith("11 <= 22"),
         ],
       ),
       @tactics.disch_tac,

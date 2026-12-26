@@ -16,7 +16,6 @@ fn sd_account_exit() -> Unit raise {
   let chunk = "(chunk : \{bs})"
   let size = "(size : Num)"
   let last = "(last : Bool)"
-  let seed = "(seed : \{bs})"
   let state = "(state : \{bs})"
   let hist = ["dict0", "c", "out"].map(z => "(\{z} : \{bs})")
   let vars = "∀ xs : \{bs}, ∀ phase : Word[32], ∀ status : Word[32], ∀ v : StreamDecState, ∀ t : StreamDecState, " +
@@ -45,19 +44,19 @@ fn sd_account_exit() -> Unit raise {
   let _ = lemma(
     "sd_account_answer",
     vars +
-    "∀ state : \{bs}, ∀ seed : \{bs}, " +
+    "∀ state : \{bs}, " +
     entry +
     " && " +
     "40960 <= LENGTH(xs) && LENGTH(xs) == LENGTH(state) && drop(40960,xs) == drop(40960,state) && " +
     "sd_valid(\{next}) && sd_at(xs,20) == (if last { 1 } else { 0 }) && " +
-    "sd_at(xs,40) == MOD(sd_at(state,40)+LENGTH(y),4294967296) → " +
-    "sd_answer(sd_rep,state,seed,v,chunk,size,last,val(status),\{next},x,y)",
+    "sd_at(xs,40) == MOD(sd_at(state,40)+LENGTH(y),4294967296) && sd_frame_same(state,xs) → " +
+    "sd_raw_answer(sd_rep,state,v,chunk,size,last,val(status),\{next},x,y)",
     seq([
       gen,
       @tactics.disch_tac,
       @logic.split_conjs(),
       sd_fact("sd_account_wait", args + hist, arw([])),
-      @tactics.match_mp_tac(at("sd_publish_answer", args + [state, seed])),
+      @tactics.match_mp_tac(at("sd_publish_answer", args + [state])),
       arw([]),
       @tactics.undisch_tac(
         tm("sd_account(\{saved},\{v},\{x},\{y},\{t},\{hist.join(",")})"),

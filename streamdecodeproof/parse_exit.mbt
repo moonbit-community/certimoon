@@ -22,7 +22,7 @@ fn OutputPath::parse_exit(
   starved : String,
   guard_ : @kernel.Term,
 ) -> Unit raise {
-  let block = sd_arms(ops(Control::Done.contract())[37], 1)[0]
+  let block = sd_arms(ops(sd_raw_proto())[16], 1)[0]
   let code = sd_pass_code()
   let other = sd_arms(code[23], 2)
   let parser = sd_arms(other[4], 2)

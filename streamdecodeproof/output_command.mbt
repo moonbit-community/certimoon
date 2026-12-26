@@ -41,7 +41,7 @@ fn sd_output_command(path : String) -> Unit raise {
   let vars = [p, h] +
     (if lit { [] } else { [part] }) +
     (if stored { [] } else { [ll, dd] })
-  let data = "sd_boundary(\{t},\{seed},\{c},\{out},\{h},\{p},\{ph}) && \{prefix} && " +
+  let data = "sd_boundary(\{t},\{seed},sd_at(state,44),\{c},\{out},\{h},\{p},\{ph}) && \{prefix} && " +
     (if lit { "out == h" } else { "out == APPEND(h,\{part})" }) +
     (if stored { "" } else { " && sd_alphabets(state,ll,dd)" })
   let ready = "sd_residual(\{s},\{t},\{seed},\{c},\{out}) && \{sd_output_mode(path,s)}"

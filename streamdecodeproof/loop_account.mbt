@@ -125,7 +125,7 @@ fn sd_loop_account() -> Unit raise {
     body +
     "∀ a : \{bs}, ∀ b : \{bs}, ∀ q : Num, ∀ width : Num, ∀ next : \{bs}, ∀ h : \{bs}, ∀ part : \{bs}, ∀ p : Num, ∀ phase : Phase, " +
     "\{pass} && dec_demand(t,a,b) && q+width == 8*LENGTH(\{cs}) && width < 8 && " +
-    "sd_boundary(\{checkpoint},seed,\{cs},\{os},h,p,phase) && \{os} == APPEND(h,part) && " +
+    "sd_boundary(\{checkpoint},seed,sd_at(next,44),\{cs},\{os},h,p,phase) && \{os} == APPEND(h,part) && " +
     "sd_command(next,seed,\{cs},h,part,p,q,phase) && sd_history(next,seed,\{os}) && " +
     "sd_at(next,40) == MOD(LENGTH(\{os}),4294967296) && sd_at(next,48) == le_bits(\{cs},q,width) && sd_at(next,52) == width && " +
     "sd_at(next,0) == sd_at(state,0)+LENGTH(a) && sd_at(next,4) == sd_at(state,4)+LENGTH(b) → " +

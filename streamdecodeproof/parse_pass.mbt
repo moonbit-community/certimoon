@@ -142,12 +142,12 @@ fn sd_parse_pass(ctx : Calls, f : Contract, phase : Int32) -> Unit raise {
     args.then_(call).then_(pop),
     guard_,
   )
-  regs[26] = word(next)
+  regs[22] = word(next)
   let saved = sd_exp_view(regs, [], written)
   let more = tm(sd_on(starved, false))
   let test_ = sd_parse_test(body, saved, starved, more)
   let tee = path.scalar(returned, parser[4:6].to_owned(), test_.entry())
-  regs[10] = word(next)
+  regs[8] = word(next)
   let reload = path.scalar(
     saved,
     parser[7:].to_owned(),

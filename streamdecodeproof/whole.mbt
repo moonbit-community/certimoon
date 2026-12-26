@@ -30,7 +30,7 @@ fn sd_whole(short : Bool) -> Unit raise {
   let len = "(len : Word[32])"
   let h = "(header : \{bs})"
   let arg = "sd_init(\{len},\{f},\{h})"
-  let index = if short { "11" } else { "12" }
+  let index = if short { "14" } else { "15" }
   let ret = if short { "word(4294967288)" } else { "FST(\{arg})" }
   let before = if short { [sd_len] } else { ["pts(val(\{p}),\{h})", sd_len] }
   let after = if short {
@@ -64,7 +64,7 @@ fn sd_whole(short : Bool) -> Unit raise {
       "sd_step_short_native",
       [sd_no_calls] +
       env +
-      typed.filter(x => x != "(table : Word[32])") +
+      typed +
       [len, sd_heap_frame, "(args : List[Value])"],
     )
     @bool.undisch(@bool.mp(body, specs))

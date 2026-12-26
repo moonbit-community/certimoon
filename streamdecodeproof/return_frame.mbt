@@ -1,20 +1,82 @@
-// Rebuild the exact ABI image from the state and destination payloads
-// owned at a return. The caller's stack, globals and outside heap are
-// those from the original native-call obligation.
-
-///|
-fn sd_call_return() -> @kernel.Term raise {
-  let bridge = thm("sd_active_from_dispatch")
-  let outer = @basics.strip_forall(@basics.dest_imp(@kernel.concl(bridge)).0).1
-  let inner = @basics.strip_forall(@basics.dest_imp(outer).1).1
-  parts(@basics.dest_imp(inner).1)[1]
-}
+// Modular contract for raw_body (function 17): borrows only state, src, and dst
+// alongside an arbitrary caller frame fp, and returns the exact raw answer.
 
 ///|
 fn sd_dst_image(y : String) -> String {
   let dest = "(dst0 : \{bs})"
   let off = "val(\{word("off")})"
   "APPEND(take(\{off},\{dest}),APPEND(\{y},drop(\{off}+LENGTH(\{y}),\{dest})))"
+}
+
+///|
+fn sd_raw_cells(xs : String, y : String) -> Array[String] {
+  [
+    "pts(val(\{word("p")}),\{xs})",
+    "pts(val(\{word("src")}),(input : \{bs}))",
+    "pts(val(\{word("dst")}),\{sd_dst_image(y)})",
+  ]
+}
+
+///|
+let sd_raw_frame : String = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ms == (ms0 : Num) && (fp : \{rty})(gs,ms,h)"
+
+///|
+fn sd_raw_mem(xs : String, y : String) -> String {
+  region(sd_raw_cells(xs, y)).replace_all(
+    old="(fp : \{rty})",
+    new="(" + sd_raw_frame + ")",
+  )
+}
+
+///|
+let sd_raw_ready : String = "40960 <= LENGTH((state : \{bs})) && val(\{word("p")})+LENGTH(state) <= 4294967296 && val(p)+40960 <= (ms0 : Num) && " +
+  "LENGTH((input : \{bs})) < 2147483648 && val(\{word("src")})+LENGTH(input) <= 4294967296 && val(src)+LENGTH(input) <= ms0 && val(\{word("i")})+val(\{word("n")}) <= LENGTH(input) && " +
+  "LENGTH((dst0 : \{bs})) < 2147483648 && val(\{word("dst")})+LENGTH(dst0) <= 4294967296 && val(dst)+LENGTH(dst0) <= ms0 && val(\{word("off")})+val(\{word("cap")}) <= LENGTH(dst0) && " +
+  "val(\{word("eof")}) <= 1 && sd_running_rep(state,(v : StreamDecState))"
+
+///|
+fn sd_raw_contract_vars() -> Array[String] {
+  sd_raw_regs.map(x => x + " : Word[32]") +
+  [
+    "state : " + bs,
+    "input : " + bs,
+    "dst0 : " + bs,
+    "v : StreamDecState",
+    "ms0 : Num",
+    "fp : " + rty,
+  ]
+}
+
+///|
+fn sd_raw_contract_terms() -> Array[String] {
+  sd_raw_contract_vars().map(v => "(\{v})")
+}
+
+///|
+fn sd_raw_contract_defs() -> Unit raise {
+  let args = sd_raw_contract_terms().join(",")
+  let pre_mem = sd_raw_mem(sd_state, "(NIL : \{bs})")
+  def(
+    "sd_raw_pre",
+    "sd_raw_pre(\{args}) == ((args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => " +
+    "args == \{values(sd_raw_regs)} && (\{sd_raw_ready}) && (\{pre_mem})(gs,ms,h))",
+  )
+  let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
+  let post_mem = sd_raw_mem("(next : \{bs})", "(y : \{bs})")
+  def(
+    "sd_raw_post",
+    "sd_raw_post(\{args}) == ((res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => " +
+    "∃ code : Word[32], ∃ next : \{bs}, ∃ x : \{bs}, ∃ y : \{bs}, " +
+    "res == \{values(["code"])} && " +
+    "sd_raw_answer(sd_rep,(state : \{bs}),(v : StreamDecState),\{chunk},val(\{word("cap")}),val(\{word("eof")}) == 1,val(code),next,x,y) && " +
+    "(\{post_mem})(gs,ms,h))",
+  )
+}
+
+///|
+fn sd_raw_return_sassn() -> @kernel.Term raise {
+  let args = sd_raw_contract_terms().join(",")
+  tm(@logic.body_post("sd_raw_post(\{args})"))
 }
 
 ///|
@@ -50,51 +112,31 @@ fn sd_return_frame() -> Unit raise {
   )
   let next = "(next : \{bs})"
   let code = word("code")
-  let cells = sd_live_cells(next, y)
-  let frame = region(cells).replace_all(
-    old="(fp : \{rty})",
-    new="(" + sd_heap_frame + ")",
+  let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
+  let result = tm(
+    "st(\{values([code])},(locals : List[Value]),\{sd_raw_mem(next,y)})",
   )
-  let result = tm("st(\{values([code])},(locals : List[Value]),\{frame})")
   let ready = tm(
-    "val(\{off})+val(\{cap}) <= LENGTH(\{dst}) && LENGTH(\{y}) <= val(cap) && " +
-    "LENGTH(\{x}) <= val(\{word("n")}) && \{x} == take(LENGTH(x),(chunk : \{bs})) && LENGTH(\{next}) == LENGTH(\{sd_state}) && " +
-    "sd_at(next,0) == LENGTH(x) && sd_at(next,4) == LENGTH(y) && (post : \{sd_cont})(val(\{code}),next,x,y)",
+    "sd_raw_answer(sd_rep,\{sd_state},(v : StreamDecState),\{chunk},val(\{cap}),val(\{word("eof")}) == 1,val(\{code}),\{next},\{x},\{y})",
   )
   let conclusion = @basics.list_mk_icomb(
     "sd_entails",
-    @list.List([result, sd_call_return()]),
+    @list.List([result, sd_raw_return_sassn()]),
   )
   let step = @bool.mk_imp(ready, conclusion)
-  let star = [
-    thm("sd_image_cells"),
-    thm("region_cons"),
-    @pair.thm("FST"),
-    @pair.thm("SND"),
-    @class.thm("ETA_AX"),
-  ]
   let _ = @logic.lemma_term(
     "sd_return_frame",
     @bool.list_mk_forall(@kernel.frees(step), step),
     seq([
       gen,
       @tactics.disch_tac,
-      @logic.split_conjs(),
-      sd_fact("sd_dst_length", [dst, off, cap, y], arw([])),
-      rw([thm("sd_entails"), thm("st")]),
+      rw([thm("sd_entails"), thm("st"), thm("sd_raw_post")]),
       @logic.beta_goal(),
-      rw([thm("star_pure_r"), @equal.gsym(thm("star_assoc"))]),
-      rw(sd_stars() + star),
       gen,
       @tactics.disch_tac,
       @logic.split_conjs(),
+      sd_witness([code, next, x, y]),
       arw([]),
-      sd_witness([code, sd_cells(cells)]),
-      @logic.beta_goal(),
-      arw(sd_stars() + star),
-      sd_witness([next, x, y]),
-      arw([]),
-      @tactics.first_assum(u => @tactics.accept_tac(u)),
     ]),
     kind="theorem",
   )

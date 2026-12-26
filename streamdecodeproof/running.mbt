@@ -119,7 +119,8 @@ fn sd_running_rules() -> Unit raise {
   let _ = lemma(
     "sd_running_seed",
     "∀ tail : \{bs}, ∀ seed : \{bs}, ∀ eof : Word[32], 40704 <= LENGTH(tail) && val(eof) <= 1 → " +
-    "sd_running(\{view}) && sd_at(\{view},40) == 0 && sd_at(\{view},12) == 2",
+    "sd_running(\{view}) && sd_at(\{view},40) == 0 && sd_at(\{view},12) == 2 && " +
+    "sd_at(\{view},8) == 0 && sd_at(\{view},24) == 0 && sd_at(\{view},28) == 0 && sd_at(\{view},36) == 0 && sd_at(\{view},44) == 32768",
     seq([
       gen,
       @tactics.disch_tac,

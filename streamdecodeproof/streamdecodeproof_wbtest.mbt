@@ -23,7 +23,7 @@ test "independent component statements and the release interface" {
   let roots = component_roots()
   assert_eq(roots.length(), 4)
   let targets = release_roots()
-  assert_eq(targets.length(), 3)
+  assert_eq(targets.length(), 5)
   for statements in [roots, targets] {
     for name, term in statements {
       assert_true(seen.contains(name), msg=name)
@@ -43,26 +43,14 @@ test "independent component statements and the release interface" {
   assert_true(
     @basics.aconv(targets["inflate_init_total"], roots["inflate_init_total"]),
   )
-  let (need, active) = @basics.dest_imp(
+  let (need, raw_total) = @basics.dest_imp(
     @kernel.concl(thm("sd_active_from_passes")),
   )
-  assert_true(@basics.aconv(active, tm("sd_active(sd_rep)")))
-  for
-    (name, target) in [
-      ("sd_step_from_dispatch", step),
-      ("sd_chunk_from_dispatch", composition),
-    ] {
-    let proof = thm(name)
-    assert_true(@kernel.hyp(proof).is_empty(), msg=name)
-    assert_true(
-      @basics.aconv(@kernel.concl(proof), @bool.mk_imp(need, target)),
-      msg=name,
-    )
-  }
+  assert_true(
+    @basics.aconv(raw_total, @kernel.concl(thm("sd_raw_body_total"))),
+  )
   let (ctx, outer) = @basics.strip_forall(need)
-  let (live, call) = @basics.dest_imp(outer)
-  let (env, inner) = @basics.strip_forall(call)
-  let (ready, pass) = @basics.dest_imp(inner)
+  let (ready, pass) = @basics.dest_imp(outer)
   let (locals, body) = @basics.strip_forall(pass)
   let (point, guard_) = @basics.dest_imp(body)
   let paths = @basics.conjuncts(guard_).to_array()
@@ -71,37 +59,24 @@ test "independent component statements and the release interface" {
     locals,
     @bool.mk_imp(point, @bool.mk_conj(paths[3], paths[4])),
   )
-  let premise = @bool.list_mk_forall(
-    ctx,
-    @bool.mk_imp(live, @bool.list_mk_forall(env, @bool.mk_imp(ready, parse))),
+  let premise = @bool.list_mk_forall(ctx, @bool.mk_imp(ready, parse))
+  let parsing = thm("sd_active_from_parsing")
+  assert_true(@kernel.hyp(parsing).is_empty())
+  assert_true(
+    @basics.aconv(@kernel.concl(parsing), @bool.mk_imp(premise, raw_total)),
   )
-  for
-    (name, target) in [
-      ("sd_active_from_parsing", active),
-      ("sd_step_from_parsing", step),
-      ("sd_chunk_from_parsing", composition),
-    ] {
-    let proof = thm(name)
-    assert_true(@kernel.hyp(proof).is_empty(), msg=name)
-    assert_true(
-      @basics.aconv(@kernel.concl(proof), @bool.mk_imp(premise, target)),
-      msg=name,
-    )
-  }
   let header = @bool.list_mk_forall(locals, @bool.mk_imp(point, paths[4]))
-  let remaining = @bool.list_mk_forall(
-    ctx,
-    @bool.mk_imp(live, @bool.list_mk_forall(env, @bool.mk_imp(ready, header))),
-  )
+  let remaining = @bool.list_mk_forall(ctx, @bool.mk_imp(ready, header))
   let reduced = thm("sd_active_from_header")
   assert_true(@kernel.hyp(reduced).is_empty())
   assert_true(
-    @basics.aconv(@kernel.concl(reduced), @bool.mk_imp(remaining, active)),
+    @basics.aconv(@kernel.concl(reduced), @bool.mk_imp(remaining, raw_total)),
   )
   for
     (name, target) in [
       ("sd_header_total", remaining),
-      ("sd_active_sd_rep", active),
+      ("sd_raw_body_total", raw_total),
+      ("sd_active_raw", tm("sd_active(sd_raw_rep)")),
     ] {
     let proof = thm(name)
     assert_true(@kernel.hyp(proof).is_empty(), msg=name)
@@ -109,6 +84,7 @@ test "independent component statements and the release interface" {
   }
   @testkit.check_axioms()
 }
+
 
 ///|
 test "the extracted bodies and composition rules are closed" {
@@ -131,6 +107,7 @@ test "the extracted bodies and composition rules are closed" {
   }
   @testkit.check_axioms()
 }
+
 
 ///|
 test "both step obligations require five non-wrapping payloads and their length cells" {
@@ -155,7 +132,7 @@ test "both step obligations require five non-wrapping payloads and their length 
     @kernel.vfree_in(state, payload),
     msg="live state in the result relation",
   )
-  for name in ["sd_controls", "sd_call"] {
+  for name in ["sd_controls", "sd_call", "sd_zcall", "sd_gcall"] {
     let body = @basics.strip_forall(@equal.rhs(@kernel.concl(thm(name)))).1
     let guard_ = @basics.conjuncts(@basics.dest_imp(body).0).to_array()
     for
@@ -210,8 +187,7 @@ test "decoder helper calls have closed native proofs and finite bounds" {
       "sd_checkpoint_residual", "sd_step_rank_bound", "sd_step_rank_decreases", "sd_priority_zero",
       "sd_hcursor_progress", "sd_fcursor_progress", "sd_seeded_start", "sd_absent_dictionary",
       "sd_dict_bounds", "sd_seed_mask", "sd_bulk_copy", "sd_dictionary_residual",
-      "sd_resumed_entry", "sd_dictionary_total", "sd_active_reset_total", "sd_entry_empty_total",
-      "sd_entry_seeded_total", "sd_entry_resume_total", "sd_controls_total", "sd_verdict_correct",
+      "sd_resumed_entry", "sd_raw_entry_total", "sd_controls_total", "sd_verdict_correct",
       "sd_screen_correct", "sd_initial_valid", "sd_live_header", "sd_active_gate",
       "sd_module_specs", "sd_rep_live", "sd_history_exact", "sd_history_read", "sd_field_extension",
       "sd_code_extension", "sd_write_view", "sd_state_ranges", "sd_permute_correct",
@@ -245,6 +221,10 @@ test "decoder helper calls have closed native proofs and finite bounds" {
       "sd_token_ahead", "sd_token_needs_bit", "sd_read_eof", "sd_search_depth", "sd_eof_header",
       "sd_active_from_passes", "sd_active_from_dispatch", "sd_point_wait", "sd_point_terminal",
       "sd_return_frame", "sd_account_stored_done", "sd_account_output", "sd_account_last",
+      "sd_zlib_trailer_step_total", "sd_gzip_trailer_step_total",
+      "sd_zlib_body_step_total", "sd_gzip_body_step_total",
+      "sd_zlib_header_step_total", "sd_gzip_header_step_total",
+      "sd_zlib_from_steps", "sd_gzip_from_steps",
     ] {
     assert_true(@kernel.hyp(thm(key)).is_empty(), msg=key)
     assert_true(@kernel.frees(@kernel.concl(thm(key))).is_empty(), msg=key)
@@ -252,11 +232,12 @@ test "decoder helper calls have closed native proofs and finite bounds" {
   @testkit.check_axioms()
 }
 
+
 ///|
 test "active entry, loop passes and exits cover the extracted step instructions" {
   load()
   let body = @basics.dest_list(
-    @wasm.code_of_wat(decoder_manifest.functions[13].wat),
+    @wasm.code_of_wat(decoder_manifest.functions[17].wat),
   ).to_array()
   let cut = body.search_by(op => @logic.head_name(op) == "Loop").unwrap()
   let entry = @lists.mk_list(
@@ -279,9 +260,7 @@ test "active entry, loop passes and exits cover the extracted step instructions"
     assert_true(@basics.aconv(parts(triple)[6], code), msg=key)
     parts(triple)
   }
-  for path in ["empty", "seeded", "resume"] {
-    ignore(check("sd_entry_" + path + "_total", entry))
-  }
+  ignore(check("sd_raw_entry_total", entry))
   for
     path in [
       "loop_done", "loop_failed", "pending_full", "stored_full", "stored_exhausted",
@@ -295,9 +274,9 @@ test "active entry, loop passes and exits cover the extracted step instructions"
   let (inv, closed) = @basics.dest_imp(@basics.dest_imp(whole).1)
   assert_eq(@logic.head_name(inv), "sd_pass_invariant")
   assert_eq(@logic.head_name(closed), "sl_total_g")
-  assert_true(@basics.aconv(parts(closed)[6], tm("sd_step_body_code")))
+  assert_true(@basics.aconv(parts(closed)[6], tm("sd_raw_body_code")))
   let goal = @basics.dest_imp(@kernel.concl(thm("sd_active_from_invariant"))).1
-  assert_true(@basics.aconv(goal, tm("sd_active(sd_rep)")))
+  assert_true(@basics.aconv(goal, @kernel.concl(thm("sd_raw_body_total"))))
   let parsers = ["parse_token"] +
     sd_hdr_phases.map(ph => "parse_" + sd_hdr_name(ph))
   let fuel = tm(sd_pass_fuel)
@@ -319,3 +298,4 @@ test "active entry, loop passes and exits cover the extracted step instructions"
   }
   @testkit.check_axioms()
 }
+

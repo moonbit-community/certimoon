@@ -61,7 +61,8 @@ fn sd_token_select(
       sd_apply(rule, inputs, solve=g => {
         sd_under(
           g,
-          sd_numbers(inputs),
+          sd_numbers(inputs) +
+          inputs.filter(t => @basics.is_disj(@kernel.concl(t))),
           seq([@tactics.try_tac(@logic.solve(rw([]))), @int.asm_arith_tac]),
         )
       })
@@ -79,20 +80,27 @@ fn sd_token_select(
           return invoke("count", [], [size])
         }
         let view = "(view : \{bs})"
-        return sd_decide(
-          tm("sd_at(\{view},112)+val(\{word("a")}) <= sd_at(\{view},56)"),
-          (ok, test_) => {
-            let far = if ok {
-              test_
+        let dist = "sd_at(\{view},112)+val(\{word("a")})"
+        return sd_decide(tm("\{dist} <= sd_at(\{view},56)"), (ok_h, test_h) => {
+          if !ok_h {
+            let far = sd_arithmetic(
+              [test_h],
+              tm("sd_at(\{view},56) < \{dist} || sd_at(\{view},44) < \{dist}"),
+            )
+            return invoke("far", [], [size, far])
+          }
+          sd_decide(tm("\{dist} <= sd_at(\{view},44)"), (ok_w, test_w) => {
+            if ok_w {
+              invoke("match", [], [size, test_h, test_w])
             } else {
-              sd_arithmetic(
-                [test_],
-                tm("sd_at(\{view},56) < sd_at(\{view},112)+val(\{word("a")})"),
+              let far = sd_arithmetic(
+                [test_w],
+                tm("sd_at(\{view},56) < \{dist} || sd_at(\{view},44) < \{dist}"),
               )
+              invoke("far", [], [size, far])
             }
-            invoke(if ok { "match" } else { "far" }, [], [size, far])
-          },
-        )
+          })
+        })
       }
       if i == 0 {
         return invoke("invalid", [], given)

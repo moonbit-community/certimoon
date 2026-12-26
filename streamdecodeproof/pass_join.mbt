@@ -141,10 +141,6 @@ fn sd_join_passes() -> Unit raise {
     cases.push("parse_" + name + "_starved")
   }
   sd_path_group("sd_dispatch_cases", cases, true)
-  sd_path_group(
-    "sd_entry_cases",
-    ["entry_empty", "entry_seeded", "entry_resume"],
-    false,
-  )
+  sd_path_group("sd_entry_cases", ["raw_entry"], false)
   sd_path_group("sd_suffix_cases", ["starved"], false)
 }

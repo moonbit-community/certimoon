@@ -30,7 +30,7 @@ fn sd_point_rules() -> Unit raise {
     "sd_point(\{(args+[x,y,t,rank]).join(",")}) == (" +
     "LENGTH(view) == LENGTH(state) && drop(40960,view) == drop(40960,state) && sd_at(view,20) == val(eof) && " +
     "sd_at(view,0) == LENGTH(x) && sd_at(view,4) == LENGTH(y) && LENGTH(x) <= val(n) && x == take(LENGTH(x),chunk) && LENGTH(y) <= val(cap) && " +
-    "sd_at(view,40) == MOD(sd_at(state,40)+LENGTH(y),4294967296) && rank == \{work} && ((\{active}) || (\{terminal})))",
+    "sd_at(view,40) == MOD(sd_at(state,40)+LENGTH(y),4294967296) && rank == \{work} && ((\{active}) || (\{terminal})) && sd_frame_same(state,view))",
   )
   let nil = "(NIL : \{bs})"
   let vars = "∀ state : \{bs}, ∀ v : StreamDecState, ∀ view : \{bs}, ∀ chunk : \{bs}, ∀ n : Word[32], ∀ cap : Word[32], ∀ eof : Word[32], "
@@ -98,26 +98,30 @@ fn sd_point_rules() -> Unit raise {
 ///|
 fn sd_family_params() -> Array[String] {
   [sd_state, "(v : StreamDecState)", "(chunk : \{bs})"] +
-  sd_regs.map(word) +
-  sd_borrowed[1:].to_owned().map(pair => "(\{pair.1} : \{bs})") +
-  ["(fp : \{rty})"]
+  sd_raw_regs.map(word) +
+  ["(input : \{bs})", "(dst0 : \{bs})", "(ms0 : Num)", "(fp : \{rty})"]
 }
 
 ///|
 fn sd_family_rules() -> Unit raise {
   let regs = sd_dispatch_regs()
   let locals = sd_dispatch_locals()
-  let view = "sd_write(\{sd_xs},12,\{regs[10]})"
+  let view = "sd_write(\{sd_xs},12,\{regs[8]})"
   let rank = "(rank : Num)"
   let intro = ["xs", "x", "y"].map(x => "∃ \{x} : \{bs}, ").join("") +
     "∃ t : StreamDecState, " +
     locals.map(x => "∃ \{x} : Word[32], ").join("")
-  let dst = "APPEND(take(val(off),dst0),APPEND(y,drop(val(off)+LENGTH(y),dst0)))"
-  let storage = sd_control_data(sd_xs)
-  let original = region(storage)
-  storage[4] = "pts(val(\{word("dst")}),\{dst})"
+  let storage = sd_raw_cells(sd_xs, "(NIL : \{bs})")
+  let original = region(storage).replace_all(
+    old="(fp : \{rty})",
+    new="(" + sd_raw_frame + ")",
+  )
+  let live_mem = region(sd_raw_cells(sd_xs, "(y : \{bs})")).replace_all(
+    old="(fp : \{rty})",
+    new="(" + sd_raw_frame + ")",
+  )
   let point = "sd_point(state,v,\{view},chunk,n,cap,eof,x,y,t,rank)"
-  let frame = "st(NIL,\{values(regs)},\{region(storage)},vs,lc,gs,ms,h)"
+  let frame = "st(NIL,\{values(regs)},\{live_mem},vs,lc,gs,ms,h)"
   let params = sd_family_params()
   let family = "sd_family(\{params.join(",")})"
   def(
@@ -166,6 +170,16 @@ fn sd_family_rules() -> Unit raise {
                   sd_witness(
                     [sd_xs, nil, nil, "(v : StreamDecState)"] + locals.map(word),
                   ),
+                  @tactics.rule_assum_tac(
+                    @simp.rewrite_rule(
+                      ths([
+                        @lists.thm("LENGTH"),
+                        @lists.thm("APPEND"),
+                        @arith.thm("ADD_CLAUSES"),
+                        thm("bulk_join"),
+                      ]),
+                    ),
+                  ),
                   arw([
                     thm("st"),
                     @lists.thm("LENGTH"),
@@ -192,7 +206,7 @@ fn sd_point_backedge() -> Unit raise {
   let xs = sd_xs
   let regs = sd_dispatch_regs()
   let view = "(view : \{bs})"
-  let next = "sd_write(\{xs},12,\{regs[10]})"
+  let next = "sd_write(\{xs},12,\{regs[8]})"
   let x = "(x : \{bs})"
   let y = "(y : \{bs})"
   let a = "(a : \{bs})"
@@ -249,7 +263,10 @@ fn sd_point_backedge() -> Unit raise {
     kind="theorem",
   )
   let family = "sd_family(\{sd_family_params().join(",")})"
-  let frame = region(sd_live_cells(xs, b))
+  let frame = region(sd_raw_cells(xs, b)).replace_all(
+    old="(fp : \{rty})",
+    new="(" + sd_raw_frame + ")",
+  )
   let entail = tm(
     "sd_entails(st(NIL,\{values(regs)},\{frame}),sd_lower(\{family},\{r}))",
   )

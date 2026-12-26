@@ -45,7 +45,7 @@ fn sd_pass_back(
   )
   let safe = @bool.mp(rule, jump)
   let br = Piece::{ safe, term: @logic.term_of_bound(module_ok(), safe), }
-  let loop_ = ops(Control::Done.contract())[37]
+  let loop_ = ops(sd_raw_proto())[16]
   let block = sd_arms(loop_, 1)[0]
   let pass = init.then_(br).block(@kernel.rand(parts(block)[0]))
   assert_true(

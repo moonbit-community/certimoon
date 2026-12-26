@@ -39,7 +39,7 @@ fn sd_token_end_commands() -> Unit raise {
   let q = "(q : Num)"
   let ph = "Tokens(\{last},\{ll},\{dd})"
   let input = "APPEND(\{c},(z : \{bs}))"
-  let cmd = "seed_command(\{seed},32768,\{input},ZState(\{p},REVERSE(\{h}),\{ph}))"
+  let cmd = "seed_command(\{seed},(win : Num),\{input},ZState(\{p},REVERSE(\{h}),\{ph}))"
   let full = (s : String) => {
     "(∀ z : \{bs}, decode_symbol(\{input},\{p},\{ll},15) == (\{s},\{q}))"
   }
@@ -83,7 +83,7 @@ fn sd_token_distance_command() -> Unit raise {
   let ph = "Tokens(\{last},\{ll},\{dd})"
   let input = "APPEND(\{c},(z : \{bs}))"
   let tok = "decode_symbol(\{input},\{start},\{dd},15)"
-  let cmd = "seed_command(\{seed},32768,\{input},ZState(\{p},REVERSE(\{h}),\{ph}))"
+  let cmd = "seed_command(\{seed},(win : Num),\{input},ZState(\{p},REVERSE(\{h}),\{ph}))"
   let pre = "decode_symbol(\{c},\{p},\{ll},15) == (257+\{i},\{a}) && p < a && i < 29 && \{start} <= 8*LENGTH(c)"
   let rules = [
       "seed_command", "zphase", "history", "cursor", "phase_command", "token_command",
@@ -92,7 +92,7 @@ fn sd_token_distance_command() -> Unit raise {
     [@pair.thm("FST"), @pair.thm("SND")]
   sd_all(
     "sd_token_distance_command",
-    "\{pre} → (∀ z : \{bs}, \{cmd} == distance_command(\{seed},32768,\{input},REVERSE(\{h}),\{ph},\{n},\{tok}))",
+    "\{pre} → (∀ z : \{bs}, \{cmd} == distance_command(\{seed},(win : Num),\{input},REVERSE(\{h}),\{ph},\{n},\{tok}))",
     seq([
       gen,
       @tactics.disch_tac,
@@ -143,7 +143,7 @@ fn sd_token_bad_distance() -> Unit raise {
   let z = "(z : \{bs})"
   let input = "APPEND(\{c},\{z})"
   let tok = "decode_symbol(\{input},\{start},\{dd},15)"
-  let cmd = "seed_command(\{seed},32768,\{input},ZState(\{p},REVERSE(\{h}),\{ph}))"
+  let cmd = "seed_command(\{seed},(win : Num),\{input},ZState(\{p},REVERSE(\{h}),\{ph}))"
   let pre = "decode_symbol(\{c},\{p},\{ll},15) == (257+\{i},\{a}) && p < a && i < 29 && \{start} <= 8*LENGTH(c)"
   let law = sd_instance("sd_token_distance_command", [])
   let apply_ = @tactics.disch_then(t => {
@@ -165,7 +165,7 @@ fn sd_token_bad_distance() -> Unit raise {
   sd_all(
     "sd_token_too_far",
     "\{pre} && decode_symbol(\{c},\{start},\{dd},15) == (\{j},\{b}) && \{start} < b && j < 30 && b+EL(j,dist_extra) <= 8*LENGTH(c) && " +
-    "ring_len(LENGTH(\{h})+LENGTH(\{seed})) < \{dist} → \{last_}",
+    "(win : Num) <= 32768 && (ring_len(LENGTH(\{h})+LENGTH(\{seed})) < \{dist} || win < \{dist}) → \{last_}",
     seq([
       gen,
       apply_,
@@ -189,10 +189,16 @@ fn sd_token_bad_distance() -> Unit raise {
         @pair.thm("SND"),
         @lists.thm("LENGTH_REVERSE"),
       ]),
-      @tactics.undisch_tac(
-        tm("ring_len(LENGTH(\{h})+LENGTH(\{seed})) < \{dist}"),
+      @tactics.try_tac(
+        seq([
+          @tactics.undisch_tac(
+            tm("ring_len(LENGTH(\{h})+LENGTH(\{seed})) < \{dist}"),
+          ),
+          rw([thm("ring_len")]),
+          @class.cond_cases_tac,
+          @tactics.disch_tac,
+        ]),
       ),
-      rw([thm("ring_len")]),
       @tactics.repeat_tac(@class.cond_cases_tac),
       @int.asm_arith_tac,
     ]),

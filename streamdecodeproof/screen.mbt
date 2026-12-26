@@ -1,8 +1,7 @@
-// The return from the header check guards two signed slice checks and
-// the unsigned EOF check. Keep the caller's frame through all seven tests.
-
-///|
-let sd_body_regs : Array[String] = sd_regs.filter(x => x != "table")
+// Prefix validation pieces for step_body (function 16):
+//   1. sd_pre_valid : ops 0..15 (size check, header_read(24)/(12), valid, i32.eqz)
+//   2. sd_pre_crc   : ops 0..20 (+ pass valid, Gzip crc_table length check)
+//   3. sd_screen    : ops 0..25 (+ pass crc_table, 6 slice/EOF checks)
 
 ///|
 let sd_size_check = "word_ilt(\{word("word(LENGTH(\{sd_xs}))")},word(40960))"
@@ -11,7 +10,13 @@ let sd_size_check = "word_ilt(\{word("word(LENGTH(\{sd_xs}))")},word(40960))"
 let sd_phase_word : String = word(sd_cell_value("12"))
 
 ///|
+let sd_fmt_word : String = word(sd_cell_value("24"))
+
+///|
 let sd_room_check = "sd_room(\{word("p")},\{sd_xs})"
+
+///|
+let sd_crc_test : String = "(if wasm_bool(\{sd_fmt_word} == word(2)) == word(0) { word(0) } else { wasm_bool(word_ilt(\{word("cl")},word(8192))) })"
 
 ///|
 fn sd_length_cell(ptr : String, v : String) -> String {
@@ -25,6 +30,7 @@ fn sd_checked_cells(data : String) -> Array[String] {
     sd_length_cell("p", "word(LENGTH(\{sd_xs}))"),
     sd_length_cell("src", "sl"),
     sd_length_cell("dst", "dl"),
+    sd_length_cell("table", "cl"),
   ]
 }
 
@@ -100,16 +106,14 @@ fn sd_gate_rules() -> Unit raise {
     ]),
   )
   let _ = lemma(
-    "sd_screen_correct",
-    "∀ xs : \{bs}, ∀ sl : Word[32], ∀ dl : Word[32], ∀ i : Word[32], ∀ n : Word[32], ∀ off : Word[32], ∀ cap : Word[32], ∀ eof : Word[32], " +
+    "sd_slices_correct",
+    "∀ sl : Word[32], ∀ dl : Word[32], ∀ i : Word[32], ∀ n : Word[32], ∀ off : Word[32], ∀ cap : Word[32], ∀ eof : Word[32], " +
     "val(sl) < 2147483648 && val(dl) < 2147483648 → " +
-    "((\{sd_slice_result(0)} == word(0)) == (sd_valid(xs) && val(i)+val(n) <= val(sl) && val(off)+val(cap) <= val(dl) && val(eof) <= 1))",
+    "((\{sd_slice_result(1)} == word(0)) == (val(i)+val(n) <= val(sl) && val(off)+val(cap) <= val(dl) && val(eof) <= 1))",
     seq([
       strip,
       rw([
-        thm("sd_screen_start"),
         thm("sd_guard_next"),
-        thm("sd_verdict_correct"),
         thm("wasm_bool_zero"),
         w("WORD_OR_EQ_0"),
         thm("val_ugt"),
@@ -124,6 +128,52 @@ fn sd_gate_rules() -> Unit raise {
     ]),
     kind="theorem",
   )
+  let _ = lemma(
+    "sd_crc_test_correct",
+    "∀ xs : \{bs}, ∀ cl : Word[32], val(cl) < 2147483648 → " +
+    "((\{sd_crc_test} == word(0)) == !(sd_at(xs,24) == 2 && val(cl) < 8192))",
+    seq([
+      strip,
+      rw([thm("wasm_bool_zero")]),
+      @logic.have(
+        "(\{sd_fmt_word} == word(2)) == (sd_at(\{sd_xs},24) == 2)",
+        seq([
+          rw([@equal.gsym(w("VAL_EQ")), thm("sd_cell_val")]),
+          @tactics.conv_tac(@words.word_reduce_conv),
+          rw([]),
+        ]),
+      ),
+      @logic.have(
+        "word_ilt(\{word("cl")},word(8192)) == (val(\{word("cl")}) < 8192)",
+        seq([
+          rw([w("WORD_ILT"), w("ival"), w("DIMINDEX_32")]),
+          @tactics.conv_tac(@calc_num.num_reduce_conv),
+          @tactics.conv_tac(@words.word_reduce_conv),
+          @tactics.conv_tac(@calc_num.num_reduce_conv),
+          @tactics.conv_tac(@int.int_reduce_conv),
+          @class.cond_cases_tac,
+          @int.asm_arith_tac,
+        ]),
+      ),
+      arw([]),
+      @class.cond_cases_tac,
+      arw([thm("wasm_bool_zero")]),
+      @tactics.conv_tac(@class.taut),
+    ]),
+    kind="theorem",
+  )
+  let _ = lemma(
+    "sd_screen_correct",
+    "∀ xs : \{bs}, ∀ sl : Word[32], ∀ dl : Word[32], ∀ i : Word[32], ∀ n : Word[32], ∀ off : Word[32], ∀ cap : Word[32], ∀ eof : Word[32], " +
+    "val(sl) < 2147483648 && val(dl) < 2147483648 → " +
+    "((\{sd_slice_result(0)} == word(0)) == (sd_valid(xs) && val(i)+val(n) <= val(sl) && val(off)+val(cap) <= val(dl) && val(eof) <= 1))",
+    seq([
+      strip,
+      rw([thm("sd_screen_start"), thm("sd_verdict_correct")]),
+      @simp.asm_simp_tac(ths([thm("sd_slices_correct")])),
+    ]),
+    kind="theorem",
+  )
 }
 
 ///|
@@ -135,6 +185,7 @@ fn sd_keep_frame(fact : String, cells : Array[String]) -> String {
 let sd_check_extra : Array[String] = [
   "sl : Word[32]",
   "dl : Word[32]",
+  "cl : Word[32]",
   "xs : " + bs,
 ]
 
@@ -142,11 +193,18 @@ let sd_check_extra : Array[String] = [
 let sd_entry_fact = "\{sd_room_check} && !\{sd_size_check} && (keep_ : Bool)"
 
 ///|
-fn sd_gate_view(
+let sd_after_valid_fact = "\{sd_room_check} && !\{sd_size_check} && !(sd_verdict(\{sd_xs}) == word(0)) && (keep_ : Bool)"
+
+///|
+let sd_after_crc_fact = "\{sd_room_check} && !\{sd_size_check} && !(sd_verdict(\{sd_xs}) == word(0)) && \{sd_crc_test} == word(0) && (keep_ : Bool)"
+
+///|
+fn sd_gate_view_fact(
   regs : Array[String],
   top : Array[String],
+  fact : String,
 ) -> @kernel.Term raise {
-  let fr = sd_keep_frame(sd_entry_fact, sd_checked_cells(sd_xs))
+  let fr = sd_keep_frame(fact, sd_checked_cells(sd_xs))
   @equal.rhs(
     @kernel.concl(sd_beta()(tm("st(\{values(top)},\{values(regs)},\{fr})"))),
   )
@@ -164,19 +222,20 @@ fn sd_slice_piece(
   regs : Array[String],
   k : Int32,
   ins : Array[@kernel.Term],
+  fact : String,
 ) -> Piece raise {
   let name = "screen_\{k}"
   let tests = sd_slice_tests()
   let test_ = tests[k]
   let rws = sd_gate_ruleset()
   let stop = ins.length() - (if k == 6 { 0 } else { 1 })
-  let initial = sd_gate_view(regs, [])
-  let result = sd_gate_view(regs, [test_])
+  let initial = sd_gate_view_fact(regs, [], fact)
+  let result = sd_gate_view_fact(regs, [test_], fact)
   let head = if k == 3 || k == 6 {
     let src = k == 3
     let mem = sd_checked_cells(sd_xs)
     mem.remove(if src { 2 } else { 3 }) |> ignore
-    let frame = sd_keep_frame(sd_entry_fact, mem)
+    let frame = sd_keep_frame(fact, mem)
     let args = [
       word(if src { "src" } else { "dst" }),
       word(if src { "sl" } else { "dl" }),
@@ -200,13 +259,6 @@ fn sd_slice_piece(
       rws~,
     )
     load.then_(call).then_(more)
-  } else if k == 0 {
-    let a = parts(@basics.strip_forall(body).1)
-    let nil = @bool.ispecl(
-      @list.List(a[:5].to_owned() + [result, a[8]]),
-      thm("sl_nil_g"),
-    )
-    Piece::{ safe: nil, term: @logic.term_of_bound(module_ok(), nil), }
   } else {
     scalar_piece(
       name + "_neg",
@@ -226,44 +278,49 @@ fn sd_slice_piece(
     body,
     regs,
     k + 1,
-    sd_arms(op, if k == 0 { 1 } else { 2 }),
+    sd_arms(op, 2),
+    fact,
   )
   let yes = scalar_piece(
     name + "_reject",
     body,
     initial,
-    sd_arms(op, if k == 0 { 2 } else { 1 }),
-    sd_gate_view(regs, ["word(1)"]),
+    sd_arms(op, 1),
+    sd_gate_view_fact(regs, ["word(1)"], fact),
     rws~,
   )
-  let post = sd_gate_view(regs, [sd_slice_result(k)])
-  let gate = if k == 0 {
-    branch(op, test_, tail, yes, post)
-  } else {
-    branch(op, test_, yes, tail, post)
-  }
+  let post = sd_gate_view_fact(regs, [sd_slice_result(k)], fact)
+  let gate = branch(op, test_, yes, tail, post)
   head.then_(gate)
 }
 
 ///|
-fn sd_screen(ctx : Calls) -> Piece raise {
+fn sd_step_prefix_proto(fact : String) -> Contract {
   let mem = sd_checked_cells(sd_xs)
-  let proto = exact_contract(
-    13,
-    sd_body_regs,
+  exact_contract(
+    16,
+    sd_regs,
     sd_check_extra + ["keep_ : Bool"],
-    sd_body_regs,
+    sd_regs,
     [],
     region(mem),
     region(mem),
-    req=sd_entry_fact,
+    req=fact,
   )
+}
+
+///|
+fn sd_pre_valid(ctx : Calls) -> Piece raise {
+  let mem = sd_checked_cells(sd_xs)
+  let proto = sd_step_prefix_proto(sd_entry_fact)
   let body = sd_entry_context(proto)
   let a = parts(@basics.strip_forall(body).1)
-  let regs = sd_body_regs +
-    Array::make(decoder_manifest.functions[13].locals.length(), "word(0)")
-  let lc = regs.copy()
-  lc[10] = sd_phase_word
+  let regs = sd_regs +
+    Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+  let lc1 = regs.copy()
+  lc1[12] = sd_fmt_word
+  let lc2 = lc1.copy()
+  lc2[11] = sd_phase_word
   let code = ops(proto)
   let frame = (i : Int32) => {
     let cells = mem.copy()
@@ -276,23 +333,32 @@ fn sd_screen(ctx : Calls) -> Piece raise {
     [word("p"), word("word(LENGTH(\{sd_xs}))"), frame(1)],
     regs,
   )
-  let read = ctx.call(
+  let read_fmt = ctx.call(
+    body,
+    "header_read",
+    [word("p"), word("word(24)"), sd_xs, frame(0)],
+    regs,
+    prefix=["p"],
+  )
+  let read_ph = ctx.call(
     body,
     "header_read",
     [word("p"), word("word(12)"), sd_xs, frame(0)],
-    regs,
-    prefix=["p"],
+    lc1,
+    prefix=["p", sd_fmt_word],
   )
   let valid = ctx.call(
     body,
     "valid",
     [word("p"), sd_xs, "sd_verdict(\{sd_xs})", frame(0)],
-    lc,
+    lc2,
   )
   let rws = sd_gate_ruleset() +
     [
+      @words.word_reduce_conv(tm("val((word(24) : Word[32]))")),
       @words.word_reduce_conv(tm("val((word(12) : Word[32]))")),
-      arith("12+4 <= 120"),
+      arith("24+4 <= 140"),
+      arith("12+4 <= 140"),
     ]
   let load = scalar_piece(
     "screen_load",
@@ -307,37 +373,150 @@ fn sd_screen(ctx : Calls) -> Piece raise {
     body,
     length.exit_(),
     code[2:5].to_owned(),
-    sd_gate_view(regs, []),
+    sd_gate_view_fact(regs, [], sd_entry_fact),
     rws~,
     vcs=[seq([@tactics.undisch_tac(tm("!\{sd_size_check}")), arw([])])],
   )
-  let start = scalar_piece(
-    "screen_phase",
+  let s_fmt = scalar_piece(
+    "screen_fmt",
     body,
     size.exit_(),
     code[5:8].to_owned(),
-    read.entry(),
+    read_fmt.entry(),
     rws~,
   )
-  let check = scalar_piece(
+  let s_ph = scalar_piece(
+    "screen_phase",
+    body,
+    read_fmt.exit_(),
+    code[9:12].to_owned(),
+    read_ph.entry(),
+    rws~,
+  )
+  let s_val = scalar_piece(
     "screen_state",
     body,
-    read.exit_(),
-    code[9:10].to_owned(),
+    read_ph.exit_(),
+    code[13:14].to_owned(),
     valid.entry(),
     rws~,
   )
-  let slices = sd_slice_piece(ctx, body, lc, 0, [code[11]])
-  let out = scalar_piece(
-    "screen_slices",
+  let s_eqz = scalar_piece(
+    "screen_eqz",
     body,
     valid.exit_(),
-    [],
-    slices.entry(),
+    [code[15]],
+    sd_gate_view_fact(lc2, ["wasm_bool(sd_verdict(\{sd_xs}) == word(0))"], sd_entry_fact),
     rws~,
   )
-  [load, length, size, start, read, check, valid, out].rev_fold(init=slices, (
-    acc,
-    p,
-  ) => p.then_(acc))
+  [load, length, size, s_fmt, read_fmt, s_ph, read_ph, s_val, valid].rev_fold(
+    init=s_eqz,
+    (acc, p) => p.then_(acc),
+  )
+}
+
+///|
+fn sd_pre_crc(ctx : Calls, pre_valid : Piece) -> Piece raise {
+  let mem = sd_checked_cells(sd_xs)
+  let proto = sd_step_prefix_proto(sd_after_valid_fact)
+  let body = sd_entry_context(proto)
+  let code = ops(proto)
+  let regs = sd_regs +
+    Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+  regs[12] = sd_fmt_word
+  regs[11] = sd_phase_word
+  let rws = sd_gate_ruleset()
+  let head = pre_valid.specialize([
+    ("!(sd_verdict(\{sd_xs}) == word(0)) && (keep_ : Bool)", "(keep_ : Bool)"),
+  ])
+  let pass = scalar_piece(
+    "crc_pass_valid",
+    body,
+    head.exit_(),
+    [code[16]],
+    sd_gate_view_fact(regs, [], sd_after_valid_fact),
+    rws~,
+    vcs=[sd_absurd()],
+  )
+  let cmp = scalar_piece(
+    "crc_cmp_fmt",
+    body,
+    pass.exit_(),
+    code[17:20].to_owned(),
+    sd_gate_view_fact(regs, ["wasm_bool(\{sd_fmt_word} == word(2))"], sd_after_valid_fact),
+    rws~,
+  )
+  let frame4 = {
+    let cells = mem.copy()
+    cells.remove(4) |> ignore
+    sd_keep_frame(sd_after_valid_fact, cells)
+  }
+  let y_ops = sd_arms(code[20], 1)
+  let tlen = ctx.call(body, "length", [word("table"), word("cl"), frame4], regs)
+  let y_pre = scalar_piece(
+    "crc_tlen_load",
+    body,
+    sd_gate_view_fact(regs, [], sd_after_valid_fact),
+    y_ops[:1].to_owned(),
+    tlen.entry(),
+    rws~,
+  )
+  let y_cmp = scalar_piece(
+    "crc_tlen_cmp",
+    body,
+    tlen.exit_(),
+    y_ops[2:4].to_owned(),
+    sd_gate_view_fact(regs, ["wasm_bool(word_ilt(\{word("cl")},word(8192)))"], sd_after_valid_fact),
+    rws~,
+  )
+  let yes = y_pre.then_(tlen).then_(y_cmp)
+  let no = scalar_piece(
+    "crc_skip",
+    body,
+    sd_gate_view_fact(regs, [], sd_after_valid_fact),
+    sd_arms(code[20], 2),
+    sd_gate_view_fact(regs, ["word(0)"], sd_after_valid_fact),
+    rws~,
+  )
+  let check = branch(
+    code[20],
+    "wasm_bool(\{sd_fmt_word} == word(2))",
+    yes,
+    no,
+    sd_gate_view_fact(regs, [sd_crc_test], sd_after_valid_fact),
+  )
+  head.then_(pass).then_(cmp).then_(check)
+}
+
+///|
+fn sd_screen(ctx : Calls, pre_crc : Piece) -> Piece raise {
+  let proto = sd_step_prefix_proto(sd_after_crc_fact)
+  let body = sd_entry_context(proto)
+  let code = ops(proto)
+  let regs = sd_regs +
+    Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+  regs[12] = sd_fmt_word
+  regs[11] = sd_phase_word
+  let rws = sd_gate_ruleset()
+  let head = pre_crc.specialize([
+    ("\{sd_crc_test} == word(0) && (keep_ : Bool)", "(keep_ : Bool)"),
+  ])
+  let pass = scalar_piece(
+    "screen_pass_crc",
+    body,
+    head.exit_(),
+    [code[21]],
+    sd_gate_view_fact(regs, [], sd_after_crc_fact),
+    rws~,
+    vcs=[sd_absurd()],
+  )
+  let slices = sd_slice_piece(
+    ctx,
+    body,
+    regs,
+    1,
+    code[22:26].to_owned(),
+    sd_after_crc_fact,
+  )
+  head.then_(pass).then_(slices)
 }

@@ -193,7 +193,11 @@ fn sd_rle_context(f : Array[@kernel.Thm]) -> Array[@kernel.Thm] raise {
 ///|
 fn sd_rle_current_command(facts : Array[@kernel.Thm]) -> @kernel.Thm raise {
   let c = sd_token_slice()
-  let env = [(sd_state, "(view : \{bs})"), ("(c : \{bs})", c)]
+  let env = [
+    (sd_state, "(view : \{bs})"),
+    ("(win : Num)", "sd_at((view : \{bs}),44)"),
+    ("(c : \{bs})", c),
+  ]
   let cmd = sd_apply(sd_instance("sd_header_dynamic_command", env), facts, solve=g => {
     sd_arithmetic(sd_numbers(facts), g)
   })

@@ -8,7 +8,7 @@ fn sd_stored_span_facts(
   k : String,
 ) -> Array[@kernel.Thm] raise {
   let n = "val(\{k})"
-  let ms = "mem_length(\{sd_memory})"
+  let ms = "(ms0 : Num)"
   let numeric = facts.filter(t => {
     let tag = @logic.head_name(@kernel.concl(t))
     tag == "<" ||
@@ -81,11 +81,10 @@ fn sd_stored_cover() -> Unit raise {
   let n = "val(\{k})"
   let y = "(y : \{bs})"
   let fp = "(fp : \{rty})"
-  let subst = @list.List([(tm(sd_heap_frame), tm(fp))])
   let fresh = sd_after_cells(false, true, k, sd_stored_window(n))
   let args = sd_point_args()
   args[2] = "sd_write(\{sd_xs},12,\{word("r10")})"
-  let ms = "mem_length(\{sd_memory})"
+  let ms = "(ms0 : Num)"
   let pre = tm(
     "sd_point(\{args.join(",")}) && 40960 <= LENGTH(\{sd_xs}) && val(\{word("p")})+40960 <= 4294967296 && " +
     "val(\{word("dst")})+LENGTH((dst0 : \{bs})) <= 4294967296 && LENGTH(dst0) < 2147483648 && val(\{word("off")})+val(\{word("cap")}) <= LENGTH(dst0) && " +
@@ -94,12 +93,9 @@ fn sd_stored_cover() -> Unit raise {
     "chunk == take(val(n),drop(val(i),input)) && val(p)+40960 <= \{ms} && val(dst)+LENGTH(dst0) <= \{ms} && val(src)+LENGTH(input) <= \{ms}",
   )
   let name = "sd_case_stored_copy_pass"
-  let claim0 = sd_case_target(
+  let claim = sd_case_target(
     name,
-    sd_exp_view(sd_dispatch_regs(), [], region(sd_live_cells(sd_xs, y))),
-  )
-  let claim = @equal.rhs(
-    @kernel.concl(sd_beta()(@kernel.vsubst(subst, claim0))),
+    sd_exp_view(sd_dispatch_regs(), [], sd_raw_mem(sd_xs, y)),
   )
   let given = sd_fields(@kernel.assume_rule(pre))
   let bounds = sd_arithmetic(
@@ -126,9 +122,9 @@ fn sd_stored_cover() -> Unit raise {
       let sides = sd_store_slices().map(p => sd_stored_side(p.0, p.1, p.2, n))
       let keep = sd_payload_frame(
         sd_output_offsets(true, false) + [8192],
-        [0, 2, 4],
+        [0, 1, 2],
         sides,
-      ).replace_all(old=fp, new="(" + sd_heap_frame + ")")
+      ).replace_all(old=fp, new="(" + sd_raw_frame + ")")
       let ws = sd_store_slices().mapi((j, t) => {
         let key = if j == 2 { "data" } else { "old\{j}" }
         ("(\{key} : \{bs})", "take(\{n},drop(\{t.2},\{t.1}))")
@@ -151,11 +147,10 @@ fn sd_stored_cover() -> Unit raise {
       let fix = [spans[0], spans[1], spans[4], spans[5], spans[8], spans[9]]
       sd_recover(update[update.length() - 1], step => {
         let jump : @tactics.Tactic = g => {
-          let proof = sd_jump_output(g.1, facts[0], step, sd_bytes32(fresh), [
+          let back = sd_jump_output(g.1, facts[0], step, sd_bytes32(fresh), [
             update[5],
             update[11],
           ])
-          let back = normal(@kernel.inst_rule(subst, proof))
           let open_ = @simp.pure_once_rewrite_rule(ths([thm("sd_entails")]))(
             back,
           )

@@ -429,6 +429,9 @@ fn sd_composition() -> Unit raise {
       @tactics.exists_tac(tm("(tail : \{bs})")),
       arw([
         thm("sd_init"),
+        thm("sd_initial_for"),
+        @words.thm("VAL_WORD_0"),
+        arith("!(2 < 0)"),
         arith("∀ n : Num, (n < 40960) == !(40960 <= n)"),
         @pair.thm("SND"),
       ]),

@@ -54,6 +54,7 @@ fn sd_cl_follow(
     let cmd = sd_apply(
       sd_instance("sd_header_dynamic_command", [
         (sd_state, view),
+        ("(win : Num)", "sd_at(\{view},44)"),
         ("(c : \{bs})", c),
       ]),
       facts,

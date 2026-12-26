@@ -115,7 +115,10 @@ fn sd_counts_step(path : String) -> Unit raise {
   let slice = tm("take(19,drop(576,\{next})) == \{filled}")
   let facts = data + image
   let advance = if path == "bad" {
-    let law = sd_instance("sd_counts_bad_command", [("(c : \{bs})", c)])
+    let law = sd_instance("sd_counts_bad_command", [
+      ("(win : Num)", "sd_at((view : \{bs}),44)"),
+      ("(c : \{bs})", c),
+    ])
     let cmd = sd_apply(law, facts, solve=g => {
       sd_arithmetic(sd_numbers(facts), g)
     })

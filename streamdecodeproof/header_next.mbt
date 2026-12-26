@@ -83,13 +83,17 @@ fn sd_header_continue(
       sd_instance(
         "sd_stored_command",
         env +
-        [("(h : \{bs})", "(out : \{bs})"), ("(part : \{bs})", "(NIL : \{bs})")],
+        [
+          ("(win : Num)", "sd_at((view : \{bs}),44)"),
+          ("(h : \{bs})", "(out : \{bs})"),
+          ("(part : \{bs})", "(NIL : \{bs})"),
+        ],
       ),
       [prefix_] + facts,
       solve~,
     )
     let goal = tm(
-      "sd_read_ahead((seed : \{bs}),\{sd_token_slice()},(out : \{bs}),(p : Num),Header,\{pos})",
+      "sd_read_ahead((seed : \{bs}),sd_at((view : \{bs}),44),\{sd_token_slice()},(out : \{bs}),(p : Num),Header,\{pos})",
     )
     let ahead = sd_under(
       goal,
@@ -110,7 +114,10 @@ fn sd_header_continue(
     facts,
     solve~,
   )
-  let law = sd_instance("sd_header_ahead_\{mode}", env)
+  let law = sd_instance(
+    "sd_header_ahead_\{mode}",
+    env + [("(win : Num)", "sd_at((view : \{bs}),44)")],
+  )
   [cmd] +
   sd_fields(sd_apply(law, facts + sd_fields(@kernel.eq_mp(stage, prefix_))))
 }

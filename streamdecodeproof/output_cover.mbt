@@ -39,10 +39,11 @@ fn sd_jump_output(
   let args = parts(@kernel.concl(step))
   let old = parts(@kernel.concl(point))[2]
   let subst = sd_dispatch_locals().mapi((i, name) => {
-      (@kernel.rand(@kernel.rand(regs[10 + i])), tm(word(name)))
+      (@kernel.rand(@kernel.rand(regs[8 + i])), tm(word(name)))
     }) +
     [
       (old, tm("(view : \{bs})")),
+      (args[3], tm("(chunk : \{bs})")),
       (tm(raw), tm(sd_xs)),
       (args[7], tm("(a : \{bs})")),
       (args[8], tm("(b : \{bs})")),
@@ -80,11 +81,10 @@ fn sd_emit_cover(path : String) -> Unit raise {
     "LENGTH(\{y}) < val(cap) && val(\{word("r10")}) == \{if lit {8} else {9}}" +
     (if lit { " && sd_at(\{sd_xs},108) == 1" } else { "" }),
   )
-  let frame = sd_live_cells(sd_xs, y)
   let name = "sd_case_" + path + "_emit_pass"
   let claim = sd_case_target(
     name,
-    sd_exp_view(sd_dispatch_regs(), [], region(frame)),
+    sd_exp_view(sd_dispatch_regs(), [], sd_raw_mem(sd_xs, y)),
   )
   let given = sd_fields(@kernel.assume_rule(pre))
   let bounds = sd_arithmetic(
@@ -112,9 +112,9 @@ fn sd_emit_cover(path : String) -> Unit raise {
     let addresses = @bool.mp(at("sd_payload_addresses", [word("p")]), given[2])
     let keep = sd_payload_frame(
       sd_output_offsets(false, lit) + [8192],
-      [0, 4],
+      [0, 2],
       [],
-    )
+    ).replace_all(old="(fp : \{rty})", new="(" + sd_raw_frame + ")")
     let witnesses = sd_case_witnesses(name, [
       ("(fp : \{rty})", keep),
       ("(buf : \{bs})", sd_dst_image(y)),

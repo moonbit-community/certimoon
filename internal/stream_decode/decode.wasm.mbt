@@ -47,90 +47,6 @@ fn above(x : Int32, limit : Int32) -> Bool {
 }
 
 ///|
-/// Check the persistent words before even resetting the per-call counts.
-/// The scratch table reader also bounds its rank before dereferencing it.
-#borrow(s)
-fn valid(s : FixedArray[Byte], phase : Int32) -> Bool {
-  let bits = read(s, 52)
-  let got = read(s, 68)
-  let depth = read(s, 76)
-  let h = read(s, 56)
-  let n = read(s, 80)
-  let sub = read(s, 108)
-  if phase < START ||
-    phase > FAILED ||
-    read(s, 8) != 0 ||
-    above(read(s, 16), 1) ||
-    above(read(s, 20), 1) ||
-    read(s, 24) != 0 ||
-    read(s, 28) != 0 ||
-    read(s, 36) != 0 ||
-    read(s, 44) != 32768 ||
-    above(bits, 7) ||
-    above(read(s, 48), (1 << bits) - 1) ||
-    above(h, 32768) ||
-    above(read(s, 60), 32767) ||
-    (h < 32768 && read(s, 60) != h) ||
-    above(got, 15) ||
-    above(read(s, 64), (1 << got) - 1) ||
-    above(depth, 14) ||
-    above(read(s, 72), (1 << depth) - 1) ||
-    (got + depth > 0 && bits != 0) ||
-    (got > 0 && depth > 0) ||
-    above(sub, 4) ||
-    above(read(s, 116), 13) ||
-    above(read(s, 88), 286) ||
-    above(read(s, 92), 32) ||
-    above(read(s, 96), 19) ||
-    above(read(s, 100), 318) ||
-    above(n, 65535) ||
-    above(read(s, 84), 32768) {
-    return false
-  }
-  if phase == START {
-    return h == 0 &&
-      bits + got + depth == 0 &&
-      read(s, 32) == 0 &&
-      read(s, 16) == 0 &&
-      read(s, 20) == 0 &&
-      read(s, 40) == 0 &&
-      sub == 0
-  }
-  if phase == DONE || phase == FAILED {
-    return read(s, 32) == (if phase == DONE { 0 } else { -1 })
-  }
-  if read(s, 32) != 1 && read(s, 32) != 2 {
-    return false
-  }
-  if phase == DYN_WIDTHS || phase == DYN_RLE {
-    let i = read(s, 100)
-    if read(s, 88) < 257 || read(s, 92) == 0 || read(s, 96) < 4 {
-      return false
-    }
-    if phase == DYN_WIDTHS {
-      return i < read(s, 96) && got < 3
-    }
-    let r = read(s, 104)
-    return i < read(s, 88) + read(s, 92) &&
-      (r == 0 || (r == 16 && i != 0) || r == 17 || r == 18)
-  }
-  if phase == MATCH_COPY {
-    return n > 0 && n <= 258 && read(s, 84) > 0 && read(s, 84) <= h
-  }
-  if phase == STORED_PAYLOAD {
-    return n > 0 && bits == 0 && got == 0
-  }
-  if phase == STORED_HEADER {
-    return sub <= 1 && bits == 0
-  }
-  if phase == TOKENS {
-    return (sub != 1 || !above(read(s, 112), 255)) &&
-      (sub < 3 || (n >= 3 && n <= 258))
-  }
-  sub == 0 && got < (if phase == BLOCK_HEADER { 3 } else { 14 })
-}
-
-///|
 /// The four Huffman phases share a 320-byte width vector. Fixed blocks
 /// fill it directly. Dynamic RLE can span the alphabet boundary.
 #borrow(s)
@@ -265,7 +181,7 @@ fn token(s : FixedArray[Byte], src : Bytes, off : Int32, len : Int32) -> Int32 {
       put(s, 80, v)
       put(s, 108, 3)
     } else {
-      if v < 1 || v > read(s, 56) {
+      if v < 1 || v > read(s, 56) || v > read(s, 44) {
         return FAILED
       }
       put(s, 84, v)
@@ -381,8 +297,11 @@ fn header(
 }
 
 ///|
-#borrow(state, src, dst, dict, _crc_table)
-pub fn inflate_step(
+/// Run the raw RFC 1951 streaming body from an active phase (2..9).
+/// Consumed and produced counters are local to this call; framing words
+/// (+8, +24, +36, +120..255) are untouched.
+#borrow(state, src, dst)
+fn raw_body(
   state : FixedArray[Byte],
   src : Bytes,
   src_off : Int32,
@@ -390,46 +309,12 @@ pub fn inflate_step(
   dst : FixedArray[Byte],
   dst_off : Int32,
   dst_cap : Int32,
-  dict : Bytes,
-  has_dict : Int32,
-  _crc_table : FixedArray[Byte],
   eof : Int32,
 ) -> Int32 {
-  if state.length() < 40960 {
-    return -8
-  }
-  let mut phase = read(state, 12)
-  if !valid(state, phase) ||
-    src_off < 0 ||
-    src_len < 0 ||
-    src_off > src.length() - src_len ||
-    dst_off < 0 ||
-    dst_cap < 0 ||
-    dst_off > dst.length() - dst_cap ||
-    above(eof, 1) {
-    return -1
-  }
   put(state, 0, 0)
   put(state, 4, 0)
-  if phase == FAILED {
-    return -1
-  }
-  if phase == DONE {
-    return 0
-  }
-  if phase == START {
-    if has_dict != 0 {
-      let n = dict.length()
-      let k = if n > 32768 { 32768 } else { n }
-      copy(state, 8192, dict, n - k, k)
-      put(state, 56, k)
-      put(state, 60, k & 32767)
-    }
-    phase = BLOCK_HEADER
-  }
-  // EOF describes the end of the offered slice. On backpressure the
-  // caller can repartition its unconsumed suffix before offering it again.
   put(state, 20, eof)
+  let mut phase = read(state, 12)
   // Every pass consumes bits, emits bytes, completes a bounded subphase,
   // or stops. An EOB is allowed to finish even at exact output capacity.
   for ;; {

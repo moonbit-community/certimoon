@@ -1,5 +1,6 @@
 import {
   "moonbit-community/certimoon/compressspec",
+  "moonbit-community/certimoon/crc32proof",
   "moonbit-community/certimoon/logic",
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light/kernel",

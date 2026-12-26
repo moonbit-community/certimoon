@@ -202,7 +202,7 @@ fn sd_token_rep() -> Unit raise {
   }
   let distance = "EL(sym,dist_base)+le_bits(c,a,EL(sym,dist_extra))"
   let copy = "\{ph} == 9 && \{sub} == 0 && \{w(68)} == 0 && \{w(76)} == 0 && " +
-    "q == a+EL(sym,dist_extra) && \{w(84)} == \{distance} && 1 <= \{w(84)} && \{w(84)} <= LENGTH(h)+LENGTH(seed) && " +
+    "q == a+EL(sym,dist_extra) && \{w(84)} == \{distance} && 1 <= \{w(84)} && \{w(84)} <= LENGTH(h)+LENGTH(seed) && \{w(84)} <= \{w(44)} && " +
     "LENGTH(part)+\{w(80)} == len && REVERSE(APPEND(h,part)) == seed_copy(LENGTH(part),\{w(84)},REVERSE(h),seed)"
   def(
     "sd_distance_prefix",
@@ -233,24 +233,30 @@ fn sd_representation() -> Unit raise {
   let out = "(out : \{bs})"
   let p = "(p : Num)"
   let phase = "(phase : Phase)"
+  let win = "(win : Num)"
   let ip = "APPEND(c,z)"
   let limit = "SOME(LENGTH(out)+cap)"
-  let walk = "seed_walk(1+(8*LENGTH(\{ip})-p),seed,\{limit},32768,\{ip},ZState(p,REVERSE(h),phase))"
+  let walk = "seed_walk(1+(8*LENGTH(\{ip})-p),seed,\{limit},win,\{ip},ZState(p,REVERSE(h),phase))"
   def(
     "sd_boundary",
-    "sd_boundary(\{v},\{seed},\{c},\{out},\{h},\{p},\{phase}) == " +
+    "sd_boundary(\{v},\{seed},\{win},\{c},\{out},\{h},\{p},\{phase}) == " +
     "(p <= dec_bits(v) && LENGTH(h) <= 258*p && " +
     "(∀ z : \{bs}, ∀ cap : Num, finish_flate(\{walk}) == dec_lift(dec_resume(v,z,cap),c,out)))",
     doc="At the start of the current command, h is the already committed output. Resuming the one-shot walk there includes any part of that command already delivered by streaming.",
   )
   let _ = lemma(
+    "sd_dec_start_32768",
+    "∀ seed : \{bs}, dec_start_win(seed,32768) == dec_start(seed)",
+    rw([thm("dec_start_win"), thm("dec_start"), thm("spec_flate_win_32768")]),
+  )
+  let _ = lemma(
     "sd_boundary_start",
-    "∀ seed : \{bs}, sd_boundary(dec_start(seed),seed,NIL,NIL,NIL,0,Header)",
+    "∀ seed : \{bs}, ∀ win : Num, sd_boundary(dec_start_win(seed,win),seed,win,NIL,NIL,NIL,0,Header)",
     seq([
       rw(
         [
-          "sd_boundary", "dec_start", "dec_bits", "dec_resume", "dec_lift_empty",
-          "spec_flate_dict_into", "inflate_raw_seeded", "initial_state",
+          "sd_boundary", "dec_start_win", "dec_bits", "dec_resume", "dec_lift_empty",
+          "spec_flate_win_into", "inflate_raw_seeded", "initial_state",
         ].map(thm) +
         [
           @lists.thm("LENGTH"),
@@ -278,7 +284,12 @@ fn sd_representation() -> Unit raise {
     "sd_at(state,48) == dec_hold(v) && sd_at(state,52) == dec_width(v) && " +
     "dec_credit(v)+LENGTH(out) == 2064*LENGTH(c) && sd_at(state,40) == MOD(LENGTH(out),4294967296) && " +
     "sd_history(state,seed,out) && (∃ p : Num, ∃ h : \{bs}, ∃ part : \{bs}, ∃ phase : Phase, " +
-    "out == APPEND(h,part) && sd_boundary(v,seed,c,out,h,p,phase) && sd_command(state,seed,c,h,part,p,dec_bits(v),phase)))",
+    "out == APPEND(h,part) && sd_boundary(v,seed,sd_at(state,44),c,out,h,p,phase) && sd_command(state,seed,c,h,part,p,dec_bits(v),phase)))",
+  )
+  def(
+    "sd_running_rep",
+    "sd_running_rep(\{s},\{v}) == (40960 <= LENGTH(state) && sd_running(state) && " +
+    "(∃ seed : \{bs}, ∃ c : \{bs}, ∃ out : \{bs}, sd_residual(state,v,seed,c,out)))",
   )
   def(
     "sd_rep",

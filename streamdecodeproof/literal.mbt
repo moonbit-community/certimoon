@@ -31,13 +31,14 @@ fn sd_literal_rules() -> Unit raise {
   let y = "[(word(\{sym}) : Word[8])]"
   let ys = "APPEND(\{h},\{y})"
   let args = [s, c, seed, h, p, q, dd, ll]
+  let win = "(win : Num)"
   let _ = lemma(
     "sd_literal_command",
     vars +
-    "∀ z : \{bs}, " +
+    "∀ win : Num, ∀ z : \{bs}, " +
     work +
     " → " +
-    "seed_command(seed,32768,APPEND(c,z),ZState(p,REVERSE(h),\{phase})) == (false,ZState(q,REVERSE(\{ys}),\{phase}))",
+    "seed_command(seed,win,APPEND(c,z),ZState(p,REVERSE(h),\{phase})) == (false,ZState(q,REVERSE(\{ys}),\{phase}))",
     seq([
       strip,
       sd_fact("sd_literal_ready", args, arw([])),
@@ -67,14 +68,14 @@ fn sd_literal_rules() -> Unit raise {
   let width = "dec_width(\{v})"
   let nil = "(NIL : \{bs})"
   let checkpoint = "sd_checkpoint(\{v},\{c},\{h},\{nil},\{y},\{q},\{width})"
-  let before = "sd_boundary(\{v},\{seed},\{c},\{h},\{h},\{p},\{phase})"
+  let before = "sd_boundary(\{v},\{seed},\{win},\{c},\{h},\{h},\{p},\{phase})"
   let _ = lemma(
     "sd_literal_commit",
     vars +
-    "∀ v : StreamDecState, " +
+    "∀ win : Num, ∀ v : StreamDecState, " +
     work +
     " && \{before} && dec_exact(v,LENGTH(c)) && dec_bits(v) == q → " +
-    "dec_demand(v,NIL,\{y}) && sd_boundary(\{checkpoint},seed,c,\{ys},\{ys},q,\{phase})",
+    "dec_demand(v,NIL,\{y}) && sd_boundary(\{checkpoint},seed,win,c,\{ys},\{ys},q,\{phase})",
     seq([
       gen,
       @tactics.disch_tac,
@@ -96,6 +97,7 @@ fn sd_literal_rules() -> Unit raise {
       @tactics.mp_tac(
         at("sd_command_commit", [
           seed,
+          win,
           c,
           h,
           h,
@@ -126,7 +128,9 @@ fn sd_literal_rules() -> Unit raise {
                 @logic.solve(
                   seq([
                     gen,
-                    @tactics.match_mp_tac(at("sd_literal_command", args + [z])),
+                    @tactics.match_mp_tac(
+                      at("sd_literal_command", args + [win, z]),
+                    ),
                     arw([]),
                   ]),
                 ),

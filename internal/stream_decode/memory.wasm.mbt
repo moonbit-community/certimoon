@@ -1,6 +1,7 @@
 ///|
 /// Length headers precede the payload on linear Wasm. Reject before the
 /// first store, including when both the size and format are invalid.
+/// Format 0 = Raw (phase 1), 1 = Zlib (phase 12, adler=1), 2 = Gzip (phase 15).
 #borrow(state)
 pub extern "wasm" fn inflate_init(
   state : FixedArray[Byte],
@@ -11,12 +12,21 @@ pub extern "wasm" fn inflate_init(
   #|    (i32.lt_u (i32.load (i32.sub (local.get 0) (i32.const 4))) (i32.const 40960))
   #|    (then (i32.const -8))
   #|    (else
-  #|      (if (result i32) (local.get 1)
+  #|      (if (result i32) (i32.gt_u (local.get 1) (i32.const 2))
   #|        (then (i32.const -1))
   #|        (else
   #|          (memory.fill (local.get 0) (i32.const 0) (i32.const 256))
-  #|          (i32.store8 offset=12 (local.get 0) (i32.const 1))
+  #|          (i32.store offset=24 (local.get 0) (local.get 1))
   #|          (i32.store8 offset=45 (local.get 0) (i32.const 128))
+  #|          (if (i32.eqz (local.get 1))
+  #|            (then (i32.store8 offset=12 (local.get 0) (i32.const 1)))
+  #|            (else
+  #|              (if (i32.eq (local.get 1) (i32.const 1))
+  #|                (then
+  #|                  (i32.store8 offset=12 (local.get 0) (i32.const 12))
+  #|                  (i32.store8 offset=36 (local.get 0) (i32.const 1)))
+  #|                (else
+  #|                  (i32.store8 offset=12 (local.get 0) (i32.const 15))))))
   #|          (i32.const 0))))))
 
 ///|
@@ -40,6 +50,32 @@ extern "wasm" fn put(
 extern "wasm" fn width(state : FixedArray[Byte], off : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32)
   #|  (i32.load8_u (i32.add (local.get 0) (local.get 1))))
+
+///|
+#borrow(src)
+extern "wasm" fn byte_at(src : Bytes, off : Int32) -> Int32 =
+  #|(func (param i32 i32) (result i32)
+  #|  (i32.load8_u (i32.add (local.get 0) (local.get 1))))
+
+///|
+/// Borrow a mutable output buffer as bytes for read-only checksum updates.
+fn payload(buf : FixedArray[Byte]) -> Bytes = "%identity"
+
+///|
+/// Return the offset k <= len of the first zero byte in src[off..off+len),
+/// or len if none is present.
+#borrow(src)
+extern "wasm" fn scan_nul(src : Bytes, off : Int32, len : Int32) -> Int32 =
+  #|(func (param i32 i32 i32) (result i32)
+  #|  (local i32)
+  #|  (local.set 0 (i32.add (local.get 0) (local.get 1)))
+  #|  (block
+  #|    (loop
+  #|      (br_if 1 (i32.ge_u (local.get 3) (local.get 2)))
+  #|      (br_if 1 (i32.eqz (i32.load8_u (i32.add (local.get 0) (local.get 3)))))
+  #|      (local.set 3 (i32.add (local.get 3) (i32.const 1)))
+  #|      (br 0)))
+  #|  (local.get 3))
 
 ///|
 #borrow(state)

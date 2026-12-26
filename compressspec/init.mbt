@@ -99,6 +99,9 @@ fn build() -> Unit raise {
   decode_observations()
   decode_traces()
   decode_schedules()
+  section("Framed streaming shifts, Zlib/Gzip composition and concatenation")
+  stream_framed_shift()
+  stream_framed_specs()
 }
 
 ///|

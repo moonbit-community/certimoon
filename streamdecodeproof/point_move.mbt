@@ -76,7 +76,7 @@ fn sd_point_move() -> Unit raise {
   let frame = "\{init} && LENGTH(\{next}) == LENGTH(view) && drop(40960,next) == drop(40960,view) && sd_at(next,20) == sd_at(view,20) && " +
     "sd_at(next,0) == sd_at(view,0)+LENGTH(\{a}) && sd_at(next,4) == sd_at(view,4)+LENGTH(\{b}) && " +
     "sd_at(next,40) == MOD(sd_at(view,40)+LENGTH(b),4294967296) && LENGTH(x)+LENGTH(a) <= val(n) && " +
-    "\{xs} == take(LENGTH(\{xs}),chunk) && LENGTH(y)+LENGTH(b) <= val(cap)"
+    "\{xs} == take(LENGTH(\{xs}),chunk) && LENGTH(y)+LENGTH(b) <= val(cap) && sd_frame_same(view,next)"
   let acc = "sd_running(next) && sd_account(next,v,\{xs},\{ys},\{u},\{seed},APPEND(APPEND(\{base},x),a),\{out})"
   let ph = "sd_at(\{next},12)"
   let valid = "sd_valid(sd_write(next,32,if \{ph} == 10 { word(0) } else { word(4294967295) }))"
@@ -125,7 +125,7 @@ fn sd_point_move() -> Unit raise {
         gen,
         @tactics.disch_tac,
         @logic.split_conjs(),
-        seq([0, 1, 2, 3, 4, 8].map(i => @tactics.assume_tac(facts[i]))),
+        seq([0, 1, 2, 3, 4, 8, 11].map(i => @tactics.assume_tac(facts[i]))),
         rw([thm("sd_point")]),
         @tactics.repeat_tac(@tactics.conj_tac),
         @tactics.try_tac(
@@ -136,7 +136,16 @@ fn sd_point_move() -> Unit raise {
             arw([
               @lists.thm("LENGTH_APPEND"),
               thm("sd_mod_add"),
+              thm("sd_frame_same"),
               @arith.thm("ADD_ASSOC"),
+            ]),
+          ),
+        ),
+        @tactics.try_tac(
+          @logic.solve(
+            seq([
+              @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("sd_frame_same")]))),
+              arw([thm("sd_frame_same")]),
             ]),
           ),
         ),

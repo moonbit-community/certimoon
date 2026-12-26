@@ -8,7 +8,7 @@ fn sd_cover_suffix() -> Unit raise {
   let ph = word("r10")
   let x = "(x : \{bs})"
   let y = "(y : \{bs})"
-  let chunk = "(chunk : \{bs})"
+  let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
   let wait = normal(
     @kernel.inst_rule(
       @list.List([
@@ -30,17 +30,17 @@ fn sd_cover_suffix() -> Unit raise {
   )
   let (pre, exit) = @basics.dest_imp(@kernel.concl(wait))
   let ret = parts(exit)[1]
-  let facts = @basics.conjuncts(pre).to_array()[:8].to_owned()
-  let point = facts[2]
+  let facts = @basics.conjuncts(pre).to_array()[:6].to_owned()
+  let point = facts[0]
   facts.push(tm(sd_room_check))
   facts.push(tm("LENGTH(\{x}) == val(\{word("n")})"))
-  facts.push(tm("(last : Bool) → dec_reject((t : StreamDecState),NIL)"))
+  facts.push(tm("val(\{word("eof")}) == 1 → dec_reject((t : StreamDecState),NIL)"))
   let suffix = @basics.list_mk_icomb("sd_suffix_cases", @list.List([ret, ret]))
-  let frame = sd_live_cells(xs, y)
+  let frame = sd_raw_cells(xs, y)
   let image = (cells : Array[String]) => {
     region(cells).replace_all(
       old="(fp : \{rty})",
-      new="(" + sd_heap_frame + ")",
+      new="(" + sd_raw_frame + ")",
     )
   }
   let keep = tm(image(frame[1:].to_owned()))
@@ -99,9 +99,38 @@ fn sd_cover_suffix() -> Unit raise {
         seq([
           @tactics.mp_tac(data[6]),
           @tactics.mp_tac(at("store_slice", [chunk, "(NIL : \{bs})"])),
-          arw([@lists.thm("APPEND_NIL")]),
-          strip,
-          arw([]),
+          rw([@lists.thm("APPEND_NIL")]),
+          @tactics.first_assum(u => {
+            if @basics.aconv(
+              @kernel.concl(u),
+              tm("LENGTH(\{x}) == val(\{word("n")})"),
+            ) {
+              @tactics.mp_tac(u)
+            } else {
+              @tactics.no_tac
+            }
+          }),
+          @tactics.first_assum(u => {
+            if @basics.aconv(
+              @kernel.concl(u),
+              tm("val(\{word("n")}) == LENGTH(\{chunk})"),
+            ) {
+              @tactics.mp_tac(u)
+            } else {
+              @tactics.no_tac
+            }
+          }),
+          @tactics.disch_then(u1 => {
+            @tactics.disch_then(u2 => {
+              @tactics.disch_then(u3 => {
+                @tactics.disch_then(u4 => {
+                  let len_eq = @kernel.trans(u2, u1)
+                  let x_eq = @equal.subs(ths([len_eq]), u4)
+                  @tactics.accept_tac(@kernel.trans(x_eq, @bool.conjunct1(u3)))
+                })
+              })
+            })
+          }),
         ]),
       ),
       @simp.pure_once_rewrite_tac(ths([thm("sd_entails")])),
@@ -118,7 +147,7 @@ fn sd_cover_suffix() -> Unit raise {
             @list.List([
               rw([thm("sd_entails")]),
               @tactics.thenl(
-                @class.asm_cases_tac(tm("(last : Bool)")),
+                @class.asm_cases_tac(tm("val(\{word("eof")}) == 1")),
                 @list.List([branch_(true), branch_(false)]),
               ),
             ]),

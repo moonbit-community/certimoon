@@ -73,7 +73,7 @@ fn sd_initial_state() -> Unit raise {
     ]),
   )
   let tail = "(tail : \{bs})"
-  let cells = Array::makei(120, i => {
+  let cells = Array::makei(140, i => {
     let at_byte = @bool.ispecl(@list.List([tm(tail), tm(i.to_string())]), byte)
     let test_ = @basics.dest_imp(@kernel.concl(at_byte)).0
     let bound = @tactics.prove(test_, seq([calc, rw([])]))
@@ -84,7 +84,7 @@ fn sd_initial_state() -> Unit raise {
   let _ = lemma(
     "sd_initial_cells",
     "∀ tail : \{bs}, " +
-    Array::makei(30, i => i * 4)
+    Array::makei(35, i => i * 4)
     .map(i => {
       "sd_at(\{initial},\{i}) == " +
       (if i == 12 { "1" } else if i == 44 { "32768" } else { "0" })
@@ -105,6 +105,107 @@ fn sd_initial_state() -> Unit raise {
     ]),
     kind="theorem",
   )
+  // Also prove initial bytes & validity for Zlib (format=1, phase=12) and Gzip (format=2, phase=15).
+  for is_gzip in [false, true] {
+    let tag = if is_gzip { "gzip" } else { "zlib" }
+    let init_name = "sd_initial_" + tag
+    let init_buf = "APPEND(\{init_name},tail)"
+    let ws = [thm(init_name), thm("length_list_update"), l("LENGTH_REPLICATE")]
+    let len_th = lemma("\{init_name}_length", "LENGTH(\{init_name}) == 256", rw(ws))
+    let expected = if is_gzip {
+      "if i == 12 { 15 } else if i == 45 { 128 } else if i == 24 { 2 } else { 0 }"
+    } else {
+      "if i == 36 { 1 } else if i == 12 { 12 } else if i == 45 { 128 } else if i == 24 { 1 } else { 0 }"
+    }
+    let byte_f = lemma(
+      "\{init_name}_byte",
+      "∀ tail : \{bs}, ∀ i : Num, i < 256 → zbyte(\{init_buf},i) == (\{expected})",
+      seq([
+        strip,
+        arw([thm("zbyte"), l("EL_APPEND"), len_th]),
+        @class.asm_cases_tac(tm("(i : Num) == 36")),
+        @class.asm_cases_tac(tm("(i : Num) == 12")),
+        @class.asm_cases_tac(tm("(i : Num) == 45")),
+        @class.asm_cases_tac(tm("(i : Num) == 24")),
+        @simp.asm_simp_tac(
+          ths(
+            ws +
+            [
+              thm("el_list_update_other"),
+              thm("el_list_update"),
+              zero,
+              arith(
+                "36 < 256 && 12 < 256 && 45 < 256 && 24 < 256 && " +
+                "!(36 == 12) && !(36 == 45) && !(36 == 24) && " +
+                "!(12 == 36) && !(12 == 45) && !(12 == 24) && " +
+                "!(45 == 36) && !(45 == 12) && !(45 == 24) && " +
+                "!(24 == 36) && !(24 == 12) && !(24 == 45)",
+              ),
+            ],
+          ),
+        ),
+        @tactics.conv_tac(@words.word_reduce_conv),
+        calc,
+        rw([]),
+        @int.asm_arith_tac,
+      ]),
+    )
+    let fcells = Array::makei(140, i => {
+      let at_byte = @bool.ispecl(
+        @list.List([tm(tail), tm(i.to_string())]),
+        byte_f,
+      )
+      let test_ = @basics.dest_imp(@kernel.concl(at_byte)).0
+      let bound = @tactics.prove(test_, seq([calc, rw([])]))
+      @simp.rewrite_rule(ths([]))(
+        @equal.conv_rule(@calc_num.num_reduce_conv, @bool.mp(at_byte, bound)),
+      )
+    })
+    let cell_val = (off : Int32) => {
+      if is_gzip {
+        if off == 12 {
+          "15"
+        } else if off == 24 {
+          "2"
+        } else if off == 44 {
+          "32768"
+        } else {
+          "0"
+        }
+      } else if off == 12 {
+        "12"
+      } else if off == 24 {
+        "1"
+      } else if off == 36 {
+        "1"
+      } else if off == 44 {
+        "32768"
+      } else {
+        "0"
+      }
+    }
+    let _ = lemma(
+      "\{init_name}_cells",
+      "∀ tail : \{bs}, " +
+      Array::makei(35, i => i * 4)
+      .map(i => "sd_at(\{init_buf},\{i}) == \{cell_val(i)}")
+      .join(" && "),
+      seq([gen, rw([thm("sd_at_octets")]), calc, rw(fcells), calc, rw([])]),
+    )
+    let _ = lemma(
+      "\{init_name}_valid",
+      "∀ tail : \{bs}, sd_valid(\{init_buf})",
+      seq([
+        gen,
+        rw(["sd_valid", "sd_common", "sd_private", "sd_at_octets"].map(thm)),
+        calc,
+        rw(fcells),
+        calc,
+        rw([]),
+      ]),
+      kind="theorem",
+    )
+  }
 }
 
 ///|

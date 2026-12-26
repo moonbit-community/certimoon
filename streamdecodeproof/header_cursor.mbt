@@ -20,7 +20,7 @@ fn sd_bad_cursor() -> Array[@kernel.Thm] {
 
 ///|
 fn sd_header_cmd(c : String) -> String {
-  "seed_command((seed : \{bs}),32768,\{c},ZState((p : Num),REVERSE((out : \{bs})),Header))"
+  "seed_command((seed : \{bs}),(win : Num),\{c},ZState((p : Num),REVERSE((out : \{bs})),Header))"
 }
 
 ///|

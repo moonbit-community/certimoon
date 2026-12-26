@@ -29,7 +29,7 @@ fn report_contract() -> Contract {
     region(xs.mapi((i, x) => put_cell(reports[i], x)))
   }
   exact_contract(
-    16,
+    29,
     params + previous,
     [],
     params,
@@ -93,7 +93,7 @@ fn report_body(ctx : Calls, f : Contract) -> @kernel.Thm raise {
 fn end_contract() -> Contract {
   let mem = region([put_cell(16, "last")])
   exact_contract(
-    17,
+    23,
     ["p", "last"],
     [],
     ["p"],
@@ -161,7 +161,7 @@ fn advance_contract() -> Contract {
   )
   let after = region(sd_adv_offsets.mapi((i, k) => put_cell(k, sd_adv_word(i))))
   exact_contract(
-    18,
+    24,
     ["p", "n"] + sd_adv_names,
     [],
     ["p", "n"],

@@ -37,7 +37,7 @@ fn sd_restart_rules() -> Unit raise {
   let _ = lemma(
     "sd_residual_start",
     vars +
-    "sd_at(state,12) == 2 && \{ready} && \{slots} → sd_residual(state,dec_start(seed),seed,NIL,NIL)",
+    "sd_at(state,12) == 2 && \{ready} && \{slots} → sd_residual(state,dec_start_win(seed,sd_at(state,44)),seed,NIL,NIL)",
     seq([
       gen,
       @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
@@ -59,7 +59,7 @@ fn sd_restart_rules() -> Unit raise {
               arw([
                 thm("sd_header_prefix"),
                 thm("sd_field_prefix"),
-                thm("dec_start"),
+                thm("dec_start_win"),
                 thm("dec_bits"),
                 thm("le_bits"),
                 l("LENGTH"),
@@ -71,8 +71,8 @@ fn sd_restart_rules() -> Unit raise {
           seq([
             arw(
               [
-                "dec_exact", "dec_start", "dec_width", "dec_hold", "dec_bits", "dec_credit",
-                "le_bits",
+                "dec_exact", "dec_start_win", "dec_width", "dec_hold", "dec_bits",
+                "dec_credit", "le_bits",
               ].map(thm) +
               [l("LENGTH")],
             ),
@@ -191,7 +191,7 @@ fn sd_seed_store_rules() -> Unit raise {
   let facts : Array[@tactics.Tactic] = []
   let ring : Array[@tactics.Tactic] = []
   let i = "(i : Num)"
-  let cells = [0, 4, 12, 20, 40, 48, 52, 56, 60, 64, 68, 76, 104]
+  let cells = [0, 4, 12, 20, 40, 44, 48, 52, 56, 60, 64, 68, 76, 104]
   for j, (a, x) in writes {
     let args = [value, a.to_string(), x]
     facts.push(sd_fact("sd_write_view", args, @int.asm_arith_tac))
@@ -233,6 +233,12 @@ fn sd_seed_store_rules() -> Unit raise {
       ),
       seq(facts),
       arw([thm("sd_seed_view"), thm("sd_initial_cells")]),
+      rw([@equal.gsym(thm("sd_dec_start_32768"))]),
+      @logic.have(
+        "sd_at(\{value},44) == 32768",
+        arw([thm("sd_initial_cells")]),
+      ),
+      @tactics.first_assum(u => @tactics.subst1_tac(@equal.gsym(u))),
       @tactics.match_mp_tac(thm("sd_residual_start")),
       arw([
         thm("sd_initial_cells"),

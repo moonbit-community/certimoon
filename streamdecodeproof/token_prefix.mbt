@@ -40,7 +40,7 @@ fn sd_token_state(sub : Int32, s : String, c : String, q : String) -> String {
     return "\{saved} && \{dist} && \{extra("dist",j,b)}"
   }
   "\{saved} && \{dist} && \{clear} && \{q} == \{b}+EL(\{j},dist_extra) && " +
-  "\{cell(84)} == EL(\{j},dist_base)+le_bits(\{c},\{b},EL(\{j},dist_extra)) && 1 <= \{cell(84)} && \{cell(84)} <= LENGTH((h : \{bs}))+LENGTH((seed : \{bs}))"
+  "\{cell(84)} == EL(\{j},dist_base)+le_bits(\{c},\{b},EL(\{j},dist_extra)) && 1 <= \{cell(84)} && \{cell(84)} <= LENGTH((h : \{bs}))+LENGTH((seed : \{bs})) && \{cell(84)} <= \{cell(44)}"
 }
 
 ///|

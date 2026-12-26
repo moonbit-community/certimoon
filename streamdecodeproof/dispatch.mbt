@@ -4,15 +4,15 @@
 
 ///|
 fn sd_pass_code() -> Array[@kernel.Term] raise {
-  sd_arms(sd_arms(ops(Control::Done.contract())[37], 1)[0], 1)
+  sd_arms(sd_arms(ops(sd_raw_proto())[16], 1)[0], 1)
 }
 
 ///|
 fn sd_pass_regs() -> Array[String] {
   let regs = sd_dispatch_regs()
-  regs[12] = word(sd_cell_value("0"))
-  regs[11] = word(sd_cell_value("4"))
-  regs[15] = word(sd_cell_value("60"))
+  regs[10] = word(sd_cell_value("0"))
+  regs[9] = word(sd_cell_value("4"))
+  regs[12] = word(sd_cell_value("60"))
   regs
 }
 
@@ -23,7 +23,7 @@ fn sd_pass_active(ctx : Calls) -> Piece raise {
   let regs = sd_dispatch_regs()
   let memory = sd_dispatch_mem()
   let pre = sd_exp_view(regs, [], memory)
-  let tests = [10, 11].map(i => "wasm_bool(\{regs[10]} == word(\{i}))")
+  let tests = [10, 11].map(i => "wasm_bool(\{regs[8]} == word(\{i}))")
   let active = sd_active_tests()
   let parts_ = []
   let rules = sd_exp_rws() +
@@ -48,7 +48,7 @@ fn sd_pass_active(ctx : Calls) -> Piece raise {
     )
     parts_.push(cmp.then_(gate))
   }
-  for k, (i, j) in [(0, 12), (4, 11), (60, 15)] {
+  for k, (i, j) in [(0, 10), (4, 9), (60, 12)] {
     let start = 8 + 4 * k
     let load = ctx.call(
       body,
@@ -325,8 +325,8 @@ fn sd_back_pressure(
   choice : Piece,
   stored : Bool,
 ) -> Unit raise {
-  let code = ops(Control::Done.contract())
-  let block = sd_arms(code[37], 1)[0]
+  let code = ops(sd_raw_proto())
+  let block = sd_arms(code[16], 1)[0]
   let ins = sd_pass_code()
   let top = ins[23]
   let other = sd_arms(top, 2)
@@ -350,8 +350,8 @@ fn sd_back_pressure(
   let check = if stored { 7 } else { 3 }
   let op = arm[check]
   let eq = (x : String) => "\{word(x)} == word(0)"
-  let full = "wasm_bool(\{word("cap")} == \{regs[11]})"
-  let have = "wasm_bool(\{word("n")} == \{regs[12]})"
+  let full = "wasm_bool(\{word("cap")} == \{regs[9]})"
+  let have = "wasm_bool(\{word("n")} == \{regs[10]})"
   let raw = sd_is_phase(4)
   let h = if stored {
     tm("!(\{eq(raw)}) && \{eq(have)} && !(\{eq(full)})")
@@ -404,12 +404,12 @@ fn sd_back_pressure(
     .then_(dead)
     .block(@kernel.rand(parts(block)[0]))
   assert_true(
-    @basics.aconv(parts(@kernel.concl(run.safe))[6], parts(code[37])[1]),
+    @basics.aconv(parts(@kernel.concl(run.safe))[6], parts(code[16])[1]),
     msg=name,
   )
   let exit = run.guarded(h).guarded(sd_active_tests())
   sd_fragment_total("sd_" + name + "_total", exit)
-  sd_last_pass(name, exit, sd_dead_code(body, code[38:].to_owned()))
+  sd_last_pass(name, exit, sd_dead_code(body, code[17:].to_owned()))
 }
 
 ///|
@@ -439,9 +439,9 @@ fn sd_last_pass(name : String, pass : Piece, suffix : Piece) -> Unit raise {
     intro,
   )
   let all = loop_.then_(suffix)
-  let code = ops(Control::Done.contract())
+  let code = ops(sd_raw_proto())
   let expected = @lists.mk_list(
-    @list.List(code[37:].to_owned()),
+    @list.List(code[16:].to_owned()),
     @kernel.type_of(tm("Drop")),
   )
   assert_true(

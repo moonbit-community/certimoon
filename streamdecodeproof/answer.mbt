@@ -24,7 +24,7 @@ fn sd_publish_answer() -> Unit raise {
   let _ = lemma(
     "sd_finish_observation",
     vars +
-    "\{end_} → dec_step(\{ts}) && 2 <= val(phase) && " +
+    "\{end_} → dec_step(\{ts}) && 2 <= val(phase) && val(phase) <= 11 && " +
     "(val(status) == 0 → val(phase) == 10) && (val(status) == 4294967295 → val(phase) == 11)",
     seq([
       rw([thm("sd_finish_step"), thm("dec_step")]),
@@ -62,24 +62,38 @@ fn sd_publish_answer() -> Unit raise {
   let _ = lemma(
     "sd_publish_answer",
     vars +
-    "∀ state : \{bs}, ∀ seed : \{bs}, " +
+    "∀ state : \{bs}, " +
     "\{end_} && 40960 <= LENGTH(xs) && LENGTH(xs) == LENGTH(state) && drop(40960,xs) == drop(40960,state) && " +
     "sd_valid(\{next}) && sd_at(xs,0) == LENGTH(x) && sd_at(xs,4) == LENGTH(y) && sd_at(xs,20) == (if last { 1 } else { 0 }) && " +
-    "sd_at(xs,40) == MOD(sd_at(state,40)+LENGTH(y),4294967296) && dec_hold(t) == sd_at(xs,48) && dec_width(t) == sd_at(xs,52) → " +
-    "sd_answer(sd_rep,state,seed,v,chunk,size,last,val(status),\{next},x,y)",
+    "sd_at(xs,40) == MOD(sd_at(state,40)+LENGTH(y),4294967296) && sd_frame_same(state,xs) && " +
+    "dec_hold(t) == sd_at(xs,48) && dec_width(t) == sd_at(xs,52) → " +
+    "sd_raw_answer(sd_rep,state,v,chunk,size,last,val(status),\{next},x,y)",
     seq([
       gen,
       @tactics.disch_tac,
       @logic.split_conjs(),
       sd_fact("sd_finish_observation", obs, arw([])),
       sd_fact("sd_publish_image", [xs, phase, status], arw([])),
-      arw([thm("sd_answer")]),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("sd_frame_same")]))),
+      @logic.split_conjs(),
+      arw([thm("sd_raw_answer"), thm("sd_frame_same")]),
+      @tactics.repeat_tac(@tactics.conj_tac),
+      @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
+      @tactics.try_tac(
+        @logic.solve(
+          seq([
+            @tactics.undisch_tac(tm(end_)),
+            rw([thm("sd_finish_step")]),
+            strip,
+            arw([]),
+          ]),
+        ),
+      ),
       @tactics.exists_tac(tm(t)),
       arw([]),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
       @tactics.disch_tac,
-      @tactics.match_mp_tac(thm("sd_rep_live")),
       @tactics.match_mp_tac(at("sd_finish_live", obs)),
       arw([]),
     ]),

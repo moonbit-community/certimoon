@@ -197,8 +197,10 @@ fn sd_rle_cover_point(
   sd_recover(@bool.mp(at("sd_payload_unpack", [sd_xs]), inputs[0]), payload => {
     let info = sd_fields(payload)
     let pair = sd_header_view_read(old, inputs, info)
+    let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
     let law = sd_instance("sd_rle_point_bounds", [
       ("(view : \{bs})", sd_header_view()),
+      ("(chunk : \{bs})", chunk),
     ])
     let bounds = sd_fields(
       sd_apply(

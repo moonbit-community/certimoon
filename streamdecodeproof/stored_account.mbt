@@ -25,7 +25,7 @@ fn sd_stored_account() -> Unit raise {
   let vars = "∀ state : \{bs}, ∀ v : StreamDecState, ∀ seed : \{bs}, ∀ c : \{bs}, ∀ x : \{bs}, ∀ y : \{bs}, ∀ t : StreamDecState, " +
     "∀ next : \{bs}, ∀ h : \{bs}, ∀ part : \{bs}, ∀ p : Num, ∀ b : \{bs}, "
   let base = "sd_account(state,v,x,y,t,seed,c,\{out}) && sd_output_view(\{s},\{next},\{seed},\{out},\{b},\{b}) && " +
-    "sd_boundary(\{t},seed,c,\{out},h,p,Header) && sd_header_prefix(state,c,p,\{q},part) && sd_at(state,12) == 4 && sd_at(state,52) == 0 && " +
+    "sd_boundary(\{t},seed,sd_at(state,44),c,\{out},h,p,Header) && sd_header_prefix(state,c,p,\{q},part) && sd_at(state,12) == 4 && sd_at(state,52) == 0 && " +
     "sd_at(next,16) == sd_at(state,16) && sd_at(next,68) == 0 && sd_at(next,76) == 0 && " +
     "sd_at(next,104) == 0 && sd_at(next,108) == 0 && sd_at(next,80)+LENGTH(b) == sd_at(state,80)"
   let old = [s, v, seed, c, out, x, y, t]
@@ -60,7 +60,9 @@ fn sd_stored_account() -> Unit raise {
         )
       }),
     ),
-    @tactics.mp_tac(at("sd_stored_commit", copy + [h, seed, t, shadow, b])),
+    @tactics.mp_tac(
+      at("sd_stored_commit", copy + [h, seed, "sd_at(\{s},44)", t, shadow, b]),
+    ),
     @tactics.thenl(
       @tactics.ants_tac,
       @list.List([
@@ -99,7 +101,7 @@ fn sd_stored_account() -> Unit raise {
         ),
         sd_fact(
           "sd_stored_partial",
-          copy + [h, seed, t, next, b],
+          copy + [h, seed, "sd_at(\{s},44)", t, next, b],
           seq([
             @tactics.repeat_tac(@tactics.conj_tac),
             @tactics.first_assum(u => @tactics.accept_tac(u)),
@@ -172,6 +174,27 @@ fn sd_stored_account() -> Unit raise {
               @tactics.try_tac(
                 @logic.solve(@tactics.first_assum(u => @tactics.accept_tac(u))),
               ),
+              @tactics.try_tac(
+                @logic.solve(
+                  seq([
+                    @tactics.undisch_tac(
+                      tm("sd_output_view(\{s},\{next},\{seed},\{out},\{b},\{b})"),
+                    ),
+                    rw([thm("sd_output_view")]),
+                    strip,
+                    @tactics.first_assum(u => {
+                      guard @basics.aconv(
+                        @kernel.concl(u),
+                        tm("sd_at(\{next},44) == sd_at(\{s},44)"),
+                      ) else {
+                        return @tactics.no_tac
+                      }
+                      rw([u])
+                    }),
+                    @tactics.first_assum(u => @tactics.accept_tac(u)),
+                  ]),
+                ),
+              ),
               arw([@lists.thm("APPEND_ASSOC"), @lists.thm("APPEND_NIL")]),
             ]),
             @tactics.disch_then(u => @tactics.accept_tac(u)),
@@ -208,7 +231,7 @@ fn sd_stored_account() -> Unit raise {
         "LENGTH(\{h}) <= 258*\{p}",
         seq([
           @tactics.undisch_tac(
-            tm("sd_boundary(\{t},\{seed},\{c},\{out},\{h},\{p},Header)"),
+            tm("sd_boundary(\{t},\{seed},sd_at(\{s},44),\{c},\{out},\{h},\{p},Header)"),
           ),
           rw([thm("sd_boundary")]),
           strip,

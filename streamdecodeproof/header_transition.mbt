@@ -6,7 +6,7 @@ fn sd_header_start_formula() -> String {
   let args = sd_point_args()
   let c = "APPEND((base : \{bs}),\{args[7]})"
   "sd_point(\{args.join(",")}) && 40960 <= LENGTH(view) && sd_running(view) && " +
-  "sd_account(view,v,x,y,t,(seed : \{bs}),\{c},(out : \{bs})) && sd_boundary(t,seed,\{c},out,out,(p : Num),Header)"
+  "sd_account(view,v,x,y,t,(seed : \{bs}),\{c},(out : \{bs})) && sd_boundary(t,seed,sd_at(view,44),\{c},out,out,(p : Num),Header)"
 }
 
 ///|

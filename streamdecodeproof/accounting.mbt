@@ -188,7 +188,7 @@ fn sd_accounting() -> Unit raise {
   let ph = "(phase : Phase)"
   let h = "(h : \{bs})"
   let part = "(part : \{bs})"
-  let inv = "sd_boundary(\{next},\{seed},\{cs},\{ys},\{h},\{p},\{ph})"
+  let inv = "sd_boundary(\{next},\{seed},sd_at(state,44),\{cs},\{ys},\{h},\{p},\{ph})"
   let _ = lemma(
     "sd_checkpoint_residual",
     vars +

@@ -28,15 +28,15 @@ fn sd_exit_label(post : @kernel.Term) -> @kernel.Term raise {
 
 ///|
 fn sd_stored_exhausted(pass : Piece, suffix : Piece) -> Unit raise {
-  let code = ops(Control::Done.contract())
-  let block = sd_arms(code[37], 1)[0]
+  let code = ops(sd_raw_proto())
+  let block = sd_arms(code[16], 1)[0]
   let ins = sd_pass_code()
   let top = ins[23]
   let arm = sd_arms(top, 1)
   let pre = pass.exit_()
   let regs = sd_pass_regs()
   let raw = sd_is_phase(4)
-  let empty = "wasm_bool(\{word("n")} == \{regs[12]})"
+  let empty = "wasm_bool(\{word("n")} == \{regs[10]})"
   let iszero = tm("\{word(empty)} == word(0)")
   let guard_ = tm("!(\{word(raw)} == word(0)) && !(\{word(empty)} == word(0))")
   let labels = tm("(labs : List[\{@logic.sassn}])")
@@ -129,6 +129,8 @@ fn sd_stored_exhausted(pass : Piece, suffix : Piece) -> Unit raise {
     .block(@kernel.rand(parts(block)[0]))
   let held = full.guarded(guard_).guarded(sd_active_tests())
   sd_fragment_total("sd_stored_exhausted_total", held)
-  let tail = suffix.specialize([11, 12, 15].map(i => (regs[i], word("r\{i}"))))
+  let tail = suffix.specialize(
+    [9, 10, 12].map(i => (regs[i], sd_dispatch_regs()[i])),
+  )
   sd_last_pass("stored_exhausted", held, tail)
 }

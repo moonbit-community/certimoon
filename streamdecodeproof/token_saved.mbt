@@ -116,6 +116,9 @@ fn sd_token_saved(
   let same = sd_fill(tm("sd_at(\{next},16) == sd_at(\{view},16)"), facts, g => {
     raise Failure(@logic.show(g))
   })
+  let same_win = sd_fill(tm("sd_at(\{next},44) == sd_at(\{view},44)"), facts, g => {
+    raise Failure(@logic.show(g))
+  })
   let command = sd_under(
     goal,
     [],
@@ -130,7 +133,7 @@ fn sd_token_saved(
   let nums = sd_numbers(facts)
   let ahead = (name : String) => {
     @equal.subs(
-      ths([same]),
+      ths([same, same_win]),
       sd_apply(sd_instance(name, env), facts + [tok], solve=g => {
         sd_arithmetic(nums, g)
       }),

@@ -112,7 +112,7 @@ fn sd_token_running() -> Unit raise {
     "∀ state : \{bs}, sd_common(state) && sd_private(state) && (" +
     "(\{get(12)} == 2 && \{get(108)} == 0 && \{get(68)} == 0) || " +
     "(\{get(12)} == 8 && (!(\{get(108)} == 1) || \{get(112)} <= 255) && (\{get(108)} < 3 || (3 <= \{get(80)} && \{get(80)} <= 258))) || " +
-    "(\{get(12)} == 9 && 0 < \{get(80)} && \{get(80)} <= 258 && 0 < \{get(84)} && \{get(84)} <= \{get(56)})) → sd_running(state)",
+    "(\{get(12)} == 9 && 0 < \{get(80)} && \{get(80)} <= 258 && 0 < \{get(84)} && \{get(84)} <= \{get(56)} && \{get(84)} <= \{get(44)})) → sd_running(state)",
     seq([
       gen,
       @tactics.disch_tac,

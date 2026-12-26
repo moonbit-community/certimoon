@@ -98,8 +98,9 @@ fn sd_stored_rules() -> Unit raise {
     ]),
   )
   let args = [s, c, p, q, part]
-  let env = vars + "∀ h : \{bs}, ∀ seed : \{bs}, ∀ z : \{bs}, "
-  let cmd = "seed_command(\{seed},32768,APPEND(\{c},\{z}),ZState(\{p},REVERSE(\{h}),Header))"
+  let win = "(win : Num)"
+  let env = vars + "∀ h : \{bs}, ∀ seed : \{bs}, ∀ win : Num, ∀ z : \{bs}, "
+  let cmd = "seed_command(\{seed},\{win},APPEND(\{c},\{z}),ZState(\{p},REVERSE(\{h}),Header))"
   let size = "LENGTH(\{part})+\{n}"
   let buf = "APPEND(\{c},\{z})"
   let out = "APPEND(\{h},\{part})"
@@ -203,23 +204,23 @@ fn sd_stored_rules() -> Unit raise {
   )
   let v = "(v : StreamDecState)"
   let nil = "(NIL : \{bs})"
-  let start_boundary = "sd_boundary(\{v},\{seed},\{c},\{out},\{h},\{p},Header)"
+  let start_boundary = "sd_boundary(\{v},\{seed},\{win},\{c},\{out},\{h},\{p},Header)"
   let context = vars +
-    "∀ h : \{bs}, ∀ seed : \{bs}, ∀ v : StreamDecState, "
+    "∀ h : \{bs}, ∀ seed : \{bs}, ∀ win : Num, ∀ v : StreamDecState, "
   let _ = lemma(
     "sd_stored_eof",
     context + "\{ready} && 0 < \{n} && \{start_boundary} → dec_reject(v,NIL)",
     seq([
       strip,
       @tactics.match_mp_tac(
-        at("sd_boundary_eof", [seed, c, out, h, p, "Header", v]),
+        at("sd_boundary_eof", [seed, win, c, out, h, p, "Header", v]),
       ),
       arw([]),
       gen,
       @tactics.match_mp_tac(
-        at("sd_walk_bad", [seed, c, out, h, p, "Header", nil, "(cap : Num)"]),
+        at("sd_walk_bad", [seed, win, c, out, h, p, "Header", nil, "(cap : Num)"]),
       ),
-      sd_fact("sd_stored_command", args + [h, seed, nil], arw([])),
+      sd_fact("sd_stored_command", args + [h, seed, win, nil], arw([])),
       @logic.have("!(\{n} <= 0)", @int.asm_arith_tac),
       arw([l("LENGTH")]),
     ]),
@@ -248,7 +249,7 @@ fn sd_stored_rules() -> Unit raise {
   let _ = lemma(
     "sd_stored_partial",
     flow +
-    " → dec_demand(v,y,y) && sd_boundary(\{t},seed,\{cs},\{os},h,p,Header)",
+    " → dec_demand(v,y,y) && sd_boundary(\{t},seed,win,\{cs},\{os},h,p,Header)",
     seq([
       gen,
       @tactics.disch_tac,
@@ -256,7 +257,7 @@ fn sd_stored_rules() -> Unit raise {
       sd_fact("sd_stored_move", args + [next, y], arw([])),
       @tactics.match_mp_tac(
         at("sd_partial_checkpoint", [
-          seed, c, out, h, p, "Header", v, y, y, end_, "0",
+          seed, win, c, out, h, p, "Header", v, y, y, end_, "0",
         ]),
       ),
       @tactics.repeat_tac(@tactics.conj_tac),
@@ -272,7 +273,7 @@ fn sd_stored_rules() -> Unit raise {
             gen,
             sd_fact(
               "sd_stored_command",
-              advanced + [h, seed, z],
+              advanced + [h, seed, win, z],
               seq([
                 @tactics.repeat_tac(@tactics.conj_tac),
                 @tactics.first_assum(u => @tactics.accept_tac(u)),
@@ -302,7 +303,7 @@ fn sd_stored_rules() -> Unit raise {
     "sd_stored_commit",
     flow +
     " && sd_at(next,80) == 0 → dec_demand(v,y,y) && " +
-    "(if \{last} { dec_complete(\{t}) } else { sd_boundary(\{t},seed,\{cs},\{os},\{os},\{end_},Header) })",
+    "(if \{last} { dec_complete(\{t}) } else { sd_boundary(\{t},seed,win,\{cs},\{os},\{os},\{end_},Header) })",
     seq([
       gen,
       @tactics.disch_tac,
@@ -325,6 +326,7 @@ fn sd_stored_rules() -> Unit raise {
       @tactics.match_mp_tac(
         at("sd_command_commit", [
           seed,
+          win,
           c,
           out,
           h,
@@ -350,7 +352,9 @@ fn sd_stored_rules() -> Unit raise {
           @logic.solve(
             seq([
               gen,
-              @tactics.mp_tac(at("sd_stored_command", advanced + [h, seed, z])),
+              @tactics.mp_tac(
+                at("sd_stored_command", advanced + [h, seed, win, z]),
+              ),
               @tactics.thenl(
                 @tactics.ants_tac,
                 @list.List([

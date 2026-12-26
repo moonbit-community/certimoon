@@ -94,7 +94,7 @@ fn sd_active_loop() -> Unit raise {
   let specs = @bool.mp(@bool.spec_all(thm("sd_module_specs")), fact)
   let total = @bool.prove_hyp(specs, @logic.total_g(all.safe, all.term))
   let actual = parts(@kernel.concl(total))[6]
-  let code = thm("sd_step_body_code")
+  let code = thm("sd_raw_body_code")
   assert_true(@basics.aconv(actual, @equal.rhs(@kernel.concl(code))))
   let folded = @simp.pure_once_rewrite_rule(ths([@equal.sym(code)]))(total)
   let closed = @bool.gen_all(
@@ -105,6 +105,6 @@ fn sd_active_loop() -> Unit raise {
     "sd_ranked_body_total",
     closed,
     kind="theorem",
-    doc="Compose all three entry paths, the ranked loop, and the starvation suffix for the entire extracted body of function 13.",
+    doc="Compose the raw_body entry, the ranked loop, and the starvation suffix for the entire extracted body of function 17.",
   )
 }

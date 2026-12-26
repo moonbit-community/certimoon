@@ -179,6 +179,7 @@ fn sd_point_output(path : String) -> Unit raise {
             [
               @lists.thm("APPEND_NIL"),
               thm("sd_checkpoint"),
+              thm("sd_frame_same"),
               thm("dec_next"),
               thm("dec_hold"),
               thm("dec_width"),

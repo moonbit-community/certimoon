@@ -7,7 +7,6 @@ fn sd_point_exit() -> Unit raise {
   let xs = sd_xs
   let v = "(v : StreamDecState)"
   let t = "(t : StreamDecState)"
-  let seed = "(seed : \{bs})"
   let chunk = "(chunk : \{bs})"
   let x = "(x : \{bs})"
   let y = "(y : \{bs})"
@@ -19,14 +18,14 @@ fn sd_point_exit() -> Unit raise {
   let last = "(last : Bool)"
   let view = "sd_write(\{xs},12,\{phase})"
   let next = sd_publish(xs, "phase", "status")
-  let vars = "∀ state : \{bs}, ∀ xs : \{bs}, ∀ v : StreamDecState, ∀ seed : \{bs}, ∀ chunk : \{bs}, " +
+  let vars = "∀ state : \{bs}, ∀ xs : \{bs}, ∀ v : StreamDecState, ∀ chunk : \{bs}, " +
     "∀ n : Word[32], ∀ cap : Word[32], ∀ eof : Word[32], ∀ phase : Word[32], ∀ status : Word[32], ∀ last : Bool, " +
     "∀ x : \{bs}, ∀ y : \{bs}, ∀ t : StreamDecState, ∀ rank : Num, "
   let point = "sd_point(\{s},\{v},\{view},\{chunk},\{n},\{cap},\{eof},\{x},\{y},\{t},rank)"
   let ready = "40960 <= LENGTH(xs) && val(n) == LENGTH(chunk) && val(eof) == (if last { 1 } else { 0 })"
   let wait = "((val(status) == 1 && !last && x == chunk) || (val(status) == 2 && LENGTH(y) == val(cap)))"
-  let ans = "sd_answer(sd_rep,state,seed,v,chunk,val(cap),last,val(status),\{next},x,y)"
-  let fields = [0, 4, 20, 40, 48, 52]
+  let ans = "sd_raw_answer(sd_rep,state,v,chunk,val(cap),last,val(status),\{next},x,y)"
+  let fields = [0, 4, 8, 20, 24, 28, 36, 40, 44, 48, 52]
   let suffix = seq([
     @tactics.undisch_tac(tm("drop(40960,\{view}) == drop(40960,\{s})")),
     arw([]),
@@ -77,11 +76,10 @@ fn sd_point_exit() -> Unit raise {
           last,
           x,
           y,
-          "(seed' : \{bs})",
+          "(seed : \{bs})",
           "APPEND((base : \{bs}),\{x})",
           "(out : \{bs})",
           s,
-          seed,
         ]),
       ),
       @tactics.repeat_tac(@tactics.conj_tac),
@@ -89,7 +87,14 @@ fn sd_point_exit() -> Unit raise {
         @logic.solve(@tactics.first_assum(u => @tactics.accept_tac(u))),
       ),
       @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
-      @tactics.try_tac(@logic.solve(arw([]))),
+      @tactics.try_tac(
+        @logic.solve(
+          seq([
+            @tactics.undisch_tac(tm("sd_frame_same(\{s},\{view})")),
+            arw([thm("sd_frame_same")]),
+          ]),
+        ),
+      ),
       @tactics.try_tac(
         @logic.solve(
           seq([
@@ -147,7 +152,6 @@ fn sd_point_exit() -> Unit raise {
           x,
           y,
           s,
-          seed,
         ]),
       ),
       @tactics.repeat_tac(@tactics.conj_tac),
@@ -156,6 +160,14 @@ fn sd_point_exit() -> Unit raise {
       ),
       @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
       @tactics.try_tac(@logic.solve(suffix)),
+      @tactics.try_tac(
+        @logic.solve(
+          seq([
+            @tactics.undisch_tac(tm("sd_frame_same(\{s},\{view})")),
+            arw([thm("sd_frame_same")]),
+          ]),
+        ),
+      ),
       rw([thm("sd_finish_step")]),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.try_tac(
@@ -197,7 +209,7 @@ fn sd_point_exit() -> Unit raise {
   let bad = word("word(11)")
   let failed = word("word(4294967295)")
   let image = sd_publish(xs, "word(11)", "word(4294967295)")
-  let answer = "sd_answer(sd_rep,state,seed,v,chunk,val(cap),last,val(\{failed}),\{image},x,y)"
+  let answer = "sd_raw_answer(sd_rep,state,v,chunk,val(cap),last,val(\{failed}),\{image},x,y)"
   let _ = lemma(
     "sd_point_truncated",
     vars.replace_all(old="∀ status : Word[32], ", new="") +
@@ -208,7 +220,7 @@ fn sd_point_exit() -> Unit raise {
       sd_fact("sd_eof_header", [xs, phase], arw([])),
       @tactics.undisch_tac(
         tm(
-          "sd_account(\{view},\{v},\{x},\{y},\{t},(seed' : \{bs}),APPEND((base : \{bs}),x),(out : \{bs}))",
+          "sd_account(\{view},\{v},\{x},\{y},\{t},(seed : \{bs}),APPEND((base : \{bs}),x),(out : \{bs}))",
         ),
       ),
       rw([thm("sd_account"), thm("sd_residual")]),
@@ -227,7 +239,6 @@ fn sd_point_exit() -> Unit raise {
           x,
           y,
           s,
-          seed,
         ]),
       ),
       @tactics.repeat_tac(@tactics.conj_tac),
@@ -237,6 +248,14 @@ fn sd_point_exit() -> Unit raise {
       @tactics.try_tac(@logic.solve(@int.asm_arith_tac)),
       @tactics.try_tac(@logic.solve(suffix)),
       @tactics.try_tac(@logic.solve(arw([]))),
+      @tactics.try_tac(
+        @logic.solve(
+          seq([
+            @tactics.undisch_tac(tm("sd_frame_same(\{s},\{view})")),
+            arw([thm("sd_frame_same")]),
+          ]),
+        ),
+      ),
       rw([
         thm("sd_finish_step"),
         @words.word_reduce_conv(tm("val(\{bad})")),

@@ -69,13 +69,13 @@ fn short_body() -> Unit raise {
     normal(arity(4)),
     native,
   ])
-  let xs = sd_regs.filter(x => x != "table")
+  let xs = sd_regs
   let regs = xs.map(x => "∀ \{x} : Word[32], ").join("")
-  let body = tm(env + regs + extras + triple(inp(xs), output, 13))
+  let body = tm(env + regs + extras + triple(inp(xs), output, 16))
   let (vars, goal) = @basics.strip_forall(body)
   let a = parts(goal)
   let locals = values(
-    xs + Array::make(decoder_manifest.functions[13].locals.length(), "word(0)"),
+    xs + Array::make(decoder_manifest.functions[16].locals.length(), "word(0)"),
   )
   let loaded = normal(
     @bool.ispecl(

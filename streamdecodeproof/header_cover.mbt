@@ -6,15 +6,16 @@ fn sd_header_frame(sides : Array[String]) -> String {
   let omit = sd_hdr_offsets +
     [4, 60] +
     (if sides.is_empty() { [] } else { [120] })
-  sd_payload_frame(omit, [0, 2], [sd_parse_sides()] + sides).replace_all(
+  sd_payload_frame(omit, [0, 1], [sd_parse_sides()] + sides).replace_all(
     old="(fp : \{rty})",
-    new="(" + sd_heap_frame + ")",
+    new="(" + sd_raw_frame + ")",
   )
 }
 
 ///|
 fn sd_header_witnesses(frame : String) -> Array[(String, String)] {
-  [("(fp : \{rty})", frame), ("(input : \{bs})", "(chunk : \{bs})")] +
+  let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
+  [("(fp : \{rty})", frame), ("(input : \{bs})", chunk)] +
   sd_hdr_words.mapi((i, k) => {
     (word(if k == "i" { "idx0" } else { k }), word("c\{sd_hdr_offsets[i]}"))
   })
@@ -47,6 +48,7 @@ fn sd_header_open(
   let pair = sd_header_view_read(old, inputs, info)
   let opened = pair[0]
   let size = pair[1]
+  let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
   let rule = normal(
     sd_instance(
       if phase == 2 {
@@ -56,7 +58,7 @@ fn sd_header_open(
       } else {
         "sd_" + sd_hdr_name(phase) + "_point"
       },
-      [("(view : \{bs})", sd_header_view()), (fp, inner)] + extra,
+      [("(view : \{bs})", sd_header_view()), ("(chunk : \{bs})", chunk), (fp, inner)] + extra,
     ),
   )
   let inst = @simp.pure_rewrite_rule(
@@ -89,7 +91,13 @@ fn sd_header_close(
   built~ : Array[String] = [],
   checks~ : Array[@kernel.Thm] = [],
 ) -> @kernel.Thm raise {
-  let input = sd_fields(sd_apply(sd_instance("sd_parse_slice", []), inputs))
+  let chunk = "take(val(\{word("n")}),drop(val(\{word("i")}),(input : \{bs})))"
+  let input = sd_fields(
+    sd_apply(
+      sd_instance("sd_parse_slice", [("(chunk : \{bs})", chunk)]),
+      inputs,
+    ),
+  )
   let fresh = sd_header_new_cells(scratch)
   let raw = sd_bytes32(fresh)
   let all = info + facts
@@ -135,7 +143,7 @@ fn sd_header_close(
     }) +
     common
   let after = [sd_split_payload(fresh, all)] + right + common
-  let nums = sd_flat(bound) + [inputs[4], input[0], inputs[2]] + facts
+  let nums = sd_flat(bound) + [inputs[3], input[0], inputs[2]] + facts
   let snapshot = sd_apply(
     sd_instance("sd_header_payload_image", [("(fresh : \{bs})", scratch)]),
     all,
@@ -159,7 +167,7 @@ fn sd_header_close(
       checks,
       flag,
     )
-    let limits = [inputs[4], input[0], inputs[2], guard_] +
+    let limits = [inputs[3], input[0], inputs[2], guard_] +
       sd_flat(bound) +
       checks
     return sd_parse_case(
@@ -247,27 +255,19 @@ fn sd_header_cover_rule(
 ) -> Unit raise {
   let need = @basics.dest_imp(@kernel.concl(thm("sd_active_from_header"))).0
   let (ctx, outer) = @basics.strip_forall(need)
-  let (live, call) = @basics.dest_imp(outer)
-  let (env, inner) = @basics.strip_forall(call)
-  let (ready, step) = @basics.dest_imp(inner)
+  let (ready, step) = @basics.dest_imp(outer)
   let (locals, transition) = @basics.strip_forall(step)
   let (point, branch_) = @basics.dest_imp(transition)
   let target = @basics.dest_imp(branch_).1
   let old = @kernel.assume_rule(point)
-  let inputs = sd_parse_premises(live, ready, old)
+  let inputs = sd_parse_premises(ready, old)
   let mode = tm("val(\{word("r10")}) == \{phase}")
   let parsed = cover(target, old, inputs, @kernel.assume_rule(mode))
   let result = @bool.genl(
     ctx,
     @bool.disch(
-      live,
-      @bool.genl(
-        env,
-        @bool.disch(
-          ready,
-          @bool.genl(locals, @bool.disch(point, @bool.disch(mode, parsed))),
-        ),
-      ),
+      ready,
+      @bool.genl(locals, @bool.disch(point, @bool.disch(mode, parsed))),
     ),
   )
   sd_closed("sd_cover_" + sd_hdr_name(phase), @kernel.concl(result), result)

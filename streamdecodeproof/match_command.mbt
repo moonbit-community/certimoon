@@ -38,7 +38,7 @@ fn sd_match_rules() -> Unit raise {
   let whole = "REVERSE(APPEND(\{h},\{part}))"
   let decoded = "∃ a : Num, ∃ i : Num, ∃ b : Num, ∃ j : Num, " +
     "\{first} && p < a && i < 29 && \{second} && \{end_len} < b && j < 30 && " +
-    "q == b+EL(j,dist_extra) && \{d} == \{dist} && 1 <= \{d} && \{d} <= LENGTH(h)+LENGTH(seed) && " +
+    "q == b+EL(j,dist_extra) && \{d} == \{dist} && 1 <= \{d} && \{d} <= LENGTH(h)+LENGTH(seed) && \{d} <= sd_at(state,44) && " +
     "LENGTH(part)+\{n} == \{len} && \{whole} == seed_copy(LENGTH(part),\{d},REVERSE(h),seed)"
   let _ = lemma(
     "sd_match_ready",
@@ -53,9 +53,10 @@ fn sd_match_rules() -> Unit raise {
   )
   let args = [s, c, seed, h, part, p, q, dd, ll]
   let ph = "Tokens(sd_at(\{s},16) == 1,\{ll},\{dd})"
-  let bound = "\{prefix} && \{d} <= 32768 && q <= 8*LENGTH(c)"
+  let win = "sd_at(\{s},44)"
+  let bound = "\{prefix} && \{d} <= \{win} && q <= 8*LENGTH(c)"
   let full = "seed_copy(\{n},\{d},\{whole},\{seed})"
-  let cmd = "seed_command(seed,32768,APPEND(c,z),ZState(p,REVERSE(h),\{ph}))"
+  let cmd = "seed_command(seed,\{win},APPEND(c,z),ZState(p,REVERSE(h),\{ph}))"
   let _ = lemma(
     "sd_match_command",
     vars +
@@ -102,7 +103,7 @@ fn sd_match_rules() -> Unit raise {
       ),
       @logic.split_conjs(),
       @logic.have(
-        "1 <= \{dist} && \{dist} <= LENGTH(\{h})+LENGTH(\{seed}) && \{dist} <= 32768",
+        "1 <= \{dist} && \{dist} <= LENGTH(\{h})+LENGTH(\{seed}) && \{dist} <= \{win}",
         @int.asm_arith_tac,
       ),
       @logic.split_conjs(),
@@ -156,8 +157,8 @@ fn sd_match_rules() -> Unit raise {
     ]),
     kind="theorem",
   )
-  let entry = "sd_boundary(\{v},\{seed},\{c},\{out},\{h},\{p},\{ph})"
-  let ready = "\{prefix} && \{d} <= 32768 && \{emit} && \{entry} && dec_exact(v,LENGTH(c)) && dec_bits(v) == q"
+  let entry = "sd_boundary(\{v},\{seed},\{win},\{c},\{out},\{h},\{p},\{ph})"
+  let ready = "\{prefix} && \{d} <= \{win} && \{emit} && \{entry} && dec_exact(v,LENGTH(c)) && dec_bits(v) == q"
   let max_ = @logic.have(
     "LENGTH(\{h}) <= 258*\{p}",
     seq([
@@ -186,11 +187,13 @@ fn sd_match_rules() -> Unit raise {
     "sd_match_partial",
     witness +
     "∀ v : StreamDecState, \{ready} && LENGTH(y) <= \{n} → " +
-    "dec_demand(v,NIL,y) && sd_boundary(\{t},seed,c,\{os},h,p,\{ph})",
+    "dec_demand(v,NIL,y) && sd_boundary(\{t},seed,\{win},c,\{os},h,p,\{ph})",
     seq([
       steps,
       @tactics.mp_tac(
-        at("sd_partial_checkpoint", [seed, c, out, h, p, ph, v, nil, y, q, w]),
+        at("sd_partial_checkpoint", [
+          seed, win, c, out, h, p, ph, v, nil, y, q, w,
+        ]),
       ),
       rw([@lists.thm("APPEND_NIL")]),
       @tactics.thenl(
@@ -227,12 +230,13 @@ fn sd_match_rules() -> Unit raise {
     "sd_match_commit",
     witness +
     "∀ v : StreamDecState, \{ready} && LENGTH(y) == \{n} → " +
-    "dec_demand(v,NIL,y) && sd_boundary(\{t},seed,c,\{os},\{os},q,\{ph})",
+    "dec_demand(v,NIL,y) && sd_boundary(\{t},seed,\{win},c,\{os},\{os},q,\{ph})",
     seq([
       steps,
       @tactics.mp_tac(
         at("sd_command_commit", [
           seed,
+          win,
           c,
           out,
           h,
@@ -286,7 +290,7 @@ fn sd_match_rules() -> Unit raise {
     "sd_match_move",
     witness +
     "∀ next : \{bs}, \{prefix} && \{emit} && sd_alphabets(next,ll,dd) && sd_at(next,12) == 9 && " +
-    "sd_at(next,84) == \{d} && sd_at(next,80)+LENGTH(y) == \{n} && sd_at(next,68) == 0 && sd_at(next,76) == 0 && " +
+    "sd_at(next,44) == \{win} && sd_at(next,84) == \{d} && sd_at(next,80)+LENGTH(y) == \{n} && sd_at(next,68) == 0 && sd_at(next,76) == 0 && " +
     "sd_at(next,108) == 0 && sd_at(next,104) == 0 → sd_token_prefix(next,c,seed,h,\{ps},p,q,dd,ll)",
     seq([
       gen,

@@ -1,5 +1,5 @@
 // Both modes replay all registered proofs from source. Only "verify"
-// requires all three unconditional release targets.
+// requires all five unconditional release targets.
 
 ///|
 fn main {
@@ -25,6 +25,7 @@ fn main {
       let roots = @streamdecodeproof.release_roots()
       let names = [
         "inflate_init_total", "inflate_step_total", "stream_decode_chunk_invariance",
+        "zlib_stream_decode_total", "gzip_stream_decode_total",
       ]
       assert_eq(roots.length(), names.length())
       for name in names {

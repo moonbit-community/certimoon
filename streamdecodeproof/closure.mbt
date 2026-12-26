@@ -2,10 +2,12 @@
 
 ///|
 let roles : Array[String] = [
-  "length", "field", "symbol", "build", "emit", "copy", "fill", "width", "put", "read",
-  "init_body", "step", "init", "step_body", "header", "token", "report", "end_block",
-  "advance", "expand", "cl_order", "tables", "valid", "emit_entry", "copy_entry",
-  "fill_entry", "put_entry",
+  "length", "field", "symbol", "build", "emit", "copy", "fill", "scan_nul", "width",
+  "put", "read", "init_body", "crc32_update_raw", "adler32_update", "step", "init",
+  "step_body", "raw_body", "token", "header", "expand", "tables", "cl_order",
+  "end_block", "advance", "trailer", "gzip_header", "gzip_next", "zlib_header",
+  "report", "seed_ring", "valid", "emit_entry", "copy_entry", "fill_entry",
+  "put_entry", "crc32_update",
 ]
 
 ///|
@@ -20,10 +22,10 @@ fn check_closure() -> Unit raise {
   assert_true(!m.tools.is_empty())
   assert_eq(
     m.sha256,
-    "14cfee516f276077e07ab0f39ec3834bbd2068d70e3127f539e771e55583847b",
+    "21eff21e7c9b88818037bc3600da36e204adb4a93117faea9454216d97e9c1a6",
   )
   assert_eq(decoder_export_name, "inflate_init")
-  assert_eq(decoder_export_index, 12)
+  assert_eq(decoder_export_index, 15)
   assert_eq(m.functions.length(), roles.length())
   assert_eq(m.memory, Some((1, None)))
   assert_true(m.globals.is_empty())
@@ -34,9 +36,9 @@ fn check_closure() -> Unit raise {
     assert_eq(f.ordinal, i)
     assert_eq(
       f.exports,
-      if i == 11 {
+      if i == 14 {
         ["inflate_step"]
-      } else if i == 12 {
+      } else if i == 15 {
         ["inflate_init"]
       } else {
         []
@@ -45,13 +47,15 @@ fn check_closure() -> Unit raise {
     assert_eq(f.params, Array::make(f.params.length(), "i32"))
     assert_eq(
       f.results,
-      if [4, 5, 6, 8, 18, 23, 24, 25, 26].contains(i) {
+      if [4, 5, 6, 9, 24, 30, 32, 33, 34, 35].contains(i) {
         []
       } else {
         ["i32"]
       },
     )
-    assert_true(f.locals.iter().all(t => t == "i32"))
+    assert_true(
+      f.locals.iter().all(t => t == "i32" || (i == 13 && t == "v128")),
+    )
     assert_true(f.callees.iter().all(n => n >= 0 && n < roles.length()))
     assert_false(f.wat.contains("br_table") || f.wat.contains("call_indirect"))
     let body = @wasm.code_of_wat(f.wat)
@@ -63,10 +67,10 @@ fn check_closure() -> Unit raise {
       )
     }
   }
-  assert_eq(m.functions[11].params.length(), 11)
-  assert_eq(m.functions[12].params.length(), 2)
-  assert_eq(m.functions[11].callees, [13])
-  assert_eq(m.functions[12].callees, [10])
+  assert_eq(m.functions[14].params.length(), 11)
+  assert_eq(m.functions[15].params.length(), 2)
+  assert_eq(m.functions[14].callees, [16])
+  assert_eq(m.functions[15].callees, [11])
 }
 
 ///|

@@ -6,8 +6,9 @@
 fn sd_partial_walk() -> Unit raise {
   let s = "(s : ZState)"
   let seed = "(seed : \{bs})"
+  let win = "(win : Num)"
   let input = "(input : \{bs})"
-  let u = "SND(seed_command(\{seed},32768,\{input},\{s}))"
+  let u = "SND(seed_command(\{seed},\{win},\{input},\{s}))"
   let neq = @ind_types.distinctness("decodeResult")
   let simp = [
     neq,
@@ -17,8 +18,8 @@ fn sd_partial_walk() -> Unit raise {
   ]
   let _ = lemma(
     "sd_walk_first",
-    "∀ n : Num, ∀ seed : \{bs}, ∀ limit : Option[Num], ∀ input : \{bs}, ∀ s : ZState, ∀ ys : \{bs}, ∀ k : Num, " +
-    "seed_walk(SUC(n),seed,limit,32768,input,s) == Ok(ys,k) → " +
+    "∀ n : Num, ∀ seed : \{bs}, ∀ limit : Option[Num], ∀ win : Num, ∀ input : \{bs}, ∀ s : ZState, ∀ ys : \{bs}, ∀ k : Num, " +
+    "seed_walk(SUC(n),seed,limit,win,input,s) == Ok(ys,k) → " +
     "advances(input,s,\{u}) && cursor(\{u}) <= k && sd_preserves(history(\{u}),REVERSE(ys))",
     seq([
       gen,
@@ -61,16 +62,16 @@ fn sd_partial_walk() -> Unit raise {
   let cap = "(cap : Num)"
   let buf = "APPEND(\{c},\{z})"
   let old = "ZState(\{p},REVERSE(\{h}),\{ph})"
-  let next = "SND(seed_command(\{seed},32768,\{buf},\{old}))"
+  let next = "SND(seed_command(\{seed},\{win},\{buf},\{old}))"
   let limit = "SOME(LENGTH(\{out})+\{cap})"
   let n = "8*LENGTH(\{buf})-\{p}"
-  let walk = "seed_walk(SUC(\{n}),\{seed},\{limit},32768,\{buf},\{old})"
-  let vars = "∀ seed : \{bs}, ∀ c : \{bs}, ∀ out : \{bs}, ∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, "
+  let walk = "seed_walk(SUC(\{n}),\{seed},\{limit},\{win},\{buf},\{old})"
+  let vars = "∀ seed : \{bs}, ∀ win : Num, ∀ c : \{bs}, ∀ out : \{bs}, ∀ h : \{bs}, ∀ p : Num, ∀ phase : Phase, "
   let keeps = "advances(\{buf},\{old},\{next}) → 8*LENGTH(c) <= cursor(\{next})+7 && sd_preserves(REVERSE(out),history(\{next}))"
   let _ = lemma(
     "sd_walk_in_progress",
     vars +
-    "∀ z : \{bs}, ∀ cap : Num, (\{keeps}) → dec_can_split(sd_walk(seed,c,out,h,p,phase,z,cap),c,out)",
+    "∀ z : \{bs}, ∀ cap : Num, (\{keeps}) → dec_can_split(sd_walk(seed,win,c,out,h,p,phase,z,cap),c,out)",
     seq([
       gen,
       @tactics.disch_tac,
@@ -127,13 +128,13 @@ fn sd_partial_walk() -> Unit raise {
     .replace_all(old=c, new=cs)
     .replace_all(old="LENGTH(c)", new="LENGTH(\{cs})")
     .replace_all(old="REVERSE(out)", new="REVERSE(\{os})")
-  let boundary = "sd_boundary(v,seed,c,out,h,p,phase)"
+  let boundary = "sd_boundary(v,seed,win,c,out,h,p,phase)"
   let _ = lemma(
     "sd_partial_checkpoint",
     vars +
     "∀ v : StreamDecState, ∀ x : \{bs}, ∀ y : \{bs}, ∀ q : Num, ∀ width : Num, " +
     "\{boundary} && p <= q && (∀ z : \{bs}, \{enough}) → " +
-    "dec_demand(v,x,y) && sd_boundary(\{t},seed,\{cs},\{os},h,p,phase)",
+    "dec_demand(v,x,y) && sd_boundary(\{t},seed,win,\{cs},\{os},h,p,phase)",
     seq([
       gen,
       @tactics.disch_tac,
@@ -142,7 +143,7 @@ fn sd_partial_walk() -> Unit raise {
         "LENGTH(\{h}) <= 258*\{p}",
         seq([
           @tactics.undisch_tac(
-            tm("sd_boundary(\{v},\{seed},\{c},\{out},\{h},\{p},\{ph})"),
+            tm("sd_boundary(\{v},\{seed},\{win},\{c},\{out},\{h},\{p},\{ph})"),
           ),
           rw([thm("sd_boundary")]),
           strip,
@@ -153,6 +154,7 @@ fn sd_partial_walk() -> Unit raise {
       @tactics.match_mp_tac(
         at("sd_boundary_extend", [
           seed,
+          win,
           c,
           out,
           h,
@@ -173,7 +175,7 @@ fn sd_partial_walk() -> Unit raise {
       arw([]),
       gen,
       @tactics.match_mp_tac(
-        at("sd_walk_in_progress", [seed, cs, os, h, p, ph, z, cap]),
+        at("sd_walk_in_progress", [seed, win, cs, os, h, p, ph, z, cap]),
       ),
       @tactics.first_assum(t => @tactics.match_accept_tac(t)),
     ]),

@@ -146,7 +146,10 @@ fn sd_tag_command(
   let c = sd_token_slice()
   let pos = sd_header_end(2)
   let cmd = sd_apply(
-    sd_instance("sd_tag_command_\{sd_tag_choice(path)}", [("(c : \{bs})", c)]),
+    sd_instance("sd_tag_command_\{sd_tag_choice(path)}", [
+      ("(win : Num)", "sd_at((view : \{bs}),44)"),
+      ("(c : \{bs})", c),
+    ]),
     facts,
     solve=g => sd_arithmetic(sd_numbers(facts), g),
   )

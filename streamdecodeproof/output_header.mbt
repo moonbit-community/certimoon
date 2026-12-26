@@ -112,7 +112,7 @@ fn sd_output_running() -> Unit raise {
     "sd_output_running",
     "∀ state : \{bs}, sd_common(state) && sd_private(state) && sd_at(state,108) == 0 && sd_at(state,68) == 0 && " +
     "(sd_at(state,12) == 8 || sd_at(state,12) == 2 || (sd_at(state,12) == 4 && 0 < sd_at(state,80) && sd_at(state,52) == 0) || " +
-    "(sd_at(state,12) == 9 && 0 < sd_at(state,80) && sd_at(state,80) <= 258 && 0 < sd_at(state,84) && sd_at(state,84) <= sd_at(state,56))) → sd_running(\{s})",
+    "(sd_at(state,12) == 9 && 0 < sd_at(state,80) && sd_at(state,80) <= 258 && 0 < sd_at(state,84) && sd_at(state,84) <= sd_at(state,56) && sd_at(state,84) <= sd_at(state,44))) → sd_running(\{s})",
     seq([
       gen,
       @tactics.disch_tac,
@@ -131,7 +131,7 @@ fn sd_output_bounds() -> Unit raise {
     "∀ state : \{bs}, sd_running(state) && sd_at(state,68) == 0 && sd_at(state,76) == 0 → sd_at(state,64) == 0 && sd_at(state,72) == 0 && sd_at(state,60) < 32768 && " +
     "sd_at(state,56) <= 32768 && (sd_at(state,56) < 32768 → sd_at(state,60) == sd_at(state,56)) && " +
     "(sd_at(state,12) == 4 → 0 < sd_at(state,80) && sd_at(state,80) <= 65535 && sd_at(state,52) == 0 && sd_at(state,48) == 0) && " +
-    "(sd_at(state,12) == 9 → 0 < sd_at(state,80) && sd_at(state,80) <= 258 && 1 <= sd_at(state,84) && sd_at(state,84) <= sd_at(state,56))",
+    "(sd_at(state,12) == 9 → 0 < sd_at(state,80) && sd_at(state,80) <= 258 && 1 <= sd_at(state,84) && sd_at(state,84) <= sd_at(state,56) && sd_at(state,84) <= sd_at(state,44))",
     seq([
       gen,
       @tactics.disch_then(h => {
@@ -143,9 +143,9 @@ fn sd_output_bounds() -> Unit raise {
         let clean = [
           sub(hidden[1]),
           sub(hidden[3]),
-          common[12],
-          common[11],
           common[13],
+          common[12],
+          common[14],
           hidden[12],
         ]
         let mode = (ph : String) => {
@@ -158,7 +158,7 @@ fn sd_output_bounds() -> Unit raise {
             )
             let bounds = if ph == "4" {
               sd_fields(cond) +
-              [sub(@simp.rewrite_rule(ths(sd_fields(cond)))(common[10]))]
+              [sub(@simp.rewrite_rule(ths(sd_fields(cond)))(common[11]))]
             } else {
               sd_fields(cond)
             }

@@ -20,7 +20,8 @@ fn sd_read_frame() -> Unit raise {
     "LENGTH(\{next}) == LENGTH(\{view}) && drop(40960,next) == drop(40960,view) && sd_at(next,20) == sd_at(view,20) && " +
     "sd_at(next,40) == sd_at(view,40) && sd_at(next,4) == sd_at(view,4) && sd_at(next,56) == sd_at(view,56) && sd_at(next,60) == sd_at(view,60) && sd_ring(next) == sd_ring(view) && " +
     "sd_at(next,0) == sd_at(view,0)+LENGTH(\{a}) && LENGTH(x)+LENGTH(a) <= val(n) && APPEND(x,a) == take(LENGTH(APPEND(x,a)),chunk) && " +
-    "q+width == 8*LENGTH(APPEND(\{c},a)) && width < 8 && sd_at(next,48) == le_bits(APPEND(\{c},a),q,width) && sd_at(next,52) == width)",
+    "q+width == 8*LENGTH(APPEND(\{c},a)) && width < 8 && sd_at(next,48) == le_bits(APPEND(\{c},a),q,width) && sd_at(next,52) == width && sd_at(next,44) == sd_at(view,44) && " +
+    "sd_at(next,8) == sd_at(view,8) && sd_at(next,24) == sd_at(view,24) && sd_at(next,28) == sd_at(view,28) && sd_at(next,36) == sd_at(view,36))",
   )
 }
 
@@ -54,9 +55,9 @@ fn sd_parse_point_rule(path : String) -> Unit raise {
     "(\{if done {"true"} else {"false"}},ZState(\{q},REVERSE(\{out}),\{target}))"
   }
   let action = if saved {
-    "sd_read_ahead(\{seed},\{ca},\{out},\{p},\{ph},\{q})"
+    "sd_read_ahead(\{seed},sd_at(\{view},44),\{ca},\{out},\{p},\{ph},\{q})"
   } else {
-    "(∀ z : \{bs}, seed_command(\{seed},32768,APPEND(\{ca},z),ZState(\{p},REVERSE(\{out}),\{ph})) == \{cmd})"
+    "(∀ z : \{bs}, seed_command(\{seed},sd_at(\{view},44),APPEND(\{ca},z),ZState(\{p},REVERSE(\{out}),\{ph})) == \{cmd})"
   }
   let post = if live {
     "sd_running(next) && sd_command(\{next},\{seed},\{ca},\{out},NIL,\{if saved {p} else {q}},\{q},\{if saved {ph} else {target}})"
@@ -64,7 +65,7 @@ fn sd_parse_point_rule(path : String) -> Unit raise {
     "40960 <= LENGTH(\{next}) && sd_common(next) && sd_private(next) && sd_at(next,12) == \{if done {10} else {11}}"
   }
   let pre = tm(
-    "sd_point(\{args.join(",")}) && sd_account(\{view},v,x,y,t,\{seed},\{c},\{out}) && sd_boundary(t,seed,\{c},out,out,\{p},\{ph}) && " +
+    "sd_point(\{args.join(",")}) && sd_account(\{view},v,x,y,t,\{seed},\{c},\{out}) && sd_boundary(t,seed,sd_at(\{view},44),\{c},out,out,\{p},\{ph}) && " +
     "sd_read_frame(\{view},\{next},\{base},chunk,x,\{a},n,\{q},\{w}) && p \{if commit || done {"<"} else {"<="}} q && \{action} && \{post}",
   )
   let f = sd_fields(@kernel.assume_rule(pre))
@@ -98,9 +99,25 @@ fn sd_parse_point_rule(path : String) -> Unit raise {
   let credit = "2064*LENGTH(\{ca})-LENGTH(\{out})"
   let step = if saved {
     let rule = sd_instance("sd_read_account", [("(c : \{bs})", c)])
-    [sd_apply(rule, facts + [history])]
+    let rewin = t => @equal.subs(ths([@equal.sym(frame[15])]), t)
+    [sd_apply(rule, facts + [history, rewin(f[2]), rewin(f[5])])]
   } else {
-    let call = [seed, c, out, out, p, ph, t, a, nil, q, hold, w, credit]
+    let call = [
+      seed,
+      "sd_at(\{view},44)",
+      c,
+      out,
+      out,
+      p,
+      ph,
+      t,
+      a,
+      nil,
+      q,
+      hold,
+      w,
+      credit,
+    ]
     let done_ = if bad {
       at("sd_command_invalid", call)
     } else {
@@ -147,9 +164,10 @@ fn sd_parse_point_rule(path : String) -> Unit raise {
         q,
         target,
       ])
+      let rewin_ans = @equal.subs(ths([@equal.sym(frame[15])]), answer[1])
       let hyps = sd_fill(
         @basics.dest_imp(@kernel.concl(extension)).0,
-        facts + [history] + answer,
+        facts + [history, rewin_ans] + answer,
         g => {
           sd_under(
             g,
@@ -158,7 +176,7 @@ fn sd_parse_point_rule(path : String) -> Unit raise {
               rw(normalize + [thm("sd_checkpoint"), frame[3], reader[3]]),
               @tactics.first(
                 @list.List(
-                  (facts + answer + [history]).map(v => {
+                  (facts + answer + [history, rewin_ans]).map(v => {
                     @tactics.accept_tac(join(v))
                   }),
                 ),
@@ -223,6 +241,7 @@ fn sd_parse_point_rule(path : String) -> Unit raise {
           rw(
             [
               thm("sd_checkpoint"),
+              thm("sd_frame_same"),
               thm("dec_next"),
               thm("dec_hold"),
               thm("dec_width"),
@@ -240,14 +259,24 @@ fn sd_parse_point_rule(path : String) -> Unit raise {
   )
   let claim = if saved {
     let extra = tm(
-      "\{q} == 8*LENGTH(\{ca}) && sd_read_ahead(\{seed},\{ca},\{out},\{p},\{ph},\{q}+1)",
+      "\{q} == 8*LENGTH(\{ca}) && sd_read_ahead(\{seed},sd_at(\{view},44),\{ca},\{out},\{p},\{ph},\{q}+1)",
     )
     let support = sd_fields(@kernel.assume_rule(extra))
     let pair = sd_fields(
-      sd_apply(sd_instance("sd_read_checkpoint", [("(c : \{bs})", c)]), facts),
+      sd_apply(
+        sd_instance("sd_read_checkpoint", [
+          ("(c : \{bs})", c),
+          ("(win : Num)", "sd_at(\{view},44)"),
+        ]),
+        facts,
+      ),
     )
     let reject = sd_apply(
-      sd_instance("sd_read_eof", [("(c : \{bs})", ca), (t, u)]),
+      sd_instance("sd_read_eof", [
+        ("(c : \{bs})", ca),
+        ("(win : Num)", "sd_at(\{view},44)"),
+        (t, u),
+      ]),
       pair + [@equal.subs(ths([support[0]]), support[1])],
     )
     @bool.conj(result, @bool.disch(extra, reject))

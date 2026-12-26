@@ -140,7 +140,7 @@ fn sd_parse_open_rule(tok : Bool) -> Unit raise {
   let goal = @bool.list_mk_exists(
     @list.List(vars.map(tm)),
     tm(
-      "sd_boundary(\{t},\{seed},\{c},\{out},\{out},\{p},\{mode}) && \{prefix_}",
+      "sd_boundary(\{t},\{seed},sd_at(\{s},44),\{c},\{out},\{out},\{p},\{mode}) && \{prefix_}",
     ),
   )
   let use_kind = (token : Bool) => {
