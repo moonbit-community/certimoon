@@ -238,20 +238,3 @@ fn parts(t : @kernel.Term) -> Array[@kernel.Term] {
 fn sd_witness(names : Array[String]) -> @tactics.Tactic raise {
   seq(names.map(v => @tactics.exists_tac(tm(v))))
 }
-
-///|
-fn values(items : Array[String]) -> String {
-  if items.is_empty() {
-    "NIL"
-  } else {
-    "[" + items.map(x => "V_num(ConstInt32((\{x} : Word[32])))").join(",") + "]"
-  }
-}
-
-///|
-fn region(parts : Array[String]) -> String {
-  let mem = parts.rev_fold(init="(fp : \{rty})(gs,ms)", (r, p) => {
-    "star(\{p},\{r})"
-  })
-  "(gs : List[Value]) => (ms : Num) => \{mem}"
-}

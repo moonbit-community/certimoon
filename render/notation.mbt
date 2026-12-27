@@ -209,7 +209,7 @@ fn decorate(
   let taken : Set[String] = Set(scope.map(v => v.0))
   fn names(t : @kernel.Term) -> Unit {
     match t {
-      Var(n, _) | Const(n, _) => taken.add(n) |> ignore
+      Var(n, _) | Const(n, _) => taken.insert(n)
       Comb(f, x) => {
         names(f)
         names(x)
@@ -240,7 +240,7 @@ fn decorate(
         n += 1
         name = "render_slot_\{n}"
       }
-      taken.add(name) |> ignore
+      taken.insert(name)
       slots.push((name, t, if is_infix { "(" + d.text + ")" } else { d.text }))
       return @kernel.mk_var(name, @kernel.type_of(t))
     }

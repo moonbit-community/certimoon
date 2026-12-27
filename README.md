@@ -18,15 +18,22 @@ compiler: only the HOL Light kernel and WebAssembly's definition.
   the precondition, the code does not trap, and if it ends, the
   postcondition holds (partial correctness, over every run).
 
-What can be proved today: integer code, locals and globals, linear memory
-(bytes, i32 and i64 words, arrays), `block`, `loop`, `if`, `br`, `br_if`,
-`return`, and calls of the module's own functions, recursive ones too,
-directly or through a function table (`call_indirect`). The examples
-include a loop over an array, insertion sort, recursive factorial and a
-recursive quicksort (see [The examples](#the-examples)). Not yet:
-functions of other modules or the host, writing tables, floats, SIMD; and
-there is no `.wat` or `.wasm` importer, so programs are written as terms. [PLAN.md](PLAN.md) has the design, what is next and how
-to work on the code.
+What can be proved today: integer code, 128-bit WebAssembly SIMD (`v128`
+loads/stores, splats, lane ops, and vector instructions), locals and
+globals, linear memory (bytes, i32/i64/v128 words, arrays, `memory.size`,
+`memory.grow`, `memory.copy`, `memory.fill`), `block`, `loop`, `if`, `br`,
+`br_if`, `br_table`, `return`, and calls of the module's own functions,
+recursive ones too, directly or through a function table (`call_indirect`),
+for both partial and total correctness. Programs can be written directly as
+HOL terms or extracted from compiled MoonBit release `.wasm`/`.wat`
+binaries via `@wasm.code_of_wat` and `tools/extract_wasm_export.py` (used
+to verify the release binaries in `binverify/*`). The examples include a
+loop over an array, insertion sort, recursive factorial, recursive
+quicksort (see [The examples](#the-examples)), MoonBit's TLSF allocator,
+and a full V2 verified compression suite (see [Verified compression suite
+(V2)](#verified-compression-suite-v2)). Not yet: functions of other modules
+or the host, writing tables, and floating-point arithmetic.
+[PLAN.md](PLAN.md) has the design, what is next and how to work on the code.
 
 ## Build and test
 
@@ -113,11 +120,12 @@ moon run cmd/tlsf --target wasm-gc -- verify
 It turns `.holi` fast-loading off, so every theory is proved from scratch
 (hol_light's libraries, `wasm`, `logic`, and `tlsf` included). It requires
 every TLSF theorem to have no hypotheses, fails if the kernel trusted any
-interface, and audits the three approved upstream axioms. `moon test -p
-moonbit-community/certimoon/tlsf` proves TLSF against fast-loaded `wasm` and
-`logic` interfaces, checks `tlsf/interface.mbt`, and runs the concrete
-executions and snapshot tests. `moon run cmd/crc32 --target wasm-gc -- verify`
-does the same for CRC-32.
+interface, and audits the three approved upstream axioms. `moon test -p moonbit-community/certimoon/tlsf` proves TLSF against
+fast-loaded `wasm` and `logic` interfaces, checks `tlsf/interface.mbt`, and
+runs the concrete executions and snapshot tests. The same from-scratch
+verification is available for all 7 codecs of the V2 compression suite via
+`moon run cmd/<codec> --target wasm-gc -- verify` (see
+[Verified compression suite (V2)](#verified-compression-suite-v2)).
 
 The API equivalent is `@tlsf.verify()`. It needs a fresh process, since
 kernel definitions cannot be rolled back. Set `WASMCERT_PROOF_TRACE=1` for
@@ -128,8 +136,10 @@ tactic tracing.
 Each package's tests keep its theory in two snapshots: `theory.md`, the
 listing to read and diff, and `theory.json`, the same entries as data,
 each with its statement, the constants it uses and defines, and the line
-of the source that makes it. `tools/review_site.py` turns all three
-`theory.json` files into a static site, published from `main` at
+of the source that makes it. `tools/review_site.py` turns all proof
+packages' `theory.json` snapshots (15 packages covering `wasm`, `logic`,
+`tlsf`, `crc32`, `binverify/*`, `compressspec`, and the V2 compression
+proof packages) into a static site, published from `main` at
 <https://moonbit-community.github.io/certimoon/> by
 `.github/workflows/review-site.yml`. To build it locally:
 
@@ -841,6 +851,83 @@ ulimit -s 65520 && moon test -p moonbit-community/certimoon/crc32
 The tests also check that the definition gives the standard check value,
 `crc32("123456789") = 0xCBF43926`, and zlib's table entry 0x77073096, both
 computed in the logic.
+
+## Verified compression suite (V2)
+
+Beyond the standalone `crc32` slicing-by-4 proof above, CertiMoon includes
+a formally verified, production-oriented V2 compression and checksum suite
+covering IEEE CRC-32 (slice-by-8), RFC 1951 raw DEFLATE (`flate`), RFC 1950
+`zlib` (including Adler-32 and `FDICT` preset dictionaries), and RFC 1952
+`gzip` (including optional header fields, CRC-32/ISIZE trailers, and
+concatenated members). Every codec is proved down to the exact untouched
+MoonBit `--target wasm --release` binary in `binverify/*`, with total
+correctness (non-trapping termination) against pure HOL specifications in
+`compressspec/`.
+
+### Public MoonBit packages
+
+- `checksum/crc32`: reusable 8 KiB slice-by-8 CRC-32 lookup table and
+  streaming/one-shot checksum API.
+- `flate`: raw DEFLATE one-shot `encode`/`decode`/`decode_prefix`/`decode_with_dict`
+  (`Store`, `Fast`, `Standard` modes) and streaming `IncrementalEncoder`
+  (with `Continue`, `SyncFlush`, `Finish`) and `IncrementalDecoder`.
+- `zlib`: RFC 1950 one-shot and incremental encode/decode with Adler-32
+  verification, `SyncFlush`, and resumable `FDICT` (`NeedDictionary` /
+  `WrongDictionary`).
+- `gzip`: RFC 1952 one-shot and incremental encode/decode with CRC-32/ISIZE
+  verification, `SyncFlush`, and concatenated member support.
+
+The shared low-level Wasm implementations live under `internal/`
+(`crc32`, `adler32`, `inflate`, `deflate`, `stream`, `stream_decode`) and
+are compiled into 7 standalone verified release binaries under `binverify/`.
+
+### 7-codec verification matrix
+
+Each codec has a dedicated from-scratch verifier CLI that disables `.holi`
+fast-loading, replays all upstream theories through the HOL Light kernel,
+audits the approved axioms, and checks every release root theorem:
+
+| Codec | Release binary | Proof package | Verification command |
+| --- | --- | --- | --- |
+| `crc32` | `binverify/crc32` | `crc32proof` | `moon run cmd/crc32 --target wasm-gc -- verify` |
+| `flate` | `binverify/flate` | `inflateproof` | `moon run cmd/flate --target wasm-gc -- verify` |
+| `zlib` | `binverify/zlib` | `zlibproof` | `moon run cmd/zlib --target wasm-gc -- verify` |
+| `gzip` | `binverify/gzip` | `gzipproof` | `moon run cmd/gzip --target wasm-gc -- verify` |
+| `deflate` | `binverify/deflate` | `deflateproof` | `moon run cmd/deflate --target wasm-gc -- verify` |
+| `stream_encode` | `binverify/stream_encode` | `streamencodeproof` | `moon run cmd/stream_encode --target wasm-gc -- verify` |
+| `stream_decode` | `binverify/stream_decode` | `streamdecodeproof` | `moon run cmd/stream_decode --target wasm-gc -- verify` |
+
+Run with `ulimit -s 65520` before each `moon run` invocation. For
+differential tests against system/Node `zlib` and end-to-end throughput
+measurements, see [`tools/benchmarks/v2-m22.md`](tools/benchmarks/v2-m22.md).
+
+### JavaScript / Node.js WebAssembly ABI
+
+The verified release `.wasm` binaries in `binverify/*` keep linear memory
+internal so the proofs apply directly to the untouched compiler output.
+[`tools/export_js_abi.py`](tools/export_js_abi.py) emits memory-export
+artifacts (`(export "memory" (memory 0))`) to `_build/js-abi/` and
+mechanically checks that every non-export section (types, functions,
+memories, code, data) is byte-for-byte identical to the verified binary.
+[`js/certimoon.mjs`](js/certimoon.mjs) wraps all 7 codecs for JavaScript /
+Node.js (see [`js/README.md`](js/README.md)):
+
+```bash
+python3 -B tools/export_js_abi.py
+node js/certimoon_test.mjs
+```
+
+### Proof review site
+
+`tools/review_site.py` builds a static HTML audit site across all 15 proof
+packages (including `compressspec`, `crc32proof`, `inflateproof`,
+`zlibproof`, `gzipproof`, `deflateproof`, `streamencodeproof`, and
+`streamdecodeproof`):
+
+```bash
+python3 tools/review_site.py --out _site
+python3 -m http.server -d _site
+```
 
 ## Reference: the program logic
 

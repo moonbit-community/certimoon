@@ -20,6 +20,7 @@ pub fn shared_signature(
 /// Keep the one-shot release path and its exported statements separate.
 pub fn load_block_library() -> Unit raise {
   @compressspec.load()
+  @adlerproof.load()
   @crc32proof.load()
   ignore(@logic.extend_theory("deflateproof", () => {
     check_closure()

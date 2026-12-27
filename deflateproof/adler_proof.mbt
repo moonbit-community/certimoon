@@ -1,1 +1,0 @@
-../zlibproof/adler_proof.mbt

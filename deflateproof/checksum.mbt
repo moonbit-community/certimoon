@@ -4,9 +4,15 @@ fn update_spec(name : String) -> FunctionSpec {
   function_spec(
     name,["adler","src","off","dst","out","upper","zfact"],
     ["adler","src","off","word(LENGTH((out : List[Word[8]])))"],if leaf {4} else {0},
-    adler_mem,"word(adler32_seed_update(val((adler : Word[32])),out))",adler_mem,
-    vectors=if leaf {8} else {0},requires="word_add(src,off) == dst && \{adler_limits}",ensures="zfact",
+    @adlerproof.adler_mem,"word(adler32_seed_update(val((adler : Word[32])),out))",@adlerproof.adler_mem,
+    vectors=if leaf {8} else {0},requires="word_add(src,off) == dst && \{@adlerproof.adler_limits}",ensures="zfact",
   )
+}
+
+///|
+fn prove_update(f : FunctionSpec) -> (@kernel.Thm,Fragment) raise {
+  let (_,_,safe,term) = @adlerproof.update_proof()
+  prove_leaf(f,{ safe, term })
 }
 
 // Use the generic SL proof before specialization to crc32_spec. The

@@ -36,7 +36,7 @@ priv struct Tick {
 
 ///|
 fn tx_assume(f : Array[@kernel.Thm]) -> @tactics.Tactic {
-  seq(f.map(@tactics.assume_tac))
+  seq(f.map(t => seq([@tactics.mp_tac(t), @tactics.disch_tac])))
 }
 
 ///|

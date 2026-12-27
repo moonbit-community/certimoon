@@ -428,8 +428,12 @@ fn td_save(
     facts,
   )
   let eq = ts_num(td_k + "+(" + td_w + "-" + td_k + ") == " + td_w, facts)
-  let r = [@arith.thm("ADD_CLAUSES"), size, split, finish, eq]
-  let exit = tp_cells(r, finish=[eq])
+  let r = [@arith.thm("ADD_CLAUSES"), size, finish, eq]
+  let exit = seq([
+    @tactics.mp_tac(split),
+    @tactics.disch_tac,
+    tp_cells(r, finish=[eq]),
+  ])
   tx_placed(
     call.switch_view(
       tx_st(before, params),
@@ -444,9 +448,12 @@ fn td_save(
         @logic.beta_goal(),
         rw([thm("st"), @lists.thm("APPEND")]),
         strip,
-        arw([thm("se_contents")]),
-        @logic.beta_goal(),
-        exit,
+        @tactics.first(
+          @list.List([
+            @logic.solve(@tactics.first_assum(t => @tactics.accept_tac(t))),
+            seq([rw([thm("se_contents")]), @logic.beta_goal(), exit]),
+          ]),
+        ),
       ]),
     ),
     depth,

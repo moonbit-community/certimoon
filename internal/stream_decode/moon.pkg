@@ -1,3 +1,4 @@
+#cfg(target="wasm")
 import {
   "moonbit-community/certimoon/internal/adler32",
   "moonbit-community/certimoon/internal/crc32",

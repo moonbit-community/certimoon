@@ -26,6 +26,38 @@ using @logic {
 }
 
 ///|
+using @proofutil {
+  bs,
+  zero,
+  frame,
+  rw,
+  arw,
+  at,
+  specialize,
+  gen,
+  strip,
+  calc,
+  asimp,
+  both,
+  exs,
+  take_star,
+  val_words_tac,
+  beta,
+  split_loop,
+  zeros_tac,
+  arity_tac,
+  star_rules,
+  i32,
+  v128,
+  hol_list,
+  values,
+  as_word,
+  stars,
+  cell,
+  region,
+}
+
+///|
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
 
 ///|
@@ -34,6 +66,7 @@ pub fn load() -> Unit raise {
     return
   }
   @compressspec.load()
+  @adlerproof.load()
   @crc32proof.load()
   theory.val = Some(
     @logic.extend_theory("deflateproof", build, title="DEFLATE encoder contracts and instruction proofs"),
@@ -71,26 +104,6 @@ pub fn dependencies() -> String raise {
   load()
   theory.val.unwrap().dependencies()
 }
-
-///|
-fn rw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.rewrite_tac(ths(ts))
-}
-
-///|
-fn arw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.asm_rewrite_tac(ths(ts))
-}
-
-///|
-fn at(name : String, args : Array[String]) -> @kernel.Thm raise {
-  @bool.ispecl(@list.List(args.map(tm)), @logic.thm(name))
-}
-
-///|
-let bs : String = "List[Word[8]]"
-
-
 
 ///|
 /// Define by primitive recursion only. Keep the original equations for

@@ -4,12 +4,9 @@
 ///|
 using @logic {
   subst_vars,
-  body_post,
-  body_pre,
   heap,
   hprop,
   rty,
-  sassn,
   solve,
   sym_prove,
   thm,
@@ -24,6 +21,12 @@ using @logic {
 }
 
 ///|
+using @adlerproof {
+  adler_mem,
+  adler_limits,
+}
+
+///|
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
 
 ///|
@@ -32,6 +35,7 @@ pub fn load() -> Unit raise {
     return
   }
   @compressspec.load()
+  @adlerproof.load()
   ignore(@inflateproof.shared())
   theory.val = Some(
     @logic.extend_theory("zlibproof", build, title="Zlib and DEFLATE"),
@@ -77,30 +81,7 @@ pub fn verify() -> (Int32, Int32) raise {
 }
 
 ///|
-using @inflateproof {
-  natives,values,call_rules,
-  type FunctionSpec, v128, have_tm, prim,
-  type Fragment,
-  abi_vars,
-  raw_spec,
-  length_spec,
-  public_spec,
-  function_spec,
-  i32,
-  hol_list,
-  as_word,
-  stars,
-  cell,
-  frame,
-  region,
-  memory,
-  original,
-  reg_vars,
-  limits,
-  star_rules,
-  specialize,
-  source,
-  input_vars,
+using @proofutil {
   bs,
   rw,
   arw,
@@ -113,8 +94,34 @@ using @inflateproof {
   exs,
   take_star,
   val_words_tac,
-  split_loop,
-  fragment,
+  i32,
+  hol_list,
+  values,
+  as_word,
+  stars,
+  cell,
+  frame,
+  region,
+  star_rules,
+  specialize,
+}
+
+///|
+using @inflateproof {
+  natives,call_rules,
+  type FunctionSpec,
+  type Fragment,
+  abi_vars,
+  raw_spec,
+  length_spec,
+  public_spec,
+  function_spec,
+  memory,
+  original,
+  reg_vars,
+  limits,
+  source,
+  input_vars,
   sub_test,
   headers,
   cursor_mem,

@@ -1,5 +1,7 @@
 import {
   "moonbit-community/certimoon/compressspec",
+  "moonbit-community/certimoon/proofutil",
+  "moonbit-community/certimoon/adlerproof",
   "moonbit-community/certimoon/crc32proof",
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light_library/words",

@@ -13,7 +13,7 @@ pub fn term_constants(t : @kernel.Term) -> Array[String] {
     match t {
       Const(n, _) =>
         if !seen.contains(n) {
-          seen.add(n)
+          seen.insert(n)
           out.push(n)
         }
       Var(_, _) => ()

@@ -9,6 +9,7 @@ import {
   "moonbitlang/core/list",
   "moonbitlang/hol_light/lists",
   "moonbit-community/certimoon/logic",
+  "moonbit-community/certimoon/proofutil",
   "moonbitlang/hol_light/nums",
   "moonbitlang/hol_light/pair",
   "moonbitlang/hol_light/simp",

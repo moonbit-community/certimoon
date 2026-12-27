@@ -27,6 +27,8 @@ pub const STATUS_WORKSPACE_TOO_SMALL : Int32 = -4
 
 pub const STATUS_WRONG_DICTIONARY : Int32 = -6
 
+pub const STREAM_DECODE_STATE_BYTES : Int32 = 40960
+
 pub const STREAM_ENCODE_FAST_STATE_BYTES : Int32 = 295264
 
 pub const STREAM_ENCODE_STANDARD_STATE_BYTES : Int32 = 459104
@@ -71,6 +73,15 @@ pub(all) enum EncodeMode {
   Store
   Fast
   Standard
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StreamDecodeError {
+  Invalid
+  StateTooSmall
+  ChecksumMismatch
+  NeedDictionary(UInt32)
+  WrongDictionary(UInt32)
 }
 
 // Type aliases

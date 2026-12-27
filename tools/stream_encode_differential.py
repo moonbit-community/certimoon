@@ -1,15 +1,23 @@
 """Check incremental scheduling, the complete memory image, and both decoder families."""
 import gzip
-import hashlib
-import json
 from itertools import permutations
 import random
 import subprocess
 import zlib
 
-from deflate_differential import BUILD, ROOT, b64, expose_memory, reference_table, stream
+from deflate_differential import reference_table, stream
+from wasm_harness import (
+    BUILD_BINVERIFY as BUILD,
+    ROOT,
+    b64,
+    expose_memory,
+    load_codec_modules,
+    run_node,
+    sha256_file,
+    wasm_path,
+)
 
-WASM = BUILD / "stream_encode/stream_encode.wasm"
+WASM = wasm_path("stream_encode")
 TABLE = b"".join(reference_table())
 
 
@@ -376,7 +384,7 @@ def check_release():
         WASM: "a3e6abe77d72636d71f078c996a6f3dc64ce6587a510ed097d4cc76d9947e029",
     }
     for path, digest in expected.items():
-        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        if sha256_file(path) != digest:
             raise ValueError(f"unexpected release binary: {path}")
     subprocess.run(["wasm-tools", "validate", WASM], check=True)
     wat = subprocess.check_output(["wasm-tools", "print", WASM], text=True)
@@ -391,11 +399,13 @@ def check_release():
 
 def main():
     check_release()
-    modules = {name: b64(expose_memory((BUILD / name / (name + ".wasm")).read_bytes()))
-               for name in ("stream_encode", "stream_decode", "deflate", "flate", "zlib", "gzip")}
+    modules = load_codec_modules(
+        ("stream_encode", "stream_decode", "deflate", "flate", "zlib", "gzip"),
+        BUILD,
+    )
     cfg = dict(modules=modules, orders=list(permutations(range(5))),
                cases=list(vectors()), table=b64(TABLE))
-    subprocess.run(["node", "-e", RUN], input=json.dumps(cfg), text=True, check=True)
+    run_node(RUN, cfg)
 
 
 if __name__ == "__main__":

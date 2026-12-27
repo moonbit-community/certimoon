@@ -114,11 +114,6 @@ priv struct Fragment {
 }
 
 ///|
-fn beta() -> @equal.Conv {
-  @equal.try_conv(@equal.redepth_conv(@equal.beta_conv))
-}
-
-///|
 fn ok_specs() -> @kernel.Thm raise {
   @kernel.assume_rule(
     tm(
@@ -136,19 +131,6 @@ fn Fragment::then_(a : Fragment, b : Fragment) -> Fragment raise {
     rule,
   )
   { safe, term: @logic.term_seq(ok_specs(), a.safe, a.term, b.term), }
-}
-
-///|
-fn split_loop(
-  code : @kernel.Term,
-) -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
-  let ops = @basics.dest_list(code).to_array()
-  for i, op in ops {
-    if @logic.head_name(op) == "Loop" {
-      return (ops[:i].to_owned(), @kernel.rand(op), ops[i + 1:].to_owned())
-    }
-  }
-  raise Failure("expected a loop")
 }
 
 ///|

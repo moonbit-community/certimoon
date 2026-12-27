@@ -59,7 +59,7 @@ fn link(funcs : Array[FunctionSpec],specs : Array[@kernel.Thm]) -> (@kernel.Thm,
     "basic_block" => caller(f,prove_block(f))
     "encode_block" | "fast_encode_block" => caller(f,forward_block(f,funcs,specs))
     "fold" => leaf(f,prove_fold(f))
-    "update" => leaf(f,prove_leaf(f,prove_update_loops()))
+    "update" => leaf(f,prove_update(f))
     "crc" => caller(f,prove_crc(funcs,specs))
     "blocks" => caller(f,prove_walk(funcs,specs))
     "raw" | "zlib" | "gzip" | "fast_raw" | "fast_zlib" | "fast_gzip" => caller(f,forward_export(funcs,specs,f))

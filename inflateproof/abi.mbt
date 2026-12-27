@@ -1,26 +1,4 @@
 ///|
-pub fn i32(x : String) -> String {
-  "V_num(ConstInt32((\{x} : \{w32})))"
-}
-
-///|
-pub fn hol_list(items : Array[String]) -> String {
-  if items.is_empty() {
-    "NIL"
-  } else {
-    "[" + items.join(", ") + "]"
-  }
-}
-
-///|
-pub fn values(xs : Array[String]) -> String {
-  hol_list(xs.map(i32))
-}
-
-///|
-pub let zero : String = "word(0)"
-
-///|
 let module_vars : String = "∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, "
 
 ///|
@@ -30,42 +8,8 @@ pub let reg_vars : Array[String] = [
 ]
 
 ///|
-pub fn as_word(s : String) -> String {
-  "(\{s} : \{w32})"
-}
-
-///|
-pub fn stars(parts : Array[String], frame : String) -> String {
-  parts.rev_fold(init=frame, (q, p) => "star(\{p},\{q})")
-}
-
-///|
-pub fn cell(p : String, off : Int32, x : String) -> String {
-  let addr = "val(\{as_word(p)})" + (if off == 0 { "" } else { " + \{off}" })
-  "pts(\{addr},serialise_i32(\{as_word(x)}))"
-}
-
-///|
 fn header(p : String, n : String) -> String {
   cell("word_sub(\{as_word(p)},word(4))", 0, n)
-}
-
-///|
-pub let frame : String = "(fp : \{rty})(gs,ms)"
-
-///|
-pub fn region(mem : String) -> String {
-  "(gs : List[Value]) => (ms : Num) => \{mem}"
-}
-
-///|
-pub fn star_rules() -> Array[@kernel.Thm] {
-  [thm("star_assoc"), thm("star_comm"), thm("star_left_comm")]
-}
-
-///|
-pub fn specialize(th : @kernel.Thm, args : Array[String]) -> @kernel.Thm raise {
-  @bool.ispecl(@list.List(args.map(tm)), th)
 }
 
 ///|
@@ -125,11 +69,6 @@ pub fn FunctionSpec::terms(self : FunctionSpec) -> Array[String] {
 ///|
 pub fn FunctionSpec::code(self : FunctionSpec) -> String {
   self.scope + "_" + self.name + "_code"
-}
-
-///|
-pub fn v128(v : String) -> String {
-  "V_vec(ConstVec128((\{v} : V128)))"
 }
 
 ///|

@@ -2,22 +2,26 @@
 from base64 import b64decode
 import gzip
 from itertools import permutations
-import json
-from pathlib import Path
 import random
 import struct
-import subprocess
 import zlib
 
 from flate_differential import EXTRA_DISTANCES
-from zlib_differential import (ENCODE, b64, dynamic, dynamic_cases, expose_memory,
+from wasm_harness import (
+    BUILD_BINVERIFY as BUILD,
+    ROOT,
+    b64,
+    expose_memory,
+    load_wasm_b64,
+    run_node,
+    wasm_path,
+)
+from zlib_differential import (ENCODE, dynamic, dynamic_cases,
                                fixed_match, packed, stored_block)
 
-ROOT = Path(__file__).resolve().parents[1]
-BUILD = ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify"
-WASM = BUILD / "stream_decode/stream_decode.wasm"
-ONE = BUILD / "flate/flate.wasm"
-CRC_WASM = BUILD / "crc32/crc32.wasm"
+WASM = wasm_path("stream_decode")
+ONE = wasm_path("flate")
+CRC_WASM = wasm_path("crc32")
 
 
 def compress(data, level=6, strategy=zlib.Z_DEFAULT_STRATEGY, seed=None):
@@ -580,16 +584,16 @@ console.log(JSON.stringify({
 def main():
     gz_cases, gz_concat = gzip_vectors()
     cfg = dict(
-        stream=b64(expose_memory(WASM.read_bytes())),
-        one=b64(expose_memory(ONE.read_bytes())),
-        crc=b64(expose_memory(CRC_WASM.read_bytes())),
+        stream=load_wasm_b64(WASM),
+        one=load_wasm_b64(ONE),
+        crc=load_wasm_b64(CRC_WASM),
         orders=list(permutations(range(5))),
         cases=list(vectors()),
         zlibCases=zlib_vectors(),
         gzipCases=gz_cases,
         gzipConcat=gz_concat,
     )
-    subprocess.run(["node", "-e", RUN], input=json.dumps(cfg), text=True, check=True)
+    run_node(RUN, cfg)
 
 
 if __name__ == "__main__":

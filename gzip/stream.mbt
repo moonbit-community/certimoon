@@ -40,31 +40,22 @@ pub fn IncrementalEncoder::new(
   mode~ : EncodeMode = Store,
   table? : @crc32.Table,
 ) -> IncrementalEncoder {
-  let state = FixedArray::make(stream_encode_state_bytes(mode), b'\x00')
   let code = match mode {
     Store => 0
     Fast => 1
     Standard => 2
   }
-  let rc = @stream.deflate_init(state, 2, code, b"", 0)
-  // Both the configuration and the exact capacity are chosen here.
-  guard rc == 0 else { abort("invalid stream encoder configuration") }
+  let state = @flate.stream_encode_init_state(
+    2,
+    code,
+    stream_encode_state_bytes(mode),
+  )
   {
     state,
     table: (match table {
       Some(t) => t
       None => @crc32.Table::new()
     }).borrow_bytes(),
-  }
-}
-
-///|
-#cfg(target="wasm")
-fn stream_error(code : Int32) -> StreamError {
-  match code {
-    -8 => StateTooSmall
-    -4 => WorkspaceTooSmall
-    _ => Invalid
   }
 }
 
@@ -83,35 +74,17 @@ pub fn IncrementalEncoder::step(
   dst_cap? : Int32,
   action~ : FlushAction = Continue,
 ) -> Result[StreamProgress, StreamError] {
-  let code = @stream.deflate_step(
+  @flate.stream_step_with(
     self.state,
-    src,
-    src_off,
-    src_len.unwrap_or(src.length() - src_off),
-    dst,
-    dst_off,
-    dst_cap.unwrap_or(dst.length() - dst_off),
     self.table,
-    match action {
-      Continue => 0
-      Finish => 1
-      SyncFlush => 2
-    },
+    src,
+    dst,
+    src_off~,
+    src_len?,
+    dst_off~,
+    dst_cap?,
+    action~,
   )
-  if code < 0 {
-    return Err(stream_error(code))
-  }
-  let status : StreamStatus = match code {
-    0 => Done
-    1 => NeedInput
-    4 => Flushed
-    _ => NeedOutput
-  }
-  Ok({
-    status,
-    consumed: @stream.read(self.state, 0),
-    produced: @stream.read(self.state, 4),
-  })
 }
 
 ///|
@@ -122,7 +95,7 @@ pub fn IncrementalEncoder::push(
   self : IncrementalEncoder,
   src : Bytes,
 ) -> Result[Bytes, StreamError] {
-  @stream.collect(self.state, src, self.table, 0).map_err(stream_error)
+  @flate.stream_collect_with(self.state, src, self.table, Continue)
 }
 
 ///|
@@ -133,7 +106,7 @@ pub fn IncrementalEncoder::sync_flush(
   self : IncrementalEncoder,
   src~ : Bytes = b"",
 ) -> Result[Bytes, StreamError] {
-  @stream.collect(self.state, src, self.table, 2).map_err(stream_error)
+  @flate.stream_collect_with(self.state, src, self.table, SyncFlush)
 }
 
 ///|
@@ -143,5 +116,5 @@ pub fn IncrementalEncoder::finish(
   self : IncrementalEncoder,
   src~ : Bytes = b"",
 ) -> Result[Bytes, StreamError] {
-  @stream.collect(self.state, src, self.table, 1).map_err(stream_error)
+  @flate.stream_collect_with(self.state, src, self.table, Finish)
 }

@@ -57,44 +57,6 @@ fn natives(funcs : Array[FunctionSpec]) -> String raise {
 }
 
 ///|
-fn zeros_tac() -> @tactics.Tactic raise {
-  let zeros = ths([
-    @wasm.thm("n_zeros"),
-    @lists.thm("MAP"),
-    @wasm.thm("bitzero"),
-    @wasm.thm("bitzero_num"),
-    @wasm.thm("bitzero_vec"),
-    @wasm.thm("zero_v128"),
-    @wasm.thm("those"),
-    @wasm.thm("map_option"),
-  ])
-
-  seq([
-    @simp.rewrite_tac(zeros),
-    @tactics.repeat_tac(
-      seq([
-        @tactics.conv_tac(
-          @equal.changed_conv(
-            @equal.top_depth_conv(x => @ind_types.match_conv(x)),
-          ),
-        ),
-        @simp.rewrite_tac(zeros),
-      ]),
-    ),
-  ])
-}
-
-///|
-fn arity_tac() -> @tactics.Tactic raise {
-  seq([
-    @tactics.repeat_tac(@tactics.gen_tac),
-    @simp.rewrite_tac(ths([])),
-    @tactics.repeat_tac(@tactics.strip_tac),
-    @simp.asm_rewrite_tac(ths([@lists.thm("LENGTH")])),
-  ])
-}
-
-///|
 fn prove_native(f : FunctionSpec, body : @kernel.Thm) -> @tactics.Tactic raise {
   let args = "(args : List[Value])"
   let actual = specialize(

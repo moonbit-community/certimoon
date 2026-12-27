@@ -104,19 +104,32 @@ pub fn dependencies() -> String raise {
 }
 
 ///|
-fn rw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.rewrite_tac(ths(ts))
+using @proofutil {
+  rw,
+  arw,
+  at,
+  bs,
+  gen,
+  strip,
+  calc,
+  asimp,
+  both,
+  exs,
+  val_words_tac,
+  take_star,
+  i32,
+  hol_list,
+  values,
+  zero,
+  as_word,
+  stars,
+  cell,
+  frame,
+  region,
+  star_rules,
+  specialize,
+  beta,
+  split_loop,
+  zeros_tac,
+  arity_tac,
 }
-
-///|
-fn arw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.asm_rewrite_tac(ths(ts))
-}
-
-///|
-fn at(name : String, args : Array[String]) -> @kernel.Thm raise {
-  @bool.ispecl(@list.List(args.map(tm)), @logic.thm(name))
-}
-
-///|
-let bs : String = "List[Word[8]]"

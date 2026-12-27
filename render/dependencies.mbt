@@ -21,10 +21,10 @@ pub fn depends_on(
   let todo = uses.copy()
   while todo.pop() is Some(c) {
     match definer.get(c) {
-      None => outside.add(c)
+      None => outside.insert(c)
       Some(i) =>
         if !need.contains(i) {
-          need.add(i)
+          need.insert(i)
           for u in defs[i].3 {
             todo.push(u)
           }

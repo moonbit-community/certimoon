@@ -4,6 +4,7 @@ import {
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light_library/words",
   "moonbit-community/certimoon/logic",
+  "moonbit-community/certimoon/proofutil",
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/drule",
   "moonbitlang/hol_light/recursion",

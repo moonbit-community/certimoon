@@ -3,10 +3,16 @@ using @logic { def, lemma, thm, seq, ths, tm, solve, have, arith, sym_prove,
   heap, hprop, rty, sassn, body_post, body_pre, section }
 
 ///|
+using @proofutil {
+  values, hol_list, i32, as_word, bs, frame, region, stars, cell, star_rules,
+  gen, strip, calc, arw, rw, asimp, both, exs, at, specialize, val_words_tac,
+  take_star, split_loop,
+}
+
+///|
 using @inflateproof {
-  type FunctionSpec, type Fragment, function_spec, typed, values, hol_list, i32, as_word,
-  source, bs, mem_type, frame, region, stars, cell, star_rules, gen, strip, calc, arw, rw, asimp, both,
-  exs, at, specialize, val_words_tac, get_fact, take_star, sub_test, state_lambda, fragment, split_loop,
+  type FunctionSpec, type Fragment, function_spec, typed,
+  source, mem_type, get_fact, sub_test, state_lambda, fragment,
 }
 
 ///|

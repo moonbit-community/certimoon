@@ -1,14 +1,6 @@
 ///|
-fn values(items : Array[String]) -> String {
-  if items.is_empty() { "NIL" } else {
-    "["+items.map(x=>"V_num(ConstInt32((\{x} : \{w32})))").join(",")+"]"
-  }
-}
-
-///|
 fn region(parts : Array[String]) -> String {
-  let mem = parts.rev_fold(init="(fp : \{rty})(gs,ms)",(r,p)=>"star(\{p},\{r})")
-  "(gs : List[Value]) => (ms : Num) => \{mem}"
+  @proofutil.region_parts(parts)
 }
 
 ///|

@@ -42,6 +42,7 @@ PACKAGES = [
     "binverify/crc32_bitwise",
     "binverify/crc32_table",
     "compressspec",
+    "adlerproof",
     "inflateproof",
     "zlibproof",
     "gzipproof",

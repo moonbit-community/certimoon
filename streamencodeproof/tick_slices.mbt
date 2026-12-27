@@ -147,10 +147,17 @@ fn ts_call(
     @logic.beta_goal(),
     rw([thm("st"), @lists.thm("APPEND")]),
     strip,
-    arw([thm("se_contents")]),
-    @logic.beta_goal(),
-    tx_assume(need),
-    leave,
+    @tactics.first(
+      @list.List([
+        @logic.solve(@tactics.first_assum(t => @tactics.accept_tac(t))),
+        seq([
+          rw([thm("se_contents")]),
+          @logic.beta_goal(),
+          tx_assume(need),
+          leave,
+        ]),
+      ]),
+    ),
   ])
   tx_placed(call.switch_view(from, until, go, back), depth, x)
 }
@@ -267,7 +274,19 @@ fn ts_copy_pre(more : Array[@kernel.Thm]) -> @tactics.Tactic {
       if @logic.head_name(g.1) == "star" {
         tp_cells(more)(g)
       } else {
-        seq([arw([]), @int.asm_arith_tac])(g)
+        seq([
+          @tactics.try_tac(
+            @tactics.first_x_assum(t => {
+              if @logic.head_name(@kernel.concl(t)) == "star" {
+                @tactics.all_tac
+              } else {
+                @tactics.no_tac
+              }
+            }),
+          ),
+          arw([]),
+          @int.asm_arith_tac,
+        ])(g)
       }
     },
   ])

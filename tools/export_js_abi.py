@@ -8,61 +8,22 @@ of each verified release binary while verifying that every non-export section
 """
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 
-from zlib_differential import expose_memory, read_u32
-
-ROOT = Path(__file__).resolve().parents[1]
-BUILD = ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify"
-DEFAULT_OUT = ROOT / "_build/js-abi"
-CODECS = (
-    "crc32",
-    "flate",
-    "zlib",
-    "gzip",
-    "deflate",
-    "stream_encode",
-    "stream_decode",
+from wasm_harness import (
+    BUILD_BINVERIFY as BUILD,
+    CODECS,
+    DEFAULT_JS_ABI_OUT as DEFAULT_OUT,
+    ROOT,
+    expose_memory,
+    parse_exports,
+    parse_sections,
+    sha256_bytes,
 )
-
-
-def parse_sections(module: bytes) -> list[tuple[int, bytes]]:
-    """Return [(section_id, payload_bytes), ...] for a core Wasm binary."""
-    if module[:8] != b"\0asm\1\0\0\0":
-        raise ValueError("expected a core Wasm module")
-    pos = 8
-    sections = []
-    while pos < len(module):
-        sid = module[pos]
-        size, pos = read_u32(module, pos + 1)
-        end = pos + size
-        if end > len(module):
-            raise ValueError("truncated Wasm section")
-        sections.append((sid, module[pos:end]))
-        pos = end
-    return sections
-
-
-def parse_exports(payload: bytes) -> list[tuple[str, int, int]]:
-    """Return [(name, kind, index), ...] from a Wasm export section payload."""
-    count, pos = read_u32(payload, 0)
-    entries = []
-    for _ in range(count):
-        nlen, pos = read_u32(payload, pos)
-        name = payload[pos : pos + nlen].decode("utf-8")
-        pos += nlen
-        kind = payload[pos]
-        pos += 1
-        idx, pos = read_u32(payload, pos)
-        entries.append((name, kind, idx))
-    if pos != len(payload):
-        raise ValueError("trailing bytes in export section")
-    return entries
 
 
 def verify_memory_export_artifact(src: bytes, dst: bytes) -> list[dict]:
@@ -136,8 +97,8 @@ def export_all(
             "artifact": f"{name}.wasm",
             "source_bytes": len(src_bytes),
             "exported_bytes": len(exported_bytes),
-            "source_sha256": hashlib.sha256(src_bytes).hexdigest(),
-            "exported_sha256": hashlib.sha256(exported_bytes).hexdigest(),
+            "source_sha256": sha256_bytes(src_bytes),
+            "exported_sha256": sha256_bytes(exported_bytes),
             "exports": exports,
             "non_export_sections_identical": True,
         }

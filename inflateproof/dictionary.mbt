@@ -121,7 +121,15 @@ fn dict_cut() -> Fragment raise {
     arw([thm("stored_length")]),@int.asm_arith_tac,
   ])
   let remainder = seq([
-    write,have("0 < \{n}-\{k} && \{d} <= LENGTH(\{hist}) && \{d} <= LENGTH(\{hist})+LENGTH(\{seed}) && LENGTH(\{hist})+(\{n}-\{k}) <= \{capacity}",
+    write,
+    have(
+      "\{k} == \{q}",
+      seq([
+        @tactics.first_x_assum(t => @tactics.match_mp_tac(t)),
+        @int.asm_arith_tac,
+      ]),
+    ),
+    have("0 < \{n}-\{k} && \{d} <= LENGTH(\{hist}) && \{d} <= LENGTH(\{hist})+LENGTH(\{seed}) && LENGTH(\{hist})+(\{n}-\{k}) <= \{capacity}",
       seq([rw([thm("stored_length")]),@int.asm_arith_tac])),
     @logic.split_conjs(),
     get_fact("seed_copy_inside",["\{n}-\{k}",d,hist,seed]),

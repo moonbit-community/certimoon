@@ -2,6 +2,7 @@ import {
   "moonbit-community/certimoon/compressspec",
   "moonbit-community/certimoon/deflateproof",
   "moonbit-community/certimoon/logic",
+  "moonbit-community/certimoon/proofutil",
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light_library/words",

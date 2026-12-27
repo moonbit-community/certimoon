@@ -25,13 +25,11 @@ fn build_binary() -> Unit raise {
   let finish = prove_finish(funcs,specs)
   section("Seeded SIMD Adler-32 and read-only effects")
   effects(funcs)
-  prove_adler_math()
-  prove_adler_cursor()
-  adler_rows()
-  adler_lanes()
-  adler_dots()
-  adler_accumulators()
-  let (sum,update) = prove_leaf(funcs[role("update").ordinal],prove_update_loops())
+  let (_, _, update_safe, update_term) = @adlerproof.update_proof()
+  let (sum, update) = prove_leaf(
+    funcs[role("update").ordinal],
+    Fragment::{ safe: update_safe, term: update_term },
+  )
   section("Raw DEFLATE with the advertised window and dictionary suffix")
   let f = funcs[role("raw").ordinal]
   let (scan,raw) = prove_leaf(f,prove_raw(bodies[f.ordinal],framed=true))

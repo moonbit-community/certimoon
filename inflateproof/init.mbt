@@ -74,25 +74,39 @@ pub fn dependencies() -> String raise {
 }
 
 ///|
-pub fn rw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.rewrite_tac(ths(ts))
+pub using @proofutil {
+  rw,
+  arw,
+  at,
+  bs,
+  ns,
+  i32,
+  v128,
+  hol_list,
+  values,
+  zero,
+  as_word,
+  stars,
+  cell,
+  frame,
+  region,
+  star_rules,
+  specialize,
+  gen,
+  strip,
+  calc,
+  asimp,
+  both,
+  exs,
+  have_tm,
+  val_words_tac,
+  take_star,
+  beta,
+  split_loop,
 }
 
 ///|
-pub fn arw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.asm_rewrite_tac(ths(ts))
-}
-
-///|
-pub fn at(name : String, args : Array[String]) -> @kernel.Thm raise {
-  @bool.ispecl(@list.List(args.map(tm)), @logic.thm(name))
-}
-
-///|
-pub let bs : String = "List[Word[8]]"
-
-///|
-pub let ns : String = "List[Num]"
+using @proofutil { zeros_tac, arity_tac }
 
 ///|
 /// Define by primitive recursion only. Keep the original equations for

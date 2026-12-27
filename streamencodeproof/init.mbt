@@ -9,13 +9,12 @@ using @logic {
   have,
   arith,
   section,
-  w32,
   heap,
   rty,
 }
 
 ///|
-let bs = "List[Word[8]]"
+using @proofutil { rw, arw, at, bs, values, zeros_tac, arity_tac }
 
 ///|
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
@@ -167,22 +166,7 @@ pub fn dependencies() -> String raise {
 }
 
 ///|
-fn rw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.rewrite_tac(ths(ts))
-}
+let gen : @tactics.Tactic = @proofutil.gen()
 
 ///|
-fn arw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.asm_rewrite_tac(ths(ts))
-}
-
-///|
-fn at(name : String, args : Array[String]) -> @kernel.Thm raise {
-  @bool.ispecl(@list.List(args.map(tm)), thm(name))
-}
-
-///|
-let gen : @tactics.Tactic = @tactics.repeat_tac(@tactics.gen_tac)
-
-///|
-let strip : @tactics.Tactic = @tactics.repeat_tac(@tactics.strip_tac)
+let strip : @tactics.Tactic = @proofutil.strip()

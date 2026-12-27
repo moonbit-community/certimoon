@@ -3,20 +3,23 @@ import base64
 from bisect import bisect_right
 import gzip
 from itertools import permutations
-import json
-from pathlib import Path
 import random
 import struct
-import subprocess
 import zlib
 
 from crc32_differential import reference_table
 from deflate_dynamic import adversarial, dynamic, helper_exports
-from zlib_differential import b64, expose_memory
+from wasm_harness import (
+    BUILD_BINVERIFY as BUILD,
+    ROOT,
+    b64,
+    expose_memory,
+    load_codec_modules,
+    run_node_json,
+    wasm_path,
+)
 
-ROOT = Path(__file__).resolve().parents[1]
-BUILD = ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify"
-WASM = BUILD / "deflate/deflate.wasm"
+WASM = wasm_path("deflate")
 LENGTHS = (0, 1, 2, 31, 32, 33, 255, 256, 32767, 32768, 32769, 65535, 65536, 100000)
 LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
 DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
@@ -525,8 +528,7 @@ def main():
         assert decoder.eof and decoder.unused_data == rest
         if fmt == "gzip":
             assert gzip.decompress(wire) == original
-    modules = {m: b64(expose_memory((BUILD / m / f"{m}.wasm").read_bytes()))
-               for m in ("deflate", "flate", "zlib", "gzip")}
+    modules = load_codec_modules(("flate", "zlib", "gzip"), BUILD)
     # Resolve private functions from the extracted direct-call graph.
     from extract_wasm_export import (disassemble_wasm, extract_export_closure,
                                      find_wasm_tools, parse_module_wat)
@@ -549,7 +551,7 @@ def main():
     orders = list(permutations(range(4)))
     random.Random(1951).shuffle(orders)
     config = dict(modules=modules, cases=cases, probes=adversarial(), orders=orders, table=b64(b"".join(reference_table())))
-    result = json.loads(subprocess.check_output(["node", "-e", RUNNER], input=json.dumps(config).encode()))
+    result = run_node_json(RUNNER, config)
     print(f"{result['checks']} memory comparisons, {result['decodes']} Wasm prefix "
           f"decodes and {len(cases)} Python wire-image round trips passed")
 

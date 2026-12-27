@@ -14,7 +14,34 @@ fn se_open(
   names : Array[String],
   k : @tactics.ThmTactic,
 ) -> @tactics.ThmTactic raise {
-  names.rev_fold(init=k, (next, v) => @tactics.x_choose_then(tm(v))(next))
+  let xs = names.map(tm)
+  th => {
+    g => {
+      let steps : Array[(@kernel.Term, @kernel.Thm)] = []
+      let mut cur = th
+      for x1 in xs {
+        let (x, bod) = @basics.dest_exists(@kernel.concl(cur))
+        let next = @kernel.assume_rule(
+          @kernel.vsubst(@list.singleton((x1, x)), bod),
+        )
+        steps.push((x1, cur))
+        cur = next
+      }
+      let (meta, gls, just) = k(cur)(g)
+      (
+        meta,
+        gls,
+        (i, ths) => {
+          let mut res = just(i, ths)
+          for j = steps.length() - 1; j >= 0; j = j - 1 {
+            let (x1, prev) = steps[j]
+            res = @bool.choose_rule(x1, @drule.instantiate_all(i, prev), res)
+          }
+          res
+        },
+      )
+    }
+  }
 }
 
 ///|

@@ -15,17 +15,12 @@ Writes tools/benchmarks/v2-m22.md. Run on any arm64 or x64 host with Node v22:
     python3 -B tools/v2_m22_bench.py
 """
 
-import hashlib
-import json
-from pathlib import Path
-import platform
 import random
-import subprocess
 import sys
 
 import export_js_abi
+from wasm_harness import ROOT, b64, run_node_json
 
-ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "tools/benchmarks/v2-m22.md"
 
 BENCH_JS = r"""
@@ -167,20 +162,12 @@ def main() -> int:
     manifest = export_js_abi.export_all(export_js_abi.BUILD, abi_dir)
     text = (ROOT / "internal/deflate/deflate.wasm.mbt").read_bytes()
     n = 256 * 1024
-    import base64
-
     payloads = {
-        "Source": base64.b64encode((text * (1 + n // len(text)))[:n]).decode("ascii"),
-        "Random": base64.b64encode(random.Random(1951).randbytes(n)).decode("ascii"),
+        "Source": b64((text * (1 + n // len(text)))[:n]),
+        "Random": b64(random.Random(1951).randbytes(n)),
     }
     cfg = {"abiDir": str(abi_dir), "payloads": payloads}
-    out = subprocess.check_output(
-        ["node", "--input-type=module", "-e", BENCH_JS],
-        cwd=str(ROOT),
-        input=json.dumps(cfg),
-        text=True,
-    )
-    res = json.loads(out)
+    res = run_node_json(BENCH_JS, cfg, esm=True, cwd=ROOT)
 
     lines = [
         "# M22 full V2 suite & `SyncFlush` benchmark",

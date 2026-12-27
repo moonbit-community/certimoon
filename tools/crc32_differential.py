@@ -1,18 +1,15 @@
 """Exercise both release exports on Node 22 against Python's zlib.crc32."""
 
 import argparse
-import json
 from pathlib import Path
 import random
 import struct
-import subprocess
 import zlib
 
-from zlib_differential import b64, expose_memory
+from wasm_harness import ROOT, b64, expose_memory, run_node_json, wasm_path
 
 
-ROOT = Path(__file__).resolve().parents[1]
-WASM = ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify/crc32/crc32.wasm"
+WASM = wasm_path("crc32")
 
 
 def reference_table():
@@ -28,8 +25,7 @@ def reference_table():
 
 def node_run(wasm, script, **params):
     params["wasm"] = b64(expose_memory(wasm))
-    return json.loads(subprocess.check_output(
-        ["node", "-e", BOOT + script], input=json.dumps(params).encode()))
+    return run_node_json(BOOT + script, params)
 
 
 BOOT = r"""

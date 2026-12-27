@@ -2,12 +2,11 @@
 import argparse
 from base64 import b64decode
 from itertools import permutations
-import json
 from pathlib import Path
 import random
-import subprocess
 import zlib
 
+from wasm_harness import load_wasm_b64, run_node, wasm_path
 import zlib_differential as corpus
 
 
@@ -20,7 +19,7 @@ EXTRA_DISTANCES = {
 }
 
 
-WASM = Path("_build/wasm/release/build/moonbit-community/certimoon/binverify/flate/flate.wasm")
+WASM = wasm_path("flate")
 
 
 def raw_streams():
@@ -110,9 +109,9 @@ def main():
     corpus.run_dict(args.wasm, False)
     vectors = list(cases())
     orders = list(permutations(range(3)))
-    request = {"entry": "flate_inflate", "binary": corpus.b64(corpus.expose_memory(args.wasm.read_bytes())),
+    request = {"entry": "flate_inflate", "binary": load_wasm_b64(args.wasm),
                "cases": vectors, "orders": orders}
-    subprocess.run(["node", "-e", corpus.RUNNER], input=json.dumps(request), text=True, check=True)
+    run_node(corpus.RUNNER, request)
     print(f"ok: {len(vectors) * len(orders)} raw Wasm executions passed Python zlib and "
           f"whole-memory ABI checks across {len(orders)} placements")
 

@@ -56,6 +56,17 @@ pub fn IncrementalDecoder::reset(self : IncrementalDecoder) -> Unit {
 }
 
 ///|
+#cfg(target="wasm")
+fn decode_error_of_code(code : Int32) -> StreamDecodeError {
+  match code {
+    -4 => WorkspaceTooSmall
+    -7 => ChecksumMismatch
+    -8 => StateTooSmall
+    _ => Invalid
+  }
+}
+
+///|
 /// Advance one gzip member using caller-provided slices. On NeedOutput,
 /// advance by consumed and resubmit the suffix. Done stops at the exact end
 /// of the 8-byte CRC32+ISIZE trailer with zero over-consumption.
@@ -70,7 +81,7 @@ pub fn IncrementalDecoder::step(
   dst_cap : Int32,
   eof~ : Bool = false,
 ) -> Result[StreamProgress, StreamDecodeError] {
-  let rc = @decoder.inflate_step(
+  @flate.stream_decode_step_with(
     self.state,
     src,
     src_off,
@@ -78,25 +89,11 @@ pub fn IncrementalDecoder::step(
     dst,
     dst_off,
     dst_cap,
-    b"",
-    0,
+    None,
     self.table,
-    eof.to_int(),
+    eof,
+    decode_error_of_code,
   )
-  let status : StreamStatus = match rc {
-    0 => Done
-    1 => NeedInput
-    2 => NeedOutput
-    -4 => return Err(WorkspaceTooSmall)
-    -7 => return Err(ChecksumMismatch)
-    -8 => return Err(StateTooSmall)
-    _ => return Err(Invalid)
-  }
-  Ok({
-    status,
-    consumed: @decoder.read(self.state, 0),
-    produced: @decoder.read(self.state, 4),
-  })
 }
 
 ///|
@@ -110,41 +107,23 @@ pub fn IncrementalDecoder::push(
   chunk : Bytes,
   eof~ : Bool = false,
 ) -> Result[Bytes, StreamDecodeError] {
-  let output = @buffer.Buffer()
-  let dst = FixedArray::make(
-    if chunk.length() < 32 {
-      512
-    } else {
-      32768
-    },
-    b'\x00',
-  )
-  let mut i = 0
-  for ;; {
-    let phase = @decoder.read(self.state, 12)
-    if self.concatenated && phase == 10 && i < chunk.length() {
-      self.reset()
-    }
-    match self.step(chunk, i, chunk.length() - i, dst, 0, dst.length(), eof~) {
-      Err(e) => return Err(e)
-      Ok(r) => {
-        i += r.consumed
-        if r.produced > 0 {
-          output.write_bytesview(decode_payload(dst)[:r.produced])
-        }
-        if r.status == Done {
-          if self.concatenated && i < chunk.length() {
-            self.reset()
-            continue
-          }
-          return Ok(output.to_bytes())
-        }
-        if r.status != NeedOutput {
-          return Ok(output.to_bytes())
-        }
-      }
-    }
+  if self.concatenated &&
+    @decoder.read(self.state, 12) == 10 &&
+    chunk.length() > 0 {
+    self.reset()
   }
+  @flate.stream_decode_collect_with(
+    chunk,
+    (off, len, dst) => self.step(chunk, off, len, dst, 0, dst.length(), eof~),
+    on_done=i => {
+      if self.concatenated && i < chunk.length() {
+        self.reset()
+        true
+      } else {
+        false
+      }
+    },
+  )
 }
 
 ///|
@@ -156,8 +135,3 @@ pub fn IncrementalDecoder::finish(
 ) -> Result[Bytes, StreamDecodeError] {
   self.push(b"", eof=true)
 }
-
-///|
-/// The buffer copies this borrowed view before the next step reuses dst.
-#cfg(target="wasm")
-fn decode_payload(dst : FixedArray[Byte]) -> Bytes = "%identity"

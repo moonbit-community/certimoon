@@ -7,7 +7,7 @@ fn prove_adler_math() -> Unit raise {
     "adler_init_words",
     "∀ x : Word[32], word_umod(word_and(x,word(65535)),word(65521)) == word(adler_lo(val(x))) && word_umod(word_jushr(x,word(16)),word(65521)) == word(adler_hi(val(x)))",
     seq([
-      gen,@tactics.mp_tac(shifted),rw([]),strip,arw([@words.thm("word_umod"),@words.thm("modular"),thm("zmask_65535"),thm("val_jushr"),
+      gen(),@tactics.mp_tac(shifted),rw([]),strip(),arw([@words.thm("word_umod"),@words.thm("modular"),thm("adler_zmask_65535"),thm("val_jushr"),
         @words.thm("VAL_WORD"),@words.thm("DIMINDEX_32"),thm("adler_lo"),thm("adler_hi")]),
       calc(),rw([]),
     ]),
@@ -16,7 +16,7 @@ fn prove_adler_math() -> Unit raise {
     "adler_byte",
     "∀ adler : Word[32], ∀ xs : \{bs}, ∀ a : Num, ∀ b : Num, ∀ x : Word[8], adler_chunk(xs,adler_lo(val(adler)),adler_hi(val(adler))) == (MOD(a,65521),MOD(b,65521)) → adler_chunk(APPEND(xs,[x]),adler_lo(val(adler)),adler_hi(val(adler))) == (MOD(a + val(x),65521), MOD(b + (a + val(x)),65521))",
     seq([
-      strip,
+      strip(),
       have(
         "MOD(val((x : Word[8])),65521) == val(x)",
         seq([
@@ -46,7 +46,7 @@ fn prove_adler_math() -> Unit raise {
     "adler_bound_step",
     "∀ k : Num, adler_bound(k+1) == adler_bound(k) + (65520 + 255*(k+1))",
     seq([
-      gen,
+      gen(),
       rw([
         thm("adler_bound"),
         arith("∀ k : Num, 255*(k+1)*(k+1+1) == 2*(255*(k+1)) + 255*k*(k+1)"),
@@ -59,7 +59,7 @@ fn prove_adler_math() -> Unit raise {
     "adler_byte_bound",
     "∀ a : Num, ∀ b : Num, ∀ k : Num, ∀ x : Word[8], a <= 65520 + 255*k && b <= adler_bound(k) && k < 5552 → a + val(x) <= 65520 + 255*(k+1) && b + (a + val(x)) <= adler_bound(k+1) && a + val(x) < 4294967296 && b + (a + val(x)) < 4294967296",
     seq([
-      strip,
+      strip(),
       @tactics.mp_tac(at("val_byte_bound", ["(x : Word[8])"])),
       @tactics.mp_tac(at("adler_nmax_bound", ["(k : Num)+1"])),
       rw([@equal.gsym(thm("adler_bound")), thm("adler_bound_step")]),
@@ -81,8 +81,8 @@ fn prove_adler_cursor() -> Unit raise {
     "adler_start",
     "∀ adler : Word[32], ∀ out : \{bs}, adler_at(adler,out,0,adler_lo(val(adler)),adler_hi(val(adler)))",
     seq([
-      gen,
-      @tactics.mp_tac(at("adler_seed_bounds",["val((adler : Word[32]))"])),strip,
+      gen(),
+      @tactics.mp_tac(at("adler_seed_bounds",["val((adler : Word[32]))"])),strip(),
       arw([thm("adler_at"), @arith.thm("LE_0")]),
       calc(),
       rw([]),
@@ -94,14 +94,14 @@ fn prove_adler_cursor() -> Unit raise {
     "adler_enter",
     "∀ adler : Word[32], ∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, adler_at(adler,out,i,a,b) → adler_deferred(adler,out,i,0,a,b)",
     seq([
-      gen,
+      gen(),
       @tactics.disch_tac,
       rw([thm("adler_deferred"), thm("adler_bound")]),
       calc(),
       @tactics.first_assum(t => {
         @tactics.mp_tac(@simp.rewrite_rule(ths([thm("adler_at")]))(t))
       }),
-      strip,
+      strip(),
       asimp([@arith.thm("MOD_LT")]),
       @int.asm_arith_tac,
     ]),
@@ -110,9 +110,9 @@ fn prove_adler_cursor() -> Unit raise {
     "adler_next",
     "∀ adler : Word[32], ∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, ∀ k : Num, adler_deferred(adler,out,i,k,a,b) && k < 5552 && i < LENGTH(out) → adler_deferred(adler,out,i+1,k+1,a+val(EL(i,out)),b+(a+val(EL(i,out))))",
     seq([
-      gen,
+      gen(),
       rw([thm("adler_deferred"), thm("adler_at")]),
-      strip,
+      strip(),
       @tactics.mp_tac(
         at("adler_byte_bound", [
           "(a : Num)",
@@ -122,7 +122,7 @@ fn prove_adler_cursor() -> Unit raise {
         ]),
       ),
       arw([]),
-      strip,
+      strip(),
       asimp([@arith.thm("MOD_LT_EQ"), arith("!(65521 == 0)")]),
       @tactics.repeat_tac(@tactics.conj_tac),
       @tactics.try_tac(solve(@int.asm_arith_tac)),
@@ -157,7 +157,7 @@ fn prove_adler_cursor() -> Unit raise {
     "∀ adler : Word[32], ∀ out : \{bs}, ∀ i : Num, ∀ a : Num, ∀ b : Num, adler_at(adler,out,i,a,b) && LENGTH(out) <= i → i == LENGTH(out) && adler32_seed_update(val(adler),out) == 65536*b+a",
     seq([
       rw([thm("adler_at")]),
-      strip,
+      strip(),
       @logic.subst_only("out"),
       both([@lists.thm("LENGTH_APPEND")]),
       have("LENGTH((zs : \{bs})) == 0", @int.asm_arith_tac),
@@ -182,10 +182,21 @@ fn prove_adler_cursor() -> Unit raise {
 let adler_vars : String = "∀ adler : Word[32], ∀ src : Word[32], ∀ off : Word[32], ∀ dst : Word[32], ∀ out : List[Word[8]], ∀ upper : Num, ∀ zfact : Bool, ∀ fp : \{rty}, "
 
 ///|
-let adler_mem : String = "star(pts(val((dst : Word[32])),(out : List[Word[8]])),\{frame})"
+pub let adler_mem : String = "star(pts(val((dst : Word[32])),(out : List[Word[8]])),\{frame})"
 
 ///|
-let adler_limits : String = "(zfact : Bool) && LENGTH((out : List[Word[8]])) <= (upper : Num) && LENGTH((out : List[Word[8]])) < 2147483648 && val((dst : Word[32])) + LENGTH(out) <= 4294967296"
+pub let adler_limits : String = "(zfact : Bool) && LENGTH((out : List[Word[8]])) <= (upper : Num) && LENGTH((out : List[Word[8]])) < 2147483648 && val((dst : Word[32])) + LENGTH(out) <= 4294967296"
+
+///|
+let adler_update_pre : String = "(args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => args == \{values(["adler", "src", "off", "word(LENGTH((out : List[Word[8]])))"])} && (word_add(src,off) == dst && \{adler_limits}) && \{adler_mem}(h)"
+
+///|
+let adler_update_post : String = "(args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => args == \{values(["word(adler32_seed_update(val((adler : Word[32])),out))"])} && ((zfact : Bool)) && \{adler_mem}(h)"
+
+///|
+let adler_update_zeros : String = hol_list(
+  Array::make(4, i32("word(0)")) + Array::make(8, v128(vec_zero)),
+)
 
 ///|
 let adler_temps : Array[String] = ["(tmp0 : V128)", "(tmp1 : V128)"]
@@ -270,7 +281,7 @@ fn vector_rank(enter : Bool) -> @tactics.Tactic raise {
     ])
   }
   seq([
-    strip,arw([]),rows,
+    strip(),arw([]),rows,
     exs([if enter { "173" } else { "173-(rows : Num)" }]),
     @tactics.thenl(@tactics.conj_tac,@list.List([
       @int.asm_arith_tac,
@@ -308,11 +319,10 @@ fn fold_vcs() -> Array[@tactics.Tactic] raise {
 }
 
 ///|
-fn prove_update_loops() -> Piece raise {
-  let f = sd_adler32_contract()
-  let pre = body_pre("(\{f.pre})", "args", f.zeros())
-  let post = body_post("(\{f.post})")
-  let code = @wasm.code_of_wat(decoder_manifest.functions[13].wat)
+fn prove_update_loops() -> Fragment raise {
+  let pre = body_pre("(\{adler_update_pre})", "args", adler_update_zeros)
+  let post = body_post("(\{adler_update_post})")
+  let code = @wasm.code_of_wat(adler_update_wat)
   let (init, outer, finish) = split_loop(code)
   let (_, vector, rest) = split_loop(outer)
   let (fold, inner, reduce) = split_loop(@lists.mk_list(@list.List(rest),@kernel.type_of(rest[0])))
@@ -355,7 +365,7 @@ fn prove_update_loops() -> Piece raise {
   let reduced_vc = seq([
     adler_facts(),
     exs(["(i : Num)", "MOD((a : Num),65521)", "MOD((b : Num),65521)"] + adler_temps),
-    asimp([thm("zmod")]),
+    asimp([thm("adler_zmod")]),
     @int.asm_arith_tac,
   ])
   let reduced = fragment(
@@ -399,10 +409,10 @@ fn prove_update_loops() -> Piece raise {
       at("adler_end", ["(adler : Word[32])","(out : \{bs})", "(i : Num)", "(a : Num)", "(b : Num)"]),
     ),
     arw([]),
-    strip,
+    strip(),
     @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("adler_at")]))),
     @logic.split_conjs(),
-    asimp([thm("adler_pack")]),
+    asimp([thm("adler_pack_words")]),
   ])
   let finish = fragment(
     "adler_result",
@@ -438,7 +448,7 @@ fn adler_facts() -> @tactics.Tactic raise {
       )
     }),
     both([
-      thm("zand_bool"),
+      thm("adler_zand_bool"),
       thm("val_ult"),
       thm("val_ugt"),
       arith("∀ x : Num, ∀ y : Num, (x > y) == (y < x)"),
@@ -484,7 +494,7 @@ fn adler_rank(inner : Bool) -> @tactics.Tactic raise {
     vals.push("(k : Num)")
   }
   seq([
-    strip,
+    strip(),
     arw([]),
     @tactics.exists_tac(tm(r)),
     @tactics.conj_tac,
@@ -500,4 +510,23 @@ fn adler_rank(inner : Bool) -> @tactics.Tactic raise {
       ]),
     ),
   ])
+}
+
+///|
+let shared_update : Ref[Fragment?] = Ref::{ val: None }
+
+///|
+fn share_update(proof : Fragment) -> Unit raise {
+  shared_update.val = Some(proof)
+  @logic.record("adler_update_body", @bool.gen_all(proof.safe))
+}
+
+///|
+/// Other closures can specialize this proof of the extracted SIMD Adler-32
+/// instruction list to their own call environment and return assertion. The
+/// consumer checks equality with its own extracted code in the HOL kernel.
+pub fn update_proof() -> (String, String, @kernel.Thm, @kernel.Thm) raise {
+  load()
+  let proof = shared_update.val.unwrap()
+  (adler_update_pre, adler_update_post, proof.safe, proof.term)
 }

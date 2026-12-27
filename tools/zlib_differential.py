@@ -1,138 +1,22 @@
 """Compare the compiled zlib_inflate export with Python zlib in Node's Wasm VM."""
 
 import argparse
-from base64 import b64encode
 from itertools import permutations
 import json
 from pathlib import Path
 import random
 import struct
-import subprocess
 import zlib
 
-
-def read_u32(data, pos):
-    """Read a Wasm varuint32 (including valid non-minimal encodings)."""
-    n = 0
-    for shift in range(0, 35, 7):
-        if pos >= len(data):
-            raise ValueError("truncated LEB128")
-        b = data[pos]
-        pos += 1
-        n |= (b & 127) << shift
-        if b < 128 and n < 1 << 32:
-            return n, pos
-    raise ValueError("invalid varuint32")
-
-
-def u32(n):
-    if not 0 <= n < 1 << 32:
-        raise ValueError("varuint32 out of range")
-    data = bytearray()
-    while n >= 128:
-        data.append(128 | (n & 127))
-        n >>= 7
-    data.append(n)
-    return bytes(data)
-
-
-def imports_memory(payload):
-    """Walk import descriptors up to the first memory, if any."""
-    count, pos = read_u32(payload, 0)
-
-    def byte():
-        nonlocal pos
-        if pos >= len(payload):
-            raise ValueError("truncated import descriptor")
-        pos += 1
-        return payload[pos - 1]
-
-    def skip_leb():
-        # Type references can be signed, and table64 has 64-bit limits.
-        while byte() & 128:
-            pass
-
-    for _ in range(count):
-        for _ in range(2):  # module and field names
-            length, pos = read_u32(payload, pos)
-            pos += length
-        kind = byte()
-        if kind == 2:
-            return True
-        if kind == 0:  # function type
-            skip_leb()
-        elif kind in (1, 3):  # table or global
-            if byte() in (0x63, 0x64):  # (ref null ht) or (ref ht)
-                skip_leb()
-            flags = byte()
-            if kind == 1:
-                skip_leb()
-                if flags & 1:
-                    skip_leb()
-        elif kind == 4:  # tag
-            byte()
-            skip_leb()
-        else:
-            raise ValueError("unknown import kind")
-    return False
-
-
-def expose_memory(module):
-    """Export memory 0 on a test copy of a core module with a linear memory."""
-    if module[:8] != b"\0asm\1\0\0\0":
-        raise ValueError("expected a core Wasm module")
-    insert = len(module)
-    pos = 8
-    exports = None
-    imports = None
-    has_memory = False
-    while pos < len(module):
-        start = pos
-        section = module[pos]  # section IDs are single bytes
-        size, pos = read_u32(module, pos + 1)
-        end = pos + size
-        if end > len(module):
-            raise ValueError("truncated Wasm section")
-        if section == 2:
-            imports = module[pos:end]
-        if section == 5:
-            has_memory = read_u32(module[pos:end], 0)[0] > 0
-        if section == 7:
-            if exports is not None:
-                raise ValueError("duplicate export section")
-            exports = start, end, module[pos:end]
-        # Start, element, data count, code, data. Tags precede globals.
-        if section in (8, 9, 12, 10, 11):
-            insert = min(insert, start)
-        pos = end
-    if exports is None:
-        start = end = insert
-        payload = b"\0"
-    else:
-        start, end, payload = exports
-    count, first = read_u32(payload, 0)
-    pos = first
-    present = False
-    for _ in range(count):
-        length, pos = read_u32(payload, pos)
-        if pos + length >= len(payload):
-            raise ValueError("truncated export name or kind")
-        name = payload[pos:pos + length]
-        pos += length
-        kind = payload[pos]
-        index, pos = read_u32(payload, pos + 1)
-        if name == b"memory":
-            if (kind, index) != (2, 0):
-                raise ValueError("export name 'memory' already in use")
-            present = True
-    if pos != len(payload):
-        raise ValueError("trailing bytes in export section")
-    if present:
-        return module
-    if not has_memory and not (imports and imports_memory(imports)):
-        raise ValueError("no linear memory to export")
-    payload = u32(count + 1) + payload[first:] + b"\x06memory\x02\x00"
-    return module[:start] + b"\x07" + u32(len(payload)) + payload + module[end:]
+from wasm_harness import (
+    b64,
+    expose_memory,
+    imports_memory,
+    load_wasm_b64,
+    read_u32,
+    run_node,
+    u32,
+)
 
 
 def fixed_codes():
@@ -243,10 +127,6 @@ def packed(bits):
 def member(raw, data, cmf=0x78):
     return (bytes([cmf, -(cmf << 8) % 31]) + raw +
             struct.pack(">I", zlib.adler32(data)))
-
-
-def b64(data):
-    return b64encode(data).decode("ascii")
 
 
 def valid(stream, data, truncate=False):
@@ -686,9 +566,9 @@ def run_dict(wasm, framed):
     vectors = list(dict_cases(framed))
     orders = list(permutations(range(4)))
     entry = "zlib_inflate_dict" if framed else "flate_inflate_dict"
-    request = {"binary": b64(expose_memory(wasm.read_bytes())), "cases": vectors,
+    request = {"binary": load_wasm_b64(wasm), "cases": vectors,
                "orders": orders, "entry": entry}
-    subprocess.run(["node", "-e", RUNNER], input=json.dumps(request), text=True, check=True)
+    run_node(RUNNER, request)
     print(f"ok: {len(vectors) * len(orders)} {entry} executions across {len(orders)} placements")
 
 
@@ -730,8 +610,8 @@ def run_adler(wasm):
             off, seed = rng.randrange(36), rng.getrandbits(32)
             checks.append((seed, off, n, rng.randrange(n + 1), zlib.adler32(buf[off:off + n], seed)))
         cases.append(checks)
-    request = dict(binary=b64(expose_memory(wasm.read_bytes())), data=list(map(b64, data)), cases=cases)
-    subprocess.run(["node", "-e", ADLER_RUNNER], input=json.dumps(request), text=True, check=True)
+    request = dict(binary=load_wasm_b64(wasm), data=list(map(b64, data)), cases=cases)
+    run_node(ADLER_RUNNER, request)
     print(f"ok: {sum(map(len, cases))} seeded Adler slices and split updates")
 
 
@@ -807,9 +687,9 @@ def main():
                     ("", 0, -4, "", None, 0, True),
                     (b64(zlib.compress(b"abc")), 4, -4, "", None, 4095)])
     orders = list(permutations(range(3)))
-    request = {"binary": b64(expose_memory(args.wasm.read_bytes())), "cases": vectors,
+    request = {"binary": load_wasm_b64(args.wasm), "cases": vectors,
                "orders": orders}
-    subprocess.run(["node", "-e", RUNNER], input=json.dumps(request), text=True, check=True)
+    run_node(RUNNER, request)
     print(f"ok: {len(vectors) * len(orders)} Wasm executions passed Python zlib and whole-memory ABI checks across {len(orders)} placements")
 
 

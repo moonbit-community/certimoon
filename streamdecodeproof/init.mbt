@@ -2,7 +2,16 @@
 using @logic {thm, tm, seq, ths, lemma, def, arith, section, heap, rty}
 
 ///|
-let bs = "List[Word[8]]"
+using @proofutil {
+  bs,
+  rw,
+  arw,
+  at,
+  zeros_tac,
+  arity_tac,
+  val_words_tac,
+  values,
+}
 
 ///|
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
@@ -13,6 +22,7 @@ pub fn load() -> Unit raise {
     return
   }
   @compressspec.load()
+  @adlerproof.load()
   @crc32proof.load()
   theory.val = Some(
     @logic.extend_theory(
@@ -372,22 +382,17 @@ pub fn dependencies() -> String raise {
 }
 
 ///|
-fn rw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.rewrite_tac(ths(ts))
+let gen : @tactics.Tactic = @proofutil.gen()
+
+///|
+let strip : @tactics.Tactic = @proofutil.strip()
+
+///|
+fn sd_beta() -> @equal.Conv {
+  @proofutil.beta()
 }
 
 ///|
-fn arw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.asm_rewrite_tac(ths(ts))
+fn region(parts : Array[String]) -> String {
+  @proofutil.region_parts(parts)
 }
-
-///|
-fn at(name : String, args : Array[String]) -> @kernel.Thm raise {
-  @bool.ispecl(@list.List(args.map(tm)), thm(name))
-}
-
-///|
-let gen : @tactics.Tactic = @tactics.repeat_tac(@tactics.gen_tac)
-
-///|
-let strip : @tactics.Tactic = @tactics.repeat_tac(@tactics.strip_tac)

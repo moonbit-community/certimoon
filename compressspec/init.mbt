@@ -5,6 +5,9 @@
 using @logic { def, lemma, section, seq, ths, tm, have, arith }
 
 ///|
+using @proofutil { rw, arw, at, bs, ns }
+
+///|
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
 
 ///|
@@ -129,27 +132,6 @@ pub fn dependencies() -> String raise {
   load()
   theory.val.unwrap().dependencies()
 }
-
-///|
-fn rw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.rewrite_tac(ths(ts))
-}
-
-///|
-fn arw(ts : Array[@kernel.Thm]) -> @tactics.Tactic raise {
-  @simp.asm_rewrite_tac(ths(ts))
-}
-
-///|
-fn at(name : String, args : Array[String]) -> @kernel.Thm raise {
-  @bool.ispecl(@list.List(args.map(tm)), @logic.thm(name))
-}
-
-///|
-let bs : String = "List[Word[8]]"
-
-///|
-let ns : String = "List[Num]"
 
 ///|
 /// Define by primitive recursion only. Keep the original equations for

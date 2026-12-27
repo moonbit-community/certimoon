@@ -2,19 +2,17 @@
 import argparse
 from itertools import permutations
 import gzip
-import json
 from pathlib import Path
 import random
 import struct
-import subprocess
 import zlib
 
 from crc32_differential import reference_table
-from zlib_differential import b64, commands, expose_memory
+from wasm_harness import ROOT, b64, expose_memory, load_wasm_b64, run_node, wasm_path
+from zlib_differential import commands
 
 
-ROOT = Path(__file__).resolve().parents[1]
-WASM = ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify/gzip/gzip.wasm"
+WASM = wasm_path("gzip")
 
 
 def header(flags=0, extra=b"\x00xyz", name=b"f\xff", comment=b"hello"):
@@ -215,9 +213,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wasm", default=WASM, type=Path)
     args = parser.parse_args()
-    config = dict(binary=b64(expose_memory(args.wasm.read_bytes())), cases=list(cases()),
+    config = dict(binary=load_wasm_b64(args.wasm), cases=list(cases()),
                   orders=list(permutations(range(4))), table=b64(b"".join(reference_table())))
-    subprocess.run(["node", "-e", RUNNER], input=json.dumps(config), text=True, check=True)
+    run_node(RUNNER, config)
 
 
 if __name__ == "__main__":
