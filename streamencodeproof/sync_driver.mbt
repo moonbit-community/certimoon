@@ -287,6 +287,7 @@ fn sync_queue_rules() -> Unit raise {
                 }
               }),
             ),
+            arw([small]),
             @int.asm_arith_tac,
           ]),
         ]),

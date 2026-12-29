@@ -146,46 +146,67 @@ fn prove_state_rules() -> Unit raise {
   )
 }
 
+let norm_thms_cache : Ref[Array[@kernel.Thm]?] = Ref::{ val: None }
+
+///|
+let norm_rule_cache : Ref[((@kernel.Thm) -> @kernel.Thm raise)?] = Ref::{
+  val: None,
+}
+
 ///|
 /// The rewrites `norm` writes states and side conditions out with.
 fn norm_thms() -> Array[@kernel.Thm] raise {
-  [
-    @lists.thm("APPEND"),
-    @lists.thm("APPEND_NIL"),
-    @equal.gsym(@lists.thm("APPEND_ASSOC")),
-    @lists.thm("EL_CONS"),
-    @lists.thm("LENGTH"),
-    thm("list_update_cons"),
-    thm("v128_splat16"),
-    thm("v128_splat32"),
-    thm("extract_lane32"),
-    @wasm.thm("app_binop"),
-    @wasm.thm("app_binop_i_v"),
-    @wasm.thm("app_binop_i"),
-    @wasm.thm("int_rem_u"),
-    thm("int_rem_u_literal"),
-    @wasm.thm("map_option"),
-    @wasm.thm("app_relop"),
-    @wasm.thm("app_relop_i_v"),
-    @wasm.thm("app_relop_i"),
-    @wasm.thm("app_testop"),
-    @wasm.thm("app_testop_i"),
-    @wasm.thm("int_eqz"),
-    @wasm.thm("app_unop"),
-    @wasm.thm("app_unop_i_v"),
-    @wasm.thm("app_unop_i"),
-    @wasm.thm("int_clz"),
-    @wasm.thm("int_ctz"),
-    thm("st_snoc_ex"),
-    @class.thm("ETA_AX"),
-  ]
+  match norm_thms_cache.val {
+    Some(xs) => xs
+    None => {
+      let xs = [
+        @lists.thm("APPEND"),
+        @lists.thm("APPEND_NIL"),
+        @equal.gsym(@lists.thm("APPEND_ASSOC")),
+        @lists.thm("EL_CONS"),
+        @lists.thm("LENGTH"),
+        thm("list_update_cons"),
+        thm("v128_splat16"),
+        thm("v128_splat32"),
+        thm("extract_lane32"),
+        @wasm.thm("app_binop"),
+        @wasm.thm("app_binop_i_v"),
+        @wasm.thm("app_binop_i"),
+        @wasm.thm("int_rem_u"),
+        thm("int_rem_u_literal"),
+        @wasm.thm("map_option"),
+        @wasm.thm("app_relop"),
+        @wasm.thm("app_relop_i_v"),
+        @wasm.thm("app_relop_i"),
+        @wasm.thm("app_testop"),
+        @wasm.thm("app_testop_i"),
+        @wasm.thm("int_eqz"),
+        @wasm.thm("app_unop"),
+        @wasm.thm("app_unop_i_v"),
+        @wasm.thm("app_unop_i"),
+        @wasm.thm("int_clz"),
+        @wasm.thm("int_ctz"),
+        thm("st_snoc_ex"),
+        @class.thm("ETA_AX"),
+      ]
+      norm_thms_cache.val = Some(xs)
+      xs
+    }
+  }
 }
 
 ///|
 /// `th` with stacks, locals and instruction lists written out, and the
 /// side conditions that are now numerals decided.
 fn norm(th : @kernel.Thm) -> @kernel.Thm raise {
-  let rw = @simp.rewrite_rule(ths(norm_thms()))
+  let rw = match norm_rule_cache.val {
+    Some(r) => r
+    None => {
+      let r = @simp.rewrite_rule(ths(norm_thms()))
+      norm_rule_cache.val = Some(r)
+      r
+    }
+  }
   let mut cur = th
   for _ in 0..<30 {
     let next = @equal.conv_rule(@calc_num.num_reduce_conv, rw(cur))

@@ -51,26 +51,104 @@ fn calls_ctor_facts() -> Array[@kernel.Thm] raise {
   out
 }
 
+let raw_has_call_conv_cache : Ref[@equal.Conv?] = Ref::{ val: None }
+
+///|
+let leaf_has_call_b_cache : Map[String, @kernel.Thm] = Map([])
+
+///|
+fn is_leaf_call_free_ctor(c : String) -> Bool {
+  match c {
+    "Call"
+    | "Call_indirect"
+    | "Table_set"
+    | "Table_grow"
+    | "Table_init"
+    | "Table_copy"
+    | "Table_fill"
+    | "Block"
+    | "Loop"
+    | "If" => false
+    _ => c.length() > 0 && c[0] >= 'A' && c[0] <= 'Z'
+  }
+}
+
+///|
+fn raw_has_call_conv() -> @equal.Conv raise {
+  match raw_has_call_conv_cache.val {
+    Some(conv) => conv
+    None => {
+      let b_eq = thm("has_call_b_eq")
+      let e_eq = thm("has_call_eq")
+      let rws = @simp.rewrite_conv(ths(calls_ctor_facts()))
+      let unwind = @equal.top_depth_conv(@ind_types.unwind_conv)
+      let b_step = @equal.thenc(
+        @simp.rewr_conv(b_eq),
+        @equal.thenc(rws, @equal.try_conv(unwind)),
+      )
+      let e_step = @equal.thenc(
+        @simp.rewr_conv(e_eq),
+        @equal.thenc(rws, @equal.try_conv(unwind)),
+      )
+      let conv : @equal.Conv = t => {
+        let (f, args) = @basics.strip_comb(t)
+        guard f is Const(name, _) &&
+          (name == "has_call_b" || name == "has_call") &&
+          args.to_array() is [arg] &&
+          @basics.strip_comb(arg).0 is Const(c, _) &&
+          c.length() > 0 &&
+          c[0] >= 'A' &&
+          c[0] <= 'Z' else {
+          raise Failure("has_call_conv")
+        }
+        if name == "has_call_b" {
+          b_step(t)
+        } else {
+          e_step(t)
+        }
+      }
+      raw_has_call_conv_cache.val = Some(conv)
+      conv
+    }
+  }
+}
+
 ///|
 /// has_call_b(C(...)) and has_call(C(...)) for a constructor C, written
 /// out: the cases theorem, once, and the constructors compared.
 fn has_call_conv() -> @equal.Conv raise {
-  let b_eq = thm("has_call_b_eq")
-  let e_eq = thm("has_call_eq")
-  let rws = @simp.rewrite_conv(ths(calls_ctor_facts()))
-  let unwind = @equal.top_depth_conv(@ind_types.unwind_conv)
+  let raw = raw_has_call_conv()
   t => {
     let (f, args) = @basics.strip_comb(t)
-    guard f is Const(name, _) && (name == "has_call_b" || name == "has_call") &&
-      args.to_array() is [arg] &&
-      @basics.strip_comb(arg).0 is Const(c, _) &&
-      c.length() > 0 &&
-      c[0] >= 'A' &&
-      c[0] <= 'Z' else {
+    guard f is Const(name, _) &&
+      (name == "has_call_b" || name == "has_call") &&
+      args.to_array() is [arg] else {
       raise Failure("has_call_conv")
     }
-    let eq = if name == "has_call_b" { b_eq } else { e_eq }
-    @equal.thenc(@simp.rewr_conv(eq), @equal.thenc(rws, @equal.try_conv(unwind)))(t)
+    let (ctor, cargs) = @basics.strip_comb(arg)
+    guard ctor is Const(c, _) && c.length() > 0 && c[0] >= 'A' && c[0] <= 'Z' else {
+      raise Failure("has_call_conv")
+    }
+    if name == "has_call_b" && is_leaf_call_free_ctor(c) {
+      let cached = match leaf_has_call_b_cache.get(c) {
+        Some(th) => th
+        None => {
+          let arg_arr = cargs.to_array()
+          let vars = arg_arr.mapi((i, a) => {
+            @kernel.mk_var("__hc" + i.to_string(), @kernel.type_of(a))
+          })
+          let pat = @basics.list_mk_comb(
+            f,
+            @list.singleton(@basics.list_mk_comb(ctor, @list.List(vars))),
+          )
+          let th = @bool.genl(@list.List(vars), raw(pat))
+          leaf_has_call_b_cache[c] = th
+          th
+        }
+      }
+      return @bool.specl(cargs, cached)
+    }
+    raw(t)
   }
 }
 

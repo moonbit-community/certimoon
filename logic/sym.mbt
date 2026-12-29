@@ -394,9 +394,24 @@ fn rule_of(goal : @kernel.Term, name : String) -> @kernel.Thm raise {
   }
 }
 
+let norm_conv_cache : Ref[@equal.Conv?] = Ref::{ val: None }
+
 ///|
 /// Rewrites `norm_thms` (and `extra`) and numeral arithmetic to the end.
 pub fn norm_conv(extra~ : Array[@kernel.Thm] = []) -> @equal.Conv raise {
+  if extra.is_empty() {
+    match norm_conv_cache.val {
+      Some(c) => return c
+      None => {
+        let rw = @simp.rewrite_conv(ths(norm_thms()))
+        let c = @equal.repeatc(
+          @equal.changed_conv(@equal.thenc(rw, @calc_num.num_reduce_conv)),
+        )
+        norm_conv_cache.val = Some(c)
+        return c
+      }
+    }
+  }
   let rw = @simp.rewrite_conv(ths(norm_thms() + extra))
   @equal.repeatc(
     @equal.changed_conv(@equal.thenc(rw, @calc_num.num_reduce_conv)),

@@ -85,19 +85,87 @@ fn define_specs() -> Unit raise {
   )
 }
 
+let call_free_rws_cache : Ref[@tactics.Tactic?] = Ref::{ val: None }
+
+///|
+let call_free_step_cache : Ref[@tactics.Tactic?] = Ref::{ val: None }
+
+///|
+let leaf_call_free_cache : Map[String, @kernel.Thm] = Map([])
+
+///|
+fn call_free_cached_tactics() -> (@tactics.Tactic, @tactics.Tactic) raise {
+  match (call_free_rws_cache.val, call_free_step_cache.val) {
+    (Some(rws_tac), Some(step_tac)) => (rws_tac, step_tac)
+    _ => {
+      let rws = ths([thm("call_free_b"), @lists.thm("ALL"), @lists.thm("EX")])
+      let rws_tac = @simp.rewrite_tac(rws)
+      let hc_conv = @equal.changed_conv(@equal.top_depth_conv(has_call_conv()))
+      let step_tac = @tactics.repeat_tac(
+        seq([@tactics.conv_tac(hc_conv), rws_tac]),
+      )
+      call_free_rws_cache.val = Some(rws_tac)
+      call_free_step_cache.val = Some(step_tac)
+      (rws_tac, step_tac)
+    }
+  }
+}
+
 ///|
 /// Proves call_free_b of written-out code.
 pub fn call_free_tac() -> @tactics.Tactic raise {
-  let rws = ths([thm("call_free_b"), @lists.thm("ALL"), @lists.thm("EX")])
-  seq([
-    // a program's name is its code
-    @simp.pure_rewrite_tac(ths(programs)),
-    @simp.rewrite_tac(rws),
-    // blocks, loops and ifs: their bodies, until no has_call_b is left
-    @tactics.repeat_tac(
-      seq([@tactics.conv_tac(@equal.changed_conv(@equal.top_depth_conv(has_call_conv()))), @simp.rewrite_tac(rws)]),
-    ),
-  ])
+  let (rws_tac, step_tac) = call_free_cached_tactics()
+  g => {
+    if args_of(g.1, "call_free_b", 1) is Some([arg]) {
+      if args_of(arg, "CONS", 2) is Some([op, tail]) &&
+        tail is Const("NIL", _) {
+        let (ctor, cargs) = @basics.strip_comb(op)
+        if ctor is Const(c, _) && is_leaf_call_free_ctor(c) {
+          let cached = match leaf_call_free_cache.get(c) {
+            Some(th) => th
+            None => {
+              let arg_arr = cargs.to_array()
+              let vars = arg_arr.mapi((i, a) => {
+                @kernel.mk_var("__cf" + i.to_string(), @kernel.type_of(a))
+              })
+              let pat_op = @basics.list_mk_comb(ctor, @list.List(vars))
+              let pat_list = @lists.mk_list(
+                @list.singleton(pat_op),
+                @kernel.type_of(op),
+              )
+              let goal = @basics.list_mk_comb(
+                tm("call_free_b"),
+                @list.singleton(pat_list),
+              )
+              let th = @bool.genl(
+                @list.List(vars),
+                @tactics.prove(goal, seq([rws_tac, step_tac])),
+              )
+              leaf_call_free_cache[c] = th
+              th
+            }
+          }
+          return @tactics.accept_tac(@bool.specl(cargs, cached))(g)
+        }
+      }
+      if program_def(arg) is Some(d) {
+        return seq([@simp.pure_rewrite_tac(ths([d])), rws_tac, step_tac])(g)
+      }
+      if @basics.is_list(arg) {
+        let gs = seq([rws_tac, step_tac])(g)
+        if gs.1.is_empty() {
+          return gs
+        }
+      }
+    }
+    seq([
+      // a program's name is its code
+      @simp.pure_rewrite_tac(ths(programs)),
+      rws_tac,
+      // blocks, loops and ifs: their bodies, until no has_call_b is left
+      step_tac,
+    ])(g)
+  }
 }
 
 ///|
