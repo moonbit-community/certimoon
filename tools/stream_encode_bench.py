@@ -68,7 +68,7 @@ console.log(JSON.stringify({cpu:require("os").cpus()[0].model,node:process.versi
 
 
 def main():
-    text = (ROOT / "internal/deflate/deflate.wasm.mbt").read_bytes()
+    text = (ROOT / "zlib.wasm/raw/deflate/deflate.wasm.mbt").read_bytes()
     n = 256 * 1024
     payloads = [("Source", (text * (1 + n // len(text)))[:n]),
                 ("Random", random.Random(1951).randbytes(n))]

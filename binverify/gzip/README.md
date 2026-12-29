@@ -104,7 +104,7 @@ python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --theory-programs gzip_length_code,gzip_consumed_code,gzip_trailer_code,gzip_check_code,gzip_count_code,gzip_string_code,gzip_fixed_code,gzip_gate_code,gzip_raw_code,gzip_fold_code,gzip_inflate_code,gzip_inflate_member_code,gzip_concat_code,gzip_single_code,gzip_range_code,gzip_crc_code
 python3 -B tools/gzip_differential.py
 python3 -B tools/gzip_bench.py
-moon test -p moonbit-community/certimoon/gzip --target wasm --release
+moon test -p moonbit-community/zlib.wasm/gzip --target wasm --release
 moon test -p moonbit-community/certimoon/binverify/gzip --target wasm --release
 moon test -p moonbit-community/certimoon/compressspec --target wasm-gc --release
 moon test -p moonbit-community/certimoon/gzipproof --target wasm-gc --release

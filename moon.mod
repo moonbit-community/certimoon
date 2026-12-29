@@ -7,6 +7,7 @@ import {
   "moonbitlang/hol_light_library@0.1.0",
   "moonbitlang/hol_light_solvers@0.1.0",
   "moonbitlang/hol_light_theories@0.1.0",
+  "moonbit-community/zlib.wasm@0.1.0",
 }
 
 readme = "README.md"

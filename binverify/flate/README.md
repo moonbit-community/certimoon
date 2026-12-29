@@ -46,7 +46,7 @@ python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --theory inflateproof/__snapshot__/theory.md \
   --theory-programs flate_length_code,flate_publish_code,flate_raw_code,flate_inflate_dict_code,flate_inflate_code,flate_dispatch_dict_code,flate_dispatch_code
 python3 -B tools/flate_differential.py
-moon test -p moonbit-community/certimoon/flate --target wasm --release
+moon test -p moonbit-community/zlib.wasm/flate --target wasm --release
 moon test -p moonbit-community/certimoon/binverify/flate --target wasm --release
 moon test -p moonbit-community/certimoon/inflateproof --target wasm-gc --release
 moon run cmd/flate --target wasm-gc --release -- verify

@@ -1,0 +1,19 @@
+import {
+  "moonbit-community/zlib.wasm/flate",
+}
+
+// Formally verified RFC 1950 (zlib) + RFC 1951 (DEFLATE) codec.
+// See PLAN.md and PLAN_V2.md for the architecture, verification roadmap, and trust boundary.
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/zlib.wasm/raw/deflate",
+  "moonbit-community/zlib.wasm/raw/stream_decode" @decoder,
+  "moonbit-community/zlib.wasm/internal/zlib_kernel" @kernel,
+}
+
+#cfg(target="wasm")
+import {
+  "moonbitlang/core/buffer",
+  "moonbit-community/zlib.wasm" @zlib,
+} for "test"

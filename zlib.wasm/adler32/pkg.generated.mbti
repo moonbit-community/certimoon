@@ -1,0 +1,17 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/zlib.wasm/adler32"
+
+// Values
+pub fn checksum(BytesView) -> UInt32
+
+pub fn update(UInt32, BytesView) -> UInt32
+
+pub fn update_bytes(UInt32, Bytes, Int32, Int32) -> UInt32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -7,4 +7,5 @@ members = [
   "../hol-light.mbt/theories",
   "compcert/common",
   "compcert/backend",
+  "zlib.wasm",
 ]

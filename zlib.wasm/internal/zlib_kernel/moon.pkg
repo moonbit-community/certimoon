@@ -1,0 +1,12 @@
+#cfg(target="wasm")
+import {
+  "moonbit-community/zlib.wasm/raw/inflate",
+  "moonbit-community/zlib.wasm/raw/adler32",
+}
+
+options(
+  targets: {
+    "entry.mbt": [ "wasm" ],
+    "framing.wasm.mbt": [ "wasm" ],
+  },
+)

@@ -160,7 +160,7 @@ console.log(
 def main() -> int:
     abi_dir = export_js_abi.DEFAULT_OUT
     manifest = export_js_abi.export_all(export_js_abi.BUILD, abi_dir)
-    text = (ROOT / "internal/deflate/deflate.wasm.mbt").read_bytes()
+    text = (ROOT / "zlib.wasm/raw/deflate/deflate.wasm.mbt").read_bytes()
     n = 256 * 1024
     payloads = {
         "Source": b64((text * (1 + n // len(text)))[:n]),

@@ -864,22 +864,31 @@ MoonBit `--target wasm --release` binary in `binverify/*`, with total
 correctness (non-trapping termination) against pure HOL specifications in
 `compressspec/`.
 
-### Public MoonBit packages
+### Standalone MoonBit module (`zlib.wasm/`)
 
-- `checksum/crc32`: reusable 8 KiB slice-by-8 CRC-32 lookup table and
-  streaming/one-shot checksum API.
-- `flate`: raw DEFLATE one-shot `encode`/`decode`/`decode_prefix`/`decode_with_dict`
-  (`Store`, `Fast`, `Standard` modes) and streaming `IncrementalEncoder`
-  (with `Continue`, `SyncFlush`, `Finish`) and `IncrementalDecoder`.
-- `zlib`: RFC 1950 one-shot and incremental encode/decode with Adler-32
-  verification, `SyncFlush`, and resumable `FDICT` (`NeedDictionary` /
-  `WrongDictionary`).
-- `gzip`: RFC 1952 one-shot and incremental encode/decode with CRC-32/ISIZE
-  verification, `SyncFlush`, and concatenated member support.
+The zero-dependency `--target wasm` runtime lives in its own publishable
+workspace module [`zlib.wasm/`](zlib.wasm/README.md) (`name = "moonbit-community/zlib.wasm"`):
 
-The shared low-level Wasm implementations live under `internal/`
-(`crc32`, `adler32`, `inflate`, `deflate`, `stream`, `stream_decode`) and
-are compiled into 7 standalone verified release binaries under `binverify/`.
+- `moonbit-community/zlib.wasm` (root): RFC 1950 `zlib` one-shot and incremental
+  encode/decode with SIMD Adler-32, `SyncFlush`, and resumable `FDICT`
+  (`NeedDictionary` / `WrongDictionary`).
+- `moonbit-community/zlib.wasm/flate`: RFC 1951 raw DEFLATE one-shot
+  `encode`/`decode`/`decode_prefix`/`decode_with_dict` (`Store`, `Fast`,
+  `Standard` modes) and streaming `IncrementalEncoder` (with `Continue`,
+  `SyncFlush`, `Finish`) and `IncrementalDecoder`.
+- `moonbit-community/zlib.wasm/gzip`: RFC 1952 one-shot and incremental
+  encode/decode with CRC-32/ISIZE verification, `SyncFlush`, and concatenated
+  member support.
+- `moonbit-community/zlib.wasm/crc32`: reusable 8 KiB slice-by-8 IEEE CRC-32
+  lookup table and streaming/one-shot checksum API.
+- `moonbit-community/zlib.wasm/adler32`: SIMD128 Adler-32 checksum API.
+- `moonbit-community/zlib.wasm/raw/{crc32,adler32,inflate,deflate,stream_encode,stream_decode}`:
+  low-level `#borrow` linear-memory inline-WAT kernel packages used directly by
+  `binverify/*` with zero extra wrapper functions (while `internal/zlib_kernel`
+  and `gzip/internal/kernel` remain package-internal).
+
+The 7 standalone verified release binaries remain under `binverify/` in
+`certimoon` and import `moonbit-community/zlib.wasm` across the workspace.
 
 ### 7-codec verification matrix
 

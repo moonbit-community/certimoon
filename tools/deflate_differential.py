@@ -175,7 +175,7 @@ def corpora(rng):
         for fmt, size in [("flate", None), ("flate", 40000), ("gzip", None),
                           *(("zlib", d) for d in (None, 0, 1, 256, 32768, 40000))]:
             yield "random", fmt, data, None if size is None else rng.randbytes(size)
-    code = (ROOT / "internal/deflate/deflate.wasm.mbt").read_bytes()
+    code = (ROOT / "zlib.wasm/raw/deflate/deflate.wasm.mbt").read_bytes()
     page = rng.randbytes(32768)
     for fmt in ["flate", "zlib", "gzip"]:
         for label, data in [("text", code*7), ("overlap", b"Z"*131073),

@@ -1,0 +1,11 @@
+#cfg(target="wasm")
+import {
+  "moonbit-community/zlib.wasm/raw/adler32" @kernel,
+}
+
+options(
+  targets: {
+    "adler32.mbt": [ "wasm" ],
+    "adler32_test.mbt": [ "wasm" ],
+  },
+)

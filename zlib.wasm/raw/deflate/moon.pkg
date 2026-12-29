@@ -1,0 +1,14 @@
+#cfg(target="wasm")
+import {
+  "moonbit-community/zlib.wasm/raw/adler32",
+  "moonbit-community/zlib.wasm/raw/crc32",
+}
+
+options(targets: {
+  "standard.mbt": [ "wasm" ],
+  "matcher.wasm.mbt": [ "wasm" ],
+  "trees.wasm.mbt": [ "wasm" ],
+  "dynamic.wasm.mbt": [ "wasm" ],
+  "entry.mbt": [ "wasm" ],
+  "deflate.wasm.mbt": [ "wasm" ],
+})

@@ -1,0 +1,121 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/zlib.wasm/gzip"
+
+import {
+  "moonbit-community/zlib.wasm/crc32",
+  "moonbit-community/zlib.wasm/flate",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ENCODE_FAST_WORKSPACE_BYTES : Int32 = 196672
+
+pub const ENCODE_STANDARD_WORKSPACE_BYTES : Int32 = 360512
+
+pub const ENCODE_WORKSPACE_BYTES : Int32 = 64
+
+pub const STATUS_CHECKSUM_MISMATCH : Int32 = -7
+
+pub const STATUS_INVALID : Int32 = -1
+
+pub const STATUS_OUTPUT_FULL : Int32 = -2
+
+pub const STATUS_WORKSPACE_TOO_SMALL : Int32 = -4
+
+pub const STREAM_DECODE_STATE_BYTES : Int32 = 40960
+
+pub const STREAM_ENCODE_FAST_STATE_BYTES : Int32 = 295264
+
+pub const STREAM_ENCODE_STANDARD_STATE_BYTES : Int32 = 459104
+
+pub const STREAM_ENCODE_STORE_STATE_BYTES : Int32 = 98656
+
+pub const TABLE_BYTES : Int32 = 8192
+
+pub const WORKSPACE_BYTES : Int32 = 4096
+
+pub fn decode(Bytes, Int32) -> Result[Bytes, DecodeError]
+
+pub fn decode_prefix(Bytes, Int32) -> Result[DecodePrefixResult, DecodeError]
+
+pub fn deflate_bound(Int32) -> Int32
+
+pub fn deflate_into(Bytes, FixedArray[Byte], @crc32.Table, FixedArray[Byte], mode? : EncodeMode) -> Int32
+
+pub fn encode(Bytes, mode? : EncodeMode) -> Result[Bytes, EncodeError]
+
+pub fn encode_workspace_bytes(EncodeMode) -> Int32
+
+pub fn gzip_inflate(Bytes, FixedArray[Byte], FixedArray[Byte], FixedArray[Byte]) -> Int32
+
+pub fn gzip_inflate_member(Bytes, FixedArray[Byte], FixedArray[Byte], FixedArray[Byte]) -> Int32
+
+pub fn inflate_into(Bytes, FixedArray[Byte], @crc32.Table, FixedArray[Byte]) -> Int32
+
+pub fn inflate_member_into(Bytes, FixedArray[Byte], @crc32.Table, FixedArray[Byte]) -> Int32
+
+pub fn stream_encode_state_bytes(EncodeMode) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum DecodeError {
+  Invalid
+  OutputFull
+  WorkspaceTooSmall
+  ChecksumMismatch
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DecodePrefixResult {
+  output : Bytes
+  consumed : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EncodeError {
+  Invalid
+  OutputFull
+  WorkspaceTooSmall
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EncodeMode {
+  Store
+  Fast
+  Standard
+}
+
+type IncrementalDecoder
+pub fn IncrementalDecoder::finish(Self) -> Result[Bytes, StreamDecodeError]
+pub fn IncrementalDecoder::new(table? : @crc32.Table, concatenated? : Bool) -> Self
+pub fn IncrementalDecoder::push(Self, Bytes, eof? : Bool) -> Result[Bytes, StreamDecodeError]
+pub fn IncrementalDecoder::reset(Self) -> Unit
+pub fn IncrementalDecoder::step(Self, Bytes, Int32, Int32, FixedArray[Byte], Int32, Int32, eof? : Bool) -> Result[@flate.StreamProgress, StreamDecodeError]
+
+type IncrementalEncoder
+pub fn IncrementalEncoder::finish(Self, src? : Bytes) -> Result[Bytes, @flate.StreamError]
+pub fn IncrementalEncoder::new(mode? : EncodeMode, table? : @crc32.Table) -> Self
+pub fn IncrementalEncoder::push(Self, Bytes) -> Result[Bytes, @flate.StreamError]
+pub fn IncrementalEncoder::step(Self, Bytes, FixedArray[Byte], src_off? : Int32, src_len? : Int32, dst_off? : Int32, dst_cap? : Int32, action? : @flate.FlushAction) -> Result[@flate.StreamProgress, @flate.StreamError]
+pub fn IncrementalEncoder::sync_flush(Self, src? : Bytes) -> Result[Bytes, @flate.StreamError]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StreamDecodeError {
+  Invalid
+  StateTooSmall
+  WorkspaceTooSmall
+  ChecksumMismatch
+}
+
+// Type aliases
+pub using @flate {type FlushAction}
+
+pub using @flate {type StreamError}
+
+pub using @flate {type StreamProgress}
+
+pub using @flate {type StreamStatus}
+
+// Traits

@@ -2,7 +2,7 @@ pkgtype(kind: "foreign_library")
 
 #cfg(target="wasm")
 import {
-  "moonbit-community/certimoon/internal/crc32" @kernel,
+  "moonbit-community/zlib.wasm/raw/crc32" @kernel,
 }
 
 options(

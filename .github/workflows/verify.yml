@@ -57,10 +57,13 @@ jobs:
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/stream_encode/stream_encode.wasm" \
             --export deflate_init --export deflate_step --prefix stream --check streamencodeproof/stream_code.mbt
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/stream_decode/stream_decode.wasm" \
-            --export inflate_init --export inflate_step --prefix sdec --check streamdecodeproof/sdec_code.mbt
+            --export inflate_init --export inflate_step --prefix decoder --check streamdecodeproof/decoder_code.mbt
       - name: Run MoonBit Wasm runtime unit tests
         run: |
-          for pkg in checksum/crc32 flate zlib gzip binverify/crc32 binverify/flate binverify/zlib binverify/gzip binverify/deflate binverify/stream_encode binverify/stream_decode; do
+          for pkg in "" "/flate" "/gzip" "/crc32" "/adler32"; do
+            moon test -p "moonbit-community/zlib.wasm$pkg" --target wasm --release
+          done
+          for pkg in binverify/crc32 binverify/flate binverify/zlib binverify/gzip binverify/deflate binverify/stream_encode binverify/stream_decode; do
             moon test -p "moonbit-community/certimoon/$pkg" --target wasm --release
           done
       - name: Run Python tool unit tests and differential suites
@@ -68,7 +71,7 @@ jobs:
           (cd tools && python3 -B -m unittest discover -p '*_test.py')
           python3 -B tools/crc32_differential.py
           python3 -B tools/flate_differential.py
-          python3 -B tools/zlib_differential.py
+          python3 -B tools/zlib_differential.py --wasm _build/wasm/release/build/moonbit-community/certimoon/binverify/zlib/zlib.wasm
           python3 -B tools/gzip_differential.py
           python3 -B tools/deflate_differential.py
           python3 -B tools/stream_encode_differential.py

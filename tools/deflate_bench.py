@@ -120,8 +120,8 @@ def corpora():
     return [
         ("MoonBit", join(sorted((ROOT / "compressspec").glob("*.mbt")))),
         ("Python", join(sorted((ROOT / "tools").glob("*.py")))[:200 * 1024]),
-        ("Documentation", join([ROOT / "README.md", ROOT / "zlib/PLAN.md",
-                                ROOT / "zlib/PLAN_V2.md", *sorted((ROOT / "binverify").glob("*/README.md"))])),
+        ("Documentation", join([ROOT / "README.md", ROOT / "zlib.wasm/PLAN.md",
+                                ROOT / "zlib.wasm/PLAN_V2.md", *sorted((ROOT / "binverify").glob("*/README.md"))])),
         ("Theory JSON", join(ROOT / pkg / "__snapshot__/theory.json"
                              for pkg in ("compressspec", "crc32proof"))),
         ("Wasm", b"".join((BUILD / pkg / f"{pkg}.wasm").read_bytes()

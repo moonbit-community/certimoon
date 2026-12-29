@@ -1,0 +1,19 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/zlib.wasm/raw/inflate"
+
+// Values
+#alias(inflate_into)
+pub fn flate_inflate(Bytes, FixedArray[Byte], FixedArray[Byte]) -> Int32
+
+#alias(inflate_into_dict)
+pub fn flate_inflate_dict(Bytes, FixedArray[Byte], Bytes, FixedArray[Byte]) -> Int32
+
+pub fn inflate_raw(Bytes, Int32, Int32, FixedArray[Byte], Int32, Int32, Bytes, Int32, Int32, FixedArray[Byte], Int32) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

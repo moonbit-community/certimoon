@@ -195,7 +195,7 @@ python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --theory-programs zlib_length_code,zlib_check_dict_code,zlib_trailer_code,zlib_header_code,zlib_raw_code,zlib_expected_code,zlib_update_code,zlib_adler32_update_code,zlib_inflate_dict_code,zlib_inflate_code,zlib_dispatch_dict_code,zlib_dispatch_code,zlib_finish_code
 python3 -B tools/zlib_differential.py --wasm "$wasm"
 moon test -p moonbit-community/certimoon/binverify/zlib --target wasm --release
-moon test -p moonbit-community/certimoon/zlib --target wasm --release
+moon test -p moonbit-community/zlib.wasm --target wasm --release
 moon test -p moonbit-community/certimoon/zlibproof --target wasm-gc --release
 moon run cmd/zlib --target wasm-gc --release -- verify
 python3 -B tools/review_site.py --out /tmp/certimoon-zlib-review \

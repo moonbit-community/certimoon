@@ -1,0 +1,26 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/zlib.wasm/crc32"
+
+// Values
+pub const TABLE_BYTES : Int32 = 8192
+
+pub fn checksum(BytesView) -> UInt32
+
+pub fn init_table(FixedArray[Byte]) -> Int32
+
+pub fn update(UInt32, BytesView) -> UInt32
+
+pub fn update_bytes(UInt32, Bytes, Int32, Int32, FixedArray[Byte]) -> UInt32
+
+// Errors
+
+// Types and methods
+type Table
+pub fn Table::borrow_bytes(Self) -> FixedArray[Byte]
+pub fn Table::checksum(Self, BytesView) -> UInt32
+pub fn Table::new() -> Self
+pub fn Table::update(Self, UInt32, BytesView) -> UInt32
+
+// Type aliases
+
+// Traits

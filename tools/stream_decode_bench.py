@@ -76,7 +76,7 @@ console.log(JSON.stringify({cpu:require("os").cpus()[0].model,node:process.versi
 
 
 def main():
-    source = (ROOT / "internal/inflate/inflate.wasm.mbt").read_bytes()
+    source = (ROOT / "zlib.wasm/raw/inflate/inflate.wasm.mbt").read_bytes()
     n = 256 * 1024
     text = (source * (n // len(source) + 1))[:n]
     rand = random.Random(1951).randbytes(n)

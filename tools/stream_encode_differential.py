@@ -24,7 +24,7 @@ TABLE = b"".join(reference_table())
 def vectors():
     rng = random.Random(19511950)
     page = rng.randbytes(32768)
-    text = (ROOT / "internal/deflate/deflate.wasm.mbt").read_bytes()
+    text = (ROOT / "zlib.wasm/raw/deflate/deflate.wasm.mbt").read_bytes()
     corpus = [(str(n), rng.randbytes(n))
               for n in (0, 1, 7, 1000, 32767, 32768, 32769, 65536, 100000)]
     corpus += [("window", page * 4), ("repeat", b"A" * 131073),

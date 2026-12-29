@@ -60,7 +60,7 @@ def gzip_wrap(raw, data, extra=None, name=None, comment=None, fhcrc=False, ftext
 
 def inputs(rng):
     page = rng.randbytes(32768)
-    text = (ROOT / "internal/inflate").glob("*.wasm.mbt")
+    text = (ROOT / "zlib.wasm/raw/inflate").glob("*.wasm.mbt")
     source = b"".join(p.read_bytes() for p in sorted(text))
     for label, data in [("empty", b""), ("byte", b"x"), ("short", b"hello world!"),
                         ("text", source), ("overlap", b"abac" * 32769),
@@ -140,7 +140,7 @@ def vectors():
 def zlib_vectors():
     rng = random.Random(195021)
     cases = []
-    source = (ROOT / "internal/stream_decode/frame.wasm.mbt").read_bytes()
+    source = (ROOT / "zlib.wasm/raw/stream_decode/frame.wasm.mbt").read_bytes()
     for label, data in [("empty", b""), ("one", b"Z"), ("short", b"hello zlib M21!"),
                         ("source", source), ("repeat", b"xyz" * 12000),
                         ("random", rng.randbytes(40000))]:
@@ -198,7 +198,7 @@ def zlib_vectors():
 def gzip_vectors():
     rng = random.Random(195221)
     cases = []
-    source = (ROOT / "internal/stream_decode/decode.wasm.mbt").read_bytes()
+    source = (ROOT / "zlib.wasm/raw/stream_decode/decode.wasm.mbt").read_bytes()
     # All 16 combinations of FTEXT / FHCRC / FEXTRA / FNAME / FCOMMENT + XLEN=0 + large optional fields!
     for flags in range(32):
         ftext = bool(flags & 1)

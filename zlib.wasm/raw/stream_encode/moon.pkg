@@ -1,0 +1,9 @@
+#cfg(target="wasm")
+import {
+  "moonbitlang/core/buffer",
+  "moonbit-community/zlib.wasm/raw/adler32",
+  "moonbit-community/zlib.wasm/raw/crc32",
+  "moonbit-community/zlib.wasm/raw/deflate",
+}
+
+options(targets: { "encode.wasm.mbt": [ "wasm" ], "memory.wasm.mbt": [ "wasm" ], "driver.wasm.mbt": [ "wasm" ] })

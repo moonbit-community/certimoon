@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/zlib.wasm/gzip/internal/kernel"
+
+// Values
+pub fn gzip_inflate(Bytes, FixedArray[Byte], FixedArray[Byte], FixedArray[Byte]) -> Int32
+
+pub fn gzip_inflate_member(Bytes, FixedArray[Byte], FixedArray[Byte], FixedArray[Byte]) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

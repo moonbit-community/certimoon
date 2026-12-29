@@ -2,7 +2,7 @@ pkgtype(kind: "foreign_library")
 
 #cfg(target="wasm")
 import {
-  "moonbit-community/certimoon/internal/stream_decode" @decoder,
+  "moonbit-community/zlib.wasm/raw/stream_decode" @decoder,
 }
 
 options(

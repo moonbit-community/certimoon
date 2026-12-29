@@ -1,0 +1,16 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/zlib.wasm/internal/zlib_kernel"
+
+// Values
+pub fn zlib_inflate(Bytes, FixedArray[Byte], FixedArray[Byte]) -> Int32
+
+#alias(inflate_into_dict)
+pub fn zlib_inflate_dict(Bytes, FixedArray[Byte], Bytes, Int32, FixedArray[Byte]) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -22,7 +22,7 @@ WASM = ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify/z
 
 def corpora(text_path=None):
     text = (text_path.read_bytes() if text_path else
-            (ROOT / "README.md").read_bytes() + (ROOT / "zlib/PLAN.md").read_bytes())
+            (ROOT / "README.md").read_bytes() + (ROOT / "zlib.wasm/PLAN.md").read_bytes())
     repetitive = (b"A" * 16384 + b"abcd1234" * 2048) * 8
     for name, data in (("text", text), ("repetitive", repetitive)):
         stream = zlib.compress(data, 6)

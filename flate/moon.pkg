@@ -1,8 +1,0 @@
-#cfg(target="wasm")
-import {
-  "moonbitlang/core/buffer",
-  "moonbit-community/certimoon/internal/stream_decode" @decoder,
-  "moonbit-community/certimoon/internal/deflate",
-  "moonbit-community/certimoon/internal/stream",
-  "moonbit-community/certimoon/internal/inflate",
-}

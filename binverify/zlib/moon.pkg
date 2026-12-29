@@ -2,8 +2,8 @@ pkgtype(kind: "foreign_library")
 
 #cfg(target="wasm")
 import {
-  "moonbit-community/certimoon/internal/adler32",
-  "moonbit-community/certimoon/zlib" @inflate,
+  "moonbit-community/zlib.wasm/raw/adler32" @adler32,
+  "moonbit-community/zlib.wasm" @inflate,
 }
 
 options(

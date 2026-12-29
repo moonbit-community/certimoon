@@ -1,0 +1,21 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/zlib.wasm/raw/deflate"
+
+// Values
+pub fn bound(Int32, Int32) -> Int32
+
+pub fn deflate_raw(Bytes, FixedArray[Byte], Int32, Bytes, Int32, FixedArray[Byte]) -> Int32
+
+pub fn encode_block_raw(Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> Int32
+
+pub fn gzip_deflate(Bytes, FixedArray[Byte], Int32, FixedArray[Byte], FixedArray[Byte]) -> Int32
+
+pub fn zlib_deflate(Bytes, FixedArray[Byte], Int32, Bytes, Int32, FixedArray[Byte]) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

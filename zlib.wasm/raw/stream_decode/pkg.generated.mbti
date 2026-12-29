@@ -1,0 +1,17 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/zlib.wasm/raw/stream_decode"
+
+// Values
+pub fn inflate_init(FixedArray[Byte], Int32) -> Int32
+
+pub fn inflate_step(FixedArray[Byte], Bytes, Int32, Int32, FixedArray[Byte], Int32, Int32, Bytes, Int32, FixedArray[Byte], Int32) -> Int32
+
+pub fn read(FixedArray[Byte], Int32) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

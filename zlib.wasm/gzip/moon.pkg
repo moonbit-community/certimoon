@@ -1,0 +1,21 @@
+import {
+  "moonbit-community/zlib.wasm/flate",
+}
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/zlib.wasm/raw/deflate",
+  "moonbit-community/zlib.wasm/raw/stream_decode" @decoder,
+  "moonbit-community/zlib.wasm/gzip/internal/kernel",
+  "moonbit-community/zlib.wasm/crc32",
+}
+
+options(
+  targets: { "decode.wasm.mbt": [ "wasm" ], "decode_wasm_test.mbt": [ "wasm" ] },
+)
+
+#cfg(target="wasm")
+import {
+  "moonbitlang/core/buffer",
+  "moonbit-community/zlib.wasm/crc32",
+} for "test"

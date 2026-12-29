@@ -2,12 +2,12 @@ pkgtype(kind: "foreign_library")
 
 #cfg(target="wasm")
 import {
-  "moonbit-community/certimoon/internal/stream" @stream,
+  "moonbit-community/zlib.wasm/raw/stream_encode" @stream,
 }
 
 #cfg(target="wasm")
 import {
-  "moonbit-community/certimoon/checksum/crc32",
+  "moonbit-community/zlib.wasm/crc32",
 } for "test"
 
 options(

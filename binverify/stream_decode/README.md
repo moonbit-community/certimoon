@@ -367,9 +367,9 @@ python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --export inflate_init --export inflate_step --prefix decoder \
   --check streamdecodeproof/decoder_code.mbt \
   --theory streamdecodeproof/__snapshot__/theory.md --theory-programs "$programs"
-moon test -p moonbit-community/certimoon/flate --target wasm --release
-moon test -p moonbit-community/certimoon/zlib --target wasm --release
-moon test -p moonbit-community/certimoon/gzip --target wasm --release
+moon test -p moonbit-community/zlib.wasm/flate --target wasm --release
+moon test -p moonbit-community/zlib.wasm --target wasm --release
+moon test -p moonbit-community/zlib.wasm/gzip --target wasm --release
 moon test -p moonbit-community/certimoon/binverify/stream_decode --target wasm --release
 python3 -B tools/stream_decode_differential.py
 python3 -B tools/stream_decode_bench.py
