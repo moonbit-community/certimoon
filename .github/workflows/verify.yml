@@ -61,19 +61,19 @@ jobs:
         run: |
           BUILD=_build/wasm/release/build/moonbit-community/certimoon/binverify
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/crc32/crc32.wasm" \
-            --export crc32_init_table --export crc32_update --prefix crc32 --check crc32proof/crc32_code.mbt
+            --export crc32_init_table --export crc32_update --prefix crc32 --ignore-metadata --check crc32proof/crc32_code.mbt
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/flate/flate.wasm" \
-            --export flate_inflate --export flate_inflate_dict --prefix flate --check inflateproof/flate_code.mbt
+            --export flate_inflate --export flate_inflate_dict --prefix flate --ignore-metadata --check inflateproof/flate_code.mbt
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/zlib/zlib.wasm" \
-            --export zlib_inflate --export zlib_inflate_dict --export adler32_update --prefix zlib --check zlibproof/zlib_code.mbt
+            --export zlib_inflate --export zlib_inflate_dict --export adler32_update --prefix zlib --ignore-metadata --check zlibproof/zlib_code.mbt
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/gzip/gzip.wasm" \
-            --export gzip_inflate_member --export gzip_inflate --prefix gzip --check gzipproof/gzip_code.mbt
+            --export gzip_inflate_member --export gzip_inflate --prefix gzip --ignore-metadata --check gzipproof/gzip_code.mbt
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/deflate/deflate.wasm" \
-            --export deflate_raw --export zlib_deflate --export gzip_deflate --prefix deflate --check deflateproof/deflate_code.mbt
+            --export deflate_raw --export zlib_deflate --export gzip_deflate --prefix deflate --ignore-metadata --check deflateproof/deflate_code.mbt
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/stream_encode/stream_encode.wasm" \
-            --export deflate_init --export deflate_step --prefix stream --check streamencodeproof/stream_code.mbt
+            --export deflate_init --export deflate_step --prefix stream --ignore-metadata --check streamencodeproof/stream_code.mbt
           python3 -B tools/extract_wasm_export.py --wasm "$BUILD/stream_decode/stream_decode.wasm" \
-            --export inflate_init --export inflate_step --prefix decoder --check streamdecodeproof/decoder_code.mbt
+            --export inflate_init --export inflate_step --prefix decoder --ignore-metadata --check streamdecodeproof/decoder_code.mbt
       - name: Run MoonBit Wasm runtime unit tests
         run: |
           for pkg in "" "/flate" "/gzip" "/crc32" "/adler32"; do

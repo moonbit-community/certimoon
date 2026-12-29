@@ -542,6 +542,16 @@ class ExtractWasmExportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing Func_native declaration for entry_code"):
             ext.check_theory_signatures(native, dict(zip(["helper_code", "entry_code"], funcs)))
 
+    def test_ignore_metadata_allows_producer_change_but_rejects_code_change(self):
+        self.write_bindings(SAMPLE_WAT)
+        # Producer/sha256 metadata change fails strict --check but passes --ignore-metadata.
+        self.wat.write_text(SAMPLE_WAT.replace("test-ver", "other-ver"))
+        self.cli("--check", expected=1)
+        self.cli("--check", "--ignore-metadata", expected=0)
+        # Actual Wasm instruction drift must still fail --ignore-metadata.
+        self.wat.write_text(SAMPLE_WAT.replace("i32.const 4", "i32.const 8"))
+        self.assertIn("i32.const 8", self.cli("--check", "--ignore-metadata", expected=1))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1069,6 +1069,11 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", help="Write generated MoonBit test file")
     mode.add_argument("--check", help="Check generated MoonBit test file matches the .wasm binary")
+    parser.add_argument(
+        "--ignore-metadata",
+        action="store_true",
+        help="With --check, ignore build-environment metadata (sha256, producer, tools) while checking all Wasm code/state verbatim",
+    )
     parser.add_argument("--theory", help="Optional theory.md snapshot to verify program blocks against")
     parser.add_argument(
         "--theory-programs",
@@ -1080,6 +1085,22 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
+
+
+_METADATA_PATTERNS = (
+    (re.compile(r"^(// SHA-256: ).*$", re.MULTILINE), r"\1<ignored>"),
+    (re.compile(r"^(// Producer: ).*$", re.MULTILINE), r"\1<ignored>"),
+    (re.compile(r"^(// Validated and printed by ).*$", re.MULTILINE), r"\1<ignored>"),
+    (re.compile(r'^(  sha256: )"[^"]*",?$', re.MULTILINE), r'\1"<ignored>",'),
+    (re.compile(r'^(  producer: )"[^"]*",?$', re.MULTILINE), r'\1"<ignored>",'),
+    (re.compile(r'^(  tools: )"[^"]*",?$', re.MULTILINE), r'\1"<ignored>",'),
+)
+
+
+def normalize_metadata(text: str) -> str:
+    for pattern, repl in _METADATA_PATTERNS:
+        text = pattern.sub(repl, text)
+    return text
 
 
 def run(args: argparse.Namespace) -> int:
@@ -1134,11 +1155,13 @@ def run(args: argparse.Namespace) -> int:
         print(f"error: {check_path} does not exist", file=sys.stderr)
         return 1
     actual = check_path.read_text(encoding="utf-8")
-    if actual != rendered:
+    expected_cmp = normalize_metadata(rendered) if args.ignore_metadata else rendered
+    actual_cmp = normalize_metadata(actual) if args.ignore_metadata else actual
+    if actual_cmp != expected_cmp:
         diff = "\n".join(
             difflib.unified_diff(
-                actual.splitlines(),
-                rendered.splitlines(),
+                actual_cmp.splitlines(),
+                expected_cmp.splitlines(),
                 fromfile=str(check_path),
                 tofile=f"extracted:{wasm_rel}",
                 lineterm="",
