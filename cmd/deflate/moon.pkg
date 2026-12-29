@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/certimoon/deflateproof",
+  "moonbit-community/certimoon/zlibproof/deflate" @deflateproof,
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/pp",
   "moonbitlang/core/env",

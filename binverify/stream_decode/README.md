@@ -174,7 +174,7 @@ data segment is the compiler's four-byte marker `e0 ff ff ff` at 10008.
 There are no imports, globals, indirect calls, `br_table` instructions,
 reference-counting helpers or allocator calls.
 
-The [generated manifest](../../streamdecodeproof/decoder_code.mbt)
+The [generated manifest](../../zlibproof/stream_decode/decoder_code.mbt)
 records signatures, locals, every call site and the instruction bodies for
 all 37 functions. The table lists distinct callees by original function index.
 
@@ -365,16 +365,16 @@ shasum -a 256 "$wasm"
 programs=sd_length_code,sd_field_code,sd_symbol_code,sd_build_code,sd_emit_code,sd_copy_code,sd_fill_code,sd_scan_nul_code,sd_width_code,sd_put_code,sd_read_code,sd_init_body_code,sd_crc32_update_raw_code,sd_adler32_update_code,sd_step_code,sd_init_code,sd_step_body_code,sd_raw_body_code,sd_token_code,sd_header_code,sd_expand_code,sd_tables_code,sd_cl_order_code,sd_end_block_code,sd_advance_code,sd_trailer_code,sd_gzip_header_code,sd_gzip_next_code,sd_zlib_header_code,sd_report_code,sd_seed_ring_code,sd_valid_code,sd_emit_entry_code,sd_copy_entry_code,sd_fill_entry_code,sd_put_entry_code,sd_crc32_update_code
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --export inflate_init --export inflate_step --prefix decoder \
-  --check streamdecodeproof/decoder_code.mbt \
-  --theory streamdecodeproof/__snapshot__/theory.md --theory-programs "$programs"
+  --check zlibproof/stream_decode/decoder_code.mbt \
+  --theory zlibproof/stream_decode/__snapshot__/theory.md --theory-programs "$programs"
 moon test -p moonbit-community/zlib.wasm/flate --target wasm --release
 moon test -p moonbit-community/zlib.wasm --target wasm --release
 moon test -p moonbit-community/zlib.wasm/gzip --target wasm --release
 moon test -p moonbit-community/certimoon/binverify/stream_decode --target wasm --release
 python3 -B tools/stream_decode_differential.py
 python3 -B tools/stream_decode_bench.py
-moon test -p moonbit-community/certimoon/compressspec --target wasm-gc --release
-moon test -p moonbit-community/certimoon/streamdecodeproof --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/spec --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/stream_decode --target wasm-gc --release
 moon run cmd/stream_decode --target wasm-gc --release -- components
 moon run cmd/stream_decode --target wasm-gc --release -- verify
 ```

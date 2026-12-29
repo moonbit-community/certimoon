@@ -37,16 +37,16 @@ PACKAGES = [
     "logic",
     "tlsf",
     "crc32",
-    "crc32proof",
     "binverify/bsearch",
-    "compressspec",
-    "adlerproof",
-    "inflateproof",
-    "zlibproof",
-    "gzipproof",
-    "deflateproof",
-    "streamencodeproof",
-    "streamdecodeproof",
+    "zlibproof/spec",
+    "zlibproof/crc32",
+    "zlibproof/adler",
+    "zlibproof/inflate",
+    "zlibproof/zlib",
+    "zlibproof/gzip",
+    "zlibproof/deflate",
+    "zlibproof/stream_encode",
+    "zlibproof/stream_decode",
 ]
 DEFINING = {"definition", "relation", "datatype", "record", "constant",
             "type definition", "specification", "program"}
@@ -205,7 +205,7 @@ class Site:
         paths = theories if theories is not None else [
             os.path.join(pkg, "__snapshot__", filename)
             for pkg in PACKAGES
-            for filename in (("common.json", "theory.json") if pkg == "inflateproof"
+            for filename in (("common.json", "theory.json") if pkg == "zlibproof/inflate"
                              else ("theory.json",))]
         for path in paths:
             with open(os.path.join(root, path)) as f:
@@ -451,11 +451,10 @@ class Site:
                'WasmCert\'s WebAssembly semantics ported from Isabelle (extended with concrete '
                'SIMD); package <b>logic</b> is a separation and termination logic proved sound '
                'against it; <b>tlsf</b> verifies MoonBit\'s allocator; <b>crc32</b> and '
-               '<b>binverify/*</b> verify compiled MoonBit binaries. <b>compressspec</b> defines '
-               'RFC 1950, RFC 1951 and RFC 1952. <b>crc32proof</b>, <b>inflateproof</b>, '
-               '<b>zlibproof</b>, <b>gzipproof</b>, <b>deflateproof</b>, <b>streamencodeproof</b> '
-               'and <b>streamdecodeproof</b> cover CRC-32, one-shot and incremental raw DEFLATE, '
-               'zlib and gzip. These packages add no axioms. The '
+               '<b>binverify/*</b> verify compiled MoonBit binaries. <b>zlibproof/*</b> '
+               '(spec, crc32, adler, inflate, zlib, gzip, deflate, stream_encode, '
+               'stream_decode) cover RFC 1950, RFC 1951, RFC 1952, CRC-32, SIMD Adler-32, '
+               'and one-shot and incremental raw DEFLATE, zlib, and gzip. These packages add no axioms. The '
                'proofs are checked by the kernel when the packages load, so a review reads '
                'definitions and statements, not proofs.</div>'),
                f'<p>{n["definition"]} definitions and datatypes, {count(n["relation"], "relation")}, '

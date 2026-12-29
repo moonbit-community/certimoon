@@ -8,7 +8,7 @@ match just wrote, so distance 1 can expand a single byte into a long run.
 
 The library and its engine tests have no HOL Light dependencies. The
 [binary proof](../../zlibproof/binary.mbt) and [extracted release
-programs](../../zlibproof/zlib_code.mbt) live in `zlibproof`.
+programs](../../zlibproof/zlib/zlib_code.mbt) live in `zlibproof`.
 The release module requires WebAssembly SIMD and bulk memory. See the
 [paired Node 22 measurements](../../tools/benchmarks/zlib-m13.md) for throughput.
 
@@ -190,20 +190,20 @@ ulimit -s 65520
 moon build binverify/zlib --target wasm --release
 wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/zlib/zlib.wasm
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
-  --export zlib_inflate --export zlib_inflate_dict --export adler32_update --prefix zlib --check zlibproof/zlib_code.mbt \
-  --theory zlibproof/__snapshot__/theory.md \
+  --export zlib_inflate --export zlib_inflate_dict --export adler32_update --prefix zlib --check zlibproof/zlib/zlib_code.mbt \
+  --theory zlibproof/zlib/__snapshot__/theory.md \
   --theory-programs zlib_length_code,zlib_check_dict_code,zlib_trailer_code,zlib_header_code,zlib_raw_code,zlib_expected_code,zlib_update_code,zlib_adler32_update_code,zlib_inflate_dict_code,zlib_inflate_code,zlib_dispatch_dict_code,zlib_dispatch_code,zlib_finish_code
 python3 -B tools/zlib_differential.py --wasm "$wasm"
 moon test -p moonbit-community/certimoon/binverify/zlib --target wasm --release
 moon test -p moonbit-community/zlib.wasm --target wasm --release
-moon test -p moonbit-community/certimoon/zlibproof --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/zlib --target wasm-gc --release
 moon run cmd/zlib --target wasm-gc --release -- verify
 python3 -B tools/review_site.py --out /tmp/certimoon-zlib-review \
   --theory wasm/__snapshot__/theory.json \
   --theory logic/__snapshot__/theory.json \
-  --theory compressspec/__snapshot__/theory.json \
-  --theory inflateproof/__snapshot__/common.json \
-  --theory zlibproof/__snapshot__/theory.json
+  --theory zlibproof/spec/__snapshot__/theory.json \
+  --theory zlibproof/inflate/__snapshot__/common.json \
+  --theory zlibproof/zlib/__snapshot__/theory.json
 ```
 
 The verifier disables fast loading before loading HOL Light. Its JSON
@@ -212,8 +212,8 @@ during the Wasm, logic and zlib replay, and `trusted` for fast-loaded
 interfaces. Both additions and trusted interfaces must be zero.
 
 After an intentional compiler or kernel change, regenerate the bindings with
-`--write zlibproof/zlib_code.mbt` in place of `--check` and omit both theory
-options. Refresh the [snapshots](../../zlibproof/__snapshot__) with
-`moon test -p moonbit-community/certimoon/zlibproof --target wasm-gc --release --update`,
+`--write zlibproof/zlib/zlib_code.mbt` in place of `--check` and omit both theory
+options. Refresh the [snapshots](../../zlibproof/zlib/__snapshot__) with
+`moon test -p moonbit-community/certimoon/zlibproof/zlib --target wasm-gc --release --update`,
 then rerun the checks above. The extractor and the compiler-to-Wasm
 translation remain outside HOL.

@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/certimoon/crc32proof",
+  "moonbit-community/certimoon/zlibproof/crc32" @crc32proof,
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/pp",
   "moonbitlang/core/env",

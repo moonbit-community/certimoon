@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/certimoon/zlibproof",
+  "moonbit-community/certimoon/zlibproof/zlib" @zlibproof,
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/pp",
   "moonbitlang/core/env",

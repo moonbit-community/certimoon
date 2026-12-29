@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/certimoon/inflateproof",
+  "moonbit-community/certimoon/zlibproof/inflate" @inflateproof,
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/pp",
   "moonbitlang/core/env",

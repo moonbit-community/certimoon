@@ -133,7 +133,7 @@ The release artifact is 8,446 bytes, compiled with
 - stream_encode.wasm SHA-256 `a3e6abe77d72636d71f078c996a6f3dc64ce6587a510ed097d4cc76d9947e029`
 - deflate.wasm SHA-256 `2bb4f13f4b32a039f5845630fec7f29eee910e9bff97c626f90303b8148a0a73`
 
-The [extracted manifest](../../streamencodeproof/stream_code.mbt)
+The [extracted manifest](../../zlibproof/stream_encode/stream_code.mbt)
 lists every signature, local, repeated call edge and instruction. One
 linear memory starts at one page with no maximum. The only data is the
 same four-byte MoonBit marker `e0 ff ff ff` at offset 10008.
@@ -265,8 +265,8 @@ shasum -a 256 "$build/deflate/deflate.wasm" "$build/stream_encode/stream_encode.
 programs=se_length_code,se_write16_code,se_copy_code,se_clear_code,se_write_be_code,se_write_code,se_read_code,se_pointer_code,se_standard_scan_code,se_basic_block_code,se_validate_runs_code,se_validate_and_assign_codes_code,se_price_dynamic_code,se_prepare_header_code,se_emit_dynamic_block_code,se_rle_encode_lengths_code,se_cl_order_size_code,se_trim_lengths_code,se_add_cl_leaf_code,se_merge_queues_code,se_sort_leaves_code,se_count_symbols_code,se_fold_code,se_update_code,se_step_code,se_init_code,se_step_entry_code,se_report_code,se_emit_code,se_init_entry_code,se_block_raw_code,se_encode_block_code,se_try_dynamic_code,se_build_huffman_lengths_code,se_crc_code
 python3 -B tools/extract_wasm_export.py --wasm "$build/stream_encode/stream_encode.wasm" \
   --export deflate_init --export deflate_step --prefix stream \
-  --check streamencodeproof/stream_code.mbt \
-  --theory streamencodeproof/__snapshot__/theory.md --theory-programs "$programs"
+  --check zlibproof/stream_encode/stream_code.mbt \
+  --theory zlibproof/stream_encode/__snapshot__/theory.md --theory-programs "$programs"
 for name in flate zlib gzip binverify/deflate binverify/stream_encode; do
   moon test -p moonbit-community/certimoon/$name --target wasm --release
 done

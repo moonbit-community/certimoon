@@ -137,9 +137,8 @@ Each package's tests keep its theory in two snapshots: `theory.md`, the
 listing to read and diff, and `theory.json`, the same entries as data,
 each with its statement, the constants it uses and defines, and the line
 of the source that makes it. `tools/review_site.py` turns all proof
-packages' `theory.json` snapshots (15 packages covering `wasm`, `logic`,
-`tlsf`, `crc32`, `binverify/*`, `compressspec`, and the V2 compression
-proof packages) into a static site, published from `main` at
+packages' `theory.json` snapshots (14 packages covering `wasm`, `logic`,
+`tlsf`, `crc32`, `binverify/bsearch`, and `zlibproof/*`) into a static site, published from `main` at
 <https://moonbit-community.github.io/certimoon/> by
 `.github/workflows/review-site.yml`. To build it locally:
 
@@ -862,7 +861,7 @@ covering IEEE CRC-32 (slice-by-8), RFC 1951 raw DEFLATE (`flate`), RFC 1950
 concatenated members). Every codec is proved down to the exact untouched
 MoonBit `--target wasm --release` binary in `binverify/*`, with total
 correctness (non-trapping termination) against pure HOL specifications in
-`compressspec/`.
+`zlibproof/spec/` (with all compression proofs grouped under `zlibproof/`).
 
 ### Standalone MoonBit module (`zlib.wasm/`)
 
@@ -898,13 +897,13 @@ audits the approved axioms, and checks every release root theorem:
 
 | Codec | Release binary | Proof package | Verification command |
 | --- | --- | --- | --- |
-| `crc32` | `binverify/crc32` | `crc32proof` | `moon run cmd/crc32 --target wasm-gc -- verify` |
-| `flate` | `binverify/flate` | `inflateproof` | `moon run cmd/flate --target wasm-gc -- verify` |
-| `zlib` | `binverify/zlib` | `zlibproof` | `moon run cmd/zlib --target wasm-gc -- verify` |
-| `gzip` | `binverify/gzip` | `gzipproof` | `moon run cmd/gzip --target wasm-gc -- verify` |
-| `deflate` | `binverify/deflate` | `deflateproof` | `moon run cmd/deflate --target wasm-gc -- verify` |
-| `stream_encode` | `binverify/stream_encode` | `streamencodeproof` | `moon run cmd/stream_encode --target wasm-gc -- verify` |
-| `stream_decode` | `binverify/stream_decode` | `streamdecodeproof` | `moon run cmd/stream_decode --target wasm-gc -- verify` |
+| `crc32` | `binverify/crc32` | `zlibproof/crc32` | `moon run cmd/crc32 --target wasm-gc -- verify` |
+| `flate` | `binverify/flate` | `zlibproof/inflate` | `moon run cmd/flate --target wasm-gc -- verify` |
+| `zlib` | `binverify/zlib` | `zlibproof/zlib` | `moon run cmd/zlib --target wasm-gc -- verify` |
+| `gzip` | `binverify/gzip` | `zlibproof/gzip` | `moon run cmd/gzip --target wasm-gc -- verify` |
+| `deflate` | `binverify/deflate` | `zlibproof/deflate` | `moon run cmd/deflate --target wasm-gc -- verify` |
+| `stream_encode` | `binverify/stream_encode` | `zlibproof/stream_encode` | `moon run cmd/stream_encode --target wasm-gc -- verify` |
+| `stream_decode` | `binverify/stream_decode` | `zlibproof/stream_decode` | `moon run cmd/stream_decode --target wasm-gc -- verify` |
 
 Run with `ulimit -s 65520` before each `moon run` invocation. For
 differential tests against system/Node `zlib` and end-to-end throughput

@@ -118,12 +118,12 @@ def corpora():
     rng = random.Random(1951)
     page = rng.randbytes(32768)
     return [
-        ("MoonBit", join(sorted((ROOT / "compressspec").glob("*.mbt")))),
+        ("MoonBit", join(sorted((ROOT / "zlibproof/spec").glob("*.mbt")))),
         ("Python", join(sorted((ROOT / "tools").glob("*.py")))[:200 * 1024]),
         ("Documentation", join([ROOT / "README.md", ROOT / "zlib.wasm/PLAN.md",
                                 ROOT / "zlib.wasm/PLAN_V2.md", *sorted((ROOT / "binverify").glob("*/README.md"))])),
         ("Theory JSON", join(ROOT / pkg / "__snapshot__/theory.json"
-                             for pkg in ("compressspec", "crc32proof"))),
+                             for pkg in ("zlibproof/spec", "zlibproof/crc32"))),
         ("Wasm", b"".join((BUILD / pkg / f"{pkg}.wasm").read_bytes()
                           for pkg in ("deflate", "flate", "zlib", "gzip", "crc32"))),
         ("Repetitive", b"abcde" * 52428),

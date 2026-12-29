@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/certimoon/streamdecodeproof",
+  "moonbit-community/certimoon/zlibproof/stream_decode" @streamdecodeproof,
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/pp",
   "moonbitlang/core/env",

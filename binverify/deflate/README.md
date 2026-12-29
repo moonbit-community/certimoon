@@ -141,7 +141,7 @@ header crossing a byte boundary.
 
 ## Binary verification
 
-The [binary proof](../../deflateproof/__snapshot__/theory.md) closes all
+The [binary proof](../../zlibproof/deflate/__snapshot__/theory.md) closes all
 five [independently stated release theorems](../../deflateproof/release.mbt).
 `deflate_raw_total`, `zlib_deflate_total` and `gzip_deflate_total` cover all
 mode values. `deflate_fast_total` and `deflate_standard_total` specialize all
@@ -180,7 +180,7 @@ results through the block loop, framing code and three exports. It reuses
 the Fast traversal proofs for mixed sequences of stored, fixed and dynamic
 blocks.
 
-The [source theory](../../compressspec/__snapshot__/theory.md) proves
+The [source theory](../../zlibproof/spec/__snapshot__/theory.md) proves
 canonical symbol and extra-bit inversion, byte packing, replay of validated
 overlapping copies, fixed and dynamic block inverses, the code-length permutation,
 RLE expansion, mixed-block traversal and the output budget. The framing results allow arbitrary trailing bytes.
@@ -305,12 +305,12 @@ wasm-tools validate _build/wasm/release/build/moonbit-community/certimoon/binver
 python3 -B tools/extract_wasm_export.py \
   --wasm _build/wasm/release/build/moonbit-community/certimoon/binverify/deflate/deflate.wasm \
   --export deflate_raw --export zlib_deflate --export gzip_deflate --prefix deflate \
-  --check deflateproof/deflate_code.mbt --theory deflateproof/__snapshot__/theory.md \
+  --check zlibproof/deflate/deflate_code.mbt --theory zlibproof/deflate/__snapshot__/theory.md \
   --theory-programs enc_length_code,enc_gtail_code,enc_ztail_code,enc_header_code,enc_size_code,enc_history_size_code,enc_history_ptr_code,enc_pointer_code,enc_standard_scan_code,enc_basic_block_code,enc_validate_runs_code,enc_validate_and_assign_codes_code,enc_price_dynamic_code,enc_prepare_header_code,enc_emit_dynamic_block_code,enc_rle_encode_lengths_code,enc_cl_order_size_code,enc_trim_lengths_code,enc_add_cl_leaf_code,enc_merge_queues_code,enc_sort_leaves_code,enc_count_symbols_code,enc_fold_code,enc_update_code,enc_gzip_code,enc_zlib_code,enc_raw_code,enc_gzip_entry_code,enc_zlib_entry_code,enc_raw_entry_code,enc_blocks_code,enc_encode_block_code,enc_try_dynamic_code,enc_build_huffman_lengths_code,enc_crc_code
 moon run cmd/deflate --target wasm-gc --release -- verify
-moon test -p moonbit-community/certimoon/deflateproof --target wasm-gc --release
-moon test -p moonbit-community/certimoon/compressspec --target wasm-gc --release
-moon test -p moonbit-community/certimoon/crc32proof --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/deflate --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/spec --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/crc32 --target wasm-gc --release
 for pkg in flate zlib gzip binverify/deflate; do
   moon test -p "moonbit-community/certimoon/$pkg" --target wasm --release
 done

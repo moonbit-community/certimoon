@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/certimoon/gzipproof",
+  "moonbit-community/certimoon/zlibproof/gzip" @gzipproof,
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/pp",
   "moonbitlang/core/env",

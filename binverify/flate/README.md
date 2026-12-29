@@ -42,12 +42,12 @@ ulimit -s 65520
 moon build binverify/flate --target wasm --release
 wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/flate/flate.wasm
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
-  --export flate_inflate --export flate_inflate_dict --prefix flate --check inflateproof/flate_code.mbt \
-  --theory inflateproof/__snapshot__/theory.md \
+  --export flate_inflate --export flate_inflate_dict --prefix flate --check zlibproof/inflate/flate_code.mbt \
+  --theory zlibproof/inflate/__snapshot__/theory.md \
   --theory-programs flate_length_code,flate_publish_code,flate_raw_code,flate_inflate_dict_code,flate_inflate_code,flate_dispatch_dict_code,flate_dispatch_code
 python3 -B tools/flate_differential.py
 moon test -p moonbit-community/zlib.wasm/flate --target wasm --release
 moon test -p moonbit-community/certimoon/binverify/flate --target wasm --release
-moon test -p moonbit-community/certimoon/inflateproof --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/inflate --target wasm-gc --release
 moon run cmd/flate --target wasm-gc --release -- verify
 ```

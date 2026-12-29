@@ -51,7 +51,7 @@ headers, workspace tail beyond byte 4095 and surrounding memory are preserved.
 
 ## Release closure
 
-The [extracted module](../../gzipproof/gzip_code.mbt) has no imports,
+The [extracted module](../../zlibproof/gzip/gzip_code.mbt) has no imports,
 allocator or reference-count calls, globals, or `br_table`. It contains
 one four-byte MoonBit sentinel at 10008. The reusable table resides
 outside the module. See the [M14 measurements](../../tools/benchmarks/gzip-m14.md).
@@ -100,19 +100,19 @@ moon build binverify/gzip --target wasm --release
 wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/gzip/gzip.wasm
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --export gzip_inflate_member --export gzip_inflate --prefix gzip \
-  --check gzipproof/gzip_code.mbt --theory gzipproof/__snapshot__/theory.md \
+  --check zlibproof/gzip/gzip_code.mbt --theory zlibproof/gzip/__snapshot__/theory.md \
   --theory-programs gzip_length_code,gzip_consumed_code,gzip_trailer_code,gzip_check_code,gzip_count_code,gzip_string_code,gzip_fixed_code,gzip_gate_code,gzip_raw_code,gzip_fold_code,gzip_inflate_code,gzip_inflate_member_code,gzip_concat_code,gzip_single_code,gzip_range_code,gzip_crc_code
 python3 -B tools/gzip_differential.py
 python3 -B tools/gzip_bench.py
 moon test -p moonbit-community/zlib.wasm/gzip --target wasm --release
 moon test -p moonbit-community/certimoon/binverify/gzip --target wasm --release
-moon test -p moonbit-community/certimoon/compressspec --target wasm-gc --release
-moon test -p moonbit-community/certimoon/gzipproof --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/spec --target wasm-gc --release
+moon test -p moonbit-community/certimoon/zlibproof/gzip --target wasm-gc --release
 moon run cmd/gzip --target wasm-gc --release -- verify
 python3 -B tools/review_site.py --out /tmp/certimoon_m14_review
 ```
 
-For a changed release artifact use `--write gzipproof/gzip_code.mbt` in
+For a changed release artifact use `--write zlibproof/gzip/gzip_code.mbt` in
 place of `--check` and omit the theory options. Review the new closure and
 hash, replay the proofs and refresh the package snapshots before repeating
 the checks. Compilation and extraction are outside the HOL kernel.
