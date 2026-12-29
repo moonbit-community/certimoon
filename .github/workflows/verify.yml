@@ -14,11 +14,21 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: certimoon
+
 jobs:
   wasm-and-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: certimoon
+      - uses: actions/checkout@v4
+        with:
+          repository: moonbitlang/hol-light.mbt
+          path: hol-light.mbt
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -29,9 +39,15 @@ jobs:
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-      - name: Install wasm-tools
+          "$HOME/.moon/bin/moon" version --all
+      - name: Install wasm-tools 1.243.0
         run: |
-          cargo install --locked wasm-tools || true
+          curl -fsSL https://github.com/bytecodealliance/wasm-tools/releases/download/v1.243.0/wasm-tools-1.243.0-x86_64-linux.tar.gz \
+            | tar -xz -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          mv /tmp/wasm-tools-1.243.0-x86_64-linux/wasm-tools "$HOME/.local/bin/wasm-tools"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/wasm-tools" --version
       - name: Build all 7 release Wasm binaries
         run: |
           for pkg in crc32 flate zlib gzip deflate stream_encode stream_decode; do
@@ -66,6 +82,11 @@ jobs:
           for pkg in binverify/crc32 binverify/flate binverify/zlib binverify/gzip binverify/deflate binverify/stream_encode binverify/stream_decode; do
             moon test -p "moonbit-community/certimoon/$pkg" --target wasm --release
           done
+      - name: Test standalone zlib.wasm module outside workspace
+        run: |
+          rm -rf /tmp/standalone_zlib_wasm
+          cp -R zlib.wasm /tmp/standalone_zlib_wasm
+          (cd /tmp/standalone_zlib_wasm && moon check --target wasm && moon test --target wasm --release)
       - name: Run Python tool unit tests and differential suites
         run: |
           (cd tools && python3 -B -m unittest discover -p '*_test.py')
@@ -97,12 +118,20 @@ jobs:
           - stream_decode
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: certimoon
+      - uses: actions/checkout@v4
+        with:
+          repository: moonbitlang/hol-light.mbt
+          path: hol-light.mbt
       - name: Install MoonBit CLI
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+          "$HOME/.moon/bin/moon" version --all
       - name: Replay HOL proofs for ${{ matrix.codec }}
         run: |
+          set -o pipefail
           ulimit -s 65520
           moon run "cmd/${{ matrix.codec }}" --target wasm-gc --release -- verify | tee result.json
           python3 -c '
