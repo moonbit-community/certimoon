@@ -88,6 +88,6 @@ fn check_closure() -> Unit raise {
   assert_eq(gzip_manifest.memory,Some((1,None)))
   assert_true(gzip_manifest.globals.is_empty())
   assert_eq(gzip_manifest.data,[(10008,[224,255,255,255])])
-  assert_eq(gzip_manifest.sha256,"4ec2c7658d80f829970a521be237fb09841b359e2c2c9452bf1bb64407a15e73")
+  assert_eq(gzip_manifest.sha256,"2c93848f0aaa4103bac07525775155575d4e0ef525d665aff6b8a209af1b07f9")
   assert_false(gzip_manifest.producer.is_empty() || gzip_manifest.tools.is_empty())
 }

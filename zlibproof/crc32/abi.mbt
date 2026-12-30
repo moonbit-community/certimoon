@@ -123,7 +123,7 @@ fn functions() -> Array[FunctionSpec] raise {
   }
   for name in ["update","stream","fold"] {
     let args = ["c","src","off","n","t"]
-    specs.push(function_spec(name,args+["input"],args,0,update_mem(frame),update_result,update_mem(frame),requires=update_limits))
+    specs.push(function_spec(name,args+["input"],args,if name == "fold" { 5 } else { 0 },update_mem(frame),update_result,update_mem(frame),requires=update_limits))
   }
   let roles = crc32_manifest.roles()
   specs.sort_by_key(f => roles[f.name].ordinal)

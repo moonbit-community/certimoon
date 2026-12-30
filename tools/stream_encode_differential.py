@@ -380,8 +380,8 @@ console.log(JSON.stringify({runs,calls,images,errors,pythonWires:cfg.cases.lengt
 
 def check_release():
     expected = {
-        BUILD / "deflate/deflate.wasm": "2bb4f13f4b32a039f5845630fec7f29eee910e9bff97c626f90303b8148a0a73",
-        WASM: "a3e6abe77d72636d71f078c996a6f3dc64ce6587a510ed097d4cc76d9947e029",
+        BUILD / "deflate/deflate.wasm": "5f5b9ddbc744c5b4ca12592a479ac983bb72fbc2239966e720ccb85b7ade895f",
+        WASM: "c8ac2ad688ace77ce7d91f4b668918a659a67a3d9718e575833289cf3fa51d89",
     }
     for path, digest in expected.items():
         if sha256_file(path) != digest:

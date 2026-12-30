@@ -42,6 +42,27 @@ fn cursor_rules() -> Unit raise {
       have("(p : Num)+((i : Num)+4)+4 <= LENGTH((input : \{bs}))",@int.asm_arith_tac),
       @tactics.subst1_tac(arith("(i : Num)+8 == i+4+4")),
       asimp([four]),rw([@arith.thm("ADD_ASSOC"),thm("crc_eight_tables")])]))
+  let s0 = "crc_cursor(c,input,p,i+1024)"
+  let s1 = "crc_upd(word(0),take(1024,drop(p+i+1024,input)))"
+  let s2 = "crc_upd(word(0),take(1024,drop(p+i+2048,input)))"
+  let s3 = "crc_upd(word(0),take(1024,drop(p+i+3072,input)))"
+  let _ = lemma("crc_combine_4way",
+    vars + "p+i+4096 <= LENGTH(input) → crc_cursor(c,input,p,i+4096) == word_xor(crc_bits(8192,word_xor(crc_bits(8192,word_xor(crc_bits(8192,\{s0}),\{s1})),\{s2})),\{s3})",
+    seq([strip(),
+      have("((p : Num)+(i : Num)+1024)+1024 <= LENGTH((input : \{bs})) && (p+i+2048)+1024 <= LENGTH(input) && (p+i+3072)+1024 <= LENGTH(input)", @int.asm_arith_tac),
+      have("LENGTH(take(1024,drop((p : Num)+(i : Num)+1024,(input : \{bs})))) == 1024 && LENGTH(take(1024,drop(p+i+2048,input))) == 1024 && LENGTH(take(1024,drop(p+i+3072,input))) == 1024",
+        asimp([thm("bulk_slice_length")])),
+      @tactics.subst1_tac(arith("(i : Num)+4096 == ((i+1024)+1024+1024)+1024")),
+      rw([thm("crc_cursor"),thm("crc_take_more"),thm("crc_drop_more"),thm("crc_upd_append"),@arith.thm("ADD_ASSOC"),
+        arith("∀ a : Num, a + 1024 + 1024 == a + 2048"),
+        arith("∀ a : Num, a + 2048 + 1024 == a + 3072")]),
+      @tactics.conv_tac(@equal.land_conv(@simp.rewr_conv(thm("crc_upd_split")))),
+      @tactics.conv_tac(@equal.land_conv(@equal.land_conv(@equal.rand_conv(@simp.rewr_conv(thm("crc_upd_split")))))),
+      @tactics.conv_tac(@equal.land_conv(@equal.land_conv(@equal.rand_conv(@equal.land_conv(@equal.rand_conv(@simp.rewr_conv(thm("crc_upd_split")))))))),
+      asimp([]),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      rw([]),
+    ]), kind="theorem")
 }
 
 ///|

@@ -5,7 +5,7 @@
 fn fold_spec(name : String) -> FunctionSpec raise {
   let (pre,post,_,_) = @crc32proof.fold_proof()
   let params = ["c","src","off","n","t"]
-  let f = function_spec(name,params+["input"],params,0,frame,"c",frame)
+  let f = function_spec(name,params+["input"],params,5,frame,"c",frame)
   { ..f, pre, post }
 }
 

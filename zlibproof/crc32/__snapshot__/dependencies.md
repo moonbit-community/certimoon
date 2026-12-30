@@ -157,6 +157,110 @@ word_ushr
 word_jushr
 ```
 
+## Theorem `crc_k1024`
+
+2 definitions: 0 in wasm, 0 in logic, 2 in crc32, 0 in crc32proof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (0)
+
+```
+
+```
+
+### From crc32 (2)
+
+```
+crc_bit
+crc_bits
+```
+
+### From crc32proof (0)
+
+```
+
+```
+
+### From hol_light (12 constants)
+
+```
+=
+/\
+_0
+SUC
+bit
+BIT0
+BIT1
+COND
+word
+NUMERAL
+word_xor
+word_ushr
+```
+
+## Theorem `crc_combine_4way`
+
+7 definitions: 2 in wasm, 0 in logic, 4 in crc32, 1 in crc32proof.
+
+### From logic (0)
+
+```
+
+```
+
+### From wasm (2)
+
+```
+take
+drop
+```
+
+### From crc32 (4)
+
+```
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+```
+
+### From crc32proof (1)
+
+```
+crc_cursor
+```
+
+### From hol_light (21 constants)
+
+```
++
+=
+/\
+<=
+_0
+==>
+NIL
+SUC
+bit
+BIT0
+BIT1
+COND
+CONS
+word
+LENGTH
+forall
+NUMERAL
+word_zx
+word_not
+word_xor
+word_ushr
+```
+
 ## Theorem `crc32_init_call`
 
 270 definitions: 244 in wasm, 14 in logic, 2 in crc32, 10 in crc32proof.

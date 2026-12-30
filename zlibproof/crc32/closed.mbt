@@ -157,7 +157,7 @@ fn prove_closed(
       doc="All calls, the guard, 256 bitwise entries and seven rows of 256 recurrences.")
     tm(budget_name)
   } else {
-    def(budget_name,"\{budget_name}(len) == 137+106*len",
+    def(budget_name,"\{budget_name}(len) == 39386+116*len",
       doc="Both loops decrease the unread byte count. Charge at most len+1 iterations of each, including the exit tests.")
     tm("\{budget_name}(val((n : Word[32])))")
   }

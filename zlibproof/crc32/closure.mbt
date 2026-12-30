@@ -82,7 +82,7 @@ fn register_closure(funcs : Array[FunctionSpec]) -> Unit raise {
   assert_true(crc32_manifest.globals.is_empty())
   // The sole segment is the compiler's four-byte runtime sentinel.
   assert_eq(crc32_manifest.data, [(10008, [224,255,255,255])])
-  assert_eq(crc32_manifest.sha256, "6023f2240f655d4ba85cc24989b807ae783c767941e31752871f4ff847512518")
+  assert_eq(crc32_manifest.sha256, "dadf5d87623a5209f224fab3c1cb74908162c4b64d9838159310292a14b3b238")
   assert_false(crc32_manifest.producer.is_empty() || crc32_manifest.tools.is_empty())
   assert_eq(crc32_manifest.bottom_up().length(), funcs.length())
   for i, spec in funcs {

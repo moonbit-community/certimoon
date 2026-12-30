@@ -56,15 +56,30 @@ pub fn Table::checksum(self : Table, data : BytesView) -> UInt {
 }
 
 ///|
-/// Continue a checksum with a fresh table. Reuse Table::new for many calls.
-pub fn update(crc : UInt, data : BytesView) -> UInt {
-  Table::new().update(crc, data)
+let default_table : Ref[Table?] = Ref::{ val: None }
+
+///|
+fn shared_table() -> Table {
+  match default_table.val {
+    Some(t) => t
+    None => {
+      let t = Table::new()
+      default_table.val = Some(t)
+      t
+    }
+  }
 }
 
 ///|
-/// Compute a one-shot IEEE CRC-32.
+/// Continue a checksum using a lazily cached shared table.
+pub fn update(crc : UInt, data : BytesView) -> UInt {
+  shared_table().update(crc, data)
+}
+
+///|
+/// Compute a one-shot IEEE CRC-32 using a lazily cached shared table.
 pub fn checksum(data : BytesView) -> UInt {
-  update(0, data)
+  shared_table().checksum(data)
 }
 
 ///|

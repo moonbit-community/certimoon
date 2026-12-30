@@ -664,7 +664,7 @@ fn emit_finish(
   let final_ = tm(
     se_point(
       lc,
-      [z],
+      [],
       "true",
       if e.mode == 0 {
         region(cells)
@@ -677,7 +677,7 @@ fn emit_finish(
     e.tag() + "_result",
     body,
     run.exit_(),
-    [code[code.length() - 1]],
+    code[code.length() - 2:].to_owned(),
     final_,
   )
   run.then_(result).only(op, "word(\{e.flag()})", e.last)

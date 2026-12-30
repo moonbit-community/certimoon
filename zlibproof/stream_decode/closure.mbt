@@ -18,11 +18,10 @@ fn code(role : String) -> String {
 ///|
 fn check_closure() -> Unit raise {
   let m = decoder_manifest
-  assert_eq(m.producer, "moonc v1.0.0-rc3+59b6157b9")
-  assert_true(!m.tools.is_empty())
+  assert_false(m.producer.is_empty() || m.tools.is_empty())
   assert_eq(
     m.sha256,
-    "21eff21e7c9b88818037bc3600da36e204adb4a93117faea9454216d97e9c1a6",
+    "8dfd06f083788b79000e0684a2fec09e8fba26b56b7c10e7bbb2053334b4e21c",
   )
   assert_eq(decoder_export_name, "inflate_init")
   assert_eq(decoder_export_index, 15)
