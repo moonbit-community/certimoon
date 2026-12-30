@@ -17,7 +17,7 @@ fn sd_framed_call_defs() -> Unit raise {
   let slices = "val(i)+val(n) <= LENGTH(input) && val(off)+val(cap) <= LENGTH(dst0) && val(eof) <= 1"
   let ready = "\{sd_established} && \{allocations} && region_image(\{sd_buffers("state","dst0")},outside,\{sd_memory}) && "
   let args = values(sd_regs)
-  let run = "sd_execution(14,fs,inst,s,f,j,outside,vs0,\{args},"
+  let run = "sd_execution(16,fs,inst,s,f,j,outside,vs0,\{args},"
   let result = "(status : Word[32]) => (rs : \{regions}) => "
   let out = "APPEND(take(val(off),dst0),APPEND(y,drop(val(off)+LENGTH(y),dst0)))"
   let payload = "∃ next : \{bs}, ∃ x : \{bs}, ∃ y : \{bs}, post(val(status),next,x,y) && " +
@@ -1911,7 +1911,7 @@ fn sd_lift_framed_steps() -> Unit raise {
     let fields = parts(@kernel.concl(safe))
     let budget = @term_syntax.print_term(@kernel.rand(@kernel.concl(term)))
     let rule = at("sd_call_adequacy", [
-      "14",
+      "16",
       env[0],
       inst,
       "(s : Wstore)",

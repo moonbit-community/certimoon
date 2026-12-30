@@ -3,7 +3,7 @@
 // leaf and combine the bounds without expanding the path conditions.
 
 ///|
-let sd_pass_fuel = "18446744073709551616"
+let sd_pass_fuel = "79228162514264337593543950336"
 
 ///|
 fn sd_pass_bound_rules() -> Unit raise {

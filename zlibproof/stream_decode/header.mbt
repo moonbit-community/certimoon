@@ -256,7 +256,7 @@ fn sd_hdr_index(phase : Int32) -> Int32 {
 ///|
 fn sd_header_contract(phase : Int32) -> (Contract, TokPath) raise {
   let code = @basics.dest_list(
-    @wasm.code_of_wat(decoder_manifest.functions[19].wat),
+    @wasm.code_of_wat(decoder_manifest.functions[21].wat),
   ).to_array()
   let state = sd_hdr_initial(phase)
   let path = if phase >= 7 {
@@ -274,7 +274,7 @@ fn sd_header_contract(phase : Int32) -> (Contract, TokPath) raise {
     sd_hdr_guard(phase)
   }
   let f = exact_contract(
-    19,
+    21,
     sd_tok_args + sd_hdr_words,
     sd_hdr_ghosts(phase),
     sd_hdr_args(phase),

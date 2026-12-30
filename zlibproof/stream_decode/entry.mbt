@@ -65,7 +65,7 @@ fn sd_raw_entry(ctx : Calls) -> Unit raise {
     ]),
   )
   let proto = exact_contract(
-    17,
+    19,
     sd_raw_regs,
     ["xs : " + bs],
     sd_raw_regs,
@@ -78,7 +78,7 @@ fn sd_raw_entry(ctx : Calls) -> Unit raise {
   assert_eq(@logic.head_name(ins[16]), "Loop")
   let regs = sd_raw_regs.map(word) +
     Array::make(
-      decoder_manifest.functions[17].locals.length(),
+      decoder_manifest.functions[19].locals.length(),
       word("word(0)"),
     )
   let frame = sd_keep_frame(sd_room_check, [])

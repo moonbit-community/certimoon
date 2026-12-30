@@ -106,7 +106,7 @@ fn sd_control_whole(c : Control) -> Unit raise {
   let budget = @term_syntax.print_term(@kernel.rand(@kernel.concl(term)))
   let args = values(sd_regs)
   let rule = at("sd_call_adequacy", [
-    "14",
+    "16",
     env[0],
     inst,
     "(s : Wstore)",
@@ -186,7 +186,7 @@ fn sd_control_whole(c : Control) -> Unit raise {
     sd_buf_vars +
     "∀ result : \{sd_rel}, " +
     "\{sd_established} && region_image(\{input},outside,\{sd_memory}) && (\{req}) && result(\{ans_at_call},\{output}) → " +
-    "(∃ budget : Num, sd_execution(14,fs,inst,s,f,j,outside,vs0,\{args},result,budget))"
+    "(∃ budget : Num, sd_execution(16,fs,inst,s,f,j,outside,vs0,\{args},result,budget))"
   let _ = lemma(
     "sd_" + contract.name + "_total",
     goal,

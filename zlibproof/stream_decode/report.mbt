@@ -16,7 +16,7 @@ fn sd_owned(xs : String) -> String {
 fn sd_publish_contract() -> Contract {
   let params = ["p", "phase", "status"]
   exact_contract(
-    29,
+    33,
     params,
     ["xs : " + bs],
     params,
@@ -93,18 +93,18 @@ let sd_raw_regs : Array[String] = [
 
 ///|
 fn sd_raw_proto() -> Contract {
-  exact_contract(17, sd_raw_regs, [], sd_raw_regs, [], "fp", "fp")
+  exact_contract(19, sd_raw_regs, [], sd_raw_regs, [], "fp", "fp")
 }
 
 ///|
 fn sd_dispatch_locals() -> Array[String] {
-  Array::makei(decoder_manifest.functions[17].locals.length(), i => "r\{10+i}")
+  Array::makei(decoder_manifest.functions[19].locals.length(), i => "r\{10+i}")
 }
 
 ///|
 fn sd_dispatch_context() -> @kernel.Term raise {
   let proto = exact_contract(
-    17,
+    19,
     sd_raw_regs + sd_dispatch_locals(),
     ["xs : " + bs],
     sd_raw_regs,

@@ -82,7 +82,7 @@ fn io_contracts() -> Array[Contract] {
   [
     exact_contract(0, ["p", "len"], [], ["p"], ["len"], head, head),
     exact_contract(
-      5,
+      7,
       cp,
       ["old : " + bs, "data : " + bs],
       cp,
@@ -92,7 +92,7 @@ fn io_contracts() -> Array[Contract] {
       req="LENGTH(old) == \{k} && LENGTH(data) == \{k} && \{addr}+\{k} <= 4294967296 && \{other}+\{k} <= 4294967296",
     ),
     exact_contract(
-      6,
+      8,
       fill,
       ["old : " + bs],
       fill,
@@ -102,7 +102,7 @@ fn io_contracts() -> Array[Contract] {
       req="0 < \{k} && LENGTH(old) == \{k} && \{addr}+\{k} <= 4294967296",
     ),
     exact_contract(
-      8,
+      10,
       ["p", "j"],
       ["data : " + bs],
       ["p", "j"],
@@ -112,7 +112,7 @@ fn io_contracts() -> Array[Contract] {
       req="val(p)+LENGTH(data) <= 4294967296 && val(j) < LENGTH(data)",
     ),
     exact_contract(
-      9,
+      11,
       ["p", "j", "x", "old"],
       [],
       ["p", "j", "x"],
@@ -120,9 +120,9 @@ fn io_contracts() -> Array[Contract] {
       cell,
       mem("serialise_i32((x : Word[32]))"),
     ),
-    exact_contract(10, ["p", "j", "old"], [], ["p", "j"], ["old"], cell, cell),
+    exact_contract(12, ["p", "j", "old"], [], ["p", "j"], ["old"], cell, cell),
     exact_contract(
-      10,
+      12,
       ["p", "j"],
       ["xs : " + bs],
       ["p", "j"],
@@ -133,7 +133,7 @@ fn io_contracts() -> Array[Contract] {
       name="read_at",
     ),
     exact_contract(
-      9,
+      11,
       ["p", "j", "x"],
       ["xs : " + bs],
       ["p", "j", "x"],
@@ -146,7 +146,7 @@ fn io_contracts() -> Array[Contract] {
       name="put_at",
     ),
     exact_contract(
-      10,
+      12,
       ["p", "j"],
       ["xs : " + bs],
       ["p", "j"],
@@ -157,7 +157,7 @@ fn io_contracts() -> Array[Contract] {
       ensures="sd_room(p,xs)",
       name="header_read",
     ),
-    exact_contract(22, ["i"], [], ["i"], ["sd_permute(i)"], "fp", "fp"),
+    exact_contract(24, ["i"], [], ["i"], ["sd_permute(i)"], "fp", "fp"),
   ]
 }
 
@@ -181,7 +181,7 @@ fn io_body(f : Contract) -> @kernel.Thm raise {
     cells +
     ["sd_select"] +
     @logic.step_rules +
-    (if f.index == 5 { ["sd_copy_range"] } else { [] })
+    (if f.index == 7 { ["sd_copy_range"] } else { [] })
   @logic.sym_prove(
     "sd_" + f.name + "_native",
     f.goal(),
@@ -240,23 +240,23 @@ fn link_decoder() -> Calls raise {
   sd_field_rules()
   let field = sd_field_contract()
   let emit_body = sd_emit_contract()
-  let emit_entry = { ..emit_body, index: 32, name: roles[32], }
+  let emit_entry = { ..emit_body, index: 36, name: roles[36], }
   sd_bulk_rule()
   let bulk = sd_bulk_contract()
   let leaves = io_contracts() + [bulk]
   let targets = [leaves[1], leaves[2], leaves[4]]
   let wrappers = targets.mapi((i, f) => {
     ..f,
-    index: 33 + i,
-    name: roles[33 + i],
+    index: 37 + i,
+    name: roles[37 + i],
   })
-  wrappers.push({ ..bulk, index: 33, name: "copy_slice_entry", })
+  wrappers.push({ ..bulk, index: 37, name: "copy_slice_entry", })
   targets.push(bulk)
   let report = report_contract()
   let publish = sd_publish_contract()
   let end_ = end_contract()
   let advance = advance_contract()
-  let write = { ..leaves[7], index: 35, name: "write_at", }
+  let write = { ..leaves[7], index: 39, name: "write_at", }
   let tree = sd_check_tree()
   sd_guard_rules()
   sd_field_bits()
@@ -352,10 +352,18 @@ fn link_decoder() -> Calls raise {
   let trailer_g = sd_trailer_contract(false)
   let zlib_hdr = sd_zlib_hdr_contract()
   let gzip_hdr = sd_gzip_hdr_contract()
+  sd_pass_rules()
+  sd_fast_root_rules()
+  sd_fast_math_rules()
+  let fast_root = sd_fast_root_contract()
+  let fast_root_entry = { ..fast_root, index: 26, name: roles[26], }
+  let fast_loop = sd_fast_loop_contract()
+  let fast_tokens = sd_fast_tokens_contract()
   let headers = sd_hdr_phases.map(sd_header_contract)
   let fs = leaves +
     [
-      field, symbol, builder, eob, tables, emit_body, emit_entry,
+      field, fast_root, fast_root_entry, fast_loop, fast_tokens,
+      symbol, builder, eob, tables, emit_body, emit_entry,
     ] +
     wrappers +
     [prev, expand, write, report, publish, end_, advance, token, valid] +
@@ -374,6 +382,10 @@ fn link_decoder() -> Calls raise {
     )
   }
   bodies.push(sd_field_body(ctx, field))
+  bodies.push(sd_fast_root_body(ctx, fast_root))
+  bodies.push(sd_fast_root_entry_body(ctx, fast_root_entry, fast_root))
+  bodies.push(sd_fast_loop_body(ctx, fast_loop))
+  bodies.push(sd_fast_tokens_body(ctx, fast_tokens, fast_loop))
   bodies.push(sd_symbol_body(ctx, symbol))
   bodies.push(sd_build_body(ctx, builder))
   let eob_proof = sd_eob_body(eob)
@@ -430,7 +442,6 @@ fn link_decoder() -> Calls raise {
   sd_stored_exhausted(pass, suffix)
   section("Continuing passes")
   sd_parse_rank_rules()
-  sd_pass_rules()
   sd_min_rules()
   sd_pass_bound_rules()
   sd_output_rank()
@@ -438,7 +449,7 @@ fn link_decoder() -> Calls raise {
   sd_output_path(ctx, false, true)
   sd_output_path(ctx, false, false)
   sd_output_path(ctx, true, false)
-  sd_parse_pass(ctx, token, 0)
+  sd_token_fast_pass(ctx, fast_tokens, token)
   for i, pair in headers {
     sd_parse_pass(ctx, pair.0, sd_hdr_phases[i])
   }

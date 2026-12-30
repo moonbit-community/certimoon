@@ -283,7 +283,7 @@ fn Calls::finish(self : Calls, f : Contract, body : Piece) -> @kernel.Thm raise 
   let word = @basics.list_mk_icomb("sl_term", @list.List(t))
   let exact = @kernel.eq_mp(@equal.sym(sd_beta()(word)), normal(folded))
   assert_eq(vars.length(), 4 + f.vars.length())
-  if f.index == 16 {
+  if f.index == 18 {
     let ok = module_ok()
     let table = tm(native_fact)
     let total = @logic.total_g(@bool.specl(vars, safe), exact)

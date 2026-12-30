@@ -42,11 +42,11 @@ fn build() -> Unit raise {
   memory_rules()
   section("Direct calls and whole memory")
   invocation_rule()
-  forward_total(15, 11, sd_args, sd_args)
+  forward_total(17, 13, sd_args, sd_args)
   let regs = [
     "p", "src", "i", "n", "dst", "j", "cap", "dict", "has", "table", "eof",
   ]
-  forward_total(14, 16, regs, regs)
+  forward_total(16, 18, regs, regs)
   adequacy()
   section("Initialization")
   init_body()
@@ -242,8 +242,10 @@ fn build() -> Unit raise {
   sd_parse_addresses()
   sd_payload_ring()
   sd_token_tables()
+  sd_token_tables_fast()
   sd_token_table_view()
   sd_token_payload_image()
+  sd_fast_point_rules()
   sd_active_from_header()
   section("Header and code-length transitions")
   sd_run_last_width()

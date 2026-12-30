@@ -23,7 +23,7 @@ fn sd_token_image() -> Unit raise {
   def(
     "sd_token_image",
     "sd_token_image(\{args.join(",")}) == (LENGTH(\{next}) == LENGTH(\{s}) && drop(40960,next) == drop(40960,view) && " +
-    "take(8072,drop(120,view)) == take(8072,drop(120,next)) && sd_ring(next) == sd_ring(view) && " +
+    "sd_token_scratch_eq(view,next) && sd_ring(next) == sd_ring(view) && " +
     "\{keep} && sd_at(next,12) == (if \{word("rc")} == word(0) { sd_at(view,12) } else { val(rc) }) && " +
     cells.join(" && ") +
     ")",

@@ -74,7 +74,7 @@ fn Control::contract(c : Control) -> Contract {
   }
   let next = if c == Done || c == Failed { sd_cleared(sd_xs) } else { sd_xs }
   exact_contract(
-    16,
+    18,
     sd_regs,
     sd_check_extra,
     sd_regs,
@@ -142,7 +142,7 @@ fn sd_control_body(
   let a = parts(@basics.strip_forall(body).1)
   let ins = ops(f)
   let regs = sd_regs +
-    Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+    Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   let cells = sd_checked_cells(sd_xs)
   let rws = sd_gate_ruleset()
   let cut = match c {
@@ -331,7 +331,7 @@ fn sd_reset(
   stop : Int32,
 ) -> Piece raise {
   let regs = sd_regs +
-    Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+    Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   regs[11] = sd_phase_word
   regs[12] = sd_fmt_word
   let cells = sd_checked_cells(sd_xs)

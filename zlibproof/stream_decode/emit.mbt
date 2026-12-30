@@ -30,7 +30,7 @@ fn sd_emit_limits(
 ///|
 fn sd_emit_contract() -> Contract {
   exact_contract(
-    4,
+    6,
     sd_emit_regs,
     ["ring : " + bs, "buf : " + bs],
     sd_emit_regs,

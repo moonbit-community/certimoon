@@ -2,12 +2,13 @@
 
 ///|
 let roles : Array[String] = [
-  "length", "field", "symbol", "build", "emit", "copy", "fill", "scan_nul", "width",
-  "put", "read", "init_body", "crc32_update_raw", "adler32_update", "step", "init",
-  "step_body", "raw_body", "token", "header", "expand", "tables", "cl_order",
-  "end_block", "advance", "trailer", "gzip_header", "gzip_next", "zlib_header",
-  "report", "seed_ring", "valid", "emit_entry", "copy_entry", "fill_entry",
-  "put_entry", "crc32_update",
+  "length", "field", "fast_root", "fast_loop", "symbol", "build", "emit", "copy",
+  "fill", "scan_nul", "width", "put", "read", "init_body", "crc32_update_raw",
+  "adler32_update", "step", "init", "step_body", "raw_body", "token", "header",
+  "expand", "tables", "cl_order", "fast_tokens", "fast_root_entry", "end_block",
+  "advance", "trailer", "gzip_header", "gzip_next", "zlib_header", "report",
+  "seed_ring", "valid", "emit_entry", "copy_entry", "fill_entry", "put_entry",
+  "crc32_update",
 ]
 
 ///|
@@ -21,10 +22,10 @@ fn check_closure() -> Unit raise {
   assert_false(m.producer.is_empty() || m.tools.is_empty())
   assert_eq(
     m.sha256,
-    "8dfd06f083788b79000e0684a2fec09e8fba26b56b7c10e7bbb2053334b4e21c",
+    "400a05ab5dbad0aef3142f38970d8797c29855a93da5d9a0875d41e5c78a827a",
   )
   assert_eq(decoder_export_name, "inflate_init")
-  assert_eq(decoder_export_index, 15)
+  assert_eq(decoder_export_index, 17)
   assert_eq(m.functions.length(), roles.length())
   assert_eq(m.memory, Some((1, None)))
   assert_true(m.globals.is_empty())
@@ -35,9 +36,9 @@ fn check_closure() -> Unit raise {
     assert_eq(f.ordinal, i)
     assert_eq(
       f.exports,
-      if i == 14 {
+      if i == 16 {
         ["inflate_step"]
-      } else if i == 15 {
+      } else if i == 17 {
         ["inflate_init"]
       } else {
         []
@@ -46,14 +47,14 @@ fn check_closure() -> Unit raise {
     assert_eq(f.params, Array::make(f.params.length(), "i32"))
     assert_eq(
       f.results,
-      if [4, 5, 6, 9, 24, 30, 32, 33, 34, 35].contains(i) {
+      if [2, 6, 7, 8, 11, 26, 28, 34, 36, 37, 38, 39].contains(i) {
         []
       } else {
         ["i32"]
       },
     )
     assert_true(
-      f.locals.iter().all(t => t == "i32" || (i == 13 && t == "v128")),
+      f.locals.iter().all(t => t == "i32" || (i == 15 && t == "v128")),
     )
     assert_true(f.callees.iter().all(n => n >= 0 && n < roles.length()))
     assert_false(f.wat.contains("br_table") || f.wat.contains("call_indirect"))
@@ -66,10 +67,10 @@ fn check_closure() -> Unit raise {
       )
     }
   }
-  assert_eq(m.functions[14].params.length(), 11)
-  assert_eq(m.functions[15].params.length(), 2)
-  assert_eq(m.functions[14].callees, [16])
-  assert_eq(m.functions[15].callees, [11])
+  assert_eq(m.functions[16].params.length(), 11)
+  assert_eq(m.functions[17].params.length(), 2)
+  assert_eq(m.functions[16].callees, [18])
+  assert_eq(m.functions[17].callees, [13])
 }
 
 ///|

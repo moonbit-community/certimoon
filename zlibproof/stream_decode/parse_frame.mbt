@@ -68,7 +68,7 @@ fn sd_parse_addresses() -> Unit raise {
   let p = word("p")
   let offsets = [
     256, 400, 432, 448, 464, 480, 496, 512, 528, 544, 560, 576, 640, 960, 1024, 1536,
-    2048, 4096, 5120,
+    2048, 3072, 4096, 5120,
   ]
   let _ = lemma(
     "sd_parse_addresses",

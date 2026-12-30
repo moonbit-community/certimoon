@@ -57,7 +57,7 @@ fn sd_bulk_assertion(initial : Bool) -> String {
 fn sd_bulk_contract() -> Contract {
   let params = ["p", "j", "src", "i", "k"]
   exact_contract(
-    5,
+    7,
     params,
     ["xs : " + bs, "ys : " + bs],
     params,

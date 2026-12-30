@@ -218,7 +218,7 @@ fn sd_zlib_hdr_contract() -> Contract {
     "LENGTH(\{ys}) < 2147483648 && val(\{dict})+LENGTH(\{ys}) <= 4294967296 && " +
     "val(\{eof}) <= 1 && sd_zh_valid(\{xs})"
   exact_contract(
-    28,
+    32,
     ["p", "src", "off", "len", "dict", "has", "eof"],
     ["xs : " + bs, "input : " + bs, "ys : " + bs],
     ["p", "src", "off", "len", "dict", "has", "eof"],

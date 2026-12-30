@@ -8,13 +8,13 @@ fn sd_step_spec_rules() -> Unit raise {
   let props = "(inst : Inst),(a : Num),(P : \{@logic.fprop}),(Q : \{@logic.fprop})"
   def(
     "sd_raw_spec",
-    "sd_raw_spec(\{props}) == (a == sfunc_ind(inst,17) && (\{raw_ex}P == sd_raw_pre(\{raw_args}) && Q == sd_raw_post(\{raw_args})))",
+    "sd_raw_spec(\{props}) == (a == sfunc_ind(inst,19) && (\{raw_ex}P == sd_raw_pre(\{raw_args}) && Q == sd_raw_post(\{raw_args})))",
   )
   def(
     "sd_step_spec",
     "sd_step_spec(\{props}) == (sd_spec(inst,a,P,Q) || sd_raw_spec(inst,a,P,Q))",
   )
-  let native = decoder_manifest.functions[17]
+  let native = decoder_manifest.functions[19]
   let types = (ts : Array[String]) => {
     if ts.is_empty() {
       "(NIL : List[Valtype])"
@@ -187,7 +187,7 @@ fn sd_step_spec_rules() -> Unit raise {
     "sd_raw_body_member",
     "∀ inst : Inst, " +
     sd_raw_contract_vars().map(v => "∀ \{v}, ").join("") +
-    "sd_step_spec(inst,sfunc_ind(inst,17),sd_raw_pre(\{raw_args}),sd_raw_post(\{raw_args}))",
+    "sd_step_spec(inst,sfunc_ind(inst,19),sd_raw_pre(\{raw_args}),sd_raw_post(\{raw_args}))",
     seq(
       [
         gen,
@@ -225,7 +225,7 @@ fn sd_step_spec_rules() -> Unit raise {
   let call = @logic.call_term(
     ok,
     @bool.spec_all(raw_member),
-    rows[17],
+    rows[19],
     total,
     vs,
     lc,
@@ -802,7 +802,7 @@ fn sd_step_math_rules() -> Unit raise {
 /// Shared ops 0..42 reset prefix (parameterized over keep_, sl, dl, cl, fp, rp, labs)
 /// proved once and reused across raw, zlib, and gzip active paths.
 fn sd_build_raw_reset(ctx : Calls, screen : Piece) -> Piece raise {
-  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[16].wat)).to_array()
+  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[18].wat)).to_array()
   let r_body = sd_entry_context(sd_step_prefix_proto(sd_after_crc_fact))
   let keep_gen = "\{sd_slice_result(1)} == word(0) && !(\{sd_phase_word} == word(10)) && !(\{sd_phase_word} == word(11)) && (keep_ : Bool)"
   let scr_gen = screen.specialize([(keep_gen, "(keep_ : Bool)")])
@@ -815,7 +815,7 @@ fn sd_build_raw_reset(ctx : Calls, screen : Piece) -> Piece raise {
 /// Uses an opaque caller frame `f_suf` and opaque post-answer predicate `ans_ok`
 /// so every step operates on just 2 `star` factors and 3 pure atoms.
 fn sd_build_raw_suffix(ctx : Calls) -> Piece raise {
-  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[16].wat)).to_array()
+  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[18].wat)).to_array()
   let raw_ops = sd_arms(ins[58], 1)
   let p = word("p")
   let code_v = word("code")
@@ -836,7 +836,7 @@ fn sd_build_raw_suffix(ctx : Calls) -> Piece raise {
     suf_vars +
     "sl_triple_g(sd_spec(\{inst}),fs,tabs,inst,\{rp_sassn},\{@logic.sa_false},NIL,\{@logic.sa_false},labs)",
   )
-  let zeros = Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+  let zeros = Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   let regs0 = sd_regs.map(word) + zeros.map(word)
   regs0[11] = word("ph_cur")
   regs0[12] = word("word(0)")
@@ -1065,7 +1065,7 @@ fn sd_step_raw_body(
     "LENGTH(next) == LENGTH(\{xs}) && (\{all_mem("next", sd_dst_image("(y : \{bs})"), "true")})(gs,ms,h)"
   let pre_prop = "(args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => " +
     "args == \{values(sd_regs)} && (\{all_mem(xs, dst0, base_req)})(gs,ms,h)"
-  let zeros = Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+  let zeros = Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   let pre_sassn = @logic.body_pre("(\{pre_prop})", "args", values(zeros))
   let post_sassn = @logic.body_post("(\{post_prop})")
   let all_vars = mod_vars +
@@ -1077,7 +1077,7 @@ fn sd_step_raw_body(
   let orig = tm(goal_str)
   let body = arbitrary_labels(orig)
   let a = parts(@basics.strip_forall(body).1)
-  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[16].wat)).to_array()
+  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[18].wat)).to_array()
 
   // Build sd_spec-level body template for reusing screen & sd_reset & ctx.call!
   let spec_body = {
@@ -2018,7 +2018,7 @@ fn sd_prove_raw_active(ctx : Calls, screen : Piece) -> Unit raise {
     let fields = parts(@kernel.concl(safe))
     let budget = @term_syntax.print_term(@kernel.rand(@kernel.concl(term)))
     let rule = at("sd_call_adequacy", [
-      "14",
+      "16",
       env[0],
       inst,
       "(s : Wstore)",

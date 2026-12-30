@@ -49,7 +49,7 @@ fn sd_symbol_contract() -> Contract {
     fields[i] = "if \{pair} == \{sd_hshort} { \{fields[i]} } else { word(0) }"
   }
   exact_contract(
-    2,
+    4,
     sd_hparams + sd_hinitial,
     ["input : " + bs, "rows : " + bs],
     sd_hparams,

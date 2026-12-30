@@ -298,7 +298,7 @@ fn sd_slice_piece(
 fn sd_step_prefix_proto(fact : String) -> Contract {
   let mem = sd_checked_cells(sd_xs)
   exact_contract(
-    16,
+    18,
     sd_regs,
     sd_check_extra + ["keep_ : Bool"],
     sd_regs,
@@ -316,7 +316,7 @@ fn sd_pre_valid(ctx : Calls) -> Piece raise {
   let body = sd_entry_context(proto)
   let a = parts(@basics.strip_forall(body).1)
   let regs = sd_regs +
-    Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+    Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   let lc1 = regs.copy()
   lc1[12] = sd_fmt_word
   let lc2 = lc1.copy()
@@ -422,7 +422,7 @@ fn sd_pre_crc(ctx : Calls, pre_valid : Piece) -> Piece raise {
   let body = sd_entry_context(proto)
   let code = ops(proto)
   let regs = sd_regs +
-    Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+    Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   regs[12] = sd_fmt_word
   regs[11] = sd_phase_word
   let rws = sd_gate_ruleset()
@@ -494,7 +494,7 @@ fn sd_screen(ctx : Calls, pre_crc : Piece) -> Piece raise {
   let body = sd_entry_context(proto)
   let code = ops(proto)
   let regs = sd_regs +
-    Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+    Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   regs[12] = sd_fmt_word
   regs[11] = sd_phase_word
   let rws = sd_gate_ruleset()

@@ -187,7 +187,7 @@ fn sd_scan_nul_rules() -> Unit raise {
 fn sd_scan_nul_contract() -> Contract {
   let chunk = "(chunk : \{bs})"
   exact_contract(
-    7,
+    9,
     ["src", "off", "len", "base"],
     ["chunk : " + bs],
     ["src", "off", "len"],
@@ -411,7 +411,7 @@ fn sd_gzip_next_rules() -> Unit raise {
 ///|
 fn sd_gzip_next_contract() -> Contract {
   exact_contract(
-    27,
+    31,
     ["flags", "after"],
     [],
     ["flags", "after"],
@@ -503,7 +503,7 @@ fn sd_gzip_next_body(ctx : Calls, f : Contract) -> @kernel.Thm raise {
 ///|
 fn sd_seed_ring_contract() -> Contract {
   exact_contract(
-    30,
+    34,
     ["p", "dict"],
     ["xs : " + bs, "ys : " + bs],
     ["p", "dict"],

@@ -184,7 +184,7 @@ fn link_table(
   // at the outer layer (or via sd_module_specs).
   for i, native in decoder_manifest.functions {
     let linked = fs.iter().any(f => f.index == i)
-    assert_eq(linked, i != 11 && i != 14 && i != 15 && i != 16 && i != 17, msg=roles[i])
+    assert_eq(linked, i != 13 && i != 16 && i != 17 && i != 18 && i != 19, msg=roles[i])
     if linked {
       for j in native.callees {
         assert_true(fs.iter().any(f => f.index == j), msg=roles[j])

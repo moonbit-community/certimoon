@@ -122,7 +122,7 @@ fn sd_read_expr(
           ")",
         )
       "Call" => {
-        assert_eq(sd_index(op), 10)
+        assert_eq(sd_index(op), 12)
         let j = stack.pop().unwrap()
         assert_eq(stack.pop().unwrap(), word("p"))
         let k = @nums.dest_small_numeral(@kernel.rand(tm(word(j)))).to_string()
@@ -182,7 +182,7 @@ fn CheckTree::result(t : CheckTree) -> String {
 ///|
 fn sd_check_tree() -> CheckTree raise {
   let regs = [word("p"), sd_cell_value("24"), sd_cell_value("12")] +
-    Array::make(decoder_manifest.functions[31].locals.length(), "word(0)")
+    Array::make(decoder_manifest.functions[35].locals.length(), "word(0)")
   sd_checks(
     @basics.dest_list(@equal.rhs(@kernel.concl(thm("sd_valid_code")))).to_array(),
     regs,
@@ -194,7 +194,7 @@ fn sd_valid_contract(tree : CheckTree) -> Contract raise {
   def("sd_verdict", "sd_verdict(\{sd_xs}) == \{word(tree.result())}")
   let buf = region(["pts(val(\{word("p")}),\{sd_xs})"])
   exact_contract(
-    31,
+    35,
     ["p"],
     ["xs : " + bs, "answer : Word[32]"],
     ["p", sd_cell_value("24"), sd_cell_value("12")],

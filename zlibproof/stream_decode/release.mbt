@@ -12,7 +12,7 @@ fn expected_init() -> @kernel.Term raise {
       #|smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f) &&
       #|(!(val(len) < 40960) → LENGTH(header) == 256 && val(p)+256 <= 4294967296) &&
       #|region_image(CONS((val(p),header),CONS((val(word_sub(p,word(4))),serialise_i32(len)),rest)),outside,EL(j,s_mems(s))) →
-      #|sd_execution(15,fs,inst,s,f,j,outside,vs0,[V_num(ConstInt32(p)),V_num(ConstInt32(format))],
+      #|sd_execution(17,fs,inst,s,f,j,outside,vs0,[V_num(ConstInt32(p)),V_num(ConstInt32(format))],
       $| (rc : Word[32]) => (rs : \{regions}) => rc == FST(sd_init(len,format,header)) &&
       #| rs == CONS((val(p),SND(sd_init(len,format,header))),CONS((val(word_sub(p,word(4))),serialise_i32(len)),rest)),
       #| 4+(2+(4+8589934622)))
@@ -33,7 +33,7 @@ fn expected_short() -> @kernel.Term raise {
       #|smem_ind(inst) == SOME(j) && j < LENGTH(s_mems(s)) && globs_ok(s,f) &&
       #|word_ilt(len,word(40960)) &&
       #|region_image(CONS((val(word_sub(p,word(4))),serialise_i32(len)),rest),outside,EL(j,s_mems(s))) →
-      #|sd_execution(14,fs,inst,s,f,j,outside,vs0,
+      #|sd_execution(16,fs,inst,s,f,j,outside,vs0,
       #| [V_num(ConstInt32(p)),V_num(ConstInt32(src)),V_num(ConstInt32(i)),V_num(ConstInt32(n)),
       #|  V_num(ConstInt32(dst)),V_num(ConstInt32(off)),V_num(ConstInt32(cap)),V_num(ConstInt32(dict)),
       #|  V_num(ConstInt32(has)),V_num(ConstInt32(table)),V_num(ConstInt32(eof))],

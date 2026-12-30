@@ -22,7 +22,7 @@ fn sd_crc32_raw_contract() -> Contract raise {
   let (pre, post, _, _) = @crc32proof.fold_proof()
   {
     name: "crc32_update_raw",
-    index: 12,
+    index: 14,
     vars: [
       "c : Word[32]",
       "src : Word[32]",
@@ -40,7 +40,7 @@ fn sd_crc32_raw_contract() -> Contract raise {
 ///|
 fn sd_crc32_contract() -> Contract raise {
   let f = sd_crc32_raw_contract()
-  { ..f, name: "crc32_update", index: 36 }
+  { ..f, name: "crc32_update", index: 40 }
 }
 
 ///|
@@ -91,7 +91,7 @@ fn sd_adler32_contract() -> Contract raise {
   let (pre, post, _, _) = @adlerproof.update_proof()
   {
     name: "adler32_update",
-    index: 13,
+    index: 15,
     vars: [
       "adler : Word[32]",
       "src : Word[32]",

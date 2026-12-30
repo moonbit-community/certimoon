@@ -77,7 +77,7 @@ fn sd_tables_after(ok : String) -> String {
 fn sd_eob_contract() -> Contract {
   let buf = region(["pts(val(\{sd_ll_base}),\{sd_lwidth})"])
   exact_contract(
-    8,
+    10,
     ["p"],
     ["ls : " + bs],
     ["p", "word(512)"],
@@ -123,7 +123,7 @@ fn sd_eob_body(f : Contract) -> @kernel.Thm raise {
 ///|
 fn sd_tables_contract() -> Contract {
   exact_contract(
-    21,
+    23,
     ["p", "nl", "nd"],
     [
       "ll : " + sd_ns,

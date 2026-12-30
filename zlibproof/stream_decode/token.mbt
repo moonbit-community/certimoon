@@ -160,40 +160,40 @@ fn sd_tok_call(
     }
   }
   match index {
-    10 | 35 => {
+    12 | 39 => {
       let j = sd_tok_number(args[1])
       let i = sd_tok_index(offsets, j)
       let old = cells[i]
       let saved = frame([j])
-      if index == 10 {
+      if index == 12 {
         stack.push(old)
       } else {
         cells[i] = args[2]
       }
       (roles[index], args + [old, saved], prefix)
     }
-    20 => sd_rle_expand(args, cells, stack, prefix)
-    22 => {
+    22 => sd_rle_expand(args, cells, stack, prefix)
+    24 => {
       stack.push("sd_permute(\{args[0]})")
       ("cl_order", args + [frame([])], prefix)
     }
-    3 => {
+    5 => {
       stack.push("wasm_bool(\{sd_cl_good})")
       sd_cl_build(args, cells, prefix)
     }
-    21 => {
+    23 => {
       let call = sd_fx_tables(args, cells, prefix)
       stack.push("wasm_bool(\{sd_fx_good()})")
       call
     }
-    34 => sd_hdr_fill(phase, args, cells, prefix)
-    23 => {
+    38 => sd_hdr_fill(phase, args, cells, prefix)
+    27 => {
       let last = cells[7]
       stack.push("(if \{last} == word(1) { word(10) } else { word(2) })")
       (roles[index], args + [last, frame([16])], prefix)
     }
-    1 | 2 => {
-      let h = index == 2
+    1 | 4 => {
+      let h = index == 4
       let tab = if h { sd_tok_number(args[4]) } else { -1 }
       let names = if h { [0, 1, 2, 5, 6] } else { [0, 1, 2, 3, 4] }
       let init = names.map(i => cells[i])
@@ -406,7 +406,7 @@ fn TokPath::expected(self : TokPath) -> @kernel.Term raise {
 ///|
 fn sd_token_contract() -> (Contract, TokPath) raise {
   let instructions = @basics.dest_list(
-    @wasm.code_of_wat(decoder_manifest.functions[18].wat),
+    @wasm.code_of_wat(decoder_manifest.functions[20].wat),
   ).to_array()
   let path = sd_token_path(
     instructions[:instructions.length() - 1].to_owned(),
@@ -415,7 +415,7 @@ fn sd_token_contract() -> (Contract, TokPath) raise {
   def("sd_token_result", "\{sd_tok_output} == \{path.result()}")
   path.formulas()
   let f = exact_contract(
-    18,
+    20,
     sd_tok_args + sd_tok_words,
     sd_tok_buffers.map(v => v + " : " + bs),
     sd_tok_args,

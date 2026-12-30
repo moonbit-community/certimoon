@@ -336,7 +336,7 @@ fn sd_build_framed_suffix(
   let tag = if is_zlib { "zsuf" } else { "gsuf" }
   let fmt_k = if is_zlib { 1 } else { 2 }
   let trl_ph = if is_zlib { 21 } else { 22 }
-  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[16].wat)).to_array()
+  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[18].wat)).to_array()
   let raw_ops = sd_arms(ins[58], 1)
   let p = word("p")
   let src = word("src")
@@ -409,7 +409,7 @@ fn sd_build_framed_suffix(
     "sl_triple_g(sd_spec(\{inst}),fs,tabs,inst,\{rp_sassn},\{@logic.sa_false},NIL,\{rp_sassn},labs)",
   )
 
-  let zeros = Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+  let zeros = Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   let regs0 = sd_regs.map(word) + zeros.map(word)
   regs0[11] = word("ph_cur")
   regs0[12] = word("word(\{fmt_k})")
@@ -1057,7 +1057,7 @@ fn sd_step_trailer_body(
     "res == \{values(["FST(\{trl_out})"])} && (\{all_mem("SND(\{trl_out})", "true")})(gs,ms,h)"
   let pre_prop = "(args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => " +
     "args == \{values(sd_regs)} && (\{all_mem(xs, base_req)})(gs,ms,h)"
-  let zeros = Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+  let zeros = Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   let pre_sassn = @logic.body_pre("(\{pre_prop})", "args", values(zeros))
   let post_sassn = @logic.body_post("(\{post_prop})")
   let extra_vars = ["xs : " + bs, "input : " + bs, "dst0 : " + bs, "ys : " + bs, "crc : " + bs, "ms0 : Num", "fp : " + rty]
@@ -1070,7 +1070,7 @@ fn sd_step_trailer_body(
   let orig = tm(goal_str)
   let body = arbitrary_labels(orig)
   let a = parts(@basics.strip_forall(body).1)
-  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[16].wat)).to_array()
+  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[18].wat)).to_array()
 
   let regs_p = sd_regs.map(word) + zeros.map(word)
   regs_p[11] = sd_phase_word
@@ -1492,7 +1492,7 @@ fn sd_step_framed_body(
   let post_prop = "(res : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => (\{post_body_expr})"
   let pre_prop = "(args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => " +
     "args == \{values(sd_regs)} && (\{all_mem(xs, dst0, base_req)})(gs,ms,h)"
-  let zeros = Array::make(decoder_manifest.functions[16].locals.length(), "word(0)")
+  let zeros = Array::make(decoder_manifest.functions[18].locals.length(), "word(0)")
   let pre_sassn = @logic.body_pre("(\{pre_prop})", "args", values(zeros))
   let post_sassn = @logic.body_post("(\{post_prop})")
   let extra_vars = ["xs : " + bs, "input : " + bs, "dst0 : " + bs, "ys : " + bs, "crc : " + bs, "v : StreamDecState", "ms0 : Num", "fp : " + rty]
@@ -1505,7 +1505,7 @@ fn sd_step_framed_body(
   let orig = tm(goal_str)
   let body = arbitrary_labels(orig)
   let a = parts(@basics.strip_forall(body).1)
-  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[16].wat)).to_array()
+  let ins = @basics.dest_list(@wasm.code_of_wat(decoder_manifest.functions[18].wat)).to_array()
   let spec_body = {
     let (vs_b, tr_b) = @basics.strip_forall(body)
     let ab = parts(tr_b)

@@ -364,7 +364,11 @@ fn raw_body(
       }
     } else {
       let next = if phase == TOKENS {
-        token(state, src, src_off, src_len)
+        if fast_tokens(state, src, src_off, src_len, dst, dst_off, dst_cap) != 0 {
+          TOKENS
+        } else {
+          token(state, src, src_off, src_len)
+        }
       } else {
         header(state, src, src_off, src_len, phase)
       }

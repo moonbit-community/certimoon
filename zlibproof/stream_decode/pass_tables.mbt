@@ -253,4 +253,62 @@ fn sd_preserve_alphabets() -> Unit raise {
       @meson.meson_tac(ths([])),
     ]),
   )
+  def(
+    "sd_token_scratch_eq",
+    "sd_token_scratch_eq(\{xs},\{ys}) == " +
+    "(take(1928,drop(120,\{xs})) == take(1928,drop(120,\{ys})) && " +
+    "take(4992,drop(3200,\{xs})) == take(4992,drop(3200,\{ys})))",
+  )
+  let t_slices = [xs, ys].map(buf => {
+    seq(
+      [(120, 1928, 136, 320), (3200, 4992, 896, 768), (3200, 4992, 1920, 256)].map(q => {
+        let rule = @equal.conv_rule(
+          @calc_num.num_reduce_conv,
+          at("sd_subslice", [
+            buf,
+            q.0.to_string(),
+            q.1.to_string(),
+            q.2.to_string(),
+            q.3.to_string(),
+          ]),
+        )
+        seq([
+          @tactics.mp_tac(rule),
+          @tactics.thenl(
+            @tactics.ants_tac,
+            @list.List([
+              @int.asm_arith_tac,
+              @tactics.disch_then(t => @tactics.assume_tac(@equal.sym(t))),
+            ]),
+          ),
+        ])
+      }),
+    )
+  })
+  let _ = lemma(
+    "sd_token_scratch_alphabets",
+    "∀ xs : \{bs}, ∀ ys : \{bs}, ∀ ll : \{sd_ns}, ∀ dd : \{sd_ns}, 40960 <= LENGTH(xs) && 40960 <= LENGTH(ys) && sd_token_scratch_eq(xs,ys) && sd_alphabets(xs,ll,dd) → sd_alphabets(ys,ll,dd)",
+    seq([
+      gen,
+      @tactics.disch_tac,
+      @logic.split_conjs(),
+      @tactics.rule_assum_tac(@simp.rewrite_rule(ths([thm("sd_token_scratch_eq")]))),
+      @logic.split_conjs(),
+      @logic.have(
+        "LENGTH(\{ll}) <= 288 && LENGTH(\{dd}) <= 32",
+        seq([
+          @tactics.undisch_tac(tm("sd_alphabets(\{xs},\{ll},\{dd})")),
+          rw([thm("sd_alphabets")]),
+          strip,
+          arw([]),
+        ]),
+      ),
+      @logic.split_conjs(),
+      seq(t_slices),
+      @tactics.mp_tac(at("sd_alphabet_slices", [xs, ll, dd])),
+      @tactics.mp_tac(at("sd_alphabet_slices", [ys, ll, dd])),
+      arw([]),
+      @meson.meson_tac(ths([])),
+    ]),
+  )
 }

@@ -135,7 +135,7 @@ fn Piece::block(
                           seq([
                             @tactics.first_x_assum(u => @tactics.assume_tac(@simp.rewrite_rule(ths([thm("st")]))(u))),
                             @tactics.repeat_tac(@tactics.first_x_assum(@tactics.choose_tac)),
-                            @tactics.first_x_assum(u => @tactics.assume_tac(@bool.conjunct1(u))),
+                            @logic.split_conjs(),
                             arw([@lists.thm("LENGTH"), @lists.thm("APPEND")]),
                           ]),
                           @tactics.first_assum(u => @tactics.accept_tac(u)),

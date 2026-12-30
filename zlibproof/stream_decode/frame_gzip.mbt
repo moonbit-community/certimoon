@@ -422,7 +422,7 @@ fn sd_gzip_hdr_contract() -> Contract {
     "sd_gh_valid(\{xs},0,word(sd_at(\{xs},12)),word(sd_at(\{xs},120)),\{len}) && " +
     "!(sd_at(\{xs},12) == 2)"
   exact_contract(
-    26,
+    30,
     ["p", "src", "off", "len", "table", "eof"],
     ["xs : " + bs, "input : " + bs],
     ["p", "src", "off", "len", "table", "eof"],

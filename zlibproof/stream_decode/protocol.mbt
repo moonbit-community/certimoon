@@ -189,7 +189,7 @@ fn sd_protocol() -> Unit raise {
   // Only the controls theorem ranges over an independent state buffer.
   let ready = "\{sd_established} && \{allocations} && region_image(\{sd_buffers("state","dst0")},outside,\{sd_memory}) && "
   let args = values(sd_regs)
-  let run = "sd_execution(14,fs,inst,s,f,j,outside,vs0,\{args},"
+  let run = "sd_execution(16,fs,inst,s,f,j,outside,vs0,\{args},"
   let result = "(status : Word[32]) => (rs : \{regions}) => "
   let pick = "chunk == take(val(n),drop(val(i),input)) && size == val(cap) && (last == (val(eof) == 1)) && " +
     "(sd_at(state,12) == 1 → seed == (if has == word(0) { NIL } else { data }))"

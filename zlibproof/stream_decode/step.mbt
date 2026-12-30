@@ -60,7 +60,7 @@ fn step_adequacy() -> Unit raise {
   let fields = parts(@kernel.concl(safe))
   let budget = "4+(11+(4+b))"
   let rule = at("sd_call_adequacy", [
-    "14",
+    "16",
     fs,
     inst,
     "(s : Wstore)",
@@ -126,7 +126,7 @@ fn step_adequacy() -> Unit raise {
     sd_registers +
     "∀ initial : \{regions}, ∀ result : \{sd_rel}, ∀ G : \{@logic.specs_ty}, ∀ b : Num, " +
     "(\{spec}) && (\{body}) && \{sd_established} && region_image(initial,outside,\{sd_memory}) → " +
-    "sd_execution(14,fs,inst,s,f,j,outside,vs0,\{args},result,\{budget})"
+    "sd_execution(16,fs,inst,s,f,j,outside,vs0,\{args},result,\{budget})"
   let _ = lemma(
     "sd_step_from_native",
     goal,

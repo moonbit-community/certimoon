@@ -121,7 +121,7 @@ fn sd_token_image_rule(
     tm("40960 <= LENGTH((next : \{bs}))"),
   )
   let more = sd_apply(
-    at("sd_preserve_alphabets", [
+    at("sd_token_scratch_alphabets", [
       "(view : \{bs})",
       "(next : \{bs})",
       "(ll : \{sd_ns})",

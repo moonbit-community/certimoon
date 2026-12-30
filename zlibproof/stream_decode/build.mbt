@@ -32,7 +32,7 @@ fn sd_build_contract() -> Contract {
   let post = "(gs : List[Value]) => (ms : Num) => (h : \{heap}) => ∃ built : \{bs}, " +
     "LENGTH(built) == LENGTH((old : \{bs})) && (\{sd_want} → sd_canonical(built,0,lens,val(lim))) && (\{sd_bmem("built")})(gs,ms,h)"
   exact_contract(
-    3,
+    5,
     sd_bparams,
     ["old : " + bs, "raw : " + bs, "lens : " + sd_ns],
     sd_bparams,

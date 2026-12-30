@@ -743,7 +743,7 @@ fn sd_trailer_contract(zlib : Bool) -> Contract {
     "sd_at(\{sd_xs},0) <= val(\{word("len")}) && sd_at(\{sd_xs},124) <= \{limit} && " +
     "\{word("phase")} == word(\{ph}) && val(\{word("eof")}) <= 1"
   exact_contract(
-    25,
+    29,
     ["p", "src", "off", "len", "phase", "eof"],
     ["xs : " + bs, "input : " + bs],
     ["p", "src", "off", "len", "phase", "eof"],

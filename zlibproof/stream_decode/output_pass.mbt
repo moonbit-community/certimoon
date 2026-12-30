@@ -61,7 +61,7 @@ fn sd_min_rules() -> Unit raise {
 fn sd_pass_context(extras : Array[String]) -> @kernel.Term raise {
   sd_entry_context(
     exact_contract(
-      17,
+      19,
       sd_raw_regs + sd_dispatch_locals(),
       extras,
       sd_raw_regs,
@@ -147,11 +147,11 @@ fn OutputPath::invoke(
     ctx.call(self.body, name, args + extra, self.regs, prefix~)
   }
   match index {
-    10 | 35 => {
+    12 | 39 => {
       let off = sd_tok_number(args[1])
       let old = self.fields[off]
       let fr = self.memory(omit=[off])
-      if index == 10 {
+      if index == 12 {
         stack.push(old)
         call("read", [old, fr])
       } else {
@@ -159,12 +159,12 @@ fn OutputPath::invoke(
         call("put_entry", [old, fr])
       }
     }
-    23 => {
+    27 => {
       let last = self.fields[16]
       stack.push("if \{last} == word(1) { word(10) } else { word(2) }")
       call("end_block", [last, self.memory(omit=[16])])
     }
-    24 => {
+    28 => {
       let before = sd_adv_offsets.map(k => self.fields[k])
       let fr = self.memory(omit=sd_adv_offsets)
       for i, k in sd_adv_offsets {
@@ -176,7 +176,7 @@ fn OutputPath::invoke(
       }
       call("advance", before + [fr])
     }
-    32 => {
+    36 => {
       let ring = "(ring : \{bs})"
       let buf = "(buf : \{bs})"
       let result = "sd_emit_run(val(\{args[6]}),\{args[2:6].to_owned().join(",")},\{ring},\{buf})"
@@ -185,7 +185,7 @@ fn OutputPath::invoke(
       self.stores[1] = "pts(val(\{word("dst")}),SND(\{result}))"
       call("emit_entry", [ring, buf, fr])
     }
-    33 => {
+    37 => {
       let j = if @basics.aconv(tm(args[0]), tm(word("dst"))) { 0 } else { 1 }
       let old = "(old\{j} : \{bs})"
       let data = "(data : \{bs})"
