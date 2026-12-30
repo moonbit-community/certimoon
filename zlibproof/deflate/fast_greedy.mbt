@@ -61,8 +61,8 @@ fn token_step(standard : Bool) -> Fragment raise {
   let n = "(n : Num)"
   let d = "(d : Num)"
   let lc = if standard {chain_tape_regs()} else {greedy_regs()}
-  let (p,len,delta,tok) = if standard {(9,6,16,17)} else {(10,15,36,19)}
-  let (x,sym,y,lkreg,dk) = if standard {(7,21,18,19,22)} else {(12,13,27,28,32)}
+  let (p,len,delta,tok) = if standard {(11,6,16,17)} else {(10,15,36,19)}
+  let (x,sym,y,lkreg,dk) = if standard {(10,21,18,19,22)} else {(12,13,27,28,32)}
   if !standard {lc[p] = "word_add(src,word(i))"}
   lc[len] = "word(n)"
   lc[delta] = "word(d)"

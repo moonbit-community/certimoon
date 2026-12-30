@@ -47,9 +47,9 @@ def tokenize(history, block, standard=False):
         heads[key] = i
         return previous
 
-    def search(i, j):
+    def search(i, j, limit=None):
         best, source = 0, -1
-        for _ in range(64 if standard else 1):
+        for _ in range((limit if limit is not None else 32) if standard else 1):
             if not 0 <= j < i or i-j > 32768:
                 break
             length = 0
@@ -74,8 +74,8 @@ def tokenize(history, block, standard=False):
     i = len(history)
     while i < len(buf):
         length, j = search(i, index(i) if i+3 <= len(buf) else -1)
-        if standard and 3 <= length < 32 and i+4 <= len(buf):
-            second, k = search(i+1, index(i+1))
+        if standard and 3 <= length < 16 and i+4 <= len(buf):
+            second, k = search(i+1, index(i+1), 12)
             if second > length:
                 literal(i)
                 i += 1
@@ -229,9 +229,9 @@ def chain_cases():
         li, di = bisect_right(LBASE, n)-1, bisect_right(DBASE, d)-1
         return 257+li | (n-LBASE[li]) << 9 | di << 14 | (d-DBASE[di]) << 19
 
-    for count in (1, 63, 64):
+    for count in (1, 31, 32):
         seed = b"ABCxy!" + b"ABCx?" * count
-        want = [match(5, len(seed))] if count < 64 else [match(4, 5), 121]
+        want = [match(5, len(seed))] if count < 32 else [match(4, 5), 121]
         yield f"chain-{count+1}", b"ABCxy", seed, want
     for distance in (4096, 4097):
         seed = b"ABC" + b"!" * (distance-3)

@@ -193,59 +193,95 @@ se_standard_scan_code ==
     i32.gt_u
     i32.eqz
     if
-      local.get 0
-      local.get 5
-      i32.add
-      local.tee 9
-      local.get 2
-      local.get 5
-      local.get 1
-      i32.sub
-      i32.add
-      local.tee 8
-      local.get 1
-      local.get 5
-      i32.gt_u
-      select
-      i32.load8_u offset=0 align=2**0
-      local.set 7
       local.get 23
       local.get 5
       i32.const 1
       i32.shl
       i32.add
       local.get 28
-      local.get 7
-      local.get 9
-      local.get 8
+      local.get 1
       local.get 5
-      i32.const 1
+      i32.le_u
+      local.get 5
+      i32.const 4
       i32.add
       local.get 1
-      i32.lt_u
-      select
-      i32.const 1
+      local.get 3
       i32.add
-      i32.load8_u offset=0 align=2**0
-      i32.const 8
-      i32.shl
-      i32.or
-      local.tee 7
-      local.get 9
-      local.get 8
-      local.get 5
-      i32.const 2
-      i32.add
-      local.get 1
-      i32.lt_u
-      select
-      i32.const 2
-      i32.add
-      i32.load8_u offset=0 align=2**0
-      i32.const 16
-      i32.shl
-      i32.or
-      local.tee 7
+      i32.le_u
+      i32.and
+      if (result i32)
+        local.get 2
+        local.get 5
+        local.get 1
+        i32.sub
+        i32.add
+        i32.load offset=0 align=2**0
+        i32.const 16777215
+        i32.and
+      else
+        local.get 5
+        i32.const 4
+        i32.add
+        local.get 1
+        i32.le_u
+        if (result i32)
+          local.get 0
+          local.get 5
+          i32.add
+          i32.load offset=0 align=2**0
+          i32.const 16777215
+          i32.and
+        else
+          local.get 0
+          local.get 5
+          i32.add
+          local.tee 11
+          local.get 2
+          local.get 5
+          local.get 1
+          i32.sub
+          i32.add
+          local.tee 9
+          local.get 1
+          local.get 5
+          i32.gt_u
+          select
+          i32.load8_u offset=0 align=2**0
+          local.set 10
+          local.get 10
+          local.get 11
+          local.get 9
+          local.get 5
+          i32.const 1
+          i32.add
+          local.get 1
+          i32.lt_u
+          select
+          i32.const 1
+          i32.add
+          i32.load8_u offset=0 align=2**0
+          i32.const 8
+          i32.shl
+          i32.or
+          local.tee 10
+          local.get 11
+          local.get 9
+          local.get 5
+          i32.const 2
+          i32.add
+          local.get 1
+          i32.lt_u
+          select
+          i32.const 2
+          i32.add
+          i32.load8_u offset=0 align=2**0
+          i32.const 16
+          i32.shl
+          i32.or
+        end
+      end
+      local.tee 10
       i32.const 506832829
       i32.mul
       i32.const 18
@@ -269,7 +305,7 @@ se_standard_scan_code ==
     end
   end
   i32.const 10
-  local.set 10
+  local.set 14
   i32.const 0
   local.set 5
   loop
@@ -279,122 +315,181 @@ se_standard_scan_code ==
     i32.eqz
     if
       local.get 5
-      local.set 11
+      local.set 13
       loop
         block
           i32.const 2
           local.set 6
           local.get 2
-          local.get 11
+          local.get 13
           i32.add
-          local.set 9
+          local.set 11
           local.get 3
-          local.get 11
+          local.get 13
           i32.sub
-          local.tee 15
+          local.tee 12
           i32.const 3
           i32.lt_u
           br_if 0
           i32.const 258
-          local.get 15
-          local.get 15
+          local.get 12
+          local.get 12
           i32.const 258
           i32.ge_u
           select
-          local.set 15
+          local.set 12
           local.get 1
-          local.get 11
+          local.get 13
           i32.add
           local.tee 20
-          local.set 12
-          i32.const 64
+          local.set 8
+          i32.const 12
+          i32.const 32
+          local.get 5
+          local.get 13
+          i32.ne
+          select
           local.set 26
           loop
             block
               local.get 20
               local.get 23
-              local.get 12
+              local.get 8
               i32.const 1
               i32.shl
               i32.add
               i32.load16_u offset=0 align=2**0
-              local.tee 12
+              local.tee 8
               i32.le_u
               br_if 0
               local.get 20
-              local.get 12
+              local.get 8
               i32.sub
               i32.const 32768
               i32.gt_u
               br_if 0
               local.get 6
-              local.get 12
+              local.get 8
               i32.add
-              local.tee 8
+              local.tee 9
               local.get 0
               i32.add
               local.get 2
-              local.get 8
+              local.get 9
               local.get 1
               i32.sub
               i32.add
               local.get 1
-              local.get 8
+              local.get 9
               i32.gt_u
               select
-              local.tee 7
+              local.tee 10
               i32.load8_u offset=0 align=2**0
               local.get 6
-              local.get 9
+              local.get 11
               i32.add
               i32.load8_u offset=0 align=2**0
               i32.eq
               if
                 i32.const 0
-                local.set 13
-                loop
+                local.set 7
+                block
+                  local.get 1
+                  local.get 8
+                  i32.le_u
+                  local.get 8
                   local.get 12
-                  local.get 13
-                  i32.add
-                  local.tee 8
-                  local.get 0
-                  i32.add
-                  local.get 2
-                  local.get 8
-                  local.get 1
-                  i32.sub
                   i32.add
                   local.get 1
-                  local.get 8
-                  i32.gt_u
-                  select
-                  local.tee 7
-                  i32.load8_u offset=0 align=2**0
-                  local.get 9
-                  local.get 13
-                  i32.add
-                  i32.load8_u offset=0 align=2**0
-                  i32.eq
+                  i32.le_u
+                  i32.or
                   if
-                    local.get 13
+                    local.get 0
+                    local.get 8
+                    i32.add
+                    local.get 2
+                    local.get 8
+                    local.get 1
+                    i32.sub
+                    i32.add
+                    local.get 1
+                    local.get 8
+                    i32.gt_u
+                    select
+                    local.set 9
+                    loop
+                      block
+                        local.get 7
+                        i32.const 4
+                        i32.add
+                        local.get 12
+                        i32.gt_u
+                        br_if 0
+                        local.get 7
+                        local.get 9
+                        i32.add
+                        i32.load offset=0 align=2**0
+                        local.get 7
+                        local.get 11
+                        i32.add
+                        i32.load offset=0 align=2**0
+                        i32.ne
+                        br_if 0
+                        local.get 7
+                        i32.const 4
+                        i32.add
+                        local.set 7
+                        br 1
+                      end
+                    end
+                    local.get 7
+                    local.get 12
+                    i32.ge_u
+                    br_if 1
+                  end
+                  loop
+                    local.get 7
+                    local.get 8
+                    i32.add
+                    local.tee 9
+                    local.get 0
+                    i32.add
+                    local.get 2
+                    local.get 9
+                    local.get 1
+                    i32.sub
+                    i32.add
+                    local.get 1
+                    local.get 9
+                    i32.gt_u
+                    select
+                    local.tee 10
+                    i32.load8_u offset=0 align=2**0
+                    local.get 7
+                    local.get 11
+                    i32.add
+                    i32.load8_u offset=0 align=2**0
+                    i32.ne
+                    br_if 1
+                    local.get 7
                     i32.const 1
                     i32.add
-                    local.tee 13
-                    local.get 15
+                    local.tee 7
+                    local.get 12
                     i32.lt_u
-                    br_if 1
+                    br_if 0
                   end
                 end
                 local.get 6
-                local.get 13
+                local.get 7
                 i32.lt_u
                 if
                   local.get 20
-                  local.get 12
+                  local.get 8
                   i32.sub
                   local.set 16
-                  local.get 15
-                  local.get 13
+                  local.get 12
+                  local.get 7
                   local.tee 6
                   i32.le_u
                   br_if 2
@@ -423,14 +518,14 @@ se_standard_scan_code ==
           select
           local.set 6
           local.get 5
-          local.get 11
+          local.get 13
           i32.ne
           if
             local.get 6
             local.get 27
             i32.gt_u
             if
-              local.get 10
+              local.get 14
               local.get 2
               local.get 5
               i32.add
@@ -441,19 +536,19 @@ se_standard_scan_code ==
               i32.const 8
               i32.add
               i32.add
-              local.set 10
+              local.set 14
               local.get 24
-              local.get 14
+              local.get 15
               i32.const 2
               i32.shl
               i32.add
               local.get 17
               i32.store offset=0 align=2**0
-              local.get 14
+              local.get 15
               i32.const 1
               i32.add
-              local.set 14
-              local.get 11
+              local.set 15
+              local.get 13
               local.set 5
             else
               local.get 27
@@ -468,7 +563,7 @@ se_standard_scan_code ==
           i32.lt_u
           br_if 0
           local.get 6
-          i32.const 32
+          i32.const 16
           i32.ge_u
           br_if 0
           local.get 5
@@ -484,22 +579,22 @@ se_standard_scan_code ==
           local.get 5
           i32.const 1
           i32.add
-          local.set 11
+          local.set 13
           br 1
         end
       end
       local.get 2
       local.get 5
       i32.add
-      local.set 9
+      local.set 11
       local.get 6
       i32.const 3
       i32.lt_u
       if (result i32)
         i32.const 1
         local.set 6
-        local.get 10
-        local.get 9
+        local.get 14
+        local.get 11
         i32.load8_u offset=0 align=2**0
         local.tee 17
         i32.const 144
@@ -516,7 +611,7 @@ se_standard_scan_code ==
         local.get 6
         i32.const 3
         i32.sub
-        local.tee 7
+        local.tee 10
         i32.const 4
         i32.or
         i32.clz
@@ -524,7 +619,7 @@ se_standard_scan_code ==
         local.tee 19
         i32.const 2
         i32.shl
-        local.get 7
+        local.get 10
         local.get 19
         i32.shr_u
         i32.add
@@ -541,14 +636,14 @@ se_standard_scan_code ==
           local.set 19
         end
         local.get 21
-        local.get 7
+        local.get 10
         i32.const 1
         local.get 19
         i32.shl
         i32.const 1
         i32.sub
         i32.and
-        local.tee 7
+        local.tee 10
         i32.const 9
         i32.shl
         i32.or
@@ -580,7 +675,7 @@ se_standard_scan_code ==
         i32.or
         i32.or
         local.set 17
-        local.get 10
+        local.get 14
         local.get 19
         local.get 22
         i32.add
@@ -592,18 +687,18 @@ se_standard_scan_code ==
         i32.add
         i32.add
       end
-      local.set 10
+      local.set 14
       local.get 24
-      local.get 14
+      local.get 15
       i32.const 2
       i32.shl
       i32.add
       local.get 17
       i32.store offset=0 align=2**0
-      local.get 14
+      local.get 15
       i32.const 1
       i32.add
-      local.set 14
+      local.set 15
       local.get 5
       local.get 6
       i32.add
@@ -612,9 +707,9 @@ se_standard_scan_code ==
     end
   end
   local.get 4
-  local.get 10
-  i32.store offset=327744 align=2**0
   local.get 14
+  i32.store offset=327744 align=2**0
+  local.get 15
 ```
 
 program `se_basic_block_code`
@@ -21523,7 +21618,7 @@ lemma `enc_chain_price_init`
 
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
-  (hp src work saved v5 v7 v8 v9 v25 : W32) (hist xs data : List[Byte])
+  (hp src work saved v5 v9 v10 v11 v25 : W32) (hist xs data : List[Byte])
   (slots pool : List[W32]) (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
     G,
@@ -21560,12 +21655,12 @@ lemma `enc_chain_price_init`
       && lc == [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(work)), V_num(ConstInt32(v5)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32((work +₃₂ 196672w))),
           V_num(ConstInt32((work +₃₂ 64w))), V_num(ConstInt32(v25)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
@@ -21588,7 +21683,7 @@ lemma `enc_chain_price_init`
              * arr(val((work +₃₂ 64w)), pool)
              * pts(val(work) + 327744, serialise_i32(saved))
              * fp(gs, ms))(h)),
-    [EConstNum(ConstInt32(10w)), Local_set(10), EConstNum(ConstInt32(0w)),
+    [EConstNum(ConstInt32(10w)), Local_set(14), EConstNum(ConstInt32(0w)),
      Local_set(5)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
@@ -21596,12 +21691,12 @@ lemma `enc_chain_price_init`
       && lc == [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(work)), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(10w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(10w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32((work +₃₂ 196672w))),
           V_num(ConstInt32((work +₃₂ 64w))), V_num(ConstInt32(v25)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
@@ -21632,7 +21727,7 @@ lemma `enc_chain_save`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src work saved v25 v6 v7 v8 v9 v11 v12 v13 v15 v16 v17 v18 v19 v20 v21 v22 v26 v27 v29 : W32)
+    hp src work saved v25 v6 v7 v8 v9 v10 v11 v12 v13 v16 v17 v18 v19 v20 v21 v22 v26 v27 v29 : W32)
   (hist xs data : List[Byte]) (slots pool : List[W32]) (labs : List[SAssn])
   (fp : GProp) (ts : List[FixedToken]),
   sl_triple_g(
@@ -21671,10 +21766,10 @@ lemma `enc_chain_save`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(work)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v6)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
           V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
-          V_num(ConstInt32(v13)), V_num(ConstInt32(word(LENGTH(ts)))),
-          V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v16)),
           V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
           V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
           V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
@@ -21699,7 +21794,7 @@ lemma `enc_chain_save`
                  val((work +₃₂ 64w)),
                  APPEND(MAP(enc_token_word, ts), pool))
              * fp(gs, ms))(h)),
-    [Local_get(4), Local_get(10), Store(T_i32, NONE, 0, 327744), Local_get(14)],
+    [Local_get(4), Local_get(14), Store(T_i32, NONE, 0, 327744), Local_get(15)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ ts : List[FixedToken],
@@ -23955,8 +24050,8 @@ then
                       * fp(gs, ms))(h)))(args, gs, ms, h),
     [Call(8)],
     4 + (
-      8589934601 + (LENGTH(hist) + LENGTH(xs) + 1) * 79 + (
-        2 + (LENGTH(xs) + 1) * 1221628 + 4)))
+      8589934601 + (LENGTH(hist) + LENGTH(xs) + 1) * 99 + (
+        2 + (LENGTH(xs) + 1) * 1899066 + 4)))
 ```
 
 lemma `se_base_basic_block_call_term`

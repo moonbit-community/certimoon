@@ -113,6 +113,6 @@ fn check_closure() -> Unit raise {
   assert_eq(deflate_manifest.memory,Some((1,None)))
   assert_true(deflate_manifest.globals.is_empty())
   assert_eq(deflate_manifest.data,[(10008,[224,255,255,255])])
-  assert_eq(deflate_manifest.sha256,"5f5b9ddbc744c5b4ca12592a479ac983bb72fbc2239966e720ccb85b7ade895f")
+  assert_eq(deflate_manifest.sha256,"d26fcefc4346c889de1e931527e6ec9581eb431130b15155fe103c4817072419")
   assert_false(deflate_manifest.producer.is_empty() || deflate_manifest.tools.is_empty())
 }

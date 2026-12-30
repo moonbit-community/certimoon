@@ -26,17 +26,17 @@ let chain_tape_vars : String = fast_span_vars+"∀ prev : Word[32], ∀ data : \
 let chain_look_vars : String = chain_tape_vars+"∀ i : Num, ∀ j : Num, ∀ ts : \{token_list}, ∀ pool : \{word_list}, ∀ fuel : Num, "
 
 ///|
-let chain_look_temps : Array[Int] = [6,7,8,9,12,13,15,16,20,26,27,29]
+let chain_look_temps : Array[Int] = [6,7,8,9,10,11,12,16,20,26,27,29]
 
 ///|
-let chain_chosen_temps : Array[Int] = [7,8,9,11,12,13,15,17,20,26,27,29]
+let chain_chosen_temps : Array[Int] = [7,8,9,10,11,12,13,17,20,26,27,29]
 
 ///|
 fn chain_tape_regs() -> Array[String] {
   let lc = chain_registers()
   lc[5] = "word(i)"
-  lc[10] = "word(enc_price(ts))"
-  lc[14] = "word(LENGTH(\{fast_ts}))"
+  lc[14] = "word(enc_price(ts))"
+  lc[15] = "word(LENGTH(\{fast_ts}))"
   lc[23] = "prev"
   lc[24] = "tp"
   lc
@@ -45,7 +45,7 @@ fn chain_tape_regs() -> Array[String] {
 ///|
 fn chain_look_regs() -> Array[String] {
   let lc = chain_tape_regs()
-  lc[11] = "word(j)"
+  lc[13] = "word(j)"
   lc
 }
 
@@ -148,16 +148,18 @@ fn chain_look_start() -> Fragment raise {
   let avail = "(\{chunk}-\{chain_j})"
   let limit = "(if \{avail} >= 258 { 258 } else { \{avail} })"
   lc[6] = "word(2)"
-  lc[9] = "word_add(src,word(j))"
-  lc[12] = "word(LENGTH(hist)+j)"
-  lc[15] = "word(limit)"
-  lc[20] = lc[12]
-  lc[26] = "word(64)"
-  let ready = state_lambda+"vs == NIL && (∃ limit : Num, lc == \{values(lc)} && \{req} && 3 <= limit && limit <= 258 && j+limit <= \{chunk} && \{chain_tape_mem()}(h))"
+  lc[11] = "word_add(src,word(j))"
+  lc[8] = "word(LENGTH(hist)+j)"
+  lc[12] = "word(limit)"
+  lc[20] = lc[8]
+  lc[26] = "word(budget)"
+  let ready = state_lambda+"vs == NIL && (∃ limit : Num, ∃ budget : Num, lc == \{values(lc)} && \{req} && 3 <= limit && limit <= 258 && j+limit <= \{chunk} && 0 < budget && budget <= 64 && \{chain_tape_mem()}(h))"
   let short = seq([exs([scan_i,fast_ts,fast_pool,"2"]),arw([thm("enc_empty_stack"),thm("enc_chain_none")])])
   let checks = [thm("val_ult"),thm("val_uge"),thm("wasm_bool_zero"),@equal.gsym(@words.thm("WORD_ADD"))]
+  let budget = "(if wasm_bool(!((word(\{scan_i}) : Word[32]) == word(\{chain_j}))) == word(0) { 32 } else { 12 })"
   let init = seq([get_fact("enc_sub",[chunk,chain_j]),@tactics.pop_assum(t=>both([t]+checks)),
-    val_words_tac(),exs([limit]),arw(checks),val_words_tac(),@class.cond_cases_tac,arw([]),@int.asm_arith_tac])
+    val_words_tac(),exs([limit,budget]),arw(checks),val_words_tac(),
+    @tactics.repeat_tac(@class.cond_cases_tac),arw([]),@int.asm_arith_tac])
   fragment("chain_look_start",vars,"rp",before,start,ready,chain_look_labels(),
     [@int.arith_tac,short,init],rules=store_rules)
 }
@@ -172,12 +174,13 @@ fn chain_lazy() -> Fragment raise {
     (scan_i,chain_j),("(labs : List[\{sassn}])",chain_look_labels()),("(fp : \{rty})",keep),
   ])
   let norm = [@equal.gsym(thm("star_assoc")),thm("star_pure_r"),@class.thm("ETA_AX")]
-  let enter = seq([rw(norm),strip(),arw([]),exs(["2",as_word("v16"),"\{fast_hlen}+\{chain_j}","64"]+
+  let enter = seq([rw(norm),strip(),arw([]),exs(["2",as_word("v16"),"\{fast_hlen}+\{chain_j}","(budget : Num)"]+
     chain_probe_temps.map(j=>as_word("v\{j}"))),both(star_rules()),arw([thm("enc_chain_none")]),@int.asm_arith_tac])
-  let temps = [7,8,9,12,13,15,20,26]
+  let temps = [7,8,9,10,11,12,20,26]
   let finish = chain_filter().hide(["n : Num","delta : Word[32]"]+temps.map(j=>"v\{j} : Word[32]"))
-  let restore = seq([rw(norm),strip(),exs([chain_n,chain_d,as_word("t7"),as_word("t8"),as_word("word_add(\{src},word(\{chain_j}))"),
-    as_word("t12"),as_word("t13"),as_word("word(\{chain_limit})"),as_word("word(\{fast_hlen}+\{chain_j})"),as_word("t26")]),
+  let restore = seq([rw(norm),strip(),exs([chain_n,chain_d,as_word("t7"),as_word("t8"),as_word("t9"),as_word("t10"),
+    as_word("word_add(\{src},word(\{chain_j}))"),as_word("word(\{chain_limit})"),
+    as_word("word(\{fast_hlen}+\{chain_j})"),as_word("t26")]),
     both(star_rules()),arw([])])
   let trial = search.then_(finish.pre(@logic.triple_l_terms(@kernel.concl(search.safe)).2,restore)).hide(["limit : Num"])
   let body = start.then_(trial.pre(ready,seq([strip(),exs([chain_limit]),enter])))

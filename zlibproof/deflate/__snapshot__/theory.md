@@ -28773,6 +28773,207 @@ then
   val((word(i) <<₃₂ 1w)) + 2 <= 131072
 ```
 
+lemma `enc_word32_focus`
+
+```
+∀ (a : Num) (ys old zs : List[Byte])
+if
+  1. LENGTH(old) == 4
+then
+  pts(a, APPEND(ys, APPEND(old, zs)))
+    == (pts(a + LENGTH(ys), old) * pts(a, ys) * pts(a + LENGTH(ys) + 4, zs))
+```
+
+lemma `enc_load32_split`
+
+```
+∀ (v l : List[Value]) (a al : Num) (ys old zs : List[Byte]) (fp : GProp)
+  (k : W32)
+if
+  1. LENGTH(old) == 4
+  2. val(k) == a + LENGTH(ys)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32(k))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(a, APPEND(ys, APPEND(old, zs))) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, 0)],
+    st(
+      APPEND(v, [V_num(ConstInt32(deserialise_i32(old)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(a, APPEND(ys, APPEND(old, zs))) * fp(gs, ms))))
+```
+
+lemma `enc_load32`
+
+```
+∀ (v l : List[Value]) (src j : W32) (xs : List[Byte]) (fp : GProp) (al : Num)
+if
+  1. val(src) + LENGTH(xs) <= 4294967296
+  2. val(j) + 4 <= LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((src +₃₂ j)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(src), xs) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, 0)],
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(deserialise_i32(take(4, drop(val(j), xs)))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(src), xs) * fp(gs, ms))))
+```
+
+lemma `enc_hist_load32`
+
+```
+∀ (al : Num) (v l : List[Value]) (j hp src : W32) (hist xs : List[Byte])
+  (fp : GProp)
+if
+  1. val(hp) + LENGTH(hist) <= 4294967296
+  2. val(j) + 4 <= LENGTH(hist)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((hp +₃₂ j)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, 0)],
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(deserialise_i32(take(4, drop(val(j), hist)))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))))
+```
+
+lemma `enc_src_load32`
+
+```
+∀ (al : Num) (v l : List[Value]) (j hp src : W32) (hist xs : List[Byte])
+  (fp : GProp)
+if
+  1. val(src) + LENGTH(xs) <= 4294967296
+  2. val(j) + 4 <= LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((src +₃₂ j)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, 0)],
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(deserialise_i32(take(4, drop(val(j), xs)))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))))
+```
+
+lemma `enc_src_load32_k`
+
+```
+∀ (al : Num) (v l : List[Value]) (i k hp src : W32) (hist xs : List[Byte])
+  (fp : GProp)
+if
+  1. val(src) + LENGTH(xs) <= 4294967296
+  2. val((i +₃₂ k)) + 4 <= LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((k +₃₂ (src +₃₂ i))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, 0)],
+    st(
+      APPEND(
+        v,
+        [
+          V_num(
+            ConstInt32(deserialise_i32(take(4, drop(val((i +₃₂ k)), xs)))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))))
+```
+
+lemma `enc_window_load32`
+
+```
+∀ (v l : List[Value]) (hp src k : W32) (hist xs : List[Byte]) (fp : GProp)
+  (from al : Num)
+if
+  1. LENGTH(hist) <= 32768
+  2. LENGTH(xs) <= 32768
+  3. val(hp) + LENGTH(hist) <= 4294967296
+  4. val(src) + LENGTH(xs) <= 4294967296
+  5. LENGTH(hist) <= from || from + val(k) + 4 <= LENGTH(hist)
+  6. from + val(k) + 4 <= LENGTH(hist) + LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [
+          V_num(
+            ConstInt32(
+              (
+                k
+                +₃₂ (
+                      if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                        (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) }))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, 0)],
+    st(
+      APPEND(
+        v,
+        [
+          V_num(
+            ConstInt32(
+              deserialise_i32(
+                take(4, drop(val(k) + from, APPEND(hist, xs))))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))))
+```
+
+lemma `enc_deserialise_i32_inj`
+
+```
+∀ (a b : List[Byte])
+if
+  1. LENGTH(a) == 4
+  2. LENGTH(b) == 4
+  3. deserialise_i32(a) == deserialise_i32(b)
+then
+  a == b
+```
+
+lemma `enc_matched_next4`
+
+```
+∀ (hist xs : List[Byte]) (i from k : Num)
+if
+  1. enc_matched(hist, xs, i, from, k)
+  2. k + from + 4 <= LENGTH(hist) + LENGTH(xs)
+  3. i + k + 4 <= LENGTH(xs)
+  4. deserialise_i32(take(4, drop(k + from, APPEND(hist, xs))))
+       == deserialise_i32(take(4, drop(i + k, xs)))
+then
+  enc_matched(hist, xs, i, from, k + 4)
+```
+
 definition `enc_chain_match`
 
 ```
@@ -28815,7 +29016,7 @@ lemma `enc_chain_seed_body`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src heads prev v4 v6 v10 v11 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v24 v26 v27 v29 : W32)
+    hp src heads prev v4 v6 v7 v8 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v24 v26 v27 v29 : W32)
   (hist xs : List[Byte]) (r : Num) (rp : SAssn) (labs : List[SAssn])
   (fp : GProp),
   sl_triple_g(
@@ -28831,9 +29032,9 @@ lemma `enc_chain_seed_body`
            ∃ i : Num,
              ∃ slots : List[W32],
                ∃ data : List[Byte],
-                 ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t9 : W32,
+                 ∃ t9 : W32,
+                   ∃ t10 : W32,
+                     ∃ t11 : W32,
                        ∃ t25 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
@@ -28851,9 +29052,9 @@ lemma `enc_chain_seed_body`
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)),
                              V_num(ConstInt32(word(i))),
-                             V_num(ConstInt32(v6)), V_num(ConstInt32(t7)),
-                             V_num(ConstInt32(t8)), V_num(ConstInt32(t9)),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(v6)), V_num(ConstInt32(v7)),
+                             V_num(ConstInt32(v8)), V_num(ConstInt32(t9)),
+                             V_num(ConstInt32(t10)), V_num(ConstInt32(t11)),
                              V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
                              V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
                              V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
@@ -28881,35 +29082,84 @@ lemma `enc_chain_seed_body`
       Testop(T_i32, Eqz),
       If(
         Tbv(NONE),
-        [Local_get(0), Local_get(5), Binop(T_i32, Binop_i(Add)),
-         Local_tee(9), Local_get(2), Local_get(5), Local_get(1),
-         Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
-         Local_tee(8), Local_get(1), Local_get(5),
-         Relop(T_i32, Relop_i(Gt(U))), Select(NONE),
-         Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(7), Local_get(23),
-         Local_get(5), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shl)),
-         Binop(T_i32, Binop_i(Add)), Local_get(28), Local_get(7),
-         Local_get(9), Local_get(8), Local_get(5), EConstNum(ConstInt32(1w)),
-         Binop(T_i32, Binop_i(Add)), Local_get(1),
-         Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
-         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
-         Load(T_i32, SOME((Tp_i8, U)), 0, 0), EConstNum(ConstInt32(8w)),
-         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Or)), Local_tee(7),
-         Local_get(9), Local_get(8), Local_get(5), EConstNum(ConstInt32(2w)),
-         Binop(T_i32, Binop_i(Add)), Local_get(1),
-         Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
-         EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Add)),
-         Load(T_i32, SOME((Tp_i8, U)), 0, 0), EConstNum(ConstInt32(16w)),
-         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Or)), Local_tee(7),
-         EConstNum(ConstInt32(506832829w)), Binop(T_i32, Binop_i(Mul)),
-         EConstNum(ConstInt32(18w)), Binop(T_i32, Binop_i(Shr(U))),
-         Local_tee(25), EConstNum(ConstInt32(2w)),
-         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
-         Local_tee(25), Load(T_i32, NONE, 0, 0), EConstNum(ConstInt32(1w)),
-         Binop(T_i32, Binop_i(Sub)), Store(T_i32, SOME(Tp_i16), 0, 0),
-         Local_get(25), Local_get(5), EConstNum(ConstInt32(1w)),
-         Binop(T_i32, Binop_i(Add)), Local_tee(5), Store(T_i32, NONE, 0, 0),
-         Br(1)],
+        [
+          Local_get(23),
+          Local_get(5),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(28),
+          Local_get(1),
+          Local_get(5),
+          Relop(T_i32, Relop_i(Le(U))),
+          Local_get(5),
+          EConstNum(ConstInt32(4w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(1),
+          Local_get(3),
+          Binop(T_i32, Binop_i(Add)),
+          Relop(T_i32, Relop_i(Le(U))),
+          Binop(T_i32, Binop_i(And)),
+          If(
+            Tbv(SOME(T_num(T_i32))),
+            [Local_get(2), Local_get(5), Local_get(1),
+             Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 0, 0), EConstNum(ConstInt32(16777215w)),
+             Binop(T_i32, Binop_i(And))],
+            [
+              Local_get(5),
+              EConstNum(ConstInt32(4w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(1),
+              Relop(T_i32, Relop_i(Le(U))),
+              If(
+                Tbv(SOME(T_num(T_i32))),
+                [Local_get(0), Local_get(5), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 0, 0),
+                 EConstNum(ConstInt32(16777215w)),
+                 Binop(T_i32, Binop_i(And))],
+                [Local_get(0), Local_get(5), Binop(T_i32, Binop_i(Add)),
+                 Local_tee(11), Local_get(2), Local_get(5), Local_get(1),
+                 Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+                 Local_tee(9), Local_get(1), Local_get(5),
+                 Relop(T_i32, Relop_i(Gt(U))), Select(NONE),
+                 Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(10),
+                 Local_get(10), Local_get(11), Local_get(9),
+                 Local_get(5), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Add)), Local_get(1),
+                 Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                 EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Or)), Local_tee(10), Local_get(11),
+                 Local_get(9), Local_get(5), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Add)), Local_get(1),
+                 Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                 EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Or))])]),
+          Local_tee(10),
+          EConstNum(ConstInt32(506832829w)),
+          Binop(T_i32, Binop_i(Mul)),
+          EConstNum(ConstInt32(18w)),
+          Binop(T_i32, Binop_i(Shr(U))),
+          Local_tee(25),
+          EConstNum(ConstInt32(2w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_tee(25),
+          Load(T_i32, NONE, 0, 0),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Store(T_i32, SOME(Tp_i16), 0, 0),
+          Local_get(25),
+          Local_get(5),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_tee(5),
+          Store(T_i32, NONE, 0, 0),
+          Br(1)],
         NIL)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
@@ -28918,9 +29168,9 @@ lemma `enc_chain_seed_body`
            ∃ i : Num,
              ∃ slots : List[W32],
                ∃ data : List[Byte],
-                 ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t9 : W32,
+                 ∃ t9 : W32,
+                   ∃ t10 : W32,
+                     ∃ t11 : W32,
                        ∃ t25 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
@@ -28938,9 +29188,9 @@ lemma `enc_chain_seed_body`
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)),
                              V_num(ConstInt32(word(i))),
-                             V_num(ConstInt32(v6)), V_num(ConstInt32(t7)),
-                             V_num(ConstInt32(t8)), V_num(ConstInt32(t9)),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(v6)), V_num(ConstInt32(v7)),
+                             V_num(ConstInt32(v8)), V_num(ConstInt32(t9)),
+                             V_num(ConstInt32(t10)), V_num(ConstInt32(t11)),
                              V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
                              V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
                              V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
@@ -28965,9 +29215,9 @@ lemma `enc_chain_seed_body`
              ∃ i : Num,
                ∃ slots : List[W32],
                  ∃ data : List[Byte],
-                   ∃ t7 : W32,
-                     ∃ t8 : W32,
-                       ∃ t9 : W32,
+                   ∃ t9 : W32,
+                     ∃ t10 : W32,
+                       ∃ t11 : W32,
                          ∃ t25 : W32,
                            LENGTH(hist) <= 32768
                            && LENGTH(xs) <= 32768
@@ -28985,10 +29235,10 @@ lemma `enc_chain_seed_body`
                                V_num(ConstInt32(word(LENGTH(xs)))),
                                V_num(ConstInt32(v4)),
                                V_num(ConstInt32(word(i))),
-                               V_num(ConstInt32(v6)), V_num(ConstInt32(t7)),
-                               V_num(ConstInt32(t8)), V_num(ConstInt32(t9)),
-                               V_num(ConstInt32(v10)),
-                               V_num(ConstInt32(v11)),
+                               V_num(ConstInt32(v6)), V_num(ConstInt32(v7)),
+                               V_num(ConstInt32(v8)), V_num(ConstInt32(t9)),
+                               V_num(ConstInt32(t10)),
+                               V_num(ConstInt32(t11)),
                                V_num(ConstInt32(v12)),
                                V_num(ConstInt32(v13)),
                                V_num(ConstInt32(v14)),
@@ -29022,7 +29272,7 @@ lemma `enc_chain_seed`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
   (
-    v4 v6 v10 v11 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v24 v26 v27 v29 hp src heads prev : W32)
+    v4 v6 v7 v8 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v24 v26 v27 v29 hp src heads prev : W32)
   (hist xs : List[Byte]) (fp : GProp) (labs : List[SAssn]),
   sl_triple_g(
     G,
@@ -29037,9 +29287,9 @@ lemma `enc_chain_seed`
            ∃ i : Num,
              ∃ slots : List[W32],
                ∃ data : List[Byte],
-                 ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t9 : W32,
+                 ∃ t9 : W32,
+                   ∃ t10 : W32,
+                     ∃ t11 : W32,
                        ∃ t25 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
@@ -29057,9 +29307,9 @@ lemma `enc_chain_seed`
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)),
                              V_num(ConstInt32(word(i))),
-                             V_num(ConstInt32(v6)), V_num(ConstInt32(t7)),
-                             V_num(ConstInt32(t8)), V_num(ConstInt32(t9)),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(v6)), V_num(ConstInt32(v7)),
+                             V_num(ConstInt32(v8)), V_num(ConstInt32(t9)),
+                             V_num(ConstInt32(t10)), V_num(ConstInt32(t11)),
                              V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
                              V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
                              V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
@@ -29090,38 +29340,94 @@ lemma `enc_chain_seed`
           Testop(T_i32, Eqz),
           If(
             Tbv(NONE),
-            [Local_get(0), Local_get(5), Binop(T_i32, Binop_i(Add)),
-             Local_tee(9), Local_get(2), Local_get(5), Local_get(1),
-             Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
-             Local_tee(8), Local_get(1), Local_get(5),
-             Relop(T_i32, Relop_i(Gt(U))), Select(NONE),
-             Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(7),
-             Local_get(23), Local_get(5), EConstNum(ConstInt32(1w)),
-             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
-             Local_get(28), Local_get(7), Local_get(9), Local_get(8),
-             Local_get(5), EConstNum(ConstInt32(1w)),
-             Binop(T_i32, Binop_i(Add)), Local_get(1),
-             Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
-             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
-             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shl)),
-             Binop(T_i32, Binop_i(Or)), Local_tee(7), Local_get(9),
-             Local_get(8), Local_get(5), EConstNum(ConstInt32(2w)),
-             Binop(T_i32, Binop_i(Add)), Local_get(1),
-             Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
-             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Add)),
-             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-             EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shl)),
-             Binop(T_i32, Binop_i(Or)), Local_tee(7),
-             EConstNum(ConstInt32(506832829w)), Binop(T_i32, Binop_i(Mul)),
-             EConstNum(ConstInt32(18w)), Binop(T_i32, Binop_i(Shr(U))),
-             Local_tee(25), EConstNum(ConstInt32(2w)),
-             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
-             Local_tee(25), Load(T_i32, NONE, 0, 0),
-             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Sub)),
-             Store(T_i32, SOME(Tp_i16), 0, 0), Local_get(25), Local_get(5),
-             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
-             Local_tee(5), Store(T_i32, NONE, 0, 0), Br(1)],
+            [
+              Local_get(23),
+              Local_get(5),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Shl)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(28),
+              Local_get(1),
+              Local_get(5),
+              Relop(T_i32, Relop_i(Le(U))),
+              Local_get(5),
+              EConstNum(ConstInt32(4w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(1),
+              Local_get(3),
+              Binop(T_i32, Binop_i(Add)),
+              Relop(T_i32, Relop_i(Le(U))),
+              Binop(T_i32, Binop_i(And)),
+              If(
+                Tbv(SOME(T_num(T_i32))),
+                [Local_get(2), Local_get(5), Local_get(1),
+                 Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 0, 0),
+                 EConstNum(ConstInt32(16777215w)),
+                 Binop(T_i32, Binop_i(And))],
+                [
+                  Local_get(5),
+                  EConstNum(ConstInt32(4w)),
+                  Binop(T_i32, Binop_i(Add)),
+                  Local_get(1),
+                  Relop(T_i32, Relop_i(Le(U))),
+                  If(
+                    Tbv(SOME(T_num(T_i32))),
+                    [Local_get(0), Local_get(5),
+                     Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, NONE, 0, 0),
+                     EConstNum(ConstInt32(16777215w)),
+                     Binop(T_i32, Binop_i(And))],
+                    [Local_get(0), Local_get(5),
+                     Binop(T_i32, Binop_i(Add)), Local_tee(11),
+                     Local_get(2), Local_get(5), Local_get(1),
+                     Binop(T_i32, Binop_i(Sub)),
+                     Binop(T_i32, Binop_i(Add)), Local_tee(9),
+                     Local_get(1), Local_get(5),
+                     Relop(T_i32, Relop_i(Gt(U))), Select(NONE),
+                     Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                     Local_set(10), Local_get(10), Local_get(11),
+                     Local_get(9), Local_get(5),
+                     EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(Add)), Local_get(1),
+                     Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
+                     EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                     EConstNum(ConstInt32(8w)),
+                     Binop(T_i32, Binop_i(Shl)),
+                     Binop(T_i32, Binop_i(Or)), Local_tee(10),
+                     Local_get(11), Local_get(9), Local_get(5),
+                     EConstNum(ConstInt32(2w)),
+                     Binop(T_i32, Binop_i(Add)), Local_get(1),
+                     Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
+                     EConstNum(ConstInt32(2w)),
+                     Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                     EConstNum(ConstInt32(16w)),
+                     Binop(T_i32, Binop_i(Shl)),
+                     Binop(T_i32, Binop_i(Or))])]),
+              Local_tee(10),
+              EConstNum(ConstInt32(506832829w)),
+              Binop(T_i32, Binop_i(Mul)),
+              EConstNum(ConstInt32(18w)),
+              Binop(T_i32, Binop_i(Shr(U))),
+              Local_tee(25),
+              EConstNum(ConstInt32(2w)),
+              Binop(T_i32, Binop_i(Shl)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_tee(25),
+              Load(T_i32, NONE, 0, 0),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Sub)),
+              Store(T_i32, SOME(Tp_i16), 0, 0),
+              Local_get(25),
+              Local_get(5),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_tee(5),
+              Store(T_i32, NONE, 0, 0),
+              Br(1)],
             NIL)])],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
@@ -29130,9 +29436,9 @@ lemma `enc_chain_seed`
            ∃ i : Num,
              ∃ slots : List[W32],
                ∃ data : List[Byte],
-                 ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t9 : W32,
+                 ∃ t9 : W32,
+                   ∃ t10 : W32,
+                     ∃ t11 : W32,
                        ∃ t25 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
@@ -29150,9 +29456,9 @@ lemma `enc_chain_seed`
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)),
                              V_num(ConstInt32(word(i))),
-                             V_num(ConstInt32(v6)), V_num(ConstInt32(t7)),
-                             V_num(ConstInt32(t8)), V_num(ConstInt32(t9)),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(v6)), V_num(ConstInt32(v7)),
+                             V_num(ConstInt32(v8)), V_num(ConstInt32(t9)),
+                             V_num(ConstInt32(t10)), V_num(ConstInt32(t11)),
                              V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
                              V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
                              V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
@@ -29177,7 +29483,7 @@ lemma `enc_chain_seed_bound`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    v4 v6 v10 v11 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v24 v26 v27 v29 hp src heads prev : W32)
+    v4 v6 v7 v8 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v24 v26 v27 v29 hp src heads prev : W32)
   (fp : GProp) (hist xs : List[Byte])
 if
   1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
@@ -29193,9 +29499,9 @@ then
            ∃ i : Num,
              ∃ slots : List[W32],
                ∃ data : List[Byte],
-                 ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t9 : W32,
+                 ∃ t9 : W32,
+                   ∃ t10 : W32,
+                     ∃ t11 : W32,
                        ∃ t25 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
@@ -29213,9 +29519,9 @@ then
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)),
                              V_num(ConstInt32(word(i))),
-                             V_num(ConstInt32(v6)), V_num(ConstInt32(t7)),
-                             V_num(ConstInt32(t8)), V_num(ConstInt32(t9)),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(v6)), V_num(ConstInt32(v7)),
+                             V_num(ConstInt32(v8)), V_num(ConstInt32(t9)),
+                             V_num(ConstInt32(t10)), V_num(ConstInt32(t11)),
                              V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
                              V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
                              V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
@@ -29246,40 +29552,96 @@ then
           Testop(T_i32, Eqz),
           If(
             Tbv(NONE),
-            [Local_get(0), Local_get(5), Binop(T_i32, Binop_i(Add)),
-             Local_tee(9), Local_get(2), Local_get(5), Local_get(1),
-             Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
-             Local_tee(8), Local_get(1), Local_get(5),
-             Relop(T_i32, Relop_i(Gt(U))), Select(NONE),
-             Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(7),
-             Local_get(23), Local_get(5), EConstNum(ConstInt32(1w)),
-             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
-             Local_get(28), Local_get(7), Local_get(9), Local_get(8),
-             Local_get(5), EConstNum(ConstInt32(1w)),
-             Binop(T_i32, Binop_i(Add)), Local_get(1),
-             Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
-             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
-             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shl)),
-             Binop(T_i32, Binop_i(Or)), Local_tee(7), Local_get(9),
-             Local_get(8), Local_get(5), EConstNum(ConstInt32(2w)),
-             Binop(T_i32, Binop_i(Add)), Local_get(1),
-             Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
-             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Add)),
-             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-             EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shl)),
-             Binop(T_i32, Binop_i(Or)), Local_tee(7),
-             EConstNum(ConstInt32(506832829w)), Binop(T_i32, Binop_i(Mul)),
-             EConstNum(ConstInt32(18w)), Binop(T_i32, Binop_i(Shr(U))),
-             Local_tee(25), EConstNum(ConstInt32(2w)),
-             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
-             Local_tee(25), Load(T_i32, NONE, 0, 0),
-             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Sub)),
-             Store(T_i32, SOME(Tp_i16), 0, 0), Local_get(25), Local_get(5),
-             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
-             Local_tee(5), Store(T_i32, NONE, 0, 0), Br(1)],
+            [
+              Local_get(23),
+              Local_get(5),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Shl)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(28),
+              Local_get(1),
+              Local_get(5),
+              Relop(T_i32, Relop_i(Le(U))),
+              Local_get(5),
+              EConstNum(ConstInt32(4w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(1),
+              Local_get(3),
+              Binop(T_i32, Binop_i(Add)),
+              Relop(T_i32, Relop_i(Le(U))),
+              Binop(T_i32, Binop_i(And)),
+              If(
+                Tbv(SOME(T_num(T_i32))),
+                [Local_get(2), Local_get(5), Local_get(1),
+                 Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 0, 0),
+                 EConstNum(ConstInt32(16777215w)),
+                 Binop(T_i32, Binop_i(And))],
+                [
+                  Local_get(5),
+                  EConstNum(ConstInt32(4w)),
+                  Binop(T_i32, Binop_i(Add)),
+                  Local_get(1),
+                  Relop(T_i32, Relop_i(Le(U))),
+                  If(
+                    Tbv(SOME(T_num(T_i32))),
+                    [Local_get(0), Local_get(5),
+                     Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, NONE, 0, 0),
+                     EConstNum(ConstInt32(16777215w)),
+                     Binop(T_i32, Binop_i(And))],
+                    [Local_get(0), Local_get(5),
+                     Binop(T_i32, Binop_i(Add)), Local_tee(11),
+                     Local_get(2), Local_get(5), Local_get(1),
+                     Binop(T_i32, Binop_i(Sub)),
+                     Binop(T_i32, Binop_i(Add)), Local_tee(9),
+                     Local_get(1), Local_get(5),
+                     Relop(T_i32, Relop_i(Gt(U))), Select(NONE),
+                     Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                     Local_set(10), Local_get(10), Local_get(11),
+                     Local_get(9), Local_get(5),
+                     EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(Add)), Local_get(1),
+                     Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
+                     EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                     EConstNum(ConstInt32(8w)),
+                     Binop(T_i32, Binop_i(Shl)),
+                     Binop(T_i32, Binop_i(Or)), Local_tee(10),
+                     Local_get(11), Local_get(9), Local_get(5),
+                     EConstNum(ConstInt32(2w)),
+                     Binop(T_i32, Binop_i(Add)), Local_get(1),
+                     Relop(T_i32, Relop_i(Lt(U))), Select(NONE),
+                     EConstNum(ConstInt32(2w)),
+                     Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                     EConstNum(ConstInt32(16w)),
+                     Binop(T_i32, Binop_i(Shl)),
+                     Binop(T_i32, Binop_i(Or))])]),
+              Local_tee(10),
+              EConstNum(ConstInt32(506832829w)),
+              Binop(T_i32, Binop_i(Mul)),
+              EConstNum(ConstInt32(18w)),
+              Binop(T_i32, Binop_i(Shr(U))),
+              Local_tee(25),
+              EConstNum(ConstInt32(2w)),
+              Binop(T_i32, Binop_i(Shl)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_tee(25),
+              Load(T_i32, NONE, 0, 0),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Sub)),
+              Store(T_i32, SOME(Tp_i16), 0, 0),
+              Local_get(25),
+              Local_get(5),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_tee(5),
+              Store(T_i32, NONE, 0, 0),
+              Br(1)],
             NIL)])],
-    (LENGTH(hist) + LENGTH(xs) + 1) * 79)
+    (LENGTH(hist) + LENGTH(xs) + 1) * 99)
 ```
 
 lemma `enc_chain_cursor`
@@ -29287,7 +29649,7 @@ lemma `enc_chain_cursor`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev tp v4 v6 v7 v8 v9 v11 v12 v13 v15 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
+    hp src prev tp v4 v6 v7 v8 v9 v10 v11 v12 v13 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (r i : Num) (rp : SAssn) (ts : List[FixedToken])
   (pool : List[W32]) (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -29303,10 +29665,10 @@ lemma `enc_chain_cursor`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
           V_num(ConstInt32(v6)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
           V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
-          V_num(ConstInt32(v13)), V_num(ConstInt32(word(LENGTH(ts)))),
-          V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v16)),
           V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
           V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
           V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
@@ -29333,7 +29695,7 @@ lemma `enc_chain_cursor`
              * pts(val(hp), hist)
              * pts(val(prev), data)
              * fp(gs, ms))(h)),
-    [Local_get(5), Local_set(11)],
+    [Local_get(5), Local_set(13)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       vs == NIL
@@ -29343,9 +29705,9 @@ lemma `enc_chain_cursor`
                ∃ t7 : W32,
                  ∃ t8 : W32,
                    ∃ t9 : W32,
-                     ∃ t12 : W32,
-                       ∃ t13 : W32,
-                         ∃ t15 : W32,
+                     ∃ t10 : W32,
+                       ∃ t11 : W32,
+                         ∃ t12 : W32,
                            ∃ t16 : W32,
                              ∃ t20 : W32,
                                ∃ t26 : W32,
@@ -29385,13 +29747,13 @@ lemma `enc_chain_cursor`
                                           V_num(ConstInt32(t7)),
                                           V_num(ConstInt32(t8)),
                                           V_num(ConstInt32(t9)),
+                                          V_num(ConstInt32(t10)),
+                                          V_num(ConstInt32(t11)),
+                                          V_num(ConstInt32(t12)),
+                                          V_num(ConstInt32(word(j))),
                                           V_num(
                                             ConstInt32(word(enc_price(ts)))),
-                                          V_num(ConstInt32(word(j))),
-                                          V_num(ConstInt32(t12)),
-                                          V_num(ConstInt32(t13)),
                                           V_num(ConstInt32(word(LENGTH(ts)))),
-                                          V_num(ConstInt32(t15)),
                                           V_num(ConstInt32(t16)),
                                           V_num(ConstInt32(v17)),
                                           V_num(ConstInt32(v18)),
@@ -29429,10 +29791,10 @@ lemma `enc_chain_cursor`
                      ∃ t7 : W32,
                        ∃ t8 : W32,
                          ∃ t9 : W32,
-                           ∃ t11 : W32,
-                             ∃ t12 : W32,
-                               ∃ t13 : W32,
-                                 ∃ t15 : W32,
+                           ∃ t10 : W32,
+                             ∃ t11 : W32,
+                               ∃ t12 : W32,
+                                 ∃ t13 : W32,
                                    ∃ t16 : W32,
                                      ∃ t17 : W32,
                                        ∃ t18 : W32,
@@ -29499,9 +29861,7 @@ lemma `enc_chain_cursor`
                                                                 t9)),
                                                             V_num(
                                                               ConstInt32(
-                                                                word(
-                                                                  enc_price(
-                                                                    ts)))),
+                                                                t10)),
                                                             V_num(
                                                               ConstInt32(
                                                                 t11)),
@@ -29514,11 +29874,13 @@ lemma `enc_chain_cursor`
                                                             V_num(
                                                               ConstInt32(
                                                                 word(
-                                                                  LENGTH(
+                                                                  enc_price(
                                                                     ts)))),
                                                             V_num(
                                                               ConstInt32(
-                                                                t15)),
+                                                                word(
+                                                                  LENGTH(
+                                                                    ts)))),
                                                             V_num(
                                                               ConstInt32(
                                                                 t16)),
@@ -29594,10 +29956,10 @@ lemma `enc_chain_cursor`
                        ∃ t7 : W32,
                          ∃ t8 : W32,
                            ∃ t9 : W32,
-                             ∃ t11 : W32,
-                               ∃ t12 : W32,
-                                 ∃ t13 : W32,
-                                   ∃ t15 : W32,
+                             ∃ t10 : W32,
+                               ∃ t11 : W32,
+                                 ∃ t12 : W32,
+                                   ∃ t13 : W32,
                                      ∃ t16 : W32,
                                        ∃ t17 : W32,
                                          ∃ t18 : W32,
@@ -29664,9 +30026,7 @@ lemma `enc_chain_cursor`
                                                                   t9)),
                                                               V_num(
                                                                 ConstInt32(
-                                                                  word(
-                                                                    enc_price(
-                                                                      ts)))),
+                                                                  t10)),
                                                               V_num(
                                                                 ConstInt32(
                                                                   t11)),
@@ -29679,11 +30039,13 @@ lemma `enc_chain_cursor`
                                                               V_num(
                                                                 ConstInt32(
                                                                   word(
-                                                                    LENGTH(
+                                                                    enc_price(
                                                                       ts)))),
                                                               V_num(
                                                                 ConstInt32(
-                                                                  t15)),
+                                                                  word(
+                                                                    LENGTH(
+                                                                      ts)))),
                                                               V_num(
                                                                 ConstInt32(
                                                                   t16)),
@@ -29759,7 +30121,7 @@ lemma `enc_chain_look_start`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev tp v4 v6 v7 v8 v9 v12 v13 v15 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
+    hp src prev tp v4 v6 v7 v8 v9 v10 v11 v12 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (r i j fuel : Num) (rp : SAssn)
   (ts : List[FixedToken]) (pool : List[W32]) (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -29775,10 +30137,10 @@ lemma `enc_chain_look_start`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
           V_num(ConstInt32(v6)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(word(enc_price(ts)))),
-          V_num(ConstInt32(word(j))), V_num(ConstInt32(v12)),
-          V_num(ConstInt32(v13)), V_num(ConstInt32(word(LENGTH(ts)))),
-          V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
+          V_num(ConstInt32(word(j))), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v16)),
           V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
           V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
           V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
@@ -29810,64 +30172,68 @@ lemma `enc_chain_look_start`
              * pts(val(hp), hist)
              * pts(val(prev), data)
              * fp(gs, ms))(h)),
-    [EConstNum(ConstInt32(2w)), Local_set(6), Local_get(2), Local_get(11),
-     Binop(T_i32, Binop_i(Add)), Local_set(9), Local_get(3), Local_get(11),
-     Binop(T_i32, Binop_i(Sub)), Local_tee(15), EConstNum(ConstInt32(3w)),
+    [EConstNum(ConstInt32(2w)), Local_set(6), Local_get(2), Local_get(13),
+     Binop(T_i32, Binop_i(Add)), Local_set(11), Local_get(3), Local_get(13),
+     Binop(T_i32, Binop_i(Sub)), Local_tee(12), EConstNum(ConstInt32(3w)),
      Relop(T_i32, Relop_i(Lt(U))), Br_if(0), EConstNum(ConstInt32(258w)),
-     Local_get(15), Local_get(15), EConstNum(ConstInt32(258w)),
-     Relop(T_i32, Relop_i(Ge(U))), Select(NONE), Local_set(15), Local_get(1),
-     Local_get(11), Binop(T_i32, Binop_i(Add)), Local_tee(20), Local_set(12),
-     EConstNum(ConstInt32(64w)), Local_set(26)],
+     Local_get(12), Local_get(12), EConstNum(ConstInt32(258w)),
+     Relop(T_i32, Relop_i(Ge(U))), Select(NONE), Local_set(12), Local_get(1),
+     Local_get(13), Binop(T_i32, Binop_i(Add)), Local_tee(20), Local_set(8),
+     EConstNum(ConstInt32(12w)), EConstNum(ConstInt32(32w)), Local_get(5),
+     Local_get(13), Relop(T_i32, Relop_i(Ne)), Select(NONE), Local_set(26)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       vs == NIL
       && (
            ∃ limit : Num,
-             lc == [V_num(ConstInt32(hp)),
-              V_num(ConstInt32(word(LENGTH(hist)))), V_num(ConstInt32(src)),
-              V_num(ConstInt32(word(LENGTH(xs)))), V_num(ConstInt32(v4)),
-              V_num(ConstInt32(word(i))), V_num(ConstInt32(2w)),
-              V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-              V_num(ConstInt32((src +₃₂ word(j)))),
-              V_num(ConstInt32(word(enc_price(ts)))),
-              V_num(ConstInt32(word(j))),
-              V_num(ConstInt32(word(LENGTH(hist) + j))),
-              V_num(ConstInt32(v13)), V_num(ConstInt32(word(LENGTH(ts)))),
-              V_num(ConstInt32(word(limit))), V_num(ConstInt32(v16)),
-              V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
-              V_num(ConstInt32(v19)),
-              V_num(ConstInt32(word(LENGTH(hist) + j))),
-              V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
-              V_num(ConstInt32(prev)), V_num(ConstInt32(tp)),
-              V_num(ConstInt32(v25)), V_num(ConstInt32(64w)),
-              V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
-              V_num(ConstInt32(v29))]
-             && LENGTH(hist) <= 32768
-             && LENGTH(xs) <= 32768
-             && val(hp) + LENGTH(hist) <= 4294967296
-             && val(src) + LENGTH(xs) <= 4294967296
-             && val(prev) + 131072 <= 4294967296
-             && LENGTH(data) == 131072
-             && val(tp) + 131072 <= 4294967296
-             && LENGTH(ts) + LENGTH(pool) == 32768
-             && enc_scan(hist, xs, i, ts)
-             && i < LENGTH(xs)
-             && LENGTH(xs) - i <= r
-             && i <= j
-             && j <= i + 1
-             && j < LENGTH(xs)
-             && (!(i == j) → enc_chain_match(hist, xs, i, val(v27), v29))
-             && i + 1 - j == fuel
-             && 3 <= limit
-             && limit <= 258
-             && j + limit <= LENGTH(xs)
-             && (
-                  (
-                    pts(val(src), xs)
-                    * arr(val(tp), APPEND(MAP(enc_token_word, ts), pool))
-                    * pts(val(hp), hist)
-                    * pts(val(prev), data)
-                    * fp(gs, ms))(h))),
+             ∃ budget : Num,
+               lc == [V_num(ConstInt32(hp)),
+                V_num(ConstInt32(word(LENGTH(hist)))), V_num(ConstInt32(src)),
+                V_num(ConstInt32(word(LENGTH(xs)))), V_num(ConstInt32(v4)),
+                V_num(ConstInt32(word(i))), V_num(ConstInt32(2w)),
+                V_num(ConstInt32(v7)),
+                V_num(ConstInt32(word(LENGTH(hist) + j))),
+                V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+                V_num(ConstInt32((src +₃₂ word(j)))),
+                V_num(ConstInt32(word(limit))), V_num(ConstInt32(word(j))),
+                V_num(ConstInt32(word(enc_price(ts)))),
+                V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v16)),
+                V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                V_num(ConstInt32(v19)),
+                V_num(ConstInt32(word(LENGTH(hist) + j))),
+                V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                V_num(ConstInt32(prev)), V_num(ConstInt32(tp)),
+                V_num(ConstInt32(v25)), V_num(ConstInt32(word(budget))),
+                V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                V_num(ConstInt32(v29))]
+               && LENGTH(hist) <= 32768
+               && LENGTH(xs) <= 32768
+               && val(hp) + LENGTH(hist) <= 4294967296
+               && val(src) + LENGTH(xs) <= 4294967296
+               && val(prev) + 131072 <= 4294967296
+               && LENGTH(data) == 131072
+               && val(tp) + 131072 <= 4294967296
+               && LENGTH(ts) + LENGTH(pool) == 32768
+               && enc_scan(hist, xs, i, ts)
+               && i < LENGTH(xs)
+               && LENGTH(xs) - i <= r
+               && i <= j
+               && j <= i + 1
+               && j < LENGTH(xs)
+               && (!(i == j) → enc_chain_match(hist, xs, i, val(v27), v29))
+               && i + 1 - j == fuel
+               && 3 <= limit
+               && limit <= 258
+               && j + limit <= LENGTH(xs)
+               && 0 < budget
+               && budget <= 64
+               && (
+                    (
+                      pts(val(src), xs)
+                      * arr(val(tp), APPEND(MAP(enc_token_word, ts), pool))
+                      * pts(val(hp), hist)
+                      * pts(val(prev), data)
+                      * fp(gs, ms))(h))),
     CONS(
       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
       (ms : Num) => (h : Heap) =>
@@ -29881,10 +30247,10 @@ lemma `enc_chain_look_start`
                        ∃ t7 : W32,
                          ∃ t8 : W32,
                            ∃ t9 : W32,
-                             ∃ t11 : W32,
-                               ∃ t12 : W32,
-                                 ∃ t13 : W32,
-                                   ∃ t15 : W32,
+                             ∃ t10 : W32,
+                               ∃ t11 : W32,
+                                 ∃ t12 : W32,
+                                   ∃ t13 : W32,
                                      ∃ t17 : W32,
                                        ∃ t20 : W32,
                                          ∃ t26 : W32,
@@ -29925,17 +30291,17 @@ lemma `enc_chain_look_start`
                                                     V_num(ConstInt32(t7)),
                                                     V_num(ConstInt32(t8)),
                                                     V_num(ConstInt32(t9)),
-                                                    V_num(
-                                                      ConstInt32(
-                                                        word(
-                                                          enc_price(ts)))),
+                                                    V_num(ConstInt32(t10)),
                                                     V_num(ConstInt32(t11)),
                                                     V_num(ConstInt32(t12)),
                                                     V_num(ConstInt32(t13)),
                                                     V_num(
                                                       ConstInt32(
+                                                        word(
+                                                          enc_price(ts)))),
+                                                    V_num(
+                                                      ConstInt32(
                                                         word(LENGTH(ts)))),
-                                                    V_num(ConstInt32(t15)),
                                                     V_num(ConstInt32(delta)),
                                                     V_num(ConstInt32(t17)),
                                                     V_num(ConstInt32(v18)),
@@ -29975,9 +30341,9 @@ lemma `enc_chain_look_start`
                    ∃ t7 : W32,
                      ∃ t8 : W32,
                        ∃ t9 : W32,
-                         ∃ t12 : W32,
-                           ∃ t13 : W32,
-                             ∃ t15 : W32,
+                         ∃ t10 : W32,
+                           ∃ t11 : W32,
+                             ∃ t12 : W32,
                                ∃ t16 : W32,
                                  ∃ t20 : W32,
                                    ∃ t26 : W32,
@@ -30021,16 +30387,16 @@ lemma `enc_chain_look_start`
                                               V_num(ConstInt32(t7)),
                                               V_num(ConstInt32(t8)),
                                               V_num(ConstInt32(t9)),
+                                              V_num(ConstInt32(t10)),
+                                              V_num(ConstInt32(t11)),
+                                              V_num(ConstInt32(t12)),
+                                              V_num(ConstInt32(word(j))),
                                               V_num(
                                                 ConstInt32(
                                                   word(enc_price(ts)))),
-                                              V_num(ConstInt32(word(j))),
-                                              V_num(ConstInt32(t12)),
-                                              V_num(ConstInt32(t13)),
                                               V_num(
                                                 ConstInt32(
                                                   word(LENGTH(ts)))),
-                                              V_num(ConstInt32(t15)),
                                               V_num(ConstInt32(t16)),
                                               V_num(ConstInt32(v17)),
                                               V_num(ConstInt32(v18)),
@@ -30061,12 +30427,996 @@ lemma `enc_chain_look_start`
         labs)))
 ```
 
+definition `enc_same_span`
+
+```
+∀ (hist : List[Byte]) (from limit : Num),
+  enc_same_span(hist, from, limit)
+    == (LENGTH(hist) <= from || from + limit <= LENGTH(hist))
+```
+
+lemma `enc_chain_ext4_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (
+    hp src v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 temp : W32)
+  (hist xs : List[Byte]) (i from limit k r : Num) (rp : SAssn)
+  (labs : List[SAssn]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == [
+           V_num(ConstInt32(hp)),
+           V_num(ConstInt32(word(LENGTH(hist)))),
+           V_num(ConstInt32(src)),
+           V_num(ConstInt32(word(LENGTH(xs)))),
+           V_num(ConstInt32(v4)),
+           V_num(ConstInt32(v5)),
+           V_num(ConstInt32(v6)),
+           V_num(ConstInt32(word(k))),
+           V_num(ConstInt32(word(from))),
+           V_num(
+             ConstInt32(
+               if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                 (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+           V_num(ConstInt32(temp)),
+           V_num(ConstInt32((src +₃₂ word(i)))),
+           V_num(ConstInt32(word(limit))),
+           V_num(ConstInt32(v13)),
+           V_num(ConstInt32(v14)),
+           V_num(ConstInt32(v15)),
+           V_num(ConstInt32(v16)),
+           V_num(ConstInt32(v17)),
+           V_num(ConstInt32(v18)),
+           V_num(ConstInt32(v19)),
+           V_num(ConstInt32(v20)),
+           V_num(ConstInt32(v21)),
+           V_num(ConstInt32(v22)),
+           V_num(ConstInt32(v23)),
+           V_num(ConstInt32(v24)),
+           V_num(ConstInt32(v25)),
+           V_num(ConstInt32(v26)),
+           V_num(ConstInt32(v27)),
+           V_num(ConstInt32(v28)),
+           V_num(ConstInt32(v29))]
+      && (
+           LENGTH(hist) <= 32768
+           && LENGTH(xs) <= 32768
+           && val(hp) + LENGTH(hist) <= 4294967296
+           && val(src) + LENGTH(xs) <= 4294967296
+           && from < LENGTH(hist) + i
+           && 1 <= limit
+           && limit <= 258
+           && i + limit <= LENGTH(xs)
+           && enc_same_span(hist, from, limit)
+           && enc_matched(hist, xs, i, from, k)
+           && k <= limit
+           && limit - k == r)
+      && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h)),
+    [Local_get(7), EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Add)),
+     Local_get(12), Relop(T_i32, Relop_i(Gt(U))), Br_if(0), Local_get(7),
+     Local_get(9), Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 0, 0),
+     Local_get(7), Local_get(11), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, NONE, 0, 0), Relop(T_i32, Relop_i(Ne)), Br_if(0),
+     Local_get(7), EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Add)),
+     Local_set(7), Br(1)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               LENGTH(hist) <= 32768
+               && LENGTH(xs) <= 32768
+               && val(hp) + LENGTH(hist) <= 4294967296
+               && val(src) + LENGTH(xs) <= 4294967296
+               && from < LENGTH(hist) + i
+               && 1 <= limit
+               && limit <= 258
+               && i + limit <= LENGTH(xs)
+               && enc_same_span(hist, from, limit)
+               && enc_matched(hist, xs, i, from, k)
+               && k <= limit
+               && lc == [
+                    V_num(ConstInt32(hp)),
+                    V_num(ConstInt32(word(LENGTH(hist)))),
+                    V_num(ConstInt32(src)),
+                    V_num(ConstInt32(word(LENGTH(xs)))),
+                    V_num(ConstInt32(v4)),
+                    V_num(ConstInt32(v5)),
+                    V_num(ConstInt32(v6)),
+                    V_num(ConstInt32(word(k))),
+                    V_num(ConstInt32(word(from))),
+                    V_num(
+                      ConstInt32(
+                        if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                          (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+                    V_num(ConstInt32(temp)),
+                    V_num(ConstInt32((src +₃₂ word(i)))),
+                    V_num(ConstInt32(word(limit))),
+                    V_num(ConstInt32(v13)),
+                    V_num(ConstInt32(v14)),
+                    V_num(ConstInt32(v15)),
+                    V_num(ConstInt32(v16)),
+                    V_num(ConstInt32(v17)),
+                    V_num(ConstInt32(v18)),
+                    V_num(ConstInt32(v19)),
+                    V_num(ConstInt32(v20)),
+                    V_num(ConstInt32(v21)),
+                    V_num(ConstInt32(v22)),
+                    V_num(ConstInt32(v23)),
+                    V_num(ConstInt32(v24)),
+                    V_num(ConstInt32(v25)),
+                    V_num(ConstInt32(v26)),
+                    V_num(ConstInt32(v27)),
+                    V_num(ConstInt32(v28)),
+                    V_num(ConstInt32(v29))]
+               && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
+    CONS(
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ k : Num,
+               ∃ temp : W32,
+                 LENGTH(hist) <= 32768
+                 && LENGTH(xs) <= 32768
+                 && val(hp) + LENGTH(hist) <= 4294967296
+                 && val(src) + LENGTH(xs) <= 4294967296
+                 && from < LENGTH(hist) + i
+                 && 1 <= limit
+                 && limit <= 258
+                 && i + limit <= LENGTH(xs)
+                 && enc_same_span(hist, from, limit)
+                 && enc_matched(hist, xs, i, from, k)
+                 && k <= limit
+                 && lc == [
+                      V_num(ConstInt32(hp)),
+                      V_num(ConstInt32(word(LENGTH(hist)))),
+                      V_num(ConstInt32(src)),
+                      V_num(ConstInt32(word(LENGTH(xs)))),
+                      V_num(ConstInt32(v4)),
+                      V_num(ConstInt32(v5)),
+                      V_num(ConstInt32(v6)),
+                      V_num(ConstInt32(word(k))),
+                      V_num(ConstInt32(word(from))),
+                      V_num(
+                        ConstInt32(
+                          if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                            (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+                      V_num(ConstInt32(temp)),
+                      V_num(ConstInt32((src +₃₂ word(i)))),
+                      V_num(ConstInt32(word(limit))),
+                      V_num(ConstInt32(v13)),
+                      V_num(ConstInt32(v14)),
+                      V_num(ConstInt32(v15)),
+                      V_num(ConstInt32(v16)),
+                      V_num(ConstInt32(v17)),
+                      V_num(ConstInt32(v18)),
+                      V_num(ConstInt32(v19)),
+                      V_num(ConstInt32(v20)),
+                      V_num(ConstInt32(v21)),
+                      V_num(ConstInt32(v22)),
+                      V_num(ConstInt32(v23)),
+                      V_num(ConstInt32(v24)),
+                      V_num(ConstInt32(v25)),
+                      V_num(ConstInt32(v26)),
+                      V_num(ConstInt32(v27)),
+                      V_num(ConstInt32(v28)),
+                      V_num(ConstInt32(v29))]
+                 && (
+                      (pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(
+                        h))),
+      CONS(
+        (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+        (ms : Num) => (h : Heap) =>
+          vs == NIL
+          && (
+               ∃ k : Num,
+                 ∃ temp : W32,
+                   LENGTH(hist) <= 32768
+                   && LENGTH(xs) <= 32768
+                   && val(hp) + LENGTH(hist) <= 4294967296
+                   && val(src) + LENGTH(xs) <= 4294967296
+                   && from < LENGTH(hist) + i
+                   && 1 <= limit
+                   && limit <= 258
+                   && i + limit <= LENGTH(xs)
+                   && enc_same_span(hist, from, limit)
+                   && enc_matched(hist, xs, i, from, k)
+                   && (k <= limit && limit - k < r)
+                   && lc == [
+                        V_num(ConstInt32(hp)),
+                        V_num(ConstInt32(word(LENGTH(hist)))),
+                        V_num(ConstInt32(src)),
+                        V_num(ConstInt32(word(LENGTH(xs)))),
+                        V_num(ConstInt32(v4)),
+                        V_num(ConstInt32(v5)),
+                        V_num(ConstInt32(v6)),
+                        V_num(ConstInt32(word(k))),
+                        V_num(ConstInt32(word(from))),
+                        V_num(
+                          ConstInt32(
+                            if from < LENGTH(hist) {
+                              (hp +₃₂ word(from)) } else {
+                              (
+                                src
+                                +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+                        V_num(ConstInt32(temp)),
+                        V_num(ConstInt32((src +₃₂ word(i)))),
+                        V_num(ConstInt32(word(limit))),
+                        V_num(ConstInt32(v13)),
+                        V_num(ConstInt32(v14)),
+                        V_num(ConstInt32(v15)),
+                        V_num(ConstInt32(v16)),
+                        V_num(ConstInt32(v17)),
+                        V_num(ConstInt32(v18)),
+                        V_num(ConstInt32(v19)),
+                        V_num(ConstInt32(v20)),
+                        V_num(ConstInt32(v21)),
+                        V_num(ConstInt32(v22)),
+                        V_num(ConstInt32(v23)),
+                        V_num(ConstInt32(v24)),
+                        V_num(ConstInt32(v25)),
+                        V_num(ConstInt32(v26)),
+                        V_num(ConstInt32(v27)),
+                        V_num(ConstInt32(v28)),
+                        V_num(ConstInt32(v29))]
+                   && (
+                        (
+                          pts(val(hp), hist)
+                          * pts(val(src), xs)
+                          * fp(gs, ms))(h))),
+        labs)))
+```
+
+lemma `enc_chain_ext4`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
+  (
+    v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 hp src : W32)
+  (from i limit : Num) (hist xs : List[Byte]) (fp : GProp) (labs : List[SAssn]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               LENGTH(hist) <= 32768
+               && LENGTH(xs) <= 32768
+               && val(hp) + LENGTH(hist) <= 4294967296
+               && val(src) + LENGTH(xs) <= 4294967296
+               && from < LENGTH(hist) + i
+               && 1 <= limit
+               && limit <= 258
+               && i + limit <= LENGTH(xs)
+               && enc_same_span(hist, from, limit)
+               && enc_matched(hist, xs, i, from, k)
+               && k <= limit
+               && lc == [
+                    V_num(ConstInt32(hp)),
+                    V_num(ConstInt32(word(LENGTH(hist)))),
+                    V_num(ConstInt32(src)),
+                    V_num(ConstInt32(word(LENGTH(xs)))),
+                    V_num(ConstInt32(v4)),
+                    V_num(ConstInt32(v5)),
+                    V_num(ConstInt32(v6)),
+                    V_num(ConstInt32(word(k))),
+                    V_num(ConstInt32(word(from))),
+                    V_num(
+                      ConstInt32(
+                        if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                          (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+                    V_num(ConstInt32(temp)),
+                    V_num(ConstInt32((src +₃₂ word(i)))),
+                    V_num(ConstInt32(word(limit))),
+                    V_num(ConstInt32(v13)),
+                    V_num(ConstInt32(v14)),
+                    V_num(ConstInt32(v15)),
+                    V_num(ConstInt32(v16)),
+                    V_num(ConstInt32(v17)),
+                    V_num(ConstInt32(v18)),
+                    V_num(ConstInt32(v19)),
+                    V_num(ConstInt32(v20)),
+                    V_num(ConstInt32(v21)),
+                    V_num(ConstInt32(v22)),
+                    V_num(ConstInt32(v23)),
+                    V_num(ConstInt32(v24)),
+                    V_num(ConstInt32(v25)),
+                    V_num(ConstInt32(v26)),
+                    V_num(ConstInt32(v27)),
+                    V_num(ConstInt32(v28)),
+                    V_num(ConstInt32(v29))]
+               && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Block(
+            Tbv(NONE),
+            [Local_get(7), EConstNum(ConstInt32(4w)),
+             Binop(T_i32, Binop_i(Add)), Local_get(12),
+             Relop(T_i32, Relop_i(Gt(U))), Br_if(0), Local_get(7),
+             Local_get(9), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 0, 0), Local_get(7), Local_get(11),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 0, 0),
+             Relop(T_i32, Relop_i(Ne)), Br_if(0), Local_get(7),
+             EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(7), Br(1)])])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               LENGTH(hist) <= 32768
+               && LENGTH(xs) <= 32768
+               && val(hp) + LENGTH(hist) <= 4294967296
+               && val(src) + LENGTH(xs) <= 4294967296
+               && from < LENGTH(hist) + i
+               && 1 <= limit
+               && limit <= 258
+               && i + limit <= LENGTH(xs)
+               && enc_same_span(hist, from, limit)
+               && enc_matched(hist, xs, i, from, k)
+               && k <= limit
+               && lc == [
+                    V_num(ConstInt32(hp)),
+                    V_num(ConstInt32(word(LENGTH(hist)))),
+                    V_num(ConstInt32(src)),
+                    V_num(ConstInt32(word(LENGTH(xs)))),
+                    V_num(ConstInt32(v4)),
+                    V_num(ConstInt32(v5)),
+                    V_num(ConstInt32(v6)),
+                    V_num(ConstInt32(word(k))),
+                    V_num(ConstInt32(word(from))),
+                    V_num(
+                      ConstInt32(
+                        if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                          (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+                    V_num(ConstInt32(temp)),
+                    V_num(ConstInt32((src +₃₂ word(i)))),
+                    V_num(ConstInt32(word(limit))),
+                    V_num(ConstInt32(v13)),
+                    V_num(ConstInt32(v14)),
+                    V_num(ConstInt32(v15)),
+                    V_num(ConstInt32(v16)),
+                    V_num(ConstInt32(v17)),
+                    V_num(ConstInt32(v18)),
+                    V_num(ConstInt32(v19)),
+                    V_num(ConstInt32(v20)),
+                    V_num(ConstInt32(v21)),
+                    V_num(ConstInt32(v22)),
+                    V_num(ConstInt32(v23)),
+                    V_num(ConstInt32(v24)),
+                    V_num(ConstInt32(v25)),
+                    V_num(ConstInt32(v26)),
+                    V_num(ConstInt32(v27)),
+                    V_num(ConstInt32(v28)),
+                    V_num(ConstInt32(v29))]
+               && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
+    labs)
+```
+
+lemma `enc_chain_ext4_bound`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (
+    v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 hp src : W32)
+  (from i limit : Num) (hist xs : List[Byte]) (fp : GProp)
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               LENGTH(hist) <= 32768
+               && LENGTH(xs) <= 32768
+               && val(hp) + LENGTH(hist) <= 4294967296
+               && val(src) + LENGTH(xs) <= 4294967296
+               && from < LENGTH(hist) + i
+               && 1 <= limit
+               && limit <= 258
+               && i + limit <= LENGTH(xs)
+               && enc_same_span(hist, from, limit)
+               && enc_matched(hist, xs, i, from, k)
+               && k <= limit
+               && lc == [
+                    V_num(ConstInt32(hp)),
+                    V_num(ConstInt32(word(LENGTH(hist)))),
+                    V_num(ConstInt32(src)),
+                    V_num(ConstInt32(word(LENGTH(xs)))),
+                    V_num(ConstInt32(v4)),
+                    V_num(ConstInt32(v5)),
+                    V_num(ConstInt32(v6)),
+                    V_num(ConstInt32(word(k))),
+                    V_num(ConstInt32(word(from))),
+                    V_num(
+                      ConstInt32(
+                        if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                          (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+                    V_num(ConstInt32(temp)),
+                    V_num(ConstInt32((src +₃₂ word(i)))),
+                    V_num(ConstInt32(word(limit))),
+                    V_num(ConstInt32(v13)),
+                    V_num(ConstInt32(v14)),
+                    V_num(ConstInt32(v15)),
+                    V_num(ConstInt32(v16)),
+                    V_num(ConstInt32(v17)),
+                    V_num(ConstInt32(v18)),
+                    V_num(ConstInt32(v19)),
+                    V_num(ConstInt32(v20)),
+                    V_num(ConstInt32(v21)),
+                    V_num(ConstInt32(v22)),
+                    V_num(ConstInt32(v23)),
+                    V_num(ConstInt32(v24)),
+                    V_num(ConstInt32(v25)),
+                    V_num(ConstInt32(v26)),
+                    V_num(ConstInt32(v27)),
+                    V_num(ConstInt32(v28)),
+                    V_num(ConstInt32(v29))]
+               && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Block(
+            Tbv(NONE),
+            [Local_get(7), EConstNum(ConstInt32(4w)),
+             Binop(T_i32, Binop_i(Add)), Local_get(12),
+             Relop(T_i32, Relop_i(Gt(U))), Br_if(0), Local_get(7),
+             Local_get(9), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 0, 0), Local_get(7), Local_get(11),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 0, 0),
+             Relop(T_i32, Relop_i(Ne)), Br_if(0), Local_get(7),
+             EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(7), Br(1)])])],
+    5698)
+```
+
+lemma `enc_chain_ext4_prep`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (
+    hp src v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 : W32)
+  (hist xs : List[Byte]) (i from limit : Num) (rp : SAssn) (labs : List[SAssn])
+  (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               ∃ index : W32,
+                 LENGTH(hist) <= 32768
+                 && LENGTH(xs) <= 32768
+                 && val(hp) + LENGTH(hist) <= 4294967296
+                 && val(src) + LENGTH(xs) <= 4294967296
+                 && from < LENGTH(hist) + i
+                 && 1 <= limit
+                 && limit <= 258
+                 && i + limit <= LENGTH(xs)
+                 && enc_matched(hist, xs, i, from, k)
+                 && (
+                      LENGTH(hist) <= 32768
+                      && LENGTH(xs) <= 32768
+                      && val(hp) + LENGTH(hist) <= 4294967296
+                      && val(src) + LENGTH(xs) <= 4294967296
+                      && from < LENGTH(hist) + i
+                      && 1 <= limit
+                      && limit <= 258
+                      && i + limit <= LENGTH(xs)
+                      && enc_same_span(hist, from, limit)
+                      && k < limit)
+                 && lc == [V_num(ConstInt32(hp)),
+                     V_num(ConstInt32(word(LENGTH(hist)))),
+                     V_num(ConstInt32(src)),
+                     V_num(ConstInt32(word(LENGTH(xs)))),
+                     V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                     V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                     V_num(ConstInt32(word(from))), V_num(ConstInt32(index)),
+                     V_num(ConstInt32(temp)),
+                     V_num(ConstInt32((src +₃₂ word(i)))),
+                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                     V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+                     V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+                     V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                     V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+                     V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+                     V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+                     V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+                     V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+                 && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
+    [Local_get(0), Local_get(8), Binop(T_i32, Binop_i(Add)), Local_get(2),
+     Local_get(8), Local_get(1), Binop(T_i32, Binop_i(Sub)),
+     Binop(T_i32, Binop_i(Add)), Local_get(1), Local_get(8),
+     Relop(T_i32, Relop_i(Gt(U))), Select(NONE), Local_set(9)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               LENGTH(hist) <= 32768
+               && LENGTH(xs) <= 32768
+               && val(hp) + LENGTH(hist) <= 4294967296
+               && val(src) + LENGTH(xs) <= 4294967296
+               && from < LENGTH(hist) + i
+               && 1 <= limit
+               && limit <= 258
+               && i + limit <= LENGTH(xs)
+               && enc_same_span(hist, from, limit)
+               && enc_matched(hist, xs, i, from, k)
+               && k < limit
+               && lc == [
+                    V_num(ConstInt32(hp)),
+                    V_num(ConstInt32(word(LENGTH(hist)))),
+                    V_num(ConstInt32(src)),
+                    V_num(ConstInt32(word(LENGTH(xs)))),
+                    V_num(ConstInt32(v4)),
+                    V_num(ConstInt32(v5)),
+                    V_num(ConstInt32(v6)),
+                    V_num(ConstInt32(word(k))),
+                    V_num(ConstInt32(word(from))),
+                    V_num(
+                      ConstInt32(
+                        if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                          (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+                    V_num(ConstInt32(temp)),
+                    V_num(ConstInt32((src +₃₂ word(i)))),
+                    V_num(ConstInt32(word(limit))),
+                    V_num(ConstInt32(v13)),
+                    V_num(ConstInt32(v14)),
+                    V_num(ConstInt32(v15)),
+                    V_num(ConstInt32(v16)),
+                    V_num(ConstInt32(v17)),
+                    V_num(ConstInt32(v18)),
+                    V_num(ConstInt32(v19)),
+                    V_num(ConstInt32(v20)),
+                    V_num(ConstInt32(v21)),
+                    V_num(ConstInt32(v22)),
+                    V_num(ConstInt32(v23)),
+                    V_num(ConstInt32(v24)),
+                    V_num(ConstInt32(v25)),
+                    V_num(ConstInt32(v26)),
+                    V_num(ConstInt32(v27)),
+                    V_num(ConstInt32(v28)),
+                    V_num(ConstInt32(v29))]
+               && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
+    CONS(
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ k : Num,
+               ∃ temp : W32,
+                 ∃ index : W32,
+                   LENGTH(hist) <= 32768
+                   && LENGTH(xs) <= 32768
+                   && val(hp) + LENGTH(hist) <= 4294967296
+                   && val(src) + LENGTH(xs) <= 4294967296
+                   && from < LENGTH(hist) + i
+                   && 1 <= limit
+                   && limit <= 258
+                   && i + limit <= LENGTH(xs)
+                   && enc_matched(hist, xs, i, from, k)
+                   && k < limit
+                   && lc == [V_num(ConstInt32(hp)),
+                       V_num(ConstInt32(word(LENGTH(hist)))),
+                       V_num(ConstInt32(src)),
+                       V_num(ConstInt32(word(LENGTH(xs)))),
+                       V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                       V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                       V_num(ConstInt32(word(from))),
+                       V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+                       V_num(ConstInt32((src +₃₂ word(i)))),
+                       V_num(ConstInt32(word(limit))),
+                       V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                       V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+                       V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                       V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+                       V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                       V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+                       V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+                       V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                       V_num(ConstInt32(v29))]
+                   && (
+                        (
+                          pts(val(hp), hist)
+                          * pts(val(src), xs)
+                          * fp(gs, ms))(h))),
+      CONS(
+        (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+        (ms : Num) => (h : Heap) =>
+          vs == NIL
+          && (
+               ∃ k : Num,
+                 ∃ temp : W32,
+                   ∃ index : W32,
+                     LENGTH(hist) <= 32768
+                     && LENGTH(xs) <= 32768
+                     && val(hp) + LENGTH(hist) <= 4294967296
+                     && val(src) + LENGTH(xs) <= 4294967296
+                     && from < LENGTH(hist) + i
+                     && 1 <= limit
+                     && limit <= 258
+                     && i + limit <= LENGTH(xs)
+                     && enc_matched(hist, xs, i, from, k)
+                     && k <= limit
+                     && lc == [V_num(ConstInt32(hp)),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(xs)))),
+                         V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                         V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                         V_num(ConstInt32(word(from))),
+                         V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+                         V_num(ConstInt32((src +₃₂ word(i)))),
+                         V_num(ConstInt32(word(limit))),
+                         V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                         V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+                         V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                         V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+                         V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                         V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+                         V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+                         V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                         V_num(ConstInt32(v29))]
+                     && (
+                          (
+                            pts(val(hp), hist)
+                            * pts(val(src), xs)
+                            * fp(gs, ms))(h))),
+        labs)))
+```
+
+lemma `enc_chain_ext4_tail`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (
+    hp src v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 : W32)
+  (hist xs : List[Byte]) (i from limit : Num) (rp : SAssn) (labs : List[SAssn])
+  (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               LENGTH(hist) <= 32768
+               && LENGTH(xs) <= 32768
+               && val(hp) + LENGTH(hist) <= 4294967296
+               && val(src) + LENGTH(xs) <= 4294967296
+               && from < LENGTH(hist) + i
+               && 1 <= limit
+               && limit <= 258
+               && i + limit <= LENGTH(xs)
+               && enc_same_span(hist, from, limit)
+               && enc_matched(hist, xs, i, from, k)
+               && k <= limit
+               && lc == [
+                    V_num(ConstInt32(hp)),
+                    V_num(ConstInt32(word(LENGTH(hist)))),
+                    V_num(ConstInt32(src)),
+                    V_num(ConstInt32(word(LENGTH(xs)))),
+                    V_num(ConstInt32(v4)),
+                    V_num(ConstInt32(v5)),
+                    V_num(ConstInt32(v6)),
+                    V_num(ConstInt32(word(k))),
+                    V_num(ConstInt32(word(from))),
+                    V_num(
+                      ConstInt32(
+                        if from < LENGTH(hist) { (hp +₃₂ word(from)) } else {
+                          (src +₃₂ (word(from) −₃₂ word(LENGTH(hist)))) })),
+                    V_num(ConstInt32(temp)),
+                    V_num(ConstInt32((src +₃₂ word(i)))),
+                    V_num(ConstInt32(word(limit))),
+                    V_num(ConstInt32(v13)),
+                    V_num(ConstInt32(v14)),
+                    V_num(ConstInt32(v15)),
+                    V_num(ConstInt32(v16)),
+                    V_num(ConstInt32(v17)),
+                    V_num(ConstInt32(v18)),
+                    V_num(ConstInt32(v19)),
+                    V_num(ConstInt32(v20)),
+                    V_num(ConstInt32(v21)),
+                    V_num(ConstInt32(v22)),
+                    V_num(ConstInt32(v23)),
+                    V_num(ConstInt32(v24)),
+                    V_num(ConstInt32(v25)),
+                    V_num(ConstInt32(v26)),
+                    V_num(ConstInt32(v27)),
+                    V_num(ConstInt32(v28)),
+                    V_num(ConstInt32(v29))]
+               && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
+    [Local_get(7), Local_get(12), Relop(T_i32, Relop_i(Ge(U))), Br_if(1)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               ∃ index : W32,
+                 LENGTH(hist) <= 32768
+                 && LENGTH(xs) <= 32768
+                 && val(hp) + LENGTH(hist) <= 4294967296
+                 && val(src) + LENGTH(xs) <= 4294967296
+                 && from < LENGTH(hist) + i
+                 && 1 <= limit
+                 && limit <= 258
+                 && i + limit <= LENGTH(xs)
+                 && enc_matched(hist, xs, i, from, k)
+                 && k < limit
+                 && lc == [V_num(ConstInt32(hp)),
+                     V_num(ConstInt32(word(LENGTH(hist)))),
+                     V_num(ConstInt32(src)),
+                     V_num(ConstInt32(word(LENGTH(xs)))),
+                     V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                     V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                     V_num(ConstInt32(word(from))), V_num(ConstInt32(index)),
+                     V_num(ConstInt32(temp)),
+                     V_num(ConstInt32((src +₃₂ word(i)))),
+                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                     V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+                     V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+                     V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                     V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+                     V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+                     V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+                     V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+                     V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+                 && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
+    CONS(
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ k : Num,
+               ∃ temp : W32,
+                 ∃ index : W32,
+                   LENGTH(hist) <= 32768
+                   && LENGTH(xs) <= 32768
+                   && val(hp) + LENGTH(hist) <= 4294967296
+                   && val(src) + LENGTH(xs) <= 4294967296
+                   && from < LENGTH(hist) + i
+                   && 1 <= limit
+                   && limit <= 258
+                   && i + limit <= LENGTH(xs)
+                   && enc_matched(hist, xs, i, from, k)
+                   && k < limit
+                   && lc == [V_num(ConstInt32(hp)),
+                       V_num(ConstInt32(word(LENGTH(hist)))),
+                       V_num(ConstInt32(src)),
+                       V_num(ConstInt32(word(LENGTH(xs)))),
+                       V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                       V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                       V_num(ConstInt32(word(from))),
+                       V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+                       V_num(ConstInt32((src +₃₂ word(i)))),
+                       V_num(ConstInt32(word(limit))),
+                       V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                       V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+                       V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                       V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+                       V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                       V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+                       V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+                       V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                       V_num(ConstInt32(v29))]
+                   && (
+                        (
+                          pts(val(hp), hist)
+                          * pts(val(src), xs)
+                          * fp(gs, ms))(h))),
+      CONS(
+        (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+        (ms : Num) => (h : Heap) =>
+          vs == NIL
+          && (
+               ∃ k : Num,
+                 ∃ temp : W32,
+                   ∃ index : W32,
+                     LENGTH(hist) <= 32768
+                     && LENGTH(xs) <= 32768
+                     && val(hp) + LENGTH(hist) <= 4294967296
+                     && val(src) + LENGTH(xs) <= 4294967296
+                     && from < LENGTH(hist) + i
+                     && 1 <= limit
+                     && limit <= 258
+                     && i + limit <= LENGTH(xs)
+                     && enc_matched(hist, xs, i, from, k)
+                     && k <= limit
+                     && lc == [V_num(ConstInt32(hp)),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(xs)))),
+                         V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                         V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                         V_num(ConstInt32(word(from))),
+                         V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+                         V_num(ConstInt32((src +₃₂ word(i)))),
+                         V_num(ConstInt32(word(limit))),
+                         V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                         V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+                         V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                         V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+                         V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                         V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+                         V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+                         V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                         V_num(ConstInt32(v29))]
+                     && (
+                          (
+                            pts(val(hp), hist)
+                            * pts(val(src), xs)
+                            * fp(gs, ms))(h))),
+        labs)))
+```
+
+lemma `enc_chain_ext4_cond`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (
+    hp src v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 temp index : W32)
+  (hist xs : List[Byte]) (i from limit k : Num) (rp : SAssn)
+  (labs : List[SAssn]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
+          V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
+          V_num(ConstInt32(v4)), V_num(ConstInt32(v5)), V_num(ConstInt32(v6)),
+          V_num(ConstInt32(word(k))), V_num(ConstInt32(word(from))),
+          V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+          V_num(ConstInt32((src +₃₂ word(i)))), V_num(ConstInt32(word(limit))),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+          V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+          V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+          V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+          V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+          V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+          V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+          V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+          V_num(ConstInt32(v29))]
+      && (
+           LENGTH(hist) <= 32768
+           && LENGTH(xs) <= 32768
+           && val(hp) + LENGTH(hist) <= 4294967296
+           && val(src) + LENGTH(xs) <= 4294967296
+           && from < LENGTH(hist) + i
+           && 1 <= limit
+           && limit <= 258
+           && i + limit <= LENGTH(xs)
+           && enc_matched(hist, xs, i, from, k)
+           && k < limit)
+      && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h)),
+    [Local_get(1), Local_get(8), Relop(T_i32, Relop_i(Le(U))), Local_get(8),
+     Local_get(12), Binop(T_i32, Binop_i(Add)), Local_get(1),
+     Relop(T_i32, Relop_i(Le(U))), Binop(T_i32, Binop_i(Or))],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(wasm_bool(enc_same_span(hist, from, limit))))]
+      && lc == [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
+          V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
+          V_num(ConstInt32(v4)), V_num(ConstInt32(v5)), V_num(ConstInt32(v6)),
+          V_num(ConstInt32(word(k))), V_num(ConstInt32(word(from))),
+          V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+          V_num(ConstInt32((src +₃₂ word(i)))), V_num(ConstInt32(word(limit))),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+          V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+          V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+          V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+          V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+          V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+          V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+          V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+          V_num(ConstInt32(v29))]
+      && (
+           LENGTH(hist) <= 32768
+           && LENGTH(xs) <= 32768
+           && val(hp) + LENGTH(hist) <= 4294967296
+           && val(src) + LENGTH(xs) <= 4294967296
+           && from < LENGTH(hist) + i
+           && 1 <= limit
+           && limit <= 258
+           && i + limit <= LENGTH(xs)
+           && enc_matched(hist, xs, i, from, k)
+           && k < limit)
+      && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h)),
+    CONS(
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ k : Num,
+               ∃ temp : W32,
+                 ∃ index : W32,
+                   LENGTH(hist) <= 32768
+                   && LENGTH(xs) <= 32768
+                   && val(hp) + LENGTH(hist) <= 4294967296
+                   && val(src) + LENGTH(xs) <= 4294967296
+                   && from < LENGTH(hist) + i
+                   && 1 <= limit
+                   && limit <= 258
+                   && i + limit <= LENGTH(xs)
+                   && enc_matched(hist, xs, i, from, k)
+                   && k <= limit
+                   && lc == [V_num(ConstInt32(hp)),
+                       V_num(ConstInt32(word(LENGTH(hist)))),
+                       V_num(ConstInt32(src)),
+                       V_num(ConstInt32(word(LENGTH(xs)))),
+                       V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                       V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                       V_num(ConstInt32(word(from))),
+                       V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+                       V_num(ConstInt32((src +₃₂ word(i)))),
+                       V_num(ConstInt32(word(limit))),
+                       V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                       V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+                       V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                       V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+                       V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                       V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+                       V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+                       V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                       V_num(ConstInt32(v29))]
+                   && (
+                        (
+                          pts(val(hp), hist)
+                          * pts(val(src), xs)
+                          * fp(gs, ms))(h))),
+      labs))
+```
+
 lemma `enc_chain_extend_body`
 
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src v4 v5 v6 v10 v11 v14 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 : W32)
+    hp src v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 : W32)
   (hist xs : List[Byte]) (i from limit r : Num) (rp : SAssn)
   (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -30097,50 +31447,29 @@ lemma `enc_chain_extend_body`
                      V_num(ConstInt32(src)),
                      V_num(ConstInt32(word(LENGTH(xs)))),
                      V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-                     V_num(ConstInt32(v6)), V_num(ConstInt32(temp)),
-                     V_num(ConstInt32(index)),
+                     V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                     V_num(ConstInt32(word(from))), V_num(ConstInt32(index)),
+                     V_num(ConstInt32(temp)),
                      V_num(ConstInt32((src +₃₂ word(i)))),
-                     V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-                     V_num(ConstInt32(word(from))),
-                     V_num(ConstInt32(word(k))), V_num(ConstInt32(v14)),
-                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v16)),
-                     V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
-                     V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
-                     V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
-                     V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
-                     V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
-                     V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
-                     V_num(ConstInt32(v29))]
+                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                     V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+                     V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+                     V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                     V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+                     V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+                     V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+                     V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+                     V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
                  && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
-    [
-      Local_get(12),
-      Local_get(13),
-      Binop(T_i32, Binop_i(Add)),
-      Local_tee(8),
-      Local_get(0),
-      Binop(T_i32, Binop_i(Add)),
-      Local_get(2),
-      Local_get(8),
-      Local_get(1),
-      Binop(T_i32, Binop_i(Sub)),
-      Binop(T_i32, Binop_i(Add)),
-      Local_get(1),
-      Local_get(8),
-      Relop(T_i32, Relop_i(Gt(U))),
-      Select(NONE),
-      Local_tee(7),
-      Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-      Local_get(9),
-      Local_get(13),
-      Binop(T_i32, Binop_i(Add)),
-      Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-      Relop(T_i32, Relop_i(Eq)),
-      If(
-        Tbv(NONE),
-        [Local_get(13), EConstNum(ConstInt32(1w)),
-         Binop(T_i32, Binop_i(Add)), Local_tee(13), Local_get(15),
-         Relop(T_i32, Relop_i(Lt(U))), Br_if(1)],
-        NIL)],
+    [Local_get(7), Local_get(8), Binop(T_i32, Binop_i(Add)), Local_tee(9),
+     Local_get(0), Binop(T_i32, Binop_i(Add)), Local_get(2), Local_get(9),
+     Local_get(1), Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+     Local_get(1), Local_get(9), Relop(T_i32, Relop_i(Gt(U))), Select(NONE),
+     Local_tee(10), Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_get(7),
+     Local_get(11), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 0), Relop(T_i32, Relop_i(Ne)), Br_if(1),
+     Local_get(7), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+     Local_tee(7), Local_get(12), Relop(T_i32, Relop_i(Lt(U))), Br_if(0)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       vs == NIL
@@ -30163,20 +31492,19 @@ lemma `enc_chain_extend_body`
                      V_num(ConstInt32(src)),
                      V_num(ConstInt32(word(LENGTH(xs)))),
                      V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-                     V_num(ConstInt32(v6)), V_num(ConstInt32(temp)),
-                     V_num(ConstInt32(index)),
+                     V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                     V_num(ConstInt32(word(from))), V_num(ConstInt32(index)),
+                     V_num(ConstInt32(temp)),
                      V_num(ConstInt32((src +₃₂ word(i)))),
-                     V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-                     V_num(ConstInt32(word(from))),
-                     V_num(ConstInt32(word(k))), V_num(ConstInt32(v14)),
-                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v16)),
-                     V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
-                     V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
-                     V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
-                     V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
-                     V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
-                     V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
-                     V_num(ConstInt32(v29))]
+                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                     V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+                     V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+                     V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                     V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+                     V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+                     V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+                     V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+                     V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
                  && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
     CONS(
       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
@@ -30201,35 +31529,77 @@ lemma `enc_chain_extend_body`
                        V_num(ConstInt32(src)),
                        V_num(ConstInt32(word(LENGTH(xs)))),
                        V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-                       V_num(ConstInt32(v6)), V_num(ConstInt32(temp)),
-                       V_num(ConstInt32(index)),
-                       V_num(ConstInt32((src +₃₂ word(i)))),
-                       V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                       V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
                        V_num(ConstInt32(word(from))),
-                       V_num(ConstInt32(word(k))), V_num(ConstInt32(v14)),
+                       V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+                       V_num(ConstInt32((src +₃₂ word(i)))),
                        V_num(ConstInt32(word(limit))),
-                       V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
-                       V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
-                       V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
-                       V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
-                       V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
-                       V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
-                       V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+                       V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                       V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+                       V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                       V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+                       V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                       V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+                       V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+                       V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                       V_num(ConstInt32(v29))]
                    && (
                         (
                           pts(val(hp), hist)
                           * pts(val(src), xs)
                           * fp(gs, ms))(h))),
-      labs))
+      CONS(
+        (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+        (ms : Num) => (h : Heap) =>
+          vs == NIL
+          && (
+               ∃ k : Num,
+                 ∃ temp : W32,
+                   ∃ index : W32,
+                     LENGTH(hist) <= 32768
+                     && LENGTH(xs) <= 32768
+                     && val(hp) + LENGTH(hist) <= 4294967296
+                     && val(src) + LENGTH(xs) <= 4294967296
+                     && from < LENGTH(hist) + i
+                     && 1 <= limit
+                     && limit <= 258
+                     && i + limit <= LENGTH(xs)
+                     && enc_matched(hist, xs, i, from, k)
+                     && k <= limit
+                     && lc == [V_num(ConstInt32(hp)),
+                         V_num(ConstInt32(word(LENGTH(hist)))),
+                         V_num(ConstInt32(src)),
+                         V_num(ConstInt32(word(LENGTH(xs)))),
+                         V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                         V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                         V_num(ConstInt32(word(from))),
+                         V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+                         V_num(ConstInt32((src +₃₂ word(i)))),
+                         V_num(ConstInt32(word(limit))),
+                         V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                         V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+                         V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                         V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+                         V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                         V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+                         V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+                         V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                         V_num(ConstInt32(v29))]
+                     && (
+                          (
+                            pts(val(hp), hist)
+                            * pts(val(src), xs)
+                            * fp(gs, ms))(h))),
+        labs)))
 ```
 
-lemma `enc_chain_extend`
+lemma `enc_chain_extend_bytes`
 
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
   (
-    v4 v5 v6 v10 v11 v14 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 hp src : W32)
-  (i from limit : Num) (hist xs : List[Byte]) (fp : GProp) (labs : List[SAssn]),
+    v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 hp src : W32)
+  (from i limit : Num) (hist xs : List[Byte]) (fp : GProp) (labs : List[SAssn]),
   sl_triple_g(
     G,
     fs,
@@ -30258,53 +31628,34 @@ lemma `enc_chain_extend`
                      V_num(ConstInt32(src)),
                      V_num(ConstInt32(word(LENGTH(xs)))),
                      V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-                     V_num(ConstInt32(v6)), V_num(ConstInt32(temp)),
-                     V_num(ConstInt32(index)),
+                     V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                     V_num(ConstInt32(word(from))), V_num(ConstInt32(index)),
+                     V_num(ConstInt32(temp)),
                      V_num(ConstInt32((src +₃₂ word(i)))),
-                     V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-                     V_num(ConstInt32(word(from))),
-                     V_num(ConstInt32(word(k))), V_num(ConstInt32(v14)),
-                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v16)),
-                     V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
-                     V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
-                     V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
-                     V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
-                     V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
-                     V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
-                     V_num(ConstInt32(v29))]
+                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                     V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+                     V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+                     V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                     V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+                     V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+                     V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+                     V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+                     V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
                  && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
     [
       Loop(
         Tbv(NONE),
-        [
-          Local_get(12),
-          Local_get(13),
-          Binop(T_i32, Binop_i(Add)),
-          Local_tee(8),
-          Local_get(0),
-          Binop(T_i32, Binop_i(Add)),
-          Local_get(2),
-          Local_get(8),
-          Local_get(1),
-          Binop(T_i32, Binop_i(Sub)),
-          Binop(T_i32, Binop_i(Add)),
-          Local_get(1),
-          Local_get(8),
-          Relop(T_i32, Relop_i(Gt(U))),
-          Select(NONE),
-          Local_tee(7),
-          Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-          Local_get(9),
-          Local_get(13),
-          Binop(T_i32, Binop_i(Add)),
-          Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-          Relop(T_i32, Relop_i(Eq)),
-          If(
-            Tbv(NONE),
-            [Local_get(13), EConstNum(ConstInt32(1w)),
-             Binop(T_i32, Binop_i(Add)), Local_tee(13), Local_get(15),
-             Relop(T_i32, Relop_i(Lt(U))), Br_if(1)],
-            NIL)])],
+        [Local_get(7), Local_get(8), Binop(T_i32, Binop_i(Add)),
+         Local_tee(9), Local_get(0), Binop(T_i32, Binop_i(Add)),
+         Local_get(2), Local_get(9), Local_get(1),
+         Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+         Local_get(1), Local_get(9), Relop(T_i32, Relop_i(Gt(U))),
+         Select(NONE), Local_tee(10), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+         Local_get(7), Local_get(11), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0), Relop(T_i32, Relop_i(Ne)),
+         Br_if(1), Local_get(7), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Add)), Local_tee(7), Local_get(12),
+         Relop(T_i32, Relop_i(Lt(U))), Br_if(0)])],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       vs == NIL
@@ -30327,31 +31678,72 @@ lemma `enc_chain_extend`
                      V_num(ConstInt32(src)),
                      V_num(ConstInt32(word(LENGTH(xs)))),
                      V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-                     V_num(ConstInt32(v6)), V_num(ConstInt32(temp)),
-                     V_num(ConstInt32(index)),
+                     V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                     V_num(ConstInt32(word(from))), V_num(ConstInt32(index)),
+                     V_num(ConstInt32(temp)),
                      V_num(ConstInt32((src +₃₂ word(i)))),
-                     V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-                     V_num(ConstInt32(word(from))),
-                     V_num(ConstInt32(word(k))), V_num(ConstInt32(v14)),
-                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v16)),
-                     V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
-                     V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
-                     V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
-                     V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
-                     V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
-                     V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
-                     V_num(ConstInt32(v29))]
+                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                     V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+                     V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+                     V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                     V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+                     V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+                     V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+                     V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+                     V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
                  && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
-    labs)
+    CONS(
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ k : Num,
+               ∃ temp : W32,
+                 ∃ index : W32,
+                   LENGTH(hist) <= 32768
+                   && LENGTH(xs) <= 32768
+                   && val(hp) + LENGTH(hist) <= 4294967296
+                   && val(src) + LENGTH(xs) <= 4294967296
+                   && from < LENGTH(hist) + i
+                   && 1 <= limit
+                   && limit <= 258
+                   && i + limit <= LENGTH(xs)
+                   && enc_matched(hist, xs, i, from, k)
+                   && k <= limit
+                   && lc == [V_num(ConstInt32(hp)),
+                       V_num(ConstInt32(word(LENGTH(hist)))),
+                       V_num(ConstInt32(src)),
+                       V_num(ConstInt32(word(LENGTH(xs)))),
+                       V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                       V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                       V_num(ConstInt32(word(from))),
+                       V_num(ConstInt32(index)), V_num(ConstInt32(temp)),
+                       V_num(ConstInt32((src +₃₂ word(i)))),
+                       V_num(ConstInt32(word(limit))),
+                       V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                       V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+                       V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                       V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+                       V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+                       V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
+                       V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+                       V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+                       V_num(ConstInt32(v29))]
+                   && (
+                        (
+                          pts(val(hp), hist)
+                          * pts(val(src), xs)
+                          * fp(gs, ms))(h))),
+      labs))
 ```
 
-lemma `enc_chain_extend_bound`
+lemma `enc_chain_extend_bytes_bound`
 
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    v4 v5 v6 v10 v11 v14 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 hp src : W32)
-  (i from limit : Num) (hist xs : List[Byte]) (fp : GProp)
+    v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 hp src : W32)
+  (from i limit : Num) (hist xs : List[Byte]) (fp : GProp)
 if
   1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
 then
@@ -30381,54 +31773,325 @@ then
                      V_num(ConstInt32(src)),
                      V_num(ConstInt32(word(LENGTH(xs)))),
                      V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-                     V_num(ConstInt32(v6)), V_num(ConstInt32(temp)),
-                     V_num(ConstInt32(index)),
+                     V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                     V_num(ConstInt32(word(from))), V_num(ConstInt32(index)),
+                     V_num(ConstInt32(temp)),
                      V_num(ConstInt32((src +₃₂ word(i)))),
-                     V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-                     V_num(ConstInt32(word(from))),
-                     V_num(ConstInt32(word(k))), V_num(ConstInt32(v14)),
-                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v16)),
-                     V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
-                     V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
-                     V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
-                     V_num(ConstInt32(v23)), V_num(ConstInt32(v24)),
-                     V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
-                     V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
-                     V_num(ConstInt32(v29))]
+                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                     V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+                     V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+                     V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                     V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+                     V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+                     V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+                     V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+                     V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
                  && ((pts(val(hp), hist) * pts(val(src), xs) * fp(gs, ms))(h))),
     [
       Loop(
         Tbv(NONE),
+        [Local_get(7), Local_get(8), Binop(T_i32, Binop_i(Add)),
+         Local_tee(9), Local_get(0), Binop(T_i32, Binop_i(Add)),
+         Local_get(2), Local_get(9), Local_get(1),
+         Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+         Local_get(1), Local_get(9), Relop(T_i32, Relop_i(Gt(U))),
+         Select(NONE), Local_tee(10), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+         Local_get(7), Local_get(11), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0), Relop(T_i32, Relop_i(Ne)),
+         Br_if(1), Local_get(7), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Add)), Local_tee(7), Local_get(12),
+         Relop(T_i32, Relop_i(Lt(U))), Br_if(0)])],
+    8806)
+```
+
+lemma `enc_chain_extend`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
+  (
+    v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 hp src : W32)
+  (from i limit : Num) (hist xs : List[Byte]) (fp : GProp) (labs : List[SAssn]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ x : Num,
+        ∃ x'' : W32,
+          ∃ x' : W32,
+            st(
+              NIL,
+              [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
+               V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
+               V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+               V_num(ConstInt32(v6)), V_num(ConstInt32(word(x))),
+               V_num(ConstInt32(word(from))), V_num(ConstInt32(x')),
+               V_num(ConstInt32(x'')),
+               V_num(ConstInt32(word_add(src, word(i)))),
+               V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+               V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+               V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+               V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+               V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+               V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+               V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+               V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+               V_num(ConstInt32(v28)), V_num(ConstInt32(v29))],
+              (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+                (
+                  LENGTH(hist) <= 32768
+                  && LENGTH(xs) <= 32768
+                  && val(hp) + LENGTH(hist) <= 4294967296
+                  && val(src) + LENGTH(xs) <= 4294967296
+                  && from < LENGTH(hist) + i
+                  && 1 <= limit
+                  && limit <= 258
+                  && i + limit <= LENGTH(xs)
+                  && enc_matched(hist, xs, i, from, x)
+                  && x < limit)
+                && star(
+                     pts(val(hp), hist),
+                     star(pts(val(src), xs), fp(gs, ms)),
+                     h),
+              vs,
+              lc,
+              gs,
+              ms,
+              h),
+    [
+      Block(
+        Tbv(NONE),
         [
+          Local_get(1),
+          Local_get(8),
+          Relop(T_i32, Relop_i(Le(U))),
+          Local_get(8),
           Local_get(12),
-          Local_get(13),
-          Binop(T_i32, Binop_i(Add)),
-          Local_tee(8),
-          Local_get(0),
-          Binop(T_i32, Binop_i(Add)),
-          Local_get(2),
-          Local_get(8),
-          Local_get(1),
-          Binop(T_i32, Binop_i(Sub)),
           Binop(T_i32, Binop_i(Add)),
           Local_get(1),
-          Local_get(8),
-          Relop(T_i32, Relop_i(Gt(U))),
-          Select(NONE),
-          Local_tee(7),
-          Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-          Local_get(9),
-          Local_get(13),
-          Binop(T_i32, Binop_i(Add)),
-          Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-          Relop(T_i32, Relop_i(Eq)),
+          Relop(T_i32, Relop_i(Le(U))),
+          Binop(T_i32, Binop_i(Or)),
           If(
             Tbv(NONE),
-            [Local_get(13), EConstNum(ConstInt32(1w)),
-             Binop(T_i32, Binop_i(Add)), Local_tee(13), Local_get(15),
-             Relop(T_i32, Relop_i(Lt(U))), Br_if(1)],
-            NIL)])],
-    9324)
+            [
+              Local_get(0),
+              Local_get(8),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(2),
+              Local_get(8),
+              Local_get(1),
+              Binop(T_i32, Binop_i(Sub)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(1),
+              Local_get(8),
+              Relop(T_i32, Relop_i(Gt(U))),
+              Select(NONE),
+              Local_set(9),
+              Loop(
+                Tbv(NONE),
+                [
+                  Block(
+                    Tbv(NONE),
+                    [Local_get(7), EConstNum(ConstInt32(word(4))),
+                     Binop(T_i32, Binop_i(Add)), Local_get(12),
+                     Relop(T_i32, Relop_i(Gt(U))), Br_if(0),
+                     Local_get(7), Local_get(9),
+                     Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, NONE, 0, 0), Local_get(7),
+                     Local_get(11), Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, NONE, 0, 0),
+                     Relop(T_i32, Relop_i(Ne)), Br_if(0), Local_get(7),
+                     EConstNum(ConstInt32(word(4))),
+                     Binop(T_i32, Binop_i(Add)), Local_set(7), Br(1)])]),
+              Local_get(7),
+              Local_get(12),
+              Relop(T_i32, Relop_i(Ge(U))),
+              Br_if(1)],
+            NIL),
+          Loop(
+            Tbv(NONE),
+            [Local_get(7), Local_get(8), Binop(T_i32, Binop_i(Add)),
+             Local_tee(9), Local_get(0), Binop(T_i32, Binop_i(Add)),
+             Local_get(2), Local_get(9), Local_get(1),
+             Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+             Local_get(1), Local_get(9), Relop(T_i32, Relop_i(Gt(U))),
+             Select(NONE), Local_tee(10),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_get(7),
+             Local_get(11), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+             Relop(T_i32, Relop_i(Ne)), Br_if(1), Local_get(7),
+             EConstNum(ConstInt32(word(1))), Binop(T_i32, Binop_i(Add)),
+             Local_tee(7), Local_get(12), Relop(T_i32, Relop_i(Lt(U))),
+             Br_if(0)])])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ temp : W32,
+               ∃ index : W32,
+                 LENGTH(hist) <= 32768
+                 && LENGTH(xs) <= 32768
+                 && val(hp) + LENGTH(hist) <= 4294967296
+                 && val(src) + LENGTH(xs) <= 4294967296
+                 && from < LENGTH(hist) + i
+                 && 1 <= limit
+                 && limit <= 258
+                 && i + limit <= LENGTH(xs)
+                 && enc_matched(hist, xs, i, from, k)
+                 && k <= limit
+                 && lc == [V_num(ConstInt32(hp)),
+                     V_num(ConstInt32(word(LENGTH(hist)))),
+                     V_num(ConstInt32(src)),
+                     V_num(ConstInt32(word(LENGTH(xs)))),
+                     V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+                     V_num(ConstInt32(v6)), V_num(ConstInt32(word(k))),
+                     V_num(ConstInt32(word(from))), V_num(ConstInt32(index)),
+                     V_num(ConstInt32(temp)),
+                     V_num(ConstInt32(word_add(src, word(i)))),
+                     V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                     V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+                     V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+                     V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                     V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+                     V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+                     V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+                     V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+                     V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+                 && star(
+                      pts(val(hp), hist),
+                      star(pts(val(src), xs), fp(gs, ms)),
+                      h)),
+    labs)
+```
+
+lemma `enc_chain_extend_bound`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (
+    v4 v5 v6 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29 hp src : W32)
+  (i from limit : Num) (hist xs : List[Byte]) (fp : GProp)
+if
+  1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
+then
+  sl_term(
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ x : Num,
+        ∃ x'' : W32,
+          ∃ x' : W32,
+            st(
+              NIL,
+              [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
+               V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
+               V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
+               V_num(ConstInt32(v6)), V_num(ConstInt32(word(x))),
+               V_num(ConstInt32(word(from))), V_num(ConstInt32(x')),
+               V_num(ConstInt32(x'')),
+               V_num(ConstInt32(word_add(src, word(i)))),
+               V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+               V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
+               V_num(ConstInt32(v16)), V_num(ConstInt32(v17)),
+               V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+               V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
+               V_num(ConstInt32(v22)), V_num(ConstInt32(v23)),
+               V_num(ConstInt32(v24)), V_num(ConstInt32(v25)),
+               V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
+               V_num(ConstInt32(v28)), V_num(ConstInt32(v29))],
+              (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+                (
+                  LENGTH(hist) <= 32768
+                  && LENGTH(xs) <= 32768
+                  && val(hp) + LENGTH(hist) <= 4294967296
+                  && val(src) + LENGTH(xs) <= 4294967296
+                  && from < LENGTH(hist) + i
+                  && 1 <= limit
+                  && limit <= 258
+                  && i + limit <= LENGTH(xs)
+                  && enc_matched(hist, xs, i, from, x)
+                  && x < limit)
+                && star(
+                     pts(val(hp), hist),
+                     star(pts(val(src), xs), fp(gs, ms)),
+                     h),
+              vs,
+              lc,
+              gs,
+              ms,
+              h),
+    [
+      Block(
+        Tbv(NONE),
+        [
+          Local_get(1),
+          Local_get(8),
+          Relop(T_i32, Relop_i(Le(U))),
+          Local_get(8),
+          Local_get(12),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(1),
+          Relop(T_i32, Relop_i(Le(U))),
+          Binop(T_i32, Binop_i(Or)),
+          If(
+            Tbv(NONE),
+            [
+              Local_get(0),
+              Local_get(8),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(2),
+              Local_get(8),
+              Local_get(1),
+              Binop(T_i32, Binop_i(Sub)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(1),
+              Local_get(8),
+              Relop(T_i32, Relop_i(Gt(U))),
+              Select(NONE),
+              Local_set(9),
+              Loop(
+                Tbv(NONE),
+                [
+                  Block(
+                    Tbv(NONE),
+                    [Local_get(7), EConstNum(ConstInt32(word(4))),
+                     Binop(T_i32, Binop_i(Add)), Local_get(12),
+                     Relop(T_i32, Relop_i(Gt(U))), Br_if(0),
+                     Local_get(7), Local_get(9),
+                     Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, NONE, 0, 0), Local_get(7),
+                     Local_get(11), Binop(T_i32, Binop_i(Add)),
+                     Load(T_i32, NONE, 0, 0),
+                     Relop(T_i32, Relop_i(Ne)), Br_if(0), Local_get(7),
+                     EConstNum(ConstInt32(word(4))),
+                     Binop(T_i32, Binop_i(Add)), Local_set(7), Br(1)])]),
+              Local_get(7),
+              Local_get(12),
+              Relop(T_i32, Relop_i(Ge(U))),
+              Br_if(1)],
+            NIL),
+          Loop(
+            Tbv(NONE),
+            [Local_get(7), Local_get(8), Binop(T_i32, Binop_i(Add)),
+             Local_tee(9), Local_get(0), Binop(T_i32, Binop_i(Add)),
+             Local_get(2), Local_get(9), Local_get(1),
+             Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)),
+             Local_get(1), Local_get(9), Relop(T_i32, Relop_i(Gt(U))),
+             Select(NONE), Local_tee(10),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_get(7),
+             Local_get(11), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+             Relop(T_i32, Relop_i(Ne)), Br_if(1), Local_get(7),
+             EConstNum(ConstInt32(word(1))), Binop(T_i32, Binop_i(Add)),
+             Local_tee(7), Local_get(12), Relop(T_i32, Relop_i(Lt(U))),
+             Br_if(0)])])],
+    2 + 14533)
 ```
 
 lemma `enc_chain_compare_start`
@@ -30436,7 +32099,7 @@ lemma `enc_chain_compare_start`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev delta v4 v5 v7 v8 v10 v11 v13 v14 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 : W32)
+    hp src prev delta v4 v5 v7 v9 v10 v13 v14 v15 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (i limit n from r : Num) (rp : SAssn)
   (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -30452,10 +32115,10 @@ lemma `enc_chain_compare_start`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
           V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
-          V_num(ConstInt32(v8)), V_num(ConstInt32((src +₃₂ word(i)))),
-          V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-          V_num(ConstInt32(word(from))), V_num(ConstInt32(v13)),
-          V_num(ConstInt32(v14)), V_num(ConstInt32(word(limit))),
+          V_num(ConstInt32(word(from))), V_num(ConstInt32(v9)),
+          V_num(ConstInt32(v10)), V_num(ConstInt32((src +₃₂ word(i)))),
+          V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+          V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
           V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
           V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
           V_num(ConstInt32(word(LENGTH(hist) + i))), V_num(ConstInt32(v21)),
@@ -30485,18 +32148,18 @@ lemma `enc_chain_compare_start`
              * pts(val(src), xs)
              * pts(val(prev), data)
              * fp(gs, ms))(h)),
-    [EConstNum(ConstInt32(0w)), Local_set(13)],
+    [EConstNum(ConstInt32(0w)), Local_set(7)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       vs == NIL
       && lc == [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-          V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
-          V_num(ConstInt32(v8)), V_num(ConstInt32((src +₃₂ word(i)))),
-          V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-          V_num(ConstInt32(word(from))), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(v14)), V_num(ConstInt32(word(limit))),
+          V_num(ConstInt32(word(n))), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(word(from))), V_num(ConstInt32(v9)),
+          V_num(ConstInt32(v10)), V_num(ConstInt32((src +₃₂ word(i)))),
+          V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+          V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
           V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
           V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
           V_num(ConstInt32(word(LENGTH(hist) + i))), V_num(ConstInt32(v21)),
@@ -30535,8 +32198,8 @@ lemma `enc_chain_compare_start`
                ∃ delta : W32,
                  ∃ from : Num,
                    ∃ t7 : W32,
-                     ∃ t8 : W32,
-                       ∃ t13 : W32,
+                     ∃ t9 : W32,
+                       ∃ t10 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
                          && val(hp) + LENGTH(hist) <= 4294967296
@@ -30557,12 +32220,13 @@ lemma `enc_chain_compare_start`
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                              V_num(ConstInt32(word(n))),
-                             V_num(ConstInt32(t7)), V_num(ConstInt32(t8)),
-                             V_num(ConstInt32((src +₃₂ word(i)))),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(t7)),
                              V_num(ConstInt32(word(from))),
-                             V_num(ConstInt32(t13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
+                             V_num(ConstInt32((src +₃₂ word(i)))),
                              V_num(ConstInt32(word(limit))),
+                             V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(v15)),
                              V_num(ConstInt32(delta)),
                              V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
                              V_num(ConstInt32(v19)),
@@ -30587,9 +32251,9 @@ lemma `enc_chain_compare_start`
                ∃ n : Num,
                  ∃ delta : W32,
                    ∃ t7 : W32,
-                     ∃ t8 : W32,
-                       ∃ t13 : W32,
-                         ∃ t12 : W32,
+                     ∃ t9 : W32,
+                       ∃ t10 : W32,
+                         ∃ t8 : W32,
                            ∃ t26 : W32,
                              LENGTH(hist) <= 32768
                              && LENGTH(xs) <= 32768
@@ -30610,13 +32274,13 @@ lemma `enc_chain_compare_start`
                                  V_num(ConstInt32(word(n))),
                                  V_num(ConstInt32(t7)),
                                  V_num(ConstInt32(t8)),
+                                 V_num(ConstInt32(t9)),
+                                 V_num(ConstInt32(t10)),
                                  V_num(ConstInt32((src +₃₂ word(i)))),
-                                 V_num(ConstInt32(v10)),
-                                 V_num(ConstInt32(v11)),
-                                 V_num(ConstInt32(t12)),
-                                 V_num(ConstInt32(t13)),
-                                 V_num(ConstInt32(v14)),
                                  V_num(ConstInt32(word(limit))),
+                                 V_num(ConstInt32(v13)),
+                                 V_num(ConstInt32(v14)),
+                                 V_num(ConstInt32(v15)),
                                  V_num(ConstInt32(delta)),
                                  V_num(ConstInt32(v17)),
                                  V_num(ConstInt32(v18)),
@@ -30647,8 +32311,8 @@ lemma `enc_chain_compare_start`
                      ∃ from : Num,
                        ∃ fuel : Num,
                          ∃ t7 : W32,
-                           ∃ t8 : W32,
-                             ∃ t13 : W32,
+                           ∃ t9 : W32,
+                             ∃ t10 : W32,
                                LENGTH(hist) <= 32768
                                && LENGTH(xs) <= 32768
                                && val(hp) + LENGTH(hist) <= 4294967296
@@ -30673,14 +32337,14 @@ lemma `enc_chain_compare_start`
                                     V_num(ConstInt32(v5)),
                                     V_num(ConstInt32(word(n))),
                                     V_num(ConstInt32(t7)),
-                                    V_num(ConstInt32(t8)),
-                                    V_num(ConstInt32((src +₃₂ word(i)))),
-                                    V_num(ConstInt32(v10)),
-                                    V_num(ConstInt32(v11)),
                                     V_num(ConstInt32(word(from))),
-                                    V_num(ConstInt32(t13)),
-                                    V_num(ConstInt32(v14)),
+                                    V_num(ConstInt32(t9)),
+                                    V_num(ConstInt32(t10)),
+                                    V_num(ConstInt32((src +₃₂ word(i)))),
                                     V_num(ConstInt32(word(limit))),
+                                    V_num(ConstInt32(v13)),
+                                    V_num(ConstInt32(v14)),
+                                    V_num(ConstInt32(v15)),
                                     V_num(ConstInt32(delta)),
                                     V_num(ConstInt32(v17)),
                                     V_num(ConstInt32(v18)),
@@ -30710,7 +32374,7 @@ lemma `enc_chain_improve`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev delta v4 v5 v7 v8 v10 v11 v14 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 : W32)
+    hp src prev delta v4 v5 v9 v10 v13 v14 v15 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (i limit n from r k : Num) (rp : SAssn)
   (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -30725,11 +32389,11 @@ lemma `enc_chain_improve`
       && lc == [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-          V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
-          V_num(ConstInt32(v8)), V_num(ConstInt32((src +₃₂ word(i)))),
-          V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-          V_num(ConstInt32(word(from))), V_num(ConstInt32(word(k))),
-          V_num(ConstInt32(v14)), V_num(ConstInt32(word(limit))),
+          V_num(ConstInt32(word(n))), V_num(ConstInt32(word(k))),
+          V_num(ConstInt32(word(from))), V_num(ConstInt32(v9)),
+          V_num(ConstInt32(v10)), V_num(ConstInt32((src +₃₂ word(i)))),
+          V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+          V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
           V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
           V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
           V_num(ConstInt32(word(LENGTH(hist) + i))), V_num(ConstInt32(v21)),
@@ -30763,12 +32427,12 @@ lemma `enc_chain_improve`
              * fp(gs, ms))(h)),
     [
       Local_get(6),
-      Local_get(13),
+      Local_get(7),
       Relop(T_i32, Relop_i(Lt(U))),
       If(
         Tbv(NONE),
-        [Local_get(20), Local_get(12), Binop(T_i32, Binop_i(Sub)),
-         Local_set(16), Local_get(15), Local_get(13), Local_tee(6),
+        [Local_get(20), Local_get(8), Binop(T_i32, Binop_i(Sub)),
+         Local_set(16), Local_get(12), Local_get(7), Local_tee(6),
          Relop(T_i32, Relop_i(Le(U))), Br_if(2), Local_get(6),
          EConstNum(ConstInt32(128w)), Relop(T_i32, Relop_i(Ge(U))), Br_if(2)],
         NIL)],
@@ -30780,8 +32444,8 @@ lemma `enc_chain_improve`
              ∃ delta : W32,
                ∃ from : Num,
                  ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t13 : W32,
+                   ∃ t9 : W32,
+                     ∃ t10 : W32,
                        LENGTH(hist) <= 32768
                        && LENGTH(xs) <= 32768
                        && val(hp) + LENGTH(hist) <= 4294967296
@@ -30802,14 +32466,14 @@ lemma `enc_chain_improve`
                            V_num(ConstInt32(word(LENGTH(xs)))),
                            V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                            V_num(ConstInt32(word(n))), V_num(ConstInt32(t7)),
-                           V_num(ConstInt32(t8)),
-                           V_num(ConstInt32((src +₃₂ word(i)))),
-                           V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
                            V_num(ConstInt32(word(from))),
-                           V_num(ConstInt32(t13)), V_num(ConstInt32(v14)),
+                           V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
+                           V_num(ConstInt32((src +₃₂ word(i)))),
                            V_num(ConstInt32(word(limit))),
-                           V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-                           V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                           V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                           V_num(ConstInt32(v15)), V_num(ConstInt32(delta)),
+                           V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                           V_num(ConstInt32(v19)),
                            V_num(ConstInt32(word(LENGTH(hist) + i))),
                            V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
                            V_num(ConstInt32(prev)), V_num(ConstInt32(v24)),
@@ -30831,8 +32495,8 @@ lemma `enc_chain_improve`
                ∃ delta : W32,
                  ∃ from : Num,
                    ∃ t7 : W32,
-                     ∃ t8 : W32,
-                       ∃ t13 : W32,
+                     ∃ t9 : W32,
+                       ∃ t10 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
                          && val(hp) + LENGTH(hist) <= 4294967296
@@ -30853,12 +32517,13 @@ lemma `enc_chain_improve`
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                              V_num(ConstInt32(word(n))),
-                             V_num(ConstInt32(t7)), V_num(ConstInt32(t8)),
-                             V_num(ConstInt32((src +₃₂ word(i)))),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(t7)),
                              V_num(ConstInt32(word(from))),
-                             V_num(ConstInt32(t13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
+                             V_num(ConstInt32((src +₃₂ word(i)))),
                              V_num(ConstInt32(word(limit))),
+                             V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(v15)),
                              V_num(ConstInt32(delta)),
                              V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
                              V_num(ConstInt32(v19)),
@@ -30883,9 +32548,9 @@ lemma `enc_chain_improve`
                ∃ n : Num,
                  ∃ delta : W32,
                    ∃ t7 : W32,
-                     ∃ t8 : W32,
-                       ∃ t13 : W32,
-                         ∃ t12 : W32,
+                     ∃ t9 : W32,
+                       ∃ t10 : W32,
+                         ∃ t8 : W32,
                            ∃ t26 : W32,
                              LENGTH(hist) <= 32768
                              && LENGTH(xs) <= 32768
@@ -30906,13 +32571,13 @@ lemma `enc_chain_improve`
                                  V_num(ConstInt32(word(n))),
                                  V_num(ConstInt32(t7)),
                                  V_num(ConstInt32(t8)),
+                                 V_num(ConstInt32(t9)),
+                                 V_num(ConstInt32(t10)),
                                  V_num(ConstInt32((src +₃₂ word(i)))),
-                                 V_num(ConstInt32(v10)),
-                                 V_num(ConstInt32(v11)),
-                                 V_num(ConstInt32(t12)),
-                                 V_num(ConstInt32(t13)),
-                                 V_num(ConstInt32(v14)),
                                  V_num(ConstInt32(word(limit))),
+                                 V_num(ConstInt32(v13)),
+                                 V_num(ConstInt32(v14)),
+                                 V_num(ConstInt32(v15)),
                                  V_num(ConstInt32(delta)),
                                  V_num(ConstInt32(v17)),
                                  V_num(ConstInt32(v18)),
@@ -30943,8 +32608,8 @@ lemma `enc_chain_improve`
                      ∃ from : Num,
                        ∃ fuel : Num,
                          ∃ t7 : W32,
-                           ∃ t8 : W32,
-                             ∃ t13 : W32,
+                           ∃ t9 : W32,
+                             ∃ t10 : W32,
                                LENGTH(hist) <= 32768
                                && LENGTH(xs) <= 32768
                                && val(hp) + LENGTH(hist) <= 4294967296
@@ -30969,14 +32634,14 @@ lemma `enc_chain_improve`
                                     V_num(ConstInt32(v5)),
                                     V_num(ConstInt32(word(n))),
                                     V_num(ConstInt32(t7)),
-                                    V_num(ConstInt32(t8)),
-                                    V_num(ConstInt32((src +₃₂ word(i)))),
-                                    V_num(ConstInt32(v10)),
-                                    V_num(ConstInt32(v11)),
                                     V_num(ConstInt32(word(from))),
-                                    V_num(ConstInt32(t13)),
-                                    V_num(ConstInt32(v14)),
+                                    V_num(ConstInt32(t9)),
+                                    V_num(ConstInt32(t10)),
+                                    V_num(ConstInt32((src +₃₂ word(i)))),
                                     V_num(ConstInt32(word(limit))),
+                                    V_num(ConstInt32(v13)),
+                                    V_num(ConstInt32(v14)),
+                                    V_num(ConstInt32(v15)),
                                     V_num(ConstInt32(delta)),
                                     V_num(ConstInt32(v17)),
                                     V_num(ConstInt32(v18)),
@@ -31006,7 +32671,7 @@ lemma `enc_chain_guard`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev delta v4 v5 v7 v8 v10 v11 v13 v14 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 : W32)
+    hp src prev delta v4 v5 v7 v9 v10 v13 v14 v15 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (i limit n link r : Num) (rp : SAssn)
   (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -31022,10 +32687,10 @@ lemma `enc_chain_guard`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
           V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
-          V_num(ConstInt32(v8)), V_num(ConstInt32((src +₃₂ word(i)))),
-          V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-          V_num(ConstInt32(word(link))), V_num(ConstInt32(v13)),
-          V_num(ConstInt32(v14)), V_num(ConstInt32(word(limit))),
+          V_num(ConstInt32(word(link))), V_num(ConstInt32(v9)),
+          V_num(ConstInt32(v10)), V_num(ConstInt32((src +₃₂ word(i)))),
+          V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+          V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
           V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
           V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
           V_num(ConstInt32(word(LENGTH(hist) + i))), V_num(ConstInt32(v21)),
@@ -31054,35 +32719,35 @@ lemma `enc_chain_guard`
              * pts(val(src), xs)
              * pts(val(prev), data)
              * fp(gs, ms))(h)),
-    [Local_get(20), Local_get(23), Local_get(12), EConstNum(ConstInt32(1w)),
+    [Local_get(20), Local_get(23), Local_get(8), EConstNum(ConstInt32(1w)),
      Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
-     Load(T_i32, SOME((Tp_i16, U)), 0, 0), Local_tee(12),
-     Relop(T_i32, Relop_i(Le(U))), Br_if(0), Local_get(20), Local_get(12),
+     Load(T_i32, SOME((Tp_i16, U)), 0, 0), Local_tee(8),
+     Relop(T_i32, Relop_i(Le(U))), Br_if(0), Local_get(20), Local_get(8),
      Binop(T_i32, Binop_i(Sub)), EConstNum(ConstInt32(32768w)),
-     Relop(T_i32, Relop_i(Gt(U))), Br_if(0), Local_get(6), Local_get(12),
-     Binop(T_i32, Binop_i(Add)), Local_tee(8), Local_get(0),
-     Binop(T_i32, Binop_i(Add)), Local_get(2), Local_get(8), Local_get(1),
+     Relop(T_i32, Relop_i(Gt(U))), Br_if(0), Local_get(6), Local_get(8),
+     Binop(T_i32, Binop_i(Add)), Local_tee(9), Local_get(0),
+     Binop(T_i32, Binop_i(Add)), Local_get(2), Local_get(9), Local_get(1),
      Binop(T_i32, Binop_i(Sub)), Binop(T_i32, Binop_i(Add)), Local_get(1),
-     Local_get(8), Relop(T_i32, Relop_i(Gt(U))), Select(NONE), Local_tee(7),
-     Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_get(6), Local_get(9),
+     Local_get(9), Relop(T_i32, Relop_i(Gt(U))), Select(NONE), Local_tee(10),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_get(6), Local_get(11),
      Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
      Relop(T_i32, Relop_i(Eq))],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ from : Num,
         ∃ flag : W32,
-          ∃ t7 : W32,
-            ∃ t8 : W32,
+          ∃ t9 : W32,
+            ∃ t10 : W32,
               vs == [V_num(ConstInt32(flag))]
               && lc == [V_num(ConstInt32(hp)),
                   V_num(ConstInt32(word(LENGTH(hist)))),
                   V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
                   V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
-                  V_num(ConstInt32(word(n))), V_num(ConstInt32(t7)),
-                  V_num(ConstInt32(t8)), V_num(ConstInt32((src +₃₂ word(i)))),
-                  V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-                  V_num(ConstInt32(word(from))), V_num(ConstInt32(v13)),
-                  V_num(ConstInt32(v14)), V_num(ConstInt32(word(limit))),
+                  V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
+                  V_num(ConstInt32(word(from))), V_num(ConstInt32(t9)),
+                  V_num(ConstInt32(t10)), V_num(ConstInt32((src +₃₂ word(i)))),
+                  V_num(ConstInt32(word(limit))), V_num(ConstInt32(v13)),
+                  V_num(ConstInt32(v14)), V_num(ConstInt32(v15)),
                   V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
                   V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
                   V_num(ConstInt32(word(LENGTH(hist) + i))),
@@ -31120,9 +32785,9 @@ lemma `enc_chain_guard`
              ∃ n : Num,
                ∃ delta : W32,
                  ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t13 : W32,
-                       ∃ t12 : W32,
+                   ∃ t9 : W32,
+                     ∃ t10 : W32,
+                       ∃ t8 : W32,
                          ∃ t26 : W32,
                            LENGTH(hist) <= 32768
                            && LENGTH(xs) <= 32768
@@ -31141,13 +32806,12 @@ lemma `enc_chain_guard`
                                V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                                V_num(ConstInt32(word(n))),
                                V_num(ConstInt32(t7)), V_num(ConstInt32(t8)),
+                               V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
                                V_num(ConstInt32((src +₃₂ word(i)))),
-                               V_num(ConstInt32(v10)),
-                               V_num(ConstInt32(v11)),
-                               V_num(ConstInt32(t12)),
-                               V_num(ConstInt32(t13)),
-                               V_num(ConstInt32(v14)),
                                V_num(ConstInt32(word(limit))),
+                               V_num(ConstInt32(v13)),
+                               V_num(ConstInt32(v14)),
+                               V_num(ConstInt32(v15)),
                                V_num(ConstInt32(delta)),
                                V_num(ConstInt32(v17)),
                                V_num(ConstInt32(v18)),
@@ -31178,8 +32842,8 @@ lemma `enc_chain_guard`
                    ∃ from : Num,
                      ∃ fuel : Num,
                        ∃ t7 : W32,
-                         ∃ t8 : W32,
-                           ∃ t13 : W32,
+                         ∃ t9 : W32,
+                           ∃ t10 : W32,
                              LENGTH(hist) <= 32768
                              && LENGTH(xs) <= 32768
                              && val(hp) + LENGTH(hist) <= 4294967296
@@ -31203,14 +32867,14 @@ lemma `enc_chain_guard`
                                  V_num(ConstInt32(v5)),
                                  V_num(ConstInt32(word(n))),
                                  V_num(ConstInt32(t7)),
-                                 V_num(ConstInt32(t8)),
-                                 V_num(ConstInt32((src +₃₂ word(i)))),
-                                 V_num(ConstInt32(v10)),
-                                 V_num(ConstInt32(v11)),
                                  V_num(ConstInt32(word(from))),
-                                 V_num(ConstInt32(t13)),
-                                 V_num(ConstInt32(v14)),
+                                 V_num(ConstInt32(t9)),
+                                 V_num(ConstInt32(t10)),
+                                 V_num(ConstInt32((src +₃₂ word(i)))),
                                  V_num(ConstInt32(word(limit))),
+                                 V_num(ConstInt32(v13)),
+                                 V_num(ConstInt32(v14)),
+                                 V_num(ConstInt32(v15)),
                                  V_num(ConstInt32(delta)),
                                  V_num(ConstInt32(v17)),
                                  V_num(ConstInt32(v18)),
@@ -31239,7 +32903,7 @@ lemma `enc_chain_countdown`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev v4 v5 v7 v8 v10 v11 v13 v14 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 : W32)
+    hp src prev v4 v5 v7 v9 v10 v13 v14 v15 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (i limit r : Num) (rp : SAssn)
   (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -31256,8 +32920,8 @@ lemma `enc_chain_countdown`
              ∃ delta : W32,
                ∃ from : Num,
                  ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t13 : W32,
+                   ∃ t9 : W32,
+                     ∃ t10 : W32,
                        LENGTH(hist) <= 32768
                        && LENGTH(xs) <= 32768
                        && val(hp) + LENGTH(hist) <= 4294967296
@@ -31278,14 +32942,14 @@ lemma `enc_chain_countdown`
                            V_num(ConstInt32(word(LENGTH(xs)))),
                            V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                            V_num(ConstInt32(word(n))), V_num(ConstInt32(t7)),
-                           V_num(ConstInt32(t8)),
-                           V_num(ConstInt32((src +₃₂ word(i)))),
-                           V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
                            V_num(ConstInt32(word(from))),
-                           V_num(ConstInt32(t13)), V_num(ConstInt32(v14)),
+                           V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
+                           V_num(ConstInt32((src +₃₂ word(i)))),
                            V_num(ConstInt32(word(limit))),
-                           V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-                           V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                           V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                           V_num(ConstInt32(v15)), V_num(ConstInt32(delta)),
+                           V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                           V_num(ConstInt32(v19)),
                            V_num(ConstInt32(word(LENGTH(hist) + i))),
                            V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
                            V_num(ConstInt32(prev)), V_num(ConstInt32(v24)),
@@ -31307,9 +32971,9 @@ lemma `enc_chain_countdown`
            ∃ n : Num,
              ∃ delta : W32,
                ∃ t7 : W32,
-                 ∃ t8 : W32,
-                   ∃ t13 : W32,
-                     ∃ t12 : W32,
+                 ∃ t9 : W32,
+                   ∃ t10 : W32,
+                     ∃ t8 : W32,
                        ∃ t26 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
@@ -31328,13 +32992,13 @@ lemma `enc_chain_countdown`
                              V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                              V_num(ConstInt32(word(n))),
                              V_num(ConstInt32(t7)), V_num(ConstInt32(t8)),
+                             V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
                              V_num(ConstInt32((src +₃₂ word(i)))),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-                             V_num(ConstInt32(t12)), V_num(ConstInt32(t13)),
-                             V_num(ConstInt32(v14)),
                              V_num(ConstInt32(word(limit))),
-                             V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-                             V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                             V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(v15)), V_num(ConstInt32(delta)),
+                             V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                             V_num(ConstInt32(v19)),
                              V_num(ConstInt32(word(LENGTH(hist) + i))),
                              V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
                              V_num(ConstInt32(prev)), V_num(ConstInt32(v24)),
@@ -31355,9 +33019,9 @@ lemma `enc_chain_countdown`
              ∃ n : Num,
                ∃ delta : W32,
                  ∃ t7 : W32,
-                   ∃ t8 : W32,
-                     ∃ t13 : W32,
-                       ∃ t12 : W32,
+                   ∃ t9 : W32,
+                     ∃ t10 : W32,
+                       ∃ t8 : W32,
                          ∃ t26 : W32,
                            LENGTH(hist) <= 32768
                            && LENGTH(xs) <= 32768
@@ -31376,13 +33040,12 @@ lemma `enc_chain_countdown`
                                V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                                V_num(ConstInt32(word(n))),
                                V_num(ConstInt32(t7)), V_num(ConstInt32(t8)),
+                               V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
                                V_num(ConstInt32((src +₃₂ word(i)))),
-                               V_num(ConstInt32(v10)),
-                               V_num(ConstInt32(v11)),
-                               V_num(ConstInt32(t12)),
-                               V_num(ConstInt32(t13)),
-                               V_num(ConstInt32(v14)),
                                V_num(ConstInt32(word(limit))),
+                               V_num(ConstInt32(v13)),
+                               V_num(ConstInt32(v14)),
+                               V_num(ConstInt32(v15)),
                                V_num(ConstInt32(delta)),
                                V_num(ConstInt32(v17)),
                                V_num(ConstInt32(v18)),
@@ -31413,8 +33076,8 @@ lemma `enc_chain_countdown`
                    ∃ from : Num,
                      ∃ fuel : Num,
                        ∃ t7 : W32,
-                         ∃ t8 : W32,
-                           ∃ t13 : W32,
+                         ∃ t9 : W32,
+                           ∃ t10 : W32,
                              LENGTH(hist) <= 32768
                              && LENGTH(xs) <= 32768
                              && val(hp) + LENGTH(hist) <= 4294967296
@@ -31438,14 +33101,14 @@ lemma `enc_chain_countdown`
                                  V_num(ConstInt32(v5)),
                                  V_num(ConstInt32(word(n))),
                                  V_num(ConstInt32(t7)),
-                                 V_num(ConstInt32(t8)),
-                                 V_num(ConstInt32((src +₃₂ word(i)))),
-                                 V_num(ConstInt32(v10)),
-                                 V_num(ConstInt32(v11)),
                                  V_num(ConstInt32(word(from))),
-                                 V_num(ConstInt32(t13)),
-                                 V_num(ConstInt32(v14)),
+                                 V_num(ConstInt32(t9)),
+                                 V_num(ConstInt32(t10)),
+                                 V_num(ConstInt32((src +₃₂ word(i)))),
                                  V_num(ConstInt32(word(limit))),
+                                 V_num(ConstInt32(v13)),
+                                 V_num(ConstInt32(v14)),
+                                 V_num(ConstInt32(v15)),
                                  V_num(ConstInt32(delta)),
                                  V_num(ConstInt32(v17)),
                                  V_num(ConstInt32(v18)),
@@ -31473,7 +33136,7 @@ lemma `enc_chain_probe`
 
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
-  (v4 v5 v10 v11 v14 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 hp src prev : W32)
+  (v4 v5 v13 v14 v15 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 hp src prev : W32)
   (limit i : Num) (hist xs data : List[Byte]) (fp : GProp) (labs : List[SAssn]),
   sl_triple_g(
     G,
@@ -31490,8 +33153,8 @@ lemma `enc_chain_probe`
                ∃ from : Num,
                  ∃ fuel : Num,
                    ∃ t7 : W32,
-                     ∃ t8 : W32,
-                       ∃ t13 : W32,
+                     ∃ t9 : W32,
+                       ∃ t10 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
                          && val(hp) + LENGTH(hist) <= 4294967296
@@ -31513,14 +33176,15 @@ lemma `enc_chain_probe`
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                              V_num(ConstInt32(word(n))),
-                             V_num(ConstInt32(t7)), V_num(ConstInt32(t8)),
-                             V_num(ConstInt32((src +₃₂ word(i)))),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(t7)),
                              V_num(ConstInt32(word(from))),
-                             V_num(ConstInt32(t13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
+                             V_num(ConstInt32((src +₃₂ word(i)))),
                              V_num(ConstInt32(word(limit))),
-                             V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-                             V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                             V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(v15)), V_num(ConstInt32(delta)),
+                             V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                             V_num(ConstInt32(v19)),
                              V_num(ConstInt32(word(LENGTH(hist) + i))),
                              V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
                              V_num(ConstInt32(prev)), V_num(ConstInt32(v24)),
@@ -31543,39 +33207,39 @@ lemma `enc_chain_probe`
             [
               Local_get(20),
               Local_get(23),
-              Local_get(12),
+              Local_get(8),
               EConstNum(ConstInt32(1w)),
               Binop(T_i32, Binop_i(Shl)),
               Binop(T_i32, Binop_i(Add)),
               Load(T_i32, SOME((Tp_i16, U)), 0, 0),
-              Local_tee(12),
+              Local_tee(8),
               Relop(T_i32, Relop_i(Le(U))),
               Br_if(0),
               Local_get(20),
-              Local_get(12),
+              Local_get(8),
               Binop(T_i32, Binop_i(Sub)),
               EConstNum(ConstInt32(32768w)),
               Relop(T_i32, Relop_i(Gt(U))),
               Br_if(0),
               Local_get(6),
-              Local_get(12),
+              Local_get(8),
               Binop(T_i32, Binop_i(Add)),
-              Local_tee(8),
+              Local_tee(9),
               Local_get(0),
               Binop(T_i32, Binop_i(Add)),
               Local_get(2),
-              Local_get(8),
+              Local_get(9),
               Local_get(1),
               Binop(T_i32, Binop_i(Sub)),
               Binop(T_i32, Binop_i(Add)),
               Local_get(1),
-              Local_get(8),
+              Local_get(9),
               Relop(T_i32, Relop_i(Gt(U))),
               Select(NONE),
-              Local_tee(7),
+              Local_tee(10),
               Load(T_i32, SOME((Tp_i8, U)), 0, 0),
               Local_get(6),
-              Local_get(9),
+              Local_get(11),
               Binop(T_i32, Binop_i(Add)),
               Load(T_i32, SOME((Tp_i8, U)), 0, 0),
               Relop(T_i32, Relop_i(Eq)),
@@ -31583,47 +33247,89 @@ lemma `enc_chain_probe`
                 Tbv(NONE),
                 [
                   EConstNum(ConstInt32(0w)),
-                  Local_set(13),
-                  Loop(
+                  Local_set(7),
+                  Block(
                     Tbv(NONE),
                     [
+                      Local_get(1),
+                      Local_get(8),
+                      Relop(T_i32, Relop_i(Le(U))),
+                      Local_get(8),
                       Local_get(12),
-                      Local_get(13),
-                      Binop(T_i32, Binop_i(Add)),
-                      Local_tee(8),
-                      Local_get(0),
-                      Binop(T_i32, Binop_i(Add)),
-                      Local_get(2),
-                      Local_get(8),
-                      Local_get(1),
-                      Binop(T_i32, Binop_i(Sub)),
                       Binop(T_i32, Binop_i(Add)),
                       Local_get(1),
-                      Local_get(8),
-                      Relop(T_i32, Relop_i(Gt(U))),
-                      Select(NONE),
-                      Local_tee(7),
-                      Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-                      Local_get(9),
-                      Local_get(13),
-                      Binop(T_i32, Binop_i(Add)),
-                      Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-                      Relop(T_i32, Relop_i(Eq)),
+                      Relop(T_i32, Relop_i(Le(U))),
+                      Binop(T_i32, Binop_i(Or)),
                       If(
                         Tbv(NONE),
-                        [Local_get(13), EConstNum(ConstInt32(1w)),
-                         Binop(T_i32, Binop_i(Add)), Local_tee(13),
-                         Local_get(15), Relop(T_i32, Relop_i(Lt(U))),
-                         Br_if(1)],
-                        NIL)]),
+                        [
+                          Local_get(0),
+                          Local_get(8),
+                          Binop(T_i32, Binop_i(Add)),
+                          Local_get(2),
+                          Local_get(8),
+                          Local_get(1),
+                          Binop(T_i32, Binop_i(Sub)),
+                          Binop(T_i32, Binop_i(Add)),
+                          Local_get(1),
+                          Local_get(8),
+                          Relop(T_i32, Relop_i(Gt(U))),
+                          Select(NONE),
+                          Local_set(9),
+                          Loop(
+                            Tbv(NONE),
+                            [
+                              Block(
+                                Tbv(NONE),
+                                [Local_get(7),
+                                 EConstNum(ConstInt32(4w)),
+                                 Binop(T_i32, Binop_i(Add)),
+                                 Local_get(12),
+                                 Relop(T_i32, Relop_i(Gt(U))),
+                                 Br_if(0), Local_get(7),
+                                 Local_get(9),
+                                 Binop(T_i32, Binop_i(Add)),
+                                 Load(T_i32, NONE, 0, 0),
+                                 Local_get(7), Local_get(11),
+                                 Binop(T_i32, Binop_i(Add)),
+                                 Load(T_i32, NONE, 0, 0),
+                                 Relop(T_i32, Relop_i(Ne)),
+                                 Br_if(0), Local_get(7),
+                                 EConstNum(ConstInt32(4w)),
+                                 Binop(T_i32, Binop_i(Add)),
+                                 Local_set(7), Br(1)])]),
+                          Local_get(7),
+                          Local_get(12),
+                          Relop(T_i32, Relop_i(Ge(U))),
+                          Br_if(1)],
+                        NIL),
+                      Loop(
+                        Tbv(NONE),
+                        [Local_get(7), Local_get(8),
+                         Binop(T_i32, Binop_i(Add)), Local_tee(9),
+                         Local_get(0), Binop(T_i32, Binop_i(Add)),
+                         Local_get(2), Local_get(9), Local_get(1),
+                         Binop(T_i32, Binop_i(Sub)),
+                         Binop(T_i32, Binop_i(Add)), Local_get(1),
+                         Local_get(9), Relop(T_i32, Relop_i(Gt(U))),
+                         Select(NONE), Local_tee(10),
+                         Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                         Local_get(7), Local_get(11),
+                         Binop(T_i32, Binop_i(Add)),
+                         Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                         Relop(T_i32, Relop_i(Ne)), Br_if(1),
+                         Local_get(7), EConstNum(ConstInt32(1w)),
+                         Binop(T_i32, Binop_i(Add)), Local_tee(7),
+                         Local_get(12), Relop(T_i32, Relop_i(Lt(U))),
+                         Br_if(0)])]),
                   Local_get(6),
-                  Local_get(13),
+                  Local_get(7),
                   Relop(T_i32, Relop_i(Lt(U))),
                   If(
                     Tbv(NONE),
-                    [Local_get(20), Local_get(12),
+                    [Local_get(20), Local_get(8),
                      Binop(T_i32, Binop_i(Sub)), Local_set(16),
-                     Local_get(15), Local_get(13), Local_tee(6),
+                     Local_get(12), Local_get(7), Local_tee(6),
                      Relop(T_i32, Relop_i(Le(U))), Br_if(2),
                      Local_get(6), EConstNum(ConstInt32(128w)),
                      Relop(T_i32, Relop_i(Ge(U))), Br_if(2)],
@@ -31641,9 +33347,9 @@ lemma `enc_chain_probe`
            ∃ n : Num,
              ∃ delta : W32,
                ∃ t7 : W32,
-                 ∃ t8 : W32,
-                   ∃ t13 : W32,
-                     ∃ t12 : W32,
+                 ∃ t9 : W32,
+                   ∃ t10 : W32,
+                     ∃ t8 : W32,
                        ∃ t26 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
@@ -31662,13 +33368,13 @@ lemma `enc_chain_probe`
                              V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                              V_num(ConstInt32(word(n))),
                              V_num(ConstInt32(t7)), V_num(ConstInt32(t8)),
+                             V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
                              V_num(ConstInt32((src +₃₂ word(i)))),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
-                             V_num(ConstInt32(t12)), V_num(ConstInt32(t13)),
-                             V_num(ConstInt32(v14)),
                              V_num(ConstInt32(word(limit))),
-                             V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-                             V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                             V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(v15)), V_num(ConstInt32(delta)),
+                             V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                             V_num(ConstInt32(v19)),
                              V_num(ConstInt32(word(LENGTH(hist) + i))),
                              V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
                              V_num(ConstInt32(prev)), V_num(ConstInt32(v24)),
@@ -31688,7 +33394,7 @@ lemma `enc_chain_probe_bound`
 
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
-  (v4 v5 v10 v11 v14 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 hp src prev : W32)
+  (v4 v5 v13 v14 v15 v17 v18 v19 v21 v22 v24 v25 v27 v28 v29 hp src prev : W32)
   (limit i : Num) (hist xs data : List[Byte]) (fp : GProp)
 if
   1. ∀ n : Num, specs_ok(n, G, fs, tabs, inst)
@@ -31706,8 +33412,8 @@ then
                ∃ from : Num,
                  ∃ fuel : Num,
                    ∃ t7 : W32,
-                     ∃ t8 : W32,
-                       ∃ t13 : W32,
+                     ∃ t9 : W32,
+                       ∃ t10 : W32,
                          LENGTH(hist) <= 32768
                          && LENGTH(xs) <= 32768
                          && val(hp) + LENGTH(hist) <= 4294967296
@@ -31729,14 +33435,15 @@ then
                              V_num(ConstInt32(word(LENGTH(xs)))),
                              V_num(ConstInt32(v4)), V_num(ConstInt32(v5)),
                              V_num(ConstInt32(word(n))),
-                             V_num(ConstInt32(t7)), V_num(ConstInt32(t8)),
-                             V_num(ConstInt32((src +₃₂ word(i)))),
-                             V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+                             V_num(ConstInt32(t7)),
                              V_num(ConstInt32(word(from))),
-                             V_num(ConstInt32(t13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(t9)), V_num(ConstInt32(t10)),
+                             V_num(ConstInt32((src +₃₂ word(i)))),
                              V_num(ConstInt32(word(limit))),
-                             V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-                             V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
+                             V_num(ConstInt32(v13)), V_num(ConstInt32(v14)),
+                             V_num(ConstInt32(v15)), V_num(ConstInt32(delta)),
+                             V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+                             V_num(ConstInt32(v19)),
                              V_num(ConstInt32(word(LENGTH(hist) + i))),
                              V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
                              V_num(ConstInt32(prev)), V_num(ConstInt32(v24)),
@@ -31759,39 +33466,39 @@ then
             [
               Local_get(20),
               Local_get(23),
-              Local_get(12),
+              Local_get(8),
               EConstNum(ConstInt32(1w)),
               Binop(T_i32, Binop_i(Shl)),
               Binop(T_i32, Binop_i(Add)),
               Load(T_i32, SOME((Tp_i16, U)), 0, 0),
-              Local_tee(12),
+              Local_tee(8),
               Relop(T_i32, Relop_i(Le(U))),
               Br_if(0),
               Local_get(20),
-              Local_get(12),
+              Local_get(8),
               Binop(T_i32, Binop_i(Sub)),
               EConstNum(ConstInt32(32768w)),
               Relop(T_i32, Relop_i(Gt(U))),
               Br_if(0),
               Local_get(6),
-              Local_get(12),
+              Local_get(8),
               Binop(T_i32, Binop_i(Add)),
-              Local_tee(8),
+              Local_tee(9),
               Local_get(0),
               Binop(T_i32, Binop_i(Add)),
               Local_get(2),
-              Local_get(8),
+              Local_get(9),
               Local_get(1),
               Binop(T_i32, Binop_i(Sub)),
               Binop(T_i32, Binop_i(Add)),
               Local_get(1),
-              Local_get(8),
+              Local_get(9),
               Relop(T_i32, Relop_i(Gt(U))),
               Select(NONE),
-              Local_tee(7),
+              Local_tee(10),
               Load(T_i32, SOME((Tp_i8, U)), 0, 0),
               Local_get(6),
-              Local_get(9),
+              Local_get(11),
               Binop(T_i32, Binop_i(Add)),
               Load(T_i32, SOME((Tp_i8, U)), 0, 0),
               Relop(T_i32, Relop_i(Eq)),
@@ -31799,47 +33506,89 @@ then
                 Tbv(NONE),
                 [
                   EConstNum(ConstInt32(0w)),
-                  Local_set(13),
-                  Loop(
+                  Local_set(7),
+                  Block(
                     Tbv(NONE),
                     [
+                      Local_get(1),
+                      Local_get(8),
+                      Relop(T_i32, Relop_i(Le(U))),
+                      Local_get(8),
                       Local_get(12),
-                      Local_get(13),
-                      Binop(T_i32, Binop_i(Add)),
-                      Local_tee(8),
-                      Local_get(0),
-                      Binop(T_i32, Binop_i(Add)),
-                      Local_get(2),
-                      Local_get(8),
-                      Local_get(1),
-                      Binop(T_i32, Binop_i(Sub)),
                       Binop(T_i32, Binop_i(Add)),
                       Local_get(1),
-                      Local_get(8),
-                      Relop(T_i32, Relop_i(Gt(U))),
-                      Select(NONE),
-                      Local_tee(7),
-                      Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-                      Local_get(9),
-                      Local_get(13),
-                      Binop(T_i32, Binop_i(Add)),
-                      Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-                      Relop(T_i32, Relop_i(Eq)),
+                      Relop(T_i32, Relop_i(Le(U))),
+                      Binop(T_i32, Binop_i(Or)),
                       If(
                         Tbv(NONE),
-                        [Local_get(13), EConstNum(ConstInt32(1w)),
-                         Binop(T_i32, Binop_i(Add)), Local_tee(13),
-                         Local_get(15), Relop(T_i32, Relop_i(Lt(U))),
-                         Br_if(1)],
-                        NIL)]),
+                        [
+                          Local_get(0),
+                          Local_get(8),
+                          Binop(T_i32, Binop_i(Add)),
+                          Local_get(2),
+                          Local_get(8),
+                          Local_get(1),
+                          Binop(T_i32, Binop_i(Sub)),
+                          Binop(T_i32, Binop_i(Add)),
+                          Local_get(1),
+                          Local_get(8),
+                          Relop(T_i32, Relop_i(Gt(U))),
+                          Select(NONE),
+                          Local_set(9),
+                          Loop(
+                            Tbv(NONE),
+                            [
+                              Block(
+                                Tbv(NONE),
+                                [Local_get(7),
+                                 EConstNum(ConstInt32(4w)),
+                                 Binop(T_i32, Binop_i(Add)),
+                                 Local_get(12),
+                                 Relop(T_i32, Relop_i(Gt(U))),
+                                 Br_if(0), Local_get(7),
+                                 Local_get(9),
+                                 Binop(T_i32, Binop_i(Add)),
+                                 Load(T_i32, NONE, 0, 0),
+                                 Local_get(7), Local_get(11),
+                                 Binop(T_i32, Binop_i(Add)),
+                                 Load(T_i32, NONE, 0, 0),
+                                 Relop(T_i32, Relop_i(Ne)),
+                                 Br_if(0), Local_get(7),
+                                 EConstNum(ConstInt32(4w)),
+                                 Binop(T_i32, Binop_i(Add)),
+                                 Local_set(7), Br(1)])]),
+                          Local_get(7),
+                          Local_get(12),
+                          Relop(T_i32, Relop_i(Ge(U))),
+                          Br_if(1)],
+                        NIL),
+                      Loop(
+                        Tbv(NONE),
+                        [Local_get(7), Local_get(8),
+                         Binop(T_i32, Binop_i(Add)), Local_tee(9),
+                         Local_get(0), Binop(T_i32, Binop_i(Add)),
+                         Local_get(2), Local_get(9), Local_get(1),
+                         Binop(T_i32, Binop_i(Sub)),
+                         Binop(T_i32, Binop_i(Add)), Local_get(1),
+                         Local_get(9), Relop(T_i32, Relop_i(Gt(U))),
+                         Select(NONE), Local_tee(10),
+                         Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                         Local_get(7), Local_get(11),
+                         Binop(T_i32, Binop_i(Add)),
+                         Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                         Relop(T_i32, Relop_i(Ne)), Br_if(1),
+                         Local_get(7), EConstNum(ConstInt32(1w)),
+                         Binop(T_i32, Binop_i(Add)), Local_tee(7),
+                         Local_get(12), Relop(T_i32, Relop_i(Lt(U))),
+                         Br_if(0)])]),
                   Local_get(6),
-                  Local_get(13),
+                  Local_get(7),
                   Relop(T_i32, Relop_i(Lt(U))),
                   If(
                     Tbv(NONE),
-                    [Local_get(20), Local_get(12),
+                    [Local_get(20), Local_get(8),
                      Binop(T_i32, Binop_i(Sub)), Local_set(16),
-                     Local_get(15), Local_get(13), Local_tee(6),
+                     Local_get(12), Local_get(7), Local_tee(6),
                      Relop(T_i32, Relop_i(Le(U))), Br_if(2),
                      Local_get(6), EConstNum(ConstInt32(128w)),
                      Relop(T_i32, Relop_i(Ge(U))), Br_if(2)],
@@ -31850,7 +33599,7 @@ then
               Binop(T_i32, Binop_i(Sub)),
               Local_tee(26),
               Br_if(1)])])],
-    610675)
+    949390)
 ```
 
 lemma `enc_chain_short_distance`
@@ -31858,7 +33607,7 @@ lemma `enc_chain_short_distance`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev tp delta v4 v7 v8 v9 v12 v13 v15 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
+    hp src prev tp delta v4 v7 v8 v9 v10 v11 v12 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (r i j fuel n : Num) (rp : SAssn)
   (ts : List[FixedToken]) (pool : List[W32]) (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -31874,17 +33623,17 @@ lemma `enc_chain_short_distance`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
           V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
-          V_num(ConstInt32(v8)), V_num(ConstInt32(v9)),
-          V_num(ConstInt32(word(enc_price(ts)))), V_num(ConstInt32(word(j))),
-          V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
-          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v15)),
-          V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-          V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
-          V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
-          V_num(ConstInt32(v22)), V_num(ConstInt32(prev)),
-          V_num(ConstInt32(tp)), V_num(ConstInt32(v25)),
-          V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
-          V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+          V_num(ConstInt32(v8)), V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
+          V_num(ConstInt32(word(j))), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(delta)),
+          V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+          V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+          V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+          V_num(ConstInt32(prev)), V_num(ConstInt32(tp)),
+          V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+          V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+          V_num(ConstInt32(v29))]
       && (
            LENGTH(hist) <= 32768
            && LENGTH(xs) <= 32768
@@ -31923,16 +33672,17 @@ lemma `enc_chain_short_distance`
             V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
             V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
             V_num(ConstInt32(v8)), V_num(ConstInt32(v9)),
-            V_num(ConstInt32(word(enc_price(ts)))), V_num(ConstInt32(word(j))),
-            V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
-            V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v15)),
-            V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-            V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
-            V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
-            V_num(ConstInt32(v22)), V_num(ConstInt32(prev)),
-            V_num(ConstInt32(tp)), V_num(ConstInt32(v25)),
-            V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
-            V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+            V_num(ConstInt32(v10)), V_num(ConstInt32(v11)),
+            V_num(ConstInt32(v12)), V_num(ConstInt32(word(j))),
+            V_num(ConstInt32(word(enc_price(ts)))),
+            V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(delta)),
+            V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+            V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+            V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+            V_num(ConstInt32(prev)), V_num(ConstInt32(tp)),
+            V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+            V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+            V_num(ConstInt32(v29))]
         && (
              LENGTH(hist) <= 32768
              && LENGTH(xs) <= 32768
@@ -31971,10 +33721,10 @@ lemma `enc_chain_short_distance`
                        ∃ t7 : W32,
                          ∃ t8 : W32,
                            ∃ t9 : W32,
-                             ∃ t11 : W32,
-                               ∃ t12 : W32,
-                                 ∃ t13 : W32,
-                                   ∃ t15 : W32,
+                             ∃ t10 : W32,
+                               ∃ t11 : W32,
+                                 ∃ t12 : W32,
+                                   ∃ t13 : W32,
                                      ∃ t17 : W32,
                                        ∃ t20 : W32,
                                          ∃ t26 : W32,
@@ -32015,17 +33765,17 @@ lemma `enc_chain_short_distance`
                                                     V_num(ConstInt32(t7)),
                                                     V_num(ConstInt32(t8)),
                                                     V_num(ConstInt32(t9)),
-                                                    V_num(
-                                                      ConstInt32(
-                                                        word(
-                                                          enc_price(ts)))),
+                                                    V_num(ConstInt32(t10)),
                                                     V_num(ConstInt32(t11)),
                                                     V_num(ConstInt32(t12)),
                                                     V_num(ConstInt32(t13)),
                                                     V_num(
                                                       ConstInt32(
+                                                        word(
+                                                          enc_price(ts)))),
+                                                    V_num(
+                                                      ConstInt32(
                                                         word(LENGTH(ts)))),
-                                                    V_num(ConstInt32(t15)),
                                                     V_num(ConstInt32(delta)),
                                                     V_num(ConstInt32(t17)),
                                                     V_num(ConstInt32(v18)),
@@ -32065,9 +33815,9 @@ lemma `enc_chain_short_distance`
                    ∃ t7 : W32,
                      ∃ t8 : W32,
                        ∃ t9 : W32,
-                         ∃ t12 : W32,
-                           ∃ t13 : W32,
-                             ∃ t15 : W32,
+                         ∃ t10 : W32,
+                           ∃ t11 : W32,
+                             ∃ t12 : W32,
                                ∃ t16 : W32,
                                  ∃ t20 : W32,
                                    ∃ t26 : W32,
@@ -32111,16 +33861,16 @@ lemma `enc_chain_short_distance`
                                               V_num(ConstInt32(t7)),
                                               V_num(ConstInt32(t8)),
                                               V_num(ConstInt32(t9)),
+                                              V_num(ConstInt32(t10)),
+                                              V_num(ConstInt32(t11)),
+                                              V_num(ConstInt32(t12)),
+                                              V_num(ConstInt32(word(j))),
                                               V_num(
                                                 ConstInt32(
                                                   word(enc_price(ts)))),
-                                              V_num(ConstInt32(word(j))),
-                                              V_num(ConstInt32(t12)),
-                                              V_num(ConstInt32(t13)),
                                               V_num(
                                                 ConstInt32(
                                                   word(LENGTH(ts)))),
-                                              V_num(ConstInt32(t15)),
                                               V_num(ConstInt32(t16)),
                                               V_num(ConstInt32(v17)),
                                               V_num(ConstInt32(v18)),
@@ -32185,7 +33935,7 @@ lemma `enc_chain_decision`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev tp delta v4 v7 v8 v9 v12 v13 v15 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
+    hp src prev tp delta v4 v7 v8 v9 v10 v11 v12 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (r i j fuel n : Num) (rp : SAssn)
   (ts : List[FixedToken]) (pool : List[W32]) (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -32201,17 +33951,17 @@ lemma `enc_chain_decision`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
           V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
-          V_num(ConstInt32(v8)), V_num(ConstInt32(v9)),
-          V_num(ConstInt32(word(enc_price(ts)))), V_num(ConstInt32(word(j))),
-          V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
-          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v15)),
-          V_num(ConstInt32(delta)), V_num(ConstInt32(v17)),
-          V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
-          V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
-          V_num(ConstInt32(v22)), V_num(ConstInt32(prev)),
-          V_num(ConstInt32(tp)), V_num(ConstInt32(v25)),
-          V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
-          V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+          V_num(ConstInt32(v8)), V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
+          V_num(ConstInt32(word(j))), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(delta)),
+          V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+          V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+          V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+          V_num(ConstInt32(prev)), V_num(ConstInt32(tp)),
+          V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+          V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+          V_num(ConstInt32(v29))]
       && (
            LENGTH(hist) <= 32768
            && LENGTH(xs) <= 32768
@@ -32239,7 +33989,7 @@ lemma `enc_chain_decision`
              * fp(gs, ms))(h)),
     [
       Local_get(5),
-      Local_get(11),
+      Local_get(13),
       Relop(T_i32, Relop_i(Ne)),
       If(
         Tbv(NONE),
@@ -32249,17 +33999,17 @@ lemma `enc_chain_decision`
           Relop(T_i32, Relop_i(Gt(U))),
           If(
             Tbv(NONE),
-            [Local_get(10), Local_get(2), Local_get(5),
+            [Local_get(14), Local_get(2), Local_get(5),
              Binop(T_i32, Binop_i(Add)),
              Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_tee(17),
              EConstNum(ConstInt32(144w)), Relop(T_i32, Relop_i(Ge(U))),
              EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Add)),
-             Binop(T_i32, Binop_i(Add)), Local_set(10), Local_get(24),
-             Local_get(14), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Add)), Local_set(14), Local_get(24),
+             Local_get(15), EConstNum(ConstInt32(2w)),
              Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
-             Local_get(17), Store(T_i32, NONE, 0, 0), Local_get(14),
+             Local_get(17), Store(T_i32, NONE, 0, 0), Local_get(15),
              EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
-             Local_set(14), Local_get(11), Local_set(5)],
+             Local_set(15), Local_get(13), Local_set(5)],
             [Local_get(27), Local_set(6), Local_get(29), Local_set(16)]),
           Br(1)],
         NIL),
@@ -32268,7 +34018,7 @@ lemma `enc_chain_decision`
       Relop(T_i32, Relop_i(Lt(U))),
       Br_if(0),
       Local_get(6),
-      EConstNum(ConstInt32(32w)),
+      EConstNum(ConstInt32(16w)),
       Relop(T_i32, Relop_i(Ge(U))),
       Br_if(0),
       Local_get(5),
@@ -32284,7 +34034,7 @@ lemma `enc_chain_decision`
       Local_get(5),
       EConstNum(ConstInt32(1w)),
       Binop(T_i32, Binop_i(Add)),
-      Local_set(11),
+      Local_set(13),
       Br(1)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
@@ -32298,10 +34048,10 @@ lemma `enc_chain_decision`
                      ∃ t7 : W32,
                        ∃ t8 : W32,
                          ∃ t9 : W32,
-                           ∃ t11 : W32,
-                             ∃ t12 : W32,
-                               ∃ t13 : W32,
-                                 ∃ t15 : W32,
+                           ∃ t10 : W32,
+                             ∃ t11 : W32,
+                               ∃ t12 : W32,
+                                 ∃ t13 : W32,
                                    ∃ t17 : W32,
                                      ∃ t20 : W32,
                                        ∃ t26 : W32,
@@ -32340,16 +34090,16 @@ lemma `enc_chain_decision`
                                                   V_num(ConstInt32(t7)),
                                                   V_num(ConstInt32(t8)),
                                                   V_num(ConstInt32(t9)),
-                                                  V_num(
-                                                    ConstInt32(
-                                                      word(enc_price(ts)))),
+                                                  V_num(ConstInt32(t10)),
                                                   V_num(ConstInt32(t11)),
                                                   V_num(ConstInt32(t12)),
                                                   V_num(ConstInt32(t13)),
                                                   V_num(
                                                     ConstInt32(
+                                                      word(enc_price(ts)))),
+                                                  V_num(
+                                                    ConstInt32(
                                                       word(LENGTH(ts)))),
-                                                  V_num(ConstInt32(t15)),
                                                   V_num(ConstInt32(delta)),
                                                   V_num(ConstInt32(t17)),
                                                   V_num(ConstInt32(v18)),
@@ -32390,10 +34140,10 @@ lemma `enc_chain_decision`
                        ∃ t7 : W32,
                          ∃ t8 : W32,
                            ∃ t9 : W32,
-                             ∃ t11 : W32,
-                               ∃ t12 : W32,
-                                 ∃ t13 : W32,
-                                   ∃ t15 : W32,
+                             ∃ t10 : W32,
+                               ∃ t11 : W32,
+                                 ∃ t12 : W32,
+                                   ∃ t13 : W32,
                                      ∃ t17 : W32,
                                        ∃ t20 : W32,
                                          ∃ t26 : W32,
@@ -32434,17 +34184,17 @@ lemma `enc_chain_decision`
                                                     V_num(ConstInt32(t7)),
                                                     V_num(ConstInt32(t8)),
                                                     V_num(ConstInt32(t9)),
-                                                    V_num(
-                                                      ConstInt32(
-                                                        word(
-                                                          enc_price(ts)))),
+                                                    V_num(ConstInt32(t10)),
                                                     V_num(ConstInt32(t11)),
                                                     V_num(ConstInt32(t12)),
                                                     V_num(ConstInt32(t13)),
                                                     V_num(
                                                       ConstInt32(
+                                                        word(
+                                                          enc_price(ts)))),
+                                                    V_num(
+                                                      ConstInt32(
                                                         word(LENGTH(ts)))),
-                                                    V_num(ConstInt32(t15)),
                                                     V_num(ConstInt32(delta)),
                                                     V_num(ConstInt32(t17)),
                                                     V_num(ConstInt32(v18)),
@@ -32484,9 +34234,9 @@ lemma `enc_chain_decision`
                    ∃ t7 : W32,
                      ∃ t8 : W32,
                        ∃ t9 : W32,
-                         ∃ t12 : W32,
-                           ∃ t13 : W32,
-                             ∃ t15 : W32,
+                         ∃ t10 : W32,
+                           ∃ t11 : W32,
+                             ∃ t12 : W32,
                                ∃ t16 : W32,
                                  ∃ t20 : W32,
                                    ∃ t26 : W32,
@@ -32530,16 +34280,16 @@ lemma `enc_chain_decision`
                                               V_num(ConstInt32(t7)),
                                               V_num(ConstInt32(t8)),
                                               V_num(ConstInt32(t9)),
+                                              V_num(ConstInt32(t10)),
+                                              V_num(ConstInt32(t11)),
+                                              V_num(ConstInt32(t12)),
+                                              V_num(ConstInt32(word(j))),
                                               V_num(
                                                 ConstInt32(
                                                   word(enc_price(ts)))),
-                                              V_num(ConstInt32(word(j))),
-                                              V_num(ConstInt32(t12)),
-                                              V_num(ConstInt32(t13)),
                                               V_num(
                                                 ConstInt32(
                                                   word(LENGTH(ts)))),
-                                              V_num(ConstInt32(t15)),
                                               V_num(ConstInt32(t16)),
                                               V_num(ConstInt32(v17)),
                                               V_num(ConstInt32(v18)),
@@ -32592,9 +34342,9 @@ lemma `enc_chain_lazy`
                ∃ t7 : W32,
                  ∃ t8 : W32,
                    ∃ t9 : W32,
-                     ∃ t12 : W32,
-                       ∃ t13 : W32,
-                         ∃ t15 : W32,
+                     ∃ t10 : W32,
+                       ∃ t11 : W32,
+                         ∃ t12 : W32,
                            ∃ t16 : W32,
                              ∃ t20 : W32,
                                ∃ t26 : W32,
@@ -32634,13 +34384,13 @@ lemma `enc_chain_lazy`
                                           V_num(ConstInt32(t7)),
                                           V_num(ConstInt32(t8)),
                                           V_num(ConstInt32(t9)),
+                                          V_num(ConstInt32(t10)),
+                                          V_num(ConstInt32(t11)),
+                                          V_num(ConstInt32(t12)),
+                                          V_num(ConstInt32(word(j))),
                                           V_num(
                                             ConstInt32(word(enc_price(ts)))),
-                                          V_num(ConstInt32(word(j))),
-                                          V_num(ConstInt32(t12)),
-                                          V_num(ConstInt32(t13)),
                                           V_num(ConstInt32(word(LENGTH(ts)))),
-                                          V_num(ConstInt32(t15)),
                                           V_num(ConstInt32(t16)),
                                           V_num(ConstInt32(v17)),
                                           V_num(ConstInt32(v18)),
@@ -32676,29 +34426,34 @@ lemma `enc_chain_lazy`
               EConstNum(ConstInt32(2w)),
               Local_set(6),
               Local_get(2),
-              Local_get(11),
+              Local_get(13),
               Binop(T_i32, Binop_i(Add)),
-              Local_set(9),
+              Local_set(11),
               Local_get(3),
-              Local_get(11),
+              Local_get(13),
               Binop(T_i32, Binop_i(Sub)),
-              Local_tee(15),
+              Local_tee(12),
               EConstNum(ConstInt32(3w)),
               Relop(T_i32, Relop_i(Lt(U))),
               Br_if(0),
               EConstNum(ConstInt32(258w)),
-              Local_get(15),
-              Local_get(15),
+              Local_get(12),
+              Local_get(12),
               EConstNum(ConstInt32(258w)),
               Relop(T_i32, Relop_i(Ge(U))),
               Select(NONE),
-              Local_set(15),
+              Local_set(12),
               Local_get(1),
-              Local_get(11),
+              Local_get(13),
               Binop(T_i32, Binop_i(Add)),
               Local_tee(20),
-              Local_set(12),
-              EConstNum(ConstInt32(64w)),
+              Local_set(8),
+              EConstNum(ConstInt32(12w)),
+              EConstNum(ConstInt32(32w)),
+              Local_get(5),
+              Local_get(13),
+              Relop(T_i32, Relop_i(Ne)),
+              Select(NONE),
               Local_set(26),
               Loop(
                 Tbv(NONE),
@@ -32708,39 +34463,39 @@ lemma `enc_chain_lazy`
                     [
                       Local_get(20),
                       Local_get(23),
-                      Local_get(12),
+                      Local_get(8),
                       EConstNum(ConstInt32(1w)),
                       Binop(T_i32, Binop_i(Shl)),
                       Binop(T_i32, Binop_i(Add)),
                       Load(T_i32, SOME((Tp_i16, U)), 0, 0),
-                      Local_tee(12),
+                      Local_tee(8),
                       Relop(T_i32, Relop_i(Le(U))),
                       Br_if(0),
                       Local_get(20),
-                      Local_get(12),
+                      Local_get(8),
                       Binop(T_i32, Binop_i(Sub)),
                       EConstNum(ConstInt32(32768w)),
                       Relop(T_i32, Relop_i(Gt(U))),
                       Br_if(0),
                       Local_get(6),
-                      Local_get(12),
+                      Local_get(8),
                       Binop(T_i32, Binop_i(Add)),
-                      Local_tee(8),
+                      Local_tee(9),
                       Local_get(0),
                       Binop(T_i32, Binop_i(Add)),
                       Local_get(2),
-                      Local_get(8),
+                      Local_get(9),
                       Local_get(1),
                       Binop(T_i32, Binop_i(Sub)),
                       Binop(T_i32, Binop_i(Add)),
                       Local_get(1),
-                      Local_get(8),
+                      Local_get(9),
                       Relop(T_i32, Relop_i(Gt(U))),
                       Select(NONE),
-                      Local_tee(7),
+                      Local_tee(10),
                       Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                       Local_get(6),
-                      Local_get(9),
+                      Local_get(11),
                       Binop(T_i32, Binop_i(Add)),
                       Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                       Relop(T_i32, Relop_i(Eq)),
@@ -32748,50 +34503,139 @@ lemma `enc_chain_lazy`
                         Tbv(NONE),
                         [
                           EConstNum(ConstInt32(0w)),
-                          Local_set(13),
-                          Loop(
+                          Local_set(7),
+                          Block(
                             Tbv(NONE),
                             [
+                              Local_get(1),
+                              Local_get(8),
+                              Relop(T_i32, Relop_i(Le(U))),
+                              Local_get(8),
                               Local_get(12),
-                              Local_get(13),
-                              Binop(T_i32, Binop_i(Add)),
-                              Local_tee(8),
-                              Local_get(0),
-                              Binop(T_i32, Binop_i(Add)),
-                              Local_get(2),
-                              Local_get(8),
-                              Local_get(1),
-                              Binop(T_i32, Binop_i(Sub)),
                               Binop(T_i32, Binop_i(Add)),
                               Local_get(1),
-                              Local_get(8),
-                              Relop(T_i32, Relop_i(Gt(U))),
-                              Select(NONE),
-                              Local_tee(7),
-                              Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-                              Local_get(9),
-                              Local_get(13),
-                              Binop(T_i32, Binop_i(Add)),
-                              Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-                              Relop(T_i32, Relop_i(Eq)),
+                              Relop(T_i32, Relop_i(Le(U))),
+                              Binop(T_i32, Binop_i(Or)),
                               If(
                                 Tbv(NONE),
-                                [Local_get(13),
-                                 EConstNum(ConstInt32(1w)),
-                                 Binop(T_i32, Binop_i(Add)),
-                                 Local_tee(13), Local_get(15),
-                                 Relop(T_i32, Relop_i(Lt(U))),
-                                 Br_if(1)],
-                                NIL)]),
+                                [
+                                  Local_get(0),
+                                  Local_get(8),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_get(2),
+                                  Local_get(8),
+                                  Local_get(1),
+                                  Binop(T_i32, Binop_i(Sub)),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_get(1),
+                                  Local_get(8),
+                                  Relop(T_i32, Relop_i(Gt(U))),
+                                  Select(NONE),
+                                  Local_set(9),
+                                  Loop(
+                                    Tbv(NONE),
+                                    [
+                                      Block(
+                                        Tbv(NONE),
+                                        [
+                                          Local_get(7),
+                                          EConstNum(
+                                            ConstInt32(4w)),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(12),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Gt(U))),
+                                          Br_if(0),
+                                          Local_get(7),
+                                          Local_get(9),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Load(
+                                            T_i32,
+                                            NONE,
+                                            0,
+                                            0),
+                                          Local_get(7),
+                                          Local_get(11),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Load(
+                                            T_i32,
+                                            NONE,
+                                            0,
+                                            0),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Ne)),
+                                          Br_if(0),
+                                          Local_get(7),
+                                          EConstNum(
+                                            ConstInt32(4w)),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_set(7),
+                                          Br(1)])]),
+                                  Local_get(7),
+                                  Local_get(12),
+                                  Relop(T_i32, Relop_i(Ge(U))),
+                                  Br_if(1)],
+                                NIL),
+                              Loop(
+                                Tbv(NONE),
+                                [
+                                  Local_get(7),
+                                  Local_get(8),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_tee(9),
+                                  Local_get(0),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_get(2),
+                                  Local_get(9),
+                                  Local_get(1),
+                                  Binop(T_i32, Binop_i(Sub)),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_get(1),
+                                  Local_get(9),
+                                  Relop(T_i32, Relop_i(Gt(U))),
+                                  Select(NONE),
+                                  Local_tee(10),
+                                  Load(
+                                    T_i32,
+                                    SOME((Tp_i8, U)),
+                                    0,
+                                    0),
+                                  Local_get(7),
+                                  Local_get(11),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Load(
+                                    T_i32,
+                                    SOME((Tp_i8, U)),
+                                    0,
+                                    0),
+                                  Relop(T_i32, Relop_i(Ne)),
+                                  Br_if(1),
+                                  Local_get(7),
+                                  EConstNum(ConstInt32(1w)),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_tee(7),
+                                  Local_get(12),
+                                  Relop(T_i32, Relop_i(Lt(U))),
+                                  Br_if(0)])]),
                           Local_get(6),
-                          Local_get(13),
+                          Local_get(7),
                           Relop(T_i32, Relop_i(Lt(U))),
                           If(
                             Tbv(NONE),
-                            [Local_get(20), Local_get(12),
+                            [Local_get(20), Local_get(8),
                              Binop(T_i32, Binop_i(Sub)),
-                             Local_set(16), Local_get(15),
-                             Local_get(13), Local_tee(6),
+                             Local_set(16), Local_get(12),
+                             Local_get(7), Local_tee(6),
                              Relop(T_i32, Relop_i(Le(U))),
                              Br_if(2), Local_get(6),
                              EConstNum(ConstInt32(128w)),
@@ -32816,7 +34660,7 @@ lemma `enc_chain_lazy`
               Select(NONE),
               Local_set(6),
               Local_get(5),
-              Local_get(11),
+              Local_get(13),
               Relop(T_i32, Relop_i(Ne)),
               If(
                 Tbv(NONE),
@@ -32826,22 +34670,22 @@ lemma `enc_chain_lazy`
                   Relop(T_i32, Relop_i(Gt(U))),
                   If(
                     Tbv(NONE),
-                    [Local_get(10), Local_get(2), Local_get(5),
+                    [Local_get(14), Local_get(2), Local_get(5),
                      Binop(T_i32, Binop_i(Add)),
                      Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                      Local_tee(17), EConstNum(ConstInt32(144w)),
                      Relop(T_i32, Relop_i(Ge(U))),
                      EConstNum(ConstInt32(8w)),
                      Binop(T_i32, Binop_i(Add)),
-                     Binop(T_i32, Binop_i(Add)), Local_set(10),
-                     Local_get(24), Local_get(14),
+                     Binop(T_i32, Binop_i(Add)), Local_set(14),
+                     Local_get(24), Local_get(15),
                      EConstNum(ConstInt32(2w)),
                      Binop(T_i32, Binop_i(Shl)),
                      Binop(T_i32, Binop_i(Add)), Local_get(17),
-                     Store(T_i32, NONE, 0, 0), Local_get(14),
+                     Store(T_i32, NONE, 0, 0), Local_get(15),
                      EConstNum(ConstInt32(1w)),
-                     Binop(T_i32, Binop_i(Add)), Local_set(14),
-                     Local_get(11), Local_set(5)],
+                     Binop(T_i32, Binop_i(Add)), Local_set(15),
+                     Local_get(13), Local_set(5)],
                     [Local_get(27), Local_set(6), Local_get(29),
                      Local_set(16)]),
                   Br(1)],
@@ -32851,7 +34695,7 @@ lemma `enc_chain_lazy`
               Relop(T_i32, Relop_i(Lt(U))),
               Br_if(0),
               Local_get(6),
-              EConstNum(ConstInt32(32w)),
+              EConstNum(ConstInt32(16w)),
               Relop(T_i32, Relop_i(Ge(U))),
               Br_if(0),
               Local_get(5),
@@ -32867,7 +34711,7 @@ lemma `enc_chain_lazy`
               Local_get(5),
               EConstNum(ConstInt32(1w)),
               Binop(T_i32, Binop_i(Add)),
-              Local_set(11),
+              Local_set(13),
               Br(1)])])],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
@@ -32881,10 +34725,10 @@ lemma `enc_chain_lazy`
                      ∃ t7 : W32,
                        ∃ t8 : W32,
                          ∃ t9 : W32,
-                           ∃ t11 : W32,
-                             ∃ t12 : W32,
-                               ∃ t13 : W32,
-                                 ∃ t15 : W32,
+                           ∃ t10 : W32,
+                             ∃ t11 : W32,
+                               ∃ t12 : W32,
+                                 ∃ t13 : W32,
                                    ∃ t17 : W32,
                                      ∃ t20 : W32,
                                        ∃ t26 : W32,
@@ -32923,16 +34767,16 @@ lemma `enc_chain_lazy`
                                                   V_num(ConstInt32(t7)),
                                                   V_num(ConstInt32(t8)),
                                                   V_num(ConstInt32(t9)),
-                                                  V_num(
-                                                    ConstInt32(
-                                                      word(enc_price(ts)))),
+                                                  V_num(ConstInt32(t10)),
                                                   V_num(ConstInt32(t11)),
                                                   V_num(ConstInt32(t12)),
                                                   V_num(ConstInt32(t13)),
                                                   V_num(
                                                     ConstInt32(
+                                                      word(enc_price(ts)))),
+                                                  V_num(
+                                                    ConstInt32(
                                                       word(LENGTH(ts)))),
-                                                  V_num(ConstInt32(t15)),
                                                   V_num(ConstInt32(delta)),
                                                   V_num(ConstInt32(t17)),
                                                   V_num(ConstInt32(v18)),
@@ -32986,9 +34830,9 @@ then
                ∃ t7 : W32,
                  ∃ t8 : W32,
                    ∃ t9 : W32,
-                     ∃ t12 : W32,
-                       ∃ t13 : W32,
-                         ∃ t15 : W32,
+                     ∃ t10 : W32,
+                       ∃ t11 : W32,
+                         ∃ t12 : W32,
                            ∃ t16 : W32,
                              ∃ t20 : W32,
                                ∃ t26 : W32,
@@ -33028,13 +34872,13 @@ then
                                           V_num(ConstInt32(t7)),
                                           V_num(ConstInt32(t8)),
                                           V_num(ConstInt32(t9)),
+                                          V_num(ConstInt32(t10)),
+                                          V_num(ConstInt32(t11)),
+                                          V_num(ConstInt32(t12)),
+                                          V_num(ConstInt32(word(j))),
                                           V_num(
                                             ConstInt32(word(enc_price(ts)))),
-                                          V_num(ConstInt32(word(j))),
-                                          V_num(ConstInt32(t12)),
-                                          V_num(ConstInt32(t13)),
                                           V_num(ConstInt32(word(LENGTH(ts)))),
-                                          V_num(ConstInt32(t15)),
                                           V_num(ConstInt32(t16)),
                                           V_num(ConstInt32(v17)),
                                           V_num(ConstInt32(v18)),
@@ -33070,29 +34914,34 @@ then
               EConstNum(ConstInt32(2w)),
               Local_set(6),
               Local_get(2),
-              Local_get(11),
+              Local_get(13),
               Binop(T_i32, Binop_i(Add)),
-              Local_set(9),
+              Local_set(11),
               Local_get(3),
-              Local_get(11),
+              Local_get(13),
               Binop(T_i32, Binop_i(Sub)),
-              Local_tee(15),
+              Local_tee(12),
               EConstNum(ConstInt32(3w)),
               Relop(T_i32, Relop_i(Lt(U))),
               Br_if(0),
               EConstNum(ConstInt32(258w)),
-              Local_get(15),
-              Local_get(15),
+              Local_get(12),
+              Local_get(12),
               EConstNum(ConstInt32(258w)),
               Relop(T_i32, Relop_i(Ge(U))),
               Select(NONE),
-              Local_set(15),
+              Local_set(12),
               Local_get(1),
-              Local_get(11),
+              Local_get(13),
               Binop(T_i32, Binop_i(Add)),
               Local_tee(20),
-              Local_set(12),
-              EConstNum(ConstInt32(64w)),
+              Local_set(8),
+              EConstNum(ConstInt32(12w)),
+              EConstNum(ConstInt32(32w)),
+              Local_get(5),
+              Local_get(13),
+              Relop(T_i32, Relop_i(Ne)),
+              Select(NONE),
               Local_set(26),
               Loop(
                 Tbv(NONE),
@@ -33102,39 +34951,39 @@ then
                     [
                       Local_get(20),
                       Local_get(23),
-                      Local_get(12),
+                      Local_get(8),
                       EConstNum(ConstInt32(1w)),
                       Binop(T_i32, Binop_i(Shl)),
                       Binop(T_i32, Binop_i(Add)),
                       Load(T_i32, SOME((Tp_i16, U)), 0, 0),
-                      Local_tee(12),
+                      Local_tee(8),
                       Relop(T_i32, Relop_i(Le(U))),
                       Br_if(0),
                       Local_get(20),
-                      Local_get(12),
+                      Local_get(8),
                       Binop(T_i32, Binop_i(Sub)),
                       EConstNum(ConstInt32(32768w)),
                       Relop(T_i32, Relop_i(Gt(U))),
                       Br_if(0),
                       Local_get(6),
-                      Local_get(12),
+                      Local_get(8),
                       Binop(T_i32, Binop_i(Add)),
-                      Local_tee(8),
+                      Local_tee(9),
                       Local_get(0),
                       Binop(T_i32, Binop_i(Add)),
                       Local_get(2),
-                      Local_get(8),
+                      Local_get(9),
                       Local_get(1),
                       Binop(T_i32, Binop_i(Sub)),
                       Binop(T_i32, Binop_i(Add)),
                       Local_get(1),
-                      Local_get(8),
+                      Local_get(9),
                       Relop(T_i32, Relop_i(Gt(U))),
                       Select(NONE),
-                      Local_tee(7),
+                      Local_tee(10),
                       Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                       Local_get(6),
-                      Local_get(9),
+                      Local_get(11),
                       Binop(T_i32, Binop_i(Add)),
                       Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                       Relop(T_i32, Relop_i(Eq)),
@@ -33142,50 +34991,139 @@ then
                         Tbv(NONE),
                         [
                           EConstNum(ConstInt32(0w)),
-                          Local_set(13),
-                          Loop(
+                          Local_set(7),
+                          Block(
                             Tbv(NONE),
                             [
+                              Local_get(1),
+                              Local_get(8),
+                              Relop(T_i32, Relop_i(Le(U))),
+                              Local_get(8),
                               Local_get(12),
-                              Local_get(13),
-                              Binop(T_i32, Binop_i(Add)),
-                              Local_tee(8),
-                              Local_get(0),
-                              Binop(T_i32, Binop_i(Add)),
-                              Local_get(2),
-                              Local_get(8),
-                              Local_get(1),
-                              Binop(T_i32, Binop_i(Sub)),
                               Binop(T_i32, Binop_i(Add)),
                               Local_get(1),
-                              Local_get(8),
-                              Relop(T_i32, Relop_i(Gt(U))),
-                              Select(NONE),
-                              Local_tee(7),
-                              Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-                              Local_get(9),
-                              Local_get(13),
-                              Binop(T_i32, Binop_i(Add)),
-                              Load(T_i32, SOME((Tp_i8, U)), 0, 0),
-                              Relop(T_i32, Relop_i(Eq)),
+                              Relop(T_i32, Relop_i(Le(U))),
+                              Binop(T_i32, Binop_i(Or)),
                               If(
                                 Tbv(NONE),
-                                [Local_get(13),
-                                 EConstNum(ConstInt32(1w)),
-                                 Binop(T_i32, Binop_i(Add)),
-                                 Local_tee(13), Local_get(15),
-                                 Relop(T_i32, Relop_i(Lt(U))),
-                                 Br_if(1)],
-                                NIL)]),
+                                [
+                                  Local_get(0),
+                                  Local_get(8),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_get(2),
+                                  Local_get(8),
+                                  Local_get(1),
+                                  Binop(T_i32, Binop_i(Sub)),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_get(1),
+                                  Local_get(8),
+                                  Relop(T_i32, Relop_i(Gt(U))),
+                                  Select(NONE),
+                                  Local_set(9),
+                                  Loop(
+                                    Tbv(NONE),
+                                    [
+                                      Block(
+                                        Tbv(NONE),
+                                        [
+                                          Local_get(7),
+                                          EConstNum(
+                                            ConstInt32(4w)),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(12),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Gt(U))),
+                                          Br_if(0),
+                                          Local_get(7),
+                                          Local_get(9),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Load(
+                                            T_i32,
+                                            NONE,
+                                            0,
+                                            0),
+                                          Local_get(7),
+                                          Local_get(11),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Load(
+                                            T_i32,
+                                            NONE,
+                                            0,
+                                            0),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Ne)),
+                                          Br_if(0),
+                                          Local_get(7),
+                                          EConstNum(
+                                            ConstInt32(4w)),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_set(7),
+                                          Br(1)])]),
+                                  Local_get(7),
+                                  Local_get(12),
+                                  Relop(T_i32, Relop_i(Ge(U))),
+                                  Br_if(1)],
+                                NIL),
+                              Loop(
+                                Tbv(NONE),
+                                [
+                                  Local_get(7),
+                                  Local_get(8),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_tee(9),
+                                  Local_get(0),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_get(2),
+                                  Local_get(9),
+                                  Local_get(1),
+                                  Binop(T_i32, Binop_i(Sub)),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_get(1),
+                                  Local_get(9),
+                                  Relop(T_i32, Relop_i(Gt(U))),
+                                  Select(NONE),
+                                  Local_tee(10),
+                                  Load(
+                                    T_i32,
+                                    SOME((Tp_i8, U)),
+                                    0,
+                                    0),
+                                  Local_get(7),
+                                  Local_get(11),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Load(
+                                    T_i32,
+                                    SOME((Tp_i8, U)),
+                                    0,
+                                    0),
+                                  Relop(T_i32, Relop_i(Ne)),
+                                  Br_if(1),
+                                  Local_get(7),
+                                  EConstNum(ConstInt32(1w)),
+                                  Binop(T_i32, Binop_i(Add)),
+                                  Local_tee(7),
+                                  Local_get(12),
+                                  Relop(T_i32, Relop_i(Lt(U))),
+                                  Br_if(0)])]),
                           Local_get(6),
-                          Local_get(13),
+                          Local_get(7),
                           Relop(T_i32, Relop_i(Lt(U))),
                           If(
                             Tbv(NONE),
-                            [Local_get(20), Local_get(12),
+                            [Local_get(20), Local_get(8),
                              Binop(T_i32, Binop_i(Sub)),
-                             Local_set(16), Local_get(15),
-                             Local_get(13), Local_tee(6),
+                             Local_set(16), Local_get(12),
+                             Local_get(7), Local_tee(6),
                              Relop(T_i32, Relop_i(Le(U))),
                              Br_if(2), Local_get(6),
                              EConstNum(ConstInt32(128w)),
@@ -33210,7 +35148,7 @@ then
               Select(NONE),
               Local_set(6),
               Local_get(5),
-              Local_get(11),
+              Local_get(13),
               Relop(T_i32, Relop_i(Ne)),
               If(
                 Tbv(NONE),
@@ -33220,22 +35158,22 @@ then
                   Relop(T_i32, Relop_i(Gt(U))),
                   If(
                     Tbv(NONE),
-                    [Local_get(10), Local_get(2), Local_get(5),
+                    [Local_get(14), Local_get(2), Local_get(5),
                      Binop(T_i32, Binop_i(Add)),
                      Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                      Local_tee(17), EConstNum(ConstInt32(144w)),
                      Relop(T_i32, Relop_i(Ge(U))),
                      EConstNum(ConstInt32(8w)),
                      Binop(T_i32, Binop_i(Add)),
-                     Binop(T_i32, Binop_i(Add)), Local_set(10),
-                     Local_get(24), Local_get(14),
+                     Binop(T_i32, Binop_i(Add)), Local_set(14),
+                     Local_get(24), Local_get(15),
                      EConstNum(ConstInt32(2w)),
                      Binop(T_i32, Binop_i(Shl)),
                      Binop(T_i32, Binop_i(Add)), Local_get(17),
-                     Store(T_i32, NONE, 0, 0), Local_get(14),
+                     Store(T_i32, NONE, 0, 0), Local_get(15),
                      EConstNum(ConstInt32(1w)),
-                     Binop(T_i32, Binop_i(Add)), Local_set(14),
-                     Local_get(11), Local_set(5)],
+                     Binop(T_i32, Binop_i(Add)), Local_set(15),
+                     Local_get(13), Local_set(5)],
                     [Local_get(27), Local_set(6), Local_get(29),
                      Local_set(16)]),
                   Br(1)],
@@ -33245,7 +35183,7 @@ then
               Relop(T_i32, Relop_i(Lt(U))),
               Br_if(0),
               Local_get(6),
-              EConstNum(ConstInt32(32w)),
+              EConstNum(ConstInt32(16w)),
               Relop(T_i32, Relop_i(Ge(U))),
               Br_if(0),
               Local_get(5),
@@ -33261,9 +35199,9 @@ then
               Local_get(5),
               EConstNum(ConstInt32(1w)),
               Binop(T_i32, Binop_i(Add)),
-              Local_set(11),
+              Local_set(13),
               Br(1)])])],
-    1221526)
+    1898964)
 ```
 
 lemma `enc_chain_token_step`
@@ -33271,7 +35209,7 @@ lemma `enc_chain_token_step`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev tp v4 v7 v8 v9 v11 v12 v13 v15 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
+    hp src prev tp v4 v7 v8 v9 v10 v11 v12 v13 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (r i n d : Num) (rp : SAssn)
   (ts : List[FixedToken]) (pool : List[W32]) (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -33287,17 +35225,17 @@ lemma `enc_chain_token_step`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
           V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
-          V_num(ConstInt32(v8)), V_num(ConstInt32(v9)),
-          V_num(ConstInt32(word(enc_price(ts)))), V_num(ConstInt32(v11)),
-          V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
-          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v15)),
-          V_num(ConstInt32(word(d))), V_num(ConstInt32(v17)),
-          V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
-          V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
-          V_num(ConstInt32(v22)), V_num(ConstInt32(prev)),
-          V_num(ConstInt32(tp)), V_num(ConstInt32(v25)),
-          V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
-          V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+          V_num(ConstInt32(v8)), V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(word(d))),
+          V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+          V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+          V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+          V_num(ConstInt32(prev)), V_num(ConstInt32(tp)),
+          V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+          V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+          V_num(ConstInt32(v29))]
       && (
            LENGTH(hist) <= 32768
            && LENGTH(xs) <= 32768
@@ -33331,14 +35269,14 @@ lemma `enc_chain_token_step`
       Local_get(2),
       Local_get(5),
       Binop(T_i32, Binop_i(Add)),
-      Local_set(9),
+      Local_set(11),
       Local_get(6),
       EConstNum(ConstInt32(3w)),
       Relop(T_i32, Relop_i(Lt(U))),
       If(
         Tbv(SOME(T_num(T_i32))),
-        [EConstNum(ConstInt32(1w)), Local_set(6), Local_get(10),
-         Local_get(9), Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_tee(17),
+        [EConstNum(ConstInt32(1w)), Local_set(6), Local_get(14),
+         Local_get(11), Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_tee(17),
          EConstNum(ConstInt32(144w)), Relop(T_i32, Relop_i(Ge(U))),
          EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Add)),
          Binop(T_i32, Binop_i(Add))],
@@ -33351,7 +35289,7 @@ lemma `enc_chain_token_step`
           Local_get(6),
           EConstNum(ConstInt32(3w)),
           Binop(T_i32, Binop_i(Sub)),
-          Local_tee(7),
+          Local_tee(10),
           EConstNum(ConstInt32(4w)),
           Binop(T_i32, Binop_i(Or)),
           Unop(T_i32, Unop_i(Clz)),
@@ -33359,7 +35297,7 @@ lemma `enc_chain_token_step`
           Local_tee(19),
           EConstNum(ConstInt32(2w)),
           Binop(T_i32, Binop_i(Shl)),
-          Local_get(7),
+          Local_get(10),
           Local_get(19),
           Binop(T_i32, Binop_i(Shr(U))),
           Binop(T_i32, Binop_i(Add)),
@@ -33375,14 +35313,14 @@ lemma `enc_chain_token_step`
              EConstNum(ConstInt32(0w)), Local_set(19)],
             NIL),
           Local_get(21),
-          Local_get(7),
+          Local_get(10),
           EConstNum(ConstInt32(1w)),
           Local_get(19),
           Binop(T_i32, Binop_i(Shl)),
           EConstNum(ConstInt32(1w)),
           Binop(T_i32, Binop_i(Sub)),
           Binop(T_i32, Binop_i(And)),
-          Local_tee(7),
+          Local_tee(10),
           EConstNum(ConstInt32(9w)),
           Binop(T_i32, Binop_i(Shl)),
           Binop(T_i32, Binop_i(Or)),
@@ -33414,7 +35352,7 @@ lemma `enc_chain_token_step`
           Binop(T_i32, Binop_i(Or)),
           Binop(T_i32, Binop_i(Or)),
           Local_set(17),
-          Local_get(10),
+          Local_get(14),
           Local_get(19),
           Local_get(22),
           Binop(T_i32, Binop_i(Add)),
@@ -33425,18 +35363,18 @@ lemma `enc_chain_token_step`
           Binop(T_i32, Binop_i(Add)),
           Binop(T_i32, Binop_i(Add)),
           Binop(T_i32, Binop_i(Add))]),
-      Local_set(10),
+      Local_set(14),
       Local_get(24),
-      Local_get(14),
+      Local_get(15),
       EConstNum(ConstInt32(2w)),
       Binop(T_i32, Binop_i(Shl)),
       Binop(T_i32, Binop_i(Add)),
       Local_get(17),
       Store(T_i32, NONE, 0, 0),
-      Local_get(14),
+      Local_get(15),
       EConstNum(ConstInt32(1w)),
       Binop(T_i32, Binop_i(Add)),
-      Local_set(14),
+      Local_set(15),
       Local_get(5),
       Local_get(6),
       Binop(T_i32, Binop_i(Add)),
@@ -33453,10 +35391,10 @@ lemma `enc_chain_token_step`
                    ∃ t7 : W32,
                      ∃ t8 : W32,
                        ∃ t9 : W32,
-                         ∃ t11 : W32,
-                           ∃ t12 : W32,
-                             ∃ t13 : W32,
-                               ∃ t15 : W32,
+                         ∃ t10 : W32,
+                           ∃ t11 : W32,
+                             ∃ t12 : W32,
+                               ∃ t13 : W32,
                                  ∃ t16 : W32,
                                    ∃ t17 : W32,
                                      ∃ t18 : W32,
@@ -33511,10 +35449,7 @@ lemma `enc_chain_token_step`
                                                           V_num(
                                                             ConstInt32(t9)),
                                                           V_num(
-                                                            ConstInt32(
-                                                              word(
-                                                                enc_price(
-                                                                  ts)))),
+                                                            ConstInt32(t10)),
                                                           V_num(
                                                             ConstInt32(t11)),
                                                           V_num(
@@ -33524,9 +35459,12 @@ lemma `enc_chain_token_step`
                                                           V_num(
                                                             ConstInt32(
                                                               word(
-                                                                LENGTH(ts)))),
+                                                                enc_price(
+                                                                  ts)))),
                                                           V_num(
-                                                            ConstInt32(t15)),
+                                                            ConstInt32(
+                                                              word(
+                                                                LENGTH(ts)))),
                                                           V_num(
                                                             ConstInt32(t16)),
                                                           V_num(
@@ -33586,10 +35524,10 @@ lemma `enc_chain_token_step`
                      ∃ t7 : W32,
                        ∃ t8 : W32,
                          ∃ t9 : W32,
-                           ∃ t11 : W32,
-                             ∃ t12 : W32,
-                               ∃ t13 : W32,
-                                 ∃ t15 : W32,
+                           ∃ t10 : W32,
+                             ∃ t11 : W32,
+                               ∃ t12 : W32,
+                                 ∃ t13 : W32,
                                    ∃ t16 : W32,
                                      ∃ t17 : W32,
                                        ∃ t18 : W32,
@@ -33656,9 +35594,7 @@ lemma `enc_chain_token_step`
                                                                 t9)),
                                                             V_num(
                                                               ConstInt32(
-                                                                word(
-                                                                  enc_price(
-                                                                    ts)))),
+                                                                t10)),
                                                             V_num(
                                                               ConstInt32(
                                                                 t11)),
@@ -33671,11 +35607,13 @@ lemma `enc_chain_token_step`
                                                             V_num(
                                                               ConstInt32(
                                                                 word(
-                                                                  LENGTH(
+                                                                  enc_price(
                                                                     ts)))),
                                                             V_num(
                                                               ConstInt32(
-                                                                t15)),
+                                                                word(
+                                                                  LENGTH(
+                                                                    ts)))),
                                                             V_num(
                                                               ConstInt32(
                                                                 t16)),
@@ -33751,10 +35689,10 @@ lemma `enc_chain_token_step`
                        ∃ t7 : W32,
                          ∃ t8 : W32,
                            ∃ t9 : W32,
-                             ∃ t11 : W32,
-                               ∃ t12 : W32,
-                                 ∃ t13 : W32,
-                                   ∃ t15 : W32,
+                             ∃ t10 : W32,
+                               ∃ t11 : W32,
+                                 ∃ t12 : W32,
+                                   ∃ t13 : W32,
                                      ∃ t16 : W32,
                                        ∃ t17 : W32,
                                          ∃ t18 : W32,
@@ -33821,9 +35759,7 @@ lemma `enc_chain_token_step`
                                                                   t9)),
                                                               V_num(
                                                                 ConstInt32(
-                                                                  word(
-                                                                    enc_price(
-                                                                      ts)))),
+                                                                  t10)),
                                                               V_num(
                                                                 ConstInt32(
                                                                   t11)),
@@ -33836,11 +35772,13 @@ lemma `enc_chain_token_step`
                                                               V_num(
                                                                 ConstInt32(
                                                                   word(
-                                                                    LENGTH(
+                                                                    enc_price(
                                                                       ts)))),
                                                               V_num(
                                                                 ConstInt32(
-                                                                  t15)),
+                                                                  word(
+                                                                    LENGTH(
+                                                                      ts)))),
                                                               V_num(
                                                                 ConstInt32(
                                                                   t16)),
@@ -33916,7 +35854,7 @@ lemma `enc_chain_token_step_bound`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    v4 v7 v8 v9 v11 v12 v13 v15 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 src tp hp prev : W32)
+    v4 v7 v8 v9 v10 v11 v12 v13 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 src tp hp prev : W32)
   (r n i d : Num) (xs hist data : List[Byte]) (ts : List[FixedToken])
   (pool : List[W32]) (fp : GProp)
 if
@@ -33933,17 +35871,17 @@ then
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
           V_num(ConstInt32(word(n))), V_num(ConstInt32(v7)),
-          V_num(ConstInt32(v8)), V_num(ConstInt32(v9)),
-          V_num(ConstInt32(word(enc_price(ts)))), V_num(ConstInt32(v11)),
-          V_num(ConstInt32(v12)), V_num(ConstInt32(v13)),
-          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v15)),
-          V_num(ConstInt32(word(d))), V_num(ConstInt32(v17)),
-          V_num(ConstInt32(v18)), V_num(ConstInt32(v19)),
-          V_num(ConstInt32(v20)), V_num(ConstInt32(v21)),
-          V_num(ConstInt32(v22)), V_num(ConstInt32(prev)),
-          V_num(ConstInt32(tp)), V_num(ConstInt32(v25)),
-          V_num(ConstInt32(v26)), V_num(ConstInt32(v27)),
-          V_num(ConstInt32(v28)), V_num(ConstInt32(v29))]
+          V_num(ConstInt32(v8)), V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(word(d))),
+          V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
+          V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
+          V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
+          V_num(ConstInt32(prev)), V_num(ConstInt32(tp)),
+          V_num(ConstInt32(v25)), V_num(ConstInt32(v26)),
+          V_num(ConstInt32(v27)), V_num(ConstInt32(v28)),
+          V_num(ConstInt32(v29))]
       && (
            LENGTH(hist) <= 32768
            && LENGTH(xs) <= 32768
@@ -33977,14 +35915,14 @@ then
       Local_get(2),
       Local_get(5),
       Binop(T_i32, Binop_i(Add)),
-      Local_set(9),
+      Local_set(11),
       Local_get(6),
       EConstNum(ConstInt32(3w)),
       Relop(T_i32, Relop_i(Lt(U))),
       If(
         Tbv(SOME(T_num(T_i32))),
-        [EConstNum(ConstInt32(1w)), Local_set(6), Local_get(10),
-         Local_get(9), Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_tee(17),
+        [EConstNum(ConstInt32(1w)), Local_set(6), Local_get(14),
+         Local_get(11), Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_tee(17),
          EConstNum(ConstInt32(144w)), Relop(T_i32, Relop_i(Ge(U))),
          EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Add)),
          Binop(T_i32, Binop_i(Add))],
@@ -33997,7 +35935,7 @@ then
           Local_get(6),
           EConstNum(ConstInt32(3w)),
           Binop(T_i32, Binop_i(Sub)),
-          Local_tee(7),
+          Local_tee(10),
           EConstNum(ConstInt32(4w)),
           Binop(T_i32, Binop_i(Or)),
           Unop(T_i32, Unop_i(Clz)),
@@ -34005,7 +35943,7 @@ then
           Local_tee(19),
           EConstNum(ConstInt32(2w)),
           Binop(T_i32, Binop_i(Shl)),
-          Local_get(7),
+          Local_get(10),
           Local_get(19),
           Binop(T_i32, Binop_i(Shr(U))),
           Binop(T_i32, Binop_i(Add)),
@@ -34021,14 +35959,14 @@ then
              EConstNum(ConstInt32(0w)), Local_set(19)],
             NIL),
           Local_get(21),
-          Local_get(7),
+          Local_get(10),
           EConstNum(ConstInt32(1w)),
           Local_get(19),
           Binop(T_i32, Binop_i(Shl)),
           EConstNum(ConstInt32(1w)),
           Binop(T_i32, Binop_i(Sub)),
           Binop(T_i32, Binop_i(And)),
-          Local_tee(7),
+          Local_tee(10),
           EConstNum(ConstInt32(9w)),
           Binop(T_i32, Binop_i(Shl)),
           Binop(T_i32, Binop_i(Or)),
@@ -34060,7 +35998,7 @@ then
           Binop(T_i32, Binop_i(Or)),
           Binop(T_i32, Binop_i(Or)),
           Local_set(17),
-          Local_get(10),
+          Local_get(14),
           Local_get(19),
           Local_get(22),
           Binop(T_i32, Binop_i(Add)),
@@ -34071,18 +36009,18 @@ then
           Binop(T_i32, Binop_i(Add)),
           Binop(T_i32, Binop_i(Add)),
           Binop(T_i32, Binop_i(Add))]),
-      Local_set(10),
+      Local_set(14),
       Local_get(24),
-      Local_get(14),
+      Local_get(15),
       EConstNum(ConstInt32(2w)),
       Binop(T_i32, Binop_i(Shl)),
       Binop(T_i32, Binop_i(Add)),
       Local_get(17),
       Store(T_i32, NONE, 0, 0),
-      Local_get(14),
+      Local_get(15),
       EConstNum(ConstInt32(1w)),
       Binop(T_i32, Binop_i(Add)),
-      Local_set(14),
+      Local_set(15),
       Local_get(5),
       Local_get(6),
       Binop(T_i32, Binop_i(Add)),
@@ -34096,7 +36034,7 @@ lemma `enc_chain_more`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src prev tp v4 v6 v7 v8 v9 v11 v12 v13 v15 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
+    hp src prev tp v4 v6 v7 v8 v9 v10 v11 v12 v13 v16 v17 v18 v19 v20 v21 v22 v25 v26 v27 v28 v29 : W32)
   (hist xs data : List[Byte]) (r i : Num) (rp : SAssn) (ts : List[FixedToken])
   (pool : List[W32]) (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
@@ -34112,10 +36050,10 @@ lemma `enc_chain_more`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
           V_num(ConstInt32(v6)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
           V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
-          V_num(ConstInt32(v13)), V_num(ConstInt32(word(LENGTH(ts)))),
-          V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v16)),
           V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
           V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
           V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
@@ -34150,10 +36088,10 @@ lemma `enc_chain_more`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v4)), V_num(ConstInt32(word(i))),
           V_num(ConstInt32(v6)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
           V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
-          V_num(ConstInt32(v13)), V_num(ConstInt32(word(LENGTH(ts)))),
-          V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v16)),
           V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
           V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
           V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
@@ -34191,10 +36129,10 @@ lemma `enc_chain_more`
                      ∃ t7 : W32,
                        ∃ t8 : W32,
                          ∃ t9 : W32,
-                           ∃ t11 : W32,
-                             ∃ t12 : W32,
-                               ∃ t13 : W32,
-                                 ∃ t15 : W32,
+                           ∃ t10 : W32,
+                             ∃ t11 : W32,
+                               ∃ t12 : W32,
+                                 ∃ t13 : W32,
                                    ∃ t16 : W32,
                                      ∃ t17 : W32,
                                        ∃ t18 : W32,
@@ -34261,9 +36199,7 @@ lemma `enc_chain_more`
                                                                 t9)),
                                                             V_num(
                                                               ConstInt32(
-                                                                word(
-                                                                  enc_price(
-                                                                    ts)))),
+                                                                t10)),
                                                             V_num(
                                                               ConstInt32(
                                                                 t11)),
@@ -34276,11 +36212,13 @@ lemma `enc_chain_more`
                                                             V_num(
                                                               ConstInt32(
                                                                 word(
-                                                                  LENGTH(
+                                                                  enc_price(
                                                                     ts)))),
                                                             V_num(
                                                               ConstInt32(
-                                                                t15)),
+                                                                word(
+                                                                  LENGTH(
+                                                                    ts)))),
                                                             V_num(
                                                               ConstInt32(
                                                                 t16)),
@@ -34370,10 +36308,10 @@ lemma `enc_chain_tokenize`
                    ∃ t7 : W32,
                      ∃ t8 : W32,
                        ∃ t9 : W32,
-                         ∃ t11 : W32,
-                           ∃ t12 : W32,
-                             ∃ t13 : W32,
-                               ∃ t15 : W32,
+                         ∃ t10 : W32,
+                           ∃ t11 : W32,
+                             ∃ t12 : W32,
+                               ∃ t13 : W32,
                                  ∃ t16 : W32,
                                    ∃ t17 : W32,
                                      ∃ t18 : W32,
@@ -34428,10 +36366,7 @@ lemma `enc_chain_tokenize`
                                                           V_num(
                                                             ConstInt32(t9)),
                                                           V_num(
-                                                            ConstInt32(
-                                                              word(
-                                                                enc_price(
-                                                                  ts)))),
+                                                            ConstInt32(t10)),
                                                           V_num(
                                                             ConstInt32(t11)),
                                                           V_num(
@@ -34441,9 +36376,12 @@ lemma `enc_chain_tokenize`
                                                           V_num(
                                                             ConstInt32(
                                                               word(
-                                                                LENGTH(ts)))),
+                                                                enc_price(
+                                                                  ts)))),
                                                           V_num(
-                                                            ConstInt32(t15)),
+                                                            ConstInt32(
+                                                              word(
+                                                                LENGTH(ts)))),
                                                           V_num(
                                                             ConstInt32(t16)),
                                                           V_num(
@@ -34503,7 +36441,7 @@ lemma `enc_chain_tokenize`
             Tbv(NONE),
             [
               Local_get(5),
-              Local_set(11),
+              Local_set(13),
               Loop(
                 Tbv(NONE),
                 [
@@ -34513,29 +36451,34 @@ lemma `enc_chain_tokenize`
                       EConstNum(ConstInt32(2w)),
                       Local_set(6),
                       Local_get(2),
-                      Local_get(11),
+                      Local_get(13),
                       Binop(T_i32, Binop_i(Add)),
-                      Local_set(9),
+                      Local_set(11),
                       Local_get(3),
-                      Local_get(11),
+                      Local_get(13),
                       Binop(T_i32, Binop_i(Sub)),
-                      Local_tee(15),
+                      Local_tee(12),
                       EConstNum(ConstInt32(3w)),
                       Relop(T_i32, Relop_i(Lt(U))),
                       Br_if(0),
                       EConstNum(ConstInt32(258w)),
-                      Local_get(15),
-                      Local_get(15),
+                      Local_get(12),
+                      Local_get(12),
                       EConstNum(ConstInt32(258w)),
                       Relop(T_i32, Relop_i(Ge(U))),
                       Select(NONE),
-                      Local_set(15),
+                      Local_set(12),
                       Local_get(1),
-                      Local_get(11),
+                      Local_get(13),
                       Binop(T_i32, Binop_i(Add)),
                       Local_tee(20),
-                      Local_set(12),
-                      EConstNum(ConstInt32(64w)),
+                      Local_set(8),
+                      EConstNum(ConstInt32(12w)),
+                      EConstNum(ConstInt32(32w)),
+                      Local_get(5),
+                      Local_get(13),
+                      Relop(T_i32, Relop_i(Ne)),
+                      Select(NONE),
                       Local_set(26),
                       Loop(
                         Tbv(NONE),
@@ -34545,39 +36488,39 @@ lemma `enc_chain_tokenize`
                             [
                               Local_get(20),
                               Local_get(23),
-                              Local_get(12),
+                              Local_get(8),
                               EConstNum(ConstInt32(1w)),
                               Binop(T_i32, Binop_i(Shl)),
                               Binop(T_i32, Binop_i(Add)),
                               Load(T_i32, SOME((Tp_i16, U)), 0, 0),
-                              Local_tee(12),
+                              Local_tee(8),
                               Relop(T_i32, Relop_i(Le(U))),
                               Br_if(0),
                               Local_get(20),
-                              Local_get(12),
+                              Local_get(8),
                               Binop(T_i32, Binop_i(Sub)),
                               EConstNum(ConstInt32(32768w)),
                               Relop(T_i32, Relop_i(Gt(U))),
                               Br_if(0),
                               Local_get(6),
-                              Local_get(12),
+                              Local_get(8),
                               Binop(T_i32, Binop_i(Add)),
-                              Local_tee(8),
+                              Local_tee(9),
                               Local_get(0),
                               Binop(T_i32, Binop_i(Add)),
                               Local_get(2),
-                              Local_get(8),
+                              Local_get(9),
                               Local_get(1),
                               Binop(T_i32, Binop_i(Sub)),
                               Binop(T_i32, Binop_i(Add)),
                               Local_get(1),
-                              Local_get(8),
+                              Local_get(9),
                               Relop(T_i32, Relop_i(Gt(U))),
                               Select(NONE),
-                              Local_tee(7),
+                              Local_tee(10),
                               Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                               Local_get(6),
-                              Local_get(9),
+                              Local_get(11),
                               Binop(T_i32, Binop_i(Add)),
                               Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                               Relop(T_i32, Relop_i(Eq)),
@@ -34585,84 +36528,202 @@ lemma `enc_chain_tokenize`
                                 Tbv(NONE),
                                 [
                                   EConstNum(ConstInt32(0w)),
-                                  Local_set(13),
-                                  Loop(
+                                  Local_set(7),
+                                  Block(
                                     Tbv(NONE),
                                     [
+                                      Local_get(1),
+                                      Local_get(8),
+                                      Relop(
+                                        T_i32,
+                                        Relop_i(Le(U))),
+                                      Local_get(8),
                                       Local_get(12),
-                                      Local_get(13),
-                                      Binop(
-                                        T_i32,
-                                        Binop_i(Add)),
-                                      Local_tee(8),
-                                      Local_get(0),
-                                      Binop(
-                                        T_i32,
-                                        Binop_i(Add)),
-                                      Local_get(2),
-                                      Local_get(8),
-                                      Local_get(1),
-                                      Binop(
-                                        T_i32,
-                                        Binop_i(Sub)),
                                       Binop(
                                         T_i32,
                                         Binop_i(Add)),
                                       Local_get(1),
-                                      Local_get(8),
                                       Relop(
                                         T_i32,
-                                        Relop_i(Gt(U))),
-                                      Select(NONE),
-                                      Local_tee(7),
-                                      Load(
-                                        T_i32,
-                                        SOME((Tp_i8, U)),
-                                        0,
-                                        0),
-                                      Local_get(9),
-                                      Local_get(13),
+                                        Relop_i(Le(U))),
                                       Binop(
                                         T_i32,
-                                        Binop_i(Add)),
-                                      Load(
-                                        T_i32,
-                                        SOME((Tp_i8, U)),
-                                        0,
-                                        0),
-                                      Relop(
-                                        T_i32,
-                                        Relop_i(Eq)),
+                                        Binop_i(Or)),
                                       If(
                                         Tbv(NONE),
                                         [
-                                          Local_get(13),
+                                          Local_get(0),
+                                          Local_get(8),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(2),
+                                          Local_get(8),
+                                          Local_get(1),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Sub)),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(1),
+                                          Local_get(8),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Gt(U))),
+                                          Select(NONE),
+                                          Local_set(9),
+                                          Loop(
+                                            Tbv(NONE),
+                                            [
+                                              Block(
+                                                Tbv(NONE),
+                                                [
+                                                  Local_get(
+                                                    7),
+                                                  EConstNum(
+                                                    ConstInt32(
+                                                      4w)),
+                                                  Binop(
+                                                    T_i32,
+                                                    Binop_i(
+                                                      Add)),
+                                                  Local_get(
+                                                    12),
+                                                  Relop(
+                                                    T_i32,
+                                                    Relop_i(
+                                                      Gt(
+                                                        U))),
+                                                  Br_if(
+                                                    0),
+                                                  Local_get(
+                                                    7),
+                                                  Local_get(
+                                                    9),
+                                                  Binop(
+                                                    T_i32,
+                                                    Binop_i(
+                                                      Add)),
+                                                  Load(
+                                                    T_i32,
+                                                    NONE,
+                                                    0,
+                                                    0),
+                                                  Local_get(
+                                                    7),
+                                                  Local_get(
+                                                    11),
+                                                  Binop(
+                                                    T_i32,
+                                                    Binop_i(
+                                                      Add)),
+                                                  Load(
+                                                    T_i32,
+                                                    NONE,
+                                                    0,
+                                                    0),
+                                                  Relop(
+                                                    T_i32,
+                                                    Relop_i(
+                                                      Ne)),
+                                                  Br_if(
+                                                    0),
+                                                  Local_get(
+                                                    7),
+                                                  EConstNum(
+                                                    ConstInt32(
+                                                      4w)),
+                                                  Binop(
+                                                    T_i32,
+                                                    Binop_i(
+                                                      Add)),
+                                                  Local_set(
+                                                    7),
+                                                  Br(1)])]),
+                                          Local_get(7),
+                                          Local_get(12),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Ge(U))),
+                                          Br_if(1)],
+                                        NIL),
+                                      Loop(
+                                        Tbv(NONE),
+                                        [
+                                          Local_get(7),
+                                          Local_get(8),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_tee(9),
+                                          Local_get(0),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(2),
+                                          Local_get(9),
+                                          Local_get(1),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Sub)),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(1),
+                                          Local_get(9),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Gt(U))),
+                                          Select(NONE),
+                                          Local_tee(10),
+                                          Load(
+                                            T_i32,
+                                            SOME(
+                                              (Tp_i8, U)),
+                                            0,
+                                            0),
+                                          Local_get(7),
+                                          Local_get(11),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Load(
+                                            T_i32,
+                                            SOME(
+                                              (Tp_i8, U)),
+                                            0,
+                                            0),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Ne)),
+                                          Br_if(1),
+                                          Local_get(7),
                                           EConstNum(
                                             ConstInt32(1w)),
                                           Binop(
                                             T_i32,
                                             Binop_i(Add)),
-                                          Local_tee(13),
-                                          Local_get(15),
+                                          Local_tee(7),
+                                          Local_get(12),
                                           Relop(
                                             T_i32,
                                             Relop_i(Lt(U))),
-                                          Br_if(1)],
-                                        NIL)]),
+                                          Br_if(0)])]),
                                   Local_get(6),
-                                  Local_get(13),
+                                  Local_get(7),
                                   Relop(T_i32, Relop_i(Lt(U))),
                                   If(
                                     Tbv(NONE),
                                     [
                                       Local_get(20),
-                                      Local_get(12),
+                                      Local_get(8),
                                       Binop(
                                         T_i32,
                                         Binop_i(Sub)),
                                       Local_set(16),
-                                      Local_get(15),
-                                      Local_get(13),
+                                      Local_get(12),
+                                      Local_get(7),
                                       Local_tee(6),
                                       Relop(
                                         T_i32,
@@ -34694,7 +36755,7 @@ lemma `enc_chain_tokenize`
                       Select(NONE),
                       Local_set(6),
                       Local_get(5),
-                      Local_get(11),
+                      Local_get(13),
                       Relop(T_i32, Relop_i(Ne)),
                       If(
                         Tbv(NONE),
@@ -34704,7 +36765,7 @@ lemma `enc_chain_tokenize`
                           Relop(T_i32, Relop_i(Gt(U))),
                           If(
                             Tbv(NONE),
-                            [Local_get(10), Local_get(2),
+                            [Local_get(14), Local_get(2),
                              Local_get(5),
                              Binop(T_i32, Binop_i(Add)),
                              Load(T_i32, SOME((Tp_i8, U)), 0, 0),
@@ -34714,17 +36775,17 @@ lemma `enc_chain_tokenize`
                              EConstNum(ConstInt32(8w)),
                              Binop(T_i32, Binop_i(Add)),
                              Binop(T_i32, Binop_i(Add)),
-                             Local_set(10), Local_get(24),
-                             Local_get(14),
+                             Local_set(14), Local_get(24),
+                             Local_get(15),
                              EConstNum(ConstInt32(2w)),
                              Binop(T_i32, Binop_i(Shl)),
                              Binop(T_i32, Binop_i(Add)),
                              Local_get(17),
                              Store(T_i32, NONE, 0, 0),
-                             Local_get(14),
+                             Local_get(15),
                              EConstNum(ConstInt32(1w)),
                              Binop(T_i32, Binop_i(Add)),
-                             Local_set(14), Local_get(11),
+                             Local_set(15), Local_get(13),
                              Local_set(5)],
                             [Local_get(27), Local_set(6),
                              Local_get(29), Local_set(16)]),
@@ -34735,7 +36796,7 @@ lemma `enc_chain_tokenize`
                       Relop(T_i32, Relop_i(Lt(U))),
                       Br_if(0),
                       Local_get(6),
-                      EConstNum(ConstInt32(32w)),
+                      EConstNum(ConstInt32(16w)),
                       Relop(T_i32, Relop_i(Ge(U))),
                       Br_if(0),
                       Local_get(5),
@@ -34751,19 +36812,19 @@ lemma `enc_chain_tokenize`
                       Local_get(5),
                       EConstNum(ConstInt32(1w)),
                       Binop(T_i32, Binop_i(Add)),
-                      Local_set(11),
+                      Local_set(13),
                       Br(1)])]),
               Local_get(2),
               Local_get(5),
               Binop(T_i32, Binop_i(Add)),
-              Local_set(9),
+              Local_set(11),
               Local_get(6),
               EConstNum(ConstInt32(3w)),
               Relop(T_i32, Relop_i(Lt(U))),
               If(
                 Tbv(SOME(T_num(T_i32))),
-                [EConstNum(ConstInt32(1w)), Local_set(6), Local_get(10),
-                 Local_get(9), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                [EConstNum(ConstInt32(1w)), Local_set(6), Local_get(14),
+                 Local_get(11), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                  Local_tee(17), EConstNum(ConstInt32(144w)),
                  Relop(T_i32, Relop_i(Ge(U))), EConstNum(ConstInt32(8w)),
                  Binop(T_i32, Binop_i(Add)), Binop(T_i32, Binop_i(Add))],
@@ -34776,7 +36837,7 @@ lemma `enc_chain_tokenize`
                   Local_get(6),
                   EConstNum(ConstInt32(3w)),
                   Binop(T_i32, Binop_i(Sub)),
-                  Local_tee(7),
+                  Local_tee(10),
                   EConstNum(ConstInt32(4w)),
                   Binop(T_i32, Binop_i(Or)),
                   Unop(T_i32, Unop_i(Clz)),
@@ -34784,7 +36845,7 @@ lemma `enc_chain_tokenize`
                   Local_tee(19),
                   EConstNum(ConstInt32(2w)),
                   Binop(T_i32, Binop_i(Shl)),
-                  Local_get(7),
+                  Local_get(10),
                   Local_get(19),
                   Binop(T_i32, Binop_i(Shr(U))),
                   Binop(T_i32, Binop_i(Add)),
@@ -34800,14 +36861,14 @@ lemma `enc_chain_tokenize`
                      EConstNum(ConstInt32(0w)), Local_set(19)],
                     NIL),
                   Local_get(21),
-                  Local_get(7),
+                  Local_get(10),
                   EConstNum(ConstInt32(1w)),
                   Local_get(19),
                   Binop(T_i32, Binop_i(Shl)),
                   EConstNum(ConstInt32(1w)),
                   Binop(T_i32, Binop_i(Sub)),
                   Binop(T_i32, Binop_i(And)),
-                  Local_tee(7),
+                  Local_tee(10),
                   EConstNum(ConstInt32(9w)),
                   Binop(T_i32, Binop_i(Shl)),
                   Binop(T_i32, Binop_i(Or)),
@@ -34839,7 +36900,7 @@ lemma `enc_chain_tokenize`
                   Binop(T_i32, Binop_i(Or)),
                   Binop(T_i32, Binop_i(Or)),
                   Local_set(17),
-                  Local_get(10),
+                  Local_get(14),
                   Local_get(19),
                   Local_get(22),
                   Binop(T_i32, Binop_i(Add)),
@@ -34850,18 +36911,18 @@ lemma `enc_chain_tokenize`
                   Binop(T_i32, Binop_i(Add)),
                   Binop(T_i32, Binop_i(Add)),
                   Binop(T_i32, Binop_i(Add))]),
-              Local_set(10),
+              Local_set(14),
               Local_get(24),
-              Local_get(14),
+              Local_get(15),
               EConstNum(ConstInt32(2w)),
               Binop(T_i32, Binop_i(Shl)),
               Binop(T_i32, Binop_i(Add)),
               Local_get(17),
               Store(T_i32, NONE, 0, 0),
-              Local_get(14),
+              Local_get(15),
               EConstNum(ConstInt32(1w)),
               Binop(T_i32, Binop_i(Add)),
-              Local_set(14),
+              Local_set(15),
               Local_get(5),
               Local_get(6),
               Binop(T_i32, Binop_i(Add)),
@@ -34879,10 +36940,10 @@ lemma `enc_chain_tokenize`
                    ∃ t7 : W32,
                      ∃ t8 : W32,
                        ∃ t9 : W32,
-                         ∃ t11 : W32,
-                           ∃ t12 : W32,
-                             ∃ t13 : W32,
-                               ∃ t15 : W32,
+                         ∃ t10 : W32,
+                           ∃ t11 : W32,
+                             ∃ t12 : W32,
+                               ∃ t13 : W32,
                                  ∃ t16 : W32,
                                    ∃ t17 : W32,
                                      ∃ t18 : W32,
@@ -34937,10 +36998,7 @@ lemma `enc_chain_tokenize`
                                                           V_num(
                                                             ConstInt32(t9)),
                                                           V_num(
-                                                            ConstInt32(
-                                                              word(
-                                                                enc_price(
-                                                                  ts)))),
+                                                            ConstInt32(t10)),
                                                           V_num(
                                                             ConstInt32(t11)),
                                                           V_num(
@@ -34950,9 +37008,12 @@ lemma `enc_chain_tokenize`
                                                           V_num(
                                                             ConstInt32(
                                                               word(
-                                                                LENGTH(ts)))),
+                                                                enc_price(
+                                                                  ts)))),
                                                           V_num(
-                                                            ConstInt32(t15)),
+                                                            ConstInt32(
+                                                              word(
+                                                                LENGTH(ts)))),
                                                           V_num(
                                                             ConstInt32(t16)),
                                                           V_num(
@@ -35026,10 +37087,10 @@ then
                    ∃ t7 : W32,
                      ∃ t8 : W32,
                        ∃ t9 : W32,
-                         ∃ t11 : W32,
-                           ∃ t12 : W32,
-                             ∃ t13 : W32,
-                               ∃ t15 : W32,
+                         ∃ t10 : W32,
+                           ∃ t11 : W32,
+                             ∃ t12 : W32,
+                               ∃ t13 : W32,
                                  ∃ t16 : W32,
                                    ∃ t17 : W32,
                                      ∃ t18 : W32,
@@ -35084,10 +37145,7 @@ then
                                                           V_num(
                                                             ConstInt32(t9)),
                                                           V_num(
-                                                            ConstInt32(
-                                                              word(
-                                                                enc_price(
-                                                                  ts)))),
+                                                            ConstInt32(t10)),
                                                           V_num(
                                                             ConstInt32(t11)),
                                                           V_num(
@@ -35097,9 +37155,12 @@ then
                                                           V_num(
                                                             ConstInt32(
                                                               word(
-                                                                LENGTH(ts)))),
+                                                                enc_price(
+                                                                  ts)))),
                                                           V_num(
-                                                            ConstInt32(t15)),
+                                                            ConstInt32(
+                                                              word(
+                                                                LENGTH(ts)))),
                                                           V_num(
                                                             ConstInt32(t16)),
                                                           V_num(
@@ -35159,7 +37220,7 @@ then
             Tbv(NONE),
             [
               Local_get(5),
-              Local_set(11),
+              Local_set(13),
               Loop(
                 Tbv(NONE),
                 [
@@ -35169,29 +37230,34 @@ then
                       EConstNum(ConstInt32(2w)),
                       Local_set(6),
                       Local_get(2),
-                      Local_get(11),
+                      Local_get(13),
                       Binop(T_i32, Binop_i(Add)),
-                      Local_set(9),
+                      Local_set(11),
                       Local_get(3),
-                      Local_get(11),
+                      Local_get(13),
                       Binop(T_i32, Binop_i(Sub)),
-                      Local_tee(15),
+                      Local_tee(12),
                       EConstNum(ConstInt32(3w)),
                       Relop(T_i32, Relop_i(Lt(U))),
                       Br_if(0),
                       EConstNum(ConstInt32(258w)),
-                      Local_get(15),
-                      Local_get(15),
+                      Local_get(12),
+                      Local_get(12),
                       EConstNum(ConstInt32(258w)),
                       Relop(T_i32, Relop_i(Ge(U))),
                       Select(NONE),
-                      Local_set(15),
+                      Local_set(12),
                       Local_get(1),
-                      Local_get(11),
+                      Local_get(13),
                       Binop(T_i32, Binop_i(Add)),
                       Local_tee(20),
-                      Local_set(12),
-                      EConstNum(ConstInt32(64w)),
+                      Local_set(8),
+                      EConstNum(ConstInt32(12w)),
+                      EConstNum(ConstInt32(32w)),
+                      Local_get(5),
+                      Local_get(13),
+                      Relop(T_i32, Relop_i(Ne)),
+                      Select(NONE),
                       Local_set(26),
                       Loop(
                         Tbv(NONE),
@@ -35201,39 +37267,39 @@ then
                             [
                               Local_get(20),
                               Local_get(23),
-                              Local_get(12),
+                              Local_get(8),
                               EConstNum(ConstInt32(1w)),
                               Binop(T_i32, Binop_i(Shl)),
                               Binop(T_i32, Binop_i(Add)),
                               Load(T_i32, SOME((Tp_i16, U)), 0, 0),
-                              Local_tee(12),
+                              Local_tee(8),
                               Relop(T_i32, Relop_i(Le(U))),
                               Br_if(0),
                               Local_get(20),
-                              Local_get(12),
+                              Local_get(8),
                               Binop(T_i32, Binop_i(Sub)),
                               EConstNum(ConstInt32(32768w)),
                               Relop(T_i32, Relop_i(Gt(U))),
                               Br_if(0),
                               Local_get(6),
-                              Local_get(12),
+                              Local_get(8),
                               Binop(T_i32, Binop_i(Add)),
-                              Local_tee(8),
+                              Local_tee(9),
                               Local_get(0),
                               Binop(T_i32, Binop_i(Add)),
                               Local_get(2),
-                              Local_get(8),
+                              Local_get(9),
                               Local_get(1),
                               Binop(T_i32, Binop_i(Sub)),
                               Binop(T_i32, Binop_i(Add)),
                               Local_get(1),
-                              Local_get(8),
+                              Local_get(9),
                               Relop(T_i32, Relop_i(Gt(U))),
                               Select(NONE),
-                              Local_tee(7),
+                              Local_tee(10),
                               Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                               Local_get(6),
-                              Local_get(9),
+                              Local_get(11),
                               Binop(T_i32, Binop_i(Add)),
                               Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                               Relop(T_i32, Relop_i(Eq)),
@@ -35241,84 +37307,202 @@ then
                                 Tbv(NONE),
                                 [
                                   EConstNum(ConstInt32(0w)),
-                                  Local_set(13),
-                                  Loop(
+                                  Local_set(7),
+                                  Block(
                                     Tbv(NONE),
                                     [
+                                      Local_get(1),
+                                      Local_get(8),
+                                      Relop(
+                                        T_i32,
+                                        Relop_i(Le(U))),
+                                      Local_get(8),
                                       Local_get(12),
-                                      Local_get(13),
-                                      Binop(
-                                        T_i32,
-                                        Binop_i(Add)),
-                                      Local_tee(8),
-                                      Local_get(0),
-                                      Binop(
-                                        T_i32,
-                                        Binop_i(Add)),
-                                      Local_get(2),
-                                      Local_get(8),
-                                      Local_get(1),
-                                      Binop(
-                                        T_i32,
-                                        Binop_i(Sub)),
                                       Binop(
                                         T_i32,
                                         Binop_i(Add)),
                                       Local_get(1),
-                                      Local_get(8),
                                       Relop(
                                         T_i32,
-                                        Relop_i(Gt(U))),
-                                      Select(NONE),
-                                      Local_tee(7),
-                                      Load(
-                                        T_i32,
-                                        SOME((Tp_i8, U)),
-                                        0,
-                                        0),
-                                      Local_get(9),
-                                      Local_get(13),
+                                        Relop_i(Le(U))),
                                       Binop(
                                         T_i32,
-                                        Binop_i(Add)),
-                                      Load(
-                                        T_i32,
-                                        SOME((Tp_i8, U)),
-                                        0,
-                                        0),
-                                      Relop(
-                                        T_i32,
-                                        Relop_i(Eq)),
+                                        Binop_i(Or)),
                                       If(
                                         Tbv(NONE),
                                         [
-                                          Local_get(13),
+                                          Local_get(0),
+                                          Local_get(8),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(2),
+                                          Local_get(8),
+                                          Local_get(1),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Sub)),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(1),
+                                          Local_get(8),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Gt(U))),
+                                          Select(NONE),
+                                          Local_set(9),
+                                          Loop(
+                                            Tbv(NONE),
+                                            [
+                                              Block(
+                                                Tbv(NONE),
+                                                [
+                                                  Local_get(
+                                                    7),
+                                                  EConstNum(
+                                                    ConstInt32(
+                                                      4w)),
+                                                  Binop(
+                                                    T_i32,
+                                                    Binop_i(
+                                                      Add)),
+                                                  Local_get(
+                                                    12),
+                                                  Relop(
+                                                    T_i32,
+                                                    Relop_i(
+                                                      Gt(
+                                                        U))),
+                                                  Br_if(
+                                                    0),
+                                                  Local_get(
+                                                    7),
+                                                  Local_get(
+                                                    9),
+                                                  Binop(
+                                                    T_i32,
+                                                    Binop_i(
+                                                      Add)),
+                                                  Load(
+                                                    T_i32,
+                                                    NONE,
+                                                    0,
+                                                    0),
+                                                  Local_get(
+                                                    7),
+                                                  Local_get(
+                                                    11),
+                                                  Binop(
+                                                    T_i32,
+                                                    Binop_i(
+                                                      Add)),
+                                                  Load(
+                                                    T_i32,
+                                                    NONE,
+                                                    0,
+                                                    0),
+                                                  Relop(
+                                                    T_i32,
+                                                    Relop_i(
+                                                      Ne)),
+                                                  Br_if(
+                                                    0),
+                                                  Local_get(
+                                                    7),
+                                                  EConstNum(
+                                                    ConstInt32(
+                                                      4w)),
+                                                  Binop(
+                                                    T_i32,
+                                                    Binop_i(
+                                                      Add)),
+                                                  Local_set(
+                                                    7),
+                                                  Br(1)])]),
+                                          Local_get(7),
+                                          Local_get(12),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Ge(U))),
+                                          Br_if(1)],
+                                        NIL),
+                                      Loop(
+                                        Tbv(NONE),
+                                        [
+                                          Local_get(7),
+                                          Local_get(8),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_tee(9),
+                                          Local_get(0),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(2),
+                                          Local_get(9),
+                                          Local_get(1),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Sub)),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Local_get(1),
+                                          Local_get(9),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Gt(U))),
+                                          Select(NONE),
+                                          Local_tee(10),
+                                          Load(
+                                            T_i32,
+                                            SOME(
+                                              (Tp_i8, U)),
+                                            0,
+                                            0),
+                                          Local_get(7),
+                                          Local_get(11),
+                                          Binop(
+                                            T_i32,
+                                            Binop_i(Add)),
+                                          Load(
+                                            T_i32,
+                                            SOME(
+                                              (Tp_i8, U)),
+                                            0,
+                                            0),
+                                          Relop(
+                                            T_i32,
+                                            Relop_i(Ne)),
+                                          Br_if(1),
+                                          Local_get(7),
                                           EConstNum(
                                             ConstInt32(1w)),
                                           Binop(
                                             T_i32,
                                             Binop_i(Add)),
-                                          Local_tee(13),
-                                          Local_get(15),
+                                          Local_tee(7),
+                                          Local_get(12),
                                           Relop(
                                             T_i32,
                                             Relop_i(Lt(U))),
-                                          Br_if(1)],
-                                        NIL)]),
+                                          Br_if(0)])]),
                                   Local_get(6),
-                                  Local_get(13),
+                                  Local_get(7),
                                   Relop(T_i32, Relop_i(Lt(U))),
                                   If(
                                     Tbv(NONE),
                                     [
                                       Local_get(20),
-                                      Local_get(12),
+                                      Local_get(8),
                                       Binop(
                                         T_i32,
                                         Binop_i(Sub)),
                                       Local_set(16),
-                                      Local_get(15),
-                                      Local_get(13),
+                                      Local_get(12),
+                                      Local_get(7),
                                       Local_tee(6),
                                       Relop(
                                         T_i32,
@@ -35350,7 +37534,7 @@ then
                       Select(NONE),
                       Local_set(6),
                       Local_get(5),
-                      Local_get(11),
+                      Local_get(13),
                       Relop(T_i32, Relop_i(Ne)),
                       If(
                         Tbv(NONE),
@@ -35360,7 +37544,7 @@ then
                           Relop(T_i32, Relop_i(Gt(U))),
                           If(
                             Tbv(NONE),
-                            [Local_get(10), Local_get(2),
+                            [Local_get(14), Local_get(2),
                              Local_get(5),
                              Binop(T_i32, Binop_i(Add)),
                              Load(T_i32, SOME((Tp_i8, U)), 0, 0),
@@ -35370,17 +37554,17 @@ then
                              EConstNum(ConstInt32(8w)),
                              Binop(T_i32, Binop_i(Add)),
                              Binop(T_i32, Binop_i(Add)),
-                             Local_set(10), Local_get(24),
-                             Local_get(14),
+                             Local_set(14), Local_get(24),
+                             Local_get(15),
                              EConstNum(ConstInt32(2w)),
                              Binop(T_i32, Binop_i(Shl)),
                              Binop(T_i32, Binop_i(Add)),
                              Local_get(17),
                              Store(T_i32, NONE, 0, 0),
-                             Local_get(14),
+                             Local_get(15),
                              EConstNum(ConstInt32(1w)),
                              Binop(T_i32, Binop_i(Add)),
-                             Local_set(14), Local_get(11),
+                             Local_set(15), Local_get(13),
                              Local_set(5)],
                             [Local_get(27), Local_set(6),
                              Local_get(29), Local_set(16)]),
@@ -35391,7 +37575,7 @@ then
                       Relop(T_i32, Relop_i(Lt(U))),
                       Br_if(0),
                       Local_get(6),
-                      EConstNum(ConstInt32(32w)),
+                      EConstNum(ConstInt32(16w)),
                       Relop(T_i32, Relop_i(Ge(U))),
                       Br_if(0),
                       Local_get(5),
@@ -35407,19 +37591,19 @@ then
                       Local_get(5),
                       EConstNum(ConstInt32(1w)),
                       Binop(T_i32, Binop_i(Add)),
-                      Local_set(11),
+                      Local_set(13),
                       Br(1)])]),
               Local_get(2),
               Local_get(5),
               Binop(T_i32, Binop_i(Add)),
-              Local_set(9),
+              Local_set(11),
               Local_get(6),
               EConstNum(ConstInt32(3w)),
               Relop(T_i32, Relop_i(Lt(U))),
               If(
                 Tbv(SOME(T_num(T_i32))),
-                [EConstNum(ConstInt32(1w)), Local_set(6), Local_get(10),
-                 Local_get(9), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                [EConstNum(ConstInt32(1w)), Local_set(6), Local_get(14),
+                 Local_get(11), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
                  Local_tee(17), EConstNum(ConstInt32(144w)),
                  Relop(T_i32, Relop_i(Ge(U))), EConstNum(ConstInt32(8w)),
                  Binop(T_i32, Binop_i(Add)), Binop(T_i32, Binop_i(Add))],
@@ -35432,7 +37616,7 @@ then
                   Local_get(6),
                   EConstNum(ConstInt32(3w)),
                   Binop(T_i32, Binop_i(Sub)),
-                  Local_tee(7),
+                  Local_tee(10),
                   EConstNum(ConstInt32(4w)),
                   Binop(T_i32, Binop_i(Or)),
                   Unop(T_i32, Unop_i(Clz)),
@@ -35440,7 +37624,7 @@ then
                   Local_tee(19),
                   EConstNum(ConstInt32(2w)),
                   Binop(T_i32, Binop_i(Shl)),
-                  Local_get(7),
+                  Local_get(10),
                   Local_get(19),
                   Binop(T_i32, Binop_i(Shr(U))),
                   Binop(T_i32, Binop_i(Add)),
@@ -35456,14 +37640,14 @@ then
                      EConstNum(ConstInt32(0w)), Local_set(19)],
                     NIL),
                   Local_get(21),
-                  Local_get(7),
+                  Local_get(10),
                   EConstNum(ConstInt32(1w)),
                   Local_get(19),
                   Binop(T_i32, Binop_i(Shl)),
                   EConstNum(ConstInt32(1w)),
                   Binop(T_i32, Binop_i(Sub)),
                   Binop(T_i32, Binop_i(And)),
-                  Local_tee(7),
+                  Local_tee(10),
                   EConstNum(ConstInt32(9w)),
                   Binop(T_i32, Binop_i(Shl)),
                   Binop(T_i32, Binop_i(Or)),
@@ -35495,7 +37679,7 @@ then
                   Binop(T_i32, Binop_i(Or)),
                   Binop(T_i32, Binop_i(Or)),
                   Local_set(17),
-                  Local_get(10),
+                  Local_get(14),
                   Local_get(19),
                   Local_get(22),
                   Binop(T_i32, Binop_i(Add)),
@@ -35506,25 +37690,25 @@ then
                   Binop(T_i32, Binop_i(Add)),
                   Binop(T_i32, Binop_i(Add)),
                   Binop(T_i32, Binop_i(Add))]),
-              Local_set(10),
+              Local_set(14),
               Local_get(24),
-              Local_get(14),
+              Local_get(15),
               EConstNum(ConstInt32(2w)),
               Binop(T_i32, Binop_i(Shl)),
               Binop(T_i32, Binop_i(Add)),
               Local_get(17),
               Store(T_i32, NONE, 0, 0),
-              Local_get(14),
+              Local_get(15),
               EConstNum(ConstInt32(1w)),
               Binop(T_i32, Binop_i(Add)),
-              Local_set(14),
+              Local_set(15),
               Local_get(5),
               Local_get(6),
               Binop(T_i32, Binop_i(Add)),
               Local_set(5),
               Br(1)],
             NIL)])],
-    (LENGTH(xs) + 1) * 1221628)
+    (LENGTH(xs) + 1) * 1899066)
 ```
 
 ## Standard queue safety and weight rescaling
@@ -36335,59 +38519,95 @@ enc_standard_scan_code ==
     i32.gt_u
     i32.eqz
     if
-      local.get 0
-      local.get 5
-      i32.add
-      local.tee 9
-      local.get 2
-      local.get 5
-      local.get 1
-      i32.sub
-      i32.add
-      local.tee 8
-      local.get 1
-      local.get 5
-      i32.gt_u
-      select
-      i32.load8_u offset=0 align=2**0
-      local.set 7
       local.get 23
       local.get 5
       i32.const 1
       i32.shl
       i32.add
       local.get 28
-      local.get 7
-      local.get 9
-      local.get 8
+      local.get 1
       local.get 5
-      i32.const 1
+      i32.le_u
+      local.get 5
+      i32.const 4
       i32.add
       local.get 1
-      i32.lt_u
-      select
-      i32.const 1
+      local.get 3
       i32.add
-      i32.load8_u offset=0 align=2**0
-      i32.const 8
-      i32.shl
-      i32.or
-      local.tee 7
-      local.get 9
-      local.get 8
-      local.get 5
-      i32.const 2
-      i32.add
-      local.get 1
-      i32.lt_u
-      select
-      i32.const 2
-      i32.add
-      i32.load8_u offset=0 align=2**0
-      i32.const 16
-      i32.shl
-      i32.or
-      local.tee 7
+      i32.le_u
+      i32.and
+      if (result i32)
+        local.get 2
+        local.get 5
+        local.get 1
+        i32.sub
+        i32.add
+        i32.load offset=0 align=2**0
+        i32.const 16777215
+        i32.and
+      else
+        local.get 5
+        i32.const 4
+        i32.add
+        local.get 1
+        i32.le_u
+        if (result i32)
+          local.get 0
+          local.get 5
+          i32.add
+          i32.load offset=0 align=2**0
+          i32.const 16777215
+          i32.and
+        else
+          local.get 0
+          local.get 5
+          i32.add
+          local.tee 11
+          local.get 2
+          local.get 5
+          local.get 1
+          i32.sub
+          i32.add
+          local.tee 9
+          local.get 1
+          local.get 5
+          i32.gt_u
+          select
+          i32.load8_u offset=0 align=2**0
+          local.set 10
+          local.get 10
+          local.get 11
+          local.get 9
+          local.get 5
+          i32.const 1
+          i32.add
+          local.get 1
+          i32.lt_u
+          select
+          i32.const 1
+          i32.add
+          i32.load8_u offset=0 align=2**0
+          i32.const 8
+          i32.shl
+          i32.or
+          local.tee 10
+          local.get 11
+          local.get 9
+          local.get 5
+          i32.const 2
+          i32.add
+          local.get 1
+          i32.lt_u
+          select
+          i32.const 2
+          i32.add
+          i32.load8_u offset=0 align=2**0
+          i32.const 16
+          i32.shl
+          i32.or
+        end
+      end
+      local.tee 10
       i32.const 506832829
       i32.mul
       i32.const 18
@@ -36411,7 +38631,7 @@ enc_standard_scan_code ==
     end
   end
   i32.const 10
-  local.set 10
+  local.set 14
   i32.const 0
   local.set 5
   loop
@@ -36421,122 +38641,181 @@ enc_standard_scan_code ==
     i32.eqz
     if
       local.get 5
-      local.set 11
+      local.set 13
       loop
         block
           i32.const 2
           local.set 6
           local.get 2
-          local.get 11
+          local.get 13
           i32.add
-          local.set 9
+          local.set 11
           local.get 3
-          local.get 11
+          local.get 13
           i32.sub
-          local.tee 15
+          local.tee 12
           i32.const 3
           i32.lt_u
           br_if 0
           i32.const 258
-          local.get 15
-          local.get 15
+          local.get 12
+          local.get 12
           i32.const 258
           i32.ge_u
           select
-          local.set 15
+          local.set 12
           local.get 1
-          local.get 11
+          local.get 13
           i32.add
           local.tee 20
-          local.set 12
-          i32.const 64
+          local.set 8
+          i32.const 12
+          i32.const 32
+          local.get 5
+          local.get 13
+          i32.ne
+          select
           local.set 26
           loop
             block
               local.get 20
               local.get 23
-              local.get 12
+              local.get 8
               i32.const 1
               i32.shl
               i32.add
               i32.load16_u offset=0 align=2**0
-              local.tee 12
+              local.tee 8
               i32.le_u
               br_if 0
               local.get 20
-              local.get 12
+              local.get 8
               i32.sub
               i32.const 32768
               i32.gt_u
               br_if 0
               local.get 6
-              local.get 12
+              local.get 8
               i32.add
-              local.tee 8
+              local.tee 9
               local.get 0
               i32.add
               local.get 2
-              local.get 8
+              local.get 9
               local.get 1
               i32.sub
               i32.add
               local.get 1
-              local.get 8
+              local.get 9
               i32.gt_u
               select
-              local.tee 7
+              local.tee 10
               i32.load8_u offset=0 align=2**0
               local.get 6
-              local.get 9
+              local.get 11
               i32.add
               i32.load8_u offset=0 align=2**0
               i32.eq
               if
                 i32.const 0
-                local.set 13
-                loop
+                local.set 7
+                block
+                  local.get 1
+                  local.get 8
+                  i32.le_u
+                  local.get 8
                   local.get 12
-                  local.get 13
-                  i32.add
-                  local.tee 8
-                  local.get 0
-                  i32.add
-                  local.get 2
-                  local.get 8
-                  local.get 1
-                  i32.sub
                   i32.add
                   local.get 1
-                  local.get 8
-                  i32.gt_u
-                  select
-                  local.tee 7
-                  i32.load8_u offset=0 align=2**0
-                  local.get 9
-                  local.get 13
-                  i32.add
-                  i32.load8_u offset=0 align=2**0
-                  i32.eq
+                  i32.le_u
+                  i32.or
                   if
-                    local.get 13
+                    local.get 0
+                    local.get 8
+                    i32.add
+                    local.get 2
+                    local.get 8
+                    local.get 1
+                    i32.sub
+                    i32.add
+                    local.get 1
+                    local.get 8
+                    i32.gt_u
+                    select
+                    local.set 9
+                    loop
+                      block
+                        local.get 7
+                        i32.const 4
+                        i32.add
+                        local.get 12
+                        i32.gt_u
+                        br_if 0
+                        local.get 7
+                        local.get 9
+                        i32.add
+                        i32.load offset=0 align=2**0
+                        local.get 7
+                        local.get 11
+                        i32.add
+                        i32.load offset=0 align=2**0
+                        i32.ne
+                        br_if 0
+                        local.get 7
+                        i32.const 4
+                        i32.add
+                        local.set 7
+                        br 1
+                      end
+                    end
+                    local.get 7
+                    local.get 12
+                    i32.ge_u
+                    br_if 1
+                  end
+                  loop
+                    local.get 7
+                    local.get 8
+                    i32.add
+                    local.tee 9
+                    local.get 0
+                    i32.add
+                    local.get 2
+                    local.get 9
+                    local.get 1
+                    i32.sub
+                    i32.add
+                    local.get 1
+                    local.get 9
+                    i32.gt_u
+                    select
+                    local.tee 10
+                    i32.load8_u offset=0 align=2**0
+                    local.get 7
+                    local.get 11
+                    i32.add
+                    i32.load8_u offset=0 align=2**0
+                    i32.ne
+                    br_if 1
+                    local.get 7
                     i32.const 1
                     i32.add
-                    local.tee 13
-                    local.get 15
+                    local.tee 7
+                    local.get 12
                     i32.lt_u
-                    br_if 1
+                    br_if 0
                   end
                 end
                 local.get 6
-                local.get 13
+                local.get 7
                 i32.lt_u
                 if
                   local.get 20
-                  local.get 12
+                  local.get 8
                   i32.sub
                   local.set 16
-                  local.get 15
-                  local.get 13
+                  local.get 12
+                  local.get 7
                   local.tee 6
                   i32.le_u
                   br_if 2
@@ -36565,14 +38844,14 @@ enc_standard_scan_code ==
           select
           local.set 6
           local.get 5
-          local.get 11
+          local.get 13
           i32.ne
           if
             local.get 6
             local.get 27
             i32.gt_u
             if
-              local.get 10
+              local.get 14
               local.get 2
               local.get 5
               i32.add
@@ -36583,19 +38862,19 @@ enc_standard_scan_code ==
               i32.const 8
               i32.add
               i32.add
-              local.set 10
+              local.set 14
               local.get 24
-              local.get 14
+              local.get 15
               i32.const 2
               i32.shl
               i32.add
               local.get 17
               i32.store offset=0 align=2**0
-              local.get 14
+              local.get 15
               i32.const 1
               i32.add
-              local.set 14
-              local.get 11
+              local.set 15
+              local.get 13
               local.set 5
             else
               local.get 27
@@ -36610,7 +38889,7 @@ enc_standard_scan_code ==
           i32.lt_u
           br_if 0
           local.get 6
-          i32.const 32
+          i32.const 16
           i32.ge_u
           br_if 0
           local.get 5
@@ -36626,22 +38905,22 @@ enc_standard_scan_code ==
           local.get 5
           i32.const 1
           i32.add
-          local.set 11
+          local.set 13
           br 1
         end
       end
       local.get 2
       local.get 5
       i32.add
-      local.set 9
+      local.set 11
       local.get 6
       i32.const 3
       i32.lt_u
       if (result i32)
         i32.const 1
         local.set 6
-        local.get 10
-        local.get 9
+        local.get 14
+        local.get 11
         i32.load8_u offset=0 align=2**0
         local.tee 17
         i32.const 144
@@ -36658,7 +38937,7 @@ enc_standard_scan_code ==
         local.get 6
         i32.const 3
         i32.sub
-        local.tee 7
+        local.tee 10
         i32.const 4
         i32.or
         i32.clz
@@ -36666,7 +38945,7 @@ enc_standard_scan_code ==
         local.tee 19
         i32.const 2
         i32.shl
-        local.get 7
+        local.get 10
         local.get 19
         i32.shr_u
         i32.add
@@ -36683,14 +38962,14 @@ enc_standard_scan_code ==
           local.set 19
         end
         local.get 21
-        local.get 7
+        local.get 10
         i32.const 1
         local.get 19
         i32.shl
         i32.const 1
         i32.sub
         i32.and
-        local.tee 7
+        local.tee 10
         i32.const 9
         i32.shl
         i32.or
@@ -36722,7 +39001,7 @@ enc_standard_scan_code ==
         i32.or
         i32.or
         local.set 17
-        local.get 10
+        local.get 14
         local.get 19
         local.get 22
         i32.add
@@ -36734,18 +39013,18 @@ enc_standard_scan_code ==
         i32.add
         i32.add
       end
-      local.set 10
+      local.set 14
       local.get 24
-      local.get 14
+      local.get 15
       i32.const 2
       i32.shl
       i32.add
       local.get 17
       i32.store offset=0 align=2**0
-      local.get 14
+      local.get 15
       i32.const 1
       i32.add
-      local.set 14
+      local.set 15
       local.get 5
       local.get 6
       i32.add
@@ -36754,9 +39033,9 @@ enc_standard_scan_code ==
     end
   end
   local.get 4
-  local.get 10
-  i32.store offset=327744 align=2**0
   local.get 14
+  i32.store offset=327744 align=2**0
+  local.get 15
 ```
 
 program `enc_basic_block_code`
@@ -100486,7 +102765,7 @@ lemma `enc_chain_price_init`
 
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
-  (hp src work saved v5 v7 v8 v9 v25 : W32) (hist xs data : List[Byte])
+  (hp src work saved v5 v9 v10 v11 v25 : W32) (hist xs data : List[Byte])
   (slots pool : List[W32]) (labs : List[SAssn]) (fp : GProp),
   sl_triple_g(
     G,
@@ -100523,12 +102802,12 @@ lemma `enc_chain_price_init`
       && lc == [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(work)), V_num(ConstInt32(v5)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32((work +₃₂ 196672w))),
           V_num(ConstInt32((work +₃₂ 64w))), V_num(ConstInt32(v25)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
@@ -100551,7 +102830,7 @@ lemma `enc_chain_price_init`
              * arr(val((work +₃₂ 64w)), pool)
              * pts(val(work) + 327744, serialise_i32(saved))
              * fp(gs, ms))(h)),
-    [EConstNum(ConstInt32(10w)), Local_set(10), EConstNum(ConstInt32(0w)),
+    [EConstNum(ConstInt32(10w)), Local_set(14), EConstNum(ConstInt32(0w)),
      Local_set(5)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
@@ -100559,12 +102838,12 @@ lemma `enc_chain_price_init`
       && lc == [V_num(ConstInt32(hp)), V_num(ConstInt32(word(LENGTH(hist)))),
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(work)), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(10w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
+          V_num(ConstInt32(v11)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+          V_num(ConstInt32(10w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
-          V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
           V_num(ConstInt32((work +₃₂ 196672w))),
           V_num(ConstInt32((work +₃₂ 64w))), V_num(ConstInt32(v25)),
           V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
@@ -100595,7 +102874,7 @@ lemma `enc_chain_save`
 ```
 ∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
   (
-    hp src work saved v25 v6 v7 v8 v9 v11 v12 v13 v15 v16 v17 v18 v19 v20 v21 v22 v26 v27 v29 : W32)
+    hp src work saved v25 v6 v7 v8 v9 v10 v11 v12 v13 v16 v17 v18 v19 v20 v21 v22 v26 v27 v29 : W32)
   (hist xs data : List[Byte]) (slots pool : List[W32]) (labs : List[SAssn])
   (fp : GProp) (ts : List[FixedToken]),
   sl_triple_g(
@@ -100634,10 +102913,10 @@ lemma `enc_chain_save`
           V_num(ConstInt32(src)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(work)), V_num(ConstInt32(word(LENGTH(xs)))),
           V_num(ConstInt32(v6)), V_num(ConstInt32(v7)), V_num(ConstInt32(v8)),
-          V_num(ConstInt32(v9)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(v9)), V_num(ConstInt32(v10)),
           V_num(ConstInt32(v11)), V_num(ConstInt32(v12)),
-          V_num(ConstInt32(v13)), V_num(ConstInt32(word(LENGTH(ts)))),
-          V_num(ConstInt32(v15)), V_num(ConstInt32(v16)),
+          V_num(ConstInt32(v13)), V_num(ConstInt32(word(enc_price(ts)))),
+          V_num(ConstInt32(word(LENGTH(ts)))), V_num(ConstInt32(v16)),
           V_num(ConstInt32(v17)), V_num(ConstInt32(v18)),
           V_num(ConstInt32(v19)), V_num(ConstInt32(v20)),
           V_num(ConstInt32(v21)), V_num(ConstInt32(v22)),
@@ -100662,7 +102941,7 @@ lemma `enc_chain_save`
                  val((work +₃₂ 64w)),
                  APPEND(MAP(enc_token_word, ts), pool))
              * fp(gs, ms))(h)),
-    [Local_get(4), Local_get(10), Store(T_i32, NONE, 0, 327744), Local_get(14)],
+    [Local_get(4), Local_get(14), Store(T_i32, NONE, 0, 327744), Local_get(15)],
     (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
     (ms : Num) => (h : Heap) =>
       ∃ ts : List[FixedToken],
@@ -105168,8 +107447,8 @@ then
                       * fp(gs, ms))(h)))(args, gs, ms, h),
     [Call(8)],
     4 + (
-      8589934601 + (LENGTH(hist) + LENGTH(xs) + 1) * 79 + (
-        2 + (LENGTH(xs) + 1) * 1221628 + 4)))
+      8589934601 + (LENGTH(hist) + LENGTH(xs) + 1) * 99 + (
+        2 + (LENGTH(xs) + 1) * 1899066 + 4)))
 ```
 
 lemma `enc_basic_block_call_term`

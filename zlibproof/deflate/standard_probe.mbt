@@ -35,7 +35,7 @@ let chain_probe_vars : String = fast_span_vars+"∀ prev : Word[32], ∀ data : 
 let chain_try_vars : String = chain_probe_vars+"∀ n : Num, ∀ delta : Word[32], ∀ from : Num, ∀ r : Num, "
 
 ///|
-let chain_probe_temps : Array[Int] = [7,8,13]
+let chain_probe_temps : Array[Int] = [7,9,10]
 
 ///|
 fn chain_match_rules() -> Unit raise {
@@ -54,9 +54,9 @@ fn chain_match_rules() -> Unit raise {
 fn chain_probe_regs() -> Array[String] {
   let lc = chain_registers()
   lc[6] = "word(n)"
-  lc[9] = "word_add(src,word(i))"
-  lc[12] = "word(from)"
-  lc[15] = "word(limit)"
+  lc[11] = "word_add(src,word(i))"
+  lc[8] = "word(from)"
+  lc[12] = "word(limit)"
   lc[16] = "delta"
   lc[20] = "word(\{search_cur})"
   lc[23] = "prev"
@@ -78,7 +78,7 @@ fn chain_temps(lc : Array[String],temps : Array[Int]) -> String {
 ///|
 fn chain_exit() -> String {
   let lc = chain_probe_regs()
-  let temp = chain_temps(lc,chain_probe_temps+[12,26])
+  let temp = chain_temps(lc,chain_probe_temps+[8,26])
   state_lambda+"vs == NIL && (∃ n : Num, ∃ delta : Word[32], "+temp+
     "\{chain_probe_req} && \{chain_best} && lc == \{values(lc)} && \{chain_probe_mem()}(h))"
 }
@@ -120,7 +120,7 @@ fn chain_countdown() -> Fragment raise {
 ///|
 fn chain_tested() -> String {
   let lc = chain_probe_regs()
-  let temp = chain_temps(lc,[7,8])
+  let temp = chain_temps(lc,[9,10])
   state_lambda+"∃ from : Num, ∃ flag : Word[32], "+temp+
     "vs == \{values(["flag"])} && lc == \{values(lc)} && \{chain_checked} && \{chain_probe_mem()}(h)"
 }
@@ -129,7 +129,7 @@ fn chain_tested() -> String {
 fn chain_guard() -> Fragment raise {
   let ops = chain_probes()
   let lc = chain_probe_regs()
-  lc[12] = "word(link)"
+  lc[8] = "word(link)"
   let vars = chain_probe_vars+"∀ n : Num, ∀ delta : Word[32], ∀ link : Num, ∀ r : Num, "+fast_regs(lc)
   let pre = join_state(lc,"\{chain_active} && link < 65536",chain_probe_mem())
   let idx = "val(word_jshl((word((link : Num)) : Word[32]),word(1)))"
@@ -155,21 +155,23 @@ fn chain_guard() -> Fragment raise {
 ///|
 fn chain_improve(ext : Fragment) -> Fragment raise {
   let ops = chain_probes()
-  let (start,_,finish) = split_loop(@basics.strip_comb(ops[ops.length()-6]).1.to_array()[1])
+  let if_ops = @basics.dest_list(@basics.strip_comb(ops[ops.length()-6]).1.to_array()[1]).to_array()
+  let start = if_ops[:2].to_owned()
+  let finish = if_ops[3:].to_owned()
   let lc = chain_probe_regs()
   let vars = chain_try_vars+fast_regs(lc)
   let labs = "CONS(\{chain_continue()},\{chain_labels()})"
   let mem = chain_probe_mem()
   let pre = join_state(lc,chain_checked,mem)
-  lc[13] = zero
+  lc[7] = zero
   let ready = join_state(lc,chain_checked,mem)
   let init = fragment("chain_compare_start",vars,"rp",pre,start,ready,labs,[arw([])])
   let extra = region("(h : \{heap}) => (\{chain_checked}) && star(\{chain_mem},\{frame},h)")
   let looped = ext.subst(only_registers(lc)+[("(labs : List[\{sassn}])",labs),("(fp : \{rty})",extra)])
-  let norm = [@equal.gsym(thm("star_assoc")),thm("star_pure_r"),@class.thm("ETA_AX")]
-  let enter = seq([rw(norm),strip(),arw([]),exs(["0",as_word("v7"),as_word("v8")]),arw([thm("enc_matched"),@arith.thm("LT")]),@int.asm_arith_tac])
+  let norm = [thm("st"),@equal.gsym(thm("star_assoc")),thm("star_pure_r"),@class.thm("ETA_AX")]
+  let enter = seq([rw(norm),strip(),arw([]),exs(["0",as_word("v10"),as_word("v9")]),arw([thm("enc_matched"),@arith.thm("LT")]),@int.asm_arith_tac])
   let k = "(k : Num)"
-  lc[13] = "word(k)"
+  lc[7] = "word(k)"
   let post = join_state(lc,"\{chain_checked} && k <= limit && enc_matched(hist,xs,i,from,k)",mem)
   let update = seq([get_fact("enc_sub",[search_cur,chain_from]),
     get_fact("enc_chain_verified",[fast_hist,xs,scan_i,chain_from,k],tac=seq([arw([]),@int.asm_arith_tac])),
@@ -179,8 +181,8 @@ fn chain_improve(ext : Fragment) -> Fragment raise {
   let keep = seq([exs([chain_n,chain_from]),arw([]),@int.asm_arith_tac])
   let check = fragment("chain_improve",chain_try_vars+"∀ k : Num, "+fast_regs(lc),"rp",post,finish,chain_continue(),labs,
     [@int.arith_tac,bail,@int.arith_tac,bail,improve,keep])
-    .hide(["k : Num","v7 : Word[32]","v8 : Word[32]"])
-  let restore = seq([rw(norm),strip(),exs([k,as_word("temp"),as_word("index")]),arw([])])
+    .hide(["k : Num","v9 : Word[32]","v10 : Word[32]"])
+  let restore = seq([rw(norm),strip(),exs([k,as_word("index"),as_word("temp")]),arw([])])
   init.then_(looped.pre(tm(ready),enter)).then_(check.pre(@logic.triple_l_terms(@kernel.concl(looped.safe)).2,restore))
 }
 
@@ -194,9 +196,9 @@ fn chain_probe() -> Fragment raise {
   let z = seq([rw([thm("st")]),strip(),arw([]),exs([chain_n,chain_d,chain_from]+chain_probe_temps.map(j=>as_word("v\{j}"))),
     arw([]),@int.asm_arith_tac])
   let compare = guarded_if(yes,yes.skip(),exact,"flag",nz,z)
-    .hide(["from : Num","flag : Word[32]","v7 : Word[32]","v8 : Word[32]"])
+    .hide(["from : Num","flag : Word[32]","v9 : Word[32]","v10 : Word[32]"])
   let pick = seq([rw([thm("st"),@lists.thm("APPEND")]),strip(),
-    exs([chain_from,as_word("flag"),as_word("t7"),as_word("t8")]),arw([])])
+    exs([chain_from,as_word("flag"),as_word("t9"),as_word("t10")]),arw([])])
   let body = chain_guard().then_(compare.pre(tm(chain_tested()),pick)).then_(chain_countdown())
     .as_state().block0().hide(["n : Num","delta : Word[32]","link : Num"]+chain_probe_temps.map(j=>"v\{j} : Word[32]"))
   let fuel = "(fuel : Num)"

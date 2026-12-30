@@ -6,7 +6,7 @@
 let chain_tape_data : Array[String] = ["i : Num","ts : \{token_list}","pool : \{word_list}"]
 
 ///|
-let chain_tape_temps : Array[Int] = [6,7,8,9,11,12,13,15,16,17,18,19,20,21,22,26,27,29]
+let chain_tape_temps : Array[Int] = [6,7,8,9,10,11,12,13,16,17,18,19,20,21,22,26,27,29]
 
 ///|
 fn chain_tape_state(cond : String) -> String {

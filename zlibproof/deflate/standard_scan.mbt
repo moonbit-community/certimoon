@@ -62,8 +62,8 @@ fn chain_finish() -> Fragment raise {
   let lc = chain_local()
   lc[5] = "word(\{chunk})"
   lc[25] = "v25"
-  lc[10] = candidate_price
-  lc[14] = "word(LENGTH(\{fast_ts}))"
+  lc[14] = candidate_price
+  lc[15] = "word(LENGTH(\{fast_ts}))"
   for j in chain_tape_temps {lc[j]="v\{j}"}
   let mem = stars([cell("work",327744,"saved")],stars(fast_spans+[
     "arr(val(\{block_heads_ptr}),\{fast_slots})","pts(val(\{std_link_ptr}),\{chain_data})",
@@ -81,14 +81,14 @@ fn chain_finish() -> Fragment raise {
 ///|
 fn chain_run() -> Fragment raise {
   let lc = chain_local()
-  let temps = [5,7,8,9,25]
+  let temps = [5,9,10,11,25]
   for j in temps {lc[j]="v\{j}"}
   let vars = chain_vars+temps.map(j=>"∀ v\{j} : Word[32], ").join("")
   let req = "\{fast_bounds} && \{chain_workspace} && LENGTH(\{fast_pool}) == 32768 && LENGTH(\{fast_slots}) == 16384 && LENGTH(\{chain_data}) == 131072"
   let mem = chain_workspace_mem(fast_slots,fast_pool)
   let pre = join_state(lc,req,mem)
   lc[5] = zero
-  lc[10] = "word(10)"
+  lc[14] = "word(10)"
   let ready = join_state(lc,req,mem)
   let rp = std_scan_result(core=true)
   let init = fragment("chain_price_init",vars,rp,pre,chain_ops()[16:20].to_owned(),ready,"labs",[arw([])])

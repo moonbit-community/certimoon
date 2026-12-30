@@ -21,7 +21,7 @@ fn code(name : String) -> String {
 fn check_closure() -> Unit raise {
   let m = stream_manifest
   assert_false(m.producer.is_empty() || m.tools.is_empty())
-  assert_eq(m.sha256,"c8ac2ad688ace77ce7d91f4b668918a659a67a3d9718e575833289cf3fa51d89")
+  assert_eq(m.sha256,"c47356a510aaab5c177e56ac90e560bb6e7de0132c7463d4f775048e9cce974d")
   assert_eq(stream_export_name,"deflate_init")
   assert_eq(stream_export_index,25)
   assert_eq(m.functions.length(),roles.length())
