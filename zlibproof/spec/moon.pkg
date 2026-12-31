@@ -5,6 +5,9 @@ import {
   "moonbit-community/certimoon/logic",
   "moonbit-community/certimoon/zlibproof/util" @proofutil,
   "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/quote",
+  "moonbitlang/hol_light/term_syntax",
+  "moonbitlang/hol_light/num",
   "moonbitlang/hol_light/drule",
   "moonbitlang/hol_light/recursion",
   "moonbitlang/hol_light/ind_types",
@@ -26,8 +29,15 @@ import {
 
 import {
   "moonbit-community/certimoon/zlibproof/spec" @compressspec,
+  "moonbitlang/hol_light/hol_model",
+  "moonbit-community/certimoon/zlibproof/spec/internal/model",
   "moonbitlang/hol_light/testkit",
   "moonbitlang/hol_light/theorems",
   "moonbitlang/core/test",
   "moonbitlang/core/string",
+} for "test"
+
+#cfg(target="wasm")
+import {
+  "moonbit-community/zlib.wasm/adler32" @live,
 } for "test"

@@ -2,42 +2,41 @@
 // copy and seed_copy is newest first and may be arbitrarily long.
 
 ///|
-let ring_ty = "(Num) -> Word[8]"
-
-///|
 fn ring_rules() -> Unit raise {
   let l = @lists.thm
-  let r = "(r : \{ring_ty})"
-  let p = "(p : Num)"
-  let h = "(h : \{bs})"
-  let x = "(x : Word[8])"
-  let i = "(i : Num)"
-  let rp = "∀ r : \{ring_ty}, ∀ p : Num, "
-  let vars = rp + "∀ h : \{bs}, "
-  def("ring_len", "ring_len((n : Num)) == (if n < 32768 { n } else { 32768 })")
-  def("ring_next", "ring_next(\{p}) == (if p == 32767 { 0 } else { SUC(p) })")
-  def(
-    "ring_slot",
-    "ring_slot(\{p},\{i}) == (if i < p { p-SUC(i) } else { p+32768-SUC(i) })",
-  )
-  def("ring_read", "ring_read(\{r},p,d) == r(ring_slot(p,d-1))")
-  def(
+  lift_ring_len()
+  lift_ring_next()
+  lift_ring_slot()
+  lift_ring_read()
+  def_q(
     "ring_history",
-    "ring_history(\{r},p,n) == list_of_seq((j : Num) => r(ring_slot(p,j)),n)",
+    q(
+      (
+        #|ring_history((r : (Num) -> Word[8]), p, n) ==
+        #|  list_of_seq((j : Num) => r(ring_slot(p, j)), n)
+      ),
+    ),
   )
-  def(
-    "ring_push",
-    "ring_push(\{r},\{p},\{x}) == ((j : Num) => if j == p { x } else { r(j) })",
-  )
-  def(
+  lift_ring_push()
+  def_q(
     "ring_tracks",
-    "ring_tracks(\{r},\{p},\{h}) == (p < 32768 && " +
-    "(∀ j : Num, j < LENGTH(h) && j < 32768 → r(ring_slot(p,j)) == EL(j,h)))",
+    q(
+      (
+        #|ring_tracks((r : (Num) -> Word[8]), (p : Num), (h : List[Word[8]])) ==
+        #|  (p < 32768 &&
+        #|  (∀ j : Num, j < LENGTH(h) && j < 32768 → r(ring_slot(p, j)) == EL(j, h)))
+      ),
+    ),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_slot_range",
-    "∀ p : Num, ∀ i : Num, p < 32768 && i < 32768 → " +
-    "ring_slot(p,i) < 32768 && ring_slot(p,i) == MOD(p+32768-SUC(i),32768)",
+    q(
+      (
+        #|∀ p : Num, ∀ i : Num,
+        #|  p < 32768 && i < 32768 →
+        #|  ring_slot(p, i) < 32768 && ring_slot(p, i) == MOD(p + 32768 - SUC(i), 32768)
+      ),
+    ),
     seq([
       gz_strip,
       rw([thm("ring_slot")]),
@@ -50,10 +49,8 @@ fn ring_rules() -> Unit raise {
             @tactics.match_mp_tac(@arith.thm("MOD_UNIQ")),
             @tactics.first(
               @list.List(
-                ["0", "1"].map(q => {
-                  @logic.solve(
-                    seq([@tactics.exists_tac(tm(q)), @int.asm_arith_tac]),
-                  )
+                [q("0"), q("1")].map(witness => {
+                  @logic.solve(seq([exists_q(witness), @int.asm_arith_tac]))
                 }),
               ),
             ),
@@ -63,9 +60,11 @@ fn ring_rules() -> Unit raise {
     ]),
   )
   let shift = [thm("ring_slot"), thm("ring_next")]
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_newest",
-    "∀ p : Num, p < 32768 → ring_next(p) < 32768 && ring_slot(ring_next(p),0) == p",
+    q(
+      "∀ p : Num, p < 32768 → ring_next(p) < 32768 && ring_slot(ring_next(p), 0) == p",
+    ),
     seq([
       gz_gen,
       @tactics.disch_tac,
@@ -75,10 +74,15 @@ fn ring_rules() -> Unit raise {
       @int.asm_arith_tac,
     ]),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_older",
-    "∀ p : Num, ∀ i : Num, p < 32768 && SUC(i) < 32768 → " +
-    "ring_slot(ring_next(p),SUC(i)) == ring_slot(p,i) && !(ring_slot(p,i) == p)",
+    q(
+      (
+        #|∀ p : Num, ∀ i : Num,
+        #|  p < 32768 && SUC(i) < 32768 →
+        #|  ring_slot(ring_next(p), SUC(i)) == ring_slot(p, i) && !(ring_slot(p, i) == p)
+      ),
+    ),
     seq([
       gz_gen,
       @tactics.disch_tac,
@@ -88,11 +92,15 @@ fn ring_rules() -> Unit raise {
       @int.asm_arith_tac,
     ]),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_read_history",
-    vars +
-    "∀ d : Num, ring_tracks(r,p,h) && 1 <= d && d <= LENGTH(h) && d <= 32768 → " +
-    "ring_read(r,p,d) == EL(d-1,h)",
+    q(
+      (
+        #|∀ r : (Num) -> Word[8], ∀ p : Num, ∀ h : List[Word[8]], ∀ d : Num,
+        #|  ring_tracks(r, p, h) && 1 <= d && d <= LENGTH(h) && d <= 32768 →
+        #|  ring_read(r, p, d) == EL(d - 1, h)
+      ),
+    ),
     seq([
       rw([thm("ring_tracks"), thm("ring_read")]),
       gz_strip,
@@ -100,16 +108,19 @@ fn ring_rules() -> Unit raise {
       @int.asm_arith_tac,
     ]),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_history_exact",
-    vars +
-    "ring_tracks(r,p,h) → " +
-    "ring_history(r,p,ring_len(LENGTH(h))) == take(ring_len(LENGTH(h)),h)",
+    q(
+      (
+        #|∀ r : (Num) -> Word[8], ∀ p : Num, ∀ h : List[Word[8]], ring_tracks(r, p, h) →
+        #|  ring_history(r, p, ring_len(LENGTH(h))) == take(ring_len(LENGTH(h)), h)
+      ),
+    ),
     seq([
       rw([thm("ring_tracks"), thm("ring_history")]),
       gz_strip,
-      have(
-        "ring_len(LENGTH(\{h})) <= LENGTH(h) && ring_len(LENGTH(h)) <= 32768",
+      have_q(
+        q("ring_len(LENGTH(h)) <= LENGTH(h) && ring_len(LENGTH(h)) <= 32768"),
         seq([rw([thm("ring_len")]), @class.cond_cases_tac, @int.asm_arith_tac]),
       ),
       @logic.split_conjs(),
@@ -122,22 +133,29 @@ fn ring_rules() -> Unit raise {
     ]),
     kind="theorem",
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_push_tracks",
-    vars +
-    "∀ x : Word[8], ring_tracks(r,p,h) → " +
-    "ring_tracks(ring_push(r,p,x),ring_next(p),CONS(x,h))",
+    q(
+      (
+        #|∀ r : (Num) -> Word[8], ∀ p : Num, ∀ h : List[Word[8]], ∀ x : Word[8],
+        #|  ring_tracks(r, p, h) → ring_tracks(ring_push(r, p, x), ring_next(p), CONS(x, h))
+      ),
+    ),
     seq([
       rw([thm("ring_tracks")]),
       gz_gen,
       @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
-      fixed_fact("ring_newest", [p], arw([])),
+      fixed_fact("ring_newest", [q("p")], arw([])),
       arw([]),
-      @tactics.x_gen_tac(tm(i)),
-      @tactics.struct_cases_tac(@bool.spec(tm(i), @nums.thm("num_CASES"))),
+      @tactics.x_gen_tac(
+        @kernel.mk_var("i", @quote.elab_type(@quote.qty("Num"))),
+      ),
+      @quote.with_inst(@nums.thm("num_CASES"), [q("i")], t0 => {
+        @tactics.struct_cases_tac(t0)
+      }),
       arw([thm("ring_push"), l("EL"), l("HD"), l("TL"), l("LENGTH")]),
       gz_strip,
-      fixed_fact("ring_older", [p, "(n : Num)"], arw([])),
+      fixed_fact("ring_older", [q("p"), q("n")], arw([])),
       arw([]),
       @tactics.first_assum(@tactics.match_mp_tac),
       @int.asm_arith_tac,
@@ -149,27 +167,29 @@ fn ring_rules() -> Unit raise {
 ///|
 fn ring_copy_rules() -> Unit raise {
   let l = @lists.thm
-  let r = "(r : \{ring_ty})"
-  let p = "(p : Num)"
-  let d = "(d : Num)"
-  let seed = "(seed : \{bs})"
-  let h = "(h : \{bs})"
-  let read = "ring_read(\{r},\{p},\{d})"
-  let push = "ring_push(\{r},\{p},\{read})"
-  let n = "ring_len(LENGTH(\{seed}))"
-  def(
-    "ring_start",
-    "ring_start(\{seed}) == (if LENGTH(seed) < 32768 { LENGTH(seed) } else { 0 })",
-  )
-  def(
+  lift_ring_start()
+  def_q(
     "ring_load_dict",
-    "ring_load_dict(\{r},\{seed}) == ((i : Num) => if i < \{n} { EL(LENGTH(seed)-\{n}+i,seed) } else { r(i) })",
+    q(
+      (
+        #|ring_load_dict((r : (Num) -> Word[8]), (seed : List[Word[8]])) ==
+        #|  ((i : Num) =>
+        #|  if i < ring_len(LENGTH((seed : List[Word[8]]))) { EL(LENGTH(seed) -
+        #|  ring_len(LENGTH((seed : List[Word[8]]))) + i, seed) } else { r(i) })
+      ),
+    ),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_seed_slot",
-    "∀ seed : \{bs}, ∀ j : Num, j < LENGTH(seed) && j < 32768 → " +
-    "ring_slot(ring_start(seed),j) < ring_len(LENGTH(seed)) && " +
-    "LENGTH(seed)-ring_len(LENGTH(seed))+ring_slot(ring_start(seed),j) == LENGTH(seed)-SUC(j)",
+    q(
+      (
+        #|∀ seed : List[Word[8]], ∀ j : Num,
+        #|  j < LENGTH(seed) && j < 32768 →
+        #|  ring_slot(ring_start(seed), j) < ring_len(LENGTH(seed)) &&
+        #|    LENGTH(seed) - ring_len(LENGTH(seed)) + ring_slot(ring_start(seed), j) ==
+        #|    LENGTH(seed) - SUC(j)
+      ),
+    ),
     seq([
       gz_strip,
       rw(["ring_len", "ring_slot", "ring_start"].map(thm)),
@@ -177,10 +197,14 @@ fn ring_copy_rules() -> Unit raise {
       @int.asm_arith_tac,
     ]),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_dictionary",
-    "∀ r : \{ring_ty}, ∀ seed : \{bs}, " +
-    "ring_tracks(ring_load_dict(r,seed),ring_start(seed),REVERSE(seed))",
+    q(
+      (
+        #|∀ r : (Num) -> Word[8], ∀ seed : List[Word[8]],
+        #|  ring_tracks(ring_load_dict(r, seed), ring_start(seed), REVERSE(seed))
+      ),
+    ),
     seq([
       rw([thm("ring_tracks"), l("LENGTH_REVERSE")]),
       gz_strip,
@@ -194,10 +218,8 @@ fn ring_copy_rules() -> Unit raise {
             ]),
           ),
           seq([
-            fixed_fact("ring_seed_slot", [seed, "(j : Num)"], arw([])),
-            @tactics.mp_tac(
-              at("history_forward", ["REVERSE(\{seed})", "(j : Num)"]),
-            ),
+            fixed_fact("ring_seed_slot", [q("seed"), q("j")], arw([])),
+            mp_at(thm("history_forward"), [q("REVERSE(seed)"), q("j")]),
             arw([
               thm("ring_load_dict"),
               l("REVERSE_REVERSE"),
@@ -211,31 +233,55 @@ fn ring_copy_rules() -> Unit raise {
     ]),
     kind="theorem",
   )
-  let hist = "APPEND(\{h},REVERSE(\{seed}))"
-  let vars = "∀ n : Num, ∀ d : Num, ∀ h : \{bs}, ∀ seed : \{bs}, "
-  def("copy_one", "copy_one(\{d},\{h},\{seed}) == CONS(EL(d-1,\{hist}),h)")
+  def_q(
+    "copy_one",
+    q(
+      (
+        #|copy_one((d : Num), (h : List[Word[8]]), (seed : List[Word[8]])) ==
+        #|  CONS(EL(d - 1, APPEND((h : List[Word[8]]), REVERSE((seed : List[Word[8]])))), h)
+      ),
+    ),
+  )
   let recs = [thm("copy"), thm("seed_copy"), l("APPEND"), thm("copy_one")]
-  let _ = lemma(
+  let _ = lemma_q(
     "seed_copy_step",
-    vars +
-    "seed_copy(0,d,h,seed) == h && seed_copy(SUC(n),d,h,seed) == seed_copy(n,d,copy_one(d,h,seed),seed)",
+    q(
+      (
+        #|∀ n : Num, ∀ d : Num, ∀ h : List[Word[8]], ∀ seed : List[Word[8]],
+        #|  seed_copy(0, d, h, seed) == h &&
+        #|    seed_copy(SUC(n), d, h, seed) == seed_copy(n, d, copy_one(d, h, seed), seed)
+      ),
+    ),
     rw(recs + [l("REVERSE_APPEND"), l("REVERSE_REVERSE"), thm("unseed_append")]),
   )
-  let pack = "(\{ring_ty},Num,\{bs})"
-  prim(
+  prim_q(
     "ring_copy_match",
-    "(ring_copy_match : (Num,Num,\{ring_ty},Num,\{bs}) -> \{pack})(0,d,r,p,h) == (r,p,h) && " +
-    "ring_copy_match(SUC(n),d,r,p,h) == ring_copy_match(n,d,\{push},ring_next(p),CONS(\{read},h))",
+    q(
+      (
+        #|(ring_copy_match : (Num, Num, (Num) -> Word[8], Num,
+        #|  List[Word[8]]) -> ((Num) -> Word[8], Num, List[Word[8]]))(0, d, r, p, h) ==
+        #|  (r, p, h) &&
+        #|  ring_copy_match(SUC(n), d, r, p, h) ==
+        #|  ring_copy_match(n, d,
+        #|  ring_push((r : (Num) -> Word[8]), (p : Num),
+        #|  ring_read((r : (Num) -> Word[8]), (p : Num), (d : Num))), ring_next(p),
+        #|  CONS(ring_read((r : (Num) -> Word[8]), (p : Num), (d : Num)), h))
+      ),
+    ),
   )
-  let res = "ring_copy_match(n,d,r,p,h)"
-  let post = "SND(SND(\{res})) == seed_copy(n,d,h,seed) && " +
-    "ring_tracks(FST(\{res}),FST(SND(\{res})),APPEND(seed_copy(n,d,h,seed),REVERSE(seed)))"
-  let tracks = "ring_tracks(r,p,\{hist})"
-  let _ = lemma(
+  let _ = lemma_q(
     "ring_copy_seeded",
-    vars +
-    "∀ r : \{ring_ty}, ∀ p : Num, " +
-    "\{tracks} && 1 <= d && d <= 32768 && d <= LENGTH(h)+LENGTH(seed) → \{post}",
+    q(
+      (
+        #|∀ n : Num, ∀ d : Num, ∀ h : List[Word[8]], ∀ seed : List[Word[8]],
+        #|  ∀ r : (Num) -> Word[8], ∀ p : Num, ring_tracks(r, p, APPEND(h, REVERSE(seed))) &&
+        #|    1 <= d && d <= 32768 && d <= LENGTH(h) + LENGTH(seed) →
+        #|    SND(SND(ring_copy_match(n, d, r, p, h))) == seed_copy(n, d, h, seed) &&
+        #|    ring_tracks(FST(ring_copy_match(n, d, r, p, h)),
+        #|    FST(SND(ring_copy_match(n, d, r, p, h))),
+        #|    APPEND(seed_copy(n, d, h, seed), REVERSE(seed)))
+      ),
+    ),
     @tactics.thenl(
       @nums.induct_tac,
       @list.List([
@@ -254,21 +300,34 @@ fn ring_copy_rules() -> Unit raise {
           @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
           fixed_fact(
             "ring_read_history",
-            [r, p, hist, d],
+            [
+              q("(r : (Num) -> Word[8])"),
+              q("p"),
+              q("APPEND(h, REVERSE(seed))"),
+              q("d"),
+            ],
             arw([l("LENGTH_APPEND"), l("LENGTH_REVERSE")]),
           ),
-          fixed_fact("ring_push_tracks", [r, p, hist, read], arw([])),
+          fixed_fact(
+            "ring_push_tracks",
+            [
+              q("(r : (Num) -> Word[8])"),
+              q("p"),
+              q("APPEND(h, REVERSE(seed))"),
+              q("ring_read((r : (Num) -> Word[8]), p, d)"),
+            ],
+            arw([]),
+          ),
           @tactics.first_assum(t => {
-            @tactics.mp_tac(
-              @bool.ispecl(
-                @list.List(
-                  [d, "CONS(\{read},\{h})", seed, push, "ring_next(\{p})"].map(
-                    tm,
-                  ),
-                ),
-                t,
+            mp_at(t, [
+              q("d"),
+              q("CONS(ring_read((r : (Num) -> Word[8]), p, d), h)"),
+              q("seed"),
+              q(
+                "ring_push((r : (Num) -> Word[8]), p, ring_read((r : (Num) -> Word[8]), p, d))",
               ),
-            )
+              q("ring_next(p)"),
+            ])
           }),
           @tactics.thenl(
             @tactics.ants_tac,

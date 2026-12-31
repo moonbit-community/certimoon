@@ -1835,7 +1835,10 @@ fn sd_fast_trace_rules() -> Unit raise {
           ),
           rw([thm("sd_fast_step")]),
           @tactics.thenl(
-            strip,
+            seq([
+              strip,
+              @logic.have("(qm : Num)+(w : Num) <= 8*LENGTH((c1 : \{bs}))", @int.asm_arith_tac),
+            ]),
             @list.List([
               // First disjunct (literal step):
               seq([
@@ -1867,7 +1870,6 @@ fn sd_fast_trace_rules() -> Unit raise {
                       @tactics.first(
                         @list.List([
                           @logic.solve(@tactics.first_assum(t => @tactics.accept_tac(t))),
-                          @logic.solve(@int.asm_arith_tac),
                           @logic.solve(
                             seq([
                               gen,
@@ -1928,7 +1930,6 @@ fn sd_fast_trace_rules() -> Unit raise {
                       @tactics.first(
                         @list.List([
                           @logic.solve(@tactics.first_assum(t => @tactics.accept_tac(t))),
-                          @logic.solve(@int.asm_arith_tac),
                           @logic.solve(
                             seq([
                               gen,
@@ -1959,7 +1960,6 @@ fn sd_fast_trace_rules() -> Unit raise {
                             @tactics.first(
                               @list.List([
                                 @logic.solve(@tactics.first_assum(t => @tactics.accept_tac(t))),
-                                @logic.solve(@int.asm_arith_tac),
                                 @logic.solve(seq([sd_fact("dec_prefix_bits", ["(lk : Num)", "(c1 : \{bs})", "(c2 : \{bs})", "(qm : Num)+(w : Num)"], @int.asm_arith_tac), arw([])])),
                                 @logic.solve(seq([sd_fact("dec_prefix_bits", ["(dk : Num)", "(c1 : \{bs})", "(c2 : \{bs})", "(qm : Num)+(w : Num)+(lk : Num)+(d : Num)"], @int.asm_arith_tac), arw([])])),
                                 @logic.solve(

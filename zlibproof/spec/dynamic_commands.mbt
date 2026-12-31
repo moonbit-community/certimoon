@@ -2,69 +2,178 @@
 // The distance alphabet may be empty until an actual match needs a code.
 
 ///|
-let dynamic_phase = "Tokens(last,ll,dl)"
-
-///|
-let dynamic_env : String = fixed_env+"∀ ll : \{ns}, ∀ dl : \{ns}, "
-
-///|
-let dynamic_cmd : String = "phase_command(\{dynamic_phase},seed,32768,input,p,h)"
-
-///|
-let dynamic_trees_ok = "valid_litlen_tree(ll) && valid_distance_tree(dl) && "
-
-///|
 fn dynamic_token_rules() -> Unit raise {
-  let ip = "(input : \{bs})"
-  let p = "(p : Num)"
-  let n = "(n : Num)"
-  let d = "(d : Num)"
-  let b = "(b : Word[8])"
-  let ll = "(ll : \{ns})"
-  let dl = "(dl : \{ns})"
-  let j = "(j : Num)"
-  let rules = ["phase_command","token_command"].map(thm)+[@pair.thm("FST"),@pair.thm("SND")]
-  let _ = lemma("dynamic_read_symbol",gz_vars+"∀ ls : \{ns}, ∀ j : Num, "+
-    "(valid_litlen_tree(ls) || valid_distance_tree(ls)) && dynamic_symbol(input,p,ls,j) → "+
-    "decode_symbol(input,p,ls,15) == (j,p+EL(j,ls)) && !(p+EL(j,ls) == 0)",
-    seq([gz_gen,@tactics.disch_tac,@tactics.match_mp_tac(thm("dynamic_symbol_inverse")),
-      @tactics.pop_assum(t=>@tactics.mp_tac(t)),
-      rw([thm("valid_litlen_tree"),thm("valid_distance_tree"),thm("dynamic_symbol"),
-        @equal.gsym(@lists.thm("ALL_EL")),arith("1 <= 15")]),
-      gz_strip,arw([]),@tactics.try_tac(@tactics.first_x_assum(t=>@tactics.mp_tac(@bool.spec(tm(j),t)))),arw([]),@int.asm_arith_tac]))
-  let _ = lemma("dynamic_literal_inverse",dynamic_env+"valid_litlen_tree(ll) && "+
-    "dynamic_symbol(input,p,ll,val((b : Word[8]))) → "+
-    "\{dynamic_cmd} == (false,ZState(p+EL(val(b),ll),CONS(b,h),\{dynamic_phase}))",
-    seq([gz_strip,@tactics.assume_tac(at("val_byte_bound",[b])),
-      fixed_fact("dynamic_read_symbol",[ip,p,ll,"val(\{b})"],arw([])),
-      have("!(285 < val(\{b}))",@int.asm_arith_tac),arw(rules+[@words.thm("WORD_VAL")])]),kind="theorem")
-  let _ = lemma("dynamic_eob_inverse",dynamic_env+"valid_litlen_tree(ll) && dynamic_symbol(input,p,ll,256) → "+
-    "\{dynamic_cmd} == (last,ZState(p+EL(256,ll),h,Header))",
-    seq([gz_strip,fixed_fact("dynamic_read_symbol",[ip,p,ll,"256"],arw([])),
-      arw(rules+[arith("!(285 < 256) && !(256 < 256)")])]),kind="theorem")
-  let li = "fixed_length_index(\{n})"
-  let di = "fixed_distance_index(\{d})"
-  let sym = "257+\{li}"
-  let q = "\{p}+EL(\{sym},\{ll})"
-  let k = "EL(\{li},len_extra)"
-  let r = "\{q}+\{k}"
-  let s = "\{r}+EL(\{di},\{dl})"
-  let m = "EL(\{di},dist_extra)"
-  def("dynamic_match_end","dynamic_match_end(p,n,d,ll,dl) == \{s}+\{m}")
-  def("dynamic_match_fields","dynamic_match_fields(input,p,n,d,ll,dl) == ("+
-    "dynamic_symbol(input,p,ll,\{sym}) && fixed_field(input,\{q},\{k},n-EL(\{li},len_base)) && "+
-    "dynamic_symbol(input,\{r},dl,\{di}) && fixed_field(input,\{s},\{m},d-EL(\{di},dist_base)))")
-  let _ = lemma("dynamic_match_inverse",dynamic_env+"∀ n : Num, ∀ d : Num, "+dynamic_trees_ok+
-    "3 <= n && n <= 258 && 1 <= d && d <= 32768 && d <= LENGTH(h)+LENGTH(seed) && "+
-    "dynamic_match_fields(input,p,n,d,ll,dl) → "+
-    "\{dynamic_cmd} == (false,ZState(dynamic_match_end(p,n,d,ll,dl),seed_copy(n,d,h,seed),\{dynamic_phase}))",
-    seq([rw([thm("dynamic_match_fields"),thm("fixed_field")]),gz_strip,
-      fixed_fact("fixed_length_index_correct",[n],arw([])),fixed_fact("fixed_distance_index_correct",[d],arw([])),
-      fixed_fact("dynamic_read_symbol",[ip,p,ll,sym],arw([])),fixed_fact("dynamic_read_symbol",[ip,r,dl,di],arw([])),
-      have("!(285 < \{sym}) && !(\{sym} < 256) && !(\{sym} == 256) && "+
-        "(\{sym})-257 == \{li} && !(30 <= \{di})",@int.asm_arith_tac),
-      @logic.split_conjs(),arw(rules+["length_command","distance_command","match_command","dynamic_match_end"].map(thm))]),
-    kind="theorem")
+  let rules = ["phase_command", "token_command"].map(thm) +
+    [@pair.thm("FST"), @pair.thm("SND")]
+  let _ = lemma_q(
+    "dynamic_read_symbol",
+    q(
+      (
+        #|∀ input : List[Word[8]], ∀ p : Num, ∀ ls : List[Num], ∀ j : Num,
+        #|  (valid_litlen_tree(ls) || valid_distance_tree(ls)) &&
+        #|    dynamic_symbol(input, p, ls, j) →
+        #|  decode_symbol(input, p, ls, 15) == (j, p + EL(j, ls)) && !(p + EL(j, ls) == 0)
+      ),
+    ),
+    seq([
+      gz_gen,
+      @tactics.disch_tac,
+      @tactics.match_mp_tac(thm("dynamic_symbol_inverse")),
+      @tactics.pop_assum(t => @tactics.mp_tac(t)),
+      rw([
+        thm("valid_litlen_tree"),
+        thm("valid_distance_tree"),
+        thm("dynamic_symbol"),
+        @equal.gsym(@lists.thm("ALL_EL")),
+        arith_q(q("1 <= 15")),
+      ]),
+      gz_strip,
+      arw([]),
+      @tactics.try_tac(@tactics.first_x_assum(t => mp_at(t, [q("j")]))),
+      arw([]),
+      @int.asm_arith_tac,
+    ]),
+  )
+  // b is a schematic byte in this rewrite rule. Keep it free.
+  let _ = lemma_q(
+    "dynamic_literal_inverse",
+    q(
+      (
+        #|∀ input : List[Word[8]], ∀ p : Num, ∀ seed : List[Word[8]], ∀ h : List[Word[8]],
+        #|∀ last : Bool, ∀ ll : List[Num], ∀ dl : List[Num],
+        #|  valid_litlen_tree(ll) && dynamic_symbol(input, p, ll, val(b)) →
+        #|  phase_command(Tokens(last, ll, dl), seed, 32768, input, p, h) ==
+        #|    (false, ZState(p + EL(val(b), ll), CONS(b, h), Tokens(last, ll, dl)))
+      ),
+    ),
+    seq([
+      gz_strip,
+      @quote.assume_at(thm("val_byte_bound"), [q("b")]),
+      fixed_fact(
+        "dynamic_read_symbol",
+        [q("input"), q("p"), q("ll"), q("val(b)")],
+        arw([]),
+      ),
+      have_q(q("!(285 < val(b))"), @int.asm_arith_tac),
+      arw(rules + [@words.thm("WORD_VAL")]),
+    ]),
+    params=[@kernel.mk_var("b", @quote.elab_type(@quote.qty("Word[8]")))],
+    kind="theorem",
+  )
+  let _ = lemma_q(
+    "dynamic_eob_inverse",
+    q(
+      (
+        #|∀ input : List[Word[8]], ∀ p : Num, ∀ seed : List[Word[8]], ∀ h : List[Word[8]],
+        #|∀ last : Bool, ∀ ll : List[Num], ∀ dl : List[Num],
+        #|  valid_litlen_tree(ll) && dynamic_symbol(input, p, ll, 256) →
+        #|  phase_command(Tokens(last, ll, dl), seed, 32768, input, p, h) ==
+        #|    (last, ZState(p + EL(256, ll), h, Header))
+      ),
+    ),
+    seq([
+      gz_strip,
+      fixed_fact(
+        "dynamic_read_symbol",
+        [q("input"), q("p"), q("ll"), q("256")],
+        arw([]),
+      ),
+      arw(rules + [arith_q(q("!(285 < 256) && !(256 < 256)"))]),
+    ]),
+    kind="theorem",
+  )
+  def_q(
+    "dynamic_match_end",
+    q(
+      (
+        #|dynamic_match_end(p, n, d, ll, dl) ==
+        #|  (p : Num) + EL(257 + fixed_length_index((n : Num)), (ll : List[Num])) +
+        #|  EL(fixed_length_index((n : Num)), len_extra) +
+        #|  EL(fixed_distance_index((d : Num)), (dl : List[Num])) +
+        #|  EL(fixed_distance_index((d : Num)), dist_extra)
+      ),
+    ),
+  )
+  def_q(
+    "dynamic_match_fields",
+    q(
+      (
+        #|dynamic_match_fields(input, p, n, d, ll, dl) ==
+        #|  (dynamic_symbol(input, p, ll, 257 + fixed_length_index((n : Num))) &&
+        #|  fixed_field(input, (p : Num) +
+        #|  EL(257 + fixed_length_index((n : Num)), (ll : List[Num])),
+        #|  EL(fixed_length_index((n : Num)), len_extra),
+        #|  n - EL(fixed_length_index((n : Num)), len_base)) &&
+        #|  dynamic_symbol(input,
+        #|  (p : Num) + EL(257 + fixed_length_index((n : Num)), (ll : List[Num])) +
+        #|  EL(fixed_length_index((n : Num)), len_extra), dl,
+        #|  fixed_distance_index((d : Num))) &&
+        #|  fixed_field(input, (p : Num) +
+        #|  EL(257 + fixed_length_index((n : Num)), (ll : List[Num])) +
+        #|  EL(fixed_length_index((n : Num)), len_extra) +
+        #|  EL(fixed_distance_index((d : Num)), (dl : List[Num])),
+        #|  EL(fixed_distance_index((d : Num)), dist_extra),
+        #|  d - EL(fixed_distance_index((d : Num)), dist_base)))
+      ),
+    ),
+  )
+  let _ = lemma_q(
+    "dynamic_match_inverse",
+    q(
+      (
+        #|∀ input : List[Word[8]], ∀ p : Num, ∀ seed : List[Word[8]], ∀ h : List[Word[8]],
+        #|∀ last : Bool, ∀ ll : List[Num], ∀ dl : List[Num], ∀ n : Num, ∀ d : Num,
+        #|  valid_litlen_tree(ll) && valid_distance_tree(dl) && 3 <= n && n <= 258 &&
+        #|    1 <= d && d <= 32768 && d <= LENGTH(h) + LENGTH(seed) &&
+        #|    dynamic_match_fields(input, p, n, d, ll, dl) →
+        #|  phase_command(Tokens(last, ll, dl), seed, 32768, input, p, h) ==
+        #|    (false, ZState(dynamic_match_end(p, n, d, ll, dl), seed_copy(n, d, h, seed),
+        #|    Tokens(last, ll, dl)))
+      ),
+    ),
+    seq([
+      rw([thm("dynamic_match_fields"), thm("fixed_field")]),
+      gz_strip,
+      fixed_fact("fixed_length_index_correct", [q("n")], arw([])),
+      fixed_fact("fixed_distance_index_correct", [q("d")], arw([])),
+      fixed_fact(
+        "dynamic_read_symbol",
+        [q("input"), q("p"), q("ll"), q("257 + fixed_length_index(n)")],
+        arw([]),
+      ),
+      fixed_fact(
+        "dynamic_read_symbol",
+        [
+          q("input"),
+          q(
+            "p + EL(257 + fixed_length_index(n), ll) + EL(fixed_length_index(n), len_extra)",
+          ),
+          q("dl"),
+          q("fixed_distance_index(d)"),
+        ],
+        arw([]),
+      ),
+      have_q(
+        q(
+          (
+            #|!(285 < 257 + fixed_length_index(n)) && !(257 + fixed_length_index(n) < 256) &&
+            #|  !(257 + fixed_length_index(n) == 256) &&
+            #|  (257 + fixed_length_index(n)) - 257 == fixed_length_index(n) &&
+            #|  !(30 <= fixed_distance_index(d))
+          ),
+        ),
+        @int.asm_arith_tac,
+      ),
+      @logic.split_conjs(),
+      arw(
+        rules +
+        [
+          "length_command", "distance_command", "match_command", "dynamic_match_end",
+        ].map(thm),
+      ),
+    ]),
+    kind="theorem",
+  )
 }
 
 ///|

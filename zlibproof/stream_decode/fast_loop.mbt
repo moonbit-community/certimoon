@@ -2087,6 +2087,36 @@ fn sd_fast_loop_body(ctx : Calls, f : Contract) -> @kernel.Thm raise {
     ),
     cap_lt_2p32,
   ])
+  // Use only the copy invariant and the bounds for this branch. Eliminating
+  // the full decoder context can multiply unrelated bounds during search.
+  let dup_arith = (order : String, extra : Array[String]) => {
+    let facts = [
+      order,
+      "(mult : Num)*val(\{s_mdist})+val(\{word("rem_")}) == val(\{s_mlen})",
+      "val(\{word("pos")})+val(\{s_mlen}) <= 32768",
+      "val(\{s_mlen}) <= 258",
+    ] + extra
+    seq(facts.map(s => @tactics.undisch_tac(tm(s))) + [@int.arith_tac])
+  }
+  let avail_le = "val(\{word("avail_")}) <= val(\{word("rem_")})"
+  let dup_splice = (chunk : String, order : String) => {
+    sd_fact(
+      "sd_dup_splice",
+      [
+        "(mult : Num)", "val(\{word(chunk)})", "val(\{word("out")})", "val(\{word("pos")})",
+        "val(\{s_mdist})", "(r1 : \{bs})", "(b1 : \{bs})",
+      ],
+      dup_arith(order, [
+        "1 <= val(\{s_mdist})",
+        "val(\{s_mdist}) <= val(\{word("pos")})",
+        "val(\{word("avail_")}) == ((mult : Num)+1)*val(\{s_mdist})",
+        "LENGTH((r1 : \{bs})) == 32768",
+        "val(\{word("out")})+258 <= val(\{word("cap")})",
+        "LENGTH((b1 : \{bs})) == val(\{word("cap")})",
+        "val(\{word("cap")}) < 4294967296",
+      ]),
+    )
+  }
   let dup_raw = scalar_piece(
     "fl_dup_body",
     dup_ctx,
@@ -2151,8 +2181,13 @@ fn sd_fast_loop_body(ctx : Calls, f : Contract) -> @kernel.Thm raise {
               ),
               @logic.split_conjs(),
               sd_fact("val_sub_nowrap", [word("rem_"), word("avail_")], @int.asm_arith_tac),
-              sd_fact("val_add_nowrap", [word("avail_"), word("avail_")], @int.asm_arith_tac),
-              sd_fact("val_add_nowrap", [word("cur_"), word("avail_")], @int.asm_arith_tac),
+              sd_fact("val_add_nowrap", [word("avail_"), word("avail_")], dup_arith(avail_le, [])),
+              sd_fact("val_add_nowrap", [word("cur_"), word("avail_")], dup_arith(avail_le, [
+                "!(val(\{word("rem_")}) == val(\{word("avail_")}))",
+                "val(\{word("cur_")}) == val(\{sd_fl_ring})+val(\{word("pos")})+(mult : Num)*val(\{s_mdist})",
+                "val(\{sd_fl_ring}) == val(\{word("p")})+8192",
+                "val(\{word("p")})+40960 <= 4294967296",
+              ])),
               @logic.have(
                 "\{dup_chunk} == \{word("avail_")}",
                 seq([
@@ -2180,7 +2215,7 @@ fn sd_fast_loop_body(ctx : Calls, f : Contract) -> @kernel.Thm raise {
                   ]),
                 ),
               ),
-              sd_fact("sd_dup_splice", ["(mult : Num)", "val(\{word("avail_")})", "val(\{word("out")})", "val(\{word("pos")})", "val(\{s_mdist})", "(r1 : \{bs})", "(b1 : \{bs})"], @int.asm_arith_tac),
+              dup_splice("avail_", avail_le),
               @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@words.thm("WORD_VAL")]))),
               sd_witness(["(NIL : List[Value])", "(NIL : List[Value])"]),
               @tactics.thenl(
@@ -2300,7 +2335,7 @@ fn sd_fast_loop_body(ctx : Calls, f : Contract) -> @kernel.Thm raise {
           ]),
         ),
         @logic.split_conjs(),
-        sd_fact("sd_dup_splice", ["(mult : Num)", "val(\{word("rem_")})", "val(\{word("out")})", "val(\{word("pos")})", "val(\{s_mdist})", "(r1 : \{bs})", "(b1 : \{bs})"], @int.asm_arith_tac),
+        dup_splice("rem_", "val(\{word("rem_")}) <= val(\{word("avail_")})"),
         @tactics.rule_assum_tac(@simp.rewrite_rule(ths([@words.thm("WORD_VAL")]))),
         @tactics.repeat_tac(@tactics.conj_tac),
         (g) => {
