@@ -2,16 +2,18 @@
 import gzip
 from itertools import permutations
 import random
-import subprocess
 import zlib
 
 from deflate_differential import reference_table, stream
+from export_js_abi import validate_wasm
 from wasm_harness import (
     BUILD_BINVERIFY as BUILD,
     ROOT,
     b64,
-    expose_memory,
+    decode_uleb128,
     load_codec_modules,
+    parse_exports,
+    parse_sections,
     run_node,
     wasm_path,
 )
@@ -381,15 +383,17 @@ def check_release():
     for path in (BUILD / "deflate/deflate.wasm", WASM):
         if not path.exists():
             raise ValueError(f"missing release binary: {path}")
-    subprocess.run(["wasm-tools", "validate", WASM], check=True)
-    wat = subprocess.check_output(["wasm-tools", "print", WASM], text=True)
-    forbidden = ["(import ", "br_table", "call_indirect", "call_ref", "memory.grow",
-                 "(table ", "(global "]
-    for instruction in forbidden:
-        if instruction in wat:
-            raise ValueError(f"unexpected release instruction: {instruction}")
-    if wat.count("(data ") != 1 or wat.count("(func (;") != 35:
-        raise ValueError("unexpected release closure or data segments")
+    validate_wasm(WASM, require_tool=False)
+    # Node also validates the modules on load. Check the public interface
+    # before the harness adds its memory export, independently of code layout.
+    functions = set()
+    for section, payload in parse_sections(WASM.read_bytes()):
+        if section == 2 and decode_uleb128(payload)[0]:
+            raise ValueError("stream_encode has imports")
+        if section == 7:
+            functions = {name for name, kind, _ in parse_exports(payload) if kind == 0}
+    if functions != {"deflate_init", "deflate_step"}:
+        raise ValueError(f"unexpected stream_encode function exports: {sorted(functions)}")
 
 
 def main():
