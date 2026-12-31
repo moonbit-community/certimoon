@@ -41,6 +41,11 @@ fn define_equation(goal : @kernel.Term) -> @kernel.Thm raise {
   if !is_direct_definition(goal) {
     return @define.define_(goal)
   }
+  direct_definition(goal)
+}
+
+///|
+fn direct_definition(goal : @kernel.Term) -> @kernel.Thm raise {
   // new_definition quantifies all parameters. define_ retains only the
   // explicit outer quantifiers, leaving other parameters free in its result.
   let (quantified, _) = @basics.strip_forall(goal)

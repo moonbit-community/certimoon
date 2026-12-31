@@ -2,13 +2,28 @@
 // HOL library and the theory extension registry.
 
 ///|
-using @logic {section, seq, ths}
+using @logic {
+  section,
+  seq,
+  ths,
+  prim_q,
+  prim_term,
+  def_term,
+  def_q,
+  lemma_q,
+  arith_q,
+  have_q,
+  with_prop_q,
+  cases_q,
+  undisch_q,
+  inst_q,
+}
 
 ///|
 using @quote {q, mp_at}
 
 ///|
-using @proofutil {rw, arw}
+using @proofutil {rw, arw, exists_q}
 
 ///|
 let theory : Ref[@logic.Extension?] = Ref::{ val: None, }
@@ -141,134 +156,8 @@ pub fn dependencies() -> String raise {
 }
 
 ///|
-/// Define by primitive recursion only. Keep the original equations for
-/// rewriting and the review listing, including constructor case splits.
-#callsite(autofill(loc))
-fn prim_q(
-  name : String,
-  eqs : @quote.Quote,
-  on~ : String = "num",
-  doc~ : String = "",
-  loc~ : SourceLoc,
-) -> Unit raise {
-  let recursion = match on {
-    "num" => @nums.thm("num_RECURSION")
-    "list" => @ind_types.thm("list_RECURSION")
-    "option" => @ind_types.thm("option_RECURSION")
-    _ => @logic.thm(on + "_recursion")
-  }
-  prim_term(name, recursion, @quote.elab_def_eq(name, eqs), doc~, loc~)
-}
-
-///|
 pub fn thm(name : String) -> @kernel.Thm {
   @logic.thm(name)
-}
-
-///|
-/// Keep the free-parameter form used by downstream rewrites. HOL's
-/// new_definition universally closes the parameters of a direct equation.
-#callsite(autofill(loc))
-fn def_term(
-  name : String,
-  eq : @kernel.Term,
-  doc~ : String = "",
-  loc~ : SourceLoc,
-) -> Unit raise {
-  let (params, _) = @basics.strip_forall(eq)
-  let th = @bool.genl(params, @bool.spec_all(@drule.new_definition(eq)))
-  @pair.the_definitions().val = @pair.the_definitions().val.prepend(th)
-  @logic.record(name, th, kind="definition", doc~, loc~)
-}
-
-///|
-/// The lifter closes each constructor clause independently. Give the
-/// recursion rule the same open equations as the quoted specifications.
-#callsite(autofill(loc))
-fn prim_term(
-  name : String,
-  recursion : @kernel.Thm,
-  eqs : @kernel.Term,
-  doc~ : String = "",
-  loc~ : SourceLoc,
-) -> Unit raise {
-  let clauses = @basics.conjuncts(eqs).map(c => @basics.strip_forall(c).1)
-  let th = @recursion.new_recursive_definition(recursion)(
-    @bool.list_mk_conj(clauses),
-  ) catch {
-    e => raise Failure("defining " + name + ": " + e.to_string())
-  }
-  @logic.record(name, th, kind="definition", doc~, loc~)
-}
-
-///|
-#callsite(autofill(loc))
-fn lemma_q(
-  name : String,
-  stmt : @quote.Quote,
-  tac : @tactics.Tactic,
-  kind~ : String = "lemma",
-  params~ : Array[@kernel.Term] = [],
-  doc~ : String = "",
-  loc~ : SourceLoc,
-) -> @kernel.Thm raise {
-  let goal = @quote.elab_term(stmt, ctx=params, expected_ty=@kernel.bool_ty)
-  @logic.lemma_term(name, goal, tac, kind~, doc~, loc~)
-}
-
-///|
-fn arith_q(stmt : @quote.Quote) -> @kernel.Thm raise {
-  @int.arith_rule(@quote.elab_term(stmt, expected_ty=@kernel.bool_ty))
-}
-
-///|
-fn have_q(stmt : @quote.Quote, tac : @tactics.Tactic) -> @tactics.Tactic {
-  @quote.have_tac(stmt, tac)
-}
-
-///|
-#callsite(autofill(loc))
-fn def_q(
-  name : String,
-  eq : @quote.Quote,
-  doc~ : String = "",
-  loc~ : SourceLoc,
-) -> Unit raise {
-  def_term(name, @quote.elab_def_eq(name, eq), doc~, loc~)
-}
-
-///|
-fn exists_q(witness : @quote.Quote) -> @tactics.Tactic {
-  @quote.exists_tac(witness)
-}
-
-///|
-fn with_prop_q(
-  stmt : @quote.Quote,
-  tac : (@kernel.Term) -> @tactics.Tactic raise?,
-) -> @tactics.Tactic {
-  g => {
-    let prop = @quote.elab_term_in_goal(g, stmt, expected_ty=@kernel.bool_ty)
-    tac(prop)(g)
-  }
-}
-
-///|
-fn cases_q(stmt : @quote.Quote) -> @tactics.Tactic {
-  with_prop_q(stmt, @class.asm_cases_tac)
-}
-
-///|
-fn undisch_q(stmt : @quote.Quote) -> @tactics.Tactic {
-  with_prop_q(stmt, @tactics.undisch_tac)
-}
-
-///|
-/// A rewrite built before there is a goal can refer to the theorem's
-/// own quantified parameters, as in fixed_ranks(n, x, NIL).
-fn inst_q(th : @kernel.Thm, args : Array[@quote.Quote]) -> @kernel.Thm raise {
-  let (params, _) = @basics.strip_forall(@kernel.concl(th))
-  @quote.inst_thm(th, args, ctx=params.to_array())
 }
 
 ///|

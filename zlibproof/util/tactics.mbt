@@ -257,3 +257,43 @@ pub fn region(mem : String) -> String {
 pub fn region_parts(parts : Array[String]) -> String {
   region(stars(parts, frame))
 }
+
+///|
+pub fn exists_q(witness : @quote.Quote) -> @tactics.Tactic {
+  @quote.exists_tac(witness)
+}
+
+///|
+pub fn exs_q(xs : Array[@quote.Quote]) -> @tactics.Tactic {
+  @quote.exists_l_tac(xs)
+}
+
+///|
+pub fn exs_term(xs : Array[@kernel.Term]) -> @tactics.Tactic {
+  @logic.seq(xs.map(@tactics.exists_tac))
+}
+
+///|
+/// For specializations built before a goal exists. Use @quote.mp_at for
+/// variables introduced by the goal.
+pub fn specialize_q(
+  th : @kernel.Thm,
+  args : Array[@quote.Quote],
+  ctx~ : Array[@kernel.Term] = [],
+) -> @kernel.Thm raise {
+  @quote.inst_thm(th, args, ctx~)
+}
+
+///|
+pub fn at_q(
+  name : String,
+  args : Array[@quote.Quote],
+  ctx~ : Array[@kernel.Term] = [],
+) -> @kernel.Thm raise {
+  specialize_q(@logic.thm(name), args, ctx~)
+}
+
+///|
+pub fn at_term(name : String, args : Array[@kernel.Term]) -> @kernel.Thm raise {
+  @bool.ispecl(@list.List(args), @logic.thm(name))
+}

@@ -2,51 +2,123 @@
 // hiding its rank. The same body, with the rank visible, feeds sl_loop_term.
 
 ///|
-let state_lambda : String = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => "
+fn value_var(name : String) -> Term raise {
+  @kernel.mk_var(name, elab_type(qty("List[Value]")))
+}
 
 ///|
-let state_all : String = "∀ vs : List[Value], ∀ lc : List[Value], ∀ gs : List[Value], ∀ ms : Num, ∀ h : \{heap}, "
+priv struct StateVars {
+  vs : Term
+  lc : Term
+  gs : Term
+  ms : Term
+  h : Term
+}
 
 ///|
-let family_ty : String = "(Num,List[Value],List[Value],List[Value],Num,\{heap}) -> Bool"
+fn state_vars() -> StateVars raise {
+  {
+    vs: value_var("vs"),
+    lc: value_var("lc"),
+    gs: value_var("gs"),
+    ms: num_var("ms"),
+    h: @kernel.mk_var("h", elab_type(qty("(Num) -> Option[Word[8]]"))),
+  }
+}
+
+///|
+fn StateVars::args(self : StateVars) -> Array[Term] {
+  [self.vs, self.lc, self.gs, self.ms, self.h]
+}
+
+///|
+fn StateVars::bind(self : StateVars, body : Term) -> Term raise {
+  @basics.list_mk_abs(@list.List(self.args()), body)
+}
+
+///|
+/// Take the module environment's types from the actual triple signature.
+fn module_env() -> Array[Term] raise {
+  let mut ty = @kernel.get_const_type("sl_triple_g")
+  let vars = []
+  for name in ["G", "fs", "tabs", "inst"] {
+    let (arg, rest) = @basics.dest_fun_ty(ty)
+    vars.push(@kernel.mk_var(name, arg))
+    ty = rest
+  }
+  vars
+}
+
+///|
+fn assertion(name : String) -> Term raise {
+  // The first argument after the module environment is the return assertion.
+  let (ty, _) = @basics.dest_fun_ty(
+    @kernel.type_of(app("sl_triple_g", module_env())),
+  )
+  @kernel.mk_var(name, ty)
+}
+
+///|
+fn apply(f : Term, args : Array[Term]) -> Term raise {
+  @basics.list_mk_comb(f, @list.List(args))
+}
 
 ///|
 fn adler_rank_safety() -> Unit raise {
-  let env = [
-    "(G : \{@logic.specs_ty})",
-    "(fs : List[Cl])",
-    "(tabs : List[(Tab_t,List[V_ref])])",
-    "(inst : Inst)",
-    "(rp : \{sassn})",
-  ]
-  let inv = "(lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => ∃ t : Num, (ranked : \{family_ty})(t,NIL,lc,gs,ms,h)"
+  let rp = assertion("rp")
+  let env = module_env() + [rp]
+  let s = state_vars()
+  let r = num_var("r")
+  let t = num_var("t")
+  let limit = num_var("limit")
+  let family = @basics.mk_fun_ty(@kernel.type_of(r), @kernel.type_of(rp))
+  let ranked = @kernel.mk_var("ranked", family)
+  let smaller = @kernel.mk_var("smaller", family)
+  let bs = @kernel.mk_var("bs", elab_type(qty("List[B_e]")))
+  let post_var = assertion("q")
+  let pre_var = assertion("p")
+  let labels = @kernel.mk_var(
+    "ls",
+    @kernel.mk_type("list", @list.List([@kernel.type_of(rp)])),
+  )
+  let nil = value_list([])
+  let rest = [s.lc, s.gs, s.ms, s.h]
+  let at_t = apply(ranked, [t, nil] + rest)
+  let inv = @basics.list_mk_abs(@list.List(rest), @bool.mk_exists(t, at_t))
+  let none = elab_term(q("(NONE : Option[Valtype])"))
   let loop_rule = @equal.beta_rule(
-    at(
-      "sl_loop_g",
-      env +
-      [
-        "(NONE : Option[Valtype])",
-        "(bs : List[B_e])",
-        inv,
-        "(q : \{sassn})",
-        "(ls : List[\{sassn}])",
-        "(NIL : List[Value])",
-      ],
+    at_term("sl_loop_g", env + [none, bs, inv, post_var, labels, nil]),
+  )
+  let (_, res) = @basics.dest_imp(@kernel.concl(loop_rule))
+  let (p, _, post, ls) = @logic.triple_l_terms(res)
+  let points = (pred : Term, n : Term) => {
+    all(
+      s.args(),
+      mk_imp(
+        apply(pred, s.args()),
+        conjs([mk_eq(s.vs, nil), @bool.mk_exists(t, conjs([lt(t, n), at_t]))]),
+      ),
+    )
+  }
+  let env_vars = env + [ranked, smaller, bs, post_var, labels, limit, pre_var]
+  let ranked_r = @kernel.mk_comb(ranked, r)
+  let smaller_r = @kernel.mk_comb(smaller, r)
+  let branches = app("CONS", [smaller_r, labels])
+  let body = app("sl_triple_g", env + [ranked_r, bs, post_var, branches])
+  let loop_op = app("Loop", [app("Tbv", [none]), bs])
+  let code = @lists.mk_list(@list.List([loop_op]), @kernel.type_of(loop_op))
+  let goal = all(
+    env_vars,
+    mk_imp(
+      conjs([
+        all([r], body),
+        all([r], points(smaller_r, r)),
+        points(pre_var, add(limit, nat(1))),
+      ]),
+      app("sl_triple_g", env + [pre_var, code, post_var, labels]),
     ),
   )
-  let (prem, res) = @basics.dest_imp(@kernel.concl(loop_rule))
-  let (head, _, _, labels) = @logic.triple_l_terms(prem)
-  let (p, _, post, ls) = @logic.triple_l_terms(res)
-  let points = (s : String, n : String) => {
-    "(\{state_all}\{s}(vs,lc,gs,ms,h) → vs == NIL && (∃ t : Num, t < \{n} && ranked(t,NIL,lc,gs,ms,h)))"
-  }
-  let env_vars = "∀ G : \{@logic.specs_ty}, \{module_vars}∀ rp : \{sassn}, ∀ ranked : \{family_ty}, ∀ smaller : \{family_ty}, ∀ bs : List[B_e], ∀ q : \{sassn}, ∀ ls : List[\{sassn}], ∀ limit : Num, ∀ p : \{sassn}, "
-  let tac = seq([
-    strip(),
-    subst_vars(),
-    arw([]),
-    @meson.asm_meson_tac(ths([])),
-  ])
+  let tac = seq([strip(), subst_vars(), arw([]), @meson.asm_meson_tac(ths([]))])
   let conseq = (a : @kernel.Term, b : @kernel.Term, c : @kernel.Term) => {
     seq([
       @tactics.match_mp_tac(thm("sl_conseq_g")),
@@ -58,24 +130,14 @@ fn adler_rank_safety() -> Unit raise {
   }
   let lift = seq([
     @tactics.match_mp_tac(thm("sl_pre_g")),
-    @tactics.exists_tac(
-      tm(
-        "\{state_lambda}∃ r : Num, (ranked : \{family_ty})(r,vs,lc,gs,ms,h)",
-      ),
-    ),
+    @tactics.exists_tac(s.bind(@bool.mk_exists(r, apply(ranked_r, s.args())))),
     @tactics.thenl(
       @tactics.conj_tac,
       @list.List([
         tac,
         seq([
           @logic.intro_tac(),
-          conseq(
-            tm("(ranked : \{family_ty})((r : Num))"),
-            tm("(q : \{sassn})"),
-            tm(
-              "CONS((smaller : \{family_ty})((r : Num)),(ls : List[\{sassn}]))",
-            ),
-          ),
+          conseq(ranked_r, post_var, branches),
           @tactics.first(
             @list.List([
               solve(rw([@lists.thm("LENGTH")])),
@@ -83,7 +145,7 @@ fn adler_rank_safety() -> Unit raise {
               seq([
                 @tactics.gen_tac,
                 @tactics.struct_cases_tac(
-                  @bool.spec(tm("(i : Num)"), @nums.thm("num_CASES")),
+                  @bool.spec(num_var("i"), @nums.thm("num_CASES")),
                 ),
                 rw([@lists.thm("EL"), @lists.thm("HD"), @lists.thm("TL")]),
                 tac,
@@ -94,10 +156,9 @@ fn adler_rank_safety() -> Unit raise {
       ]),
     ),
   ])
-  let _ = lemma(
+  let _ = lemma_term(
     "adler_loop_safe",
-    env_vars +
-    "(∀ r : Num, sl_triple_g(G,fs,tabs,inst,rp,ranked(r),bs,q,CONS(smaller(r),ls))) && (∀ r : Num, \{points("smaller(r)","r")}) && \{points("p","(limit+1)")} → sl_triple_g(G,fs,tabs,inst,rp,p,[Loop(Tbv(NONE),bs)],q,ls)",
+    goal,
     seq([
       gen(),
       @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
@@ -110,8 +171,6 @@ fn adler_rank_safety() -> Unit raise {
       ),
     ]),
   )
-  ignore(head)
-  ignore(labels)
 }
 
 ///|
@@ -122,11 +181,8 @@ priv struct Fragment {
 
 ///|
 fn ok_specs() -> @kernel.Thm raise {
-  @kernel.assume_rule(
-    tm(
-      "∀ n : Num, specs_ok(n,(G : \{@logic.specs_ty}),(fs : List[Cl]),(tabs : List[(Tab_t,List[V_ref])]),(inst : Inst))",
-    ),
-  )
+  let n = num_var("n")
+  @kernel.assume_rule(all([n], app("specs_ok", [n] + module_env())))
 }
 
 ///|
@@ -143,12 +199,12 @@ fn Fragment::then_(a : Fragment, b : Fragment) -> Fragment raise {
 ///|
 fn fragment(
   name : String,
-  vars : String,
-  rp : String,
-  p : String,
+  vars : Array[Term],
+  rp : Term,
+  p : Term,
   ops : Array[@kernel.Term],
-  q : String,
-  ls : String,
+  q : Term,
+  ls : Array[Term],
   vcs : Array[@tactics.Tactic],
   rules~ : Array[String] = @logic.step_rules,
   rws~ : Array[@kernel.Thm] = [],
@@ -156,20 +212,11 @@ fn fragment(
   let start = @logic.fragment_start()
   defer @logic.fragment_end(name, start)
   let code = @lists.mk_list(@list.List(ops), @kernel.type_of(ops[0]))
-  let slot = tm("(fragment_ops : List[B_e])")
-  let template = tm(
-    "∀ G : \{@logic.specs_ty}, \{module_vars}\{vars}sl_triple_g(G,fs,tabs,inst,\{rp},\{p},(fragment_ops : List[B_e]),\{q},\{ls})",
-  )
+  let env = module_env()
+  let labels = @lists.mk_list(@list.List(ls), @kernel.type_of(rp))
+  let goal = all(env + vars, app("sl_triple_g", env + [rp, p, code, q, labels]))
   let safe = @bool.spec_all(
-    @logic.sym_prove_term(
-      name,
-      @kernel.vsubst(@list.List([(code, slot)]), template),
-      [],
-      vcs,
-      rules~,
-      rws~,
-      kind="lemma",
-    ),
+    @logic.sym_prove_term(name, goal, [], vcs, rules~, rws~, kind="lemma"),
   )
   { safe, term: @logic.term_of_bound(ok_specs(), safe), }
 }
@@ -178,9 +225,9 @@ fn fragment(
 fn Fragment::ranked(
   body : Fragment,
   name : String,
-  variable : String,
-  limit : String,
-  pre : String,
+  rank : Term,
+  bound : Term,
+  p : Term,
   dec : @tactics.Tactic,
   init : @tactics.Tactic,
 ) -> Fragment raise {
@@ -188,9 +235,6 @@ fn Fragment::ranked(
   defer @logic.fragment_end(name, start)
   let a = @basics.strip_comb(@kernel.concl(body.safe)).1.to_array()
   let labels = @basics.strip_comb(a[8]).1.to_array()
-  let rank = tm("(\{variable} : Num)")
-  let bound = tm(limit)
-  let p = tm(pre)
   let args = a[:5].to_owned() +
     [
       @kernel.mk_abs(rank, a[5]),

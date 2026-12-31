@@ -5,9 +5,13 @@
 ///|
 fn adler_machine_rules() -> Unit raise {
   let w = @words.thm
-  let small = lemma(
+  let x = word_var("x")
+  let y = word_var("y")
+  let a = word32(num_var("a"))
+  let b = word32(num_var("b"))
+  let small = lemma_q(
     "adler_zval",
-    "∀ m : Num, m < 4294967296 → val((word(m) : Word[32])) == m",
+    q("∀ m : Num, m < 4294967296 → val((word(m) : Word[32])) == m"),
     seq([
       strip(),
       rw([w("VAL_WORD"), w("DIMINDEX_32")]),
@@ -15,22 +19,30 @@ fn adler_machine_rules() -> Unit raise {
       asimp([@arith.thm("MOD_LT")]),
     ]),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "adler_zmod",
-    "∀ a : Num, a < 4294967296 → word_umod((word(a) : Word[32]),word(65521)) == word(MOD(a,65521))",
+    q(
+      (
+        #|∀ a : Num,
+        #|  a < 4294967296 →
+        #|  word_umod((word(a) : Word[32]),word(65521)) == word(MOD(a,65521))
+      ),
+    ),
     seq([
       strip(),
       rw([w("word_umod"), w("modular")]),
-      asimp([small, arith("65521 < 4294967296")]),
+      asimp([small, arith_q(q("65521 < 4294967296"))]),
     ]),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "adler_zand_bool",
-    "∀ p : Bool, ∀ q : Bool, (word_and(wasm_bool(p),wasm_bool(q)) == word(0)) == !(p && q)",
+    q(
+      "∀ p : Bool, ∀ q : Bool, (word_and(wasm_bool(p),wasm_bool(q)) == word(0)) == !(p && q)",
+    ),
     seq([
       gen(),
-      @class.bool_cases_tac(tm("(p : Bool)")),
-      @class.bool_cases_tac(tm("(q : Bool)")),
+      @class.bool_cases_tac(@kernel.mk_var("p", @kernel.bool_ty)),
+      @class.bool_cases_tac(@kernel.mk_var("q", @kernel.bool_ty)),
       rw([@wasm.thm("wasm_bool")]),
       @tactics.conv_tac(@words.word_reduce_conv),
       rw([]),
@@ -40,37 +52,39 @@ fn adler_machine_rules() -> Unit raise {
     "adler_zmask_65535",
     @equal.conv_rule(
       @calc_num.num_reduce_conv,
-      @bool.gen(
-        tm("(x : Word[32])"),
-        at("val_low_mask", ["(x : Word[32])", "16"]),
-      ),
+      @bool.gen(x, at_q("val_low_mask", [q("x"), q("16")], ctx=[x])),
     ),
   )
   let mask = @equal.conv_rule(
     @calc_num.num_reduce_conv,
     @bool.ispec(
-      tm("16"),
-      @bool.ispec(
-        tm("(x : Word[32])"),
-        @bool.conjunct1(w("WORD_AND_MASK_WORD")),
-      ),
+      nat(16),
+      @bool.ispec(x, @bool.conjunct1(w("WORD_AND_MASK_WORD"))),
     ),
   )
   let disjoint = @words.bitblast_rule(
-    tm(
-      "word_and(word_shl((y : Word[32]),16),word_and((x : Word[32]),word(65535))) == word(0)",
+    elab_term(
+      q("word_and(word_shl(y,16),word_and(x,word(65535))) == word(0)"),
+      ctx=[x, y],
     ),
   )
-  let _ = lemma(
+  let masked = q("word_and((word(a) : Word[32]),word(65535)) == word(a)")
+  let _ = lemma_q(
     "adler_pack_words",
-    "∀ a : Num, ∀ b : Num, a < 65521 → word_or(word_jshl((word(b) : Word[32]),word(16)),word(a)) == word(65536*b+a)",
+    q(
+      (
+        #|∀ a : Num, ∀ b : Num,
+        #|  a < 65521 →
+        #|  word_or(word_jshl((word(b) : Word[32]),word(16)),word(a)) == word(65536*b+a)
+      ),
+    ),
     seq([
       strip(),
-      have(
-        "word_and((word((a : Num)) : Word[32]),word(65535)) == word(a)",
+      have_q(
+        masked,
         seq([
           rw([@bool.gen_all(mask)]),
-          have("(a : Num) < 4294967296 && a < 65536", @int.asm_arith_tac),
+          have_q(q("a < 4294967296 && a < 65536"), @int.asm_arith_tac),
           @logic.split_conjs(),
           asimp([small, @arith.thm("MOD_LT")]),
         ]),
@@ -79,31 +93,19 @@ fn adler_machine_rules() -> Unit raise {
       calc(),
       @tactics.mp_tac(
         @bool.ispecl(
-          @list.List([
-            tm("word_shl((word((b : Num)) : Word[32]),16)"),
-            tm("(word((a : Num)) : Word[32])"),
-          ]),
+          @list.List([app("word_shl", [b, nat(16)]), a]),
           w("WORD_ADD_OR"),
         ),
       ),
-      @tactics.undisch_then(
-        tm("word_and((word((a : Num)) : Word[32]),word(65535)) == word(a)"),
-        t => {
-          let d = @simp.rewrite_rule(ths([t]))(
-            @bool.ispecl(
-              @list.List([
-                tm("(word((b : Num)) : Word[32])"),
-                tm("(word((a : Num)) : Word[32])"),
-              ]),
-              @bool.genl(
-                @list.List([tm("(y : Word[32])"), tm("(x : Word[32])")]),
-                disjoint,
-              ),
-            ),
-          )
-          rw([d])
-        },
-      ),
+      @tactics.undisch_then(elab_term(masked, ctx=[num_var("a")]), t => {
+        let d = @simp.rewrite_rule(ths([t]))(
+          @bool.ispecl(
+            @list.List([b, a]),
+            @bool.genl(@list.List([y, x]), disjoint),
+          ),
+        )
+        rw([d])
+      }),
       @tactics.disch_then(t => {
         seq([
           rw([@equal.gsym(t)]),
