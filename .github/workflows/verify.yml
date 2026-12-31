@@ -73,13 +73,7 @@ jobs:
       - name: Run Python tool unit tests and differential suites
         run: |
           (cd tools && python3 -B -m unittest discover -p '*_test.py')
-          python3 -B tools/crc32_differential.py
-          python3 -B tools/flate_differential.py
-          python3 -B tools/zlib_differential.py --wasm _build/wasm/release/build/moonbit-community/certimoon/binverify/zlib/zlib.wasm
-          python3 -B tools/gzip_differential.py
-          python3 -B tools/deflate_differential.py
-          python3 -B tools/stream_encode_differential.py
-          python3 -B tools/stream_decode_differential.py
+          python3 -B tools/differential.py
       - name: Run Node.js JS ABI integration tests
         run: node js/certimoon_test.mjs
       - name: Build review site

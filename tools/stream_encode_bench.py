@@ -5,8 +5,10 @@ import platform
 import random
 import subprocess
 
-from deflate_differential import ROOT, WASM as ONE, b64, expose_memory
-from stream_encode_differential import WASM, TABLE
+from differential.stream_encode import TABLE, WASM
+from wasm_harness import ROOT, b64, expose_memory, wasm_path
+
+ONE = wasm_path("deflate")
 
 REPORT = ROOT / "tools/benchmarks/stream-encode-m19.md"
 RUN = r"""

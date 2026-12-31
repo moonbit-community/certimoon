@@ -150,7 +150,7 @@ def build_probe_module():
         shutil.copy(source / "moon.mod", root)
         shutil.copytree(source / "raw", root / "raw")
         package = root / "raw/deflate"
-        shutil.copy(ROOT / "tools/deflate_probes.mbt", package)
+        shutil.copy(Path(__file__).with_name("deflate_probes.mbt"), package)
         manifest = package / "moon.pkg"
         manifest.write_text('pkgtype(kind: "foreign_library")\n' + manifest.read_text())
         subprocess.run(["moon", "build", "raw/deflate", "--target", "wasm", "--release"],

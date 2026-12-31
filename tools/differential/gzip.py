@@ -1,15 +1,15 @@
 """Check the two RFC 1952 release exports against Python and every memory byte."""
-import argparse
 from itertools import permutations
 import gzip
-from pathlib import Path
 import random
 import struct
 import zlib
 
-from crc32_differential import reference_table
-from wasm_harness import ROOT, b64, expose_memory, load_wasm_b64, run_node, wasm_path
-from zlib_differential import commands
+from wasm_harness import b64, load_wasm_b64, run_node, wasm_path
+
+from .common import LOAD_WASM, NODE_22
+from .crc32 import reference_table
+from .zlib import commands
 
 
 WASM = wasm_path("gzip")
@@ -165,12 +165,9 @@ def cases():
     yield from valid([member(small, 31, extra=b"x" * 65535, name=b"n" * 1024)])
 
 
-RUNNER = r"""
-const config = JSON.parse(require("fs").readFileSync(0));
-if (process.versions.node.split(".")[0] !== "22") throw Error("use Node.js v22");
-const mod = new WebAssembly.Module(Buffer.from(config.binary, "base64"));
-if (WebAssembly.Module.imports(mod).length) throw Error("unexpected imports");
-const {memory, gzip_inflate, gzip_inflate_member} = new WebAssembly.Instance(mod).exports;
+RUNNER = NODE_22 + LOAD_WASM + r"""
+const config = JSON.parse(require("node:fs").readFileSync(0));
+const {memory, gzip_inflate, gzip_inflate_member} = loadWasm(config.binary);
 const table = Buffer.from(config.table, "base64");
 let checks = 0;
 for (const [prefix, data, cap, nt, nw, status, out, words, pristine] of config.cases) {
@@ -209,14 +206,7 @@ console.log(process.version, checks, "whole-memory executions across", config.or
 """
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--wasm", default=WASM, type=Path)
-    args = parser.parse_args()
-    config = dict(binary=load_wasm_b64(args.wasm), cases=list(cases()),
+def run(wasm=WASM):
+    config = dict(binary=load_wasm_b64(wasm), cases=list(cases()),
                   orders=list(permutations(range(4))), table=b64(b"".join(reference_table())))
     run_node(RUNNER, config)
-
-
-if __name__ == "__main__":
-    main()

@@ -4,7 +4,6 @@ from itertools import permutations
 import random
 import zlib
 
-from deflate_differential import reference_table, stream
 from export_js_abi import validate_wasm
 from wasm_harness import (
     BUILD_BINVERIFY as BUILD,
@@ -17,6 +16,10 @@ from wasm_harness import (
     run_node,
     wasm_path,
 )
+
+from .common import LOAD_MODULES
+from .crc32 import reference_table
+from .deflate import stream
 
 WASM = wasm_path("stream_encode")
 TABLE = b"".join(reference_table())
@@ -48,16 +51,8 @@ def vectors():
                        b64(wire), commits, bound, b64(suffix), scratch]
 
 
-RUN = r"""
-const cfg = JSON.parse(require('fs').readFileSync(0));
-const unpack = s => Buffer.from(s, 'base64');
+RUN = LOAD_MODULES + r"""
 const unzip = s => require('node:zlib').inflateSync(unpack(s));
-const modules = {};
-for (const [name, bytes] of Object.entries(cfg.modules)) {
-  const m = new WebAssembly.Module(unpack(bytes));
-  if (WebAssembly.Module.imports(m).length) throw Error(name+" has imports");
-  modules[name] = new WebAssembly.Instance(m).exports;
-}
 const enc = modules.stream_encode, one = modules.deflate, table = unpack(cfg.table);
 const sizes = [98656,295264,459104], block = 32768, current = 33024, pending = 65792, work = 98592;
 let seed = 0x19511952, calls = 0, runs = 0, images = 0, errors = 0;
@@ -396,7 +391,7 @@ def check_release():
         raise ValueError(f"unexpected stream_encode function exports: {sorted(functions)}")
 
 
-def main():
+def run():
     check_release()
     modules = load_codec_modules(
         ("stream_encode", "stream_decode", "deflate", "flate", "zlib", "gzip"),
@@ -405,7 +400,3 @@ def main():
     cfg = dict(modules=modules, orders=list(permutations(range(5))),
                cases=list(vectors()), table=b64(TABLE))
     run_node(RUN, cfg)
-
-
-if __name__ == "__main__":
-    main()

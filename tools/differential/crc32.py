@@ -1,13 +1,12 @@
 """Exercise both release exports on Node 22 against Python's zlib.crc32."""
 
-import argparse
-from pathlib import Path
 import random
 import struct
 import zlib
 
-from wasm_harness import ROOT, b64, expose_memory, run_node_json, wasm_path
+from wasm_harness import b64, expose_memory, run_node_json, wasm_path
 
+from .common import LOAD_WASM, NODE_22
 
 WASM = wasm_path("crc32")
 
@@ -28,13 +27,9 @@ def node_run(wasm, script, **params):
     return run_node_json(BOOT + script, params)
 
 
-BOOT = r"""
-const config = JSON.parse(require('fs').readFileSync(0));
-if (process.versions.node.split('.')[0] !== '22') throw Error('use Node.js v22');
-const mod = new WebAssembly.Module(Buffer.from(config.wasm, 'base64'));
-if (WebAssembly.Module.imports(mod).length) throw Error('unexpected imports');
-const {memory, crc32_init_table: init, crc32_update: update} =
-    new WebAssembly.Instance(mod).exports;
+BOOT = NODE_22 + LOAD_WASM + r"""
+const config = JSON.parse(require("node:fs").readFileSync(0));
+const {memory, crc32_init_table: init, crc32_update: update} = loadWasm(config.wasm);
 """
 
 
@@ -86,10 +81,7 @@ console.log(JSON.stringify({node: process.version, inits, checks, streams}));
 """
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--wasm", type=Path, default=WASM)
-    args = parser.parse_args()
+def run(wasm=WASM):
     rng = random.Random(0xedb88320)
     data = rng.randbytes(262144 + 32)
     cases = []
@@ -103,9 +95,5 @@ def main():
     # End-of-buffer and exact full-buffer reads as well as interior slices.
     for off in (0, len(data)):
         cases.append([off, len(data)-off, 0, zlib.crc32(data[off:]), 0, 0])
-    print(node_run(args.wasm.read_bytes(), RUNNER, input=b64(data), cases=cases,
+    print(node_run(wasm.read_bytes(), RUNNER, input=b64(data), cases=cases,
                    table=b64(b"".join(reference_table()))))
-
-
-if __name__ == "__main__":
-    main()
