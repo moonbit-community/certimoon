@@ -8,7 +8,7 @@ import struct
 import zlib
 
 from crc32_differential import reference_table
-from deflate_dynamic import adversarial, dynamic, helper_exports
+from deflate_dynamic import adversarial, build_probe_module, dynamic
 from wasm_harness import (
     BUILD_BINVERIFY as BUILD,
     ROOT,
@@ -326,11 +326,11 @@ function* placements(sizes) {
     if (canShare) yield [order, true];
   }
 }
-const enc = modules.deflate, table = unpack(cfg.table);
-// Probe the same private functions with histograms and invalid proposals
-// that would be difficult or impossible to force through the matcher.
+// Named white-box exports have their own instance and memory. The matcher
+// cannot produce every histogram or invalid proposal through the public ABI.
+const probe = modules.probe;
 {
-  const [b,[w]]=layout(enc,[360512],[0],0);
+  const [b,[w]]=layout(probe,[360512],[0],0);
   const a=w+327744;
   const put=(p,arr)=>arr.forEach((v,i)=>b.writeUInt32LE(v,p+4*i));
   const check=(p,arr)=>arr.forEach((v,i)=>{
@@ -338,7 +338,7 @@ const enc = modules.deflate, table = unpack(cfg.table);
   });
   for (const [freq,depth,lens,scaled] of cfg.probes.builds) {
     put(a+64,freq);
-    if (enc.build(a+64,a+1536,freq.length,depth,a+8192)!==1) throw Error("tree builder");
+    if (probe.build(a+64,a+1536,freq.length,depth,a+8192)!==1) throw Error("tree builder");
     check(a+1536,lens);
     check(a+64,scaled);
   }
@@ -346,41 +346,41 @@ const enc = modules.deflate, table = unpack(cfg.table);
     put(a+1536,ll);
     put(a+2688,dd);
     b.fill(0,a+1344,a+1420);
-    if (enc.rle(a,ll.length,dd.length)!==runs.length) throw Error("run count");
+    if (probe.rle(a,ll.length,dd.length)!==runs.length) throw Error("run count");
     check(a+3072,runs);
   }
   for (const [lens,d,empty,ok] of [
       [[1],7,0,0], [[1,1],7,0,1], [[1,1,1],15,0,0], [[2],15,0,0],
       [[1],15,0,1], [[0],15,1,1], [[0],15,0,0], [[16],15,0,0], [[8],7,0,0]]) {
     put(a+1536,lens);
-    if (enc.assign(a+1536,lens.length,d,empty,a+6144)!==ok) throw Error("Kraft check");
+    if (probe.assign(a+1536,lens.length,d,empty,a+6144)!==ok) throw Error("Kraft check");
   }
   put(a+2816,Array(19).fill(1));
   put(a+1536,Array(257).fill(0));
   put(a+2688,[0]);
   for (const bad of [[16], [19], [0x100], [18 | 128<<8], [17 | 8<<8], [18], [18 | 127<<8,18 | 127<<8]]) {
     put(a+3072,bad);
-    if (enc.runs(a,257,1,4,bad.length)!==0) throw Error("invalid RLE accepted");
+    if (probe.runs(a,257,1,4,bad.length)!==0) throw Error("invalid RLE accepted");
   }
   // The same valid run stream must fail if its last output width changes,
   // if a CL symbol is uncovered, or if a symbol 16 starts the stream.
   const zeros=[18 | 127<<8,18 | 109<<8];
   put(a+3072,zeros);
-  if (enc.runs(a,257,1,4,2)!==16) throw Error("exact RLE expansion");
+  if (probe.runs(a,257,1,4,2)!==16) throw Error("exact RLE expansion");
   put(a+2688,[1]);
-  if (enc.runs(a,257,1,4,2)!==0) throw Error("mismatched last distance");
+  if (probe.runs(a,257,1,4,2)!==0) throw Error("mismatched last distance");
   put(a+2688,[0]);
   put(a+2816+18*4,[0]);
-  if (enc.runs(a,257,1,4,2)!==0) throw Error("uncovered run");
+  if (probe.runs(a,257,1,4,2)!==0) throw Error("uncovered run");
   put(a+2816,Array(19).fill(0));
   put(a+2816,[1]);
   put(a+2816+18*4,[1]);
-  if (enc.order(a)!==4 || enc.header(a,257,1,4)!==0) throw Error("missing EOB");
+  if (probe.order(a)!==4 || probe.header(a,257,1,4)!==0) throw Error("missing EOB");
   put(a+2560,[1]);
-  if (enc.header(a,257,1,4)!==1) throw Error("minimal header");
+  if (probe.header(a,257,1,4)!==1) throw Error("minimal header");
   check(a+4608,[14,3,3,259,259]);
   put(a+2816+15*4,[1]);
-  if (enc.order(a)!==19 || enc.header(a,257,1,18)!==0) throw Error("omitted CL suffix");
+  if (probe.order(a)!==19 || probe.header(a,257,1,18)!==0) throw Error("omitted CL suffix");
 
   // A maximum match uses zero length extra bits and 13 distance extra
   // bits. Test positive pricing before perturbing one condition at a time.
@@ -390,7 +390,7 @@ const enc = modules.deflate, table = unpack(cfg.table);
   put(a+2688+29*4,[1]);
   const price=(s,ds,nl=286,nd=30)=>{
     put(w+64,[s | ds<<14]);
-    return enc.price(w,1,258,nl,nd,32,1);
+    return probe.price(w,1,258,nl,nd,32,1);
   };
   if (price(285,29)!==6) throw Error("maximum-match price");
   for (const args of [[285,29,285],[285,29,286,29],[256,0],[0,0],[284,29],[285,30]]) {
@@ -410,7 +410,7 @@ const enc = modules.deflate, table = unpack(cfg.table);
         const ok=bits<8*(n+5) && bits+carry<stored;
         for (const last of [0,1]) {
           const want=ok ? (bits+carry+7*last)>>3 : 0;
-          if (enc.price(w,0,n,257,1,bits-1,last)!==want) throw Error("stored tie");
+          if (probe.price(w,0,n,257,1,bits-1,last)!==want) throw Error("stored tie");
         }
       }
     }
@@ -424,23 +424,24 @@ for (const tag of [0,1]) {
     (tag ? unpack(input).equals(Buffer.from("ABCDEFG")) : seed===null));
   const src=unpack(input), hist=unpack(seed || ""), expected=unpack(ref);
   const n=src.length, size=expected.length;
-  const [b,[s,h,d,w]]=layout(enc,[n,hist.length,size,360512],[0,1,2,3],5);
+  const [b,[s,h,d,w]]=layout(probe,[n,hist.length,size,360512],[0,1,2,3],5);
   src.copy(b,s);
   hist.copy(b,h);
   b.fill(0,w,w+24);
-  const count=enc.scan(h,hist.length,s,n,w);
+  const count=probe.scan(h,hist.length,s,n,w);
   const price=b.readUInt32LE(w+327744);
-  if (count!==commits[2][4] || enc.propose(w,count,n,d,size,1)!==0 ||
+  if (count!==commits[2][4] || probe.propose(w,count,n,d,size,1)!==0 ||
       b.readUInt32LE(w+327744)!==price) throw Error("rejected proposal");
   b.fill(0xa5,w+131136,w+327744);
   const image=Buffer.from(b);
-  if (enc.basic(h,count,s,n,d,size-1,2,1,w)!==-2 || !b.equals(image))
+  if (probe.basic(h,count,s,n,d,size-1,2,1,w)!==-2 || !b.equals(image))
     throw Error("short fallback");
   expected.copy(image,d);
   commits[2].forEach((value,i)=>image.writeUInt32LE(value,w+4*i));
-  if (enc.basic(h,count,s,n,d,size,2,1,w)!==size || !b.equals(image))
+  if (probe.basic(h,count,s,n,d,size,2,1,w)!==size || !b.equals(image))
     throw Error("fallback did not reuse the scan");
 }
+const enc = modules.deflate, table = unpack(cfg.table);
 let checks = 0, decodes = 0;
 for (const [fmt,input,seed,ref,commits,extra,mode,bound,token,images] of cfg.cases) {
   const unzip = s => inflateSync(unpack(s));
@@ -529,25 +530,8 @@ def main():
         if fmt == "gzip":
             assert gzip.decompress(wire) == original
     modules = load_codec_modules(("flate", "zlib", "gzip"), BUILD)
-    # Resolve private functions from the extracted direct-call graph.
-    from extract_wasm_export import (disassemble_wasm, extract_export_closure,
-                                     find_wasm_tools, parse_module_wat)
-    binary = WASM.read_bytes()
-    parsed = parse_module_wat(disassemble_wasm(WASM, binary, find_wasm_tools()))
-    funcs, _, _, _ = extract_export_closure(parsed, ["deflate_raw", "zlib_deflate", "gzip_deflate"])
-    by_id = {f.orig_index: f for f in funcs}
-    def calls(i):
-        return [int(line.split()[1]) for line in by_id[i].wat.splitlines()
-                if line.strip().startswith("call ")]
-    entry, = calls(parsed.exports["deflate_raw"])
-    block = calls(calls(entry)[-1])[-1]
-    scan, _, propose, retry, basic = calls(block)
-    assert retry == basic and scan != basic
-    helper = calls(propose)
-    ids = dict(scan=scan, propose=propose, basic=basic,
-               build=helper[1], rle=helper[5], order=helper[7], assign=helper[8],
-               header=helper[11], runs=helper[12], price=helper[13])
-    modules["deflate"] = b64(helper_exports(expose_memory(binary), ids))
+    modules["deflate"] = b64(expose_memory(WASM.read_bytes()))
+    modules["probe"] = build_probe_module()
     orders = list(permutations(range(4)))
     random.Random(1951).shuffle(orders)
     config = dict(modules=modules, cases=cases, probes=adversarial(), orders=orders, table=b64(b"".join(reference_table())))

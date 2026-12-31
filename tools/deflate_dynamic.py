@@ -2,10 +2,14 @@
 from collections import Counter
 from heapq import heapify, heappop, heappush
 from itertools import groupby
+from pathlib import Path
+import shutil
 import struct
+import subprocess
+import tempfile
 import zlib
 
-from zlib_differential import b64, read_u32, u32
+from wasm_harness import ROOT, b64, load_wasm_b64
 
 ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
 
@@ -138,25 +142,25 @@ def dynamic(tokens, fixed):
     return fields, regions
 
 
-def helper_exports(module, ids):
-    """Add test-only exports to the binary without changing its code section."""
-    pos = 8
-    while pos < len(module):
-        section = module[pos]
-        n, start = read_u32(module, pos + 1)
-        if section == 7:
-            count, after = read_u32(module, start)
-            extra = b''.join(u32(len(name)) + name.encode() + b'\0' + u32(i)
-                             for name, i in ids.items())
-            data = u32(count + len(ids)) + module[after:start+n] + extra
-            return module[:pos+1] + u32(len(data)) + data + module[start+n:]
-        pos = start + n
-    raise ValueError("missing exports")
+def build_probe_module():
+    """Compile named probes alongside the real private MoonBit and WAT helpers."""
+    source = ROOT / "zlib.wasm"
+    with tempfile.TemporaryDirectory(prefix="deflate-probes-") as tmp:
+        root = Path(tmp)
+        shutil.copy(source / "moon.mod", root)
+        shutil.copytree(source / "raw", root / "raw")
+        package = root / "raw/deflate"
+        shutil.copy(ROOT / "tools/deflate_probes.mbt", package)
+        manifest = package / "moon.pkg"
+        manifest.write_text('pkgtype(kind: "foreign_library")\n' + manifest.read_text())
+        subprocess.run(["moon", "build", "raw/deflate", "--target", "wasm", "--release"],
+                       cwd=root, check=True, stdout=subprocess.DEVNULL)
+        return load_wasm_b64(root / "_build/wasm/release/build/raw/deflate/deflate.wasm")
 
 
 def adversarial():
-    # The token matcher cannot realize arbitrary histograms. Drive the exact
-    # release tree helpers as well, checking both the lengths and rescaling.
+    # The token matcher cannot realize arbitrary histograms. Drive the private
+    # tree helpers as well, checking both the lengths and rescaling.
     builds = []
     for size, depth, used in [(286, 15, 20), (30, 15, 17), (19, 7, 10), (19, 7, 1)]:
         fib = [1, 1]
