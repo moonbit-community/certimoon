@@ -337,3 +337,29 @@ pub fn lemma_q(
   let goal = @quote.elab_term(stmt, ctx=params, expected_ty=@kernel.bool_ty)
   lemma_term(name, goal, tac, kind~, doc~, loc~)
 }
+
+///|
+/// Define a program directly from a typed instruction list. As for program,
+/// return the constant applied to its parameters, ready for use in triples.
+#callsite(autofill(loc))
+pub fn program_term(
+  name : String,
+  code : @kernel.Term,
+  params~ : Array[@kernel.Term] = [],
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> @kernel.Term raise {
+  let code_ty = @quote.elab_type(@quote.qty("List[B_e]"))
+  let ty = params.rev_fold(init=code_ty, (t, v) => {
+    @basics.mk_fun_ty(@kernel.type_of(v), t)
+  })
+  let args = @list.List(params)
+  let lhs = @basics.list_mk_comb(@kernel.mk_var(name, ty), args)
+  let th = @drule.new_definition(@basics.mk_eq(lhs, code)) catch {
+    e =>
+      raise Failure("certimoon/logic: defining " + name + ": " + e.to_string())
+  }
+  programs.push(th)
+  record(name, th, kind="program", doc~, loc~)
+  @basics.list_mk_comb(@basics.mk_mconst(name, ty), args)
+}

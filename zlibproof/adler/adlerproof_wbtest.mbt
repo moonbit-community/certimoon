@@ -36,3 +36,15 @@ test "typed Adler predicates agree with the public string API" {
   assert_true(@basics.aconv(typed_pre, @logic.tm(pre)))
   assert_true(@basics.aconv(typed_post, @logic.tm(post)))
 }
+
+///|
+test "inline Adler program and total contract match the independent roots" {
+  load()
+  for name, expected in release_roots() {
+    let root = thm(name)
+    assert_true(@kernel.hyp(root).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(root)).is_empty())
+    assert_true(@basics.aconv(@kernel.concl(root), expected))
+  }
+  @testkit.check_axioms()
+}

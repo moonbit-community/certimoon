@@ -909,6 +909,30 @@ Run with `ulimit -s 65520` before each `moon run` invocation. For
 differential tests against system/Node `zlib` and end-to-end throughput
 measurements, see [`tools/benchmarks/v2-m22.md`](tools/benchmarks/v2-m22.md).
 
+### Inline Adler-32 source proof
+
+The source proof covers the body of `raw/adler32::adler32_update` in
+[`adler.wasm.mbt`](zlib.wasm/raw/adler32/adler.wasm.mbt). Check the import
+before replaying the proof.
+
+```bash
+python3 -B tools/inline_wat.py --check
+ulimit -s 65520 && moon run cmd/adler --target wasm-gc --release -- verify
+```
+
+The importer uses `wasm-tools` to assemble and validate each inline function
+in isolation. After a source edit, run `python3 -B tools/inline_wat.py --write`
+and review the [inventory](tools/inline_wat_inventory.txt) and
+[generated body](zlibproof/adler/adler_source_wat.mbt). Classify new symbols
+in `tools/inline_wat.py` first. Entries marked `pending` have no source proof.
+
+The audit checks the full program equation and the closed
+`adler_source_total` theorem. The theorem ties the signature and zeroed
+locals to a memory-preserving update against `adler32_seed_update`, with a
+reduction bound of `12 + (upper + 1) * 166190 + 4` for a slice of at most
+`upper` bytes. The binary verifiers above still check the compiler's
+optimized instruction list separately.
+
 ### JavaScript / Node.js WebAssembly ABI
 
 The verified release `.wasm` binaries in `binverify/*` keep linear memory

@@ -2466,3 +2466,1773 @@ lemma `adler_update_body`
           && ((pts(val(dst), out) * fp(gs, ms))(h)))(vs, gs, ms, h),
     [rp])
 ```
+
+## Inline WAT Adler-32 total correctness
+
+program `adler_source_code`
+
+Inline adler32_update from zlib.wasm/raw/adler32/adler.wasm.mbt, normalized by tools/inline_wat.py.
+
+```
+adler_source_code ==
+  local.get 1
+  local.get 2
+  i32.add
+  local.set 1
+  local.get 0
+  i32.const 65535
+  i32.and
+  i32.const 65521
+  i32.rem_u
+  local.set 5
+  local.get 0
+  i32.const 16
+  i32.shr_u
+  i32.const 65521
+  i32.rem_u
+  local.set 6
+  loop
+    loop
+      local.get 4
+      i32.const 31
+      i32.add
+      local.get 3
+      i32.lt_u
+      local.get 7
+      i32.const 5521
+      i32.lt_u
+      i32.and
+      if
+        local.get 1
+        local.get 4
+        i32.add
+        v128.load offset=0 align=2**4
+        local.set 14
+        local.get 1
+        local.get 4
+        i32.add
+        v128.load offset=16 align=2**4
+        local.set 15
+        local.get 13
+        local.get 12
+        i32x4.add
+        local.set 13
+        local.get 8
+        local.get 14
+        i16x8.extend_low_i8x16_u
+        i16x8.add
+        local.set 8
+        local.get 9
+        local.get 14
+        i16x8.extend_high_i8x16_u
+        i16x8.add
+        local.set 9
+        local.get 10
+        local.get 15
+        i16x8.extend_low_i8x16_u
+        i16x8.add
+        local.set 10
+        local.get 11
+        local.get 15
+        i16x8.extend_high_i8x16_u
+        i16x8.add
+        local.set 11
+        local.get 12
+        local.get 14
+        i16x8.extadd_pairwise_i8x16_u
+        local.get 15
+        i16x8.extadd_pairwise_i8x16_u
+        i16x8.add
+        i32x4.extadd_pairwise_i16x8_u
+        i32x4.add
+        local.set 12
+        local.get 4
+        i32.const 32
+        i32.add
+        local.set 4
+        local.get 7
+        i32.const 32
+        i32.add
+        local.set 7
+        br 1
+      end
+    end
+    local.get 7
+    if
+      local.get 8
+      v128.const i32x4 0x001f0020 0x001d001e 0x001b001c 0x0019001a
+      i32x4.extmul_low_i16x8_u
+      local.get 8
+      v128.const i32x4 0x001f0020 0x001d001e 0x001b001c 0x0019001a
+      i32x4.extmul_high_i16x8_u
+      i32x4.add
+      local.get 9
+      v128.const i32x4 0x00170018 0x00150016 0x00130014 0x00110012
+      i32x4.extmul_low_i16x8_u
+      local.get 9
+      v128.const i32x4 0x00170018 0x00150016 0x00130014 0x00110012
+      i32x4.extmul_high_i16x8_u
+      i32x4.add
+      i32x4.add
+      local.get 10
+      v128.const i32x4 0x000f0010 0x000d000e 0x000b000c 0x0009000a
+      i32x4.extmul_low_i16x8_u
+      local.get 10
+      v128.const i32x4 0x000f0010 0x000d000e 0x000b000c 0x0009000a
+      i32x4.extmul_high_i16x8_u
+      i32x4.add
+      local.get 11
+      v128.const i32x4 0x00070008 0x00050006 0x00030004 0x00010002
+      i32x4.extmul_low_i16x8_u
+      local.get 11
+      v128.const i32x4 0x00070008 0x00050006 0x00030004 0x00010002
+      i32x4.extmul_high_i16x8_u
+      i32x4.add
+      i32x4.add
+      i32x4.add
+      local.set 14
+      local.get 6
+      local.get 7
+      local.get 5
+      i32.mul
+      i32.add
+      local.get 13
+      i32x4.extract_lane 0
+      local.get 13
+      i32x4.extract_lane 1
+      i32.add
+      local.get 13
+      i32x4.extract_lane 2
+      i32.add
+      local.get 13
+      i32x4.extract_lane 3
+      i32.add
+      i32.const 5
+      i32.shl
+      i32.add
+      local.get 14
+      i32x4.extract_lane 0
+      local.get 14
+      i32x4.extract_lane 1
+      i32.add
+      local.get 14
+      i32x4.extract_lane 2
+      i32.add
+      local.get 14
+      i32x4.extract_lane 3
+      i32.add
+      i32.add
+      local.set 6
+      local.get 5
+      local.get 12
+      i32x4.extract_lane 0
+      local.get 12
+      i32x4.extract_lane 1
+      i32.add
+      local.get 12
+      i32x4.extract_lane 2
+      i32.add
+      local.get 12
+      i32x4.extract_lane 3
+      i32.add
+      i32.add
+      local.set 5
+      v128.const i32x4 0x00000000 0x00000000 0x00000000 0x00000000
+      local.set 8
+      v128.const i32x4 0x00000000 0x00000000 0x00000000 0x00000000
+      local.set 9
+      v128.const i32x4 0x00000000 0x00000000 0x00000000 0x00000000
+      local.set 10
+      v128.const i32x4 0x00000000 0x00000000 0x00000000 0x00000000
+      local.set 11
+      v128.const i32x4 0x00000000 0x00000000 0x00000000 0x00000000
+      local.set 12
+      v128.const i32x4 0x00000000 0x00000000 0x00000000 0x00000000
+      local.set 13
+    end
+    loop
+      local.get 4
+      local.get 3
+      i32.lt_u
+      local.get 7
+      i32.const 5552
+      i32.lt_u
+      i32.and
+      if
+        local.get 6
+        local.get 5
+        local.get 1
+        local.get 4
+        i32.add
+        i32.load8_u offset=0 align=2**0
+        i32.add
+        local.tee 5
+        i32.add
+        local.set 6
+        local.get 4
+        i32.const 1
+        i32.add
+        local.set 4
+        local.get 7
+        i32.const 1
+        i32.add
+        local.set 7
+        br 1
+      end
+    end
+    local.get 5
+    i32.const 65521
+    i32.rem_u
+    local.set 5
+    local.get 6
+    i32.const 65521
+    i32.rem_u
+    local.set 6
+    i32.const 0
+    local.set 7
+    local.get 4
+    local.get 3
+    i32.lt_u
+    br_if 0
+  end
+  local.get 6
+  i32.const 16
+  i32.shl
+  local.get 5
+  i32.or
+```
+
+definition `adler_source_native`
+
+```
+∀ (inst : Inst),
+  adler_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_vec(T_v128),
+     T_vec(T_v128), T_vec(T_v128), T_vec(T_v128), T_vec(T_v128), T_vec(T_v128),
+     T_vec(T_v128), T_vec(T_v128)],
+    adler_source_code)
+```
+
+lemma `adler_source_zeros`
+
+```
+n_zeros(
+  [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_vec(T_v128),
+   T_vec(T_v128), T_vec(T_v128), T_vec(T_v128), T_vec(T_v128), T_vec(T_v128),
+   T_vec(T_v128), T_vec(T_v128)]) == SOME(
+  [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_vec(ConstVec128(mk_v128(0w))),
+   V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+   V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+   V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+   V_vec(ConstVec128(mk_v128(0w)))])
+```
+
+lemma `adler_source_vector_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (adler src off dst : W32) (out : List[Byte]) (upper outer r : Num)
+  (zfact : Bool) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       ∃ sums : V128,
+                         ∃ before : V128,
+                           ∃ c0 : V128,
+                             ∃ c1 : V128,
+                               ∃ c2 : V128,
+                                 ∃ c3 : V128,
+                                   zfact
+                                   && LENGTH(out) <= upper
+                                   && LENGTH(out) < 2147483648
+                                   && val(dst) + LENGTH(out) <= 4294967296
+                                   && adler_simd(
+                                        adler,
+                                        out,
+                                        i,
+                                        k,
+                                        a,
+                                        b,
+                                        sums,
+                                        before,
+                                        c0,
+                                        c1,
+                                        c2,
+                                        c3)
+                                   && LENGTH(out) - i + k == outer
+                                   && k + 32 * r == 5536
+                                   && lc == [V_num(ConstInt32(adler)),
+                                       V_num(ConstInt32(dst)),
+                                       V_num(ConstInt32(off)),
+                                       V_num(ConstInt32(word(LENGTH(out)))),
+                                       V_num(ConstInt32(word(i))),
+                                       V_num(ConstInt32(word(a))),
+                                       V_num(ConstInt32(word(b))),
+                                       V_num(ConstInt32(word(k))),
+                                       V_vec(ConstVec128(c0)),
+                                       V_vec(ConstVec128(c1)),
+                                       V_vec(ConstVec128(c2)),
+                                       V_vec(ConstVec128(c3)),
+                                       V_vec(ConstVec128(sums)),
+                                       V_vec(ConstVec128(before)),
+                                       V_vec(ConstVec128(tmp0)),
+                                       V_vec(ConstVec128(tmp1))]
+                                   && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      Local_get(4),
+      EConstNum(ConstInt32(31w)),
+      Binop(T_i32, Binop_i(Add)),
+      Local_get(3),
+      Relop(T_i32, Relop_i(Lt(U))),
+      Local_get(7),
+      EConstNum(ConstInt32(5521w)),
+      Relop(T_i32, Relop_i(Lt(U))),
+      Binop(T_i32, Binop_i(And)),
+      If(
+        Tbv(NONE),
+        [Local_get(1), Local_get(4), Binop(T_i32, Binop_i(Add)),
+         Load_vec(Load_128, 4, 0), Local_set(14), Local_get(1), Local_get(4),
+         Binop(T_i32, Binop_i(Add)), Load_vec(Load_128, 4, 16),
+         Local_set(15), Local_get(13), Local_get(12), Binop_vec(I32x4_add),
+         Local_set(13), Local_get(8), Local_get(14),
+         Unop_vec(I16x8_extend_low_i8x16_u), Binop_vec(I16x8_add),
+         Local_set(8), Local_get(9), Local_get(14),
+         Unop_vec(I16x8_extend_high_i8x16_u), Binop_vec(I16x8_add),
+         Local_set(9), Local_get(10), Local_get(15),
+         Unop_vec(I16x8_extend_low_i8x16_u), Binop_vec(I16x8_add),
+         Local_set(10), Local_get(11), Local_get(15),
+         Unop_vec(I16x8_extend_high_i8x16_u), Binop_vec(I16x8_add),
+         Local_set(11), Local_get(12), Local_get(14),
+         Unop_vec(I16x8_extadd_pairwise_i8x16_u), Local_get(15),
+         Unop_vec(I16x8_extadd_pairwise_i8x16_u), Binop_vec(I16x8_add),
+         Unop_vec(I32x4_extadd_pairwise_i16x8_u), Binop_vec(I32x4_add),
+         Local_set(12), Local_get(4), EConstNum(ConstInt32(32w)),
+         Binop(T_i32, Binop_i(Add)), Local_set(4), Local_get(7),
+         EConstNum(ConstInt32(32w)), Binop(T_i32, Binop_i(Add)),
+         Local_set(7), Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       ∃ sums : V128,
+                         ∃ before : V128,
+                           ∃ c0 : V128,
+                             ∃ c1 : V128,
+                               ∃ c2 : V128,
+                                 ∃ c3 : V128,
+                                   zfact
+                                   && LENGTH(out) <= upper
+                                   && LENGTH(out) < 2147483648
+                                   && val(dst) + LENGTH(out) <= 4294967296
+                                   && adler_simd(
+                                        adler,
+                                        out,
+                                        i,
+                                        k,
+                                        a,
+                                        b,
+                                        sums,
+                                        before,
+                                        c0,
+                                        c1,
+                                        c2,
+                                        c3)
+                                   && LENGTH(out) - i + k == outer
+                                   && !(i + 31 < LENGTH(out) && k < 5521)
+                                   && lc == [V_num(ConstInt32(adler)),
+                                       V_num(ConstInt32(dst)),
+                                       V_num(ConstInt32(off)),
+                                       V_num(ConstInt32(word(LENGTH(out)))),
+                                       V_num(ConstInt32(word(i))),
+                                       V_num(ConstInt32(word(a))),
+                                       V_num(ConstInt32(word(b))),
+                                       V_num(ConstInt32(word(k))),
+                                       V_vec(ConstVec128(c0)),
+                                       V_vec(ConstVec128(c1)),
+                                       V_vec(ConstVec128(c2)),
+                                       V_vec(ConstVec128(c3)),
+                                       V_vec(ConstVec128(sums)),
+                                       V_vec(ConstVec128(before)),
+                                       V_vec(ConstVec128(tmp0)),
+                                       V_vec(ConstVec128(tmp1))]
+                                   && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ k : Num,
+                     ∃ tmp0 : V128,
+                       ∃ tmp1 : V128,
+                         ∃ sums : V128,
+                           ∃ before : V128,
+                             ∃ c0 : V128,
+                               ∃ c1 : V128,
+                                 ∃ c2 : V128,
+                                   ∃ c3 : V128,
+                                     zfact
+                                     && LENGTH(out) <= upper
+                                     && LENGTH(out) < 2147483648
+                                     && val(dst) + LENGTH(out) <= 4294967296
+                                     && adler_simd(
+                                          adler,
+                                          out,
+                                          i,
+                                          k,
+                                          a,
+                                          b,
+                                          sums,
+                                          before,
+                                          c0,
+                                          c1,
+                                          c2,
+                                          c3)
+                                     && LENGTH(out) - i + k == outer
+                                     && 5536 < k + 32 * r
+                                     && lc == [
+                                          V_num(ConstInt32(adler)),
+                                          V_num(ConstInt32(dst)),
+                                          V_num(ConstInt32(off)),
+                                          V_num(
+                                            ConstInt32(word(LENGTH(out)))),
+                                          V_num(ConstInt32(word(i))),
+                                          V_num(ConstInt32(word(a))),
+                                          V_num(ConstInt32(word(b))),
+                                          V_num(ConstInt32(word(k))),
+                                          V_vec(ConstVec128(c0)),
+                                          V_vec(ConstVec128(c1)),
+                                          V_vec(ConstVec128(c2)),
+                                          V_vec(ConstVec128(c3)),
+                                          V_vec(ConstVec128(sums)),
+                                          V_vec(ConstVec128(before)),
+                                          V_vec(ConstVec128(tmp0)),
+                                          V_vec(ConstVec128(tmp1))]
+                                     && (
+                                          (pts(val(dst), out) * fp(gs, ms))(
+                                            h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_at(adler, out, i, a, b)
+                       && LENGTH(out) - i < outer
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)),
+                           V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_source_vector_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (zfact : Bool)
+  (upper outer : Num) (adler off dst : W32) (out : List[Byte]) (fp : GProp)
+  (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ tmp0 : V128,
+                   ∃ tmp1 : V128,
+                     zfact
+                     && LENGTH(out) <= upper
+                     && LENGTH(out) < 2147483648
+                     && val(dst) + LENGTH(out) <= 4294967296
+                     && adler_at(adler, out, i, a, b)
+                     && LENGTH(out) - i == outer
+                     && lc == [V_num(ConstInt32(adler)),
+                         V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                         V_num(ConstInt32(word(LENGTH(out)))),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(a))),
+                         V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                     && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(4),
+          EConstNum(ConstInt32(31w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(3),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Local_get(7),
+          EConstNum(ConstInt32(5521w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Binop(T_i32, Binop_i(And)),
+          If(
+            Tbv(NONE),
+            [Local_get(1), Local_get(4), Binop(T_i32, Binop_i(Add)),
+             Load_vec(Load_128, 4, 0), Local_set(14), Local_get(1),
+             Local_get(4), Binop(T_i32, Binop_i(Add)),
+             Load_vec(Load_128, 4, 16), Local_set(15), Local_get(13),
+             Local_get(12), Binop_vec(I32x4_add), Local_set(13),
+             Local_get(8), Local_get(14),
+             Unop_vec(I16x8_extend_low_i8x16_u), Binop_vec(I16x8_add),
+             Local_set(8), Local_get(9), Local_get(14),
+             Unop_vec(I16x8_extend_high_i8x16_u), Binop_vec(I16x8_add),
+             Local_set(9), Local_get(10), Local_get(15),
+             Unop_vec(I16x8_extend_low_i8x16_u), Binop_vec(I16x8_add),
+             Local_set(10), Local_get(11), Local_get(15),
+             Unop_vec(I16x8_extend_high_i8x16_u), Binop_vec(I16x8_add),
+             Local_set(11), Local_get(12), Local_get(14),
+             Unop_vec(I16x8_extadd_pairwise_i8x16_u), Local_get(15),
+             Unop_vec(I16x8_extadd_pairwise_i8x16_u), Binop_vec(I16x8_add),
+             Unop_vec(I32x4_extadd_pairwise_i16x8_u), Binop_vec(I32x4_add),
+             Local_set(12), Local_get(4), EConstNum(ConstInt32(32w)),
+             Binop(T_i32, Binop_i(Add)), Local_set(4), Local_get(7),
+             EConstNum(ConstInt32(32w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(7), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       ∃ sums : V128,
+                         ∃ before : V128,
+                           ∃ c0 : V128,
+                             ∃ c1 : V128,
+                               ∃ c2 : V128,
+                                 ∃ c3 : V128,
+                                   zfact
+                                   && LENGTH(out) <= upper
+                                   && LENGTH(out) < 2147483648
+                                   && val(dst) + LENGTH(out) <= 4294967296
+                                   && adler_simd(
+                                        adler,
+                                        out,
+                                        i,
+                                        k,
+                                        a,
+                                        b,
+                                        sums,
+                                        before,
+                                        c0,
+                                        c1,
+                                        c2,
+                                        c3)
+                                   && LENGTH(out) - i + k == outer
+                                   && !(i + 31 < LENGTH(out) && k < 5521)
+                                   && lc == [V_num(ConstInt32(adler)),
+                                       V_num(ConstInt32(dst)),
+                                       V_num(ConstInt32(off)),
+                                       V_num(ConstInt32(word(LENGTH(out)))),
+                                       V_num(ConstInt32(word(i))),
+                                       V_num(ConstInt32(word(a))),
+                                       V_num(ConstInt32(word(b))),
+                                       V_num(ConstInt32(word(k))),
+                                       V_vec(ConstVec128(c0)),
+                                       V_vec(ConstVec128(c1)),
+                                       V_vec(ConstVec128(c2)),
+                                       V_vec(ConstVec128(c3)),
+                                       V_vec(ConstVec128(sums)),
+                                       V_vec(ConstVec128(before)),
+                                       V_vec(ConstVec128(tmp0)),
+                                       V_vec(ConstVec128(tmp1))]
+                                   && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_at(adler, out, i, a, b)
+                       && LENGTH(out) - i < outer
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)),
+                           V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_source_fold`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (adler src off dst : W32) (out : List[Byte]) (upper outer : Num)
+  (zfact : Bool) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       ∃ sums : V128,
+                         ∃ before : V128,
+                           ∃ c0 : V128,
+                             ∃ c1 : V128,
+                               ∃ c2 : V128,
+                                 ∃ c3 : V128,
+                                   zfact
+                                   && LENGTH(out) <= upper
+                                   && LENGTH(out) < 2147483648
+                                   && val(dst) + LENGTH(out) <= 4294967296
+                                   && adler_simd(
+                                        adler,
+                                        out,
+                                        i,
+                                        k,
+                                        a,
+                                        b,
+                                        sums,
+                                        before,
+                                        c0,
+                                        c1,
+                                        c2,
+                                        c3)
+                                   && LENGTH(out) - i + k == outer
+                                   && !(i + 31 < LENGTH(out) && k < 5521)
+                                   && lc == [V_num(ConstInt32(adler)),
+                                       V_num(ConstInt32(dst)),
+                                       V_num(ConstInt32(off)),
+                                       V_num(ConstInt32(word(LENGTH(out)))),
+                                       V_num(ConstInt32(word(i))),
+                                       V_num(ConstInt32(word(a))),
+                                       V_num(ConstInt32(word(b))),
+                                       V_num(ConstInt32(word(k))),
+                                       V_vec(ConstVec128(c0)),
+                                       V_vec(ConstVec128(c1)),
+                                       V_vec(ConstVec128(c2)),
+                                       V_vec(ConstVec128(c3)),
+                                       V_vec(ConstVec128(sums)),
+                                       V_vec(ConstVec128(before)),
+                                       V_vec(ConstVec128(tmp0)),
+                                       V_vec(ConstVec128(tmp1))]
+                                   && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      Local_get(7),
+      If(
+        Tbv(NONE),
+        [
+          Local_get(8),
+          EConstVec(
+            ConstVec128(mk_v128(129809481428237575232631795133382688w))),
+          Binop_vec(I32x4_extmul_low_i16x8_u),
+          Local_get(8),
+          EConstVec(
+            ConstVec128(mk_v128(129809481428237575232631795133382688w))),
+          Binop_vec(I32x4_extmul_high_i16x8_u),
+          Binop_vec(I32x4_add),
+          Local_get(9),
+          EConstVec(
+            ConstVec128(mk_v128(88270472724987285956565618900008984w))),
+          Binop_vec(I32x4_extmul_low_i16x8_u),
+          Local_get(9),
+          EConstVec(
+            ConstVec128(mk_v128(88270472724987285956565618900008984w))),
+          Binop_vec(I32x4_extmul_high_i16x8_u),
+          Binop_vec(I32x4_add),
+          Binop_vec(I32x4_add),
+          Local_get(10),
+          EConstVec(
+            ConstVec128(mk_v128(46731464021736996680499442666635280w))),
+          Binop_vec(I32x4_extmul_low_i16x8_u),
+          Local_get(10),
+          EConstVec(
+            ConstVec128(mk_v128(46731464021736996680499442666635280w))),
+          Binop_vec(I32x4_extmul_high_i16x8_u),
+          Binop_vec(I32x4_add),
+          Local_get(11),
+          EConstVec(
+            ConstVec128(mk_v128(5192455318486707404433266433261576w))),
+          Binop_vec(I32x4_extmul_low_i16x8_u),
+          Local_get(11),
+          EConstVec(
+            ConstVec128(mk_v128(5192455318486707404433266433261576w))),
+          Binop_vec(I32x4_extmul_high_i16x8_u),
+          Binop_vec(I32x4_add),
+          Binop_vec(I32x4_add),
+          Binop_vec(I32x4_add),
+          Local_set(14),
+          Local_get(6),
+          Local_get(7),
+          Local_get(5),
+          Binop(T_i32, Binop_i(Mul)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(13),
+          Extract_vec(Svi(I32_4), U, 0),
+          Local_get(13),
+          Extract_vec(Svi(I32_4), U, 1),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(13),
+          Extract_vec(Svi(I32_4), U, 2),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(13),
+          Extract_vec(Svi(I32_4), U, 3),
+          Binop(T_i32, Binop_i(Add)),
+          EConstNum(ConstInt32(5w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(14),
+          Extract_vec(Svi(I32_4), U, 0),
+          Local_get(14),
+          Extract_vec(Svi(I32_4), U, 1),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(14),
+          Extract_vec(Svi(I32_4), U, 2),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(14),
+          Extract_vec(Svi(I32_4), U, 3),
+          Binop(T_i32, Binop_i(Add)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(6),
+          Local_get(5),
+          Local_get(12),
+          Extract_vec(Svi(I32_4), U, 0),
+          Local_get(12),
+          Extract_vec(Svi(I32_4), U, 1),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(12),
+          Extract_vec(Svi(I32_4), U, 2),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(12),
+          Extract_vec(Svi(I32_4), U, 3),
+          Binop(T_i32, Binop_i(Add)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(5),
+          EConstVec(ConstVec128(mk_v128(0w))),
+          Local_set(8),
+          EConstVec(ConstVec128(mk_v128(0w))),
+          Local_set(9),
+          EConstVec(ConstVec128(mk_v128(0w))),
+          Local_set(10),
+          EConstVec(ConstVec128(mk_v128(0w))),
+          Local_set(11),
+          EConstVec(ConstVec128(mk_v128(0w))),
+          Local_set(12),
+          EConstVec(ConstVec128(mk_v128(0w))),
+          Local_set(13)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_deferred(adler, out, i, k, a, b)
+                       && LENGTH(out) - i + k == outer
+                       && true
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))),
+                           V_num(ConstInt32(word(k))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_at(adler, out, i, a, b)
+                       && LENGTH(out) - i < outer
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)),
+                           V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_source_byte_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (adler src off dst : W32) (out : List[Byte]) (upper outer r : Num)
+  (zfact : Bool) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_deferred(adler, out, i, k, a, b)
+                       && LENGTH(out) - i + k == outer
+                       && 5552 - k == r
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))),
+                           V_num(ConstInt32(word(k))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      Local_get(4),
+      Local_get(3),
+      Relop(T_i32, Relop_i(Lt(U))),
+      Local_get(7),
+      EConstNum(ConstInt32(5552w)),
+      Relop(T_i32, Relop_i(Lt(U))),
+      Binop(T_i32, Binop_i(And)),
+      If(
+        Tbv(NONE),
+        [Local_get(6), Local_get(5), Local_get(1), Local_get(4),
+         Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+         Binop(T_i32, Binop_i(Add)), Local_tee(5),
+         Binop(T_i32, Binop_i(Add)), Local_set(6), Local_get(4),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)), Local_set(4),
+         Local_get(7), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+         Local_set(7), Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_deferred(adler, out, i, k, a, b)
+                       && LENGTH(out) - i + k == outer
+                       && !(i < LENGTH(out) && k < 5552)
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))),
+                           V_num(ConstInt32(word(k))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ k : Num,
+                     ∃ tmp0 : V128,
+                       ∃ tmp1 : V128,
+                         zfact
+                         && LENGTH(out) <= upper
+                         && LENGTH(out) < 2147483648
+                         && val(dst) + LENGTH(out) <= 4294967296
+                         && adler_deferred(adler, out, i, k, a, b)
+                         && LENGTH(out) - i + k == outer
+                         && 5552 - k < r
+                         && lc == [V_num(ConstInt32(adler)),
+                             V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                             V_num(ConstInt32(word(LENGTH(out)))),
+                             V_num(ConstInt32(word(i))),
+                             V_num(ConstInt32(word(a))),
+                             V_num(ConstInt32(word(b))),
+                             V_num(ConstInt32(word(k))),
+                             V_vec(ConstVec128(mk_v128(0w))),
+                             V_vec(ConstVec128(mk_v128(0w))),
+                             V_vec(ConstVec128(mk_v128(0w))),
+                             V_vec(ConstVec128(mk_v128(0w))),
+                             V_vec(ConstVec128(mk_v128(0w))),
+                             V_vec(ConstVec128(mk_v128(0w))),
+                             V_vec(ConstVec128(tmp0)),
+                             V_vec(ConstVec128(tmp1))]
+                         && ((pts(val(dst), out) * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_at(adler, out, i, a, b)
+                       && LENGTH(out) - i < outer
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)),
+                           V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_source_byte_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (zfact : Bool)
+  (upper outer : Num) (adler off dst : W32) (out : List[Byte]) (fp : GProp)
+  (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_deferred(adler, out, i, k, a, b)
+                       && LENGTH(out) - i + k == outer
+                       && true
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))),
+                           V_num(ConstInt32(word(k))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(4),
+          Local_get(3),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Local_get(7),
+          EConstNum(ConstInt32(5552w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Binop(T_i32, Binop_i(And)),
+          If(
+            Tbv(NONE),
+            [Local_get(6), Local_get(5), Local_get(1), Local_get(4),
+             Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+             Binop(T_i32, Binop_i(Add)), Local_tee(5),
+             Binop(T_i32, Binop_i(Add)), Local_set(6), Local_get(4),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(4), Local_get(7), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Add)), Local_set(7), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_deferred(adler, out, i, k, a, b)
+                       && LENGTH(out) - i + k == outer
+                       && !(i < LENGTH(out) && k < 5552)
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))),
+                           V_num(ConstInt32(word(k))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_at(adler, out, i, a, b)
+                       && LENGTH(out) - i < outer
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)),
+                           V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_source_reduce`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (adler src off dst : W32) (out : List[Byte]) (upper outer : Num)
+  (zfact : Bool) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ k : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_deferred(adler, out, i, k, a, b)
+                       && LENGTH(out) - i + k == outer
+                       && !(i < LENGTH(out) && k < 5552)
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))),
+                           V_num(ConstInt32(word(k))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [Local_get(5), EConstNum(ConstInt32(65521w)),
+     Binop(T_i32, Binop_i(Rem(U))), Local_set(5), Local_get(6),
+     EConstNum(ConstInt32(65521w)), Binop(T_i32, Binop_i(Rem(U))),
+     Local_set(6), EConstNum(ConstInt32(0w)), Local_set(7), Local_get(4),
+     Local_get(3), Relop(T_i32, Relop_i(Lt(U))), Br_if(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ tmp0 : V128,
+                   ∃ tmp1 : V128,
+                     zfact
+                     && LENGTH(out) <= upper
+                     && LENGTH(out) < 2147483648
+                     && val(dst) + LENGTH(out) <= 4294967296
+                     && adler_at(adler, out, i, a, b)
+                     && LENGTH(out) <= i
+                     && lc == [V_num(ConstInt32(adler)),
+                         V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                         V_num(ConstInt32(word(LENGTH(out)))),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(a))),
+                         V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                     && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ a : Num,
+                 ∃ b : Num,
+                   ∃ tmp0 : V128,
+                     ∃ tmp1 : V128,
+                       zfact
+                       && LENGTH(out) <= upper
+                       && LENGTH(out) < 2147483648
+                       && val(dst) + LENGTH(out) <= 4294967296
+                       && adler_at(adler, out, i, a, b)
+                       && LENGTH(out) - i < outer
+                       && lc == [V_num(ConstInt32(adler)),
+                           V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                           V_num(ConstInt32(word(LENGTH(out)))),
+                           V_num(ConstInt32(word(i))),
+                           V_num(ConstInt32(word(a))),
+                           V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(mk_v128(0w))),
+                           V_vec(ConstVec128(tmp0)),
+                           V_vec(ConstVec128(tmp1))]
+                       && ((pts(val(dst), out) * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `adler_source_chunks`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (zfact : Bool)
+  (upper : Num) (adler off dst : W32) (out : List[Byte]) (fp : GProp)
+  (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ tmp0 : V128,
+                   ∃ tmp1 : V128,
+                     zfact
+                     && LENGTH(out) <= upper
+                     && LENGTH(out) < 2147483648
+                     && val(dst) + LENGTH(out) <= 4294967296
+                     && adler_at(adler, out, i, a, b)
+                     && LENGTH(out) - i < upper + 1
+                     && lc == [V_num(ConstInt32(adler)),
+                         V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                         V_num(ConstInt32(word(LENGTH(out)))),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(a))),
+                         V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                     && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Loop(
+            Tbv(NONE),
+            [
+              Local_get(4),
+              EConstNum(ConstInt32(31w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(3),
+              Relop(T_i32, Relop_i(Lt(U))),
+              Local_get(7),
+              EConstNum(ConstInt32(5521w)),
+              Relop(T_i32, Relop_i(Lt(U))),
+              Binop(T_i32, Binop_i(And)),
+              If(
+                Tbv(NONE),
+                [Local_get(1), Local_get(4), Binop(T_i32, Binop_i(Add)),
+                 Load_vec(Load_128, 4, 0), Local_set(14), Local_get(1),
+                 Local_get(4), Binop(T_i32, Binop_i(Add)),
+                 Load_vec(Load_128, 4, 16), Local_set(15), Local_get(13),
+                 Local_get(12), Binop_vec(I32x4_add), Local_set(13),
+                 Local_get(8), Local_get(14),
+                 Unop_vec(I16x8_extend_low_i8x16_u),
+                 Binop_vec(I16x8_add), Local_set(8), Local_get(9),
+                 Local_get(14), Unop_vec(I16x8_extend_high_i8x16_u),
+                 Binop_vec(I16x8_add), Local_set(9), Local_get(10),
+                 Local_get(15), Unop_vec(I16x8_extend_low_i8x16_u),
+                 Binop_vec(I16x8_add), Local_set(10), Local_get(11),
+                 Local_get(15), Unop_vec(I16x8_extend_high_i8x16_u),
+                 Binop_vec(I16x8_add), Local_set(11), Local_get(12),
+                 Local_get(14), Unop_vec(I16x8_extadd_pairwise_i8x16_u),
+                 Local_get(15), Unop_vec(I16x8_extadd_pairwise_i8x16_u),
+                 Binop_vec(I16x8_add),
+                 Unop_vec(I32x4_extadd_pairwise_i16x8_u),
+                 Binop_vec(I32x4_add), Local_set(12), Local_get(4),
+                 EConstNum(ConstInt32(32w)), Binop(T_i32, Binop_i(Add)),
+                 Local_set(4), Local_get(7), EConstNum(ConstInt32(32w)),
+                 Binop(T_i32, Binop_i(Add)), Local_set(7), Br(1)],
+                NIL)]),
+          Local_get(7),
+          If(
+            Tbv(NONE),
+            [
+              Local_get(8),
+              EConstVec(
+                ConstVec128(
+                  mk_v128(129809481428237575232631795133382688w))),
+              Binop_vec(I32x4_extmul_low_i16x8_u),
+              Local_get(8),
+              EConstVec(
+                ConstVec128(
+                  mk_v128(129809481428237575232631795133382688w))),
+              Binop_vec(I32x4_extmul_high_i16x8_u),
+              Binop_vec(I32x4_add),
+              Local_get(9),
+              EConstVec(
+                ConstVec128(
+                  mk_v128(88270472724987285956565618900008984w))),
+              Binop_vec(I32x4_extmul_low_i16x8_u),
+              Local_get(9),
+              EConstVec(
+                ConstVec128(
+                  mk_v128(88270472724987285956565618900008984w))),
+              Binop_vec(I32x4_extmul_high_i16x8_u),
+              Binop_vec(I32x4_add),
+              Binop_vec(I32x4_add),
+              Local_get(10),
+              EConstVec(
+                ConstVec128(
+                  mk_v128(46731464021736996680499442666635280w))),
+              Binop_vec(I32x4_extmul_low_i16x8_u),
+              Local_get(10),
+              EConstVec(
+                ConstVec128(
+                  mk_v128(46731464021736996680499442666635280w))),
+              Binop_vec(I32x4_extmul_high_i16x8_u),
+              Binop_vec(I32x4_add),
+              Local_get(11),
+              EConstVec(
+                ConstVec128(mk_v128(5192455318486707404433266433261576w))),
+              Binop_vec(I32x4_extmul_low_i16x8_u),
+              Local_get(11),
+              EConstVec(
+                ConstVec128(mk_v128(5192455318486707404433266433261576w))),
+              Binop_vec(I32x4_extmul_high_i16x8_u),
+              Binop_vec(I32x4_add),
+              Binop_vec(I32x4_add),
+              Binop_vec(I32x4_add),
+              Local_set(14),
+              Local_get(6),
+              Local_get(7),
+              Local_get(5),
+              Binop(T_i32, Binop_i(Mul)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(13),
+              Extract_vec(Svi(I32_4), U, 0),
+              Local_get(13),
+              Extract_vec(Svi(I32_4), U, 1),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(13),
+              Extract_vec(Svi(I32_4), U, 2),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(13),
+              Extract_vec(Svi(I32_4), U, 3),
+              Binop(T_i32, Binop_i(Add)),
+              EConstNum(ConstInt32(5w)),
+              Binop(T_i32, Binop_i(Shl)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(14),
+              Extract_vec(Svi(I32_4), U, 0),
+              Local_get(14),
+              Extract_vec(Svi(I32_4), U, 1),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(14),
+              Extract_vec(Svi(I32_4), U, 2),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(14),
+              Extract_vec(Svi(I32_4), U, 3),
+              Binop(T_i32, Binop_i(Add)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(6),
+              Local_get(5),
+              Local_get(12),
+              Extract_vec(Svi(I32_4), U, 0),
+              Local_get(12),
+              Extract_vec(Svi(I32_4), U, 1),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(12),
+              Extract_vec(Svi(I32_4), U, 2),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(12),
+              Extract_vec(Svi(I32_4), U, 3),
+              Binop(T_i32, Binop_i(Add)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(5),
+              EConstVec(ConstVec128(mk_v128(0w))),
+              Local_set(8),
+              EConstVec(ConstVec128(mk_v128(0w))),
+              Local_set(9),
+              EConstVec(ConstVec128(mk_v128(0w))),
+              Local_set(10),
+              EConstVec(ConstVec128(mk_v128(0w))),
+              Local_set(11),
+              EConstVec(ConstVec128(mk_v128(0w))),
+              Local_set(12),
+              EConstVec(ConstVec128(mk_v128(0w))),
+              Local_set(13)],
+            NIL),
+          Loop(
+            Tbv(NONE),
+            [
+              Local_get(4),
+              Local_get(3),
+              Relop(T_i32, Relop_i(Lt(U))),
+              Local_get(7),
+              EConstNum(ConstInt32(5552w)),
+              Relop(T_i32, Relop_i(Lt(U))),
+              Binop(T_i32, Binop_i(And)),
+              If(
+                Tbv(NONE),
+                [Local_get(6), Local_get(5), Local_get(1), Local_get(4),
+                 Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+                 Binop(T_i32, Binop_i(Add)), Local_tee(5),
+                 Binop(T_i32, Binop_i(Add)), Local_set(6), Local_get(4),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+                 Local_set(4), Local_get(7), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Add)), Local_set(7), Br(1)],
+                NIL)]),
+          Local_get(5),
+          EConstNum(ConstInt32(65521w)),
+          Binop(T_i32, Binop_i(Rem(U))),
+          Local_set(5),
+          Local_get(6),
+          EConstNum(ConstInt32(65521w)),
+          Binop(T_i32, Binop_i(Rem(U))),
+          Local_set(6),
+          EConstNum(ConstInt32(0w)),
+          Local_set(7),
+          Local_get(4),
+          Local_get(3),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ tmp0 : V128,
+                   ∃ tmp1 : V128,
+                     zfact
+                     && LENGTH(out) <= upper
+                     && LENGTH(out) < 2147483648
+                     && val(dst) + LENGTH(out) <= 4294967296
+                     && adler_at(adler, out, i, a, b)
+                     && LENGTH(out) <= i
+                     && lc == [V_num(ConstInt32(adler)),
+                         V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                         V_num(ConstInt32(word(LENGTH(out)))),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(a))),
+                         V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                     && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [rp])
+```
+
+lemma `adler_source_init`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (adler src off dst : W32) (out : List[Byte]) (upper : Num) (zfact : Bool)
+  (fp : GProp) (rp : SAssn) (args : List[Value]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(
+           args,
+           [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+            V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+            V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+            V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+            V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+            V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w)))])
+      && (
+           (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+           (h : Heap) =>
+             args == [V_num(ConstInt32(adler)), V_num(ConstInt32(src)),
+              V_num(ConstInt32(off)), V_num(ConstInt32(word(LENGTH(out))))]
+             && (
+                  (src +₃₂ off) == dst
+                  && zfact
+                  && LENGTH(out) <= upper
+                  && LENGTH(out) < 2147483648
+                  && val(dst) + LENGTH(out) <= 4294967296)
+             && ((pts(val(dst), out) * fp(gs, ms))(h)))(args, gs, ms, h),
+    [Local_get(1), Local_get(2), Binop(T_i32, Binop_i(Add)), Local_set(1),
+     Local_get(0), EConstNum(ConstInt32(65535w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(65521w)), Binop(T_i32, Binop_i(Rem(U))),
+     Local_set(5), Local_get(0), EConstNum(ConstInt32(16w)),
+     Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(65521w)),
+     Binop(T_i32, Binop_i(Rem(U))), Local_set(6)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ tmp0 : V128,
+                   ∃ tmp1 : V128,
+                     zfact
+                     && LENGTH(out) <= upper
+                     && LENGTH(out) < 2147483648
+                     && val(dst) + LENGTH(out) <= 4294967296
+                     && adler_at(adler, out, i, a, b)
+                     && LENGTH(out) - i < upper + 1
+                     && lc == [V_num(ConstInt32(adler)),
+                         V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                         V_num(ConstInt32(word(LENGTH(out)))),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(a))),
+                         V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                     && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [rp])
+```
+
+lemma `adler_source_result`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (adler src off dst : W32) (out : List[Byte]) (upper : Num) (zfact : Bool)
+  (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ a : Num,
+               ∃ b : Num,
+                 ∃ tmp0 : V128,
+                   ∃ tmp1 : V128,
+                     zfact
+                     && LENGTH(out) <= upper
+                     && LENGTH(out) < 2147483648
+                     && val(dst) + LENGTH(out) <= 4294967296
+                     && adler_at(adler, out, i, a, b)
+                     && LENGTH(out) <= i
+                     && lc == [V_num(ConstInt32(adler)),
+                         V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                         V_num(ConstInt32(word(LENGTH(out)))),
+                         V_num(ConstInt32(word(i))),
+                         V_num(ConstInt32(word(a))),
+                         V_num(ConstInt32(word(b))), V_num(ConstInt32(0w)),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(mk_v128(0w))),
+                         V_vec(ConstVec128(tmp0)), V_vec(ConstVec128(tmp1))]
+                     && ((pts(val(dst), out) * fp(gs, ms))(h))),
+    [Local_get(6), EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shl)),
+     Local_get(5), Binop(T_i32, Binop_i(Or))],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      (
+        (args : List[Value]) => (gs : List[Value]) => (ms : Num) =>
+        (h : Heap) =>
+          args
+            == [V_num(ConstInt32(word(adler32_seed_update(val(adler), out))))]
+          && zfact
+          && ((pts(val(dst), out) * fp(gs, ms))(h)))(vs, gs, ms, h),
+    [rp])
+```
+
+theorem `adler_source_total`
+
+The four i32 arguments are the seed, base pointer, offset and byte count. With the indicated slice in memory, the body preserves the slice and frame and returns the lifted seeded checksum. Each outer iteration costs at most 166190 reductions.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (adler src off dst : W32)
+  (out : List[Byte]) (upper : Num) (zfact : Bool) (fp : GProp)
+  (args : List[Value]),
+  adler_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_vec(T_v128),
+     T_vec(T_v128), T_vec(T_v128), T_vec(T_v128), T_vec(T_v128), T_vec(T_v128),
+     T_vec(T_v128), T_vec(T_v128)],
+    adler_source_code)
+  && n_zeros(
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_vec(T_v128),
+        T_vec(T_v128), T_vec(T_v128), T_vec(T_v128), T_vec(T_v128),
+        T_vec(T_v128), T_vec(T_v128), T_vec(T_v128)]) == SOME(
+       [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_vec(ConstVec128(mk_v128(0w))),
+        V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+        V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+        V_vec(ConstVec128(mk_v128(0w))), V_vec(ConstVec128(mk_v128(0w))),
+        V_vec(ConstVec128(mk_v128(0w)))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word(adler32_seed_update(val(adler), out))))]
+         && zfact
+         && ((pts(val(dst), out) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(
+              args,
+              [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_vec(ConstVec128(mk_v128(0w))),
+               V_vec(ConstVec128(mk_v128(0w))),
+               V_vec(ConstVec128(mk_v128(0w))),
+               V_vec(ConstVec128(mk_v128(0w))),
+               V_vec(ConstVec128(mk_v128(0w))),
+               V_vec(ConstVec128(mk_v128(0w))),
+               V_vec(ConstVec128(mk_v128(0w))),
+               V_vec(ConstVec128(mk_v128(0w)))])
+         && args == [V_num(ConstInt32(adler)), V_num(ConstInt32(src)),
+             V_num(ConstInt32(off)), V_num(ConstInt32(word(LENGTH(out))))]
+         && (
+              (src +₃₂ off) == dst
+              && zfact
+              && LENGTH(out) <= upper
+              && LENGTH(out) < 2147483648
+              && val(dst) + LENGTH(out) <= 4294967296)
+         && ((pts(val(dst), out) * fp(gs, ms))(h)),
+       adler_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word(adler32_seed_update(val(adler), out))))]
+         && zfact
+         && ((pts(val(dst), out) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(ConstInt32(word(adler32_seed_update(val(adler), out))))]
+           && zfact
+           && ((pts(val(dst), out) * fp(gs, ms))(h))],
+       12 + (upper + 1) * 166190 + 4)
+```
