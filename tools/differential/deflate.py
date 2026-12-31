@@ -7,19 +7,12 @@ import random
 import struct
 import zlib
 
-from crc32_differential import reference_table
-from deflate_dynamic import adversarial, build_probe_module, dynamic
-from wasm_harness import (
-    BUILD_BINVERIFY as BUILD,
-    ROOT,
-    b64,
-    expose_memory,
-    load_codec_modules,
-    run_node_json,
-    wasm_path,
-)
+from wasm_harness import ROOT, b64, load_codec_modules, run_node_json
 
-WASM = wasm_path("deflate")
+from .common import LOAD_MODULES, NODE_22
+from .crc32 import reference_table
+from .deflate_dynamic import adversarial, build_probe_module, dynamic
+
 LENGTHS = (0, 1, 2, 31, 32, 33, 255, 256, 32767, 32768, 32769, 65535, 65536, 100000)
 LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
 DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
@@ -286,17 +279,8 @@ def vectors():
     assert carries == set(range(8)), carries
 
 
-RUNNER = r"""
-const cfg = JSON.parse(require("fs").readFileSync(0, "utf8"));
-if (process.versions.node.split(".")[0] !== "22") throw Error("use Node.js v22");
-const unpack = x => Buffer.from(x, "base64");
+RUNNER = NODE_22 + LOAD_MODULES + r"""
 const {inflateSync} = require("node:zlib");
-const modules = {};
-for (const [name, wasm] of Object.entries(cfg.modules)) {
-  const mod = new WebAssembly.Module(unpack(wasm));
-  if (WebAssembly.Module.imports(mod).length) throw Error(name + " has imports");
-  modules[name] = new WebAssembly.Instance(mod).exports;
-}
 function layout({memory}, sizes, order, salt, shareEmpty = false) {
   let end = 16387;
   const p = [];
@@ -517,7 +501,7 @@ process.stdout.write(JSON.stringify({checks,decodes}));
 """
 
 
-def main():
+def run():
     cases = list(vectors())
     # Every successful buffer is compared byte-for-byte with this Python-
     # decoded wire image, even when capacities or placements differ.
@@ -529,8 +513,7 @@ def main():
         assert decoder.eof and decoder.unused_data == rest
         if fmt == "gzip":
             assert gzip.decompress(wire) == original
-    modules = load_codec_modules(("flate", "zlib", "gzip"), BUILD)
-    modules["deflate"] = b64(expose_memory(WASM.read_bytes()))
+    modules = load_codec_modules(("flate", "zlib", "gzip", "deflate"))
     modules["probe"] = build_probe_module()
     orders = list(permutations(range(4)))
     random.Random(1951).shuffle(orders)
@@ -538,7 +521,3 @@ def main():
     result = run_node_json(RUNNER, config)
     print(f"{result['checks']} memory comparisons, {result['decodes']} Wasm prefix "
           f"decodes and {len(cases)} Python wire-image round trips passed")
-
-
-if __name__ == "__main__":
-    main()

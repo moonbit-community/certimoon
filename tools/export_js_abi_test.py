@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 import export_js_abi
-from zlib_differential import expose_memory
+from wasm_harness import expose_memory
 
 
 class ExportJsAbiTest(unittest.TestCase):

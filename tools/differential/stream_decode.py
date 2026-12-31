@@ -6,18 +6,11 @@ import random
 import struct
 import zlib
 
-from flate_differential import EXTRA_DISTANCES
-from wasm_harness import (
-    BUILD_BINVERIFY as BUILD,
-    ROOT,
-    b64,
-    expose_memory,
-    load_wasm_b64,
-    run_node,
-    wasm_path,
-)
-from zlib_differential import (ENCODE, dynamic, dynamic_cases,
-                               fixed_match, packed, stored_block)
+from wasm_harness import ROOT, b64, load_wasm_b64, run_node, wasm_path
+
+from .common import LOAD_WASM
+from .flate import EXTRA_DISTANCES
+from .zlib import ENCODE, dynamic, dynamic_cases, fixed_match, packed, stored_block
 
 WASM = wasm_path("stream_decode")
 ONE = wasm_path("flate")
@@ -263,14 +256,10 @@ def gzip_vectors():
     )
 
 
-RUN = r"""
+RUN = LOAD_WASM + r"""
 const cfg = JSON.parse(require("node:fs").readFileSync(0));
 const bytes = s => Buffer.from(s || "", "base64");
-const load = code => {
-  const mod = new WebAssembly.Module(bytes(code));
-  if (WebAssembly.Module.imports(mod).length) throw Error("imports");
-  return new WebAssembly.Instance(mod).exports;
-};
+const load = code => loadWasm(code, "imports");
 const a=load(cfg.stream), one=load(cfg.one), crcMod=load(cfg.crc);
 let rng=195120, calls=0, schedules=0, cuts=0, rejected=0, invalid=0;
 let referenceCuts=0, zlibCalls=0, gzipCalls=0, concatCalls=0;
@@ -581,7 +570,7 @@ console.log(JSON.stringify({
 """
 
 
-def main():
+def run():
     gz_cases, gz_concat = gzip_vectors()
     cfg = dict(
         stream=load_wasm_b64(WASM),
@@ -594,7 +583,3 @@ def main():
         gzipConcat=gz_concat,
     )
     run_node(RUN, cfg)
-
-
-if __name__ == "__main__":
-    main()

@@ -1,22 +1,14 @@
 """Compare the compiled zlib_inflate export with Python zlib in Node's Wasm VM."""
 
-import argparse
 from itertools import permutations
 import json
-from pathlib import Path
 import random
 import struct
 import zlib
 
-from wasm_harness import (
-    b64,
-    expose_memory,
-    imports_memory,
-    load_wasm_b64,
-    read_u32,
-    run_node,
-    u32,
-)
+from wasm_harness import b64, load_wasm_b64, run_node, wasm_path
+
+WASM = wasm_path("zlib")
 
 
 def fixed_codes():
@@ -675,23 +667,16 @@ for (const [encoded, cap, status, output, metadata, nw = 4096, shared = false,
 """
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--wasm", type=Path, required=True)
-    args = parser.parse_args()
-    run_adler(args.wasm)
-    run_dict(args.wasm, True)
+def run(wasm=WASM):
+    run_adler(wasm)
+    run_dict(wasm, True)
     vectors = list(cases())
     # Empty objects may share the same static zero-length header, even work.
     vectors.extend([("", 0, -1, "", None, 4096, True),
                     ("", 0, -4, "", None, 0, True),
                     (b64(zlib.compress(b"abc")), 4, -4, "", None, 4095)])
     orders = list(permutations(range(3)))
-    request = {"binary": load_wasm_b64(args.wasm), "cases": vectors,
+    request = {"binary": load_wasm_b64(wasm), "cases": vectors,
                "orders": orders}
     run_node(RUNNER, request)
     print(f"ok: {len(vectors) * len(orders)} Wasm executions passed Python zlib and whole-memory ABI checks across {len(orders)} placements")
-
-
-if __name__ == "__main__":
-    main()

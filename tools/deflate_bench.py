@@ -12,7 +12,10 @@ import tempfile
 import timeit
 import zlib
 
-from deflate_differential import BUILD, ROOT, WASM, b64, expose_memory, reference_table
+from differential.crc32 import reference_table
+from wasm_harness import BUILD_BINVERIFY as BUILD, ROOT, b64, expose_memory, wasm_path
+
+WASM = wasm_path("deflate")
 
 WASM_LABELS = [f"Wasm {mode} {fmt}" for mode in ("Store", "Fast", "Standard")
                for fmt in ("raw", "zlib", "gzip")]

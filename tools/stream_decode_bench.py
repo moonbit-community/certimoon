@@ -7,10 +7,11 @@ import random
 import subprocess
 import zlib
 
-from stream_decode_differential import BUILD, CRC_WASM, ONE, ROOT, WASM, b64, compress, expose_memory
+from differential.stream_decode import CRC_WASM, ONE, WASM, compress
+from wasm_harness import ROOT, b64, expose_memory, wasm_path
 
-ZLIB_ONE = BUILD / "zlib/zlib.wasm"
-GZIP_ONE = BUILD / "gzip/gzip.wasm"
+ZLIB_ONE = wasm_path("zlib")
+GZIP_ONE = wasm_path("gzip")
 REPORT = ROOT / "tools/benchmarks/stream-decode-m21.md"
 
 RUN = r"""

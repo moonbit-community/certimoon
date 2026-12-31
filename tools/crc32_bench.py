@@ -7,7 +7,7 @@ import statistics
 import time
 import zlib
 
-from crc32_differential import WASM, node_run
+from differential.crc32 import WASM, node_run
 
 
 SIZES = (32, 1024, 82956, 262144, 4194304)

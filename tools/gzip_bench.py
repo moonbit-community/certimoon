@@ -10,7 +10,9 @@ import time
 import zlib
 from pathlib import Path
 
-from gzip_differential import WASM, b64, expose_memory, frame, header, reference_table
+from differential.crc32 import reference_table
+from differential.gzip import WASM, frame, header
+from wasm_harness import b64, expose_memory
 from zlib_bench import corpora
 
 

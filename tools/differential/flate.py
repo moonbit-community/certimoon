@@ -1,13 +1,12 @@
 """Compare raw DEFLATE with Python zlib and check the complete Wasm memory."""
-import argparse
 from base64 import b64decode
 from itertools import permutations
-from pathlib import Path
 import random
 import zlib
 
 from wasm_harness import load_wasm_b64, run_node, wasm_path
-import zlib_differential as corpus
+
+from . import zlib as corpus
 
 
 # RFC 1951 allows up to 32 transmitted lengths. Python zlib rejects
@@ -102,19 +101,12 @@ def cases():
     yield "", 0, -1, "", None, 4096, True
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--wasm", type=Path, default=WASM)
-    args = parser.parse_args()
-    corpus.run_dict(args.wasm, False)
+def run(wasm=WASM):
+    corpus.run_dict(wasm, False)
     vectors = list(cases())
     orders = list(permutations(range(3)))
-    request = {"entry": "flate_inflate", "binary": load_wasm_b64(args.wasm),
+    request = {"entry": "flate_inflate", "binary": load_wasm_b64(wasm),
                "cases": vectors, "orders": orders}
     run_node(corpus.RUNNER, request)
     print(f"ok: {len(vectors) * len(orders)} raw Wasm executions passed Python zlib and "
           f"whole-memory ABI checks across {len(orders)} placements")
-
-
-if __name__ == "__main__":
-    main()

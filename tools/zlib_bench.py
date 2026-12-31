@@ -13,11 +13,10 @@ import subprocess
 import time
 import zlib
 
-from zlib_differential import b64, expose_memory
+from wasm_harness import ROOT, b64, expose_memory, wasm_path
 
 
-ROOT = Path(__file__).resolve().parents[1]
-WASM = ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify/zlib/zlib.wasm"
+WASM = wasm_path("zlib")
 
 
 def corpora(text_path=None):
