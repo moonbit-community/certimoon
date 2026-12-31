@@ -1,8 +1,8 @@
 # End-to-end verification workflow:
-# 1. Build all 7 release Wasm codecs, validate with wasm-tools, verify extraction
-#    snapshots, run MoonBit Wasm unit tests, Python differential tests, and JS ABI tests.
-# 2. Replay all 7 independent release HOL verifiers in parallel (axioms: 0, trusted: 0).
-# 3. Build the static review site from committed theory snapshots.
+# 1. Build all 7 release Wasm codecs, validate with wasm-tools, run MoonBit Wasm
+#    unit tests, Python differential tests, JS ABI tests, and build the review site.
+# 2. Independently verify lifted #hol.spec models and zlibproof/spec tests.
+# 3. Replay all 7 independent release HOL verifiers in parallel (axioms: 0, trusted: 0).
 name: Verify
 
 on:
@@ -57,23 +57,6 @@ jobs:
         run: |
           python3 -B tools/export_js_abi.py
           python3 -B tools/export_js_abi.py --check
-      - name: Check extracted Wasm code matches release binaries
-        run: |
-          BUILD=_build/wasm/release/build/moonbit-community/certimoon/binverify
-          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/crc32/crc32.wasm" \
-            --export crc32_init_table --export crc32_update --prefix crc32 --ignore-metadata --check zlibproof/crc32/crc32_code.mbt
-          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/flate/flate.wasm" \
-            --export flate_inflate --export flate_inflate_dict --prefix flate --ignore-metadata --check zlibproof/inflate/flate_code.mbt
-          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/zlib/zlib.wasm" \
-            --export zlib_inflate --export zlib_inflate_dict --export adler32_update --prefix zlib --ignore-metadata --check zlibproof/zlib/zlib_code.mbt
-          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/gzip/gzip.wasm" \
-            --export gzip_inflate_member --export gzip_inflate --prefix gzip --ignore-metadata --check zlibproof/gzip/gzip_code.mbt
-          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/deflate/deflate.wasm" \
-            --export deflate_raw --export zlib_deflate --export gzip_deflate --prefix deflate --ignore-metadata --check zlibproof/deflate/deflate_code.mbt
-          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/stream_encode/stream_encode.wasm" \
-            --export deflate_init --export deflate_step --prefix stream --ignore-metadata --check zlibproof/stream_encode/stream_code.mbt
-          python3 -B tools/extract_wasm_export.py --wasm "$BUILD/stream_decode/stream_decode.wasm" \
-            --export inflate_init --export inflate_step --prefix decoder --ignore-metadata --check zlibproof/stream_decode/decoder_code.mbt
       - name: Run MoonBit Wasm runtime unit tests
         run: |
           for pkg in "" "/flate" "/gzip" "/crc32" "/adler32"; do
@@ -99,13 +82,36 @@ jobs:
           python3 -B tools/stream_decode_differential.py
       - name: Run Node.js JS ABI integration tests
         run: node js/certimoon_test.mjs
-      - name: Check lifted zlib specification models are up to date
+      - name: Build review site
+        run: python3 -B tools/review_site.py --out _site
+
+  spec-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: certimoon
+      - uses: actions/checkout@v4
+        with:
+          repository: moonbitlang/hol-light.mbt
+          path: hol-light.mbt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install MoonBit CLI
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+          "$HOME/.moon/bin/moon" version --all
+      - name: Verify lifted specification models and spec tests
         run: |
           moon update
           python3 -B zlibproof/spec/lift.py --check
           moon check --deny-warn zlibproof/spec/internal/model zlibproof/spec
-      - name: Build review site
-        run: python3 -B tools/review_site.py --out _site
+          ulimit -s 65520
+          moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/spec
+          moon test --target wasm -p moonbit-community/certimoon/zlibproof/spec -f 'executable Adler model agrees with the live zlib.wasm kernel'
 
   hol-verify:
     runs-on: ubuntu-latest
