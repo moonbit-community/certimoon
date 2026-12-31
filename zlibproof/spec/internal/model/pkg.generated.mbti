@@ -1,0 +1,223 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/certimoon/zlibproof/spec/internal/model"
+
+import {
+  "moonbitlang/core/list",
+  "moonbitlang/hol_light/hol_model",
+}
+
+// Values
+pub fn adler32(@list.List[Byte]) -> @hol_model.Nat
+
+pub fn adler32_seed_update(@hol_model.Nat, @list.List[Byte]) -> @hol_model.Nat
+
+pub fn adler_chunk(@list.List[Byte], @hol_model.Nat, @hol_model.Nat) -> (@hol_model.Nat, @hol_model.Nat)
+
+pub fn adler_hi(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn adler_lo(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn advances(@list.List[Byte], ZState, ZState) -> Bool
+
+pub fn align_byte(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn append_bits(@hol_model.Nat, @hol_model.Nat, @hol_model.Nat, @hol_model.Nat) -> (@hol_model.Nat, @hol_model.Nat)
+
+pub let bad_command : (Bool, ZState)
+
+pub fn cl_formula(@hol_model.Nat) -> @hol_model.Nat
+
+pub let cl_order : @list.List[@hol_model.Nat]
+
+pub fn commit_command(@hol_model.Nat?, @list.List[Byte], ZState, Bool, ZState) -> StepResult
+
+pub fn cursor(ZState) -> @hol_model.Nat
+
+pub fn dec_bits(StreamDecState) -> @hol_model.Nat
+
+pub fn dec_credit(StreamDecState) -> @hol_model.Nat
+
+pub fn dec_exact(StreamDecState, @hol_model.Nat) -> Bool
+
+pub fn dec_hold(StreamDecState) -> @hol_model.Nat
+
+pub fn dec_lift(DecodeResult, @list.List[Byte], @list.List[Byte]) -> DecodeResult
+
+pub fn dec_rank(StreamDecState, @list.List[@list.List[Byte]]) -> @hol_model.Nat
+
+pub fn dec_resume(StreamDecState) -> (@list.List[Byte], @hol_model.Nat) -> DecodeResult
+
+pub fn dec_width(StreamDecState) -> @hol_model.Nat
+
+pub fn deflate_bound(@hol_model.Nat, @hol_model.Nat) -> @hol_model.Nat
+
+pub let dist_base : @list.List[@hol_model.Nat]
+
+pub let dist_extra : @list.List[@hol_model.Nat]
+
+pub fn distance_formula(@hol_model.Nat) -> (@hol_model.Nat, @hol_model.Nat)
+
+pub fn fast_cost(Bool, @hol_model.Nat, @hol_model.Nat, @hol_model.Nat) -> (@hol_model.Nat, @hol_model.Nat)
+
+pub fn fast_seed(@list.List[Byte]?) -> @list.List[Byte]
+
+pub fn fast_stored_size(@hol_model.Nat, @hol_model.Nat) -> @hol_model.Nat
+
+pub fn fast_use_fixed(@hol_model.Nat, @hol_model.Nat, @hol_model.Nat) -> Bool
+
+pub fn fast_zlib(@list.List[Byte]?, @list.List[Byte], @list.List[Byte]) -> @list.List[Byte]
+
+pub fn field_end(@list.List[(@hol_model.Nat, @hol_model.Nat)], @hol_model.Nat) -> @hol_model.Nat
+
+pub fn finish_flate(DecodeResult) -> DecodeResult
+
+pub fn fixed_code(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn fixed_distance_index(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn fixed_length_index(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn fixed_width(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn flush_byte(@hol_model.Nat, @hol_model.Nat) -> (Byte, @hol_model.Nat, @hol_model.Nat)
+
+pub fn gzip_join(DecodeResult, @hol_model.Nat, @hol_model.Nat?, (@hol_model.Nat?, @hol_model.Nat) -> DecodeResult) -> DecodeResult
+
+pub fn gzip_prepend(DecodeResult, @list.List[Byte]) -> DecodeResult
+
+pub fn gzip_remaining(@hol_model.Nat?, @hol_model.Nat) -> @hol_model.Nat?
+
+pub fn history(ZState) -> @list.List[Byte]
+
+pub fn in_bits(@list.List[Byte], @hol_model.Nat, @hol_model.Nat) -> Bool
+
+pub fn initial_state(@hol_model.Nat) -> ZState
+
+pub let len_base : @list.List[@hol_model.Nat]
+
+pub let len_extra : @list.List[@hol_model.Nat]
+
+pub fn length_formula(@hol_model.Nat) -> (@hol_model.Nat, @hol_model.Nat)
+
+pub fn pack_fields(@list.List[(@hol_model.Nat, @hol_model.Nat)]) -> (@hol_model.Nat, @hol_model.Nat)
+
+pub fn packet_legal(@list.List[(@hol_model.Nat, @hol_model.Nat)]) -> Bool
+
+pub fn produced(ZState) -> @hol_model.Nat
+
+pub fn resume_walk(StepResult, (ZState) -> DecodeResult) -> DecodeResult
+
+pub fn ring_len(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn ring_next(@hol_model.Nat) -> @hol_model.Nat
+
+pub fn ring_push((@hol_model.Nat) -> Byte, @hol_model.Nat, Byte) -> (@hol_model.Nat) -> Byte
+
+pub fn ring_read((@hol_model.Nat) -> Byte, @hol_model.Nat, @hol_model.Nat) -> Byte
+
+pub fn ring_slot(@hol_model.Nat, @hol_model.Nat) -> @hol_model.Nat
+
+pub fn ring_start(@list.List[Byte]) -> @hol_model.Nat
+
+pub fn shift_cmd(@hol_model.Nat, (Bool, ZState)) -> (Bool, ZState)
+
+pub fn shift_result(DecodeResult, @hol_model.Nat) -> DecodeResult
+
+pub fn shift_zstate(@hol_model.Nat, ZState) -> ZState
+
+pub fn standard_best(Bool, @hol_model.Nat, @hol_model.Nat) -> @hol_model.Nat
+
+pub fn standard_type(Bool, @hol_model.Nat, @hol_model.Nat, @hol_model.Nat, @hol_model.Nat) -> @hol_model.Nat
+
+pub fn store_add(@hol_model.Nat, @list.List[Byte], (@hol_model.Nat, @list.List[Byte])) -> (@hol_model.Nat, @list.List[Byte])
+
+pub fn store_be32(@hol_model.Nat) -> @list.List[Byte]
+
+pub fn store_block(@hol_model.Nat, @list.List[Byte]) -> @list.List[Byte]
+
+pub fn store_extra(@hol_model.Nat) -> @hol_model.Nat
+
+pub let store_ghead : @list.List[Byte]
+
+pub fn store_header(@hol_model.Nat, @hol_model.Nat) -> @list.List[Byte]
+
+pub fn store_le16(@hol_model.Nat) -> @list.List[Byte]
+
+pub fn store_zhead(@list.List[Byte]?) -> @list.List[Byte]
+
+pub fn stream_call_bound(@list.List[@list.List[Byte]], @hol_model.Nat) -> @hol_model.Nat
+
+pub fn stream_count(@list.List[Byte], @hol_model.Nat, Bool, @hol_model.Nat) -> @hol_model.Nat
+
+pub fn stream_done(@list.List[@list.List[Byte]], @list.List[Byte], @hol_model.Nat) -> Bool
+
+pub fn stream_enc_inv(@list.List[Byte], @list.List[Byte], @list.List[@list.List[Byte]], @list.List[Byte], @list.List[Byte], @list.List[Byte]) -> Bool
+
+pub fn stream_flat(@list.List[@list.List[Byte]]) -> @list.List[Byte]
+
+pub fn stream_join(@list.List[Byte], @list.List[Byte], (@list.List[Byte], @list.List[Byte], @hol_model.Nat)) -> (@list.List[Byte], @list.List[Byte], @hol_model.Nat)
+
+pub fn stream_overhead(@hol_model.Nat, @list.List[Byte]?) -> @hol_model.Nat
+
+pub fn stream_seed(@hol_model.Nat, @list.List[Byte]?) -> @list.List[Byte]
+
+pub fn stream_wait(@list.List[@list.List[Byte]], @list.List[Byte], @hol_model.Nat, @hol_model.Nat) -> Bool
+
+pub fn symbol_at(@list.List[@hol_model.Nat], @hol_model.Nat, @hol_model.Nat, @hol_model.Nat) -> @hol_model.Nat
+
+pub fn sync_deflate_bound(@hol_model.Nat, @hol_model.Nat, @hol_model.Nat) -> @hol_model.Nat
+
+pub fn sync_flat(@list.List[(@list.List[Byte], Bool)]) -> @list.List[Byte]
+
+pub fn sync_flushes(@list.List[(@list.List[Byte], Bool)]) -> @hol_model.Nat
+
+pub fn sync_marker(@hol_model.Nat, @hol_model.Nat) -> @list.List[Byte]
+
+pub fn token_push(FixedToken, @list.List[Byte]) -> @list.List[Byte]
+
+pub fn token_replay(@list.List[FixedToken], @list.List[Byte]) -> @list.List[Byte]
+
+pub fn within_limit(@hol_model.Nat?, @hol_model.Nat) -> Bool
+
+pub fn zphase(ZState) -> Phase
+
+// Errors
+
+// Types and methods
+pub(all) enum DecodeResult {
+  Ok(@list.List[Byte], @hol_model.Nat)
+  Invalid
+  OutputFull
+  UnsupportedDictionary
+  Exhausted
+  NeedDictionary(@hol_model.Nat)
+  WrongDictionary(@hol_model.Nat)
+  ChecksumMismatch
+}
+
+pub(all) enum FixedToken {
+  EmitByte(Byte)
+  EmitMatch(@list.List[Byte], @hol_model.Nat)
+}
+
+pub(all) enum Phase {
+  Header
+  Tokens(Bool, @list.List[@hol_model.Nat], @list.List[@hol_model.Nat])
+}
+
+pub(all) enum StepResult {
+  Next(ZState)
+  Halt(DecodeResult)
+}
+
+pub(all) enum StreamDecState {
+  DecCont((@list.List[Byte], @hol_model.Nat) -> DecodeResult, @hol_model.Nat, @hol_model.Nat, @hol_model.Nat, @hol_model.Nat)
+}
+
+pub(all) enum ZState {
+  ZState(@hol_model.Nat, @list.List[Byte], Phase)
+}
+
+// Type aliases
+
+// Traits

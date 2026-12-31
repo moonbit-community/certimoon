@@ -1,3 +1,6 @@
+///|
+using @quote {q, elab_term}
+
 // A ground conversion for the reference equations. Evaluate arguments
 // once, skip dead branches and memoize shared subproofs (in particular
 // canonical counts and first codes). The cache holds kernel equalities.
@@ -10,7 +13,7 @@ fn decoder_conv() -> @equal.Conv raise {
   ].map(@lists.thm)
   defs.push(@pair.thm("FST"))
   defs.push(@pair.thm("SND"))
-  for name in ["crc32","crc_upd","crc_byte","crc_bits","crc_bit"] {
+  for name in ["crc32", "crc_upd", "crc_byte", "crc_bits", "crc_bit"] {
     defs.push(@logic.thm(name))
   }
   let bytes = @equal.changed_conv(@wasm.compute_conv([]))
@@ -114,9 +117,10 @@ fn decoder_conv() -> @equal.Conv raise {
     } else {
       let conv = if c is Abs(_, _) {
         @equal.once_depth_conv(@equal.beta_conv)
-      } else if ["deserialise_i32","take","drop"].contains(name) {
+      } else if ["deserialise_i32", "take", "drop"].contains(name) {
         bytes
-      } else if name.has_prefix("word_") || name == "bit" ||
+      } else if name.has_prefix("word_") ||
+        name == "bit" ||
         (@basics.is_eq(cur) && @logic.head_name(@equal.lhs(cur)) == "word") {
         word
       } else if name == "val" {
@@ -150,12 +154,19 @@ fn decoder_conv() -> @equal.Conv raise {
 /// avoiding a quadratic number of individual APPEND rewrites.
 fn reverse_bytes_conv() -> @equal.Conv raise {
   let start = @tactics.prove(
-    @logic.tm("∀ xs : List[Word[8]], REVERSE(xs) == APPEND(REVERSE(xs), NIL)"),
+    elab_term(
+      q("∀ xs : List[Word[8]], REVERSE(xs) == APPEND(REVERSE(xs), NIL)"),
+    ),
     @simp.rewrite_tac(@list.List([@lists.thm("APPEND_NIL")])),
   )
   let shift = @tactics.prove(
-    @logic.tm(
-      "∀ x : Word[8], ∀ xs : List[Word[8]], ∀ ys : List[Word[8]], APPEND(REVERSE(CONS(x, xs)), ys) == APPEND(REVERSE(xs), CONS(x, ys))",
+    elab_term(
+      q(
+        (
+          #|∀ x : Word[8], ∀ xs : List[Word[8]], ∀ ys : List[Word[8]],
+          #|  APPEND(REVERSE(CONS(x, xs)), ys) == APPEND(REVERSE(xs), CONS(x, ys))
+        ),
+      ),
     ),
     @simp.rewrite_tac(
       @list.List([
@@ -166,8 +177,10 @@ fn reverse_bytes_conv() -> @equal.Conv raise {
     ),
   )
   let stop = @tactics.prove(
-    @logic.tm(
-      "∀ ys : List[Word[8]], APPEND(REVERSE((NIL : List[Word[8]])), ys) == ys",
+    elab_term(
+      q(
+        "∀ ys : List[Word[8]], APPEND(REVERSE((NIL : List[Word[8]])), ys) == ys",
+      ),
     ),
     @simp.rewrite_tac(@list.List([@lists.thm("REVERSE"), @lists.thm("APPEND")])),
   )
@@ -175,4 +188,48 @@ fn reverse_bytes_conv() -> @equal.Conv raise {
     @simp.rewr_conv(start),
     @equal.thenc(@equal.repeatc(@simp.rewr_conv(shift)), @simp.rewr_conv(stop)),
   )
+}
+
+///|
+fn bytes_term(xs : @list.List[Byte]) -> @kernel.Term raise {
+  let word = elab_term(q("(word : (Num) -> Word[8])"))
+  let ty = @quote.elab_type(@quote.qty("Word[8]"))
+  @lists.mk_list(
+    xs.map(x => @kernel.mk_comb(word, @nums.mk_small_numeral(x.to_int64()))),
+    ty,
+  )
+}
+
+///|
+fn check_ground(
+  conv : @equal.Conv,
+  expr : @kernel.Term,
+  value : @kernel.Term,
+) -> Unit raise {
+  let th = conv(expr)
+  let (original, actual) = @kernel.dest_eq(@kernel.concl(th))
+  assert_true(@kernel.hyp(th).is_empty())
+  assert_true(@basics.aconv(original, expr))
+  if !@basics.aconv(actual, value) {
+    fail(
+      @logic.show(expr) +
+      " evaluated to " +
+      @logic.show(actual) +
+      ", expected " +
+      @logic.show(value),
+    )
+  }
+}
+
+///|
+fn apply_q(
+  head : @quote.Quote,
+  args : Array[@kernel.Term],
+) -> @kernel.Term raise {
+  @basics.list_mk_comb(elab_term(head), @list.List(args))
+}
+
+///|
+fn num_term(n : Int32) -> @kernel.Term raise {
+  @nums.mk_small_numeral(n.to_int64())
 }

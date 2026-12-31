@@ -99,6 +99,11 @@ jobs:
           python3 -B tools/stream_decode_differential.py
       - name: Run Node.js JS ABI integration tests
         run: node js/certimoon_test.mjs
+      - name: Check lifted zlib specification models are up to date
+        run: |
+          moon update
+          python3 -B zlibproof/spec/lift.py --check
+          moon check --deny-warn zlibproof/spec/internal/model zlibproof/spec
       - name: Build review site
         run: python3 -B tools/review_site.py --out _site
 

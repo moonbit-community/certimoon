@@ -1,7 +1,4 @@
 ///|
-let state_args : String = "∀ limit : Option[Num], ∀ window : Num, ∀ input : List[Word[8]], ∀ s : ZState, "
-
-///|
 fn result_rules() -> Array[@kernel.Thm] raise {
   let dist = @ind_types.distinctness("decodeResult")
   [dist, @equal.gsym(dist), @ind_types.injectivity("decodeResult")]
@@ -24,10 +21,16 @@ fn prove_progress() -> Unit raise {
   let dist = @ind_types.distinctness("stepResult")
   let gen = @tactics.repeat_tac(@tactics.gen_tac)
   let progress = @logic.thm("advances")
-  let _ = lemma(
+  let _ = lemma_q(
     "step_progress",
-    state_args +
-    "∀ t : ZState, step(limit, window, input, s) == Next(t) → cursor(s) < cursor(t) && cursor(t) <= 8 * LENGTH(input)",
+    q(
+      (
+        #|∀ limit : Option[Num], ∀ window : Num, ∀ input : List[Word[8]], ∀ s : ZState,
+        #|∀ t : ZState,
+        #|  step(limit, window, input, s) == Next(t) →
+        #|  cursor(s) < cursor(t) && cursor(t) <= 8 * LENGTH(input)
+      ),
+    ),
     seq([
       gen,
       command_cases(),
@@ -40,15 +43,19 @@ fn prove_progress() -> Unit raise {
     ]),
     kind="theorem",
   )
-  let fuel = "8 * LENGTH(input) - cursor(s)"
-  let _ = lemma(
+  let _ = lemma_q(
     "walk_enough_fuel",
-    "∀ n : Num, " +
-    state_args +
-    "\{fuel} < n → !(walk(n, limit, window, input, s) == Exhausted)",
+    q(
+      (
+        #|∀ n : Num, ∀ limit : Option[Num], ∀ window : Num, ∀ input : List[Word[8]],
+        #|∀ s : ZState,
+        #|  8 * LENGTH(input) - cursor(s) < n →
+        #|  !(walk(n, limit, window, input, s) == Exhausted)
+      ),
+    ),
     seq([
       @nums.induct_tac,
-      rw([@logic.thm("walk"), arith("∀ x : Num, !(x < 0)")]),
+      rw([@logic.thm("walk"), arith_q(q("∀ x : Num, !(x < 0)"))]),
       gen,
       @tactics.disch_tac,
       command_cases(),
@@ -58,9 +65,14 @@ fn prove_progress() -> Unit raise {
       @int.asm_arith_tac,
     ]),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "walk_never_exhausted",
-    state_args + "!(walk(1 + (\{fuel}), limit, window, input, s) == Exhausted)",
+    q(
+      (
+        #|∀ limit : Option[Num], ∀ window : Num, ∀ input : List[Word[8]], ∀ s : ZState,
+        #|  !(walk(1 + (8 * LENGTH(input) - cursor(s)), limit, window, input, s) == Exhausted)
+      ),
+    ),
     seq([
       gen,
       @tactics.match_mp_tac(@logic.thm("walk_enough_fuel")),
@@ -68,11 +80,16 @@ fn prove_progress() -> Unit raise {
     ]),
     kind="theorem",
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "seed_walk_output_length",
-    "∀ n : Num, " +
-    "∀ seed : \{bs}, " + state_args +
-    "∀ out : \{bs}, ∀ k : Num, seed_walk(n, seed, limit, window, input, s) == Ok(out, k) → produced(s) <= LENGTH(out)",
+    q(
+      (
+        #|∀ n : Num, ∀ seed : List[Word[8]], ∀ limit : Option[Num], ∀ window : Num,
+        #|∀ input : List[Word[8]], ∀ s : ZState, ∀ out : List[Word[8]], ∀ k : Num,
+        #|  seed_walk(n, seed, limit, window, input, s) == Ok(out, k) →
+        #|  produced(s) <= LENGTH(out)
+      ),
+    ),
     seq([
       @nums.induct_tac,
       rw([@logic.thm("seed_walk")] + result_rules()),
@@ -103,13 +120,21 @@ fn prove_progress() -> Unit raise {
       ),
     ]),
   )
-  let _ = lemma(
+  let _ = lemma_q(
     "walk_output_length",
-    "∀ n : Num, " + state_args + "∀ out : \{bs}, ∀ k : Num, walk(n, limit, window, input, s) == Ok(out, k) → produced(s) <= LENGTH(out)",
+    q(
+      (
+        #|∀ n : Num, ∀ limit : Option[Num], ∀ window : Num, ∀ input : List[Word[8]],
+        #|∀ s : ZState, ∀ out : List[Word[8]], ∀ k : Num,
+        #|  walk(n, limit, window, input, s) == Ok(out, k) →
+        #|  produced(s) <= LENGTH(out)
+      ),
+    ),
     seq([
       gen,
-      @tactics.mp_tac(at("seed_walk_output_length",["(n : Num)","(NIL : \{bs})"])),
-      rw([thm("seed_walk_empty")]),@tactics.disch_then(t=>@tactics.match_accept_tac(t)),
+      mp_at(thm("seed_walk_output_length"), [q("n"), q("(NIL : List[Word[8]])")]),
+      rw([thm("seed_walk_empty")]),
+      @tactics.disch_then(t => @tactics.match_accept_tac(t)),
     ]),
   )
 }
