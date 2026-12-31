@@ -282,3 +282,42 @@ pub fn show_goal(label : String) -> @tactics.Tactic {
 pub fn beta_goal() -> @tactics.Tactic {
   @tactics.conv_tac(@equal.try_conv(@equal.redepth_conv(@equal.beta_conv)))
 }
+
+///|
+pub fn arith_q(stmt : @quote.Quote) -> @kernel.Thm raise {
+  @int.arith_rule(@quote.elab_term(stmt, expected_ty=@kernel.bool_ty))
+}
+
+///|
+pub fn have_q(stmt : @quote.Quote, tac : @tactics.Tactic) -> @tactics.Tactic {
+  @quote.have_tac(stmt, tac)
+}
+
+///|
+pub fn with_prop_q(
+  stmt : @quote.Quote,
+  tac : (@kernel.Term) -> @tactics.Tactic raise?,
+) -> @tactics.Tactic {
+  g => {
+    let prop = @quote.elab_term_in_goal(g, stmt, expected_ty=@kernel.bool_ty)
+    tac(prop)(g)
+  }
+}
+
+///|
+pub fn cases_q(stmt : @quote.Quote) -> @tactics.Tactic {
+  with_prop_q(stmt, @class.asm_cases_tac)
+}
+
+///|
+pub fn undisch_q(stmt : @quote.Quote) -> @tactics.Tactic {
+  with_prop_q(stmt, @tactics.undisch_tac)
+}
+
+///|
+/// A rewrite built before there is a goal can refer to the theorem's
+/// own quantified parameters, as in fixed_ranks(n, x, NIL).
+pub fn inst_q(th : @kernel.Thm, args : Array[@quote.Quote]) -> @kernel.Thm raise {
+  let (params, _) = @basics.strip_forall(@kernel.concl(th))
+  @quote.inst_thm(th, args, ctx=params.to_array())
+}

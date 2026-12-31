@@ -4,47 +4,60 @@
 
 ///|
 using @logic {
-  body_post,
-  body_pre,
-  heap,
-  rty,
-  sassn,
   solve,
   subst_vars,
   thm,
-  def,
-  lemma,
+  def_q,
+  def_term,
+  prim_q,
+  lemma_q,
+  lemma_term,
   section,
   seq,
   ths,
-  tm,
-  have,
-  arith,
+  have_q,
+  arith_q,
 }
 
 ///|
+using @kernel {type Term}
+
+///|
+using @quote {q, qty, elab_term, elab_type, mp_at}
+
+///|
+using @basics {mk_eq}
+
+///|
+using @bool {mk_imp}
+
+///|
 using @proofutil {
-  bs,
   frame,
-  i32,
-  v128,
-  hol_list,
   values,
   star_rules,
   rw,
   arw,
-  at,
-  specialize,
+  at_q,
+  at_term,
   gen,
   strip,
   calc,
   asimp,
   both,
-  exs,
+  exs_q,
+  exs_term,
   have_tm,
   val_words_tac,
   beta,
   split_loop,
+  app,
+  nat,
+  word32,
+  i32_term,
+  v128_term,
+  value_list,
+  values_term,
 }
 
 ///|
@@ -100,23 +113,4 @@ pub fn listing_json() -> String raise {
 pub fn dependencies() -> String raise {
   load()
   theory.val.unwrap().dependencies()
-}
-
-///|
-let module_vars : String = "∀ fs : List[Cl], ∀ tabs : List[(Tab_t,List[V_ref])], ∀ inst : Inst, "
-
-///|
-#callsite(autofill(loc))
-fn prim(
-  name : String,
-  eqs : String,
-  doc~ : String = "",
-  loc~ : SourceLoc,
-) -> Unit raise {
-  let th = @recursion.new_recursive_definition(@nums.thm("num_RECURSION"))(
-    tm(eqs),
-  ) catch {
-    e => raise Failure("defining " + name + ": " + e.to_string())
-  }
-  @logic.record(name, th, kind="definition", doc~, loc~)
 }

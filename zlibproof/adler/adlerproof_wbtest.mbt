@@ -26,3 +26,13 @@ test "shared SIMD Adler-32 update proof is closed and axiom-free" {
   assert_true(@kernel.frees(@kernel.concl(body)).is_empty())
   @testkit.check_axioms()
 }
+
+///|
+test "typed Adler predicates agree with the public string API" {
+  let (pre, post, _, _) = update_proof()
+  let (typed_pre, typed_post) = update_predicates()
+  assert_true(@basics.aconv(adler_mem_term(state_vars()), @logic.tm(adler_mem)))
+  assert_true(@basics.aconv(adler_limits_term(), @logic.tm(adler_limits)))
+  assert_true(@basics.aconv(typed_pre, @logic.tm(pre)))
+  assert_true(@basics.aconv(typed_post, @logic.tm(post)))
+}

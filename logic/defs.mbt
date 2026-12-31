@@ -257,3 +257,83 @@ pub let hprop : String = "(\{heap}) -> Bool"
 ///|
 /// WasmCert's memories: a limit and the bytes.
 let mem_ty : String = "(Limit_t, List[\{w8}])"
+
+///|
+/// Define by primitive recursion only. Keep the original equations for
+/// rewriting and the review listing, including constructor case splits.
+#callsite(autofill(loc))
+pub fn prim_q(
+  name : String,
+  eqs : @quote.Quote,
+  on~ : String = "num",
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> Unit raise {
+  let recursion = match on {
+    "num" => @nums.thm("num_RECURSION")
+    "list" => @ind_types.thm("list_RECURSION")
+    "option" => @ind_types.thm("option_RECURSION")
+    _ => thm(on + "_recursion")
+  }
+  prim_term(name, recursion, @quote.elab_def_eq(name, eqs), doc~, loc~)
+}
+
+///|
+/// The lifter closes each constructor clause independently. Give the
+/// recursion rule the same open equations as the quoted specifications.
+#callsite(autofill(loc))
+pub fn prim_term(
+  name : String,
+  recursion : @kernel.Thm,
+  eqs : @kernel.Term,
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> Unit raise {
+  let clauses = @basics.conjuncts(eqs).map(c => @basics.strip_forall(c).1)
+  let th = @recursion.new_recursive_definition(recursion)(
+    @bool.list_mk_conj(clauses),
+  ) catch {
+    e => raise Failure("defining " + name + ": " + e.to_string())
+  }
+  record(name, th, kind="definition", doc~, loc~)
+}
+
+///|
+/// Keep the free-parameter form used by downstream rewrites. HOL's
+/// new_definition universally closes the parameters of a direct equation.
+#callsite(autofill(loc))
+pub fn def_term(
+  name : String,
+  eq : @kernel.Term,
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> Unit raise {
+  let th = direct_definition(eq)
+  record(name, th, kind="definition", doc~, loc~)
+}
+
+///|
+#callsite(autofill(loc))
+pub fn def_q(
+  name : String,
+  eq : @quote.Quote,
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> Unit raise {
+  def_term(name, @quote.elab_def_eq(name, eq), doc~, loc~)
+}
+
+///|
+#callsite(autofill(loc))
+pub fn lemma_q(
+  name : String,
+  stmt : @quote.Quote,
+  tac : @tactics.Tactic,
+  kind~ : String = "lemma",
+  params~ : Array[@kernel.Term] = [],
+  doc~ : String = "",
+  loc~ : SourceLoc,
+) -> @kernel.Thm raise {
+  let goal = @quote.elab_term(stmt, ctx=params, expected_ty=@kernel.bool_ty)
+  lemma_term(name, goal, tac, kind~, doc~, loc~)
+}
