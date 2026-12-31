@@ -14,17 +14,20 @@ Run these commands from the CertiMoon root after editing a model.
 
 ```sh
 moon check --deny-warn zlibproof/spec/internal/model
-python3 zlibproof/spec/lift.py
-python3 zlibproof/spec/lift.py --check
+moon -C ../hol-light.mbt run tools/lift -- \
+  --mode certimoon --private --prefix "" \
+  --source-root "$PWD" \
+  -o "$PWD/zlibproof/spec/lifted.mbt" \
+  "$PWD/zlibproof/spec/internal/model"
 ```
 
-`lift.py` runs `moon -C ../hol-light.mbt run tools/lift -- --mode certimoon --private`
-with an empty prefix and `--source-root`. Annotate lifted declarations in
-[internal/model](internal/model) with `#hol.spec` (and `#hol.spec(name=...)` /
-`#hol.rename(...)` where HOL names differ from MoonBit names). The lifter emits
-one `lift_…` builder per declaration directly so proofs can stay interleaved
-with definitions. Call the new `lift_…` builder at the appropriate place in the
-theory and include the regenerated `lifted.mbt` with the model change.
+Add `--check` to verify `lifted.mbt` is up to date without rewriting it.
+Annotate lifted declarations in [internal/model](internal/model) with `#hol.spec`
+(and `#hol.spec(name=...)` / `#hol.rename(...)` where HOL names differ from
+MoonBit names). The lifter emits one `lift_…` builder per declaration directly
+so proofs can stay interleaved with definitions. Call the new `lift_…` builder
+at the appropriate place in the theory and include the regenerated `lifted.mbt`
+with the model change.
 
 ## Quoted equations and proofs
 

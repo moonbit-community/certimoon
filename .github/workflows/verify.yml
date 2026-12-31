@@ -96,9 +96,6 @@ jobs:
         with:
           repository: moonbitlang/hol-light.mbt
           path: hol-light.mbt
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Install MoonBit CLI
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
@@ -107,7 +104,11 @@ jobs:
       - name: Verify lifted specification models and spec tests
         run: |
           moon update
-          python3 -B zlibproof/spec/lift.py --check
+          moon -C ../hol-light.mbt run tools/lift -- \
+            --mode certimoon --private --prefix "" \
+            --source-root "$PWD" \
+            --check -o "$PWD/zlibproof/spec/lifted.mbt" \
+            "$PWD/zlibproof/spec/internal/model"
           moon check --deny-warn zlibproof/spec/internal/model zlibproof/spec
           ulimit -s 65520
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/spec
