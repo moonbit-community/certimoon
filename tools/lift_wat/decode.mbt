@@ -1,4 +1,5 @@
-// Pluggable WAT assembly + validation frontend adapter (`wasm-tools` default)
+// Pluggable WAT assembly + validation frontend adapter (pure-MoonBit
+// `Milky2018/wasm_core` default, zero external `wasm-tools` runtime dependency)
 // and direct MoonBit Wasm binary decoding into lossless `WasmFunc` IR.
 
 ///|
@@ -821,107 +822,72 @@ priv struct WatFrontend {
 }
 
 ///|
-const WASM_TOOLS_FEATURES : String = "--features=wasm1,sign-extension,saturating-float-to-int,multi-value,reference-types,bulk-memory,simd"
-
-///|
-async fn resolve_wasm_tools_bin() -> String noraise {
-  for candidate in ["wasm-tools"] {
-    let ok = try {
-      let res = @process.run(
-        candidate,
-        ["--version"],
-        stdout=Discard,
-        stderr=Discard,
-        accepted_exit_code=_ => true,
-      )
-      res.exit_code == 0
-    } catch {
-      _ => false
-    }
-    if ok {
-      return candidate
+fn wasmcert_wasm_features() -> @validator.WasmFeatures {
+  @validator.WasmFeatures::resolve(
+    all_proposals=false,
+    sign_extension=true,
+    saturating_float_to_int=true,
+    multi_value=true,
+    reference_types=true,
+    bulk_memory=true,
+    simd=true,
+  ) catch {
+    @validator.FeatureConflict(path) => {
+      let chain = path.join(" -> ")
+      abort("unreachable WasmCert feature conflict: \{chain}")
     }
   }
-  if @env.get_env_var("HOME") is Some(home) {
-    for rel in ["/.local/bin/wasm-tools", "/.cargo/bin/wasm-tools"] {
-      let p = home + rel
-      if (@fs.exists(p) catch { _ => false }) {
-        return p
-      }
-    }
-  }
-  "wasm-tools"
 }
 
 ///|
-/// Wrap an embedded WAT `(func ...)` in a minimal `(module (memory 1) ...)` and
-/// run `wasm-tools parse` + `wasm-tools validate`, then decode the validated
-/// Wasm binary directly in MoonBit.
-async fn assemble_validate_and_decode_wat(
-  wasm_tools_bin : String,
+/// Wrap an embedded WAT `(func ...)` in a minimal `(module (memory 1) ...)`,
+/// parse WAT, resolve inline/multi-value block types, validate against the
+/// WasmCert feature policy in pure MoonBit (`Milky2018/wasm_core`), and encode
+/// to canonical Wasm binary bytes.
+fn assemble_and_validate_wat_wasm_core_bytes(
   wat_src : String,
   loc : String,
   fn_name : String,
-) -> WasmFunc raise LiftError {
+) -> Bytes raise LiftError {
   let trimmed = wat_src.trim()
   if trimmed.is_empty() {
     fail_lift(loc, "empty WAT body on `extern \"wasm\"` function `\{fn_name}`")
   }
   let wrapped = "(module\n  (memory 1)\n" + wat_src + "\n)\n"
-  let tmp_dir = @fs.tmpdir(prefix="certimoon_lift_wat_") catch {
-    err => fail_lift(loc, "cannot create temporary directory: \{err}")
+  let parsed = @wat.parse(wrapped) catch {
+    err => {
+      let detail = @wat.format_wat_error(err, wrapped).trim()
+      fail_lift(loc, "WAT parse failed for `\{fn_name}`: \{detail}")
+    }
   }
-  defer (@fs.remove(tmp_dir, recursive=true, allow_missing=true) catch {
-    _ => ()
-  })
-  let wat_path = "\{tmp_dir}/stub.wat"
-  let wasm_path = "\{tmp_dir}/stub.wasm"
-  @fs.write_text(wat_path, wrapped) catch {
-    err => fail_lift(loc, "cannot write temporary WAT file: \{err}")
-  }
-  let parse_res = @process.run(
-    wasm_tools_bin,
-    ["parse", wat_path, "-o", wasm_path],
-    stdout=Collect,
-    stderr=Collect,
-    accepted_exit_code=_ => true,
+  let resolved = @encoder.resolve_block_types(parsed)
+  @validator.validate_module_with_context(
+    resolved,
+    features=wasmcert_wasm_features(),
   ) catch {
-    err =>
-      fail_lift(
-        loc,
-        "failed to invoke `\{wasm_tools_bin} parse` (is `wasm-tools` installed?): \{err}",
-      )
+    err => {
+      let detail = @validator.format_validation_error(err).trim()
+      fail_lift(loc, "Wasm validation failed for `\{fn_name}`: \{detail}")
+    }
   }
-  if parse_res.exit_code != 0 {
-    let detail = (parse_res.stderr_text() catch { _ => "non-UTF8 stderr" }).trim()
-    fail_lift(loc, "`wasm-tools parse` failed for `\{fn_name}`: \{detail}")
-  }
-  let val_res = @process.run(
-    wasm_tools_bin,
-    ["validate", WASM_TOOLS_FEATURES, wasm_path],
-    stdout=Collect,
-    stderr=Collect,
-    accepted_exit_code=_ => true,
-  ) catch {
-    err =>
-      fail_lift(loc, "failed to invoke `\{wasm_tools_bin} validate`: \{err}")
-  }
-  if val_res.exit_code != 0 {
-    let detail = (val_res.stderr_text() catch { _ => "non-UTF8 stderr" }).trim()
-    fail_lift(loc, "`wasm-tools validate` failed for `\{fn_name}`: \{detail}")
-  }
-  let bin = @fs.read_binary(wasm_path) catch {
-    err => fail_lift(loc, "cannot read assembled Wasm binary: \{err}")
-  }
+  @encoder.encode_bytes(resolved)
+}
+
+///|
+fn assemble_validate_and_decode_wat_wasm_core(
+  wat_src : String,
+  loc : String,
+  fn_name : String,
+) -> WasmFunc raise LiftError {
+  let bin = assemble_and_validate_wat_wasm_core_bytes(wat_src, loc, fn_name)
   decode_wasm_func_binary(bin, loc, fn_name)
 }
 
 ///|
-async fn default_wat_frontend() -> WatFrontend noraise {
-  let wasm_tools_bin = resolve_wasm_tools_bin()
+fn default_wat_frontend() -> WatFrontend {
   {
     assemble: (wat_src, loc, fn_name) => {
-      assemble_validate_and_decode_wat(wasm_tools_bin, wat_src, loc, fn_name)
+      assemble_validate_and_decode_wat_wasm_core(wat_src, loc, fn_name)
     },
   }
 }

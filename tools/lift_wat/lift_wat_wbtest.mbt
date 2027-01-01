@@ -1,4 +1,245 @@
-// Unit, validation, round-trip, and corpus tests for `tools/lift_wat`.
+// Unit, validation, round-trip, differential (`wasm_core` vs `wasm-tools`),
+// and corpus tests for `tools/lift_wat`.
+
+///|
+const WASM_TOOLS_FEATURES : String = "--features=wasm1,sign-extension,saturating-float-to-int,multi-value,reference-types,bulk-memory,simd"
+
+///|
+async fn resolve_wasm_tools_bin() -> String noraise {
+  for candidate in ["wasm-tools"] {
+    let ok = try {
+      let res = @process.run(
+        candidate,
+        ["--version"],
+        stdout=Discard,
+        stderr=Discard,
+        accepted_exit_code=_ => true,
+      )
+      res.exit_code == 0
+    } catch {
+      _ => false
+    }
+    if ok {
+      return candidate
+    }
+  }
+  if @env.get_env_var("HOME") is Some(home) {
+    for rel in ["/.local/bin/wasm-tools", "/.cargo/bin/wasm-tools"] {
+      let p = home + rel
+      if (@fs.exists(p) catch { _ => false }) {
+        return p
+      }
+    }
+  }
+  for p in ["/opt/homebrew/bin/wasm-tools", "/usr/local/bin/wasm-tools"] {
+    if (@fs.exists(p) catch { _ => false }) {
+      return p
+    }
+  }
+  "wasm-tools"
+}
+
+///|
+/// External `wasm-tools parse` + `wasm-tools validate` differential test oracle.
+async fn assemble_and_validate_wat_wasm_tools_bytes(
+  wasm_tools_bin : String,
+  wat_src : String,
+  loc : String,
+  fn_name : String,
+) -> Bytes raise LiftError {
+  let trimmed = wat_src.trim()
+  if trimmed.is_empty() {
+    fail_lift(loc, "empty WAT body on `extern \"wasm\"` function `\{fn_name}`")
+  }
+  let wrapped = "(module\n  (memory 1)\n" + wat_src + "\n)\n"
+  let tmp_dir = @fs.tmpdir(prefix="certimoon_lift_wat_oracle_") catch {
+    err => fail_lift(loc, "cannot create temporary directory: \{err}")
+  }
+  defer (@fs.remove(tmp_dir, recursive=true, allow_missing=true) catch {
+    _ => ()
+  })
+  let wat_path = "\{tmp_dir}/stub.wat"
+  let wasm_path = "\{tmp_dir}/stub.wasm"
+  @fs.write_text(wat_path, wrapped) catch {
+    err => fail_lift(loc, "cannot write temporary WAT file: \{err}")
+  }
+  let parse_res = @process.run(
+    wasm_tools_bin,
+    ["parse", wat_path, "-o", wasm_path],
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  ) catch {
+    err =>
+      fail_lift(
+        loc,
+        "failed to invoke `\{wasm_tools_bin} parse` (is `wasm-tools` installed?): \{err}",
+      )
+  }
+  if parse_res.exit_code != 0 {
+    let detail = (parse_res.stderr_text() catch { _ => "non-UTF8 stderr" }).trim()
+    fail_lift(loc, "`wasm-tools parse` failed for `\{fn_name}`: \{detail}")
+  }
+  let val_res = @process.run(
+    wasm_tools_bin,
+    ["validate", WASM_TOOLS_FEATURES, wasm_path],
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  ) catch {
+    err =>
+      fail_lift(loc, "failed to invoke `\{wasm_tools_bin} validate`: \{err}")
+  }
+  if val_res.exit_code != 0 {
+    let detail = (val_res.stderr_text() catch { _ => "non-UTF8 stderr" }).trim()
+    fail_lift(loc, "`wasm-tools validate` failed for `\{fn_name}`: \{detail}")
+  }
+  @fs.read_binary(wasm_path) catch {
+    err => fail_lift(loc, "cannot read assembled Wasm binary: \{err}")
+  }
+}
+
+///|
+fn wasm_tools_wat_frontend(wasm_tools_bin : String) -> WatFrontend {
+  {
+    assemble: (wat_src, loc, fn_name) => {
+      let bin = assemble_and_validate_wat_wasm_tools_bytes(
+        wasm_tools_bin, wat_src, loc, fn_name,
+      )
+      decode_wasm_func_binary(bin, loc, fn_name)
+    },
+  }
+}
+
+///|
+#derive(Eq, @debug.Debug)
+priv struct CanonicalWasmBinary {
+  section_ids : Array[Int32]
+  type_sec : Bytes
+  func_sec : Bytes
+  mem_sec : Bytes
+  other_sections : Array[(Int32, Bytes)]
+  locals : Array[ValType]
+  code_instr_bytes : Bytes
+}
+
+///|
+fn extract_canonical_wasm_binary(
+  bytes : Bytes,
+  loc : String,
+  fn_name : String,
+) -> CanonicalWasmBinary raise LiftError {
+  let cur : BinCursor = { bytes, end: bytes.length(), pos: 0, loc, fn_name, }
+  let header = cur.read_exact(8)
+  if header != b"\x00asm\x01\x00\x00\x00" {
+    cur.fail("invalid WebAssembly binary magic or version header")
+  }
+  let section_ids : Array[Int32] = []
+  let mut type_sec = b""
+  let mut func_sec = b""
+  let mut mem_sec = b""
+  let other_sections : Array[(Int32, Bytes)] = []
+  let mut locals : Array[ValType] = []
+  let mut code_instr_bytes = b""
+  while cur.pos < cur.end {
+    let sec_id = cur.read_byte().to_int()
+    let sec_len = cur.read_u32().reinterpret_as_int()
+    if sec_len < 0 || cur.pos + sec_len > cur.end {
+      cur.fail("malformed section \{sec_id} length \{sec_len}")
+    }
+    let sec_end = cur.pos + sec_len
+    if sec_id == 0 {
+      cur.pos = sec_end
+    } else {
+      section_ids.push(sec_id)
+      match sec_id {
+        1 => type_sec = cur.read_exact(sec_len)
+        3 => func_sec = cur.read_exact(sec_len)
+        5 => mem_sec = cur.read_exact(sec_len)
+        10 => {
+          let count = cur.read_u32()
+          if count != 1U {
+            cur.fail("expected 1 code body, got \{count}")
+          }
+          let body_size = cur.read_u32().reinterpret_as_int()
+          if body_size < 0 || cur.pos + body_size != sec_end {
+            cur.fail("malformed Code body length")
+          }
+          let local_groups = cur.read_u32().reinterpret_as_int()
+          let expanded : Array[ValType] = []
+          for _ in 0..<local_groups {
+            let n = cur.read_u32().reinterpret_as_int()
+            let vt = cur.read_valtype()
+            for _ in 0..<n {
+              expanded.push(vt)
+            }
+          }
+          locals = expanded
+          code_instr_bytes = cur.read_exact(sec_end - cur.pos)
+        }
+        _ => other_sections.push((sec_id, cur.read_exact(sec_len)))
+      }
+    }
+  }
+  {
+    section_ids,
+    type_sec,
+    func_sec,
+    mem_sec,
+    other_sections,
+    locals,
+    code_instr_bytes,
+  }
+}
+
+///|
+/// Differential oracle check between pure-MoonBit `wasm_core` and external
+/// `wasm-tools`, asserting:
+/// 1. Byte-for-byte identical Type/Function/Memory sections, expanded locals,
+///    and raw Code instruction bytecode stream.
+/// 2. Byte-for-byte identical canonical Wasm module encoding (stripping `name`
+///    debug custom sections).
+/// 3. Exact `WasmFunc` IR equality.
+async fn assert_differential_wat_eq(
+  wasm_tools_bin : String,
+  wat_src : String,
+  loc : String,
+  fn_name : String,
+) -> WasmFunc {
+  let core_bytes = assemble_and_validate_wat_wasm_core_bytes(
+    wat_src, loc, fn_name,
+  ) catch {
+    LiftError(msg) => abort("wasm_core failed on `\{fn_name}`: \{msg}")
+  }
+  let tools_bytes = assemble_and_validate_wat_wasm_tools_bytes(
+    wasm_tools_bin, wat_src, loc, fn_name,
+  ) catch {
+    LiftError(msg) => abort("wasm-tools failed on `\{fn_name}`: \{msg}")
+  }
+  let canon_core_sec = extract_canonical_wasm_binary(core_bytes, loc, fn_name) catch {
+    LiftError(msg) => abort("extract core sections `\{fn_name}`: \{msg}")
+  }
+  let canon_tools_sec = extract_canonical_wasm_binary(tools_bytes, loc, fn_name) catch {
+    LiftError(msg) => abort("extract tools sections `\{fn_name}`: \{msg}")
+  }
+  if canon_core_sec != canon_tools_sec {
+    abort(
+      "canonical Wasm binary section/bytecode mismatch on `\{fn_name}`:\n  wasm_core:  \{@debug.to_string(canon_core_sec)}\n  wasm-tools: \{@debug.to_string(canon_tools_sec)}",
+    )
+  }
+  let fn_core = decode_wasm_func_binary(core_bytes, loc, fn_name) catch {
+    LiftError(msg) => abort("decode core_bytes `\{fn_name}`: \{msg}")
+  }
+  let fn_tools = decode_wasm_func_binary(tools_bytes, loc, fn_name) catch {
+    LiftError(msg) => abort("decode tools_bytes `\{fn_name}`: \{msg}")
+  }
+  if fn_core != fn_tools {
+    abort(
+      "WasmFunc IR mismatch on `\{fn_name}`:\n  wasm_core:  \{@debug.to_string(fn_core)}\n  wasm-tools: \{@debug.to_string(fn_tools)}",
+    )
+  }
+  fn_core
+}
 
 ///|
 async fn expect_lift_err(
@@ -395,7 +636,7 @@ async test "attribute and ownership validation rejects invalid annotations and a
 }
 
 ///|
-async test "rejects unsupported Wasm instructions, invalid types/alignments, and disabled proposals (call, globals, unsupported SIMD, relaxed SIMD, memidx != 0)" {
+async test "rejects unsupported Wasm instructions, invalid types/alignments, and disabled proposals (call, globals, unsupported SIMD, relaxed SIMD, gc, multi-memory, memidx != 0)" {
   let fe = default_wat_frontend()
 
   // Reject `call`
@@ -446,7 +687,31 @@ async test "rejects unsupported Wasm instructions, invalid types/alignments, and
         ),
       )
     },
-    "`wasm-tools validate` failed",
+    "requires disabled feature 'relaxed-simd'",
+  )
+
+  // Reject disabled proposal (`gc` instruction `ref.i31`)
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(func (result anyref) i32.const 0 ref.i31)", "test.mbt:1:1", "bad_gc",
+        ),
+      )
+    },
+    "requires disabled feature 'gc'",
+  )
+
+  // Reject disabled proposal (`multi-memory` via smuggled extra `(memory 1)`)
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(memory 1) (func (result i32) i32.const 0)", "test.mbt:1:1", "bad_multi_mem",
+        ),
+      )
+    },
+    "requires disabled feature 'multi-memory'",
   )
 
   // Reject stack type mismatch (`i64.const 0` for `(result i32)`)
@@ -458,10 +723,10 @@ async test "rejects unsupported Wasm instructions, invalid types/alignments, and
         ),
       )
     },
-    "`wasm-tools validate` failed",
+    "type mismatch",
   )
 
-  // Reject over-aligned load (`i32.load align=8`)
+  // Reject over-aligned scalar load (`i32.load align=8`)
   expect_lift_err(
     () => {
       ignore(
@@ -470,7 +735,20 @@ async test "rejects unsupported Wasm instructions, invalid types/alignments, and
         ),
       )
     },
-    "`wasm-tools validate` failed",
+    "alignment must not be larger than natural",
+  )
+
+  // Reject over-aligned SIMD load (`v128.load align=32`)
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(func (result v128) i32.const 0 v128.load align=32)", "test.mbt:1:1",
+          "bad_simd_align",
+        ),
+      )
+    },
+    "alignment must not be larger than natural",
   )
 
   // Reject out-of-range SIMD lane index (`i32x4.extract_lane 4`)
@@ -483,7 +761,32 @@ async test "rejects unsupported Wasm instructions, invalid types/alignments, and
         ),
       )
     },
-    "`wasm-tools validate` failed",
+    "invalid lane index",
+  )
+
+  // Reject out-of-range SIMD memory lane index (`v128.load16_lane 8`)
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(func (param v128) (result v128) i32.const 0 local.get 0 v128.load16_lane 8)",
+          "test.mbt:1:1", "bad_mem_lane",
+        ),
+      )
+    },
+    "invalid lane index",
+  )
+
+  // Reject malformed WAT / trailing module smuggling
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(func (result i32) i32.const 0)) (module", "test.mbt:1:1", "bad_syntax",
+        ),
+      )
+    },
+    "WAT parse failed",
   )
 
   // Reject `memidx != 0` in binary memarg (multi-memory bit 0x40 with memidx = 1)
@@ -876,11 +1179,9 @@ async test "binary decoding and emission round-trip across scalar, bulk-memory, 
     #|  drop
     #|  local.get 7
     #|  local.get 11)
-  let fn_ = assemble_validate_and_decode_wat(
+  let fn_ = assert_differential_wat_eq(
     wasm_tools, wat, "roundtrip.wat:1:1", "all_families",
-  ) catch {
-    LiftError(msg) => fail(msg)
-  }
+  )
   assert_eq(fn_.params, [I32, I64, F32, F64, V128, FuncRef, ExternRef])
   assert_eq(fn_.results, [I32, V128])
   assert_eq(fn_.locals, [I32, I64, F32, F64, V128])
@@ -891,6 +1192,71 @@ async test "binary decoding and emission round-trip across scalar, bulk-memory, 
   assert_true(fn_.body.contains(I64Const(0xFFFF_FFFF_FFFF_FFFFUL)))
   assert_true(fn_.body.contains(MemoryCopy(dst_mem=0, src_mem=0)))
   assert_true(fn_.body.contains(MemoryFill(0)))
+
+  // Also differentially verify all remaining scalar comparison, arithmetic, and
+  // float/int conversion opcodes so 236 / 236 `WasmInstr` variants are covered
+  let remaining_scalar_wat =
+    #|(func (param i32 i64 f32 f64) (result i32)
+    #|  (drop (i32.eqz (local.get 0)))
+    #|  (drop (i32.eq (local.get 0) (local.get 0)))
+    #|  (drop (i32.ne (local.get 0) (local.get 0)))
+    #|  (drop (i32.lt_s (local.get 0) (local.get 0)))
+    #|  (drop (i32.lt_u (local.get 0) (local.get 0)))
+    #|  (drop (i32.gt_s (local.get 0) (local.get 0)))
+    #|  (drop (i32.gt_u (local.get 0) (local.get 0)))
+    #|  (drop (i32.le_s (local.get 0) (local.get 0)))
+    #|  (drop (i32.le_u (local.get 0) (local.get 0)))
+    #|  (drop (i32.ge_s (local.get 0) (local.get 0)))
+    #|  (drop (i32.ge_u (local.get 0) (local.get 0)))
+    #|  (drop (i64.eqz (local.get 1)))
+    #|  (drop (i64.eq (local.get 1) (local.get 1)))
+    #|  (drop (i64.ne (local.get 1) (local.get 1)))
+    #|  (drop (i64.lt_s (local.get 1) (local.get 1)))
+    #|  (drop (i64.lt_u (local.get 1) (local.get 1)))
+    #|  (drop (i64.gt_s (local.get 1) (local.get 1)))
+    #|  (drop (i64.gt_u (local.get 1) (local.get 1)))
+    #|  (drop (i64.le_s (local.get 1) (local.get 1)))
+    #|  (drop (i64.le_u (local.get 1) (local.get 1)))
+    #|  (drop (i64.ge_s (local.get 1) (local.get 1)))
+    #|  (drop (i64.ge_u (local.get 1) (local.get 1)))
+    #|  (drop (f32.eq (local.get 2) (local.get 2)))
+    #|  (drop (f32.ne (local.get 2) (local.get 2)))
+    #|  (drop (f32.lt (local.get 2) (local.get 2)))
+    #|  (drop (f32.gt (local.get 2) (local.get 2)))
+    #|  (drop (f32.le (local.get 2) (local.get 2)))
+    #|  (drop (f32.ge (local.get 2) (local.get 2)))
+    #|  (drop (f64.eq (local.get 3) (local.get 3)))
+    #|  (drop (f64.ne (local.get 3) (local.get 3)))
+    #|  (drop (f64.lt (local.get 3) (local.get 3)))
+    #|  (drop (f64.gt (local.get 3) (local.get 3)))
+    #|  (drop (f64.le (local.get 3) (local.get 3)))
+    #|  (drop (f64.ge (local.get 3) (local.get 3)))
+    #|  (drop (i32.sub (local.get 0) (i32.mul (local.get 0) (local.get 0))))
+    #|  (drop (i32.and (i32.shl (local.get 0) (i32.const 1)) (i32.shr_u (local.get 0) (i32.const 1))))
+    #|  (drop (i64.sub (local.get 1) (i64.mul (local.get 1) (local.get 1))))
+    #|  (drop (i64.div_s (local.get 1) (i64.const 3)))
+    #|  (drop (i64.div_u (local.get 1) (i64.const 3)))
+    #|  (drop (i64.rem_s (local.get 1) (i64.const 3)))
+    #|  (drop (i64.rem_u (local.get 1) (i64.const 3)))
+    #|  (drop (i64.and (local.get 1) (i64.or (local.get 1) (local.get 1))))
+    #|  (drop (i64.shl (local.get 1) (i64.const 1)))
+    #|  (drop (i64.shr_s (local.get 1) (i64.const 1)))
+    #|  (drop (i64.shr_u (local.get 1) (i64.const 1)))
+    #|  (drop (i64.rotl (local.get 1) (i64.const 1)))
+    #|  (drop (i64.rotr (local.get 1) (i64.const 1)))
+    #|  (drop (i32.trunc_f32_s (local.get 2)))
+    #|  (drop (i32.trunc_f32_u (local.get 2)))
+    #|  (drop (i32.trunc_f64_s (local.get 3)))
+    #|  (drop (i32.trunc_f64_u (local.get 3)))
+    #|  (drop (i64.trunc_f32_s (local.get 2)))
+    #|  (drop (i64.trunc_f32_u (local.get 2)))
+    #|  (drop (i64.trunc_f64_s (local.get 3)))
+    #|  (drop (i64.trunc_f64_u (local.get 3)))
+    #|  (drop (f32.demote_f64 (f64.promote_f32 (local.get 2))))
+    #|  (local.get 0))
+  let fn_rem = assert_differential_wat_eq(
+    wasm_tools, remaining_scalar_wat, "roundtrip_rem.wat:1:1", "remaining_scalar_families",
+  )
 
   // Emit as MoonBit and verify `moonbitlang/parser` parses the emitted code with 0 errors
   let emitted = emit_moonbit(
@@ -903,6 +1269,14 @@ async test "binary decoding and emission round-trip across scalar, bulk-memory, 
         return_mbt_ty: "(Int, V128)",
         func: fn_,
       },
+      {
+        source_label: "roundtrip_rem.mbt",
+        fn_name: "remaining_scalar_families",
+        binding_name: "remaining_scalar_families_func",
+        params: [],
+        return_mbt_ty: "Int",
+        func: fn_rem,
+      },
     ],
     is_private=true,
   )
@@ -911,32 +1285,256 @@ async test "binary decoding and emission round-trip across scalar, bulk-memory, 
 }
 
 ///|
-async test "corpus smoke test: all 60 extern wasm functions across all 8 zlib.wasm packages are annotated #hol.wat and decode cleanly" {
-  let pkgs = [
-    "../../zlib.wasm/gzip/internal/kernel", "../../zlib.wasm/internal/zlib_kernel",
-    "../../zlib.wasm/raw/adler32", "../../zlib.wasm/raw/crc32", "../../zlib.wasm/raw/deflate",
-    "../../zlib.wasm/raw/inflate", "../../zlib.wasm/raw/stream_decode", "../../zlib.wasm/raw/stream_encode",
+async test "differential memory alignment oracle: all 45 scalar & SIMD load/store instructions match wasm-tools for both omitted natural align and explicit align=1" {
+  let wasm_tools = resolve_wasm_tools_bin()
+
+  // 1. Omitted `align=` across all 45 non-atomic scalar (23) & SIMD (22) memory instructions
+  let natural_align_wat =
+    #|(func (param i32 i64 f32 f64 v128)
+    #|  (drop (i32.load (local.get 0)))
+    #|  (drop (i64.load offset=8 (local.get 0)))
+    #|  (drop (f32.load offset=4 (local.get 0)))
+    #|  (drop (f64.load offset=16 (local.get 0)))
+    #|  (drop (i32.load8_s (local.get 0)))
+    #|  (drop (i32.load8_u (local.get 0)))
+    #|  (drop (i32.load16_s (local.get 0)))
+    #|  (drop (i32.load16_u (local.get 0)))
+    #|  (drop (i64.load8_s (local.get 0)))
+    #|  (drop (i64.load8_u (local.get 0)))
+    #|  (drop (i64.load16_s (local.get 0)))
+    #|  (drop (i64.load16_u (local.get 0)))
+    #|  (drop (i64.load32_s (local.get 0)))
+    #|  (drop (i64.load32_u (local.get 0)))
+    #|  (i32.store (local.get 0) (local.get 0))
+    #|  (i64.store (local.get 0) (local.get 1))
+    #|  (f32.store (local.get 0) (local.get 2))
+    #|  (f64.store (local.get 0) (local.get 3))
+    #|  (i32.store8 (local.get 0) (local.get 0))
+    #|  (i32.store16 (local.get 0) (local.get 0))
+    #|  (i64.store8 (local.get 0) (local.get 1))
+    #|  (i64.store16 (local.get 0) (local.get 1))
+    #|  (i64.store32 (local.get 0) (local.get 1))
+    #|  (drop (v128.load (local.get 0)))
+    #|  (drop (v128.load8x8_s (local.get 0)))
+    #|  (drop (v128.load8x8_u (local.get 0)))
+    #|  (drop (v128.load16x4_s (local.get 0)))
+    #|  (drop (v128.load16x4_u (local.get 0)))
+    #|  (drop (v128.load32x2_s (local.get 0)))
+    #|  (drop (v128.load32x2_u (local.get 0)))
+    #|  (drop (v128.load8_splat (local.get 0)))
+    #|  (drop (v128.load16_splat (local.get 0)))
+    #|  (drop (v128.load32_splat (local.get 0)))
+    #|  (drop (v128.load64_splat (local.get 0)))
+    #|  (drop (v128.load32_zero (local.get 0)))
+    #|  (drop (v128.load64_zero (local.get 0)))
+    #|  (v128.store offset=32 (local.get 0) (local.get 4))
+    #|  (drop (v128.load8_lane 15 (local.get 0) (local.get 4)))
+    #|  (drop (v128.load16_lane 7 (local.get 0) (local.get 4)))
+    #|  (drop (v128.load32_lane 3 (local.get 0) (local.get 4)))
+    #|  (drop (v128.load64_lane 1 (local.get 0) (local.get 4)))
+    #|  (v128.store8_lane 15 (local.get 0) (local.get 4))
+    #|  (v128.store16_lane 7 (local.get 0) (local.get 4))
+    #|  (v128.store32_lane 3 (local.get 0) (local.get 4))
+    #|  (v128.store64_lane 1 (local.get 0) (local.get 4)))
+  let fn_nat = assert_differential_wat_eq(
+    wasm_tools, natural_align_wat, "mem_nat.wat:1:1", "mem_natural_align",
+  )
+  assert_true(
+    fn_nat.body.contains(I32Load({ memidx: 0, align_log2: 2, offset: 0, })),
+  )
+  assert_true(
+    fn_nat.body.contains(I64Load({ memidx: 0, align_log2: 3, offset: 8, })),
+  )
+  assert_true(
+    fn_nat.body.contains(V128Load({ memidx: 0, align_log2: 4, offset: 0, })),
+  )
+  assert_true(
+    fn_nat.body.contains(V128Load8x8S({ memidx: 0, align_log2: 3, offset: 0, })),
+  )
+  assert_true(
+    fn_nat.body.contains(
+      V128Load16Splat({ memidx: 0, align_log2: 1, offset: 0, }),
+    ),
+  )
+  assert_true(
+    fn_nat.body.contains(
+      V128Load32Zero({ memidx: 0, align_log2: 2, offset: 0, }),
+    ),
+  )
+  assert_true(
+    fn_nat.body.contains(
+      V128Load64Zero({ memidx: 0, align_log2: 3, offset: 0, }),
+    ),
+  )
+  assert_true(
+    fn_nat.body.contains(V128Store({ memidx: 0, align_log2: 4, offset: 32, })),
+  )
+  assert_true(
+    fn_nat.body.contains(
+      V128Load64Lane({ memidx: 0, align_log2: 3, offset: 0, }, 1),
+    ),
+  )
+  assert_true(
+    fn_nat.body.contains(
+      V128Store32Lane({ memidx: 0, align_log2: 2, offset: 0, }, 3),
+    ),
+  )
+
+  // 2. Explicit `align=1` across all 45 non-atomic scalar (23) & SIMD (22) memory instructions
+  let align1_wat =
+    #|(func (param i32 i64 f32 f64 v128)
+    #|  (drop (i32.load offset=4 align=1 (local.get 0)))
+    #|  (drop (i64.load offset=4 align=1 (local.get 0)))
+    #|  (drop (f32.load offset=4 align=1 (local.get 0)))
+    #|  (drop (f64.load offset=4 align=1 (local.get 0)))
+    #|  (drop (i32.load8_s offset=4 align=1 (local.get 0)))
+    #|  (drop (i32.load8_u offset=4 align=1 (local.get 0)))
+    #|  (drop (i32.load16_s offset=4 align=1 (local.get 0)))
+    #|  (drop (i32.load16_u offset=4 align=1 (local.get 0)))
+    #|  (drop (i64.load8_s offset=4 align=1 (local.get 0)))
+    #|  (drop (i64.load8_u offset=4 align=1 (local.get 0)))
+    #|  (drop (i64.load16_s offset=4 align=1 (local.get 0)))
+    #|  (drop (i64.load16_u offset=4 align=1 (local.get 0)))
+    #|  (drop (i64.load32_s offset=4 align=1 (local.get 0)))
+    #|  (drop (i64.load32_u offset=4 align=1 (local.get 0)))
+    #|  (i32.store offset=4 align=1 (local.get 0) (local.get 0))
+    #|  (i64.store offset=4 align=1 (local.get 0) (local.get 1))
+    #|  (f32.store offset=4 align=1 (local.get 0) (local.get 2))
+    #|  (f64.store offset=4 align=1 (local.get 0) (local.get 3))
+    #|  (i32.store8 offset=4 align=1 (local.get 0) (local.get 0))
+    #|  (i32.store16 offset=4 align=1 (local.get 0) (local.get 0))
+    #|  (i64.store8 offset=4 align=1 (local.get 0) (local.get 1))
+    #|  (i64.store16 offset=4 align=1 (local.get 0) (local.get 1))
+    #|  (i64.store32 offset=4 align=1 (local.get 0) (local.get 1))
+    #|  (drop (v128.load offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load8x8_s offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load8x8_u offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load16x4_s offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load16x4_u offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load32x2_s offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load32x2_u offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load8_splat offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load16_splat offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load32_splat offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load64_splat offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load32_zero offset=4 align=1 (local.get 0)))
+    #|  (drop (v128.load64_zero offset=4 align=1 (local.get 0)))
+    #|  (v128.store offset=4 align=1 (local.get 0) (local.get 4))
+    #|  (drop (v128.load8_lane offset=4 align=1 15 (local.get 0) (local.get 4)))
+    #|  (drop (v128.load16_lane offset=4 align=1 7 (local.get 0) (local.get 4)))
+    #|  (drop (v128.load32_lane offset=4 align=1 3 (local.get 0) (local.get 4)))
+    #|  (drop (v128.load64_lane offset=4 align=1 1 (local.get 0) (local.get 4)))
+    #|  (v128.store8_lane offset=4 align=1 15 (local.get 0) (local.get 4))
+    #|  (v128.store16_lane offset=4 align=1 7 (local.get 0) (local.get 4))
+    #|  (v128.store32_lane offset=4 align=1 3 (local.get 0) (local.get 4))
+    #|  (v128.store64_lane offset=4 align=1 1 (local.get 0) (local.get 4)))
+  let fn_a1 = assert_differential_wat_eq(
+    wasm_tools, align1_wat, "mem_align1.wat:1:1", "mem_explicit_align1",
+  )
+  let m0 : MemArg = { memidx: 0, align_log2: 0, offset: 4, }
+  assert_true(fn_a1.body.contains(I32Load(m0)))
+  assert_true(fn_a1.body.contains(I64Load(m0)))
+  assert_true(fn_a1.body.contains(V128Load(m0)))
+  assert_true(fn_a1.body.contains(V128Store(m0)))
+  assert_true(fn_a1.body.contains(V128Load64Lane(m0, 1)))
+  assert_true(fn_a1.body.contains(V128Store64Lane(m0, 1)))
+}
+
+///|
+async test "corpus differential test: all 60 #hol.wat kernels across all 8 zlib.wasm packages match wasm-tools in WasmFunc, canonical Wasm binary, and checked-in *_source_wat.mbt" {
+  let wasm_tools = resolve_wasm_tools_bin()
+  let oracle_fe = wasm_tools_wat_frontend(wasm_tools)
+  let pkg_pairs = [
+    (
+      "../../zlib.wasm/raw/adler32", "../../zlibproof/adler/adler_source_wat.mbt",
+    ),
+    ("../../zlib.wasm/raw/crc32", "../../zlibproof/crc32/crc32_source_wat.mbt"),
+    (
+      "../../zlib.wasm/raw/inflate", "../../zlibproof/inflate/inflate_source_wat.mbt",
+    ),
+    (
+      "../../zlib.wasm/internal/zlib_kernel", "../../zlibproof/zlib/zlib_source_wat.mbt",
+    ),
+    (
+      "../../zlib.wasm/gzip/internal/kernel", "../../zlibproof/gzip/gzip_source_wat.mbt",
+    ),
+    (
+      "../../zlib.wasm/raw/deflate", "../../zlibproof/deflate/deflate_source_wat.mbt",
+    ),
+    (
+      "../../zlib.wasm/raw/stream_encode", "../../zlibproof/stream_encode/stream_encode_source_wat.mbt",
+    ),
+    (
+      "../../zlib.wasm/raw/stream_decode", "../../zlibproof/stream_decode/stream_decode_source_wat.mbt",
+    ),
   ]
   let mut total_funcs = 0
-  for pkg in pkgs {
+  let mut total_canonical_bins = 0
+  for pair in pkg_pairs {
+    let (pkg, checked_in_out) = pair
     let expanded = expand_input_paths([pkg], None, None) catch {
       LiftError(msg) => fail("expand \{pkg}: \{msg}")
     }
     let inputs : Array[(String, String)] = []
     for triple in expanded {
-      inputs.push((triple.2, @fs.read_text(triple.0)))
+      let text = @fs.read_text(triple.0)
+      inputs.push((triple.2, text))
+      let (impls, reports) = @parser.parse_string(text, name=triple.2)
+      assert_true(reports.is_empty())
+      for item in impls {
+        if item
+          is TopFuncDef(
+            fun_decl~,
+            decl_body=DeclStubs(Embedded(language=Some("wasm"), code~)),
+            loc~,
+            ..
+          ) {
+          let sloc = fmt_loc(
+            triple.2,
+            loc.start.lnum,
+            loc.start.cnum - loc.start.bol + 1,
+          )
+          let wat_src = extract_embedded_wat(code, sloc) catch {
+            LiftError(msg) => fail(msg)
+          }
+          let fn_ = assert_differential_wat_eq(
+            wasm_tools,
+            wat_src,
+            sloc,
+            fun_decl.name.name,
+          )
+          ignore(fn_)
+          total_canonical_bins += 1
+        }
+      }
     }
-    let annotated = lift_wat_inputs(inputs, "", false) catch {
-      LiftError(msg) => fail("lift #hol.wat \{pkg}: \{msg}")
+    let annotated_core = lift_wat_inputs(inputs, "", false) catch {
+      LiftError(msg) => fail("lift wasm_core #hol.wat \{pkg}: \{msg}")
     }
-    let all_funcs = lift_wat_inputs(inputs, "", true) catch {
-      LiftError(msg) => fail("lift --all \{pkg}: \{msg}")
+    let all_core = lift_wat_inputs(inputs, "", true) catch {
+      LiftError(msg) => fail("lift wasm_core --all \{pkg}: \{msg}")
     }
-    assert_eq(annotated.length(), all_funcs.length())
-    total_funcs += annotated.length()
-    let code = emit_moonbit(annotated, is_private=true)
-    let (_, reports) = @parser.parse_string(code, name="\{pkg}/lifted_wat.mbt")
+    let annotated_tools = lift_wat_inputs(inputs, "", false, frontend=oracle_fe) catch {
+      LiftError(msg) => fail("lift wasm-tools #hol.wat \{pkg}: \{msg}")
+    }
+    assert_eq(annotated_core.length(), all_core.length())
+    assert_eq(annotated_core.length(), annotated_tools.length())
+    for i in 0..<annotated_core.length() {
+      assert_eq(annotated_core[i].binding_name, annotated_tools[i].binding_name)
+      assert_eq(annotated_core[i].func, annotated_tools[i].func)
+    }
+    total_funcs += annotated_core.length()
+    let code_core = emit_moonbit(annotated_core, is_private=true)
+    let code_tools = emit_moonbit(annotated_tools, is_private=true)
+    assert_eq(code_core, code_tools)
+    let checked_in = @fs.read_text(checked_in_out)
+    assert_eq(code_core, checked_in)
+    let (_, reports) = @parser.parse_string(
+      code_core,
+      name="\{pkg}/lifted_wat.mbt",
+    )
     assert_true(reports.is_empty())
   }
   assert_eq(total_funcs, 60)
+  assert_eq(total_canonical_bins, 60)
 }
