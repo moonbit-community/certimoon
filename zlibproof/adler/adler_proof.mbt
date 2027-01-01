@@ -337,13 +337,18 @@ fn update_predicates() -> (Term, Term) raise {
 }
 
 ///|
-fn update_body(args : Term) -> (Term, Term) raise {
-  let (pre, post) = update_predicates()
-  let s = state_vars()
-  let zeros = value_list(
+fn update_zeros() -> Term raise {
+  value_list(
     Array::make(4, i32_term(word32(nat(0)))) +
     Array::make(8, v128_term(vec_zero())),
   )
+}
+
+///|
+fn update_body(args : Term) -> (Term, Term) raise {
+  let (pre, post) = update_predicates()
+  let s = state_vars()
+  let zeros = update_zeros()
   let entry = s.bind(
     conjs([
       mk_eq(s.vs, value_list([])),
@@ -365,9 +370,21 @@ fn cursor_vars() -> Array[Term] raise {
 }
 
 ///|
-/// The optimizer uses locals 10 and 15 for the input vectors and reuses
-/// local 10 for the weighted result. Neither temporary is live across rows.
-fn adler_state(inner : Bool, rank : Term, vector~ : Bool = false) -> Term raise {
+priv enum Layout {
+  Extracted
+  Source
+}
+
+///|
+/// The source uses 6 for s2 and 7 for count, then columns, sums, before
+/// and two scratch vectors. The optimizer swaps the counters and moves
+/// the scratch vectors to 10 and 15. Neither is live across rows.
+fn Layout::state(
+  self : Layout,
+  inner : Bool,
+  rank : Term,
+  vector~ : Bool = false,
+) -> Term raise {
   let s = state_vars()
   let adler = word_var("adler")
   let out = output()
@@ -393,9 +410,15 @@ fn adler_state(inner : Bool, rank : Term, vector~ : Bool = false) -> Term raise 
   } else {
     [app("adler_at", [adler, out, i, a, b])]
   }
-  let regs = [adler, word_var("dst"), word_var("off")] +
-    [length, i, a, k, b].map(word32)
-  let vec = [acc.sums, acc.before, temps[0]] + acc.cols + [temps[1]]
+  let (scalars, vec) = match self {
+    Extracted =>
+      (
+        [length, i, a, k, b],
+        [acc.sums, acc.before, temps[0]] + acc.cols + [temps[1]],
+      )
+    Source => ([length, i, a, b, k], acc.cols + [acc.sums, acc.before] + temps)
+  }
+  let regs = [adler, word_var("dst"), word_var("off")] + scalars.map(word32)
   let locals = value_list(regs.map(i32_term) + vec.map(v128_term))
   // The invariant is a single right-associated conjunction under the binders.
   let body = conjs(
@@ -412,8 +435,8 @@ fn adler_state(inner : Bool, rank : Term, vector~ : Bool = false) -> Term raise 
 }
 
 ///|
-fn vector_state(rank : Term) -> Term raise {
-  adler_state(true, rank, vector=true)
+fn Layout::vector_state(self : Layout, rank : Term) -> Term raise {
+  self.state(true, rank, vector=true)
 }
 
 ///|
@@ -519,7 +542,18 @@ fn vector_rank(enter : Bool) -> @tactics.Tactic raise {
 }
 
 ///|
-fn fold_vcs() -> Array[@tactics.Tactic] raise {
+fn fold_vcs(layout : Layout) -> Array[@tactics.Tactic] raise {
+  // The source multiplies count by s1, in that order.
+  let product = match layout {
+    Extracted => []
+    Source =>
+      [
+        @bool.ispecl(
+          @list.List([num_var("k"), num_var("a")]),
+          @arith.thm("MULT_SYM"),
+        ),
+      ]
+  }
   let acc = accum_vars()
   let w = vec_weighted(acc.cols, adler_weights())
   let (a, b) = acc.project(hsum(w))
@@ -534,7 +568,7 @@ fn fold_vcs() -> Array[@tactics.Tactic] raise {
       @words.thm("DIMINDEX_32"),
     ]),
     calc(),
-    rw([@words.thm("WORD_SHL_WORD")]),
+    rw([@words.thm("WORD_SHL_WORD")] + product),
     calc(),
     arw([
       @equal.gsym(@words.thm("WORD_ADD")),
@@ -566,10 +600,13 @@ fn fold_vcs() -> Array[@tactics.Tactic] raise {
 }
 
 ///|
-fn prove_update_loops() -> Fragment raise {
+fn prove_update_loops(layout : Layout, code : Term) -> Fragment raise {
+  let prefix = match layout {
+    Source => "adler_source_"
+    Extracted => "adler_"
+  }
   let args = value_var("args")
   let (pre, post) = update_body(args)
-  let code = @wasm.code_of_wat(adler_update_wat)
   let (init, outer, finish) = split_loop(code)
   let (_, vector, rest) = split_loop(outer)
   let (fold, inner, reduce) = split_loop(
@@ -584,51 +621,58 @@ fn prove_update_loops() -> Fragment raise {
   let length = app("LENGTH", [output()])
   let remaining = app("-", [length, i])
   let budget = app("-", [nat(5552), k])
-  let ib = adler_state(true, lt(budget, r))
-  let ob = adler_state(false, lt(remaining, outer_rank))
-  let before = adler_state(true, mk_eq(budget, r))
+  let ib = layout.state(true, lt(budget, r))
+  let ob = layout.state(false, lt(remaining, outer_rank))
+  let before = layout.state(true, mk_eq(budget, r))
   let ctx = [k, i, output()]
-  let after = adler_state(
-    true,
-    elab_term(q("!(k < 5552 && i < LENGTH(out))"), ctx~),
-  )
+  let (byte_exit, row_exit) = match layout {
+    Extracted =>
+      (
+        q("!(k < 5552 && i < LENGTH(out))"),
+        q("!(k < 5521 && i+31 < LENGTH(out))"),
+      )
+    Source =>
+      (
+        q("!(i < LENGTH(out) && k < 5552)"),
+        q("!(i+31 < LENGTH(out) && k < 5521)"),
+      )
+  }
+  let after = layout.state(true, elab_term(byte_exit, ctx~))
   let params = adler_vars() + [rp]
   let vars = params + [outer_rank]
-  let start = adler_state(false, mk_eq(remaining, outer_rank))
-  let exit = vector_state(
-    elab_term(q("!(k < 5521 && i+31 < LENGTH(out))"), ctx~),
-  )
+  let start = layout.state(false, mk_eq(remaining, outer_rank))
+  let exit = layout.vector_state(elab_term(row_exit, ctx~))
   let progress = add(k, mul(nat(32), r))
   let rows = fragment(
-    "adler_vector_body",
+    prefix + "vector_body",
     vars + [r],
     rp,
-    vector_state(mk_eq(progress, nat(5536))),
+    layout.vector_state(mk_eq(progress, nat(5536))),
     @basics.dest_list(vector).to_array(),
     exit,
-    [vector_state(lt(nat(5536), progress)), ob, rp],
+    [layout.vector_state(lt(nat(5536), progress)), ob, rp],
     vector_vcs(),
   ).ranked(
-    "adler_vector_loop",
+    prefix + "vector_loop",
     r,
     nat(173),
     start,
     vector_rank(false),
     vector_rank(true),
   )
-  let tail = adler_state(true, elab_term(q("true")))
+  let tail = layout.state(true, elab_term(q("true")))
   let combine = fragment(
-    "adler_fold",
+    prefix + "fold",
     vars,
     rp,
     exit,
     fold,
     tail,
     [ob, rp],
-    fold_vcs(),
+    fold_vcs(layout),
   )
   let body = fragment(
-    "adler_byte_body",
+    prefix + "byte_body",
     vars + [r],
     rp,
     before,
@@ -638,14 +682,14 @@ fn prove_update_loops() -> Fragment raise {
     adler_vcs(),
   )
   let bytes = body.ranked(
-    "adler_byte_loop",
+    prefix + "byte_loop",
     r,
     nat(5552),
     tail,
     adler_rank(true),
     adler_rank(true),
   )
-  let complete = adler_state(false, app("<=", [length, i]))
+  let complete = layout.state(false, app("<=", [length, i]))
   let rem = seq([val_words_tac(), @int.asm_arith_tac])
   let reduced_vc = seq([
     adler_facts(),
@@ -661,7 +705,7 @@ fn prove_update_loops() -> Fragment raise {
     @int.asm_arith_tac,
   ])
   let reduced = fragment(
-    "adler_reduce",
+    prefix + "reduce",
     vars,
     rp,
     after,
@@ -670,13 +714,13 @@ fn prove_update_loops() -> Fragment raise {
     [ob, rp],
     [rem, rem, reduced_vc, reduced_vc],
   )
-  let first = adler_state(false, lt(remaining, add(upper, nat(1))))
+  let first = layout.state(false, lt(remaining, add(upper, nat(1))))
   let chunks = rows
     .then_(combine)
     .then_(bytes)
     .then_(reduced)
     .ranked(
-      "adler_chunks",
+      prefix + "chunks",
       outer_rank,
       upper,
       first,
@@ -696,7 +740,7 @@ fn prove_update_loops() -> Fragment raise {
     @int.asm_arith_tac,
   ])
   let init = fragment(
-    "adler_init",
+    prefix + "init",
     params + [args],
     rp,
     pre,
@@ -714,7 +758,7 @@ fn prove_update_loops() -> Fragment raise {
     asimp([thm("adler_pack_words")]),
   ])
   let finish = fragment(
-    "adler_result",
+    prefix + "result",
     params,
     rp,
     complete,

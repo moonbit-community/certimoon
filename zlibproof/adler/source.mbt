@@ -1,0 +1,74 @@
+///|
+fn prove_source() -> Unit raise {
+  let code = adler_source_func.code_term()
+  let named = @logic.program_term(
+    "adler_source_code",
+    code,
+    doc="Inline adler32_update from zlib.wasm/raw/adler32/adler.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.",
+  )
+  let env = module_env()
+  let inst = env[3]
+  let sig = adler_source_func.signature_term()
+  let locals = adler_source_func.locals_term()
+  define_body(
+    "adler_source_native",
+    [inst],
+    app("Func_native", [inst, sig, locals, named]),
+  )
+  let zeros = lemma_term(
+    "adler_source_zeros",
+    mk_eq(app("n_zeros", [locals]), app("SOME", [update_zeros()])),
+    @proofutil.zeros_tac(),
+  )
+  let proof = prove_update_loops(Source, code)
+  let total = @logic.total_g(proof.safe, proof.term)
+  let (pred, _) = update_predicates()
+  let no_calls = @basics.list_mk_abs(
+    @list.List([
+      num_var("addr"),
+      @kernel.mk_var("P", @kernel.type_of(pred)),
+      @kernel.mk_var("Q", @kernel.type_of(pred)),
+    ]),
+    elab_term(q("false")),
+  )
+  let args = value_var("args")
+  let (pre, post) = update_body(args)
+  let n = num_var("n")
+  let rest = env[1:].to_owned()
+  let empty = @tactics.prove(
+    all([n], app("specs_ok", [n, no_calls] + rest)),
+    rw([thm("specs_ok")]),
+  )
+  let specialized = @kernel.inst_rule(
+    @list.List([(no_calls, env[0]), (post, assertion("rp"))]),
+    total,
+  )
+  let closed = @bool.prove_hyp(empty, specialized)
+  // Unfold the *complete* imported program in the desired triple. EQ_MP
+  // checks every instruction reconstructed by the loop and sequence rules,
+  // including the loop types and any code around the split points.
+  let labels = @lists.mk_list(@list.List([post]), @kernel.type_of(post))
+  let goal = app(
+    "sl_total_g",
+    [no_calls] +
+    rest +
+    [post, pre, named, post, labels, @kernel.rand(@kernel.concl(closed))],
+  )
+  let unfold = @simp.pure_once_rewrite_conv(ths([thm("adler_source_code")]))
+  let named_total = @kernel.eq_mp(@equal.sym(unfold(goal)), closed)
+  let body = @equal.conv_rule(beta(), named_total)
+  let root = @bool.genl(
+    @list.List(rest + adler_vars() + [args]),
+    @bool.conj(thm("adler_source_native"), @bool.conj(zeros, body)),
+  )
+  guard @kernel.hyp(root).is_empty() &&
+    @kernel.frees(@kernel.concl(root)).is_empty() else {
+    raise Failure("open Adler source theorem")
+  }
+  @logic.record(
+    "adler_source_total",
+    root,
+    kind="theorem",
+    doc="The four i32 arguments are the seed, base pointer, offset and byte count. With the indicated slice in memory, the body preserves the slice and frame and returns the lifted seeded checksum. Each outer iteration costs at most 166190 reductions.",
+  )
+}

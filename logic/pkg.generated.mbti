@@ -125,6 +125,9 @@ pub fn program(String, String, params? : Array[String], doc? : String, loc~ : So
 pub fn program_defs() -> Array[@hol_light_kernel.Thm]
 
 #callsite(autofill(loc))
+pub fn program_term(String, @hol_light_kernel.Term, params? : Array[@hol_light_kernel.Term], doc? : String, loc~ : SourceLoc) -> @hol_light_kernel.Term raise
+
+#callsite(autofill(loc))
 pub fn record(String, @hol_light_kernel.Thm, kind? : String, doc? : String, loc~ : SourceLoc) -> Unit
 
 pub let rty : String

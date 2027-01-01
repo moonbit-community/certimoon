@@ -3,7 +3,7 @@
 test "fast-loaded theory" {
   load()
   assert_true(@kernel.trusted_theories().any(name => name == "WasmCert"))
-  assert_false(@theory.is_loading("WasmCert"))
+  assert_true(@theory.get_store("WasmCert").unwrap().len() > 0)
   assert_true(@kernel.hyp(thm("reduce_decompose")).is_empty())
   assert_true(def_thms.length() > 0)
   assert_true(definitions().length() > 0)

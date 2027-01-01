@@ -120,13 +120,13 @@ test "blocks and branches" {
   )
   // br_if 0 leaves the block only when its condition is not 0
   let br_if = (c : UInt) => [
-    @wasm.Block(Result(I32), [I32Const(1), I32Const(c), BrIf(0), Drop, I32Const(2)]),
+    @wasm.Instr::Block(Result(I32), [I32Const(1), I32Const(c), BrIf(0), Drop, I32Const(2)]),
   ]
   computes(br_if(1), I32Val(1))
   computes(br_if(0), I32Val(2))
   // if
   let choose = (c : UInt) => [
-    @wasm.I32Const(c),
+    @wasm.Instr::I32Const(c),
     If(Result(I32), [I32Const(10)], [I32Const(20)]),
   ]
   computes(choose(3), I32Val(10))
@@ -134,7 +134,7 @@ test "blocks and branches" {
   // br_table: index 0 leaves the inner block (dropping 30); an index out
   // of range takes the default, 1, and leaves with 30
   let table = (c : UInt) => [
-    @wasm.Block(Result(I32), [
+    @wasm.Instr::Block(Result(I32), [
       Block(NoResult, [I32Const(30), I32Const(c), BrTable([0], 1)]),
       I32Const(20),
     ]),
