@@ -14,9 +14,18 @@ fn main {
     println("usage: crc32 verify")
     @env.exit(2)
   }
-  let report = @logic.verify_release(
-    "crc32proof", @crc32proof.load, @crc32proof.release_roots,
-  ) catch {
+  let report = @logic.verify_release("crc32proof", @crc32proof.load, () => {
+    let roots = @crc32proof.release_roots()
+    assert_eq(roots.length(), 7)
+    for
+      required in [
+        "crc32_code_spec", "crc32_init_total", "crc32_update_total", "crc32_init_table_source_code",
+        "crc32_init_table_source_total", "crc32_update_source_code", "crc32_update_source_total",
+      ] {
+      assert_true(roots.contains(required))
+    }
+    roots
+  }) catch {
     e => {
       let row : Json = { "status": "FAIL", "error": e.to_string() }
       println(row.stringify())

@@ -1,5 +1,6 @@
 import {
   "moonbitlang/hol_light/term_syntax",
+  "moonbitlang/hol_light/quote",
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light_library/words",
   "moonbit-community/certimoon/logic",

@@ -47,9 +47,12 @@ test "kernel execution of short init, zero length and a nonempty slice" {
 ///|
 test "release roots agree with the independently parsed ABI" {
   load()
-  for name, expected in release_roots() {
+  let roots = release_roots()
+  assert_eq(roots.length(), 7)
+  for name, expected in roots {
     let th = thm(name)
     assert_true(@kernel.hyp(th).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(th)).is_empty(), msg=name)
     assert_true(@basics.aconv(@kernel.concl(th), expected), msg=name)
   }
 }

@@ -77,6 +77,8 @@ fn build() -> Unit raise {
     let call = prove_call(funcs,table,specs[role(name).ordinal],name)
     prove_closed(funcs,call,name)
   }
+  section("Inline WAT CRC-32 total correctness (source.mbt)")
+  prove_source()
 }
 
 ///|

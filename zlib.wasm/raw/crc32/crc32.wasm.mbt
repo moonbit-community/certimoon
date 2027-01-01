@@ -2,6 +2,7 @@
 /// Local 2 indexes words, local 3 is the reflected register. Build T0
 /// with eight branch-free bit steps, then stream through the first seven
 /// rows, writing each successor exactly 1024 bytes ahead of its parent.
+#hol.wat
 #borrow(table)
 extern "wasm" fn crc32_init_table_raw(
   table : FixedArray[Byte],
@@ -164,6 +165,7 @@ extern "wasm" fn crc32_init_table_raw(
 /// GF(2) shift-1024 using K1024 = crc_bits(8192, 0x80000000) = 1680310286
 /// without needing any extra table bytes beyond the 8192-byte slice table.
 /// Remaining bytes fall through to 8-byte slicing and a 1-byte tail.
+#hol.wat
 #borrow(src, table)
 extern "wasm" fn crc32_update_raw(
   crc : Int,

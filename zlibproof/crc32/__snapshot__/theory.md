@@ -11786,3 +11786,7289 @@ then
            && s_globs(s2) == s_globs(s)
            && s2 == s
 ```
+
+## Inline WAT CRC-32 total correctness (source.mbt)
+
+lemma `crc_source_machine_bit`
+
+```
+∀ (x : W32), (x >>>₃₂ 1w ^₃₂ (x &₃₂ 1w) ×₃₂ 3988292384w) == crc_bit(x)
+```
+
+lemma `crc_source_fill_load`
+
+```
+∀ (al offset : Num) (v l : List[Value]) (j t : W32) (xs : List[W32])
+  (buf : List[Byte]) (fp : GProp)
+if
+  1. val(t) + 4 * LENGTH(xs) <= 4294967296
+  2. MOD(offset, 4) == 0
+  3. val(j) + DIV(offset, 4) < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((t +₃₂ (j <<₃₂ 2w))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          (
+            arr(val(t), xs)
+            * pts(val(t) + 8192, drop(8192, buf))
+            * fp(gs, ms))(h))),
+    [Load(T_i32, NONE, al, offset)],
+    st(
+      APPEND(v, [V_num(ConstInt32(EL(val(j) + DIV(offset, 4), xs)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          (
+            arr(val(t), xs)
+            * pts(val(t) + 8192, drop(8192, buf))
+            * fp(gs, ms))(h))))
+```
+
+lemma `crc_source_fill_store`
+
+```
+∀ (al offset : Num) (v l : List[Value]) (xs : List[W32]) (j x t : W32)
+  (buf : List[Byte]) (fp : GProp)
+if
+  1. val(t) + 4 * LENGTH(xs) <= 4294967296
+  2. MOD(offset, 4) == 0
+  3. val(j) + DIV(offset, 4) < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32((t +₃₂ (j <<₃₂ 2w)))), V_num(ConstInt32(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          (
+            arr(val(t), xs)
+            * pts(val(t) + 8192, drop(8192, buf))
+            * fp(gs, ms))(h))),
+    [Store(T_i32, NONE, al, offset)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          (
+            arr(val(t), list_update(xs, val(j) + DIV(offset, 4), x))
+            * pts(val(t) + 8192, drop(8192, buf))
+            * fp(gs, ms))(h))))
+```
+
+lemma `crc_source_open_dirty`
+
+```
+∀ (t : W32) (buf : List[Byte]) (xs : List[W32]) (fr : HProp)
+if
+  1. 8192 <= LENGTH(buf)
+  2. words_bytes(xs) == take(8192, buf)
+then
+  (pts(val(t), buf) * fr)
+    == (arr(val(t), xs) * pts(val(t) + 8192, drop(8192, buf)) * fr)
+```
+
+lemma `crc_source_input_direct`
+
+```
+∀ (v l : List[Value]) (P : W32) (xs : List[Byte]) (fp : GProp) (al off : Num)
+if
+  1. LENGTH(xs) == 4
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32(P))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P) + off, xs) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, off)],
+    st(
+      APPEND(v, [V_num(ConstInt32(deserialise_i32(xs)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P) + off, xs) * fp(gs, ms))))
+```
+
+lemma `crc_source_input_slice`
+
+```
+∀ (v l : List[Value]) (P J : W32) (xs : List[Byte]) (fp : GProp) (al off : Num)
+if
+  1. val(P) + LENGTH(xs) <= 4294967296
+  2. val(J) + off + 4 <= LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P), xs) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, off)],
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(deserialise_i32(take(4, drop(val(J) + off, xs)))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(P), xs) * fp(gs, ms))))
+```
+
+lemma `crc_source_input_load`
+
+```
+∀ (al off : Num) (v l : List[Value]) (J t P : W32) (xs : List[Byte])
+  (fp : GProp)
+if
+  1. val(P) + LENGTH(xs) <= 4294967296
+  2. val(J) + off + 4 <= LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (arr(val(t), crc_slices) * pts(val(P), xs) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, off)],
+    st(
+      APPEND(
+        v,
+        [V_num(ConstInt32(deserialise_i32(take(4, drop(val(J) + off, xs)))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (arr(val(t), crc_slices) * pts(val(P), xs) * fp(gs, ms))))
+```
+
+lemma `crc_source_fill_bit`
+
+```
+∀ (a b d x : W32) (fp : GProp),
+  sl_triple(
+    st(
+      NIL,
+      [V_num(ConstInt32(a)), V_num(ConstInt32(b)), V_num(ConstInt32(d)),
+       V_num(ConstInt32(x))],
+      fp),
+    [Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+     Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+     Binop(T_i32, Binop_i(Xor)), Local_set(3)],
+    st(
+      NIL,
+      [V_num(ConstInt32(a)), V_num(ConstInt32(b)), V_num(ConstInt32(d)),
+       V_num(ConstInt32(crc_bit(x)))],
+      fp))
+```
+
+lemma `crc_source_fill_guard`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (t : W32)
+  (buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+      && (
+           (
+             pts(
+               val(t),
+               if LENGTH(buf) < 8192 { buf } else {
+                 APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, [V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+      && args == [V_num(ConstInt32(t)), V_num(ConstInt32(word(LENGTH(buf))))]
+      && (LENGTH(buf) < 2147483648 && val(t) + LENGTH(buf) <= 4294967296)
+      && ((pts(val(t), buf) * fp(gs, ms))(h)),
+    [Local_get(1), EConstNum(ConstInt32(8192w)), Relop(T_i32, Relop_i(Lt(U))),
+     If(Tbv(NONE), [EConstNum(ConstInt32(4294967292w)), Return], NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 256
+                 && 256 - i < 257
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+        && (
+             (
+               pts(
+                 val(t),
+                 if LENGTH(buf) < 8192 { buf } else {
+                   APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+               * fp(gs, ms))(h))])
+```
+
+lemma `crc_source_fill_base`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (t : W32)
+  (buf : List[Byte]) (fp : GProp) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+      && (
+           (
+             pts(
+               val(t),
+               if LENGTH(buf) < 8192 { buf } else {
+                 APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 256
+                 && 256 - i == r
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      Local_get(2),
+      EConstNum(ConstInt32(256w)),
+      Relop(T_i32, Relop_i(Lt(U))),
+      If(
+        Tbv(NONE),
+        [Local_get(2), Local_set(3), Local_get(3), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Shr(U))), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(3), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(3), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(3), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(3), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(3), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(3), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(3), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(3), Local_get(0),
+         Local_get(2), EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+         Binop(T_i32, Binop_i(Add)), Local_get(3), Store(T_i32, NONE, 2, 0),
+         Local_get(2), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+         Local_set(2), Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 256
+                 && 256 <= i
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ xs : List[W32],
+                 ∃ tmp : W32,
+                   lc == [V_num(ConstInt32(t)),
+                    V_num(ConstInt32(word(LENGTH(buf)))),
+                    V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                   && i <= 256
+                   && 256 - i < r
+                   && 8192 <= LENGTH(buf)
+                   && val(t) + 8192 <= 4294967296
+                   && crc_prefix(xs, i)
+                   && (
+                        (
+                          arr(val(t), xs)
+                          * pts(val(t) + 8192, drop(8192, buf))
+                          * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+        && (
+             (
+               pts(
+                 val(t),
+                 if LENGTH(buf) < 8192 { buf } else {
+                   APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+               * fp(gs, ms))(h))])
+```
+
+lemma `crc_source_fill_base_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (t : W32)
+  (buf : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+      && (
+           (
+             pts(
+               val(t),
+               if LENGTH(buf) < 8192 { buf } else {
+                 APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 256
+                 && 256 - i < 257
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(2),
+          EConstNum(ConstInt32(256w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          If(
+            Tbv(NONE),
+            [Local_get(2), Local_set(3), Local_get(3),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+             Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(3), Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shr(U))), Local_get(3),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(3), Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shr(U))), Local_get(3),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(3), Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shr(U))), Local_get(3),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(3), Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shr(U))), Local_get(3),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(3), Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shr(U))), Local_get(3),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(3), Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shr(U))), Local_get(3),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(3), Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shr(U))), Local_get(3),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(3), Local_get(0), Local_get(2),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Local_get(3),
+             Store(T_i32, NONE, 2, 0), Local_get(2),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(2), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 256
+                 && 256 <= i
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+        && (
+             (
+               pts(
+                 val(t),
+                 if LENGTH(buf) < 8192 { buf } else {
+                   APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+               * fp(gs, ms))(h))])
+```
+
+lemma `crc_source_fill_reset`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (t : W32)
+  (buf : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+      && (
+           (
+             pts(
+               val(t),
+               if LENGTH(buf) < 8192 { buf } else {
+                 APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 256
+                 && 256 <= i
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(0w)), Local_set(2)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 1792
+                 && 1792 - i < 1793
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i + 256)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+        && (
+             (
+               pts(
+                 val(t),
+                 if LENGTH(buf) < 8192 { buf } else {
+                   APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+               * fp(gs, ms))(h))])
+```
+
+lemma `crc_source_fill_rows`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (t : W32)
+  (buf : List[Byte]) (fp : GProp) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+      && (
+           (
+             pts(
+               val(t),
+               if LENGTH(buf) < 8192 { buf } else {
+                 APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 1792
+                 && 1792 - i == r
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i + 256)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      Local_get(2),
+      EConstNum(ConstInt32(1792w)),
+      Relop(T_i32, Relop_i(Lt(U))),
+      If(
+        Tbv(NONE),
+        [Local_get(0), Local_get(2), EConstNum(ConstInt32(2w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Local_get(0), Local_get(2), EConstNum(ConstInt32(2w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, NONE, 2, 0), Local_tee(3), EConstNum(ConstInt32(8w)),
+         Binop(T_i32, Binop_i(Shr(U))), Local_get(0), Local_get(3),
+         EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+         Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+         Binop(T_i32, Binop_i(Xor)), Store(T_i32, NONE, 2, 1024),
+         Local_get(2), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+         Local_set(2), Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 1792
+                 && 1792 <= i
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i + 256)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ xs : List[W32],
+                 ∃ tmp : W32,
+                   lc == [V_num(ConstInt32(t)),
+                    V_num(ConstInt32(word(LENGTH(buf)))),
+                    V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                   && i <= 1792
+                   && 1792 - i < r
+                   && 8192 <= LENGTH(buf)
+                   && val(t) + 8192 <= 4294967296
+                   && crc_prefix(xs, i + 256)
+                   && (
+                        (
+                          arr(val(t), xs)
+                          * pts(val(t) + 8192, drop(8192, buf))
+                          * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+        && (
+             (
+               pts(
+                 val(t),
+                 if LENGTH(buf) < 8192 { buf } else {
+                   APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+               * fp(gs, ms))(h))])
+```
+
+lemma `crc_source_fill_rows_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (t : W32)
+  (buf : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+      && (
+           (
+             pts(
+               val(t),
+               if LENGTH(buf) < 8192 { buf } else {
+                 APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 1792
+                 && 1792 - i < 1793
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i + 256)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(2),
+          EConstNum(ConstInt32(1792w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          If(
+            Tbv(NONE),
+            [Local_get(0), Local_get(2), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Local_get(0), Local_get(2), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 0), Local_tee(3),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+             Local_get(0), Local_get(3), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 0), Binop(T_i32, Binop_i(Xor)),
+             Store(T_i32, NONE, 2, 1024), Local_get(2),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(2), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 1792
+                 && 1792 <= i
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i + 256)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+        && (
+             (
+               pts(
+                 val(t),
+                 if LENGTH(buf) < 8192 { buf } else {
+                   APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+               * fp(gs, ms))(h))])
+```
+
+lemma `crc_source_fill_return`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (t : W32)
+  (buf : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+      && (
+           (
+             pts(
+               val(t),
+               if LENGTH(buf) < 8192 { buf } else {
+                 APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+             * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ xs : List[W32],
+               ∃ tmp : W32,
+                 lc == [V_num(ConstInt32(t)),
+                  V_num(ConstInt32(word(LENGTH(buf)))),
+                  V_num(ConstInt32(word(i))), V_num(ConstInt32(tmp))]
+                 && i <= 1792
+                 && 1792 <= i
+                 && 8192 <= LENGTH(buf)
+                 && val(t) + 8192 <= 4294967296
+                 && crc_prefix(xs, i + 256)
+                 && (
+                      (
+                        arr(val(t), xs)
+                        * pts(val(t) + 8192, drop(8192, buf))
+                        * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(0w))],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+      && (
+           (
+             pts(
+               val(t),
+               if LENGTH(buf) < 8192 { buf } else {
+                 APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+             * fp(gs, ms))(h)),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+        && (
+             (
+               pts(
+                 val(t),
+                 if LENGTH(buf) < 8192 { buf } else {
+                   APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+               * fp(gs, ms))(h))])
+```
+
+program `crc32_init_table_source_code`
+
+Inline crc32_init_table_raw from zlib.wasm/raw/crc32/crc32.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+crc32_init_table_source_code ==
+  local.get 1
+  i32.const 8192
+  i32.lt_u
+  if
+    i32.const 4294967292
+    return
+  end
+  loop
+    local.get 2
+    i32.const 256
+    i32.lt_u
+    if
+      local.get 2
+      local.set 3
+      local.get 3
+      i32.const 1
+      i32.shr_u
+      local.get 3
+      i32.const 1
+      i32.and
+      i32.const 3988292384
+      i32.mul
+      i32.xor
+      local.set 3
+      local.get 3
+      i32.const 1
+      i32.shr_u
+      local.get 3
+      i32.const 1
+      i32.and
+      i32.const 3988292384
+      i32.mul
+      i32.xor
+      local.set 3
+      local.get 3
+      i32.const 1
+      i32.shr_u
+      local.get 3
+      i32.const 1
+      i32.and
+      i32.const 3988292384
+      i32.mul
+      i32.xor
+      local.set 3
+      local.get 3
+      i32.const 1
+      i32.shr_u
+      local.get 3
+      i32.const 1
+      i32.and
+      i32.const 3988292384
+      i32.mul
+      i32.xor
+      local.set 3
+      local.get 3
+      i32.const 1
+      i32.shr_u
+      local.get 3
+      i32.const 1
+      i32.and
+      i32.const 3988292384
+      i32.mul
+      i32.xor
+      local.set 3
+      local.get 3
+      i32.const 1
+      i32.shr_u
+      local.get 3
+      i32.const 1
+      i32.and
+      i32.const 3988292384
+      i32.mul
+      i32.xor
+      local.set 3
+      local.get 3
+      i32.const 1
+      i32.shr_u
+      local.get 3
+      i32.const 1
+      i32.and
+      i32.const 3988292384
+      i32.mul
+      i32.xor
+      local.set 3
+      local.get 3
+      i32.const 1
+      i32.shr_u
+      local.get 3
+      i32.const 1
+      i32.and
+      i32.const 3988292384
+      i32.mul
+      i32.xor
+      local.set 3
+      local.get 0
+      local.get 2
+      i32.const 2
+      i32.shl
+      i32.add
+      local.get 3
+      i32.store offset=0 align=2**2
+      local.get 2
+      i32.const 1
+      i32.add
+      local.set 2
+      br 1
+    end
+  end
+  i32.const 0
+  local.set 2
+  loop
+    local.get 2
+    i32.const 1792
+    i32.lt_u
+    if
+      local.get 0
+      local.get 2
+      i32.const 2
+      i32.shl
+      i32.add
+      local.get 0
+      local.get 2
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=0 align=2**2
+      local.tee 3
+      i32.const 8
+      i32.shr_u
+      local.get 0
+      local.get 3
+      i32.const 255
+      i32.and
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=0 align=2**2
+      i32.xor
+      i32.store offset=1024 align=2**2
+      local.get 2
+      i32.const 1
+      i32.add
+      local.set 2
+      br 1
+    end
+  end
+  i32.const 0
+```
+
+definition `crc32_init_table_source_native`
+
+```
+∀ (inst : Inst),
+  crc32_init_table_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32)],
+    crc32_init_table_source_code)
+```
+
+lemma `crc32_init_table_source_zeros`
+
+```
+n_zeros([T_num(T_i32), T_num(T_i32)])
+  == SOME([V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+```
+
+theorem `crc32_init_table_source_total`
+
+Inline WAT crc32_init_table_raw terminates on every borrowed buffer: buffers shorter than 8192 bytes return -4 untouched, while buffers of at least 8192 bytes receive all eight 256-word reflected CRC-32 slices and return 0 with any trailing bytes and frame preserved.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (t : W32) (buf : List[Byte])
+  (fp : GProp) (args : List[Value]),
+  crc32_init_table_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32)],
+    crc32_init_table_source_code)
+  && n_zeros([T_num(T_i32), T_num(T_i32)])
+       == SOME([V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+         && (
+              (
+                pts(
+                  val(t),
+                  if LENGTH(buf) < 8192 { buf } else {
+                    APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, [V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+         && args
+              == [V_num(ConstInt32(t)), V_num(ConstInt32(word(LENGTH(buf))))]
+         && (LENGTH(buf) < 2147483648 && val(t) + LENGTH(buf) <= 4294967296)
+         && ((pts(val(t), buf) * fp(gs, ms))(h)),
+       crc32_init_table_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+         && (
+              (
+                pts(
+                  val(t),
+                  if LENGTH(buf) < 8192 { buf } else {
+                    APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(
+               ConstInt32(if LENGTH(buf) < 8192 { 4294967292w } else { 0w }))]
+           && (
+                (
+                  pts(
+                    val(t),
+                    if LENGTH(buf) < 8192 { buf } else {
+                      APPEND(words_bytes(crc_slices), drop(8192, buf)) })
+                  * fp(gs, ms))(h))],
+       72814)
+```
+
+lemma `crc_source_fold_enter`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (args : List[Value]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(
+           args,
+           [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+            V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+            V_num(ConstInt32(0w))])
+      && args == [V_num(ConstInt32(c)), V_num(ConstInt32(src)),
+          V_num(ConstInt32(off)), V_num(ConstInt32(n)), V_num(ConstInt32(t))]
+      && (
+           LENGTH(input) < 2147483648
+           && val(off) + val(n) <= LENGTH(input)
+           && val(src) + LENGTH(input) <= 4294967296
+           && val(t) + 8192 <= 4294967296)
+      && ((arr(val(t), crc_slices) * pts(val(src), input) * fp(gs, ms))(h)),
+    [Local_get(0), EConstNum(ConstInt32(4294967295w)),
+     Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1), Local_get(2),
+     Binop(T_i32, Binop_i(Add)), Local_set(1)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i < val(n) + 1
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [rp])
+```
+
+lemma `crc_source_shift_step_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (x ptr rm t l5 l6 l7 : W32) (fp : GProp) (rp : SAssn) (ls : List[SAssn])
+  (rk : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ m : W32,
+               ∃ acc : W32,
+                 lc == [V_num(ConstInt32(m)), V_num(ConstInt32(ptr)),
+                  V_num(ConstInt32(acc)), V_num(ConstInt32(rm)),
+                  V_num(ConstInt32(t)), V_num(ConstInt32(l5)),
+                  V_num(ConstInt32(l6)), V_num(ConstInt32(l7)),
+                  V_num(ConstInt32(word(k))),
+                  V_num(ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                 && (
+                      k <= 32
+                      && MOD(val(m), EXP(2, 32 - k)) == 0
+                      && (acc ^₃₂ crc_bits(8192 + (32 - k), m))
+                           == crc_bits(8192, x))
+                 && k == rk
+                 && fp(gs, ms, h)),
+    [
+      Local_get(8),
+      If(
+        Tbv(NONE),
+        [Local_get(2), Local_get(9), Local_get(0),
+         EConstNum(ConstInt32(31w)), Binop(T_i32, Binop_i(Shr(U))),
+         Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+         Local_set(2), Local_get(0), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Shl)), Local_set(0), Local_get(9),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_get(9), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(3988292384w)), Binop(T_i32, Binop_i(Mul)),
+         Binop(T_i32, Binop_i(Xor)), Local_set(9), Local_get(8),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Sub)), Local_set(8),
+         Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ m : W32,
+               ∃ acc : W32,
+                 lc == [V_num(ConstInt32(m)), V_num(ConstInt32(ptr)),
+                  V_num(ConstInt32(acc)), V_num(ConstInt32(rm)),
+                  V_num(ConstInt32(t)), V_num(ConstInt32(l5)),
+                  V_num(ConstInt32(l6)), V_num(ConstInt32(l7)),
+                  V_num(ConstInt32(word(k))),
+                  V_num(ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                 && (
+                      k <= 32
+                      && MOD(val(m), EXP(2, 32 - k)) == 0
+                      && (acc ^₃₂ crc_bits(8192 + (32 - k), m))
+                           == crc_bits(8192, x))
+                 && k == 0
+                 && fp(gs, ms, h)),
+    CONS(
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ k : Num,
+               ∃ m : W32,
+                 ∃ acc : W32,
+                   lc == [
+                     V_num(ConstInt32(m)),
+                     V_num(ConstInt32(ptr)),
+                     V_num(ConstInt32(acc)),
+                     V_num(ConstInt32(rm)),
+                     V_num(ConstInt32(t)),
+                     V_num(ConstInt32(l5)),
+                     V_num(ConstInt32(l6)),
+                     V_num(ConstInt32(l7)),
+                     V_num(ConstInt32(word(k))),
+                     V_num(
+                       ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                   && (
+                        k <= 32
+                        && MOD(val(m), EXP(2, 32 - k)) == 0
+                        && (acc ^₃₂ crc_bits(8192 + (32 - k), m))
+                             == crc_bits(8192, x))
+                   && k < rk
+                   && fp(gs, ms, h)),
+      ls))
+```
+
+lemma `crc_source_shift_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
+  (ptr rm t l5 l6 l7 x : W32) (fp : GProp) (ls : List[SAssn]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ m : W32,
+               ∃ acc : W32,
+                 lc == [V_num(ConstInt32(m)), V_num(ConstInt32(ptr)),
+                  V_num(ConstInt32(acc)), V_num(ConstInt32(rm)),
+                  V_num(ConstInt32(t)), V_num(ConstInt32(l5)),
+                  V_num(ConstInt32(l6)), V_num(ConstInt32(l7)),
+                  V_num(ConstInt32(word(k))),
+                  V_num(ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                 && (
+                      k <= 32
+                      && MOD(val(m), EXP(2, 32 - k)) == 0
+                      && (acc ^₃₂ crc_bits(8192 + (32 - k), m))
+                           == crc_bits(8192, x))
+                 && k < 33
+                 && fp(gs, ms, h)),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(8),
+          If(
+            Tbv(NONE),
+            [Local_get(2), Local_get(9), Local_get(0),
+             EConstNum(ConstInt32(31w)), Binop(T_i32, Binop_i(Shr(U))),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(2), Local_get(0), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shl)), Local_set(0), Local_get(9),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+             Local_get(9), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(3988292384w)),
+             Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+             Local_set(9), Local_get(8), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Sub)), Local_set(8), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             ∃ m : W32,
+               ∃ acc : W32,
+                 lc == [V_num(ConstInt32(m)), V_num(ConstInt32(ptr)),
+                  V_num(ConstInt32(acc)), V_num(ConstInt32(rm)),
+                  V_num(ConstInt32(t)), V_num(ConstInt32(l5)),
+                  V_num(ConstInt32(l6)), V_num(ConstInt32(l7)),
+                  V_num(ConstInt32(word(k))),
+                  V_num(ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                 && (
+                      k <= 32
+                      && MOD(val(m), EXP(2, 32 - k)) == 0
+                      && (acc ^₃₂ crc_bits(8192 + (32 - k), m))
+                           == crc_bits(8192, x))
+                 && k == 0
+                 && fp(gs, ms, h)),
+    ls)
+```
+
+lemma `crc_source_fourway_guard`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && DIV(val(n) - i, 4096) == r
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [Local_get(3), EConstNum(ConstInt32(4096w)), Relop(T_i32, Relop_i(Lt(U))),
+     Br_if(1)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_fourway_enter`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(0w)), Local_set(5), EConstNum(ConstInt32(0w)),
+     Local_set(6), EConstNum(ConstInt32(0w)), Local_set(7),
+     EConstNum(ConstInt32(1024w)), Local_set(8)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(crc_cursor(c, input, val(off), i + 8 * j))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j <= 128
+                   && 128 - j < 129
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_stripe_guard`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r rs : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == (NIL : List[Value])
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           c,
+                           input,
+                           (val : (W32) -> Num)(off),
+                           i + 8 * j))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(
+                       ConstInt32(
+                         (word : (Num) -> W32)((val : (W32) -> Num)(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           (val : (W32) -> Num)(off) + i + 1024,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           (val : (W32) -> Num)(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           (val : (W32) -> Num)(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32((word : (Num) -> W32)(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j <= 128
+                   && 128 - j == rs
+                   && (
+                        i + 4096 <= (val : (W32) -> Num)(n)
+                        && DIV((val : (W32) -> Num)(n) - i, 4096) == r)
+                   && (
+                        (LENGTH : (List[Byte]) -> Num)(input) < 2147483648
+                        && (val : (W32) -> Num)(off) + (val : (W32) -> Num)(
+                             n) <= (LENGTH : (List[Byte]) -> Num)(input)
+                        && (val : (W32) -> Num)(src) + (
+                             LENGTH : (List[Byte]) -> Num)(input) <= 4294967296
+                        && (val : (W32) -> Num)(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(8)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ flag : W32,
+        vs == [V_num(ConstInt32(flag))]
+        && (
+             if flag == 0w {
+               (NIL : List[Value]) == (NIL : List[Value])
+               && (
+                    ∃ i : Num,
+                      ∃ j : Num,
+                        ∃ tmp : W32,
+                          ∃ l9 : W32,
+                            lc == [
+                              V_num(
+                                ConstInt32(
+                                  crc_cursor(
+                                    c,
+                                    input,
+                                    (val : (W32) -> Num)(off),
+                                    i + 8 * j))),
+                              V_num(
+                                ConstInt32(
+                                  (src +₃₂ word(val(off) + i + 8 * j)))),
+                              V_num(ConstInt32(tmp)),
+                              V_num(
+                                ConstInt32(
+                                  (word : (Num) -> W32)(
+                                    (val : (W32) -> Num)(n) - i))),
+                              V_num(ConstInt32(t)),
+                              V_num(
+                                ConstInt32(
+                                  crc_cursor(
+                                    4294967295w,
+                                    input,
+                                    (val : (W32) -> Num)(off) + i + 1024,
+                                    8 * j))),
+                              V_num(
+                                ConstInt32(
+                                  crc_cursor(
+                                    4294967295w,
+                                    input,
+                                    (val : (W32) -> Num)(off) + i + 2048,
+                                    8 * j))),
+                              V_num(
+                                ConstInt32(
+                                  crc_cursor(
+                                    4294967295w,
+                                    input,
+                                    (val : (W32) -> Num)(off) + i + 3072,
+                                    8 * j))),
+                              V_num(
+                                ConstInt32(
+                                  (word : (Num) -> W32)(1024 - 8 * j))),
+                              V_num(ConstInt32(l9))]
+                            && j <= 128
+                            && 128 <= j
+                            && (
+                                 i + 4096 <= (val : (W32) -> Num)(n)
+                                 && DIV((val : (W32) -> Num)(n) - i, 4096)
+                                      == r)
+                            && (
+                                 (LENGTH : (List[Byte]) -> Num)(input) < 2147483648
+                                 && (val : (W32) -> Num)(off) + (
+                                      val : (W32) -> Num)(n) <= (
+                                      LENGTH : (List[Byte]) -> Num)(input)
+                                 && (val : (W32) -> Num)(src) + (
+                                      LENGTH : (List[Byte]) -> Num)(input) <= 4294967296
+                                 && (val : (W32) -> Num)(t) + 8192 <= 4294967296)
+                            && (
+                                 (
+                                   arr(val(t), crc_slices)
+                                   * pts(val(src), input)
+                                   * fp(gs, ms))(h))) } else {
+               (NIL : List[Value]) == (NIL : List[Value])
+               && (
+                    ∃ i : Num,
+                      ∃ j : Num,
+                        ∃ tmp : W32,
+                          ∃ l9 : W32,
+                            lc == [
+                              V_num(
+                                ConstInt32(
+                                  crc_cursor(
+                                    c,
+                                    input,
+                                    (val : (W32) -> Num)(off),
+                                    i + 8 * j))),
+                              V_num(
+                                ConstInt32(
+                                  (src +₃₂ word(val(off) + i + 8 * j)))),
+                              V_num(ConstInt32(tmp)),
+                              V_num(
+                                ConstInt32(
+                                  (word : (Num) -> W32)(
+                                    (val : (W32) -> Num)(n) - i))),
+                              V_num(ConstInt32(t)),
+                              V_num(
+                                ConstInt32(
+                                  crc_cursor(
+                                    4294967295w,
+                                    input,
+                                    (val : (W32) -> Num)(off) + i + 1024,
+                                    8 * j))),
+                              V_num(
+                                ConstInt32(
+                                  crc_cursor(
+                                    4294967295w,
+                                    input,
+                                    (val : (W32) -> Num)(off) + i + 2048,
+                                    8 * j))),
+                              V_num(
+                                ConstInt32(
+                                  crc_cursor(
+                                    4294967295w,
+                                    input,
+                                    (val : (W32) -> Num)(off) + i + 3072,
+                                    8 * j))),
+                              V_num(
+                                ConstInt32(
+                                  (word : (Num) -> W32)(1024 - 8 * j))),
+                              V_num(ConstInt32(l9))]
+                            && j < 128
+                            && 128 - j == rs
+                            && (
+                                 i + 4096 <= (val : (W32) -> Num)(n)
+                                 && DIV((val : (W32) -> Num)(n) - i, 4096)
+                                      == r)
+                            && (
+                                 (LENGTH : (List[Byte]) -> Num)(input) < 2147483648
+                                 && (val : (W32) -> Num)(off) + (
+                                      val : (W32) -> Num)(n) <= (
+                                      LENGTH : (List[Byte]) -> Num)(input)
+                                 && (val : (W32) -> Num)(src) + (
+                                      LENGTH : (List[Byte]) -> Num)(input) <= 4294967296
+                                 && (val : (W32) -> Num)(t) + 8192 <= 4294967296)
+                            && (
+                                 (
+                                   arr(val(t), crc_slices)
+                                   * pts(val(src), input)
+                                   * fp(gs, ms))(h))) }),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == (NIL : List[Value])
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             c,
+                             input,
+                             (val : (W32) -> Num)(off),
+                             i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(
+                         ConstInt32(
+                           (word : (Num) -> W32)(
+                             (val : (W32) -> Num)(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             (val : (W32) -> Num)(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             (val : (W32) -> Num)(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             (val : (W32) -> Num)(off) + i + 3072,
+                             8 * j))),
+                       V_num(
+                         ConstInt32((word : (Num) -> W32)(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 - j < rs
+                     && (
+                          i + 4096 <= (val : (W32) -> Num)(n)
+                          && DIV((val : (W32) -> Num)(n) - i, 4096) == r)
+                     && (
+                          (LENGTH : (List[Byte]) -> Num)(input) < 2147483648
+                          && (val : (W32) -> Num)(off) + (
+                               val : (W32) -> Num)(n) <= (
+                               LENGTH : (List[Byte]) -> Num)(input)
+                          && (val : (W32) -> Num)(src) + (
+                               LENGTH : (List[Byte]) -> Num)(input) <= 4294967296
+                          && (val : (W32) -> Num)(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == (NIL : List[Value])
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(
+                                   c,
+                                   input,
+                                   (val : (W32) -> Num)(off),
+                                   i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(
+                               ConstInt32(
+                                 (word : (Num) -> W32)(
+                                   (val : (W32) -> Num)(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= (val : (W32) -> Num)(n)
+                           && DIV((val : (W32) -> Num)(n) - i, 4096) < r
+                           && (
+                                (LENGTH : (List[Byte]) -> Num)(input) < 2147483648
+                                && (val : (W32) -> Num)(off) + (
+                                     val : (W32) -> Num)(n) <= (
+                                     LENGTH : (List[Byte]) -> Num)(input)
+                                && (val : (W32) -> Num)(src) + (
+                                     LENGTH : (List[Byte]) -> Num)(input) <= 4294967296
+                                && (val : (W32) -> Num)(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == (NIL : List[Value])
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(
+                                   c,
+                                   input,
+                                   (val : (W32) -> Num)(off),
+                                   i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(
+                               ConstInt32(
+                                 (word : (Num) -> W32)(
+                                   (val : (W32) -> Num)(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= (val : (W32) -> Num)(n)
+                           && (val : (W32) -> Num)(n) - i < (
+                                val : (W32) -> Num)(n) + 1
+                           && (
+                                (LENGTH : (List[Byte]) -> Num)(input) < 2147483648
+                                && (val : (W32) -> Num)(off) + (
+                                     val : (W32) -> Num)(n) <= (
+                                     LENGTH : (List[Byte]) -> Num)(input)
+                                && (val : (W32) -> Num)(src) + (
+                                     LENGTH : (List[Byte]) -> Num)(input) <= 4294967296
+                                && (val : (W32) -> Num)(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_stripe_0`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r rs : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(crc_cursor(c, input, val(off), i + 8 * j))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(0), Local_get(1), Load(T_i32, NONE, 2, 0),
+     Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1),
+     Load(T_i32, NONE, 2, 4), Local_set(2), Local_get(4), Local_get(0),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 7168), Local_get(4),
+     Local_get(0), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+     Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(0),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120), Local_get(4),
+     Local_get(0), EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+     Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+     Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+     Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+     Binop(T_i32, Binop_i(Xor)), Local_set(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(c, input, val(off), i + 8 * j + 8))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 <= j
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 - j < rs
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_stripe_1`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r rs : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(c, input, val(off), i + 8 * j + 8))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(5), Local_get(1), Load(T_i32, NONE, 2, 1024),
+     Binop(T_i32, Binop_i(Xor)), Local_set(5), Local_get(1),
+     Load(T_i32, NONE, 2, 1028), Local_set(2), Local_get(4), Local_get(5),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 7168), Local_get(4),
+     Local_get(5), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+     Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(5),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120), Local_get(4),
+     Local_get(5), EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+     Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+     Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+     Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+     Binop(T_i32, Binop_i(Xor)), Local_set(5)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(c, input, val(off), i + 8 * j + 8))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 <= j
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 - j < rs
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_stripe_2`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r rs : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(c, input, val(off), i + 8 * j + 8))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(6), Local_get(1), Load(T_i32, NONE, 2, 2048),
+     Binop(T_i32, Binop_i(Xor)), Local_set(6), Local_get(1),
+     Load(T_i32, NONE, 2, 2052), Local_set(2), Local_get(4), Local_get(6),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 7168), Local_get(4),
+     Local_get(6), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+     Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(6),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120), Local_get(4),
+     Local_get(6), EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+     Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+     Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+     Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+     Binop(T_i32, Binop_i(Xor)), Local_set(6)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(c, input, val(off), i + 8 * j + 8))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 <= j
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 - j < rs
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_stripe_3`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r rs : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(c, input, val(off), i + 8 * j + 8))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(7), Local_get(1), Load(T_i32, NONE, 2, 3072),
+     Binop(T_i32, Binop_i(Xor)), Local_set(7), Local_get(1),
+     Load(T_i32, NONE, 2, 3076), Local_set(2), Local_get(4), Local_get(7),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 7168), Local_get(4),
+     Local_get(7), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+     Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(7),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120), Local_get(4),
+     Local_get(7), EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+     Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+     Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+     EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024), Local_get(4),
+     Local_get(2), EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+     Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+     Binop(T_i32, Binop_i(Xor)), Local_set(7)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(c, input, val(off), i + 8 * j + 8))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j + 8))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 <= j
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 - j < rs
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_stripe_adv`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r rs : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(c, input, val(off), i + 8 * j + 8))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j + 8))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j + 8))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j < 128
+                   && 128 - j == rs
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(1), EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Add)),
+     Local_set(1), Local_get(8), EConstNum(ConstInt32(8w)),
+     Binop(T_i32, Binop_i(Sub)), Local_set(8), Br(1)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(crc_cursor(c, input, val(off), i + 8 * j))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j <= 128
+                   && 128 <= j
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 <= j
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ j : Num,
+                 ∃ tmp : W32,
+                   ∃ l9 : W32,
+                     lc == [
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(c, input, val(off), i + 8 * j))),
+                       V_num(
+                         ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                       V_num(ConstInt32(tmp)),
+                       V_num(ConstInt32(word(val(n) - i))),
+                       V_num(ConstInt32(t)),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 1024,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 2048,
+                             8 * j))),
+                       V_num(
+                         ConstInt32(
+                           crc_cursor(
+                             4294967295w,
+                             input,
+                             val(off) + i + 3072,
+                             8 * j))),
+                       V_num(ConstInt32(word(1024 - 8 * j))),
+                       V_num(ConstInt32(l9))]
+                     && j <= 128
+                     && 128 - j < rs
+                     && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                     && (
+                          LENGTH(input) < 2147483648
+                          && val(off) + val(n) <= LENGTH(input)
+                          && val(src) + LENGTH(input) <= 4294967296
+                          && val(t) + 8192 <= 4294967296)
+                     && (
+                          (
+                            arr(val(t), crc_slices)
+                            * pts(val(src), input)
+                            * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_stripe_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (r : Num)
+  (c off n t src : W32) (input : List[Byte]) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(crc_cursor(c, input, val(off), i + 8 * j))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j <= 128
+                   && 128 - j < 129
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(8),
+          If(
+            Tbv(NONE),
+            [Local_get(0), Local_get(1), Load(T_i32, NONE, 2, 0),
+             Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1),
+             Load(T_i32, NONE, 2, 4), Local_set(2), Local_get(4),
+             Local_get(0), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(0),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(0),
+             EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+             Local_get(4), Local_get(0), EConstNum(ConstInt32(24w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 4096), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(8w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 2048), Binop(T_i32, Binop_i(Xor)),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(16w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 1024), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+             Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(5),
+             Local_get(1), Load(T_i32, NONE, 2, 1024),
+             Binop(T_i32, Binop_i(Xor)), Local_set(5), Local_get(1),
+             Load(T_i32, NONE, 2, 1028), Local_set(2), Local_get(4),
+             Local_get(5), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(5),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(5),
+             EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+             Local_get(4), Local_get(5), EConstNum(ConstInt32(24w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 4096), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(8w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 2048), Binop(T_i32, Binop_i(Xor)),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(16w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 1024), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+             Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_set(5), Local_get(6),
+             Local_get(1), Load(T_i32, NONE, 2, 2048),
+             Binop(T_i32, Binop_i(Xor)), Local_set(6), Local_get(1),
+             Load(T_i32, NONE, 2, 2052), Local_set(2), Local_get(4),
+             Local_get(6), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(6),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(6),
+             EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+             Local_get(4), Local_get(6), EConstNum(ConstInt32(24w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 4096), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(8w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 2048), Binop(T_i32, Binop_i(Xor)),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(16w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 1024), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+             Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_set(6), Local_get(7),
+             Local_get(1), Load(T_i32, NONE, 2, 3072),
+             Binop(T_i32, Binop_i(Xor)), Local_set(7), Local_get(1),
+             Load(T_i32, NONE, 2, 3076), Local_set(2), Local_get(4),
+             Local_get(7), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(7),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(7),
+             EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+             Local_get(4), Local_get(7), EConstNum(ConstInt32(24w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 4096), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(8w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 2048), Binop(T_i32, Binop_i(Xor)),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(16w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 1024), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+             Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_set(7), Local_get(1),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(1), Local_get(8), EConstNum(ConstInt32(8w)),
+             Binop(T_i32, Binop_i(Sub)), Local_set(8), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ j : Num,
+               ∃ tmp : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(crc_cursor(c, input, val(off), i + 8 * j))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 8 * j)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 1024,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 2048,
+                           8 * j))),
+                     V_num(
+                       ConstInt32(
+                         crc_cursor(
+                           4294967295w,
+                           input,
+                           val(off) + i + 3072,
+                           8 * j))),
+                     V_num(ConstInt32(word(1024 - 8 * j))),
+                     V_num(ConstInt32(l9))]
+                   && j <= 128
+                   && 128 <= j
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_combine_enter_1`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l8 : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(crc_cursor(c, input, val(off), i + 1024))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(l8)),
+                     V_num(ConstInt32(l9))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(1680310286w)), Local_set(9),
+     EConstNum(ConstInt32(0w)), Local_set(2), EConstNum(ConstInt32(32w)),
+     Local_set(8)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ k : Num,
+               ∃ m : W32,
+                 ∃ acc : W32,
+                   lc == [
+                     V_num(ConstInt32(m)),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(acc)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(word(k))),
+                     V_num(
+                       ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        k <= 32
+                        && MOD(val(m), EXP(2, 32 - k)) == 0
+                        && (acc ^₃₂ crc_bits(8192 + (32 - k), m)) == crc_bits(
+                             8192,
+                             crc_cursor(c, input, val(off), i + 1024)))
+                   && k < 33
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_combine_xor_1`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ k : Num,
+               ∃ m : W32,
+                 ∃ acc : W32,
+                   lc == [
+                     V_num(ConstInt32(m)),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(acc)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(word(k))),
+                     V_num(
+                       ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        k <= 32
+                        && MOD(val(m), EXP(2, 32 - k)) == 0
+                        && (acc ^₃₂ crc_bits(8192 + (32 - k), m)) == crc_bits(
+                             8192,
+                             crc_cursor(c, input, val(off), i + 1024)))
+                   && k == 0
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(2), Local_get(5), Binop(T_i32, Binop_i(Xor)), Local_set(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l8 : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         (
+                           crc_bits(
+                             8192,
+                             crc_cursor(c, input, val(off), i + 1024))
+                           ^₃₂ crc_upd(
+                                 0w,
+                                 take(
+                                   1024,
+                                   drop(val(off) + i + 1024, input)))))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(l8)),
+                     V_num(ConstInt32(l9))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_combine_enter_2`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l8 : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         (
+                           crc_bits(
+                             8192,
+                             crc_cursor(c, input, val(off), i + 1024))
+                           ^₃₂ crc_upd(
+                                 0w,
+                                 take(
+                                   1024,
+                                   drop(val(off) + i + 1024, input)))))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(l8)),
+                     V_num(ConstInt32(l9))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(1680310286w)), Local_set(9),
+     EConstNum(ConstInt32(0w)), Local_set(2), EConstNum(ConstInt32(32w)),
+     Local_set(8)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ k : Num,
+               ∃ m : W32,
+                 ∃ acc : W32,
+                   lc == [
+                     V_num(ConstInt32(m)),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(acc)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(word(k))),
+                     V_num(
+                       ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        k <= 32
+                        && MOD(val(m), EXP(2, 32 - k)) == 0
+                        && (acc ^₃₂ crc_bits(8192 + (32 - k), m)) == crc_bits(
+                             8192,
+                             (
+                               crc_bits(
+                                 8192,
+                                 crc_cursor(c, input, val(off), i + 1024))
+                               ^₃₂ crc_upd(
+                                     0w,
+                                     take(
+                                       1024,
+                                       drop(val(off) + i + 1024, input))))))
+                   && k < 33
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_combine_xor_2`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ k : Num,
+               ∃ m : W32,
+                 ∃ acc : W32,
+                   lc == [
+                     V_num(ConstInt32(m)),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(acc)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(word(k))),
+                     V_num(
+                       ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        k <= 32
+                        && MOD(val(m), EXP(2, 32 - k)) == 0
+                        && (acc ^₃₂ crc_bits(8192 + (32 - k), m)) == crc_bits(
+                             8192,
+                             (
+                               crc_bits(
+                                 8192,
+                                 crc_cursor(c, input, val(off), i + 1024))
+                               ^₃₂ crc_upd(
+                                     0w,
+                                     take(
+                                       1024,
+                                       drop(val(off) + i + 1024, input))))))
+                   && k == 0
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(2), Local_get(6), Binop(T_i32, Binop_i(Xor)), Local_set(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l8 : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         (
+                           crc_bits(
+                             8192,
+                             (
+                               crc_bits(
+                                 8192,
+                                 crc_cursor(
+                                   c,
+                                   input,
+                                   val(off),
+                                   i + 1024))
+                               ^₃₂ crc_upd(
+                                     0w,
+                                     take(
+                                       1024,
+                                       drop(
+                                         val(off) + i + 1024,
+                                         input)))))
+                           ^₃₂ crc_upd(
+                                 0w,
+                                 take(
+                                   1024,
+                                   drop(val(off) + i + 2048, input)))))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(l8)),
+                     V_num(ConstInt32(l9))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_combine_enter_3`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l8 : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         (
+                           crc_bits(
+                             8192,
+                             (
+                               crc_bits(
+                                 8192,
+                                 crc_cursor(
+                                   c,
+                                   input,
+                                   val(off),
+                                   i + 1024))
+                               ^₃₂ crc_upd(
+                                     0w,
+                                     take(
+                                       1024,
+                                       drop(
+                                         val(off) + i + 1024,
+                                         input)))))
+                           ^₃₂ crc_upd(
+                                 0w,
+                                 take(
+                                   1024,
+                                   drop(val(off) + i + 2048, input)))))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(l8)),
+                     V_num(ConstInt32(l9))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [EConstNum(ConstInt32(1680310286w)), Local_set(9),
+     EConstNum(ConstInt32(0w)), Local_set(2), EConstNum(ConstInt32(32w)),
+     Local_set(8)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ k : Num,
+               ∃ m : W32,
+                 ∃ acc : W32,
+                   lc == [
+                     V_num(ConstInt32(m)),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(acc)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(word(k))),
+                     V_num(
+                       ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        k <= 32
+                        && MOD(val(m), EXP(2, 32 - k)) == 0
+                        && (acc ^₃₂ crc_bits(8192 + (32 - k), m)) == crc_bits(
+                             8192,
+                             (
+                               crc_bits(
+                                 8192,
+                                 (
+                                   crc_bits(
+                                     8192,
+                                     crc_cursor(
+                                       c,
+                                       input,
+                                       val(off),
+                                       i + 1024))
+                                   ^₃₂ crc_upd(
+                                         0w,
+                                         take(
+                                           1024,
+                                           drop(
+                                             val(off) + i + 1024,
+                                             input)))))
+                               ^₃₂ crc_upd(
+                                     0w,
+                                     take(
+                                       1024,
+                                       drop(val(off) + i + 2048, input))))))
+                   && k < 33
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_combine_xor_3`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ k : Num,
+               ∃ m : W32,
+                 ∃ acc : W32,
+                   lc == [
+                     V_num(ConstInt32(m)),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(acc)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(word(k))),
+                     V_num(
+                       ConstInt32(crc_bits(8192 + (32 - k), 2147483648w)))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        k <= 32
+                        && MOD(val(m), EXP(2, 32 - k)) == 0
+                        && (acc ^₃₂ crc_bits(8192 + (32 - k), m)) == crc_bits(
+                             8192,
+                             (
+                               crc_bits(
+                                 8192,
+                                 (
+                                   crc_bits(
+                                     8192,
+                                     crc_cursor(
+                                       c,
+                                       input,
+                                       val(off),
+                                       i + 1024))
+                                   ^₃₂ crc_upd(
+                                         0w,
+                                         take(
+                                           1024,
+                                           drop(
+                                             val(off) + i + 1024,
+                                             input)))))
+                               ^₃₂ crc_upd(
+                                     0w,
+                                     take(
+                                       1024,
+                                       drop(val(off) + i + 2048, input))))))
+                   && k == 0
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(2), Local_get(7), Binop(T_i32, Binop_i(Xor)), Local_set(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l8 : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         (
+                           crc_bits(
+                             8192,
+                             (
+                               crc_bits(
+                                 8192,
+                                 (
+                                   crc_bits(
+                                     8192,
+                                     crc_cursor(
+                                       c,
+                                       input,
+                                       val(off),
+                                       i + 1024))
+                                   ^₃₂ crc_upd(
+                                         0w,
+                                         take(
+                                           1024,
+                                           drop(
+                                             val(off) + i + 1024,
+                                             input)))))
+                               ^₃₂ crc_upd(
+                                     0w,
+                                     take(
+                                       1024,
+                                       drop(
+                                         val(off) + i + 2048,
+                                         input)))))
+                           ^₃₂ crc_upd(
+                                 0w,
+                                 take(
+                                   1024,
+                                   drop(val(off) + i + 3072, input)))))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(l8)),
+                     V_num(ConstInt32(l9))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_fourway_exit`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l8 : W32,
+                 ∃ l9 : W32,
+                   lc == [
+                     V_num(
+                       ConstInt32(
+                         (
+                           crc_bits(
+                             8192,
+                             (
+                               crc_bits(
+                                 8192,
+                                 (
+                                   crc_bits(
+                                     8192,
+                                     crc_cursor(
+                                       c,
+                                       input,
+                                       val(off),
+                                       i + 1024))
+                                   ^₃₂ crc_upd(
+                                         0w,
+                                         take(
+                                           1024,
+                                           drop(
+                                             val(off) + i + 1024,
+                                             input)))))
+                               ^₃₂ crc_upd(
+                                     0w,
+                                     take(
+                                       1024,
+                                       drop(
+                                         val(off) + i + 2048,
+                                         input)))))
+                           ^₃₂ crc_upd(
+                                 0w,
+                                 take(
+                                   1024,
+                                   drop(val(off) + i + 3072, input)))))),
+                     V_num(ConstInt32((src +₃₂ word(val(off) + i + 1024)))),
+                     V_num(ConstInt32(tmp)),
+                     V_num(ConstInt32(word(val(n) - i))),
+                     V_num(ConstInt32(t)),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 1024, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 2048, input))))),
+                     V_num(
+                       ConstInt32(
+                         crc_upd(
+                           0w,
+                           take(1024, drop(val(off) + i + 3072, input))))),
+                     V_num(ConstInt32(l8)),
+                     V_num(ConstInt32(l9))]
+                   && (i + 4096 <= val(n) && DIV(val(n) - i, 4096) == r)
+                   && (
+                        LENGTH(input) < 2147483648
+                        && val(off) + val(n) <= LENGTH(input)
+                        && val(src) + LENGTH(input) <= 4294967296
+                        && val(t) + 8192 <= 4294967296)
+                   && (
+                        (
+                          arr(val(t), crc_slices)
+                          * pts(val(src), input)
+                          * fp(gs, ms))(h))),
+    [Local_get(1), EConstNum(ConstInt32(3072w)), Binop(T_i32, Binop_i(Add)),
+     Local_set(1), Local_get(3), EConstNum(ConstInt32(4096w)),
+     Binop(T_i32, Binop_i(Sub)), Local_set(3), Br(0)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i < val(n) + 1
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && DIV(val(n) - i, 4096) < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_fourway_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c off n t src : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i < val(n) + 1
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(3),
+          EConstNum(ConstInt32(4096w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Br_if(1),
+          EConstNum(ConstInt32(0w)),
+          Local_set(5),
+          EConstNum(ConstInt32(0w)),
+          Local_set(6),
+          EConstNum(ConstInt32(0w)),
+          Local_set(7),
+          EConstNum(ConstInt32(1024w)),
+          Local_set(8),
+          Loop(
+            Tbv(NONE),
+            [
+              Local_get(8),
+              If(
+                Tbv(NONE),
+                [Local_get(0), Local_get(1), Load(T_i32, NONE, 2, 0),
+                 Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1),
+                 Load(T_i32, NONE, 2, 4), Local_set(2), Local_get(4),
+                 Local_get(0), EConstNum(ConstInt32(255w)),
+                 Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(0),
+                 EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+                 Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(0),
+                 EConstNum(ConstInt32(16w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+                 Local_get(4), Local_get(0), EConstNum(ConstInt32(24w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+                 Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+                 Local_get(4), Local_get(2), EConstNum(ConstInt32(255w)),
+                 Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 2, 3072), Local_get(4), Local_get(2),
+                 EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+                 Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+                 EConstNum(ConstInt32(16w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024),
+                 Local_get(4), Local_get(2), EConstNum(ConstInt32(24w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+                 Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+                 Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(5),
+                 Local_get(1), Load(T_i32, NONE, 2, 1024),
+                 Binop(T_i32, Binop_i(Xor)), Local_set(5), Local_get(1),
+                 Load(T_i32, NONE, 2, 1028), Local_set(2), Local_get(4),
+                 Local_get(5), EConstNum(ConstInt32(255w)),
+                 Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(5),
+                 EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+                 Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(5),
+                 EConstNum(ConstInt32(16w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+                 Local_get(4), Local_get(5), EConstNum(ConstInt32(24w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+                 Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+                 Local_get(4), Local_get(2), EConstNum(ConstInt32(255w)),
+                 Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 2, 3072), Local_get(4), Local_get(2),
+                 EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+                 Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+                 EConstNum(ConstInt32(16w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024),
+                 Local_get(4), Local_get(2), EConstNum(ConstInt32(24w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+                 Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+                 Binop(T_i32, Binop_i(Xor)), Local_set(5), Local_get(6),
+                 Local_get(1), Load(T_i32, NONE, 2, 2048),
+                 Binop(T_i32, Binop_i(Xor)), Local_set(6), Local_get(1),
+                 Load(T_i32, NONE, 2, 2052), Local_set(2), Local_get(4),
+                 Local_get(6), EConstNum(ConstInt32(255w)),
+                 Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(6),
+                 EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+                 Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(6),
+                 EConstNum(ConstInt32(16w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+                 Local_get(4), Local_get(6), EConstNum(ConstInt32(24w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+                 Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+                 Local_get(4), Local_get(2), EConstNum(ConstInt32(255w)),
+                 Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 2, 3072), Local_get(4), Local_get(2),
+                 EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+                 Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+                 EConstNum(ConstInt32(16w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024),
+                 Local_get(4), Local_get(2), EConstNum(ConstInt32(24w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+                 Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+                 Binop(T_i32, Binop_i(Xor)), Local_set(6), Local_get(7),
+                 Local_get(1), Load(T_i32, NONE, 2, 3072),
+                 Binop(T_i32, Binop_i(Xor)), Local_set(7), Local_get(1),
+                 Load(T_i32, NONE, 2, 3076), Local_set(2), Local_get(4),
+                 Local_get(7), EConstNum(ConstInt32(255w)),
+                 Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(7),
+                 EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+                 Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(7),
+                 EConstNum(ConstInt32(16w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+                 Local_get(4), Local_get(7), EConstNum(ConstInt32(24w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+                 Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+                 Local_get(4), Local_get(2), EConstNum(ConstInt32(255w)),
+                 Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+                 Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, NONE, 2, 3072), Local_get(4), Local_get(2),
+                 EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+                 Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+                 EConstNum(ConstInt32(16w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024),
+                 Local_get(4), Local_get(2), EConstNum(ConstInt32(24w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+                 Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+                 Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+                 Binop(T_i32, Binop_i(Xor)), Local_set(7), Local_get(1),
+                 EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Add)),
+                 Local_set(1), Local_get(8), EConstNum(ConstInt32(8w)),
+                 Binop(T_i32, Binop_i(Sub)), Local_set(8), Br(1)],
+                NIL)]),
+          EConstNum(ConstInt32(1680310286w)),
+          Local_set(9),
+          EConstNum(ConstInt32(0w)),
+          Local_set(2),
+          EConstNum(ConstInt32(32w)),
+          Local_set(8),
+          Loop(
+            Tbv(NONE),
+            [
+              Local_get(8),
+              If(
+                Tbv(NONE),
+                [Local_get(2), Local_get(9), Local_get(0),
+                 EConstNum(ConstInt32(31w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+                 Local_set(2), Local_get(0), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Shl)), Local_set(0), Local_get(9),
+                 EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Shr(U))), Local_get(9),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(3988292384w)),
+                 Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+                 Local_set(9), Local_get(8), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Sub)), Local_set(8), Br(1)],
+                NIL)]),
+          Local_get(2),
+          Local_get(5),
+          Binop(T_i32, Binop_i(Xor)),
+          Local_set(0),
+          EConstNum(ConstInt32(1680310286w)),
+          Local_set(9),
+          EConstNum(ConstInt32(0w)),
+          Local_set(2),
+          EConstNum(ConstInt32(32w)),
+          Local_set(8),
+          Loop(
+            Tbv(NONE),
+            [
+              Local_get(8),
+              If(
+                Tbv(NONE),
+                [Local_get(2), Local_get(9), Local_get(0),
+                 EConstNum(ConstInt32(31w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+                 Local_set(2), Local_get(0), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Shl)), Local_set(0), Local_get(9),
+                 EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Shr(U))), Local_get(9),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(3988292384w)),
+                 Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+                 Local_set(9), Local_get(8), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Sub)), Local_set(8), Br(1)],
+                NIL)]),
+          Local_get(2),
+          Local_get(6),
+          Binop(T_i32, Binop_i(Xor)),
+          Local_set(0),
+          EConstNum(ConstInt32(1680310286w)),
+          Local_set(9),
+          EConstNum(ConstInt32(0w)),
+          Local_set(2),
+          EConstNum(ConstInt32(32w)),
+          Local_set(8),
+          Loop(
+            Tbv(NONE),
+            [
+              Local_get(8),
+              If(
+                Tbv(NONE),
+                [Local_get(2), Local_get(9), Local_get(0),
+                 EConstNum(ConstInt32(31w)),
+                 Binop(T_i32, Binop_i(Shr(U))),
+                 Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+                 Local_set(2), Local_get(0), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Shl)), Local_set(0), Local_get(9),
+                 EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Shr(U))), Local_get(9),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+                 EConstNum(ConstInt32(3988292384w)),
+                 Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Xor)),
+                 Local_set(9), Local_get(8), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Sub)), Local_set(8), Br(1)],
+                NIL)]),
+          Local_get(2),
+          Local_get(7),
+          Binop(T_i32, Binop_i(Xor)),
+          Local_set(0),
+          Local_get(1),
+          EConstNum(ConstInt32(3072w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(1),
+          Local_get(3),
+          EConstNum(ConstInt32(4096w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_set(3),
+          Br(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i < val(n) + 1
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < val(n) + 1
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_div4096_bound`
+
+```
+∀ (a : Num), (DIV(a, 4096) + 1) * 39246 <= 39246 + 10 * a
+```
+
+lemma `crc_source_fold_8`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i == r
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      Local_get(3),
+      EConstNum(ConstInt32(7w)),
+      Relop(T_i32, Relop_i(Gt(U))),
+      If(
+        Tbv(NONE),
+        [Local_get(0), Local_get(1), Load(T_i32, NONE, 2, 0),
+         Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1),
+         Load(T_i32, NONE, 2, 4), Local_set(2), Local_get(4), Local_get(0),
+         EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+         Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 7168),
+         Local_get(4), Local_get(0), EConstNum(ConstInt32(8w)),
+         Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+         Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, NONE, 2, 6144), Binop(T_i32, Binop_i(Xor)),
+         Local_get(4), Local_get(0), EConstNum(ConstInt32(16w)),
+         Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+         Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, NONE, 2, 5120), Local_get(4), Local_get(0),
+         EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+         EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+         Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 4096),
+         Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+         Local_get(4), Local_get(2), EConstNum(ConstInt32(255w)),
+         Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, NONE, 2, 3072), Local_get(4), Local_get(2),
+         EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+         EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+         Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 2048),
+         Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+         EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+         EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+         Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 1024),
+         Local_get(4), Local_get(2), EConstNum(ConstInt32(24w)),
+         Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(2w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, NONE, 2, 0), Binop(T_i32, Binop_i(Xor)),
+         Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+         Local_set(0), Local_get(1), EConstNum(ConstInt32(8w)),
+         Binop(T_i32, Binop_i(Add)), Local_set(1), Local_get(3),
+         EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Sub)), Local_set(3),
+         Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i < val(n) + 1
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_fold_8_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c off n t src : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i < val(n) + 1
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(3),
+          EConstNum(ConstInt32(7w)),
+          Relop(T_i32, Relop_i(Gt(U))),
+          If(
+            Tbv(NONE),
+            [Local_get(0), Local_get(1), Load(T_i32, NONE, 2, 0),
+             Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1),
+             Load(T_i32, NONE, 2, 4), Local_set(2), Local_get(4),
+             Local_get(0), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 7168), Local_get(4), Local_get(0),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 6144),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(0),
+             EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 5120),
+             Local_get(4), Local_get(0), EConstNum(ConstInt32(24w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 4096), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 3072),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(8w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 2048), Binop(T_i32, Binop_i(Xor)),
+             Local_get(4), Local_get(2), EConstNum(ConstInt32(16w)),
+             Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 1024), Local_get(4), Local_get(2),
+             EConstNum(ConstInt32(24w)), Binop(T_i32, Binop_i(Shr(U))),
+             EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0),
+             Binop(T_i32, Binop_i(Xor)), Binop(T_i32, Binop_i(Xor)),
+             Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(1), Local_get(3), EConstNum(ConstInt32(8w)),
+             Binop(T_i32, Binop_i(Sub)), Local_set(3), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i < val(n) + 1
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [rp])
+```
+
+lemma `crc_source_fold_1`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn) (r : Num),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i == r
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      Local_get(3),
+      If(
+        Tbv(NONE),
+        [Local_get(4), Local_get(0), Local_get(1),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0), Binop(T_i32, Binop_i(Xor)),
+         EConstNum(ConstInt32(255w)), Binop(T_i32, Binop_i(And)),
+         EConstNum(ConstInt32(2w)), Binop(T_i32, Binop_i(Shl)),
+         Binop(T_i32, Binop_i(Add)), Load(T_i32, NONE, 2, 0), Local_get(0),
+         EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+         Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)), Local_set(1),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Sub)),
+         Local_set(3), Br(1)],
+        NIL)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) <= i
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ i : Num,
+               ∃ tmp : W32,
+                 ∃ l5 : W32,
+                   ∃ l6 : W32,
+                     ∃ l7 : W32,
+                       ∃ l8 : W32,
+                         ∃ l9 : W32,
+                           lc == [
+                             V_num(
+                               ConstInt32(
+                                 crc_cursor(c, input, val(off), i))),
+                             V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                             V_num(ConstInt32(tmp)),
+                             V_num(ConstInt32(word(val(n) - i))),
+                             V_num(ConstInt32(t)),
+                             V_num(ConstInt32(l5)),
+                             V_num(ConstInt32(l6)),
+                             V_num(ConstInt32(l7)),
+                             V_num(ConstInt32(l8)),
+                             V_num(ConstInt32(l9))]
+                           && i <= val(n)
+                           && val(n) - i < r
+                           && (
+                                LENGTH(input) < 2147483648
+                                && val(off) + val(n) <= LENGTH(input)
+                                && val(src) + LENGTH(input) <= 4294967296
+                                && val(t) + 8192 <= 4294967296)
+                           && (
+                                (
+                                  arr(val(t), crc_slices)
+                                  * pts(val(src), input)
+                                  * fp(gs, ms))(h))),
+      rp])
+```
+
+lemma `crc_source_fold_1_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c off n t src : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) - i < val(n) + 1
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(3),
+          If(
+            Tbv(NONE),
+            [Local_get(4), Local_get(0), Local_get(1),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+             Binop(T_i32, Binop_i(Xor)), EConstNum(ConstInt32(255w)),
+             Binop(T_i32, Binop_i(And)), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, NONE, 2, 0), Local_get(0),
+             EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Shr(U))),
+             Binop(T_i32, Binop_i(Xor)), Local_set(0), Local_get(1),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(1), Local_get(3), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Sub)), Local_set(3), Br(1)],
+            NIL)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) <= i
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [rp])
+```
+
+lemma `crc_source_fold_finish`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               ∃ l5 : W32,
+                 ∃ l6 : W32,
+                   ∃ l7 : W32,
+                     ∃ l8 : W32,
+                       ∃ l9 : W32,
+                         lc == [
+                           V_num(
+                             ConstInt32(crc_cursor(c, input, val(off), i))),
+                           V_num(ConstInt32((src +₃₂ word(val(off) + i)))),
+                           V_num(ConstInt32(tmp)),
+                           V_num(ConstInt32(word(val(n) - i))),
+                           V_num(ConstInt32(t)),
+                           V_num(ConstInt32(l5)),
+                           V_num(ConstInt32(l6)),
+                           V_num(ConstInt32(l7)),
+                           V_num(ConstInt32(l8)),
+                           V_num(ConstInt32(l9))]
+                         && i <= val(n)
+                         && val(n) <= i
+                         && (
+                              LENGTH(input) < 2147483648
+                              && val(off) + val(n) <= LENGTH(input)
+                              && val(src) + LENGTH(input) <= 4294967296
+                              && val(t) + 8192 <= 4294967296)
+                         && (
+                              (
+                                arr(val(t), crc_slices)
+                                * pts(val(src), input)
+                                * fp(gs, ms))(h))),
+    [Local_get(0), EConstNum(ConstInt32(4294967295w)),
+     Binop(T_i32, Binop_i(Xor))],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(crc32_public(c, take(val(n), drop(val(off), input)))))]
+      && ((arr(val(t), crc_slices) * pts(val(src), input) * fp(gs, ms))(h)),
+    [rp])
+```
+
+program `crc32_update_source_code`
+
+Inline crc32_update_raw from zlib.wasm/raw/crc32/crc32.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+crc32_update_source_code ==
+  local.get 0
+  i32.const 4294967295
+  i32.xor
+  local.set 0
+  local.get 1
+  local.get 2
+  i32.add
+  local.set 1
+  block
+    loop
+      local.get 3
+      i32.const 4096
+      i32.lt_u
+      br_if 1
+      i32.const 0
+      local.set 5
+      i32.const 0
+      local.set 6
+      i32.const 0
+      local.set 7
+      i32.const 1024
+      local.set 8
+      loop
+        local.get 8
+        if
+          local.get 0
+          local.get 1
+          i32.load offset=0 align=2**2
+          i32.xor
+          local.set 0
+          local.get 1
+          i32.load offset=4 align=2**2
+          local.set 2
+          local.get 4
+          local.get 0
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=7168 align=2**2
+          local.get 4
+          local.get 0
+          i32.const 8
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=6144 align=2**2
+          i32.xor
+          local.get 4
+          local.get 0
+          i32.const 16
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=5120 align=2**2
+          local.get 4
+          local.get 0
+          i32.const 24
+          i32.shr_u
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=4096 align=2**2
+          i32.xor
+          i32.xor
+          local.get 4
+          local.get 2
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=3072 align=2**2
+          local.get 4
+          local.get 2
+          i32.const 8
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=2048 align=2**2
+          i32.xor
+          local.get 4
+          local.get 2
+          i32.const 16
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=1024 align=2**2
+          local.get 4
+          local.get 2
+          i32.const 24
+          i32.shr_u
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=0 align=2**2
+          i32.xor
+          i32.xor
+          i32.xor
+          local.set 0
+          local.get 5
+          local.get 1
+          i32.load offset=1024 align=2**2
+          i32.xor
+          local.set 5
+          local.get 1
+          i32.load offset=1028 align=2**2
+          local.set 2
+          local.get 4
+          local.get 5
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=7168 align=2**2
+          local.get 4
+          local.get 5
+          i32.const 8
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=6144 align=2**2
+          i32.xor
+          local.get 4
+          local.get 5
+          i32.const 16
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=5120 align=2**2
+          local.get 4
+          local.get 5
+          i32.const 24
+          i32.shr_u
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=4096 align=2**2
+          i32.xor
+          i32.xor
+          local.get 4
+          local.get 2
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=3072 align=2**2
+          local.get 4
+          local.get 2
+          i32.const 8
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=2048 align=2**2
+          i32.xor
+          local.get 4
+          local.get 2
+          i32.const 16
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=1024 align=2**2
+          local.get 4
+          local.get 2
+          i32.const 24
+          i32.shr_u
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=0 align=2**2
+          i32.xor
+          i32.xor
+          i32.xor
+          local.set 5
+          local.get 6
+          local.get 1
+          i32.load offset=2048 align=2**2
+          i32.xor
+          local.set 6
+          local.get 1
+          i32.load offset=2052 align=2**2
+          local.set 2
+          local.get 4
+          local.get 6
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=7168 align=2**2
+          local.get 4
+          local.get 6
+          i32.const 8
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=6144 align=2**2
+          i32.xor
+          local.get 4
+          local.get 6
+          i32.const 16
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=5120 align=2**2
+          local.get 4
+          local.get 6
+          i32.const 24
+          i32.shr_u
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=4096 align=2**2
+          i32.xor
+          i32.xor
+          local.get 4
+          local.get 2
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=3072 align=2**2
+          local.get 4
+          local.get 2
+          i32.const 8
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=2048 align=2**2
+          i32.xor
+          local.get 4
+          local.get 2
+          i32.const 16
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=1024 align=2**2
+          local.get 4
+          local.get 2
+          i32.const 24
+          i32.shr_u
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=0 align=2**2
+          i32.xor
+          i32.xor
+          i32.xor
+          local.set 6
+          local.get 7
+          local.get 1
+          i32.load offset=3072 align=2**2
+          i32.xor
+          local.set 7
+          local.get 1
+          i32.load offset=3076 align=2**2
+          local.set 2
+          local.get 4
+          local.get 7
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=7168 align=2**2
+          local.get 4
+          local.get 7
+          i32.const 8
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=6144 align=2**2
+          i32.xor
+          local.get 4
+          local.get 7
+          i32.const 16
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=5120 align=2**2
+          local.get 4
+          local.get 7
+          i32.const 24
+          i32.shr_u
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=4096 align=2**2
+          i32.xor
+          i32.xor
+          local.get 4
+          local.get 2
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=3072 align=2**2
+          local.get 4
+          local.get 2
+          i32.const 8
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=2048 align=2**2
+          i32.xor
+          local.get 4
+          local.get 2
+          i32.const 16
+          i32.shr_u
+          i32.const 255
+          i32.and
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=1024 align=2**2
+          local.get 4
+          local.get 2
+          i32.const 24
+          i32.shr_u
+          i32.const 2
+          i32.shl
+          i32.add
+          i32.load offset=0 align=2**2
+          i32.xor
+          i32.xor
+          i32.xor
+          local.set 7
+          local.get 1
+          i32.const 8
+          i32.add
+          local.set 1
+          local.get 8
+          i32.const 8
+          i32.sub
+          local.set 8
+          br 1
+        end
+      end
+      i32.const 1680310286
+      local.set 9
+      i32.const 0
+      local.set 2
+      i32.const 32
+      local.set 8
+      loop
+        local.get 8
+        if
+          local.get 2
+          local.get 9
+          local.get 0
+          i32.const 31
+          i32.shr_u
+          i32.mul
+          i32.xor
+          local.set 2
+          local.get 0
+          i32.const 1
+          i32.shl
+          local.set 0
+          local.get 9
+          i32.const 1
+          i32.shr_u
+          local.get 9
+          i32.const 1
+          i32.and
+          i32.const 3988292384
+          i32.mul
+          i32.xor
+          local.set 9
+          local.get 8
+          i32.const 1
+          i32.sub
+          local.set 8
+          br 1
+        end
+      end
+      local.get 2
+      local.get 5
+      i32.xor
+      local.set 0
+      i32.const 1680310286
+      local.set 9
+      i32.const 0
+      local.set 2
+      i32.const 32
+      local.set 8
+      loop
+        local.get 8
+        if
+          local.get 2
+          local.get 9
+          local.get 0
+          i32.const 31
+          i32.shr_u
+          i32.mul
+          i32.xor
+          local.set 2
+          local.get 0
+          i32.const 1
+          i32.shl
+          local.set 0
+          local.get 9
+          i32.const 1
+          i32.shr_u
+          local.get 9
+          i32.const 1
+          i32.and
+          i32.const 3988292384
+          i32.mul
+          i32.xor
+          local.set 9
+          local.get 8
+          i32.const 1
+          i32.sub
+          local.set 8
+          br 1
+        end
+      end
+      local.get 2
+      local.get 6
+      i32.xor
+      local.set 0
+      i32.const 1680310286
+      local.set 9
+      i32.const 0
+      local.set 2
+      i32.const 32
+      local.set 8
+      loop
+        local.get 8
+        if
+          local.get 2
+          local.get 9
+          local.get 0
+          i32.const 31
+          i32.shr_u
+          i32.mul
+          i32.xor
+          local.set 2
+          local.get 0
+          i32.const 1
+          i32.shl
+          local.set 0
+          local.get 9
+          i32.const 1
+          i32.shr_u
+          local.get 9
+          i32.const 1
+          i32.and
+          i32.const 3988292384
+          i32.mul
+          i32.xor
+          local.set 9
+          local.get 8
+          i32.const 1
+          i32.sub
+          local.set 8
+          br 1
+        end
+      end
+      local.get 2
+      local.get 7
+      i32.xor
+      local.set 0
+      local.get 1
+      i32.const 3072
+      i32.add
+      local.set 1
+      local.get 3
+      i32.const 4096
+      i32.sub
+      local.set 3
+      br 0
+    end
+  end
+  loop
+    local.get 3
+    i32.const 7
+    i32.gt_u
+    if
+      local.get 0
+      local.get 1
+      i32.load offset=0 align=2**2
+      i32.xor
+      local.set 0
+      local.get 1
+      i32.load offset=4 align=2**2
+      local.set 2
+      local.get 4
+      local.get 0
+      i32.const 255
+      i32.and
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=7168 align=2**2
+      local.get 4
+      local.get 0
+      i32.const 8
+      i32.shr_u
+      i32.const 255
+      i32.and
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=6144 align=2**2
+      i32.xor
+      local.get 4
+      local.get 0
+      i32.const 16
+      i32.shr_u
+      i32.const 255
+      i32.and
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=5120 align=2**2
+      local.get 4
+      local.get 0
+      i32.const 24
+      i32.shr_u
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=4096 align=2**2
+      i32.xor
+      i32.xor
+      local.get 4
+      local.get 2
+      i32.const 255
+      i32.and
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=3072 align=2**2
+      local.get 4
+      local.get 2
+      i32.const 8
+      i32.shr_u
+      i32.const 255
+      i32.and
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=2048 align=2**2
+      i32.xor
+      local.get 4
+      local.get 2
+      i32.const 16
+      i32.shr_u
+      i32.const 255
+      i32.and
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=1024 align=2**2
+      local.get 4
+      local.get 2
+      i32.const 24
+      i32.shr_u
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=0 align=2**2
+      i32.xor
+      i32.xor
+      i32.xor
+      local.set 0
+      local.get 1
+      i32.const 8
+      i32.add
+      local.set 1
+      local.get 3
+      i32.const 8
+      i32.sub
+      local.set 3
+      br 1
+    end
+  end
+  loop
+    local.get 3
+    if
+      local.get 4
+      local.get 0
+      local.get 1
+      i32.load8_u offset=0 align=2**0
+      i32.xor
+      i32.const 255
+      i32.and
+      i32.const 2
+      i32.shl
+      i32.add
+      i32.load offset=0 align=2**2
+      local.get 0
+      i32.const 8
+      i32.shr_u
+      i32.xor
+      local.set 0
+      local.get 1
+      i32.const 1
+      i32.add
+      local.set 1
+      local.get 3
+      i32.const 1
+      i32.sub
+      local.set 3
+      br 1
+    end
+  end
+  local.get 0
+  i32.const 4294967295
+  i32.xor
+```
+
+definition `crc32_update_source_native`
+
+```
+∀ (inst : Inst),
+  crc32_update_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+    crc32_update_source_code)
+```
+
+lemma `crc32_update_source_zeros`
+
+```
+n_zeros([T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)]) == SOME(
+  [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+```
+
+theorem `crc32_update_source_total`
+
+For every public seed, borrowed input slice, and valid 8192-byte eight-slice CRC-32 table, inline WAT crc32_update_raw (4-way 4096-byte striped slicing + GF(2) shift-1024 combine + 8-byte slicing + 1-byte tail) preserves the table, input, and frame and terminates with the reflected IEEE CRC-32.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (c src off n t : W32)
+  (input : List[Byte]) (fp : GProp) (args : List[Value]),
+  crc32_update_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+    crc32_update_source_code)
+  && n_zeros(
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)]) == SOME(
+       [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(crc32_public(c, take(val(n), drop(val(off), input)))))]
+         && ((arr(val(t), crc_slices) * pts(val(src), input) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(
+              args,
+              [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(c)), V_num(ConstInt32(src)),
+             V_num(ConstInt32(off)), V_num(ConstInt32(n)),
+             V_num(ConstInt32(t))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(off) + val(n) <= LENGTH(input)
+              && val(src) + LENGTH(input) <= 4294967296
+              && val(t) + 8192 <= 4294967296)
+         && ((arr(val(t), crc_slices) * pts(val(src), input) * fp(gs, ms))(h)),
+       crc32_update_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(crc32_public(c, take(val(n), drop(val(off), input)))))]
+         && ((arr(val(t), crc_slices) * pts(val(src), input) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(
+               ConstInt32(
+                 crc32_public(c, take(val(n), drop(val(off), input)))))]
+           && (
+                (arr(val(t), crc_slices) * pts(val(src), input) * fp(gs, ms))(
+                  h))],
+       39363 + 116 * val(n))
+```

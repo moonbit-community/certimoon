@@ -114,16 +114,18 @@ jobs:
           ulimit -s 65520
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/spec
           moon test --target wasm -p moonbit-community/certimoon/zlibproof/spec -f 'executable Adler model agrees with the live zlib.wasm kernel'
-      - name: "Verify lifted #hol.wat functions and Wasm/Adler proof tests"
+      - name: "Verify lifted #hol.wat functions and Wasm/Adler/CRC-32 proof tests"
         run: |
           moon -C tools/lift_wat update
           moon -C tools/lift_wat check --deny-warn
           moon -C tools/lift_wat test
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/adler/adler_source_wat.mbt" "$PWD/zlib.wasm/raw/adler32"
-          moon check --deny-warn wasm logic zlibproof/adler cmd/adler
+          moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/crc32/crc32_source_wat.mbt" "$PWD/zlib.wasm/raw/crc32"
+          moon check --deny-warn wasm logic zlibproof/adler zlibproof/crc32 cmd/adler cmd/crc32
           ulimit -s 65520
           moon test --target wasm-gc wasm/func_test.mbt
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/adler
+          moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/crc32
 
   hol-verify:
     runs-on: ubuntu-latest
