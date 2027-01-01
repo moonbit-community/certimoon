@@ -38,7 +38,7 @@ test "typed Adler predicates agree with the public string API" {
 }
 
 ///|
-test "typed adler_source_func is aconv-equivalent to reference Adler source WAT" {
+test "typed adler32_update_func is aconv-equivalent to reference Adler source WAT" {
   let reference_source_wat =
     #|local.get 1
     #|local.get 2
@@ -267,7 +267,7 @@ test "typed adler_source_func is aconv-equivalent to reference Adler source WAT"
     #|i32.or
   assert_true(
     @basics.aconv(
-      adler_source_func.code_term(),
+      adler32_update_func.code_term(),
       @wasm.code_of_wat(reference_source_wat),
     ),
   )

@@ -5,7 +5,7 @@
 ///|
 pub fn release_roots() -> Map[String, Term] raise {
   let code = elab_term(q("adler_source_code"))
-  let code_eq = mk_eq(code, adler_source_func.code_term())
+  let code_eq = mk_eq(code, adler32_update_func.code_term())
   let i32 = elab_term(q("T_num(T_i32)"))
   let vec = elab_term(q("T_vec(T_v128)"))
   let ts = @lists.mk_list(

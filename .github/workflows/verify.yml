@@ -1,8 +1,8 @@
 # End-to-end verification workflow:
 # 1. Build all 7 release Wasm codecs, validate with wasm-tools, run MoonBit Wasm
 #    unit tests, Python differential tests, JS ABI tests, and build the review site.
-# 2. Independently verify lifted #hol.spec models and zlibproof/spec tests.
-# 3. Replay all 7 independent release HOL verifiers in parallel (axioms: 0, trusted: 0).
+# 2. Independently verify lifted #hol.spec models, #hol.wat source functions, and proof tests.
+# 3. Replay all 8 independent release HOL verifiers in parallel (axioms: 0, trusted: 0).
 name: Verify
 
 on:
@@ -98,6 +98,14 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
           "$HOME/.moon/bin/moon" version --all
+      - name: Install wasm-tools 1.243.0
+        run: |
+          curl -fsSL https://github.com/bytecodealliance/wasm-tools/releases/download/v1.243.0/wasm-tools-1.243.0-x86_64-linux.tar.gz \
+            | tar -xz -C /tmp
+          mkdir -p "$HOME/.local/bin"
+          mv /tmp/wasm-tools-1.243.0-x86_64-linux/wasm-tools "$HOME/.local/bin/wasm-tools"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/wasm-tools" --version
       - name: Verify lifted specification models and spec tests
         run: |
           moon update
@@ -106,6 +114,16 @@ jobs:
           ulimit -s 65520
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/spec
           moon test --target wasm -p moonbit-community/certimoon/zlibproof/spec -f 'executable Adler model agrees with the live zlib.wasm kernel'
+      - name: "Verify lifted #hol.wat functions and Wasm/Adler proof tests"
+        run: |
+          moon -C tools/lift_wat update
+          moon -C tools/lift_wat check --deny-warn
+          moon -C tools/lift_wat test
+          moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/adler/adler_source_wat.mbt" "$PWD/zlib.wasm/raw/adler32"
+          moon check --deny-warn wasm logic zlibproof/adler cmd/adler
+          ulimit -s 65520
+          moon test --target wasm-gc wasm/func_test.mbt
+          moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/adler
 
   hol-verify:
     runs-on: ubuntu-latest
@@ -114,6 +132,7 @@ jobs:
       fail-fast: false
       matrix:
         codec:
+          - adler
           - crc32
           - flate
           - zlib

@@ -1,0 +1,44 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/certimoon_lift_wat"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+type LiftError
+
+// Types and methods
+type CliArgs
+
+type LiftedWatFunc
+
+#derive(Eq, @debug.Debug)
+type MemArg
+
+#derive(Eq, @debug.Debug)
+type ParamInfo
+
+#derive(Eq, @debug.Debug)
+type ParamOwnership
+
+#derive(Eq, @debug.Debug)
+type V128Bytes
+
+#derive(Eq, @debug.Debug)
+type ValType
+
+#derive(Eq, @debug.Debug)
+type WasmBlockType
+
+#derive(Eq, @debug.Debug)
+type WasmFunc
+
+#derive(Eq, @debug.Debug)
+type WasmInstr
+
+// Type aliases
+
+// Traits

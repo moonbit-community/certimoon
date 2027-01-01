@@ -1,6 +1,6 @@
 ///|
 fn prove_source() -> Unit raise {
-  let code = adler_source_func.code_term()
+  let code = adler32_update_func.code_term()
   let named = @logic.program_term(
     "adler_source_code",
     code,
@@ -8,8 +8,8 @@ fn prove_source() -> Unit raise {
   )
   let env = module_env()
   let inst = env[3]
-  let sig = adler_source_func.signature_term()
-  let locals = adler_source_func.locals_term()
+  let sig = adler32_update_func.signature_term()
+  let locals = adler32_update_func.locals_term()
   define_body(
     "adler_source_native",
     [inst],

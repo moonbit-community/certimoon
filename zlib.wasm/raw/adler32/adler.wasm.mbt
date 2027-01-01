@@ -5,6 +5,7 @@
 /// 13 the sums before each row, and 14..15 the two halves of the row.
 /// At most 173 rows fit, so a column is at most 173 * 255 = 44115.
 /// NMAX = 5552 bounds both sums even for a full chunk of 0xff bytes.
+#hol.wat
 #borrow(src)
 pub extern "wasm" fn adler32_update(
   adler : Int,
