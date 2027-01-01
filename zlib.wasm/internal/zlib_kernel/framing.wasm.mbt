@@ -1,6 +1,7 @@
 ///|
 /// Reject short work before reading the header. Return the CINFO window
 /// or a negative status, including -3 before reading any DICTID byte.
+#hol.wat
 #borrow(src)
 extern "wasm" fn header(src : Bytes, len : Int, size : Int) -> Int =
   #|(func (param i32 i32 i32) (result i32)
@@ -82,6 +83,7 @@ extern "wasm" fn header(src : Bytes, len : Int, size : Int) -> Int =
 ///|
 /// Commit both metadata words once the complete trailer is available.
 /// The caller checks Adler-32 afterwards, including on checksum failure.
+#hol.wat
 #borrow(src, work)
 extern "wasm" fn trailer(
   src : Bytes,
@@ -138,6 +140,7 @@ extern "wasm" fn trailer(
 
 ///|
 /// Called only after a valid FDICT header and a complete DICTID.
+#hol.wat
 #borrow(src, work)
 extern "wasm" fn check_dict(
   src : Bytes,

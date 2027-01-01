@@ -139,6 +139,8 @@ fn build() -> Unit raise {
   ta_close()
   close_initialization()
   close_streaming()
+  section("Inline WAT memory kernels total correctness")
+  prove_sources()
 }
 
 ///|

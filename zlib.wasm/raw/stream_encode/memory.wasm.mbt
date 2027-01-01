@@ -1,16 +1,19 @@
 ///|
 /// Only valid for the dynamic extent of a call borrowing the array.
+#hol.wat
 #borrow(state)
 extern "wasm" fn address(state : FixedArray[Byte]) -> Int32 =
   #|(func (param i32) (result i32) local.get 0)
 
 ///|
+#hol.wat
 #borrow(state)
 pub extern "wasm" fn read(state : FixedArray[Byte], off : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32)
   #|  (i32.load (i32.add (local.get 0) (local.get 1))))
 
 ///|
+#hol.wat
 #borrow(state)
 extern "wasm" fn write(
   state : FixedArray[Byte],
@@ -22,6 +25,7 @@ extern "wasm" fn write(
   #|  i32.const 0)
 
 ///|
+#hol.wat
 #borrow(state)
 extern "wasm" fn write_be(
   state : FixedArray[Byte],
@@ -38,6 +42,7 @@ extern "wasm" fn write_be(
 
 ///|
 /// The header and six control words are the only zeroed regions.
+#hol.wat
 #borrow(state)
 extern "wasm" fn clear(state : FixedArray[Byte]) -> Int32 =
   #|(func (param i32) (result i32)
@@ -46,6 +51,7 @@ extern "wasm" fn clear(state : FixedArray[Byte]) -> Int32 =
   #|  i32.const 0)
 
 ///|
+#hol.wat
 #borrow(dst, src)
 extern "wasm" fn copy(
   dst : FixedArray[Byte],
@@ -64,6 +70,7 @@ extern "wasm" fn copy(
 fn payload(state : FixedArray[Byte]) -> Bytes = "%identity"
 
 ///|
+#hol.wat
 #borrow(state)
 extern "wasm" fn write16(
   state : FixedArray[Byte],

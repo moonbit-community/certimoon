@@ -269,3 +269,15 @@ test "kernel executions of seeded Adler and the FDICT policy" {
   }
   @testkit.check_axioms()
 }
+
+///|
+test "inline Zlib framing programs and total contracts match the independent roots" {
+  load()
+  for name, expected in release_roots() {
+    let root = thm(name)
+    assert_true(@kernel.hyp(root).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(root)).is_empty())
+    assert_true(@basics.aconv(@kernel.concl(root), expected))
+  }
+  @testkit.check_axioms()
+}

@@ -5,6 +5,7 @@ import {
   "moonbit-community/certimoon/zlibproof/util" @proofutil,
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/quote",
   "moonbitlang/hol_light_library/words",
   "moonbit-community/certimoon/zlibproof/crc32" @crc32proof,
   "moonbitlang/hol_light/drule",

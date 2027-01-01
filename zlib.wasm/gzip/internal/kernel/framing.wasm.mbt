@@ -4,6 +4,7 @@
 fn payload(dst : FixedArray[Byte]) -> Bytes = "%identity"
 
 ///|
+#hol.wat
 extern "wasm" fn preflight(size : Int, table_size : Int) -> Int =
   #|(func (param i32 i32) (result i32)
   #|  i32.const -4
@@ -20,6 +21,7 @@ extern "wasm" fn preflight(size : Int, table_size : Int) -> Int =
 ///|
 /// Validate the fixed part and skip the optional length-delimited field.
 /// All bounds are expressed as differences before advancing the cursor.
+#hol.wat
 #borrow(src)
 extern "wasm" fn fixed(src : Bytes, len : Int, start : Int) -> Int =
   #|(func (param i32 i32 i32) (result i32)
@@ -118,6 +120,7 @@ extern "wasm" fn fixed(src : Bytes, len : Int, start : Int) -> Int =
 
 ///|
 /// FNAME and FCOMMENT share the same NUL-inclusive scan.
+#hol.wat
 #borrow(src)
 extern "wasm" fn terminated(
   src : Bytes, len : Int, start : Int, pos : Int, mask : Int,
@@ -157,6 +160,7 @@ extern "wasm" fn terminated(
 ///|
 /// A present FHCRC covers at least the fixed ten bytes. A zero span
 /// therefore unambiguously means that the field is absent.
+#hol.wat
 #borrow(src)
 extern "wasm" fn header_count(src : Bytes, start : Int, pos : Int) -> Int =
   #|(func (param i32 i32 i32) (result i32)
@@ -173,6 +177,7 @@ extern "wasm" fn header_count(src : Bytes, start : Int, pos : Int) -> Int =
   #|  select)
 
 ///|
+#hol.wat
 #borrow(src)
 extern "wasm" fn header_end(
   src : Bytes, len : Int, pos : Int, count : Int, crc : Int,
@@ -216,6 +221,7 @@ extern "wasm" fn header_end(
 ///|
 /// The raw cursor is absolute. Publish all four words together only after
 /// the complete trailer is available, even if either comparison fails.
+#hol.wat
 #borrow(src, work)
 extern "wasm" fn trailer(
   src : Bytes, len : Int, work : FixedArray[Byte], body : Int, n : Int, crc : Int,
@@ -269,6 +275,7 @@ extern "wasm" fn trailer(
   #|  select)
 
 ///|
+#hol.wat
 #borrow(work)
 extern "wasm" fn consumed(work : FixedArray[Byte]) -> Int =
   #|(func (param i32) (result i32) local.get 0 i32.load)

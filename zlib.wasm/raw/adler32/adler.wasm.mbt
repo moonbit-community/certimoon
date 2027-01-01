@@ -253,6 +253,7 @@ pub extern "wasm" fn adler32_update(
 fn payload(dst : FixedArray[Byte]) -> Bytes = "%identity"
 
 ///|
+#hol.wat
 #borrow(work)
 extern "wasm" fn expected(work : FixedArray[Byte]) -> Int =
   #|(func (param i32) (result i32) local.get 0 i32.load offset=4)

@@ -114,7 +114,7 @@ jobs:
           ulimit -s 65520
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/spec
           moon test --target wasm -p moonbit-community/certimoon/zlibproof/spec -f 'executable Adler model agrees with the live zlib.wasm kernel'
-      - name: "Verify lifted #hol.wat functions and Wasm/Adler/CRC-32 proof tests"
+      - name: "Verify all 60 lifted #hol.wat kernels and Wasm/Adler/CRC-32 proof tests"
         run: |
           moon -C tools/lift_wat update
           moon -C tools/lift_wat check --deny-warn
@@ -122,9 +122,12 @@ jobs:
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/adler/adler_source_wat.mbt" "$PWD/zlib.wasm/raw/adler32"
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/crc32/crc32_source_wat.mbt" "$PWD/zlib.wasm/raw/crc32"
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/inflate/inflate_source_wat.mbt" "$PWD/zlib.wasm/raw/inflate"
+          moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/zlib/zlib_source_wat.mbt" "$PWD/zlib.wasm/internal/zlib_kernel"
+          moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/gzip/gzip_source_wat.mbt" "$PWD/zlib.wasm/gzip/internal/kernel"
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/deflate/deflate_source_wat.mbt" "$PWD/zlib.wasm/raw/deflate"
+          moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/stream_encode/stream_encode_source_wat.mbt" "$PWD/zlib.wasm/raw/stream_encode"
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/stream_decode/stream_decode_source_wat.mbt" "$PWD/zlib.wasm/raw/stream_decode"
-          moon check --deny-warn wasm logic zlibproof/adler zlibproof/crc32 zlibproof/inflate zlibproof/deflate zlibproof/stream_decode cmd/adler cmd/crc32 cmd/flate cmd/deflate cmd/stream_decode
+          moon check --deny-warn wasm logic zlibproof/adler zlibproof/crc32 zlibproof/inflate zlibproof/zlib zlibproof/gzip zlibproof/deflate zlibproof/stream_encode zlibproof/stream_decode cmd/adler cmd/crc32 cmd/flate cmd/zlib cmd/gzip cmd/deflate cmd/stream_encode cmd/stream_decode
           ulimit -s 65520
           moon test --target wasm-gc wasm/func_test.mbt
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/adler

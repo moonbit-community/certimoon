@@ -129519,3 +129519,618 @@ then
                                                                                       part)) }),
                                                                  (n + 32770) * cost))
 ```
+
+## Inline WAT memory kernels total correctness
+
+lemma `se_source_store16`
+
+```
+∀ (old : List[Byte]) (al : Num) (v l : List[Value]) (k x : W32) (fp : GProp)
+if
+  1. LENGTH(old) == 2
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32(k)), V_num(ConstInt32(x))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (pts(val(k), old) * fp(gs, ms))),
+    [Store(T_i32, SOME(Tp_i16), al, 0)],
+    st(
+      v,
+      l,
+      (gs : List[Value]) => (ms : Num) =>
+        (pts(val(k), store_le16(val(x))) * fp(gs, ms))))
+```
+
+lemma `se_be32_four`
+
+```
+∀ (old : List[Byte]) (x : W32)
+if
+  1. LENGTH(old) == 4
+then
+  list_update(
+    list_update(
+      list_update(
+        list_update(old, 0, word_zx((x >>>₃₂ 24w))),
+        1,
+        word_zx((x >>>₃₂ 16w))),
+      2,
+      word_zx((x >>>₃₂ 8w))),
+    3,
+    word_zx(x))
+    == store_be32(val(x))
+```
+
+program `se_address_source_code`
+
+Inline address from zlib.wasm/raw/stream_encode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+se_address_source_code ==
+  local.get 0
+```
+
+definition `se_address_source_native`
+
+```
+∀ (inst : Inst),
+  se_address_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_address_source_code)
+```
+
+lemma `se_address_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `se_address_source_total`
+
+Inline WAT address returns the borrowed FixedArray[Byte] payload base pointer in 1 reduction while preserving the frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p : W32) (fp : GProp)
+  (args : List[Value]),
+  se_address_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_address_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(p))] && fp(gs, ms, h),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p))]
+         && fp(gs, ms, h),
+       se_address_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(p))] && fp(gs, ms, h),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(p))] && fp(gs, ms, h)],
+       1)
+```
+
+program `se_read_source_code`
+
+Inline read from zlib.wasm/raw/stream_encode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+se_read_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  i32.load offset=0 align=2**2
+```
+
+definition `se_read_source_native`
+
+```
+∀ (inst : Inst),
+  se_read_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_read_source_code)
+```
+
+lemma `se_read_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `se_read_source_total`
+
+Inline WAT read loads the 32-bit little-endian word at state + off in 4 reductions while preserving the cell and frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j old : W32) (fp : GProp)
+  (args : List[Value]),
+  se_read_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_read_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(old))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h)),
+       se_read_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(old))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(old))]
+           && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h))],
+       4)
+```
+
+program `se_write_source_code`
+
+Inline write from zlib.wasm/raw/stream_encode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+se_write_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.get 2
+  i32.store offset=0 align=2**2
+  i32.const 0
+```
+
+definition `se_write_source_native`
+
+```
+∀ (inst : Inst),
+  se_write_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_write_source_code)
+```
+
+lemma `se_write_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `se_write_source_total`
+
+Inline WAT write stores a 32-bit little-endian word at state + off and returns 0 in 5 reductions while preserving the frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j x old : W32) (fp : GProp)
+  (args : List[Value]),
+  se_write_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_write_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(x)) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j)),
+             V_num(ConstInt32(x))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h)),
+       se_write_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(x)) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(0w))]
+           && ((pts(val((p +₃₂ j)), serialise_i32(x)) * fp(gs, ms))(h))],
+       5)
+```
+
+program `se_write_be_source_code`
+
+Inline write_be from zlib.wasm/raw/stream_encode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+se_write_be_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.set 0
+  local.get 0
+  local.get 2
+  i32.const 24
+  i32.shr_u
+  i32.store8 offset=0 align=2**0
+  local.get 0
+  local.get 2
+  i32.const 16
+  i32.shr_u
+  i32.store8 offset=1 align=2**0
+  local.get 0
+  local.get 2
+  i32.const 8
+  i32.shr_u
+  i32.store8 offset=2 align=2**0
+  local.get 0
+  local.get 2
+  i32.store8 offset=3 align=2**0
+  i32.const 0
+```
+
+definition `se_write_be_source_native`
+
+```
+∀ (inst : Inst),
+  se_write_be_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_write_be_source_code)
+```
+
+lemma `se_write_be_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `se_write_be_source_total`
+
+Inline WAT write_be writes the 32-bit big-endian byte sequence store_be32(val(x)) at state + off and returns 0 in 19 reductions while preserving the frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j x : W32) (old : List[Byte])
+  (fp : GProp) (args : List[Value]),
+  se_write_be_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_write_be_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && ((pts(val((p +₃₂ j)), store_be32(val(x))) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j)),
+             V_num(ConstInt32(x))]
+         && (val((p +₃₂ j)) + 4 <= 4294967296 && LENGTH(old) == 4)
+         && ((pts(val((p +₃₂ j)), old) * fp(gs, ms))(h)),
+       se_write_be_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && ((pts(val((p +₃₂ j)), store_be32(val(x))) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(0w))]
+           && ((pts(val((p +₃₂ j)), store_be32(val(x))) * fp(gs, ms))(h))],
+       19)
+```
+
+program `se_clear_source_code`
+
+Inline clear from zlib.wasm/raw/stream_encode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+se_clear_source_code ==
+  local.get 0
+  i32.const 0
+  i32.const 256
+  memory.fill
+  local.get 0
+  i32.const 98592
+  i32.add
+  i32.const 0
+  i32.const 24
+  memory.fill
+  i32.const 0
+```
+
+definition `se_clear_source_native`
+
+```
+∀ (inst : Inst),
+  se_clear_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_clear_source_code)
+```
+
+lemma `se_clear_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `se_clear_source_total`
+
+Inline WAT clear zeroes the 256-byte state header at p and the 24-byte block control workspace at p + 98592 and returns 0 while preserving all other bytes.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p : W32)
+  (header work : List[Byte]) (fp : GProp) (args : List[Value]),
+  se_clear_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_clear_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && (
+              (
+                pts(val(p), REPLICATE(256, 0w))
+                * pts(val((p +₃₂ 98592w)), REPLICATE(24, 0w))
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p))]
+         && (
+              LENGTH(header) == 256
+              && LENGTH(work) == 24
+              && val(p) + 256 <= 4294967296
+              && val((p +₃₂ 98592w)) + 24 <= 4294967296)
+         && (
+              (
+                pts(val(p), header)
+                * pts(val((p +₃₂ 98592w)), work)
+                * fp(gs, ms))(h)),
+       se_clear_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && (
+              (
+                pts(val(p), REPLICATE(256, 0w))
+                * pts(val((p +₃₂ 98592w)), REPLICATE(24, 0w))
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(0w))]
+           && (
+                (
+                  pts(val(p), REPLICATE(256, 0w))
+                  * pts(val((p +₃₂ 98592w)), REPLICATE(24, 0w))
+                  * fp(gs, ms))(h))],
+       17179869185)
+```
+
+program `se_copy_source_code`
+
+Inline copy from zlib.wasm/raw/stream_encode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+se_copy_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.get 2
+  local.get 3
+  i32.add
+  local.get 4
+  memory.copy
+  i32.const 0
+```
+
+definition `se_copy_source_native`
+
+```
+∀ (inst : Inst),
+  se_copy_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    NIL,
+    se_copy_source_code)
+```
+
+lemma `se_copy_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `se_copy_source_total`
+
+Inline WAT copy copies src[start..start+n) into dst[off..off+n) for every byte count n (including n == 0) and returns 0 while preserving src and the frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j src i k : W32)
+  (old data : List[Byte]) (fp : GProp) (args : List[Value]),
+  se_copy_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    NIL,
+    se_copy_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && (
+              (
+                pts(val((p +₃₂ j)), data)
+                * pts(val((src +₃₂ i)), data)
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j)),
+             V_num(ConstInt32(src)), V_num(ConstInt32(i)),
+             V_num(ConstInt32(k))]
+         && (
+              LENGTH(old) == val(k)
+              && LENGTH(data) == val(k)
+              && val((p +₃₂ j)) + val(k) <= 4294967296
+              && val((src +₃₂ i)) + val(k) <= 4294967296)
+         && (val((p +₃₂ j)) + val(k) <= ms && val((src +₃₂ i)) + val(k) <= ms)
+         && (
+              (
+                pts(val((p +₃₂ j)), old)
+                * pts(val((src +₃₂ i)), data)
+                * fp(gs, ms))(h)),
+       se_copy_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && (
+              (
+                pts(val((p +₃₂ j)), data)
+                * pts(val((src +₃₂ i)), data)
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(0w))]
+           && (
+                (
+                  pts(val((p +₃₂ j)), data)
+                  * pts(val((src +₃₂ i)), data)
+                  * fp(gs, ms))(h))],
+       12884901893)
+```
+
+program `se_write16_source_code`
+
+Inline write16 from zlib.wasm/raw/stream_encode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+se_write16_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.get 2
+  i32.store16 offset=0 align=2**1
+  i32.const 0
+```
+
+definition `se_write16_source_native`
+
+```
+∀ (inst : Inst),
+  se_write16_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_write16_source_code)
+```
+
+lemma `se_write16_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `se_write16_source_total`
+
+Inline WAT write16 stores the low 16 bits of value in little-endian order at state + off and returns 0 in 5 reductions while preserving the frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j x : W32) (old : List[Byte])
+  (fp : GProp) (args : List[Value]),
+  se_write16_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    se_write16_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && ((pts(val((p +₃₂ j)), store_le16(val(x))) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j)),
+             V_num(ConstInt32(x))]
+         && LENGTH(old) == 2
+         && ((pts(val((p +₃₂ j)), old) * fp(gs, ms))(h)),
+       se_write16_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && ((pts(val((p +₃₂ j)), store_le16(val(x))) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(0w))]
+           && ((pts(val((p +₃₂ j)), store_le16(val(x))) * fp(gs, ms))(h))],
+       5)
+```

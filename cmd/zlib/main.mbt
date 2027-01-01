@@ -17,8 +17,14 @@ fn main {
   let report = @logic.verify_release(
     "zlibproof", @zlibproof.load, () => {
       let roots = @zlibproof.release_roots()
-      assert_eq(roots.length(),4)
-      for name in ["adler32_update_total","zlib_inflate_total","zlib_inflate_total_any_layout","zlib_inflate_dict_total"] {
+      assert_eq(roots.length(), 10)
+      for
+        name in [
+          "adler32_update_total", "zlib_inflate_total", "zlib_inflate_total_any_layout",
+          "zlib_inflate_dict_total", "zlib_header_source_code", "zlib_header_source_total",
+          "zlib_check_dict_source_code", "zlib_check_dict_source_total", "zlib_trailer_source_code",
+          "zlib_trailer_source_total",
+        ] {
         assert_true(roots.contains(name))
       }
       roots

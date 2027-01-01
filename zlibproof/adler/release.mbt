@@ -74,5 +74,60 @@ pub fn release_roots() -> Map[String, Term] raise {
     @list.List([(ts, types), (zeros, zs), (post, ret)]),
     contract,
   )
-  { "adler_source_code": code_eq, "adler_source_total": all(vars, expected) }
+  let exp_code = elab_term(q("adler_expected_source_code"))
+  let exp_code_eq = mk_eq(exp_code, expected_func.code_term())
+  {
+    "adler_source_code": code_eq,
+    "adler_source_total": all(vars, expected),
+    "adler_expected_source_code": exp_code_eq,
+    "adler_expected_source_total": expected_adler_expected_source_total(),
+  }
+}
+
+///|
+fn expected_adler_expected_source_total() -> Term raise {
+  let vars = [
+    @kernel.mk_var("fs", elab_type(qty("List[Cl]"))),
+    @kernel.mk_var("tabs", elab_type(qty("List[(Tab_t,List[V_ref])]"))),
+    @kernel.mk_var("inst", elab_type(qty("Inst"))),
+    word_var("work"),
+    word_var("tag"),
+    frame_var(),
+    value_var("args"),
+  ]
+  let post = elab_term(
+    q(
+      (
+        #|(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+        #|(ms : Num) => (h : (Num) -> Option[Word[8]]) =>
+        #|  vs == [V_num(ConstInt32(tag))] &&
+        #|  star(pts(val(work)+4,serialise_i32(tag)),fp(gs,ms),h)
+      ),
+    ),
+    ctx=vars,
+  )
+  let ret = @kernel.mk_var("ret", @kernel.type_of(post))
+  let contract = elab_term(
+    q(
+      (
+        #|adler_expected_source_native(inst) == Func_native(inst,
+        #|  Tf([T_num(T_i32)],[T_num(T_i32)]),
+        #|  (NIL : List[Valtype]),adler_expected_source_code) &&
+        #|n_zeros((NIL : List[Valtype])) == SOME((NIL : List[Value])) &&
+        #|sl_total_g(
+        #|  (addr : Num) =>
+        #|  (P : (List[Value],List[Value],Num,(Num) -> Option[Word[8]]) -> Bool) =>
+        #|  (Q : (List[Value],List[Value],Num,(Num) -> Option[Word[8]]) -> Bool) => false,
+        #|  fs,tabs,inst,ret,
+        #|  (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+        #|  (ms : Num) => (h : (Num) -> Option[Word[8]]) =>
+        #|    vs == NIL && lc == APPEND(args,(NIL : List[Value])) &&
+        #|    args == [V_num(ConstInt32(work))] &&
+        #|    star(pts(val(work)+4,serialise_i32(tag)),fp(gs,ms),h),
+        #|  adler_expected_source_code,ret,[ret],2)
+      ),
+    ),
+    ctx=vars + [ret],
+  )
+  all(vars, @kernel.vsubst(@list.List([(post, ret)]), contract))
 }

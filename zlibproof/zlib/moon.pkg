@@ -7,6 +7,7 @@ import {
   "moonbitlang/hol_light_library/words",
   "moonbit-community/certimoon/logic",
   "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/quote",
   "moonbitlang/hol_light/ind_types",
   "moonbitlang/hol_light/ind_defs",
   "moonbitlang/hol_light/meson",

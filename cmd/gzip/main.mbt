@@ -1,5 +1,6 @@
-// Replay WasmCert, the core logic and the complete gzip decoder in a fresh
-// process with interface fast loading disabled. Emit one JSON record.
+// Replay WasmCert, the core logic and the complete gzip decoder plus all 7
+// `#hol.wat` source inline-WAT kernels in a fresh process with interface fast
+// loading disabled. Emit one JSON record.
 
 ///|
 fn main {
@@ -15,11 +16,31 @@ fn main {
     @env.exit(2)
   }
   let report = @logic.verify_release(
-    "gzipproof", @gzipproof.load, () => {
+    "gzipproof",
+    @gzipproof.load,
+    () => {
       let roots = @gzipproof.release_roots()
-      assert_eq(roots.length(),2)
-      for name in ["gzip_inflate_member_total","gzip_inflate_total"] {
-        assert_true(roots.contains(name))
+      let names = [
+        "gzip_inflate_member_total",
+        "gzip_inflate_total",
+        "gzip_preflight_source_code",
+        "gzip_preflight_source_total",
+        "gzip_fixed_source_code",
+        "gzip_fixed_source_total",
+        "gzip_terminated_source_code",
+        "gzip_terminated_source_total",
+        "gzip_header_count_source_code",
+        "gzip_header_count_source_total",
+        "gzip_header_end_source_code",
+        "gzip_header_end_source_total",
+        "gzip_trailer_source_code",
+        "gzip_trailer_source_total",
+        "gzip_consumed_source_code",
+        "gzip_consumed_source_total",
+      ]
+      assert_eq(roots.length(), names.length())
+      for name in names {
+        assert_true(roots.contains(name), msg=name)
       }
       roots
     },

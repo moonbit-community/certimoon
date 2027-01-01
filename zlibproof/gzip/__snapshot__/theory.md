@@ -152419,3 +152419,920 @@ then
                 outside,
                 EL(j, s_mems(s2)))
 ```
+
+## Source inline-WAT kernels
+
+program `gzip_preflight_source_code`
+
+Inline preflight from zlib.wasm/gzip/internal/kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+gzip_preflight_source_code ==
+  i32.const 4294967292
+  i32.const 0
+  local.get 0
+  i32.const 4096
+  i32.lt_u
+  local.get 1
+  i32.const 8192
+  i32.lt_u
+  i32.or
+  select
+```
+
+definition `gzip_preflight_source_native`
+
+```
+∀ (inst : Inst),
+  gzip_preflight_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    gzip_preflight_source_code)
+```
+
+lemma `gzip_preflight_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `gzip_preflight_source_total`
+
+Inline WAT preflight checks that the workspace has at least 4096 bytes and the CRC-32 table has at least 8192 bytes, returning -4 or 0 in 6 steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (nw nt : W32) (fp : GProp)
+  (args : List[Value]),
+  gzip_preflight_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    gzip_preflight_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(ggate(nw, nt)))] && fp(gs, ms, h),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(nw)), V_num(ConstInt32(nt))]
+         && fp(gs, ms, h),
+       gzip_preflight_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(ggate(nw, nt)))] && fp(gs, ms, h),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(ggate(nw, nt)))] && fp(gs, ms, h)],
+       6)
+```
+
+program `gzip_fixed_source_code`
+
+Inline fixed from zlib.wasm/gzip/internal/kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+gzip_fixed_source_code ==
+  i32.const 4294967295
+  local.get 1
+  local.get 2
+  i32.sub
+  i32.const 10
+  i32.lt_u
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=0 align=2**0
+  i32.const 31
+  i32.ne
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=1 align=2**0
+  i32.const 139
+  i32.ne
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=2 align=2**0
+  i32.const 8
+  i32.ne
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=3 align=2**0
+  i32.const 32
+  i32.ge_u
+  br_if 0
+  drop
+  local.get 2
+  i32.const 10
+  i32.add
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=3 align=2**0
+  i32.const 4
+  i32.and
+  i32.eqz
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 1
+  local.get 2
+  i32.sub
+  i32.const 12
+  i32.lt_u
+  br_if 0
+  drop
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=10 align=2**0
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=11 align=2**0
+  i32.const 8
+  i32.shl
+  i32.add
+  local.set 3
+  i32.const 4294967295
+  local.get 1
+  local.get 2
+  i32.sub
+  i32.const 12
+  i32.sub
+  local.get 3
+  i32.lt_u
+  br_if 0
+  drop
+  local.get 2
+  i32.const 12
+  i32.add
+  local.get 3
+  i32.add
+```
+
+definition `gzip_fixed_source_native`
+
+```
+∀ (inst : Inst),
+  gzip_fixed_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    [T_num(T_i32)],
+    gzip_fixed_source_code)
+```
+
+lemma `gzip_fixed_source_zeros`
+
+```
+n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+```
+
+theorem `gzip_fixed_source_total`
+
+Inline WAT fixed validates the 10-byte RFC 1952 fixed header and skips an optional length-delimited FEXTRA field in at most 73 steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src : W32) (input : List[Byte])
+  (origin : Num) (fp : GProp) (args : List[Value]),
+  gzip_fixed_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    [T_num(T_i32)],
+    gzip_fixed_source_code)
+  && n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(gindex(gzip_fixed(input, origin))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, [V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(src)),
+             V_num(ConstInt32(word(LENGTH(input)))),
+             V_num(ConstInt32(word(origin)))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(src) + LENGTH(input) <= 4294967296
+              && origin <= LENGTH(input))
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       gzip_fixed_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(gindex(gzip_fixed(input, origin))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(gindex(gzip_fixed(input, origin))))]
+           && ((pts(val(src), input) * fp(gs, ms))(h))],
+       73)
+```
+
+lemma `gzip_terminated_source_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (origin pos mask : Num) (src : W32) (input : List[Byte]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(gindex(gzip_string(input, origin, pos, mask))))]
+      && ((pts(val(src), input) * fp(gs, ms))(h)),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ i : Num,
+             ∃ tmp : W32,
+               lc == [V_num(ConstInt32(src)),
+                V_num(ConstInt32(word(LENGTH(input)))),
+                V_num(ConstInt32(word(origin))), V_num(ConstInt32(word(i))),
+                V_num(ConstInt32(tmp))]
+               && (
+                    LENGTH(input) < 2147483648
+                    && val(src) + LENGTH(input) <= 4294967296
+                    && origin + 10 <= pos
+                    && pos <= LENGTH(input))
+               && pos <= i
+               && i <= LENGTH(input)
+               && LENGTH(input) - i < LENGTH(input) + 1
+               && gzip_nul(LENGTH(input) - i, input, i)
+                    == gzip_string(input, origin, pos, mask)
+               && ((pts(val(src), input) * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [EConstNum(ConstInt32(4294967295w)), Local_get(3), Local_get(1),
+         Relop(T_i32, Relop_i(Ge(U))), Br_if(1), Drop, Local_get(0),
+         Local_get(3), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(4), Local_get(3),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)), Local_set(3),
+         Local_get(4), Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ tmp : W32,
+             lc == [V_num(ConstInt32(src)),
+              V_num(ConstInt32(word(LENGTH(input)))),
+              V_num(ConstInt32(word(origin))),
+              V_num(ConstInt32(word(gzip_string(input, origin, pos, mask)))),
+              V_num(ConstInt32(tmp))]
+             && !(gzip_string(input, origin, pos, mask) == 0)
+             && ((pts(val(src), input) * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(ConstInt32(gindex(gzip_string(input, origin, pos, mask))))]
+        && ((pts(val(src), input) * fp(gs, ms))(h))])
+```
+
+program `gzip_terminated_source_code`
+
+Inline terminated from zlib.wasm/gzip/internal/kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+gzip_terminated_source_code ==
+  local.get 3
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=3 align=2**0
+  local.get 4
+  i32.and
+  i32.eqz
+  br_if 0
+  drop
+  loop
+    i32.const 4294967295
+    local.get 3
+    local.get 1
+    i32.ge_u
+    br_if 1
+    drop
+    local.get 0
+    local.get 3
+    i32.add
+    i32.load8_u offset=0 align=2**0
+    local.set 4
+    local.get 3
+    i32.const 1
+    i32.add
+    local.set 3
+    local.get 4
+    br_if 0
+  end
+  local.get 3
+```
+
+definition `gzip_terminated_source_native`
+
+```
+∀ (inst : Inst),
+  gzip_terminated_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    NIL,
+    gzip_terminated_source_code)
+```
+
+lemma `gzip_terminated_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `gzip_terminated_source_total`
+
+Inline WAT terminated scans an optional NUL-terminated FNAME or FCOMMENT field in at most 28 + 17 * LENGTH(input) steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src : W32) (input : List[Byte])
+  (origin pos mask : Num) (fp : GProp) (args : List[Value]),
+  gzip_terminated_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    NIL,
+    gzip_terminated_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(ConstInt32(gindex(gzip_string(input, origin, pos, mask))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(src)),
+             V_num(ConstInt32(word(LENGTH(input)))),
+             V_num(ConstInt32(word(origin))), V_num(ConstInt32(word(pos))),
+             V_num(ConstInt32(word(mask)))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(src) + LENGTH(input) <= 4294967296
+              && origin + 10 <= pos
+              && pos <= LENGTH(input))
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       gzip_terminated_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(ConstInt32(gindex(gzip_string(input, origin, pos, mask))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(ConstInt32(gindex(gzip_string(input, origin, pos, mask))))]
+           && ((pts(val(src), input) * fp(gs, ms))(h))],
+       28 + 17 * LENGTH(input))
+```
+
+program `gzip_header_count_source_code`
+
+Inline header_count from zlib.wasm/gzip/internal/kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+gzip_header_count_source_code ==
+  local.get 2
+  local.get 1
+  i32.sub
+  i32.const 0
+  local.get 0
+  local.get 1
+  i32.add
+  i32.load8_u offset=3 align=2**0
+  i32.const 2
+  i32.and
+  select
+```
+
+definition `gzip_header_count_source_native`
+
+```
+∀ (inst : Inst),
+  gzip_header_count_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    gzip_header_count_source_code)
+```
+
+lemma `gzip_header_count_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `gzip_header_count_source_total`
+
+Inline WAT header_count computes the FHCRC byte span (pos - origin when flag bit 1 is set, else 0) in 9 steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src : W32) (input : List[Byte])
+  (origin pos : Num) (fp : GProp) (args : List[Value]),
+  gzip_header_count_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    gzip_header_count_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word(gzip_count(input, origin, pos))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(src)), V_num(ConstInt32(word(origin))),
+             V_num(ConstInt32(word(pos)))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(src) + LENGTH(input) <= 4294967296
+              && origin + 10 <= pos
+              && pos <= LENGTH(input))
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       gzip_header_count_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word(gzip_count(input, origin, pos))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(word(gzip_count(input, origin, pos))))]
+           && ((pts(val(src), input) * fp(gs, ms))(h))],
+       9)
+```
+
+program `gzip_header_end_source_code`
+
+Inline header_end from zlib.wasm/gzip/internal/kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+gzip_header_end_source_code ==
+  local.get 2
+  local.get 3
+  i32.eqz
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 1
+  local.get 2
+  i32.sub
+  i32.const 2
+  i32.lt_u
+  br_if 0
+  drop
+  i32.const 4294967289
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=0 align=2**0
+  local.get 0
+  local.get 2
+  i32.add
+  i32.load8_u offset=1 align=2**0
+  i32.const 8
+  i32.shl
+  i32.add
+  local.get 4
+  i32.const 65535
+  i32.and
+  i32.ne
+  br_if 0
+  drop
+  local.get 2
+  i32.const 2
+  i32.add
+```
+
+definition `gzip_header_end_source_native`
+
+```
+∀ (inst : Inst),
+  gzip_header_end_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    NIL,
+    gzip_header_end_source_code)
+```
+
+lemma `gzip_header_end_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `gzip_header_end_source_total`
+
+Inline WAT header_end validates an optional 16-bit FHCRC checksum against the low 16 bits of the header CRC-32 and returns the payload start offset or error status in at most 28 steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src : W32) (input : List[Byte])
+  (origin pos nhead : Num) (fp : GProp) (args : List[Value]),
+  gzip_header_end_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    NIL,
+    gzip_header_end_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(ConstInt32(gheader(gzip_checked(input, origin, pos, nhead))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(src)),
+             V_num(ConstInt32(word(LENGTH(input)))),
+             V_num(ConstInt32(word(pos))), V_num(ConstInt32(word(nhead))),
+             V_num(ConstInt32(crc32(take(nhead, drop(origin, input)))))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(src) + LENGTH(input) <= 4294967296
+              && origin + 10 <= pos
+              && pos <= LENGTH(input)
+              && nhead <= LENGTH(input))
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       gzip_header_end_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(ConstInt32(gheader(gzip_checked(input, origin, pos, nhead))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(
+               ConstInt32(gheader(gzip_checked(input, origin, pos, nhead))))]
+           && ((pts(val(src), input) * fp(gs, ms))(h))],
+       28)
+```
+
+lemma `gzip_trailer_source_read_word`
+
+```
+∀ (al offset : Num) (stack lc : List[Value]) (j src : W32) (cur : HProp)
+  (input : List[Byte]) (fp : GProp)
+if
+  1. val(src) + LENGTH(input) <= 4294967296
+  2. val(j) + offset + 4 <= LENGTH(input)
+then
+  sl_triple(
+    st(
+      APPEND(stack, [V_num(ConstInt32((src +₃₂ j)))]),
+      lc,
+      (gs : List[Value]) => (ms : Num) =>
+        (cur * pts(val(src), input) * fp(gs, ms))),
+    [Load(T_i32, NONE, al, offset)],
+    st(
+      APPEND(
+        stack,
+        [
+          V_num(
+            ConstInt32(
+              deserialise_i32(take(4, drop(val(j) + offset, input)))))]),
+      lc,
+      (gs : List[Value]) => (ms : Num) =>
+        (cur * pts(val(src), input) * fp(gs, ms))))
+```
+
+lemma `gzip_trailer_source_select`
+
+```
+∀ (l7 l5 l8 l4 : W32),
+  ((wasm_bool(!(l7 == l5)) |₃₂ wasm_bool(!(l8 == l4))) == 0w)
+    == (l5 == l7 && l4 == l8)
+```
+
+program `gzip_trailer_source_code`
+
+Inline trailer from zlib.wasm/gzip/internal/kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+gzip_trailer_source_code ==
+  local.get 2
+  i32.load offset=4092 align=2**2
+  local.set 6
+  i32.const 4294967295
+  local.get 1
+  local.get 6
+  i32.sub
+  i32.const 8
+  i32.lt_u
+  br_if 0
+  drop
+  local.get 0
+  local.get 6
+  i32.add
+  i32.load offset=0 align=2**2
+  local.set 7
+  local.get 0
+  local.get 6
+  i32.add
+  i32.load offset=4 align=2**2
+  local.set 8
+  local.get 2
+  local.get 6
+  i32.const 8
+  i32.add
+  i32.store offset=0 align=2**2
+  local.get 2
+  local.get 7
+  i32.store offset=4 align=2**2
+  local.get 2
+  local.get 8
+  i32.store offset=8 align=2**2
+  local.get 2
+  local.get 3
+  i32.store offset=12 align=2**2
+  i32.const 4294967289
+  local.get 4
+  local.get 7
+  local.get 5
+  i32.ne
+  local.get 8
+  local.get 4
+  i32.ne
+  i32.or
+  select
+```
+
+definition `gzip_trailer_source_native`
+
+```
+∀ (inst : Inst),
+  gzip_trailer_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+    gzip_trailer_source_code)
+```
+
+lemma `gzip_trailer_source_zeros`
+
+```
+n_zeros([T_num(T_i32), T_num(T_i32), T_num(T_i32)])
+  == SOME([V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+```
+
+theorem `gzip_trailer_source_total`
+
+Inline WAT trailer reads the raw cursor at work+4092, checks the 8-byte RFC 1952 CRC32 + ISIZE trailer, atomically publishes all four metadata words at work+0..12 when present, and returns the decoded byte count or error status in at most 41 steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src work x y u v : W32)
+  (input out : List[Byte]) (endpos pos : Num) (fp : GProp) (args : List[Value]),
+  gzip_trailer_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+    gzip_trailer_source_code)
+  && n_zeros([T_num(T_i32), T_num(T_i32), T_num(T_i32)]) == SOME(
+       [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(gret(gzip_trailer(input, out, endpos))))]
+         && COND(
+              endpos + 8 <= LENGTH(input),
+              (
+                pts(val(src), input)
+                * pts(val(work), serialise_i32(word(endpos + 8)))
+                * pts(val(work) + 4, serialise_i32(gzip_le32(input, endpos)))
+                * pts(
+                    val(work) + 8,
+                    serialise_i32(gzip_le32(input, endpos + 4)))
+                * pts(val(work) + 12, serialise_i32(word(pos)))
+                * pts(val(work) + 4092, serialise_i32(word(endpos)))
+                * fp(gs, ms)),
+              (
+                pts(val(src), input)
+                * pts(val(work), serialise_i32(x))
+                * pts(val(work) + 4, serialise_i32(y))
+                * pts(val(work) + 8, serialise_i32(u))
+                * pts(val(work) + 12, serialise_i32(v))
+                * pts(val(work) + 4092, serialise_i32(word(endpos)))
+                * fp(gs, ms)),
+              h),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(
+              args,
+              [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(src)),
+             V_num(ConstInt32(word(LENGTH(input)))), V_num(ConstInt32(work)),
+             V_num(ConstInt32(word(pos))),
+             V_num(ConstInt32(word(LENGTH(out)))),
+             V_num(ConstInt32(crc32(out)))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(src) + LENGTH(input) <= 4294967296
+              && endpos <= LENGTH(input))
+         && (
+              (
+                pts(val(src), input)
+                * pts(val(work), serialise_i32(x))
+                * pts(val(work) + 4, serialise_i32(y))
+                * pts(val(work) + 8, serialise_i32(u))
+                * pts(val(work) + 12, serialise_i32(v))
+                * pts(val(work) + 4092, serialise_i32(word(endpos)))
+                * fp(gs, ms))(h)),
+       gzip_trailer_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(gret(gzip_trailer(input, out, endpos))))]
+         && COND(
+              endpos + 8 <= LENGTH(input),
+              (
+                pts(val(src), input)
+                * pts(val(work), serialise_i32(word(endpos + 8)))
+                * pts(val(work) + 4, serialise_i32(gzip_le32(input, endpos)))
+                * pts(
+                    val(work) + 8,
+                    serialise_i32(gzip_le32(input, endpos + 4)))
+                * pts(val(work) + 12, serialise_i32(word(pos)))
+                * pts(val(work) + 4092, serialise_i32(word(endpos)))
+                * fp(gs, ms)),
+              (
+                pts(val(src), input)
+                * pts(val(work), serialise_i32(x))
+                * pts(val(work) + 4, serialise_i32(y))
+                * pts(val(work) + 8, serialise_i32(u))
+                * pts(val(work) + 12, serialise_i32(v))
+                * pts(val(work) + 4092, serialise_i32(word(endpos)))
+                * fp(gs, ms)),
+              h),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(gret(gzip_trailer(input, out, endpos))))]
+           && COND(
+                endpos + 8 <= LENGTH(input),
+                (
+                  pts(val(src), input)
+                  * pts(val(work), serialise_i32(word(endpos + 8)))
+                  * pts(
+                      val(work) + 4,
+                      serialise_i32(gzip_le32(input, endpos)))
+                  * pts(
+                      val(work) + 8,
+                      serialise_i32(gzip_le32(input, endpos + 4)))
+                  * pts(val(work) + 12, serialise_i32(word(pos)))
+                  * pts(val(work) + 4092, serialise_i32(word(endpos)))
+                  * fp(gs, ms)),
+                (
+                  pts(val(src), input)
+                  * pts(val(work), serialise_i32(x))
+                  * pts(val(work) + 4, serialise_i32(y))
+                  * pts(val(work) + 8, serialise_i32(u))
+                  * pts(val(work) + 12, serialise_i32(v))
+                  * pts(val(work) + 4092, serialise_i32(word(endpos)))
+                  * fp(gs, ms)),
+                h)],
+       41)
+```
+
+program `gzip_consumed_source_code`
+
+Inline consumed from zlib.wasm/gzip/internal/kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+gzip_consumed_source_code ==
+  local.get 0
+  i32.load offset=0 align=2**2
+```
+
+definition `gzip_consumed_source_native`
+
+```
+∀ (inst : Inst),
+  gzip_consumed_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    gzip_consumed_source_code)
+```
+
+lemma `gzip_consumed_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `gzip_consumed_source_total`
+
+Inline WAT consumed loads the published consumed-byte cursor at work+0 in 2 steps while preserving the cell and frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (work n : W32) (fp : GProp)
+  (args : List[Value]),
+  gzip_consumed_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    gzip_consumed_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(n))]
+         && ((pts(val(work), serialise_i32(n)) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(work))]
+         && ((pts(val(work), serialise_i32(n)) * fp(gs, ms))(h)),
+       gzip_consumed_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(n))]
+         && ((pts(val(work), serialise_i32(n)) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(n))]
+           && ((pts(val(work), serialise_i32(n)) * fp(gs, ms))(h))],
+       2)
+```

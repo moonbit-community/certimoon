@@ -4236,3 +4236,100 @@ The four i32 arguments are the seed, base pointer, offset and byte count. With t
            && ((pts(val(dst), out) * fp(gs, ms))(h))],
        12 + (upper + 1) * 166190 + 4)
 ```
+
+program `adler_expected_source_code`
+
+Inline expected from zlib.wasm/raw/adler32/adler.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+adler_expected_source_code ==
+  local.get 0
+  i32.load offset=4 align=2**2
+```
+
+definition `adler_expected_source_native`
+
+```
+∀ (inst : Inst),
+  adler_expected_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    adler_expected_source_code)
+```
+
+lemma `adler_expected_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+lemma `adler_expected_source_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
+  (work tag : W32) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, NIL)
+      && args == [V_num(ConstInt32(work))]
+      && ((pts(val(work) + 4, serialise_i32(tag)) * fp(gs, ms))(h)),
+    [Local_get(0), Load(T_i32, NONE, 2, 4)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(tag))]
+      && ((pts(val(work) + 4, serialise_i32(tag)) * fp(gs, ms))(h)),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(tag))]
+        && ((pts(val(work) + 4, serialise_i32(tag)) * fp(gs, ms))(h))])
+```
+
+theorem `adler_expected_source_total`
+
+The single i32 argument is the workspace pointer. Reading the expected Adler-32 metadata slot at work+4 terminates in 2 steps, preserves the cell and frame, and returns the stored checksum word.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (work tag : W32) (fp : GProp)
+  (args : List[Value]),
+  adler_expected_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    adler_expected_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(tag))]
+         && ((pts(val(work) + 4, serialise_i32(tag)) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(work))]
+         && ((pts(val(work) + 4, serialise_i32(tag)) * fp(gs, ms))(h)),
+       adler_expected_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(tag))]
+         && ((pts(val(work) + 4, serialise_i32(tag)) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(tag))]
+           && ((pts(val(work) + 4, serialise_i32(tag)) * fp(gs, ms))(h))],
+       2)
+```

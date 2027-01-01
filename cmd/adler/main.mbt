@@ -16,9 +16,13 @@ fn main {
   }
   let report = @logic.verify_release("adlerproof", @adlerproof.load, () => {
     let roots = @adlerproof.release_roots()
-    assert_eq(roots.length(), 2)
-    assert_true(roots.contains("adler_source_code"))
-    assert_true(roots.contains("adler_source_total"))
+    assert_eq(roots.length(), 4)
+    for
+      required in [
+        "adler_source_code", "adler_source_total", "adler_expected_source_code", "adler_expected_source_total",
+      ] {
+      assert_true(roots.contains(required))
+    }
     roots
   }) catch {
     e => {

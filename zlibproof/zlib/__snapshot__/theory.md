@@ -151162,3 +151162,747 @@ then
                       zdict_member(input, LENGTH(buf), val(nw), seed, has),
                       m0)) })
 ```
+
+## Source inline-WAT RFC 1950 framing kernels
+
+lemma `zlib_source_fcheck`
+
+```
+∀ (x y : Byte),
+  (256w ×₃₂ word_zx(x) +₃₂ word_zx(y)) == word(256 * val(x) + val(y))
+```
+
+program `zlib_header_source_code`
+
+Inline header from zlib.wasm/internal/zlib_kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+zlib_header_source_code ==
+  i32.const 4294967292
+  local.get 2
+  i32.const 4096
+  i32.lt_u
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 1
+  i32.const 2
+  i32.lt_u
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 0
+  local.get 3
+  i32.add
+  i32.load8_u offset=0 align=2**0
+  i32.const 15
+  i32.and
+  i32.const 8
+  i32.ne
+  br_if 0
+  drop
+  i32.const 4294967295
+  local.get 0
+  local.get 3
+  i32.add
+  i32.load8_u offset=0 align=2**0
+  i32.const 4
+  i32.shr_u
+  i32.const 7
+  i32.gt_u
+  br_if 0
+  drop
+  i32.const 4294967295
+  i32.const 256
+  local.get 0
+  local.get 3
+  i32.add
+  i32.load8_u offset=0 align=2**0
+  i32.mul
+  local.get 0
+  local.get 3
+  i32.add
+  i32.load8_u offset=1 align=2**0
+  i32.add
+  i32.const 31
+  i32.rem_u
+  br_if 0
+  drop
+  i32.const 4294967293
+  local.get 0
+  local.get 3
+  i32.add
+  i32.load8_u offset=1 align=2**0
+  i32.const 5
+  i32.shr_u
+  i32.const 1
+  i32.and
+  br_if 0
+  drop
+  i32.const 1
+  local.get 0
+  local.get 3
+  i32.add
+  i32.load8_u offset=0 align=2**0
+  i32.const 4
+  i32.shr_u
+  i32.const 8
+  i32.add
+  i32.shl
+```
+
+definition `zlib_header_source_native`
+
+```
+∀ (inst : Inst),
+  zlib_header_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    [T_num(T_i32)],
+    zlib_header_source_code)
+```
+
+lemma `zlib_header_source_zeros`
+
+```
+n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+```
+
+lemma `zlib_header_source_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
+  (src nw : W32) (input : List[Byte]) (fp : GProp) (args : List[Value]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, [V_num(ConstInt32(0w))])
+      && args == [V_num(ConstInt32(src)),
+          V_num(ConstInt32(word(LENGTH(input)))), V_num(ConstInt32(nw))]
+      && (LENGTH(input) < 2147483648 && val(src) + LENGTH(input) <= 4294967296)
+      && ((pts(val(src), input) * fp(gs, ms))(h)),
+    [EConstNum(ConstInt32(4294967292w)), Local_get(2),
+     EConstNum(ConstInt32(4096w)), Relop(T_i32, Relop_i(Lt(U))), Br_if(0),
+     Drop, EConstNum(ConstInt32(4294967295w)), Local_get(1),
+     EConstNum(ConstInt32(2w)), Relop(T_i32, Relop_i(Lt(U))), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(0), Local_get(3),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+     EConstNum(ConstInt32(15w)), Binop(T_i32, Binop_i(And)),
+     EConstNum(ConstInt32(8w)), Relop(T_i32, Relop_i(Ne)), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967295w)), Local_get(0), Local_get(3),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+     EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(7w)), Relop(T_i32, Relop_i(Gt(U))), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967295w)), EConstNum(ConstInt32(256w)),
+     Local_get(0), Local_get(3), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 0), Binop(T_i32, Binop_i(Mul)),
+     Local_get(0), Local_get(3), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 1), Binop(T_i32, Binop_i(Add)),
+     EConstNum(ConstInt32(31w)), Binop(T_i32, Binop_i(Rem(U))), Br_if(0), Drop,
+     EConstNum(ConstInt32(4294967293w)), Local_get(0), Local_get(3),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 1),
+     EConstNum(ConstInt32(5w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)), Br_if(0), Drop,
+     EConstNum(ConstInt32(1w)), Local_get(0), Local_get(3),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+     EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Shr(U))),
+     EConstNum(ConstInt32(8w)), Binop(T_i32, Binop_i(Add)),
+     Binop(T_i32, Binop_i(Shl))],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(zhead(input, val(nw))))]
+      && ((pts(val(src), input) * fp(gs, ms))(h)),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(zhead(input, val(nw))))]
+        && ((pts(val(src), input) * fp(gs, ms))(h))])
+```
+
+theorem `zlib_header_source_total`
+
+Total correctness of the RFC 1950 header validator. Rejects short workspaces (< 4096 bytes) before reading memory, validates CMF/FLG and FCHECK mod 31, reports FDICT (-3) before touching DICTID bytes, and otherwise returns the 2^(CINFO+8) window size in at most 52 steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src nw : W32)
+  (input : List[Byte]) (fp : GProp) (args : List[Value]),
+  zlib_header_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    [T_num(T_i32)],
+    zlib_header_source_code)
+  && n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(zhead(input, val(nw))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, [V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(src)),
+             V_num(ConstInt32(word(LENGTH(input)))), V_num(ConstInt32(nw))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(src) + LENGTH(input) <= 4294967296)
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       zlib_header_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(zhead(input, val(nw))))]
+         && ((pts(val(src), input) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(zhead(input, val(nw))))]
+           && ((pts(val(src), input) * fp(gs, ms))(h))],
+       52)
+```
+
+lemma `zlib_source_id_pack`
+
+```
+∀ (input : List[Byte]),
+  (
+    (word_zx(EL(2, input)) <<₃₂ 24w)
+    +₃₂ (word_zx(EL(3, input)) <<₃₂ 16w)
+    +₃₂ (word_zx(EL(4, input)) <<₃₂ 8w)
+    +₃₂ word_zx(EL(5, input)))
+    == word(adler_trailer(input, 2))
+```
+
+lemma `zlib_source_id_decision`
+
+```
+∀ (input seed : List[Byte]) (has : W32),
+  (
+    (
+      wasm_bool(has == 0w)
+      |₃₂ wasm_bool(
+            !(
+              (if has == 0w { 0w } else { word(adler32(seed)) })
+                == word(adler_trailer(input, 2)))))
+      == 0w)
+    == zid_ok(input, seed, has)
+```
+
+program `zlib_check_dict_source_code`
+
+Inline check_dict from zlib.wasm/internal/zlib_kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+zlib_check_dict_source_code ==
+  local.get 0
+  i32.load8_u offset=2 align=2**0
+  i32.const 24
+  i32.shl
+  local.get 0
+  i32.load8_u offset=3 align=2**0
+  i32.const 16
+  i32.shl
+  i32.add
+  local.get 0
+  i32.load8_u offset=4 align=2**0
+  i32.const 8
+  i32.shl
+  i32.add
+  local.get 0
+  i32.load8_u offset=5 align=2**0
+  i32.add
+  local.set 4
+  local.get 2
+  i32.eqz
+  local.get 3
+  local.get 4
+  i32.ne
+  i32.or
+  if (result i32)
+    local.get 1
+    local.get 4
+    i32.store offset=8 align=2**2
+    i32.const 4294967290
+    i32.const 4294967291
+    local.get 2
+    select
+  else
+    i32.const 1
+    local.get 0
+    i32.load8_u offset=0 align=2**0
+    i32.const 4
+    i32.shr_u
+    i32.const 8
+    i32.add
+    i32.shl
+  end
+```
+
+definition `zlib_check_dict_source_native`
+
+```
+∀ (inst : Inst),
+  zlib_check_dict_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32)],
+    zlib_check_dict_source_code)
+```
+
+lemma `zlib_check_dict_source_zeros`
+
+```
+n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+```
+
+lemma `zlib_check_dict_source_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
+  (src work has m2 : W32) (input seed : List[Byte]) (fp : GProp)
+  (args : List[Value]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, [V_num(ConstInt32(0w))])
+      && args == [V_num(ConstInt32(src)), V_num(ConstInt32(work)),
+          V_num(ConstInt32(has)),
+          V_num(ConstInt32(if has == 0w { 0w } else { word(adler32(seed)) }))]
+      && (
+           LENGTH(input) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && zheader_valid(input)
+           && has_dictionary(input)
+           && !(LENGTH(input) < 6))
+      && (
+           (
+             pts(val(src), input)
+             * pts(val(work) + 8, serialise_i32(m2))
+             * fp(gs, ms))(h)),
+    [
+      Local_get(0),
+      Load(T_i32, SOME((Tp_i8, U)), 0, 2),
+      EConstNum(ConstInt32(24w)),
+      Binop(T_i32, Binop_i(Shl)),
+      Local_get(0),
+      Load(T_i32, SOME((Tp_i8, U)), 0, 3),
+      EConstNum(ConstInt32(16w)),
+      Binop(T_i32, Binop_i(Shl)),
+      Binop(T_i32, Binop_i(Add)),
+      Local_get(0),
+      Load(T_i32, SOME((Tp_i8, U)), 0, 4),
+      EConstNum(ConstInt32(8w)),
+      Binop(T_i32, Binop_i(Shl)),
+      Binop(T_i32, Binop_i(Add)),
+      Local_get(0),
+      Load(T_i32, SOME((Tp_i8, U)), 0, 5),
+      Binop(T_i32, Binop_i(Add)),
+      Local_set(4),
+      Local_get(2),
+      Testop(T_i32, Eqz),
+      Local_get(3),
+      Local_get(4),
+      Relop(T_i32, Relop_i(Ne)),
+      Binop(T_i32, Binop_i(Or)),
+      If(
+        Tbv(SOME(T_num(T_i32))),
+        [Local_get(1), Local_get(4), Store(T_i32, NONE, 2, 8),
+         EConstNum(ConstInt32(4294967290w)),
+         EConstNum(ConstInt32(4294967291w)), Local_get(2), Select(NONE)],
+        [EConstNum(ConstInt32(1w)), Local_get(0),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0), EConstNum(ConstInt32(4w)),
+         Binop(T_i32, Binop_i(Shr(U))), EConstNum(ConstInt32(8w)),
+         Binop(T_i32, Binop_i(Add)), Binop(T_i32, Binop_i(Shl))])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(zid_result(input, seed, has)))]
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(work) + 8,
+                 serialise_i32(
+                   if zid_ok(input, seed, has) { m2 } else {
+                     word(adler_trailer(input, 2)) }))
+             * fp(gs, ms))(h)),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(zid_result(input, seed, has)))]
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(work) + 8,
+                   serialise_i32(
+                     if zid_ok(input, seed, has) { m2 } else {
+                       word(adler_trailer(input, 2)) }))
+               * fp(gs, ms))(h))])
+```
+
+theorem `zlib_check_dict_source_total`
+
+Total correctness of the RFC 1950 FDICT DICTID check. Unpacks the big-endian 32-bit identifier at src+2..5, publishes it to work+8 and returns -5/-6 on missing or mismatched preset dictionary, or preserves work+8 and returns the 2^(CINFO+8) window size in at most 29 steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src work has m2 : W32)
+  (input seed : List[Byte]) (fp : GProp) (args : List[Value]),
+  zlib_check_dict_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32)],
+    zlib_check_dict_source_code)
+  && n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(zid_result(input, seed, has)))]
+         && (
+              (
+                pts(val(src), input)
+                * pts(
+                    val(work) + 8,
+                    serialise_i32(
+                      if zid_ok(input, seed, has) { m2 } else {
+                        word(adler_trailer(input, 2)) }))
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, [V_num(ConstInt32(0w))])
+         && args == [
+              V_num(ConstInt32(src)),
+              V_num(ConstInt32(work)),
+              V_num(ConstInt32(has)),
+              V_num(
+                ConstInt32(if has == 0w { 0w } else { word(adler32(seed)) }))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(src) + LENGTH(input) <= 4294967296
+              && zheader_valid(input)
+              && has_dictionary(input)
+              && !(LENGTH(input) < 6))
+         && (
+              (
+                pts(val(src), input)
+                * pts(val(work) + 8, serialise_i32(m2))
+                * fp(gs, ms))(h)),
+       zlib_check_dict_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(zid_result(input, seed, has)))]
+         && (
+              (
+                pts(val(src), input)
+                * pts(
+                    val(work) + 8,
+                    serialise_i32(
+                      if zid_ok(input, seed, has) { m2 } else {
+                        word(adler_trailer(input, 2)) }))
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(zid_result(input, seed, has)))]
+           && (
+                (
+                  pts(val(src), input)
+                  * pts(
+                      val(work) + 8,
+                      serialise_i32(
+                        if zid_ok(input, seed, has) { m2 } else {
+                          word(adler_trailer(input, 2)) }))
+                  * fp(gs, ms))(h))],
+       29)
+```
+
+program `zlib_trailer_source_code`
+
+Inline trailer from zlib.wasm/internal/zlib_kernel/framing.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+zlib_trailer_source_code ==
+  local.get 2
+  i32.load offset=4092 align=2**2
+  local.set 4
+  i32.const 4294967295
+  local.get 1
+  local.get 4
+  i32.sub
+  i32.const 4
+  i32.lt_u
+  br_if 0
+  drop
+  local.get 2
+  local.get 4
+  i32.const 4
+  i32.add
+  i32.store offset=0 align=2**2
+  local.get 2
+  i32.const 16777216
+  local.get 0
+  local.get 4
+  i32.add
+  i32.load8_u offset=0 align=2**0
+  i32.mul
+  i32.const 65536
+  local.get 0
+  local.get 4
+  i32.add
+  i32.load8_u offset=1 align=2**0
+  i32.mul
+  i32.add
+  i32.const 256
+  local.get 0
+  local.get 4
+  i32.add
+  i32.load8_u offset=2 align=2**0
+  i32.mul
+  i32.add
+  local.get 0
+  local.get 4
+  i32.add
+  i32.load8_u offset=3 align=2**0
+  i32.add
+  i32.store offset=4 align=2**2
+  local.get 3
+```
+
+definition `zlib_trailer_source_native`
+
+```
+∀ (inst : Inst),
+  zlib_trailer_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32)],
+    zlib_trailer_source_code)
+```
+
+lemma `zlib_trailer_source_zeros`
+
+```
+n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+```
+
+lemma `zlib_trailer_source_body`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (rp : SAssn)
+  (src work n m0 m1 : W32) (input : List[Byte]) (pos : Num) (fp : GProp)
+  (args : List[Value]),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && lc == APPEND(args, [V_num(ConstInt32(0w))])
+      && args == [V_num(ConstInt32(src)),
+          V_num(ConstInt32(word(LENGTH(input)))), V_num(ConstInt32(work)),
+          V_num(ConstInt32(n))]
+      && (
+           LENGTH(input) < 2147483648
+           && val(src) + LENGTH(input) <= 4294967296
+           && pos <= LENGTH(input))
+      && (
+           (
+             pts(val(src), input)
+             * pts(val(work), serialise_i32(m0))
+             * pts(val(work) + 4, serialise_i32(m1))
+             * pts(val(work) + 4092, serialise_i32(word(pos)))
+             * fp(gs, ms))(h)),
+    [Local_get(2), Load(T_i32, NONE, 2, 4092), Local_set(4),
+     EConstNum(ConstInt32(4294967295w)), Local_get(1), Local_get(4),
+     Binop(T_i32, Binop_i(Sub)), EConstNum(ConstInt32(4w)),
+     Relop(T_i32, Relop_i(Lt(U))), Br_if(0), Drop, Local_get(2), Local_get(4),
+     EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Add)),
+     Store(T_i32, NONE, 2, 0), Local_get(2), EConstNum(ConstInt32(16777216w)),
+     Local_get(0), Local_get(4), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 0), Binop(T_i32, Binop_i(Mul)),
+     EConstNum(ConstInt32(65536w)), Local_get(0), Local_get(4),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 1),
+     Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Add)),
+     EConstNum(ConstInt32(256w)), Local_get(0), Local_get(4),
+     Binop(T_i32, Binop_i(Add)), Load(T_i32, SOME((Tp_i8, U)), 0, 2),
+     Binop(T_i32, Binop_i(Mul)), Binop(T_i32, Binop_i(Add)), Local_get(0),
+     Local_get(4), Binop(T_i32, Binop_i(Add)),
+     Load(T_i32, SOME((Tp_i8, U)), 0, 3), Binop(T_i32, Binop_i(Add)),
+     Store(T_i32, NONE, 2, 4), Local_get(3)],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [
+        V_num(
+          ConstInt32(if pos + 4 <= LENGTH(input) { n } else { 4294967295w }))]
+      && (
+           (
+             pts(val(src), input)
+             * pts(
+                 val(work),
+                 serialise_i32(
+                   if pos + 4 <= LENGTH(input) { word(pos + 4) } else {
+                     m0 }))
+             * pts(
+                 val(work) + 4,
+                 serialise_i32(
+                   if pos + 4 <= LENGTH(input) {
+                     word(adler_trailer(input, pos)) } else { m1 }))
+             * pts(val(work) + 4092, serialise_i32(word(pos)))
+             * fp(gs, ms))(h)),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [
+          V_num(
+            ConstInt32(
+              if pos + 4 <= LENGTH(input) { n } else { 4294967295w }))]
+        && (
+             (
+               pts(val(src), input)
+               * pts(
+                   val(work),
+                   serialise_i32(
+                     if pos + 4 <= LENGTH(input) { word(pos + 4) } else {
+                       m0 }))
+               * pts(
+                   val(work) + 4,
+                   serialise_i32(
+                     if pos + 4 <= LENGTH(input) {
+                       word(adler_trailer(input, pos)) } else { m1 }))
+               * pts(val(work) + 4092, serialise_i32(word(pos)))
+               * fp(gs, ms))(h))])
+```
+
+theorem `zlib_trailer_source_total`
+
+Total correctness of the RFC 1950 4-byte Adler-32 trailer reader. Reads the raw consumed cursor from work+4092, returns -1 without mutating metadata when fewer than 4 trailer bytes remain, and otherwise commits consumed length pos+4 to work+0 and the big-endian expected Adler-32 word to work+4 in at most 38 steps.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src work n m0 m1 : W32)
+  (input : List[Byte]) (pos : Num) (fp : GProp) (args : List[Value]),
+  zlib_trailer_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32)],
+    zlib_trailer_source_code)
+  && n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(
+               if pos + 4 <= LENGTH(input) { n } else { 4294967295w }))]
+         && (
+              (
+                pts(val(src), input)
+                * pts(
+                    val(work),
+                    serialise_i32(
+                      if pos + 4 <= LENGTH(input) { word(pos + 4) } else {
+                        m0 }))
+                * pts(
+                    val(work) + 4,
+                    serialise_i32(
+                      if pos + 4 <= LENGTH(input) {
+                        word(adler_trailer(input, pos)) } else { m1 }))
+                * pts(val(work) + 4092, serialise_i32(word(pos)))
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, [V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(src)),
+             V_num(ConstInt32(word(LENGTH(input)))), V_num(ConstInt32(work)),
+             V_num(ConstInt32(n))]
+         && (
+              LENGTH(input) < 2147483648
+              && val(src) + LENGTH(input) <= 4294967296
+              && pos <= LENGTH(input))
+         && (
+              (
+                pts(val(src), input)
+                * pts(val(work), serialise_i32(m0))
+                * pts(val(work) + 4, serialise_i32(m1))
+                * pts(val(work) + 4092, serialise_i32(word(pos)))
+                * fp(gs, ms))(h)),
+       zlib_trailer_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(
+               if pos + 4 <= LENGTH(input) { n } else { 4294967295w }))]
+         && (
+              (
+                pts(val(src), input)
+                * pts(
+                    val(work),
+                    serialise_i32(
+                      if pos + 4 <= LENGTH(input) { word(pos + 4) } else {
+                        m0 }))
+                * pts(
+                    val(work) + 4,
+                    serialise_i32(
+                      if pos + 4 <= LENGTH(input) {
+                        word(adler_trailer(input, pos)) } else { m1 }))
+                * pts(val(work) + 4092, serialise_i32(word(pos)))
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(
+               ConstInt32(
+                 if pos + 4 <= LENGTH(input) { n } else { 4294967295w }))]
+           && (
+                (
+                  pts(val(src), input)
+                  * pts(
+                      val(work),
+                      serialise_i32(
+                        if pos + 4 <= LENGTH(input) { word(pos + 4) } else {
+                          m0 }))
+                  * pts(
+                      val(work) + 4,
+                      serialise_i32(
+                        if pos + 4 <= LENGTH(input) {
+                          word(adler_trailer(input, pos)) } else { m1 }))
+                  * pts(val(work) + 4092, serialise_i32(word(pos)))
+                  * fp(gs, ms))(h))],
+       38)
+```

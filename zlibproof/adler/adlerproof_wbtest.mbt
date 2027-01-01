@@ -274,6 +274,19 @@ test "typed adler32_update_func is aconv-equivalent to reference Adler source WA
 }
 
 ///|
+test "typed expected_func is aconv-equivalent to reference expected source WAT" {
+  let reference_expected_wat =
+    #|local.get 0
+    #|i32.load offset=4 align=2**2
+  assert_true(
+    @basics.aconv(
+      expected_func.code_term(),
+      @wasm.code_of_wat(reference_expected_wat),
+    ),
+  )
+}
+
+///|
 test "inline Adler program and total contract match the independent roots" {
   load()
   for name, expected in release_roots() {

@@ -279,3 +279,16 @@ let adler32_update_func : @wasm.WasmFunc = {
     I32Or,
   ],
 }
+
+///|
+// Source: zlib.wasm/raw/adler32/adler.wasm.mbt :: expected
+// ABI: (work : FixedArray[Byte] [#borrow]) -> Int
+let expected_func : @wasm.WasmFunc = {
+  params: [I32],
+  results: [I32],
+  locals: [],
+  body: [
+    LocalGet(0),
+    I32Load({ memidx: 0, align_log2: 2, offset: 4, }),
+  ],
+}

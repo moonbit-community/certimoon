@@ -53,6 +53,7 @@ fn build() -> Unit raise {
     let call = @inflateproof.prove_call(funcs,table,specs[f.ordinal],name=f.name)
     close_export(f,proofs[k],call)
   }
+  prove_source()
 }
 
 ///|
