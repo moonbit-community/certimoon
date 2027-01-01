@@ -395,16 +395,15 @@ async test "attribute and ownership validation rejects invalid annotations and a
 }
 
 ///|
-async test "rejects unsupported Wasm instructions and module features (call, globals, unsupported SIMD, memidx != 0)" {
-  let wasm_tools = resolve_wasm_tools_bin()
+async test "rejects unsupported Wasm instructions, invalid types/alignments, and disabled proposals (call, globals, unsupported SIMD, relaxed SIMD, memidx != 0)" {
+  let fe = default_wat_frontend()
 
   // Reject `call`
   expect_lift_err(
     () => {
       ignore(
-        assemble_validate_and_decode_wat(
-          wasm_tools, "(func (param i32) (result i32) local.get 0 call 0)", "test.mbt:1:1",
-          "bad_call",
+        (fe.assemble)(
+          "(func (param i32) (result i32) local.get 0 call 0)", "test.mbt:1:1", "bad_call",
         ),
       )
     },
@@ -415,9 +414,9 @@ async test "rejects unsupported Wasm instructions and module features (call, glo
   expect_lift_err(
     () => {
       ignore(
-        assemble_validate_and_decode_wat(
-          wasm_tools, "(global i32 (i32.const 0)) (func (result i32) global.get 0)",
-          "test.mbt:1:1", "bad_global",
+        (fe.assemble)(
+          "(global i32 (i32.const 0)) (func (result i32) global.get 0)", "test.mbt:1:1",
+          "bad_global",
         ),
       )
     },
@@ -428,13 +427,63 @@ async test "rejects unsupported Wasm instructions and module features (call, glo
   expect_lift_err(
     () => {
       ignore(
-        assemble_validate_and_decode_wat(
-          wasm_tools, "(func (param v128 v128) (result v128) local.get 0 local.get 1 i8x16.swizzle)",
+        (fe.assemble)(
+          "(func (param v128 v128) (result v128) local.get 0 local.get 1 i8x16.swizzle)",
           "test.mbt:1:1", "bad_simd",
         ),
       )
     },
     "unsupported SIMD opcode",
+  )
+
+  // Reject disabled proposal (`relaxed-simd` opcode `i8x16.relaxed_swizzle`)
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(func (param v128 v128) (result v128) local.get 0 local.get 1 i8x16.relaxed_swizzle)",
+          "test.mbt:1:1", "bad_relaxed_simd",
+        ),
+      )
+    },
+    "`wasm-tools validate` failed",
+  )
+
+  // Reject stack type mismatch (`i64.const 0` for `(result i32)`)
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(func (result i32) i64.const 0)", "test.mbt:1:1", "bad_type",
+        ),
+      )
+    },
+    "`wasm-tools validate` failed",
+  )
+
+  // Reject over-aligned load (`i32.load align=8`)
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(func (result i32) i32.const 0 i32.load align=8)", "test.mbt:1:1", "bad_align",
+        ),
+      )
+    },
+    "`wasm-tools validate` failed",
+  )
+
+  // Reject out-of-range SIMD lane index (`i32x4.extract_lane 4`)
+  expect_lift_err(
+    () => {
+      ignore(
+        (fe.assemble)(
+          "(func (param v128) (result i32) local.get 0 i32x4.extract_lane 4)", "test.mbt:1:1",
+          "bad_lane",
+        ),
+      )
+    },
+    "`wasm-tools validate` failed",
   )
 
   // Reject `memidx != 0` in binary memarg (multi-memory bit 0x40 with memidx = 1)

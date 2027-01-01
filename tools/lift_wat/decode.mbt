@@ -1,5 +1,5 @@
-// WAT assembly + validation via `wasm-tools` and direct MoonBit Wasm binary
-// decoding into lossless `WasmFunc` IR.
+// Pluggable WAT assembly + validation frontend adapter (`wasm-tools` default)
+// and direct MoonBit Wasm binary decoding into lossless `WasmFunc` IR.
 
 ///|
 priv struct BinCursor {
@@ -813,6 +813,14 @@ fn decode_wasm_func_binary(
 }
 
 ///|
+/// Thin frontend adapter isolating WAT text parsing + WebAssembly validation
+/// from MoonBit FFI checking, binary decoding (`decode_wasm_func_binary`), and
+/// MoonBit `@wasm.WasmFunc` emission.
+priv struct WatFrontend {
+  assemble : async (String, String, String) -> WasmFunc raise LiftError
+}
+
+///|
 const WASM_TOOLS_FEATURES : String = "--features=wasm1,sign-extension,saturating-float-to-int,multi-value,reference-types,bulk-memory,simd"
 
 ///|
@@ -909,6 +917,16 @@ async fn assemble_validate_and_decode_wat(
 }
 
 ///|
+async fn default_wat_frontend() -> WatFrontend noraise {
+  let wasm_tools_bin = resolve_wasm_tools_bin()
+  {
+    assemble: (wat_src, loc, fn_name) => {
+      assemble_validate_and_decode_wat(wasm_tools_bin, wat_src, loc, fn_name)
+    },
+  }
+}
+
+///|
 fn unescape_code_string(raw : String, loc : String) -> String raise LiftError {
   let cs = raw.to_array()
   let buf = StringBuilder()
@@ -955,13 +973,18 @@ fn extract_embedded_wat(
 
 ///|
 /// Scan parsed MoonBit files, validate `#hol.wat` and ownership annotations,
-/// assemble + validate WAT with `wasm-tools`, and decode into `LiftedWatFunc`s.
+/// assemble + validate WAT via the configured `WatFrontend`, and decode into
+/// `LiftedWatFunc`s.
 async fn lift_wat_inputs(
   inputs : Array[(String, String)],
   prefix : String,
   select_all : Bool,
+  frontend? : WatFrontend,
 ) -> Array[LiftedWatFunc] raise LiftError {
-  let wasm_tools_bin = resolve_wasm_tools_bin()
+  let active_frontend = match frontend {
+    Some(fe) => fe
+    None => default_wat_frontend()
+  }
   let lifted : Array[LiftedWatFunc] = []
   let binding_owners : Map[String, String] = Map([])
   for pair in inputs {
@@ -1014,9 +1037,7 @@ async fn lift_wat_inputs(
                 }
                 binding_owners[binding_name] = sloc
                 let wat_src = extract_embedded_wat(code, sloc)
-                let func = assemble_validate_and_decode_wat(
-                  wasm_tools_bin, wat_src, sloc, fn_name,
-                )
+                let func = (active_frontend.assemble)(wat_src, sloc, fn_name)
                 let expected_params = params.map(p => p.wasm_ty)
                 if func.params != expected_params {
                   fail_lift(
