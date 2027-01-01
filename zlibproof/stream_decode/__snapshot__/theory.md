@@ -162653,3 +162653,9648 @@ Unconditional streaming Gzip chunk-invariance theorem across arbitrary chunkings
          cs,
          APPEND(sd_initial_gzip, tail))
 ```
+
+## Source inline-WAT kernel totals
+
+program `sd_inflate_init_source_code`
+
+Inline inflate_init from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_inflate_init_source_code ==
+  local.get 0
+  i32.const 4
+  i32.sub
+  i32.load offset=0 align=2**2
+  i32.const 40960
+  i32.lt_u
+  if (result i32)
+    i32.const 4294967288
+  else
+    local.get 1
+    i32.const 2
+    i32.gt_u
+    if (result i32)
+      i32.const 4294967295
+    else
+      local.get 0
+      i32.const 0
+      i32.const 256
+      memory.fill
+      local.get 0
+      local.get 1
+      i32.store offset=24 align=2**2
+      local.get 0
+      i32.const 128
+      i32.store8 offset=45 align=2**0
+      local.get 1
+      i32.eqz
+      if
+        local.get 0
+        i32.const 1
+        i32.store8 offset=12 align=2**0
+      else
+        local.get 1
+        i32.const 1
+        i32.eq
+        if
+          local.get 0
+          i32.const 12
+          i32.store8 offset=12 align=2**0
+          local.get 0
+          i32.const 1
+          i32.store8 offset=36 align=2**0
+        else
+          local.get 0
+          i32.const 15
+          i32.store8 offset=12 align=2**0
+        end
+      end
+      i32.const 0
+    end
+  end
+```
+
+definition `sd_inflate_init_source_native`
+
+```
+∀ (inst : Inst),
+  sd_inflate_init_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    sd_inflate_init_source_code)
+```
+
+lemma `sd_inflate_init_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `sd_inflate_init_source_total`
+
+Inline WAT inflate_init validates the >= 40960-byte state header and format in {0, 1, 2} before zeroing the 256-byte state prefix and writing the format-specific initial phase, window size, and Adler seed.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p format len : W32)
+  (header : List[Byte]) (fp : GProp) (args : List[Value]),
+  sd_inflate_init_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    sd_inflate_init_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(FST(sd_init(len, format, header))))]
+         && (
+              (
+                pts(val(p), SND(sd_init(len, format, header)))
+                * pts(val((p −₃₂ 4w)), serialise_i32(len))
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(format))]
+         && (
+              !(val(len) < 40960) → LENGTH(header) == 256
+              && val(p) + 256 <= 4294967296)
+         && (
+              (
+                pts(val(p), header)
+                * pts(val((p −₃₂ 4w)), serialise_i32(len))
+                * fp(gs, ms))(h)),
+       sd_inflate_init_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(FST(sd_init(len, format, header))))]
+         && (
+              (
+                pts(val(p), SND(sd_init(len, format, header)))
+                * pts(val((p −₃₂ 4w)), serialise_i32(len))
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(FST(sd_init(len, format, header))))]
+           && (
+                (
+                  pts(val(p), SND(sd_init(len, format, header)))
+                  * pts(val((p −₃₂ 4w)), serialise_i32(len))
+                  * fp(gs, ms))(h))],
+       8589934623)
+```
+
+program `sd_read_source_code`
+
+Inline read from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_read_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  i32.load offset=0 align=2**2
+```
+
+definition `sd_read_source_native`
+
+```
+∀ (inst : Inst),
+  sd_read_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    sd_read_source_code)
+```
+
+lemma `sd_read_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `sd_read_source_total`
+
+Inline WAT read loads a 32-bit little-endian word at state + off in 4 reductions while preserving the cell and frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j old : W32) (fp : GProp)
+  (args : List[Value]),
+  sd_read_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    sd_read_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(old))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h)),
+       sd_read_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(old))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(old))]
+           && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h))],
+       4)
+```
+
+program `sd_put_source_code`
+
+Inline put from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_put_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.get 2
+  i32.store offset=0 align=2**2
+```
+
+definition `sd_put_source_native`
+
+```
+∀ (inst : Inst),
+  sd_put_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], NIL),
+    NIL,
+    sd_put_source_code)
+```
+
+lemma `sd_put_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `sd_put_source_total`
+
+Inline WAT put writes a 32-bit little-endian word at state + off in 5 reductions while preserving the frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j x old : W32) (fp : GProp)
+  (args : List[Value]),
+  sd_put_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], NIL),
+    NIL,
+    sd_put_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL && ((pts(val((p +₃₂ j)), serialise_i32(x)) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j)),
+             V_num(ConstInt32(x))]
+         && ((pts(val((p +₃₂ j)), serialise_i32(old)) * fp(gs, ms))(h)),
+       sd_put_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL && ((pts(val((p +₃₂ j)), serialise_i32(x)) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == NIL
+           && ((pts(val((p +₃₂ j)), serialise_i32(x)) * fp(gs, ms))(h))],
+       5)
+```
+
+program `sd_width_source_code`
+
+Inline width from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_width_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  i32.load8_u offset=0 align=2**0
+```
+
+definition `sd_width_source_native`
+
+```
+∀ (inst : Inst),
+  sd_width_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    sd_width_source_code)
+```
+
+lemma `sd_width_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `sd_width_source_total`
+
+Inline WAT width zero-extends the unsigned byte at state + j in 4 reductions while preserving the slice and frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j : W32) (data : List[Byte])
+  (fp : GProp) (args : List[Value]),
+  sd_width_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    sd_width_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word_zx(EL(val(j), data))))]
+         && ((pts(val(p), data) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j))]
+         && (val(p) + LENGTH(data) <= 4294967296 && val(j) < LENGTH(data))
+         && ((pts(val(p), data) * fp(gs, ms))(h)),
+       sd_width_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word_zx(EL(val(j), data))))]
+         && ((pts(val(p), data) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(word_zx(EL(val(j), data))))]
+           && ((pts(val(p), data) * fp(gs, ms))(h))],
+       4)
+```
+
+program `sd_byte_at_source_code`
+
+Inline byte_at from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_byte_at_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  i32.load8_u offset=0 align=2**0
+```
+
+definition `sd_byte_at_source_native`
+
+```
+∀ (inst : Inst),
+  sd_byte_at_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    sd_byte_at_source_code)
+```
+
+lemma `sd_byte_at_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `sd_byte_at_source_total`
+
+Inline WAT byte_at zero-extends the unsigned byte at src + off in 4 reductions while preserving the slice and frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src off : W32)
+  (data : List[Byte]) (fp : GProp) (args : List[Value]),
+  sd_byte_at_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    NIL,
+    sd_byte_at_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word_zx(EL(val(off), data))))]
+         && ((pts(val(src), data) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(src)), V_num(ConstInt32(off))]
+         && (val(src) + LENGTH(data) <= 4294967296 && val(off) < LENGTH(data))
+         && ((pts(val(src), data) * fp(gs, ms))(h)),
+       sd_byte_at_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word_zx(EL(val(off), data))))]
+         && ((pts(val(src), data) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(word_zx(EL(val(off), data))))]
+           && ((pts(val(src), data) * fp(gs, ms))(h))],
+       4)
+```
+
+program `sd_fill_source_code`
+
+Inline fill from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_fill_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.get 2
+  local.get 3
+  memory.fill
+```
+
+definition `sd_fill_source_native`
+
+```
+∀ (inst : Inst),
+  sd_fill_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)], NIL),
+    NIL,
+    sd_fill_source_code)
+```
+
+lemma `sd_fill_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `sd_fill_source_total`
+
+Inline WAT fill overwrites state[off..off+n) with the low byte of v and preserves the frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j x k : W32) (old : List[Byte])
+  (fp : GProp) (args : List[Value]),
+  sd_fill_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)], NIL),
+    NIL,
+    sd_fill_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && (
+              (
+                pts(val((p +₃₂ j)), REPLICATE(val(k), word_zx(x)))
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j)),
+             V_num(ConstInt32(x)), V_num(ConstInt32(k))]
+         && (
+              0 < val(k)
+              && LENGTH(old) == val(k)
+              && val((p +₃₂ j)) + val(k) <= 4294967296)
+         && ((pts(val((p +₃₂ j)), old) * fp(gs, ms))(h)),
+       sd_fill_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && (
+              (
+                pts(val((p +₃₂ j)), REPLICATE(val(k), word_zx(x)))
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == NIL
+           && (
+                (
+                  pts(val((p +₃₂ j)), REPLICATE(val(k), word_zx(x)))
+                  * fp(gs, ms))(h))],
+       8589934596)
+```
+
+program `sd_copy_source_code`
+
+Inline copy from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_copy_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.get 2
+  local.get 3
+  i32.add
+  local.get 4
+  memory.copy
+```
+
+definition `sd_copy_source_native`
+
+```
+∀ (inst : Inst),
+  sd_copy_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      NIL),
+    NIL,
+    sd_copy_source_code)
+```
+
+lemma `sd_copy_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `sd_copy_source_total`
+
+Inline WAT copy copies src[start..start+n) into dst[off..off+n) for every byte count n (including n == 0) while preserving src and the frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p j src i k : W32)
+  (old data : List[Byte]) (fp : GProp) (args : List[Value]),
+  sd_copy_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      NIL),
+    NIL,
+    sd_copy_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && (
+              (
+                pts(val((p +₃₂ j)), data)
+                * pts(val((src +₃₂ i)), data)
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(j)),
+             V_num(ConstInt32(src)), V_num(ConstInt32(i)),
+             V_num(ConstInt32(k))]
+         && (
+              LENGTH(old) == val(k)
+              && LENGTH(data) == val(k)
+              && val((p +₃₂ j)) + val(k) <= 4294967296
+              && val((src +₃₂ i)) + val(k) <= 4294967296)
+         && (val((p +₃₂ j)) + val(k) <= ms && val((src +₃₂ i)) + val(k) <= ms)
+         && (
+              (
+                pts(val((p +₃₂ j)), old)
+                * pts(val((src +₃₂ i)), data)
+                * fp(gs, ms))(h)),
+       sd_copy_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && (
+              (
+                pts(val((p +₃₂ j)), data)
+                * pts(val((src +₃₂ i)), data)
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == NIL
+           && (
+                (
+                  pts(val((p +₃₂ j)), data)
+                  * pts(val((src +₃₂ i)), data)
+                  * fp(gs, ms))(h))],
+       12884901893)
+```
+
+lemma `sd_scan_nul_source_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (src off len base : W32) (chunk : List[Byte]) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             lc == [V_num(ConstInt32(base)), V_num(ConstInt32(off)),
+              V_num(ConstInt32(len)), V_num(ConstInt32(word(k)))]
+             && (src +₃₂ off) == base
+             && LENGTH(chunk) == val(len)
+             && val(base) + LENGTH(chunk) <= 4294967296
+             && k <= sd_scan_nul(chunk)
+             && val(len) - k < val(len) + 1
+             && ((pts(val(base), chunk) * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [Local_get(3), Local_get(2), Relop(T_i32, Relop_i(Ge(U))), Br_if(1),
+         Local_get(0), Local_get(3), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0), Testop(T_i32, Eqz), Br_if(1),
+         Local_get(3), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+         Local_set(3), Br(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ k : Num,
+             lc == [V_num(ConstInt32(base)), V_num(ConstInt32(off)),
+              V_num(ConstInt32(len)), V_num(ConstInt32(word(k)))]
+             && (src +₃₂ off) == base
+             && LENGTH(chunk) == val(len)
+             && val(base) + LENGTH(chunk) <= 4294967296
+             && k <= sd_scan_nul(chunk)
+             && k == sd_scan_nul(chunk)
+             && ((pts(val(base), chunk) * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ k : Num,
+               lc == [V_num(ConstInt32(base)), V_num(ConstInt32(off)),
+                V_num(ConstInt32(len)), V_num(ConstInt32(word(k)))]
+               && (src +₃₂ off) == base
+               && LENGTH(chunk) == val(len)
+               && val(base) + LENGTH(chunk) <= 4294967296
+               && k <= sd_scan_nul(chunk)
+               && k == sd_scan_nul(chunk)
+               && ((pts(val(base), chunk) * fp(gs, ms))(h))),
+      rp])
+```
+
+program `sd_scan_nul_source_code`
+
+Inline scan_nul from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_scan_nul_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.set 0
+  block
+    loop
+      local.get 3
+      local.get 2
+      i32.ge_u
+      br_if 1
+      local.get 0
+      local.get 3
+      i32.add
+      i32.load8_u offset=0 align=2**0
+      i32.eqz
+      br_if 1
+      local.get 3
+      i32.const 1
+      i32.add
+      local.set 3
+      br 0
+    end
+  end
+  local.get 3
+```
+
+definition `sd_scan_nul_source_native`
+
+```
+∀ (inst : Inst),
+  sd_scan_nul_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    [T_num(T_i32)],
+    sd_scan_nul_source_code)
+```
+
+lemma `sd_scan_nul_source_zeros`
+
+```
+n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+```
+
+theorem `sd_scan_nul_source_total`
+
+Inline WAT scan_nul returns the offset k <= len of the first zero byte in src[off..off+len) (or len if none is present) while preserving the slice and frame.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (src off len base : W32)
+  (chunk : List[Byte]) (fp : GProp) (args : List[Value]),
+  sd_scan_nul_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32)], [T_num(T_i32)]),
+    [T_num(T_i32)],
+    sd_scan_nul_source_code)
+  && n_zeros([T_num(T_i32)]) == SOME([V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word(sd_scan_nul(chunk))))]
+         && ((pts(val(base), chunk) * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, [V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(src)), V_num(ConstInt32(off)),
+             V_num(ConstInt32(len))]
+         && (
+              (src +₃₂ off) == base
+              && LENGTH(chunk) == val(len)
+              && val(base) + LENGTH(chunk) <= 4294967296)
+         && ((pts(val(base), chunk) * fp(gs, ms))(h)),
+       sd_scan_nul_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(word(sd_scan_nul(chunk))))]
+         && ((pts(val(base), chunk) * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(word(sd_scan_nul(chunk))))]
+           && ((pts(val(base), chunk) * fp(gs, ms))(h))],
+       22 + 15 * val(len))
+```
+
+lemma `sd_emit_source_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (p dst n off pos d lit : W32) (ring buf : List[Byte]) (fp : GProp)
+  (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ rs : List[Byte],
+             ∃ ys : List[Byte],
+               ∃ i : W32,
+                 ∃ j : W32,
+                   ∃ x : W32,
+                     ∃ k : W32,
+                       lc == [V_num(ConstInt32((p +₃₂ 8192w))),
+                        V_num(ConstInt32((dst +₃₂ i))),
+                        V_num(ConstInt32(off)), V_num(ConstInt32(j)),
+                        V_num(ConstInt32(d)), V_num(ConstInt32(x)),
+                        V_num(ConstInt32(k))]
+                       && val(k) < val(n) + 1
+                       && 0 < val(k)
+                       && val(j) < 32768
+                       && LENGTH(rs) == 32768
+                       && val((p +₃₂ 8192w)) + 32768 <= 4294967296
+                       && val(dst) + LENGTH(ys) <= 4294967296
+                       && val(i) + val(k) <= LENGTH(ys)
+                       && sd_emit_run(val(k), i, j, d, x, rs, ys) == sd_emit_run(
+                            val(n),
+                            off,
+                            pos,
+                            d,
+                            lit,
+                            ring,
+                            buf)
+                       && (
+                            (
+                              pts(val((p +₃₂ 8192w)), rs)
+                              * pts(val(dst), ys)
+                              * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(4),
+          If(
+            Tbv(NONE),
+            [Local_get(0), Local_get(3), Local_get(4),
+             Binop(T_i32, Binop_i(Sub)), EConstNum(ConstInt32(32767w)),
+             Binop(T_i32, Binop_i(And)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(5)],
+            NIL),
+          Local_get(1),
+          Local_get(5),
+          Store(T_i32, SOME(Tp_i8), 0, 0),
+          Local_get(0),
+          Local_get(3),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(5),
+          Store(T_i32, SOME(Tp_i8), 0, 0),
+          Local_get(3),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Add)),
+          EConstNum(ConstInt32(32767w)),
+          Binop(T_i32, Binop_i(And)),
+          Local_set(3),
+          Local_get(1),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(1),
+          Local_get(6),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_tee(6),
+          Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           (
+             pts(
+               val((p +₃₂ 8192w)),
+               FST(sd_emit_run(val(n), off, pos, d, lit, ring, buf)))
+             * pts(
+                 val(dst),
+                 SND(sd_emit_run(val(n), off, pos, d, lit, ring, buf)))
+             * fp(gs, ms))(h)),
+    [rp])
+```
+
+program `sd_emit_source_code`
+
+Inline emit from zlib.wasm/raw/stream_decode/memory.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_emit_source_code ==
+  local.get 0
+  i32.const 8192
+  i32.add
+  local.set 0
+  local.get 1
+  local.get 2
+  i32.add
+  local.set 1
+  loop
+    local.get 4
+    if
+      local.get 0
+      local.get 3
+      local.get 4
+      i32.sub
+      i32.const 32767
+      i32.and
+      i32.add
+      i32.load8_u offset=0 align=2**0
+      local.set 5
+    end
+    local.get 1
+    local.get 5
+    i32.store8 offset=0 align=2**0
+    local.get 0
+    local.get 3
+    i32.add
+    local.get 5
+    i32.store8 offset=0 align=2**0
+    local.get 3
+    i32.const 1
+    i32.add
+    i32.const 32767
+    i32.and
+    local.set 3
+    local.get 1
+    i32.const 1
+    i32.add
+    local.set 1
+    local.get 6
+    i32.const 1
+    i32.sub
+    local.tee 6
+    br_if 0
+  end
+```
+
+definition `sd_emit_source_native`
+
+```
+∀ (inst : Inst),
+  sd_emit_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32), T_num(T_i32)],
+      NIL),
+    NIL,
+    sd_emit_source_code)
+```
+
+lemma `sd_emit_source_zeros`
+
+```
+n_zeros(NIL) == SOME(NIL)
+```
+
+theorem `sd_emit_source_total`
+
+Inline WAT emit writes n literal or ring-buffer match bytes into both the 32 KiB ring at state + 8192 and dst[off..off+n), reading each preceding ring byte before writing so overlapping distances (including 32768) match sd_emit_run.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p dst off pos d lit n : W32)
+  (ring buf : List[Byte]) (fp : GProp) (args : List[Value]),
+  sd_emit_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32), T_num(T_i32)],
+      NIL),
+    NIL,
+    sd_emit_source_code)
+  && n_zeros(NIL) == SOME(NIL)
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && (
+              (
+                pts(
+                  val((p +₃₂ 8192w)),
+                  FST(sd_emit_run(val(n), off, pos, d, lit, ring, buf)))
+                * pts(
+                    val(dst),
+                    SND(sd_emit_run(val(n), off, pos, d, lit, ring, buf)))
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(args, NIL)
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(dst)),
+             V_num(ConstInt32(off)), V_num(ConstInt32(pos)),
+             V_num(ConstInt32(d)), V_num(ConstInt32(lit)),
+             V_num(ConstInt32(n))]
+         && (
+              0 < val(n)
+              && val(pos) < 32768
+              && LENGTH(ring) == 32768
+              && val((p +₃₂ 8192w)) + 32768 <= 4294967296
+              && val(dst) + LENGTH(buf) <= 4294967296
+              && val(off) + val(n) <= LENGTH(buf))
+         && (
+              (
+                pts(val((p +₃₂ 8192w)), ring)
+                * pts(val(dst), buf)
+                * fp(gs, ms))(h)),
+       sd_emit_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && (
+              (
+                pts(
+                  val((p +₃₂ 8192w)),
+                  FST(sd_emit_run(val(n), off, pos, d, lit, ring, buf)))
+                * pts(
+                    val(dst),
+                    SND(sd_emit_run(val(n), off, pos, d, lit, ring, buf)))
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == NIL
+           && (
+                (
+                  pts(
+                    val((p +₃₂ 8192w)),
+                    FST(sd_emit_run(val(n), off, pos, d, lit, ring, buf)))
+                  * pts(
+                      val(dst),
+                      SND(sd_emit_run(val(n), off, pos, d, lit, ring, buf)))
+                  * fp(gs, ms))(h))],
+       41 + 34 * val(n))
+```
+
+lemma `sd_field_source_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (need len src off used0 hold0 bits0 acc0 p got0 : W32) (input : List[Byte])
+  (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ u : W32,
+             ∃ r : W32,
+               ∃ w : W32,
+                 ∃ a : W32,
+                   ∃ g : W32,
+                     ∃ t : W32,
+                       lc == [V_num(ConstInt32(p)),
+                        V_num(ConstInt32((src +₃₂ off))),
+                        V_num(ConstInt32(off)), V_num(ConstInt32(len)),
+                        V_num(ConstInt32(need)), V_num(ConstInt32(u)),
+                        V_num(ConstInt32(r)), V_num(ConstInt32(w)),
+                        V_num(ConstInt32(a)), V_num(ConstInt32(g)),
+                        V_num(ConstInt32(t))]
+                       && val(u) <= val(len)
+                       && val(len) == LENGTH(input)
+                       && val((src +₃₂ off)) + LENGTH(input) <= 4294967296
+                       && (
+                            ∃ k : Num,
+                              k < val(need) + 1
+                              && val(need) <= val(g) + k
+                              && sd_fread(k, need, len, input, u, r, w, a, g) == sd_fread(
+                                   val(need),
+                                   need,
+                                   len,
+                                   input,
+                                   used0,
+                                   hold0,
+                                   bits0,
+                                   acc0,
+                                   got0))
+                       && (
+                            (
+                              pts(val((src +₃₂ off)), input)
+                              * pts(val(p) + 0, serialise_i32(used0))
+                              * pts(val(p) + 48, serialise_i32(hold0))
+                              * pts(val(p) + 52, serialise_i32(bits0))
+                              * pts(val(p) + 64, serialise_i32(acc0))
+                              * pts(val(p) + 68, serialise_i32(got0))
+                              * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(9),
+          Local_get(4),
+          Relop(T_i32, Relop_i(Ge(U))),
+          Br_if(1),
+          Local_get(7),
+          Testop(T_i32, Eqz),
+          If(
+            Tbv(NONE),
+            [Local_get(5), Local_get(3), Relop(T_i32, Relop_i(Eq)),
+             Br_if(2), Local_get(1), Local_get(5),
+             Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(6),
+             Local_get(5), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Add)), Local_set(5),
+             EConstNum(ConstInt32(8w)), Local_set(7)],
+            NIL),
+          Local_get(4),
+          Local_get(9),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_set(10),
+          Local_get(10),
+          Local_get(7),
+          Relop(T_i32, Relop_i(Gt(U))),
+          If(Tbv(NONE), [Local_get(7), Local_set(10)], NIL),
+          Local_get(8),
+          Local_get(6),
+          EConstNum(ConstInt32(1w)),
+          Local_get(10),
+          Binop(T_i32, Binop_i(Shl)),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Binop(T_i32, Binop_i(And)),
+          Local_get(9),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Or)),
+          Local_set(8),
+          Local_get(6),
+          Local_get(10),
+          Binop(T_i32, Binop_i(Shr(U))),
+          Local_set(6),
+          Local_get(7),
+          Local_get(10),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_set(7),
+          Local_get(9),
+          Local_get(10),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(9),
+          Br(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ u : W32,
+             ∃ r : W32,
+               ∃ w : W32,
+                 ∃ a : W32,
+                   ∃ g : W32,
+                     ∃ t : W32,
+                       lc == [V_num(ConstInt32(p)),
+                        V_num(ConstInt32((src +₃₂ off))),
+                        V_num(ConstInt32(off)), V_num(ConstInt32(len)),
+                        V_num(ConstInt32(need)), V_num(ConstInt32(u)),
+                        V_num(ConstInt32(r)), V_num(ConstInt32(w)),
+                        V_num(ConstInt32(a)), V_num(ConstInt32(g)),
+                        V_num(ConstInt32(t))]
+                       && val(u) <= val(len)
+                       && val(len) == LENGTH(input)
+                       && val((src +₃₂ off)) + LENGTH(input) <= 4294967296
+                       && sd_fread(
+                            val(need),
+                            need,
+                            len,
+                            input,
+                            used0,
+                            hold0,
+                            bits0,
+                            acc0,
+                            got0)
+                            == (u, r, w, a, g)
+                       && (
+                            (
+                              pts(val((src +₃₂ off)), input)
+                              * pts(val(p) + 0, serialise_i32(used0))
+                              * pts(val(p) + 48, serialise_i32(hold0))
+                              * pts(val(p) + 52, serialise_i32(bits0))
+                              * pts(val(p) + 64, serialise_i32(acc0))
+                              * pts(val(p) + 68, serialise_i32(got0))
+                              * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ u : W32,
+               ∃ r : W32,
+                 ∃ w : W32,
+                   ∃ a : W32,
+                     ∃ g : W32,
+                       ∃ t : W32,
+                         lc == [V_num(ConstInt32(p)),
+                          V_num(ConstInt32((src +₃₂ off))),
+                          V_num(ConstInt32(off)), V_num(ConstInt32(len)),
+                          V_num(ConstInt32(need)), V_num(ConstInt32(u)),
+                          V_num(ConstInt32(r)), V_num(ConstInt32(w)),
+                          V_num(ConstInt32(a)), V_num(ConstInt32(g)),
+                          V_num(ConstInt32(t))]
+                         && val(u) <= val(len)
+                         && val(len) == LENGTH(input)
+                         && val((src +₃₂ off)) + LENGTH(input) <= 4294967296
+                         && sd_fread(
+                              val(need),
+                              need,
+                              len,
+                              input,
+                              used0,
+                              hold0,
+                              bits0,
+                              acc0,
+                              got0)
+                              == (u, r, w, a, g)
+                         && (
+                              (
+                                pts(val((src +₃₂ off)), input)
+                                * pts(val(p) + 0, serialise_i32(used0))
+                                * pts(val(p) + 48, serialise_i32(hold0))
+                                * pts(val(p) + 52, serialise_i32(bits0))
+                                * pts(val(p) + 64, serialise_i32(acc0))
+                                * pts(val(p) + 68, serialise_i32(got0))
+                                * fp(gs, ms))(h))),
+      rp])
+```
+
+program `sd_field_source_code`
+
+Inline field from zlib.wasm/raw/stream_decode/bits.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_field_source_code ==
+  local.get 1
+  local.get 2
+  i32.add
+  local.set 1
+  local.get 0
+  i32.load offset=0 align=2**2
+  local.set 5
+  local.get 0
+  i32.load offset=48 align=2**2
+  local.set 6
+  local.get 0
+  i32.load offset=52 align=2**2
+  local.set 7
+  local.get 0
+  i32.load offset=64 align=2**2
+  local.set 8
+  local.get 0
+  i32.load offset=68 align=2**2
+  local.set 9
+  block
+    loop
+      local.get 9
+      local.get 4
+      i32.ge_u
+      br_if 1
+      local.get 7
+      i32.eqz
+      if
+        local.get 5
+        local.get 3
+        i32.eq
+        br_if 2
+        local.get 1
+        local.get 5
+        i32.add
+        i32.load8_u offset=0 align=2**0
+        local.set 6
+        local.get 5
+        i32.const 1
+        i32.add
+        local.set 5
+        i32.const 8
+        local.set 7
+      end
+      local.get 4
+      local.get 9
+      i32.sub
+      local.set 10
+      local.get 10
+      local.get 7
+      i32.gt_u
+      if
+        local.get 7
+        local.set 10
+      end
+      local.get 8
+      local.get 6
+      i32.const 1
+      local.get 10
+      i32.shl
+      i32.const 1
+      i32.sub
+      i32.and
+      local.get 9
+      i32.shl
+      i32.or
+      local.set 8
+      local.get 6
+      local.get 10
+      i32.shr_u
+      local.set 6
+      local.get 7
+      local.get 10
+      i32.sub
+      local.set 7
+      local.get 9
+      local.get 10
+      i32.add
+      local.set 9
+      br 0
+    end
+  end
+  local.get 0
+  local.get 5
+  i32.store offset=0 align=2**2
+  local.get 0
+  local.get 6
+  i32.store offset=48 align=2**2
+  local.get 0
+  local.get 7
+  i32.store offset=52 align=2**2
+  local.get 9
+  local.get 4
+  i32.lt_u
+  if (result i32)
+    local.get 0
+    local.get 8
+    i32.store offset=64 align=2**2
+    local.get 0
+    local.get 9
+    i32.store offset=68 align=2**2
+    i32.const 4294967295
+  else
+    local.get 0
+    i32.const 0
+    i32.store offset=64 align=2**2
+    local.get 0
+    i32.const 0
+    i32.store offset=68 align=2**2
+    local.get 8
+  end
+```
+
+definition `sd_field_source_native`
+
+```
+∀ (inst : Inst),
+  sd_field_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32)],
+    sd_field_source_code)
+```
+
+lemma `sd_field_source_zeros`
+
+```
+n_zeros(
+  [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32)]) == SOME(
+  [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+```
+
+theorem `sd_field_source_total`
+
+Inline WAT field reads a resumable little-endian bit-field of 0..16 bits according to sd_fread, claiming a byte from src only when the bit reservoir is empty and saving partial bits across starvation (-1).
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (p src off len need used0 hold0 bits0 acc0 got0 : W32) (input : List[Byte])
+  (fp : GProp) (args : List[Value]),
+  sd_field_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32)],
+    sd_field_source_code)
+  && n_zeros(
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32)]) == SOME(
+       [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(
+               if word_ugt(
+                 need,
+                 SND(
+                   SND(
+                     SND(
+                       SND(
+                         sd_fread(
+                           val(need),
+                           need,
+                           len,
+                           input,
+                           used0,
+                           hold0,
+                           bits0,
+                           acc0,
+                           got0)))))) { 4294967295w } else {
+                 FST(
+                   SND(
+                     SND(
+                       SND(
+                         sd_fread(
+                           val(need),
+                           need,
+                           len,
+                           input,
+                           used0,
+                           hold0,
+                           bits0,
+                           acc0,
+                           got0))))) }))]
+         && (
+              (
+                pts(val((src +₃₂ off)), input)
+                * pts(
+                    val(p) + 0,
+                    serialise_i32(
+                      FST(
+                        sd_fread(
+                          val(need),
+                          need,
+                          len,
+                          input,
+                          used0,
+                          hold0,
+                          bits0,
+                          acc0,
+                          got0))))
+                * pts(
+                    val(p) + 48,
+                    serialise_i32(
+                      FST(
+                        SND(
+                          sd_fread(
+                            val(need),
+                            need,
+                            len,
+                            input,
+                            used0,
+                            hold0,
+                            bits0,
+                            acc0,
+                            got0)))))
+                * pts(
+                    val(p) + 52,
+                    serialise_i32(
+                      FST(
+                        SND(
+                          SND(
+                            sd_fread(
+                              val(need),
+                              need,
+                              len,
+                              input,
+                              used0,
+                              hold0,
+                              bits0,
+                              acc0,
+                              got0))))))
+                * pts(
+                    val(p) + 64,
+                    serialise_i32(
+                      if word_ugt(
+                        need,
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_fread(
+                                  val(need),
+                                  need,
+                                  len,
+                                  input,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  acc0,
+                                  got0)))))) {
+                        FST(
+                          SND(
+                            SND(
+                              SND(
+                                sd_fread(
+                                  val(need),
+                                  need,
+                                  len,
+                                  input,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  acc0,
+                                  got0))))) } else { 0w }))
+                * pts(
+                    val(p) + 68,
+                    serialise_i32(
+                      if word_ugt(
+                        need,
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_fread(
+                                  val(need),
+                                  need,
+                                  len,
+                                  input,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  acc0,
+                                  got0)))))) {
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_fread(
+                                  val(need),
+                                  need,
+                                  len,
+                                  input,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  acc0,
+                                  got0))))) } else { 0w }))
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(
+              args,
+              [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(src)),
+             V_num(ConstInt32(off)), V_num(ConstInt32(len)),
+             V_num(ConstInt32(need))]
+         && (
+              val(used0) <= val(len)
+              && val(len) == LENGTH(input)
+              && val((src +₃₂ off)) + LENGTH(input) <= 4294967296)
+         && (
+              (
+                pts(val((src +₃₂ off)), input)
+                * pts(val(p) + 0, serialise_i32(used0))
+                * pts(val(p) + 48, serialise_i32(hold0))
+                * pts(val(p) + 52, serialise_i32(bits0))
+                * pts(val(p) + 64, serialise_i32(acc0))
+                * pts(val(p) + 68, serialise_i32(got0))
+                * fp(gs, ms))(h)),
+       sd_field_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(
+               if word_ugt(
+                 need,
+                 SND(
+                   SND(
+                     SND(
+                       SND(
+                         sd_fread(
+                           val(need),
+                           need,
+                           len,
+                           input,
+                           used0,
+                           hold0,
+                           bits0,
+                           acc0,
+                           got0)))))) { 4294967295w } else {
+                 FST(
+                   SND(
+                     SND(
+                       SND(
+                         sd_fread(
+                           val(need),
+                           need,
+                           len,
+                           input,
+                           used0,
+                           hold0,
+                           bits0,
+                           acc0,
+                           got0))))) }))]
+         && (
+              (
+                pts(val((src +₃₂ off)), input)
+                * pts(
+                    val(p) + 0,
+                    serialise_i32(
+                      FST(
+                        sd_fread(
+                          val(need),
+                          need,
+                          len,
+                          input,
+                          used0,
+                          hold0,
+                          bits0,
+                          acc0,
+                          got0))))
+                * pts(
+                    val(p) + 48,
+                    serialise_i32(
+                      FST(
+                        SND(
+                          sd_fread(
+                            val(need),
+                            need,
+                            len,
+                            input,
+                            used0,
+                            hold0,
+                            bits0,
+                            acc0,
+                            got0)))))
+                * pts(
+                    val(p) + 52,
+                    serialise_i32(
+                      FST(
+                        SND(
+                          SND(
+                            sd_fread(
+                              val(need),
+                              need,
+                              len,
+                              input,
+                              used0,
+                              hold0,
+                              bits0,
+                              acc0,
+                              got0))))))
+                * pts(
+                    val(p) + 64,
+                    serialise_i32(
+                      if word_ugt(
+                        need,
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_fread(
+                                  val(need),
+                                  need,
+                                  len,
+                                  input,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  acc0,
+                                  got0)))))) {
+                        FST(
+                          SND(
+                            SND(
+                              SND(
+                                sd_fread(
+                                  val(need),
+                                  need,
+                                  len,
+                                  input,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  acc0,
+                                  got0))))) } else { 0w }))
+                * pts(
+                    val(p) + 68,
+                    serialise_i32(
+                      if word_ugt(
+                        need,
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_fread(
+                                  val(need),
+                                  need,
+                                  len,
+                                  input,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  acc0,
+                                  got0)))))) {
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_fread(
+                                  val(need),
+                                  need,
+                                  len,
+                                  input,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  acc0,
+                                  got0))))) } else { 0w }))
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(
+               ConstInt32(
+                 if word_ugt(
+                   need,
+                   SND(
+                     SND(
+                       SND(
+                         SND(
+                           sd_fread(
+                             val(need),
+                             need,
+                             len,
+                             input,
+                             used0,
+                             hold0,
+                             bits0,
+                             acc0,
+                             got0)))))) { 4294967295w } else {
+                   FST(
+                     SND(
+                       SND(
+                         SND(
+                           sd_fread(
+                             val(need),
+                             need,
+                             len,
+                             input,
+                             used0,
+                             hold0,
+                             bits0,
+                             acc0,
+                             got0))))) }))]
+           && (
+                (
+                  pts(val((src +₃₂ off)), input)
+                  * pts(
+                      val(p) + 0,
+                      serialise_i32(
+                        FST(
+                          sd_fread(
+                            val(need),
+                            need,
+                            len,
+                            input,
+                            used0,
+                            hold0,
+                            bits0,
+                            acc0,
+                            got0))))
+                  * pts(
+                      val(p) + 48,
+                      serialise_i32(
+                        FST(
+                          SND(
+                            sd_fread(
+                              val(need),
+                              need,
+                              len,
+                              input,
+                              used0,
+                              hold0,
+                              bits0,
+                              acc0,
+                              got0)))))
+                  * pts(
+                      val(p) + 52,
+                      serialise_i32(
+                        FST(
+                          SND(
+                            SND(
+                              sd_fread(
+                                val(need),
+                                need,
+                                len,
+                                input,
+                                used0,
+                                hold0,
+                                bits0,
+                                acc0,
+                                got0))))))
+                  * pts(
+                      val(p) + 64,
+                      serialise_i32(
+                        if word_ugt(
+                          need,
+                          SND(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_fread(
+                                    val(need),
+                                    need,
+                                    len,
+                                    input,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    acc0,
+                                    got0)))))) {
+                          FST(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_fread(
+                                    val(need),
+                                    need,
+                                    len,
+                                    input,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    acc0,
+                                    got0))))) } else { 0w }))
+                  * pts(
+                      val(p) + 68,
+                      serialise_i32(
+                        if word_ugt(
+                          need,
+                          SND(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_fread(
+                                    val(need),
+                                    need,
+                                    len,
+                                    input,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    acc0,
+                                    got0)))))) {
+                          SND(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_fread(
+                                    val(need),
+                                    need,
+                                    len,
+                                    input,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    acc0,
+                                    got0))))) } else { 0w }))
+                  * fp(gs, ms))(h))],
+       100 + 58 * val(need))
+```
+
+lemma `sd_build_source_count_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (n allow lim tab p wid : W32) (old raw : List[Byte]) (lens : List[Num])
+  (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+      && (
+           ∃ built : List[Byte],
+             LENGTH(built) == LENGTH(old)
+             && (
+                  sd_accept(lens, val(lim), allow) → sd_canonical(
+                    built,
+                    0,
+                    lens,
+                    val(lim)))
+             && (
+                  (
+                    pts(val((p +₃₂ tab)), built)
+                    * pts(val((p +₃₂ wid)), raw)
+                    * fp(gs, ms))(h))),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ rows : List[Byte],
+             ∃ i : W32,
+               ∃ d : W32,
+                 ∃ b : W32,
+                   lc == [V_num(ConstInt32(p)),
+                    V_num(ConstInt32((p +₃₂ wid))), V_num(ConstInt32(n)),
+                    V_num(ConstInt32((p +₃₂ tab))), V_num(ConstInt32(lim)),
+                    V_num(ConstInt32(allow)), V_num(ConstInt32(i)),
+                    V_num(ConstInt32(d)), V_num(ConstInt32(b)),
+                    V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+                    V_num(ConstInt32(0w))]
+                   && (
+                        0 < val(n)
+                        && val(n) == LENGTH(lens)
+                        && LENGTH(lens) <= 288
+                        && LENGTH(raw) == LENGTH(lens)
+                        && sd_widths(raw, 0, lens)
+                        && ALL((v : Num) => v <= val(lim), lens)
+                        && 1 <= val(lim)
+                        && val(lim) <= 15
+                        && val(allow) <= 1
+                        && val((p +₃₂ wid)) + LENGTH(raw) <= 4294967296
+                        && val((p +₃₂ tab)) + LENGTH(old) <= 4294967296
+                        && 192 + 2 * LENGTH(lens) <= LENGTH(old))
+                   && LENGTH(rows) == LENGTH(old)
+                   && (
+                        val(i) < val(n)
+                        && val(n) - val(i) < val(n) + 1
+                        && sd_tally(rows, lens, val(lim), val(i)))
+                   && (
+                        (
+                          pts(val((p +₃₂ tab)), rows)
+                          * pts(val((p +₃₂ wid)), raw)
+                          * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [Local_get(1), Local_get(6), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(7), Local_get(7),
+         Local_get(4), Relop(T_i32, Relop_i(Gt(U))),
+         If(Tbv(NONE), [EConstNum(ConstInt32(0w)), Return], NIL),
+         Local_get(3), Local_get(7), EConstNum(ConstInt32(2w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Local_set(8), Local_get(8), Local_get(8), Load(T_i32, NONE, 2, 0),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+         Store(T_i32, NONE, 2, 0), Local_get(6), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Add)), Local_tee(6), Local_get(2),
+         Relop(T_i32, Relop_i(Lt(U))), Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ rows : List[Byte],
+             ∃ d : W32,
+               ∃ b : W32,
+                 lc == [V_num(ConstInt32(p)), V_num(ConstInt32((p +₃₂ wid))),
+                  V_num(ConstInt32(n)), V_num(ConstInt32((p +₃₂ tab))),
+                  V_num(ConstInt32(lim)), V_num(ConstInt32(allow)),
+                  V_num(ConstInt32(n)), V_num(ConstInt32(d)),
+                  V_num(ConstInt32(b)), V_num(ConstInt32(0w)),
+                  V_num(ConstInt32(0w)), V_num(ConstInt32(0w))]
+                 && (
+                      0 < val(n)
+                      && val(n) == LENGTH(lens)
+                      && LENGTH(lens) <= 288
+                      && LENGTH(raw) == LENGTH(lens)
+                      && sd_widths(raw, 0, lens)
+                      && ALL((v : Num) => v <= val(lim), lens)
+                      && 1 <= val(lim)
+                      && val(lim) <= 15
+                      && val(allow) <= 1
+                      && val((p +₃₂ wid)) + LENGTH(raw) <= 4294967296
+                      && val((p +₃₂ tab)) + LENGTH(old) <= 4294967296
+                      && 192 + 2 * LENGTH(lens) <= LENGTH(old))
+                 && LENGTH(rows) == LENGTH(old)
+                 && (true && sd_tally(rows, lens, val(lim), val(n)))
+                 && (
+                      (
+                        pts(val((p +₃₂ tab)), rows)
+                        * pts(val((p +₃₂ wid)), raw)
+                        * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+        && (
+             ∃ built : List[Byte],
+               LENGTH(built) == LENGTH(old)
+               && (
+                    sd_accept(lens, val(lim), allow) → sd_canonical(
+                      built,
+                      0,
+                      lens,
+                      val(lim)))
+               && (
+                    (
+                      pts(val((p +₃₂ tab)), built)
+                      * pts(val((p +₃₂ wid)), raw)
+                      * fp(gs, ms))(h)))])
+```
+
+lemma `sd_build_source_range_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (n allow lim tab p wid : W32) (old raw : List[Byte]) (lens : List[Num])
+  (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+      && (
+           ∃ built : List[Byte],
+             LENGTH(built) == LENGTH(old)
+             && (
+                  sd_accept(lens, val(lim), allow) → sd_canonical(
+                    built,
+                    0,
+                    lens,
+                    val(lim)))
+             && (
+                  (
+                    pts(val((p +₃₂ tab)), built)
+                    * pts(val((p +₃₂ wid)), raw)
+                    * fp(gs, ms))(h))),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ rows : List[Byte],
+             ∃ d : W32,
+               ∃ b : W32,
+                 lc == [V_num(ConstInt32(p)), V_num(ConstInt32((p +₃₂ wid))),
+                  V_num(ConstInt32(n)), V_num(ConstInt32((p +₃₂ tab))),
+                  V_num(ConstInt32(lim)), V_num(ConstInt32(allow)),
+                  V_num(ConstInt32(n)), V_num(ConstInt32(d)),
+                  V_num(ConstInt32(b)),
+                  V_num(ConstInt32(word(code_space(lens, val(d))))),
+                  V_num(ConstInt32(word(sd_rank_start(lens, val(d) + 1)))),
+                  V_num(ConstInt32(0w))]
+                 && (
+                      0 < val(n)
+                      && val(n) == LENGTH(lens)
+                      && LENGTH(lens) <= 288
+                      && LENGTH(raw) == LENGTH(lens)
+                      && sd_widths(raw, 0, lens)
+                      && ALL((v : Num) => v <= val(lim), lens)
+                      && 1 <= val(lim)
+                      && val(lim) <= 15
+                      && val(allow) <= 1
+                      && val((p +₃₂ wid)) + LENGTH(raw) <= 4294967296
+                      && val((p +₃₂ tab)) + LENGTH(old) <= 4294967296
+                      && 192 + 2 * LENGTH(lens) <= LENGTH(old))
+                 && LENGTH(rows) == LENGTH(old)
+                 && (
+                      val(d) < val(lim)
+                      && val(lim) - val(d) < val(lim) + 1
+                      && sd_ranges(rows, lens, val(lim), val(d)))
+                 && (
+                      (
+                        pts(val((p +₃₂ tab)), rows)
+                        * pts(val((p +₃₂ wid)), raw)
+                        * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [Local_get(7), EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+         Local_set(7), Local_get(3), Local_get(7), EConstNum(ConstInt32(2w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Local_set(8), Local_get(9), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Shl)), Local_set(9), Local_get(8),
+         Local_get(9), Store(T_i32, NONE, 2, 64), Local_get(9), Local_get(8),
+         Load(T_i32, NONE, 2, 0), Binop(T_i32, Binop_i(Add)), Local_set(9),
+         Local_get(10), Local_get(8), Load(T_i32, NONE, 2, 0),
+         Binop(T_i32, Binop_i(Add)), Local_set(10), Local_get(8),
+         Local_get(10), Store(T_i32, NONE, 2, 128), Local_get(7),
+         Local_get(4), Relop(T_i32, Relop_i(Lt(U))), Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ rows : List[Byte],
+             ∃ b : W32,
+               lc == [V_num(ConstInt32(p)), V_num(ConstInt32((p +₃₂ wid))),
+                V_num(ConstInt32(n)), V_num(ConstInt32((p +₃₂ tab))),
+                V_num(ConstInt32(lim)), V_num(ConstInt32(allow)),
+                V_num(ConstInt32(n)), V_num(ConstInt32(lim)),
+                V_num(ConstInt32(b)),
+                V_num(ConstInt32(word(code_space(lens, val(lim))))),
+                V_num(ConstInt32(word(sd_rank_start(lens, val(lim) + 1)))),
+                V_num(ConstInt32(0w))]
+               && (
+                    0 < val(n)
+                    && val(n) == LENGTH(lens)
+                    && LENGTH(lens) <= 288
+                    && LENGTH(raw) == LENGTH(lens)
+                    && sd_widths(raw, 0, lens)
+                    && ALL((v : Num) => v <= val(lim), lens)
+                    && 1 <= val(lim)
+                    && val(lim) <= 15
+                    && val(allow) <= 1
+                    && val((p +₃₂ wid)) + LENGTH(raw) <= 4294967296
+                    && val((p +₃₂ tab)) + LENGTH(old) <= 4294967296
+                    && 192 + 2 * LENGTH(lens) <= LENGTH(old))
+               && LENGTH(rows) == LENGTH(old)
+               && (true && sd_ranges(rows, lens, val(lim), val(lim)))
+               && (
+                    (
+                      pts(val((p +₃₂ tab)), rows)
+                      * pts(val((p +₃₂ wid)), raw)
+                      * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+        && (
+             ∃ built : List[Byte],
+               LENGTH(built) == LENGTH(old)
+               && (
+                    sd_accept(lens, val(lim), allow) → sd_canonical(
+                      built,
+                      0,
+                      lens,
+                      val(lim)))
+               && (
+                    (
+                      pts(val((p +₃₂ tab)), built)
+                      * pts(val((p +₃₂ wid)), raw)
+                      * fp(gs, ms))(h)))])
+```
+
+lemma `sd_build_source_scatter_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (n allow lim tab p wid : W32) (old raw : List[Byte]) (lens : List[Num])
+  (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+      && (
+           ∃ built : List[Byte],
+             LENGTH(built) == LENGTH(old)
+             && (
+                  sd_accept(lens, val(lim), allow) → sd_canonical(
+                    built,
+                    0,
+                    lens,
+                    val(lim)))
+             && (
+                  (
+                    pts(val((p +₃₂ tab)), built)
+                    * pts(val((p +₃₂ wid)), raw)
+                    * fp(gs, ms))(h))),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ rows : List[Byte],
+             ∃ i : W32,
+               ∃ d : W32,
+                 ∃ b : W32,
+                   ∃ slot_ : W32,
+                     lc == [
+                       V_num(ConstInt32(p)),
+                       V_num(ConstInt32((p +₃₂ wid))),
+                       V_num(ConstInt32(n)),
+                       V_num(ConstInt32((p +₃₂ tab))),
+                       V_num(ConstInt32(lim)),
+                       V_num(ConstInt32(allow)),
+                       V_num(ConstInt32(i)),
+                       V_num(ConstInt32(d)),
+                       V_num(ConstInt32(b)),
+                       V_num(ConstInt32(word(code_space(lens, val(lim))))),
+                       V_num(
+                         ConstInt32(word(sd_rank_start(lens, val(lim) + 1)))),
+                       V_num(ConstInt32(slot_))]
+                     && (
+                          0 < val(n)
+                          && val(n) == LENGTH(lens)
+                          && LENGTH(lens) <= 288
+                          && LENGTH(raw) == LENGTH(lens)
+                          && sd_widths(raw, 0, lens)
+                          && ALL((v : Num) => v <= val(lim), lens)
+                          && 1 <= val(lim)
+                          && val(lim) <= 15
+                          && val(allow) <= 1
+                          && val((p +₃₂ wid)) + LENGTH(raw) <= 4294967296
+                          && val((p +₃₂ tab)) + LENGTH(old) <= 4294967296
+                          && 192 + 2 * LENGTH(lens) <= LENGTH(old))
+                     && LENGTH(rows) == LENGTH(old)
+                     && (
+                          val(i) < val(n) + 1
+                          && (0 < val(i) && val(i) <= val(n))
+                          && sd_accept(lens, val(lim), allow)
+                          && sd_scatter(rows, lens, val(lim), val(i)))
+                     && (
+                          (
+                            pts(val((p +₃₂ tab)), rows)
+                            * pts(val((p +₃₂ wid)), raw)
+                            * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(6),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_set(6),
+          Local_get(1),
+          Local_get(6),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+          Local_tee(7),
+          If(
+            Tbv(NONE),
+            [Local_get(3), Local_get(7), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Local_set(8), Local_get(8), Load(T_i32, NONE, 2, 128),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Sub)),
+             Local_set(11), Local_get(8), Local_get(11),
+             Store(T_i32, NONE, 2, 128), Local_get(3), Local_get(11),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shl)),
+             Binop(T_i32, Binop_i(Add)), Local_get(6),
+             Store(T_i32, SOME(Tp_i16), 1, 192)],
+            NIL),
+          Local_get(6),
+          Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ rows : List[Byte],
+             ∃ d : W32,
+               ∃ b : W32,
+                 ∃ slot_ : W32,
+                   lc == [
+                     V_num(ConstInt32(p)),
+                     V_num(ConstInt32((p +₃₂ wid))),
+                     V_num(ConstInt32(n)),
+                     V_num(ConstInt32((p +₃₂ tab))),
+                     V_num(ConstInt32(lim)),
+                     V_num(ConstInt32(allow)),
+                     V_num(ConstInt32(0w)),
+                     V_num(ConstInt32(d)),
+                     V_num(ConstInt32(b)),
+                     V_num(ConstInt32(word(code_space(lens, val(lim))))),
+                     V_num(
+                       ConstInt32(word(sd_rank_start(lens, val(lim) + 1)))),
+                     V_num(ConstInt32(slot_))]
+                   && (
+                        0 < val(n)
+                        && val(n) == LENGTH(lens)
+                        && LENGTH(lens) <= 288
+                        && LENGTH(raw) == LENGTH(lens)
+                        && sd_widths(raw, 0, lens)
+                        && ALL((v : Num) => v <= val(lim), lens)
+                        && 1 <= val(lim)
+                        && val(lim) <= 15
+                        && val(allow) <= 1
+                        && val((p +₃₂ wid)) + LENGTH(raw) <= 4294967296
+                        && val((p +₃₂ tab)) + LENGTH(old) <= 4294967296
+                        && 192 + 2 * LENGTH(lens) <= LENGTH(old))
+                   && LENGTH(rows) == LENGTH(old)
+                   && (
+                        true
+                        && sd_accept(lens, val(lim), allow)
+                        && sd_scatter(rows, lens, val(lim), val(0w)))
+                   && (
+                        (
+                          pts(val((p +₃₂ tab)), rows)
+                          * pts(val((p +₃₂ wid)), raw)
+                          * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+        && (
+             ∃ built : List[Byte],
+               LENGTH(built) == LENGTH(old)
+               && (
+                    sd_accept(lens, val(lim), allow) → sd_canonical(
+                      built,
+                      0,
+                      lens,
+                      val(lim)))
+               && (
+                    (
+                      pts(val((p +₃₂ tab)), built)
+                      * pts(val((p +₃₂ wid)), raw)
+                      * fp(gs, ms))(h)))])
+```
+
+program `sd_build_source_code`
+
+Inline build from zlib.wasm/raw/stream_decode/huffman.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_build_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.set 1
+  local.get 0
+  local.get 3
+  i32.add
+  local.set 3
+  local.get 3
+  i32.const 0
+  i32.const 64
+  memory.fill
+  loop
+    local.get 1
+    local.get 6
+    i32.add
+    i32.load8_u offset=0 align=2**0
+    local.set 7
+    local.get 7
+    local.get 4
+    i32.gt_u
+    if
+      i32.const 0
+      return
+    end
+    local.get 3
+    local.get 7
+    i32.const 2
+    i32.shl
+    i32.add
+    local.set 8
+    local.get 8
+    local.get 8
+    i32.load offset=0 align=2**2
+    i32.const 1
+    i32.add
+    i32.store offset=0 align=2**2
+    local.get 6
+    i32.const 1
+    i32.add
+    local.tee 6
+    local.get 2
+    i32.lt_u
+    br_if 0
+  end
+  i32.const 0
+  local.set 7
+  loop
+    local.get 7
+    i32.const 1
+    i32.add
+    local.set 7
+    local.get 3
+    local.get 7
+    i32.const 2
+    i32.shl
+    i32.add
+    local.set 8
+    local.get 9
+    i32.const 1
+    i32.shl
+    local.set 9
+    local.get 8
+    local.get 9
+    i32.store offset=64 align=2**2
+    local.get 9
+    local.get 8
+    i32.load offset=0 align=2**2
+    i32.add
+    local.set 9
+    local.get 10
+    local.get 8
+    i32.load offset=0 align=2**2
+    i32.add
+    local.set 10
+    local.get 8
+    local.get 10
+    i32.store offset=128 align=2**2
+    local.get 7
+    local.get 4
+    i32.lt_u
+    br_if 0
+  end
+  local.get 3
+  local.get 10
+  local.get 4
+  local.get 10
+  i32.const 1
+  i32.le_u
+  select
+  i32.store offset=0 align=2**2
+  local.get 9
+  i32.const 1
+  local.get 4
+  i32.shl
+  i32.ne
+  if
+    local.get 5
+    local.get 10
+    i32.eqz
+    i32.and
+    if
+      i32.const 1
+      return
+    end
+    local.get 4
+    i32.const 7
+    i32.eq
+    local.get 10
+    i32.const 1
+    i32.ne
+    local.get 3
+    i32.load offset=4 align=2**2
+    i32.const 1
+    i32.ne
+    i32.or
+    i32.or
+    if
+      i32.const 0
+      return
+    end
+  end
+  loop
+    local.get 6
+    i32.const 1
+    i32.sub
+    local.set 6
+    local.get 1
+    local.get 6
+    i32.add
+    i32.load8_u offset=0 align=2**0
+    local.tee 7
+    if
+      local.get 3
+      local.get 7
+      i32.const 2
+      i32.shl
+      i32.add
+      local.set 8
+      local.get 8
+      i32.load offset=128 align=2**2
+      i32.const 1
+      i32.sub
+      local.set 11
+      local.get 8
+      local.get 11
+      i32.store offset=128 align=2**2
+      local.get 3
+      local.get 11
+      i32.const 1
+      i32.shl
+      i32.add
+      local.get 6
+      i32.store16 offset=192 align=2**1
+    end
+    local.get 6
+    br_if 0
+  end
+  i32.const 1
+```
+
+definition `sd_build_source_native`
+
+```
+∀ (inst : Inst),
+  sd_build_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32)],
+    sd_build_source_code)
+```
+
+lemma `sd_build_source_zeros`
+
+```
+n_zeros(
+  [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32)]) == SOME(
+  [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+```
+
+theorem `sd_build_source_total`
+
+Inline WAT build tallies code widths, computes canonical first codes and cumulative ranks, checks Kraft completeness (plus singletons for LL/D and empty trees when allow_empty == 1), and scatters symbols in stable order to produce sd_canonical.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p wid n tab lim allow : W32)
+  (old raw : List[Byte]) (lens : List[Num]) (fp : GProp) (args : List[Value]),
+  sd_build_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32)],
+    sd_build_source_code)
+  && n_zeros(
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32)]) == SOME(
+       [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+         && (
+              ∃ built : List[Byte],
+                LENGTH(built) == LENGTH(old)
+                && (
+                     sd_accept(lens, val(lim), allow) → sd_canonical(
+                       built,
+                       0,
+                       lens,
+                       val(lim)))
+                && (
+                     (
+                       pts(val((p +₃₂ tab)), built)
+                       * pts(val((p +₃₂ wid)), raw)
+                       * fp(gs, ms))(h))),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(
+              args,
+              [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(wid)),
+             V_num(ConstInt32(n)), V_num(ConstInt32(tab)),
+             V_num(ConstInt32(lim)), V_num(ConstInt32(allow))]
+         && (
+              0 < val(n)
+              && val(n) == LENGTH(lens)
+              && LENGTH(lens) <= 288
+              && LENGTH(raw) == LENGTH(lens)
+              && sd_widths(raw, 0, lens)
+              && ALL((v : Num) => v <= val(lim), lens)
+              && 1 <= val(lim)
+              && val(lim) <= 15
+              && val(allow) <= 1
+              && val((p +₃₂ wid)) + LENGTH(raw) <= 4294967296
+              && val((p +₃₂ tab)) + LENGTH(old) <= 4294967296
+              && 192 + 2 * LENGTH(lens) <= LENGTH(old))
+         && (
+              (
+                pts(val((p +₃₂ tab)), old)
+                * pts(val((p +₃₂ wid)), raw)
+                * fp(gs, ms))(h)),
+       sd_build_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+         && (
+              ∃ built : List[Byte],
+                LENGTH(built) == LENGTH(old)
+                && (
+                     sd_accept(lens, val(lim), allow) → sd_canonical(
+                       built,
+                       0,
+                       lens,
+                       val(lim)))
+                && (
+                     (
+                       pts(val((p +₃₂ tab)), built)
+                       * pts(val((p +₃₂ wid)), raw)
+                       * fp(gs, ms))(h))),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(ConstInt32(wasm_bool(sd_accept(lens, val(lim), allow))))]
+           && (
+                ∃ built : List[Byte],
+                  LENGTH(built) == LENGTH(old)
+                  && (
+                       sd_accept(lens, val(lim), allow) → sd_canonical(
+                         built,
+                         0,
+                         lens,
+                         val(lim)))
+                  && (
+                       (
+                         pts(val((p +₃₂ tab)), built)
+                         * pts(val((p +₃₂ wid)), raw)
+                         * fp(gs, ms))(h)))],
+       8589934731 + 64 * val(n) + 33 * val(lim))
+```
+
+lemma `sd_symbol_source_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (len cap tab src off used0 hold0 bits0 code0 p depth0 : W32)
+  (rows input : List[Byte]) (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ u : W32,
+             ∃ r : W32,
+               ∃ w : W32,
+                 ∃ a : W32,
+                   ∃ g : W32,
+                     ∃ b : W32,
+                       ∃ j : W32,
+                         lc == [V_num(ConstInt32(p)),
+                          V_num(ConstInt32((src +₃₂ off))),
+                          V_num(ConstInt32(off)), V_num(ConstInt32(len)),
+                          V_num(ConstInt32((p +₃₂ tab))),
+                          V_num(ConstInt32(cap)), V_num(ConstInt32(u)),
+                          V_num(ConstInt32(r)), V_num(ConstInt32(w)),
+                          V_num(ConstInt32(a)), V_num(ConstInt32(g)),
+                          V_num(ConstInt32(b)), V_num(ConstInt32(j)),
+                          V_num(ConstInt32(4294967294w))]
+                         && (
+                              val(u) <= val(len)
+                              && val(len) == LENGTH(input)
+                              && val((src +₃₂ off)) + LENGTH(input) <= 4294967296
+                              && val((p +₃₂ tab)) + LENGTH(rows) <= 4294967296
+                              && 192 + 2 * val(cap) <= LENGTH(rows))
+                         && (
+                              ∃ k : Num,
+                                k < 15 + 1
+                                && val(g) < 15
+                                && val(g) + k == 15
+                                && sd_search(
+                                     k,
+                                     len,
+                                     input,
+                                     rows,
+                                     cap,
+                                     u,
+                                     r,
+                                     w,
+                                     a,
+                                     g) == sd_search(
+                                     15 - val(depth0),
+                                     len,
+                                     input,
+                                     rows,
+                                     cap,
+                                     used0,
+                                     hold0,
+                                     bits0,
+                                     code0,
+                                     depth0))
+                         && (
+                              (
+                                pts(val((p +₃₂ tab)), rows)
+                                * pts(val((src +₃₂ off)), input)
+                                * pts(val(p) + 0, serialise_i32(used0))
+                                * pts(val(p) + 48, serialise_i32(hold0))
+                                * pts(val(p) + 52, serialise_i32(bits0))
+                                * pts(val(p) + 72, serialise_i32(code0))
+                                * pts(val(p) + 76, serialise_i32(depth0))
+                                * fp(gs, ms))(h))),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(10),
+          Local_get(4),
+          Load(T_i32, NONE, 2, 0),
+          Relop(T_i32, Relop_i(Ge(U))),
+          Br_if(1),
+          Local_get(8),
+          Testop(T_i32, Eqz),
+          If(
+            Tbv(NONE),
+            [
+              Local_get(6),
+              Local_get(3),
+              Relop(T_i32, Relop_i(Eq)),
+              If(
+                Tbv(NONE),
+                [EConstNum(ConstInt32(4294967295w)), Local_set(13),
+                 Br(3)],
+                NIL),
+              Local_get(1),
+              Local_get(6),
+              Binop(T_i32, Binop_i(Add)),
+              Load(T_i32, SOME((Tp_i8, U)), 0, 0),
+              Local_set(7),
+              Local_get(6),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(6),
+              EConstNum(ConstInt32(8w)),
+              Local_set(8)],
+            NIL),
+          Local_get(9),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Local_get(7),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(And)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(9),
+          Local_get(7),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Shr(U))),
+          Local_set(7),
+          Local_get(8),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_set(8),
+          Local_get(10),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(10),
+          Local_get(4),
+          Local_get(10),
+          EConstNum(ConstInt32(2w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(11),
+          Local_get(9),
+          Local_get(11),
+          Load(T_i32, NONE, 2, 64),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_set(12),
+          Local_get(12),
+          Local_get(11),
+          Load(T_i32, NONE, 2, 0),
+          Relop(T_i32, Relop_i(Lt(U))),
+          If(
+            Tbv(NONE),
+            [Local_get(12), Local_get(11), Load(T_i32, NONE, 2, 128),
+             Binop(T_i32, Binop_i(Add)), Local_set(12), Local_get(12),
+             Local_get(5), Relop(T_i32, Relop_i(Ge(U))), Br_if(2),
+             Local_get(4), Local_get(12), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i16, U)), 1, 192), Local_set(13), Br(2)],
+            NIL),
+          Local_get(10),
+          EConstNum(ConstInt32(15w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == NIL
+      && (
+           ∃ u : W32,
+             ∃ r : W32,
+               ∃ w : W32,
+                 ∃ a : W32,
+                   ∃ g : W32,
+                     ∃ b : W32,
+                       ∃ j : W32,
+                         ∃ result : W32,
+                           lc == [V_num(ConstInt32(p)),
+                            V_num(ConstInt32((src +₃₂ off))),
+                            V_num(ConstInt32(off)), V_num(ConstInt32(len)),
+                            V_num(ConstInt32((p +₃₂ tab))),
+                            V_num(ConstInt32(cap)), V_num(ConstInt32(u)),
+                            V_num(ConstInt32(r)), V_num(ConstInt32(w)),
+                            V_num(ConstInt32(a)), V_num(ConstInt32(g)),
+                            V_num(ConstInt32(b)), V_num(ConstInt32(j)),
+                            V_num(ConstInt32(result))]
+                           && (
+                                val(u) <= val(len)
+                                && val(len) == LENGTH(input)
+                                && val((src +₃₂ off)) + LENGTH(input) <= 4294967296
+                                && val((p +₃₂ tab)) + LENGTH(rows) <= 4294967296
+                                && 192 + 2 * val(cap) <= LENGTH(rows))
+                           && sd_search(
+                                15 - val(depth0),
+                                len,
+                                input,
+                                rows,
+                                cap,
+                                used0,
+                                hold0,
+                                bits0,
+                                code0,
+                                depth0)
+                                == (u, r, w, a, g, result)
+                           && (
+                                (
+                                  pts(val((p +₃₂ tab)), rows)
+                                  * pts(val((src +₃₂ off)), input)
+                                  * pts(val(p) + 0, serialise_i32(used0))
+                                  * pts(val(p) + 48, serialise_i32(hold0))
+                                  * pts(val(p) + 52, serialise_i32(bits0))
+                                  * pts(val(p) + 72, serialise_i32(code0))
+                                  * pts(val(p) + 76, serialise_i32(depth0))
+                                  * fp(gs, ms))(h))),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == NIL
+        && (
+             ∃ u : W32,
+               ∃ r : W32,
+                 ∃ w : W32,
+                   ∃ a : W32,
+                     ∃ g : W32,
+                       ∃ b : W32,
+                         ∃ j : W32,
+                           ∃ result : W32,
+                             lc == [V_num(ConstInt32(p)),
+                              V_num(ConstInt32((src +₃₂ off))),
+                              V_num(ConstInt32(off)), V_num(ConstInt32(len)),
+                              V_num(ConstInt32((p +₃₂ tab))),
+                              V_num(ConstInt32(cap)), V_num(ConstInt32(u)),
+                              V_num(ConstInt32(r)), V_num(ConstInt32(w)),
+                              V_num(ConstInt32(a)), V_num(ConstInt32(g)),
+                              V_num(ConstInt32(b)), V_num(ConstInt32(j)),
+                              V_num(ConstInt32(result))]
+                             && (
+                                  val(u) <= val(len)
+                                  && val(len) == LENGTH(input)
+                                  && val((src +₃₂ off)) + LENGTH(input) <= 4294967296
+                                  && val((p +₃₂ tab)) + LENGTH(rows) <= 4294967296
+                                  && 192 + 2 * val(cap) <= LENGTH(rows))
+                             && sd_search(
+                                  15 - val(depth0),
+                                  len,
+                                  input,
+                                  rows,
+                                  cap,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  code0,
+                                  depth0)
+                                  == (u, r, w, a, g, result)
+                             && (
+                                  (
+                                    pts(val((p +₃₂ tab)), rows)
+                                    * pts(val((src +₃₂ off)), input)
+                                    * pts(val(p) + 0, serialise_i32(used0))
+                                    * pts(
+                                        val(p) + 48,
+                                        serialise_i32(hold0))
+                                    * pts(
+                                        val(p) + 52,
+                                        serialise_i32(bits0))
+                                    * pts(
+                                        val(p) + 72,
+                                        serialise_i32(code0))
+                                    * pts(
+                                        val(p) + 76,
+                                        serialise_i32(depth0))
+                                    * fp(gs, ms))(h))),
+      rp])
+```
+
+program `sd_symbol_source_code`
+
+Inline symbol from zlib.wasm/raw/stream_decode/huffman.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_symbol_source_code ==
+  local.get 1
+  local.get 2
+  i32.add
+  local.set 1
+  local.get 0
+  local.get 4
+  i32.add
+  local.set 4
+  local.get 0
+  i32.load offset=0 align=2**2
+  local.set 6
+  local.get 0
+  i32.load offset=48 align=2**2
+  local.set 7
+  local.get 0
+  i32.load offset=52 align=2**2
+  local.set 8
+  local.get 0
+  i32.load offset=72 align=2**2
+  local.set 9
+  local.get 0
+  i32.load offset=76 align=2**2
+  local.set 10
+  i32.const 4294967294
+  local.set 13
+  block
+    loop
+      local.get 10
+      local.get 4
+      i32.load offset=0 align=2**2
+      i32.ge_u
+      br_if 1
+      local.get 8
+      i32.eqz
+      if
+        local.get 6
+        local.get 3
+        i32.eq
+        if
+          i32.const 4294967295
+          local.set 13
+          br 3
+        end
+        local.get 1
+        local.get 6
+        i32.add
+        i32.load8_u offset=0 align=2**0
+        local.set 7
+        local.get 6
+        i32.const 1
+        i32.add
+        local.set 6
+        i32.const 8
+        local.set 8
+      end
+      local.get 9
+      i32.const 1
+      i32.shl
+      local.get 7
+      i32.const 1
+      i32.and
+      i32.add
+      local.set 9
+      local.get 7
+      i32.const 1
+      i32.shr_u
+      local.set 7
+      local.get 8
+      i32.const 1
+      i32.sub
+      local.set 8
+      local.get 10
+      i32.const 1
+      i32.add
+      local.set 10
+      local.get 4
+      local.get 10
+      i32.const 2
+      i32.shl
+      i32.add
+      local.set 11
+      local.get 9
+      local.get 11
+      i32.load offset=64 align=2**2
+      i32.sub
+      local.set 12
+      local.get 12
+      local.get 11
+      i32.load offset=0 align=2**2
+      i32.lt_u
+      if
+        local.get 12
+        local.get 11
+        i32.load offset=128 align=2**2
+        i32.add
+        local.set 12
+        local.get 12
+        local.get 5
+        i32.ge_u
+        br_if 2
+        local.get 4
+        local.get 12
+        i32.const 1
+        i32.shl
+        i32.add
+        i32.load16_u offset=192 align=2**1
+        local.set 13
+        br 2
+      end
+      local.get 10
+      i32.const 15
+      i32.lt_u
+      br_if 0
+    end
+  end
+  local.get 0
+  local.get 6
+  i32.store offset=0 align=2**2
+  local.get 0
+  local.get 7
+  i32.store offset=48 align=2**2
+  local.get 0
+  local.get 8
+  i32.store offset=52 align=2**2
+  local.get 13
+  i32.const 4294967295
+  i32.ne
+  if
+    i32.const 0
+    local.set 9
+    i32.const 0
+    local.set 10
+  end
+  local.get 0
+  local.get 9
+  i32.store offset=72 align=2**2
+  local.get 0
+  local.get 10
+  i32.store offset=76 align=2**2
+  local.get 13
+```
+
+definition `sd_symbol_source_native`
+
+```
+∀ (inst : Inst),
+  sd_symbol_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+    sd_symbol_source_code)
+```
+
+lemma `sd_symbol_source_zeros`
+
+```
+n_zeros(
+  [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32), T_num(T_i32), T_num(T_i32)]) == SOME(
+  [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+```
+
+theorem `sd_symbol_source_total`
+
+Inline WAT symbol searches MSB-first in the canonical Huffman table up to row-zero search bound (<= 15 bits) according to sd_search, saving the partial prefix on starvation (-1) and rejecting unused or out-of-range codes (-2).
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (p src off len tab cap used0 hold0 bits0 code0 depth0 : W32)
+  (input rows : List[Byte]) (fp : GProp) (args : List[Value]),
+  sd_symbol_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32)],
+    sd_symbol_source_code)
+  && n_zeros(
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32), T_num(T_i32), T_num(T_i32)]) == SOME(
+       [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(
+               SND(
+                 SND(
+                   SND(
+                     SND(
+                       SND(
+                         sd_search(
+                           15 - val(depth0),
+                           len,
+                           input,
+                           rows,
+                           cap,
+                           used0,
+                           hold0,
+                           bits0,
+                           code0,
+                           depth0))))))))]
+         && (
+              (
+                pts(val((p +₃₂ tab)), rows)
+                * pts(val((src +₃₂ off)), input)
+                * pts(
+                    val(p) + 0,
+                    serialise_i32(
+                      FST(
+                        sd_search(
+                          15 - val(depth0),
+                          len,
+                          input,
+                          rows,
+                          cap,
+                          used0,
+                          hold0,
+                          bits0,
+                          code0,
+                          depth0))))
+                * pts(
+                    val(p) + 48,
+                    serialise_i32(
+                      FST(
+                        SND(
+                          sd_search(
+                            15 - val(depth0),
+                            len,
+                            input,
+                            rows,
+                            cap,
+                            used0,
+                            hold0,
+                            bits0,
+                            code0,
+                            depth0)))))
+                * pts(
+                    val(p) + 52,
+                    serialise_i32(
+                      FST(
+                        SND(
+                          SND(
+                            sd_search(
+                              15 - val(depth0),
+                              len,
+                              input,
+                              rows,
+                              cap,
+                              used0,
+                              hold0,
+                              bits0,
+                              code0,
+                              depth0))))))
+                * pts(
+                    val(p) + 72,
+                    serialise_i32(
+                      if SND(
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_search(
+                                  15 - val(depth0),
+                                  len,
+                                  input,
+                                  rows,
+                                  cap,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  code0,
+                                  depth0)))))) == 4294967295w {
+                        FST(
+                          SND(
+                            SND(
+                              SND(
+                                sd_search(
+                                  15 - val(depth0),
+                                  len,
+                                  input,
+                                  rows,
+                                  cap,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  code0,
+                                  depth0))))) } else { 0w }))
+                * pts(
+                    val(p) + 76,
+                    serialise_i32(
+                      if SND(
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_search(
+                                  15 - val(depth0),
+                                  len,
+                                  input,
+                                  rows,
+                                  cap,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  code0,
+                                  depth0)))))) == 4294967295w {
+                        FST(
+                          SND(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_search(
+                                    15 - val(depth0),
+                                    len,
+                                    input,
+                                    rows,
+                                    cap,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    code0,
+                                    depth0)))))) } else { 0w }))
+                * fp(gs, ms))(h)),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(
+              args,
+              [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(src)),
+             V_num(ConstInt32(off)), V_num(ConstInt32(len)),
+             V_num(ConstInt32(tab)), V_num(ConstInt32(cap))]
+         && (
+              val(depth0) < 15
+              && val(used0) <= val(len)
+              && val(len) == LENGTH(input)
+              && val((src +₃₂ off)) + LENGTH(input) <= 4294967296
+              && val((p +₃₂ tab)) + LENGTH(rows) <= 4294967296
+              && 192 + 2 * val(cap) <= LENGTH(rows))
+         && (
+              (
+                pts(val((p +₃₂ tab)), rows)
+                * pts(val((src +₃₂ off)), input)
+                * pts(val(p) + 0, serialise_i32(used0))
+                * pts(val(p) + 48, serialise_i32(hold0))
+                * pts(val(p) + 52, serialise_i32(bits0))
+                * pts(val(p) + 72, serialise_i32(code0))
+                * pts(val(p) + 76, serialise_i32(depth0))
+                * fp(gs, ms))(h)),
+       sd_symbol_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [
+           V_num(
+             ConstInt32(
+               SND(
+                 SND(
+                   SND(
+                     SND(
+                       SND(
+                         sd_search(
+                           15 - val(depth0),
+                           len,
+                           input,
+                           rows,
+                           cap,
+                           used0,
+                           hold0,
+                           bits0,
+                           code0,
+                           depth0))))))))]
+         && (
+              (
+                pts(val((p +₃₂ tab)), rows)
+                * pts(val((src +₃₂ off)), input)
+                * pts(
+                    val(p) + 0,
+                    serialise_i32(
+                      FST(
+                        sd_search(
+                          15 - val(depth0),
+                          len,
+                          input,
+                          rows,
+                          cap,
+                          used0,
+                          hold0,
+                          bits0,
+                          code0,
+                          depth0))))
+                * pts(
+                    val(p) + 48,
+                    serialise_i32(
+                      FST(
+                        SND(
+                          sd_search(
+                            15 - val(depth0),
+                            len,
+                            input,
+                            rows,
+                            cap,
+                            used0,
+                            hold0,
+                            bits0,
+                            code0,
+                            depth0)))))
+                * pts(
+                    val(p) + 52,
+                    serialise_i32(
+                      FST(
+                        SND(
+                          SND(
+                            sd_search(
+                              15 - val(depth0),
+                              len,
+                              input,
+                              rows,
+                              cap,
+                              used0,
+                              hold0,
+                              bits0,
+                              code0,
+                              depth0))))))
+                * pts(
+                    val(p) + 72,
+                    serialise_i32(
+                      if SND(
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_search(
+                                  15 - val(depth0),
+                                  len,
+                                  input,
+                                  rows,
+                                  cap,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  code0,
+                                  depth0)))))) == 4294967295w {
+                        FST(
+                          SND(
+                            SND(
+                              SND(
+                                sd_search(
+                                  15 - val(depth0),
+                                  len,
+                                  input,
+                                  rows,
+                                  cap,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  code0,
+                                  depth0))))) } else { 0w }))
+                * pts(
+                    val(p) + 76,
+                    serialise_i32(
+                      if SND(
+                        SND(
+                          SND(
+                            SND(
+                              SND(
+                                sd_search(
+                                  15 - val(depth0),
+                                  len,
+                                  input,
+                                  rows,
+                                  cap,
+                                  used0,
+                                  hold0,
+                                  bits0,
+                                  code0,
+                                  depth0)))))) == 4294967295w {
+                        FST(
+                          SND(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_search(
+                                    15 - val(depth0),
+                                    len,
+                                    input,
+                                    rows,
+                                    cap,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    code0,
+                                    depth0)))))) } else { 0w }))
+                * fp(gs, ms))(h)),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [
+             V_num(
+               ConstInt32(
+                 SND(
+                   SND(
+                     SND(
+                       SND(
+                         SND(
+                           sd_search(
+                             15 - val(depth0),
+                             len,
+                             input,
+                             rows,
+                             cap,
+                             used0,
+                             hold0,
+                             bits0,
+                             code0,
+                             depth0))))))))]
+           && (
+                (
+                  pts(val((p +₃₂ tab)), rows)
+                  * pts(val((src +₃₂ off)), input)
+                  * pts(
+                      val(p) + 0,
+                      serialise_i32(
+                        FST(
+                          sd_search(
+                            15 - val(depth0),
+                            len,
+                            input,
+                            rows,
+                            cap,
+                            used0,
+                            hold0,
+                            bits0,
+                            code0,
+                            depth0))))
+                  * pts(
+                      val(p) + 48,
+                      serialise_i32(
+                        FST(
+                          SND(
+                            sd_search(
+                              15 - val(depth0),
+                              len,
+                              input,
+                              rows,
+                              cap,
+                              used0,
+                              hold0,
+                              bits0,
+                              code0,
+                              depth0)))))
+                  * pts(
+                      val(p) + 52,
+                      serialise_i32(
+                        FST(
+                          SND(
+                            SND(
+                              sd_search(
+                                15 - val(depth0),
+                                len,
+                                input,
+                                rows,
+                                cap,
+                                used0,
+                                hold0,
+                                bits0,
+                                code0,
+                                depth0))))))
+                  * pts(
+                      val(p) + 72,
+                      serialise_i32(
+                        if SND(
+                          SND(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_search(
+                                    15 - val(depth0),
+                                    len,
+                                    input,
+                                    rows,
+                                    cap,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    code0,
+                                    depth0)))))) == 4294967295w {
+                          FST(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_search(
+                                    15 - val(depth0),
+                                    len,
+                                    input,
+                                    rows,
+                                    cap,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    code0,
+                                    depth0))))) } else { 0w }))
+                  * pts(
+                      val(p) + 76,
+                      serialise_i32(
+                        if SND(
+                          SND(
+                            SND(
+                              SND(
+                                SND(
+                                  sd_search(
+                                    15 - val(depth0),
+                                    len,
+                                    input,
+                                    rows,
+                                    cap,
+                                    used0,
+                                    hold0,
+                                    bits0,
+                                    code0,
+                                    depth0)))))) == 4294967295w {
+                          FST(
+                            SND(
+                              SND(
+                                SND(
+                                  SND(
+                                    sd_search(
+                                      15 - val(depth0),
+                                      len,
+                                      input,
+                                      rows,
+                                      cap,
+                                      used0,
+                                      hold0,
+                                      bits0,
+                                      code0,
+                                      depth0)))))) } else { 0w }))
+                  * fp(gs, ms))(h))],
+       1297)
+```
+
+lemma `sd_src_rev_word_step`
+
+```
+∀ (rev code : W32)
+if
+  1. val(rev) < 1024
+then
+  val((rev <<₃₂ 1w |₃₂ code &₃₂ 1w)) == 2 * val(rev) + MOD(val(code), 2)
+  && val((code >>>₃₂ 1w)) == DIV(val(code), 2)
+```
+
+lemma `sd_fr_source_rev_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (krank drank : Num)
+  (root rows : List[Byte]) (lens : List[Num]) (rbits roff p toff : W32)
+  (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ root1 : List[Byte],
+        ∃ maxd : W32,
+          ∃ d : W32,
+            ∃ idx : W32,
+              ∃ cnt : W32,
+                ∃ fc : W32,
+                  ∃ off : W32,
+                    ∃ stride : W32,
+                      ∃ k : W32,
+                        ∃ sym : W32,
+                          ∃ ent : W32,
+                            ∃ code : W32,
+                              ∃ rev : W32,
+                                ∃ b : W32,
+                                  (
+                                    (
+                                      1 <= val(rbits)
+                                      && val(rbits) <= 9
+                                      && val(p) + val(roff) + 2 * EXP(
+                                           2,
+                                           val(rbits)) <= 4294967296
+                                      && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                      && LENGTH(root)
+                                           == 2 * EXP(2, val(rbits))
+                                      && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                           rows)
+                                      && LENGTH(lens) <= 288
+                                      && sd_alphabet(lens, 15)
+                                      && sd_canonical(rows, 0, lens, 15))
+                                    && (
+                                         (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd)
+                                           && val(maxd) <= val(rbits)
+                                           && val(maxd) + 1 - val(d)
+                                                == drank
+                                           && val(cnt)
+                                                == count(lens, val(d))
+                                           && val(fc) == first(lens, val(d))
+                                           && val(off) == sd_rank_start(
+                                                lens,
+                                                val(d))
+                                           && val(stride) == EXP(2, val(d))
+                                           && val(k) <= val(cnt)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                         && val(cnt) - val(k) == krank
+                                         && val(k) < val(cnt)
+                                         && val(ent) == 16 * symbol_at(
+                                              lens,
+                                              val(d),
+                                              val(k),
+                                              0) + val(d))
+                                    && val(b) == val(d)
+                                    && val(rev) == 0
+                                    && val(code)
+                                         == first(lens, val(d)) + val(k))
+                                  && st(
+                                       NIL,
+                                       [
+                                         V_num(ConstInt32(p)),
+                                         V_num(ConstInt32(roff)),
+                                         V_num(ConstInt32(toff)),
+                                         V_num(ConstInt32(rbits)),
+                                         V_num(ConstInt32((p +₃₂ roff))),
+                                         V_num(ConstInt32((p +₃₂ toff))),
+                                         V_num(
+                                           ConstInt32(
+                                             word(EXP(2, val(rbits))))),
+                                         V_num(ConstInt32(maxd)),
+                                         V_num(ConstInt32(d)),
+                                         V_num(ConstInt32(idx)),
+                                         V_num(ConstInt32(cnt)),
+                                         V_num(ConstInt32(fc)),
+                                         V_num(ConstInt32(off)),
+                                         V_num(ConstInt32(stride)),
+                                         V_num(ConstInt32(k)),
+                                         V_num(ConstInt32(sym)),
+                                         V_num(ConstInt32(ent)),
+                                         V_num(ConstInt32(code)),
+                                         V_num(ConstInt32(rev)),
+                                         V_num(ConstInt32(b))],
+                                       (gs1 : List[Value]) => (ms1 : Num) =>
+                                         (
+                                           pts(val((p +₃₂ roff)), root1)
+                                           * pts(val((p +₃₂ toff)), rows)
+                                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      Loop(
+        Tbv(NONE),
+        [Local_get(18), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Shl)), Local_get(17),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+         Binop(T_i32, Binop_i(Or)), Local_set(18), Local_get(17),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+         Local_set(17), Local_get(19), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Sub)), Local_tee(19), Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ root1 : List[Byte],
+        ∃ maxd : W32,
+          ∃ d : W32,
+            ∃ idx : W32,
+              ∃ cnt : W32,
+                ∃ fc : W32,
+                  ∃ off : W32,
+                    ∃ stride : W32,
+                      ∃ k : W32,
+                        ∃ sym : W32,
+                          ∃ ent : W32,
+                            ∃ code : W32,
+                              ∃ rev : W32,
+                                ∃ b : W32,
+                                  (
+                                    (
+                                      1 <= val(rbits)
+                                      && val(rbits) <= 9
+                                      && val(p) + val(roff) + 2 * EXP(
+                                           2,
+                                           val(rbits)) <= 4294967296
+                                      && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                      && LENGTH(root)
+                                           == 2 * EXP(2, val(rbits))
+                                      && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                           rows)
+                                      && LENGTH(lens) <= 288
+                                      && sd_alphabet(lens, 15)
+                                      && sd_canonical(rows, 0, lens, 15))
+                                    && (
+                                         (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd)
+                                           && val(maxd) <= val(rbits)
+                                           && val(maxd) + 1 - val(d)
+                                                == drank
+                                           && val(cnt)
+                                                == count(lens, val(d))
+                                           && val(fc) == first(lens, val(d))
+                                           && val(off) == sd_rank_start(
+                                                lens,
+                                                val(d))
+                                           && val(stride) == EXP(2, val(d))
+                                           && val(k) <= val(cnt)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                         && val(cnt) - val(k) == krank
+                                         && val(k) < val(cnt)
+                                         && val(ent) == 16 * symbol_at(
+                                              lens,
+                                              val(d),
+                                              val(k),
+                                              0) + val(d))
+                                    && val(rev) == reverse_bits(
+                                         val(d),
+                                         first(lens, val(d)) + val(k))
+                                    && val(rev) < EXP(2, val(d)))
+                                  && st(
+                                       NIL,
+                                       [
+                                         V_num(ConstInt32(p)),
+                                         V_num(ConstInt32(roff)),
+                                         V_num(ConstInt32(toff)),
+                                         V_num(ConstInt32(rbits)),
+                                         V_num(ConstInt32((p +₃₂ roff))),
+                                         V_num(ConstInt32((p +₃₂ toff))),
+                                         V_num(
+                                           ConstInt32(
+                                             word(EXP(2, val(rbits))))),
+                                         V_num(ConstInt32(maxd)),
+                                         V_num(ConstInt32(d)),
+                                         V_num(ConstInt32(idx)),
+                                         V_num(ConstInt32(cnt)),
+                                         V_num(ConstInt32(fc)),
+                                         V_num(ConstInt32(off)),
+                                         V_num(ConstInt32(stride)),
+                                         V_num(ConstInt32(k)),
+                                         V_num(ConstInt32(sym)),
+                                         V_num(ConstInt32(ent)),
+                                         V_num(ConstInt32(code)),
+                                         V_num(ConstInt32(rev)),
+                                         V_num(ConstInt32(b))],
+                                       (gs1 : List[Value]) => (ms1 : Num) =>
+                                         (
+                                           pts(val((p +₃₂ roff)), root1)
+                                           * pts(val((p +₃₂ toff)), rows)
+                                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd)
+                                           && val(maxd) <= val(rbits)
+                                           && val(maxd) + 1 - val(d)
+                                                == drank
+                                           && val(cnt)
+                                                == count(lens, val(d))
+                                           && val(fc) == first(lens, val(d))
+                                           && val(off) == sd_rank_start(
+                                                lens,
+                                                val(d))
+                                           && val(stride) == EXP(2, val(d))
+                                           && val(k) <= val(cnt)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                      && val(cnt) - val(k) < krank)
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd)
+                                           && val(maxd) <= val(rbits)
+                                           && val(maxd) + 1 - val(d)
+                                                == drank
+                                           && val(cnt)
+                                                == count(lens, val(d))
+                                           && val(fc) == first(lens, val(d))
+                                           && val(off) == sd_rank_start(
+                                                lens,
+                                                val(d))
+                                           && val(stride) == EXP(2, val(d))
+                                           && val(k) <= val(cnt)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                      && val(k) == val(cnt))
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd) + 1
+                                           && val(maxd) <= val(rbits)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                      && val(maxd) + 1 - val(d) < drank)
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && 1 <= val(d)
+                                      && val(d) <= val(maxd) + 1
+                                      && val(maxd) <= val(rbits)
+                                      && sd_root_valid(
+                                           root1,
+                                           lens,
+                                           val(rbits)))
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      rp])
+```
+
+lemma `sd_fr_source_fill_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (krank drank : Num)
+  (root rows : List[Byte]) (lens : List[Num]) (rbits roff p toff : W32)
+  (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ root1 : List[Byte],
+        ∃ maxd : W32,
+          ∃ d : W32,
+            ∃ idx : W32,
+              ∃ cnt : W32,
+                ∃ fc : W32,
+                  ∃ off : W32,
+                    ∃ stride : W32,
+                      ∃ k : W32,
+                        ∃ sym : W32,
+                          ∃ ent : W32,
+                            ∃ code : W32,
+                              ∃ rev : W32,
+                                ∃ b : W32,
+                                  (
+                                    (
+                                      1 <= val(rbits)
+                                      && val(rbits) <= 9
+                                      && val(p) + val(roff) + 2 * EXP(
+                                           2,
+                                           val(rbits)) <= 4294967296
+                                      && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                      && LENGTH(root)
+                                           == 2 * EXP(2, val(rbits))
+                                      && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                           rows)
+                                      && LENGTH(lens) <= 288
+                                      && sd_alphabet(lens, 15)
+                                      && sd_canonical(rows, 0, lens, 15))
+                                    && (
+                                         (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd)
+                                           && val(maxd) <= val(rbits)
+                                           && val(maxd) + 1 - val(d)
+                                                == drank
+                                           && val(cnt)
+                                                == count(lens, val(d))
+                                           && val(fc) == first(lens, val(d))
+                                           && val(off) == sd_rank_start(
+                                                lens,
+                                                val(d))
+                                           && val(stride) == EXP(2, val(d))
+                                           && val(k) <= val(cnt)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                         && val(cnt) - val(k) == krank
+                                         && val(k) < val(cnt)
+                                         && val(ent) == 16 * symbol_at(
+                                              lens,
+                                              val(d),
+                                              val(k),
+                                              0) + val(d))
+                                    && val(rev) == reverse_bits(
+                                         val(d),
+                                         first(lens, val(d)) + val(k))
+                                    && val(rev) < EXP(2, val(d)))
+                                  && st(
+                                       NIL,
+                                       [
+                                         V_num(ConstInt32(p)),
+                                         V_num(ConstInt32(roff)),
+                                         V_num(ConstInt32(toff)),
+                                         V_num(ConstInt32(rbits)),
+                                         V_num(ConstInt32((p +₃₂ roff))),
+                                         V_num(ConstInt32((p +₃₂ toff))),
+                                         V_num(
+                                           ConstInt32(
+                                             word(EXP(2, val(rbits))))),
+                                         V_num(ConstInt32(maxd)),
+                                         V_num(ConstInt32(d)),
+                                         V_num(ConstInt32(idx)),
+                                         V_num(ConstInt32(cnt)),
+                                         V_num(ConstInt32(fc)),
+                                         V_num(ConstInt32(off)),
+                                         V_num(ConstInt32(stride)),
+                                         V_num(ConstInt32(k)),
+                                         V_num(ConstInt32(sym)),
+                                         V_num(ConstInt32(ent)),
+                                         V_num(ConstInt32(code)),
+                                         V_num(ConstInt32(rev)),
+                                         V_num(ConstInt32(b))],
+                                       (gs1 : List[Value]) => (ms1 : Num) =>
+                                         (
+                                           pts(val((p +₃₂ roff)), root1)
+                                           * pts(val((p +₃₂ toff)), rows)
+                                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      Loop(
+        Tbv(NONE),
+        [Local_get(4), Local_get(18), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+         Local_get(16), Store(T_i32, SOME(Tp_i16), 1, 0), Local_get(18),
+         Local_get(13), Binop(T_i32, Binop_i(Add)), Local_tee(18),
+         Local_get(6), Relop(T_i32, Relop_i(Lt(U))), Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ root1 : List[Byte],
+        ∃ maxd : W32,
+          ∃ d : W32,
+            ∃ idx : W32,
+              ∃ cnt : W32,
+                ∃ fc : W32,
+                  ∃ off : W32,
+                    ∃ stride : W32,
+                      ∃ k : W32,
+                        ∃ sym : W32,
+                          ∃ ent : W32,
+                            ∃ code : W32,
+                              ∃ rev : W32,
+                                ∃ b : W32,
+                                  (
+                                    (
+                                      1 <= val(rbits)
+                                      && val(rbits) <= 9
+                                      && val(p) + val(roff) + 2 * EXP(
+                                           2,
+                                           val(rbits)) <= 4294967296
+                                      && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                      && LENGTH(root)
+                                           == 2 * EXP(2, val(rbits))
+                                      && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                           rows)
+                                      && LENGTH(lens) <= 288
+                                      && sd_alphabet(lens, 15)
+                                      && sd_canonical(rows, 0, lens, 15))
+                                    && (
+                                         1 <= val(d)
+                                         && val(d) <= val(maxd)
+                                         && val(maxd) <= val(rbits)
+                                         && val(maxd) + 1 - val(d) == drank
+                                         && val(cnt) == count(lens, val(d))
+                                         && val(fc) == first(lens, val(d))
+                                         && val(off)
+                                              == sd_rank_start(lens, val(d))
+                                         && val(stride) == EXP(2, val(d))
+                                         && val(k) <= val(cnt)
+                                         && sd_root_valid(
+                                              root1,
+                                              lens,
+                                              val(rbits)))
+                                    && val(cnt) - val(k) == krank
+                                    && val(k) < val(cnt))
+                                  && st(
+                                       NIL,
+                                       [
+                                         V_num(ConstInt32(p)),
+                                         V_num(ConstInt32(roff)),
+                                         V_num(ConstInt32(toff)),
+                                         V_num(ConstInt32(rbits)),
+                                         V_num(ConstInt32((p +₃₂ roff))),
+                                         V_num(ConstInt32((p +₃₂ toff))),
+                                         V_num(
+                                           ConstInt32(
+                                             word(EXP(2, val(rbits))))),
+                                         V_num(ConstInt32(maxd)),
+                                         V_num(ConstInt32(d)),
+                                         V_num(ConstInt32(idx)),
+                                         V_num(ConstInt32(cnt)),
+                                         V_num(ConstInt32(fc)),
+                                         V_num(ConstInt32(off)),
+                                         V_num(ConstInt32(stride)),
+                                         V_num(ConstInt32(k)),
+                                         V_num(ConstInt32(sym)),
+                                         V_num(ConstInt32(ent)),
+                                         V_num(ConstInt32(code)),
+                                         V_num(ConstInt32(rev)),
+                                         V_num(ConstInt32(b))],
+                                       (gs1 : List[Value]) => (ms1 : Num) =>
+                                         (
+                                           pts(val((p +₃₂ roff)), root1)
+                                           * pts(val((p +₃₂ toff)), rows)
+                                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd)
+                                           && val(maxd) <= val(rbits)
+                                           && val(maxd) + 1 - val(d)
+                                                == drank
+                                           && val(cnt)
+                                                == count(lens, val(d))
+                                           && val(fc) == first(lens, val(d))
+                                           && val(off) == sd_rank_start(
+                                                lens,
+                                                val(d))
+                                           && val(stride) == EXP(2, val(d))
+                                           && val(k) <= val(cnt)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                      && val(cnt) - val(k) < krank)
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd)
+                                           && val(maxd) <= val(rbits)
+                                           && val(maxd) + 1 - val(d)
+                                                == drank
+                                           && val(cnt)
+                                                == count(lens, val(d))
+                                           && val(fc) == first(lens, val(d))
+                                           && val(off) == sd_rank_start(
+                                                lens,
+                                                val(d))
+                                           && val(stride) == EXP(2, val(d))
+                                           && val(k) <= val(cnt)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                      && val(k) == val(cnt))
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd) + 1
+                                           && val(maxd) <= val(rbits)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                      && val(maxd) + 1 - val(d) < drank)
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && 1 <= val(d)
+                                      && val(d) <= val(maxd) + 1
+                                      && val(maxd) <= val(rbits)
+                                      && sd_root_valid(
+                                           root1,
+                                           lens,
+                                           val(rbits)))
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      rp])
+```
+
+lemma `sd_fr_source_k_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (drank : Num)
+  (root rows : List[Byte]) (lens : List[Num]) (rbits roff p toff : W32)
+  (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ root1 : List[Byte],
+        ∃ maxd : W32,
+          ∃ d : W32,
+            ∃ idx : W32,
+              ∃ cnt : W32,
+                ∃ fc : W32,
+                  ∃ off : W32,
+                    ∃ stride : W32,
+                      ∃ k : W32,
+                        ∃ sym : W32,
+                          ∃ ent : W32,
+                            ∃ code : W32,
+                              ∃ rev : W32,
+                                ∃ b : W32,
+                                  (
+                                    (
+                                      1 <= val(rbits)
+                                      && val(rbits) <= 9
+                                      && val(p) + val(roff) + 2 * EXP(
+                                           2,
+                                           val(rbits)) <= 4294967296
+                                      && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                      && LENGTH(root)
+                                           == 2 * EXP(2, val(rbits))
+                                      && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                           rows)
+                                      && LENGTH(lens) <= 288
+                                      && sd_alphabet(lens, 15)
+                                      && sd_canonical(rows, 0, lens, 15))
+                                    && (
+                                         1 <= val(d)
+                                         && val(d) <= val(maxd)
+                                         && val(maxd) <= val(rbits)
+                                         && val(maxd) + 1 - val(d) == drank
+                                         && val(cnt) == count(lens, val(d))
+                                         && val(fc) == first(lens, val(d))
+                                         && val(off)
+                                              == sd_rank_start(lens, val(d))
+                                         && val(stride) == EXP(2, val(d))
+                                         && val(k) <= val(cnt)
+                                         && sd_root_valid(
+                                              root1,
+                                              lens,
+                                              val(rbits)))
+                                    && val(k) == 0)
+                                  && st(
+                                       NIL,
+                                       [
+                                         V_num(ConstInt32(p)),
+                                         V_num(ConstInt32(roff)),
+                                         V_num(ConstInt32(toff)),
+                                         V_num(ConstInt32(rbits)),
+                                         V_num(ConstInt32((p +₃₂ roff))),
+                                         V_num(ConstInt32((p +₃₂ toff))),
+                                         V_num(
+                                           ConstInt32(
+                                             word(EXP(2, val(rbits))))),
+                                         V_num(ConstInt32(maxd)),
+                                         V_num(ConstInt32(d)),
+                                         V_num(ConstInt32(idx)),
+                                         V_num(ConstInt32(cnt)),
+                                         V_num(ConstInt32(fc)),
+                                         V_num(ConstInt32(off)),
+                                         V_num(ConstInt32(stride)),
+                                         V_num(ConstInt32(k)),
+                                         V_num(ConstInt32(sym)),
+                                         V_num(ConstInt32(ent)),
+                                         V_num(ConstInt32(code)),
+                                         V_num(ConstInt32(rev)),
+                                         V_num(ConstInt32(b))],
+                                       (gs1 : List[Value]) => (ms1 : Num) =>
+                                         (
+                                           pts(val((p +₃₂ roff)), root1)
+                                           * pts(val((p +₃₂ toff)), rows)
+                                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(14),
+          Local_get(10),
+          Relop(T_i32, Relop_i(Ge(U))),
+          Br_if(1),
+          Local_get(5),
+          Local_get(12),
+          Local_get(14),
+          Binop(T_i32, Binop_i(Add)),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i16, U)), 1, 192),
+          Local_set(15),
+          Local_get(15),
+          EConstNum(ConstInt32(4w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Local_get(8),
+          Binop(T_i32, Binop_i(Or)),
+          Local_set(16),
+          Local_get(11),
+          Local_get(14),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(17),
+          EConstNum(ConstInt32(0w)),
+          Local_set(18),
+          Local_get(8),
+          Local_set(19),
+          Loop(
+            Tbv(NONE),
+            [Local_get(18), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shl)), Local_get(17),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(And)),
+             Binop(T_i32, Binop_i(Or)), Local_set(18), Local_get(17),
+             EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Shr(U))),
+             Local_set(17), Local_get(19), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Sub)), Local_tee(19), Br_if(0)]),
+          Loop(
+            Tbv(NONE),
+            [Local_get(4), Local_get(18), EConstNum(ConstInt32(1w)),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Add)),
+             Local_get(16), Store(T_i32, SOME(Tp_i16), 1, 0),
+             Local_get(18), Local_get(13), Binop(T_i32, Binop_i(Add)),
+             Local_tee(18), Local_get(6), Relop(T_i32, Relop_i(Lt(U))),
+             Br_if(0)]),
+          Local_get(14),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(14),
+          Br(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ root1 : List[Byte],
+        ∃ maxd : W32,
+          ∃ d : W32,
+            ∃ idx : W32,
+              ∃ cnt : W32,
+                ∃ fc : W32,
+                  ∃ off : W32,
+                    ∃ stride : W32,
+                      ∃ k : W32,
+                        ∃ sym : W32,
+                          ∃ ent : W32,
+                            ∃ code : W32,
+                              ∃ rev : W32,
+                                ∃ b : W32,
+                                  (
+                                    (
+                                      1 <= val(rbits)
+                                      && val(rbits) <= 9
+                                      && val(p) + val(roff) + 2 * EXP(
+                                           2,
+                                           val(rbits)) <= 4294967296
+                                      && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                      && LENGTH(root)
+                                           == 2 * EXP(2, val(rbits))
+                                      && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                           rows)
+                                      && LENGTH(lens) <= 288
+                                      && sd_alphabet(lens, 15)
+                                      && sd_canonical(rows, 0, lens, 15))
+                                    && (
+                                         1 <= val(d)
+                                         && val(d) <= val(maxd)
+                                         && val(maxd) <= val(rbits)
+                                         && val(maxd) + 1 - val(d) == drank
+                                         && val(cnt) == count(lens, val(d))
+                                         && val(fc) == first(lens, val(d))
+                                         && val(off)
+                                              == sd_rank_start(lens, val(d))
+                                         && val(stride) == EXP(2, val(d))
+                                         && val(k) <= val(cnt)
+                                         && sd_root_valid(
+                                              root1,
+                                              lens,
+                                              val(rbits)))
+                                    && val(k) == val(cnt))
+                                  && st(
+                                       NIL,
+                                       [
+                                         V_num(ConstInt32(p)),
+                                         V_num(ConstInt32(roff)),
+                                         V_num(ConstInt32(toff)),
+                                         V_num(ConstInt32(rbits)),
+                                         V_num(ConstInt32((p +₃₂ roff))),
+                                         V_num(ConstInt32((p +₃₂ toff))),
+                                         V_num(
+                                           ConstInt32(
+                                             word(EXP(2, val(rbits))))),
+                                         V_num(ConstInt32(maxd)),
+                                         V_num(ConstInt32(d)),
+                                         V_num(ConstInt32(idx)),
+                                         V_num(ConstInt32(cnt)),
+                                         V_num(ConstInt32(fc)),
+                                         V_num(ConstInt32(off)),
+                                         V_num(ConstInt32(stride)),
+                                         V_num(ConstInt32(k)),
+                                         V_num(ConstInt32(sym)),
+                                         V_num(ConstInt32(ent)),
+                                         V_num(ConstInt32(code)),
+                                         V_num(ConstInt32(rev)),
+                                         V_num(ConstInt32(b))],
+                                       (gs1 : List[Value]) => (ms1 : Num) =>
+                                         (
+                                           pts(val((p +₃₂ roff)), root1)
+                                           * pts(val((p +₃₂ toff)), rows)
+                                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd)
+                                           && val(maxd) <= val(rbits)
+                                           && val(maxd) + 1 - val(d)
+                                                == drank
+                                           && val(cnt)
+                                                == count(lens, val(d))
+                                           && val(fc) == first(lens, val(d))
+                                           && val(off) == sd_rank_start(
+                                                lens,
+                                                val(d))
+                                           && val(stride) == EXP(2, val(d))
+                                           && val(k) <= val(cnt)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                      && val(k) == val(cnt))
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && (
+                                           1 <= val(d)
+                                           && val(d) <= val(maxd) + 1
+                                           && val(maxd) <= val(rbits)
+                                           && sd_root_valid(
+                                                root1,
+                                                lens,
+                                                val(rbits)))
+                                      && val(maxd) + 1 - val(d) < drank)
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && 1 <= val(d)
+                                      && val(d) <= val(maxd) + 1
+                                      && val(maxd) <= val(rbits)
+                                      && sd_root_valid(
+                                           root1,
+                                           lens,
+                                           val(rbits)))
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      rp])
+```
+
+lemma `sd_fr_source_depth_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (root rows : List[Byte]) (lens : List[Num]) (rbits roff p toff : W32)
+  (fp : GProp) (rp : SAssn),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    rp,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ root1 : List[Byte],
+        ∃ maxd : W32,
+          ∃ d : W32,
+            ∃ idx : W32,
+              ∃ cnt : W32,
+                ∃ fc : W32,
+                  ∃ off : W32,
+                    ∃ stride : W32,
+                      ∃ k : W32,
+                        ∃ sym : W32,
+                          ∃ ent : W32,
+                            ∃ code : W32,
+                              ∃ rev : W32,
+                                ∃ b : W32,
+                                  (
+                                    (
+                                      1 <= val(rbits)
+                                      && val(rbits) <= 9
+                                      && val(p) + val(roff) + 2 * EXP(
+                                           2,
+                                           val(rbits)) <= 4294967296
+                                      && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                      && LENGTH(root)
+                                           == 2 * EXP(2, val(rbits))
+                                      && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                           rows)
+                                      && LENGTH(lens) <= 288
+                                      && sd_alphabet(lens, 15)
+                                      && sd_canonical(rows, 0, lens, 15))
+                                    && (
+                                         1 <= val(d)
+                                         && val(d) <= val(maxd) + 1
+                                         && val(maxd) <= val(rbits)
+                                         && sd_root_valid(
+                                              root1,
+                                              lens,
+                                              val(rbits)))
+                                    && val(d) == 1)
+                                  && st(
+                                       NIL,
+                                       [
+                                         V_num(ConstInt32(p)),
+                                         V_num(ConstInt32(roff)),
+                                         V_num(ConstInt32(toff)),
+                                         V_num(ConstInt32(rbits)),
+                                         V_num(ConstInt32((p +₃₂ roff))),
+                                         V_num(ConstInt32((p +₃₂ toff))),
+                                         V_num(
+                                           ConstInt32(
+                                             word(EXP(2, val(rbits))))),
+                                         V_num(ConstInt32(maxd)),
+                                         V_num(ConstInt32(d)),
+                                         V_num(ConstInt32(idx)),
+                                         V_num(ConstInt32(cnt)),
+                                         V_num(ConstInt32(fc)),
+                                         V_num(ConstInt32(off)),
+                                         V_num(ConstInt32(stride)),
+                                         V_num(ConstInt32(k)),
+                                         V_num(ConstInt32(sym)),
+                                         V_num(ConstInt32(ent)),
+                                         V_num(ConstInt32(code)),
+                                         V_num(ConstInt32(rev)),
+                                         V_num(ConstInt32(b))],
+                                       (gs1 : List[Value]) => (ms1 : Num) =>
+                                         (
+                                           pts(val((p +₃₂ roff)), root1)
+                                           * pts(val((p +₃₂ toff)), rows)
+                                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(8),
+          Local_get(7),
+          Relop(T_i32, Relop_i(Gt(U))),
+          Br_if(1),
+          Local_get(5),
+          Local_get(8),
+          EConstNum(ConstInt32(2w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(9),
+          Local_get(9),
+          Load(T_i32, NONE, 2, 0),
+          Local_set(10),
+          Local_get(9),
+          Load(T_i32, NONE, 2, 64),
+          Local_set(11),
+          Local_get(9),
+          Load(T_i32, NONE, 2, 128),
+          Local_set(12),
+          EConstNum(ConstInt32(1w)),
+          Local_get(8),
+          Binop(T_i32, Binop_i(Shl)),
+          Local_set(13),
+          EConstNum(ConstInt32(0w)),
+          Local_set(14),
+          Block(
+            Tbv(NONE),
+            [
+              Loop(
+                Tbv(NONE),
+                [
+                  Local_get(14),
+                  Local_get(10),
+                  Relop(T_i32, Relop_i(Ge(U))),
+                  Br_if(1),
+                  Local_get(5),
+                  Local_get(12),
+                  Local_get(14),
+                  Binop(T_i32, Binop_i(Add)),
+                  EConstNum(ConstInt32(1w)),
+                  Binop(T_i32, Binop_i(Shl)),
+                  Binop(T_i32, Binop_i(Add)),
+                  Load(T_i32, SOME((Tp_i16, U)), 1, 192),
+                  Local_set(15),
+                  Local_get(15),
+                  EConstNum(ConstInt32(4w)),
+                  Binop(T_i32, Binop_i(Shl)),
+                  Local_get(8),
+                  Binop(T_i32, Binop_i(Or)),
+                  Local_set(16),
+                  Local_get(11),
+                  Local_get(14),
+                  Binop(T_i32, Binop_i(Add)),
+                  Local_set(17),
+                  EConstNum(ConstInt32(0w)),
+                  Local_set(18),
+                  Local_get(8),
+                  Local_set(19),
+                  Loop(
+                    Tbv(NONE),
+                    [Local_get(18), EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(Shl)), Local_get(17),
+                     EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(And)),
+                     Binop(T_i32, Binop_i(Or)), Local_set(18),
+                     Local_get(17), EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(Shr(U))), Local_set(17),
+                     Local_get(19), EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(Sub)), Local_tee(19),
+                     Br_if(0)]),
+                  Loop(
+                    Tbv(NONE),
+                    [Local_get(4), Local_get(18),
+                     EConstNum(ConstInt32(1w)),
+                     Binop(T_i32, Binop_i(Shl)),
+                     Binop(T_i32, Binop_i(Add)), Local_get(16),
+                     Store(T_i32, SOME(Tp_i16), 1, 0), Local_get(18),
+                     Local_get(13), Binop(T_i32, Binop_i(Add)),
+                     Local_tee(18), Local_get(6),
+                     Relop(T_i32, Relop_i(Lt(U))), Br_if(0)]),
+                  Local_get(14),
+                  EConstNum(ConstInt32(1w)),
+                  Binop(T_i32, Binop_i(Add)),
+                  Local_set(14),
+                  Br(0)])]),
+          Local_get(8),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(8),
+          Br(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ root1 : List[Byte],
+        ∃ maxd : W32,
+          ∃ d : W32,
+            ∃ idx : W32,
+              ∃ cnt : W32,
+                ∃ fc : W32,
+                  ∃ off : W32,
+                    ∃ stride : W32,
+                      ∃ k : W32,
+                        ∃ sym : W32,
+                          ∃ ent : W32,
+                            ∃ code : W32,
+                              ∃ rev : W32,
+                                ∃ b : W32,
+                                  (
+                                    (
+                                      1 <= val(rbits)
+                                      && val(rbits) <= 9
+                                      && val(p) + val(roff) + 2 * EXP(
+                                           2,
+                                           val(rbits)) <= 4294967296
+                                      && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                      && LENGTH(root)
+                                           == 2 * EXP(2, val(rbits))
+                                      && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                           rows)
+                                      && LENGTH(lens) <= 288
+                                      && sd_alphabet(lens, 15)
+                                      && sd_canonical(rows, 0, lens, 15))
+                                    && 1 <= val(d)
+                                    && val(d) <= val(maxd) + 1
+                                    && val(maxd) <= val(rbits)
+                                    && sd_root_valid(root1, lens, val(rbits)))
+                                  && st(
+                                       NIL,
+                                       [
+                                         V_num(ConstInt32(p)),
+                                         V_num(ConstInt32(roff)),
+                                         V_num(ConstInt32(toff)),
+                                         V_num(ConstInt32(rbits)),
+                                         V_num(ConstInt32((p +₃₂ roff))),
+                                         V_num(ConstInt32((p +₃₂ toff))),
+                                         V_num(
+                                           ConstInt32(
+                                             word(EXP(2, val(rbits))))),
+                                         V_num(ConstInt32(maxd)),
+                                         V_num(ConstInt32(d)),
+                                         V_num(ConstInt32(idx)),
+                                         V_num(ConstInt32(cnt)),
+                                         V_num(ConstInt32(fc)),
+                                         V_num(ConstInt32(off)),
+                                         V_num(ConstInt32(stride)),
+                                         V_num(ConstInt32(k)),
+                                         V_num(ConstInt32(sym)),
+                                         V_num(ConstInt32(ent)),
+                                         V_num(ConstInt32(code)),
+                                         V_num(ConstInt32(rev)),
+                                         V_num(ConstInt32(b))],
+                                       (gs1 : List[Value]) => (ms1 : Num) =>
+                                         (
+                                           pts(val((p +₃₂ roff)), root1)
+                                           * pts(val((p +₃₂ toff)), rows)
+                                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ root1 : List[Byte],
+          ∃ maxd : W32,
+            ∃ d : W32,
+              ∃ idx : W32,
+                ∃ cnt : W32,
+                  ∃ fc : W32,
+                    ∃ off : W32,
+                      ∃ stride : W32,
+                        ∃ k : W32,
+                          ∃ sym : W32,
+                            ∃ ent : W32,
+                              ∃ code : W32,
+                                ∃ rev : W32,
+                                  ∃ b : W32,
+                                    (
+                                      (
+                                        1 <= val(rbits)
+                                        && val(rbits) <= 9
+                                        && val(p) + val(roff) + 2 * EXP(
+                                             2,
+                                             val(rbits)) <= 4294967296
+                                        && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+                                        && LENGTH(root)
+                                             == 2 * EXP(2, val(rbits))
+                                        && 192 + 2 * LENGTH(lens) <= LENGTH(
+                                             rows)
+                                        && LENGTH(lens) <= 288
+                                        && sd_alphabet(lens, 15)
+                                        && sd_canonical(rows, 0, lens, 15))
+                                      && 1 <= val(d)
+                                      && val(d) <= val(maxd) + 1
+                                      && val(maxd) <= val(rbits)
+                                      && sd_root_valid(
+                                           root1,
+                                           lens,
+                                           val(rbits)))
+                                    && st(
+                                         NIL,
+                                         [
+                                           V_num(ConstInt32(p)),
+                                           V_num(ConstInt32(roff)),
+                                           V_num(ConstInt32(toff)),
+                                           V_num(ConstInt32(rbits)),
+                                           V_num(ConstInt32((p +₃₂ roff))),
+                                           V_num(ConstInt32((p +₃₂ toff))),
+                                           V_num(
+                                             ConstInt32(
+                                               word(EXP(2, val(rbits))))),
+                                           V_num(ConstInt32(maxd)),
+                                           V_num(ConstInt32(d)),
+                                           V_num(ConstInt32(idx)),
+                                           V_num(ConstInt32(cnt)),
+                                           V_num(ConstInt32(fc)),
+                                           V_num(ConstInt32(off)),
+                                           V_num(ConstInt32(stride)),
+                                           V_num(ConstInt32(k)),
+                                           V_num(ConstInt32(sym)),
+                                           V_num(ConstInt32(ent)),
+                                           V_num(ConstInt32(code)),
+                                           V_num(ConstInt32(rev)),
+                                           V_num(ConstInt32(b))],
+                                         (gs1 : List[Value]) =>
+                                         (ms1 : Num) =>
+                                           (
+                                             pts(val((p +₃₂ roff)), root1)
+                                             * pts(val((p +₃₂ toff)), rows)
+                                             * fp(gs1, ms1)))(
+                                         vs,
+                                         lc,
+                                         gs,
+                                         ms,
+                                         h),
+      rp])
+```
+
+program `sd_fast_root_source_code`
+
+Inline fast_root from zlib.wasm/raw/stream_decode/fast.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_fast_root_source_code ==
+  local.get 0
+  local.get 1
+  i32.add
+  local.set 4
+  local.get 0
+  local.get 2
+  i32.add
+  local.set 5
+  i32.const 1
+  local.get 3
+  i32.shl
+  local.set 6
+  local.get 4
+  i32.const 0
+  local.get 6
+  i32.const 1
+  i32.shl
+  memory.fill
+  local.get 5
+  i32.load offset=0 align=2**2
+  local.set 7
+  local.get 7
+  local.get 3
+  i32.gt_u
+  if
+    local.get 3
+    local.set 7
+  end
+  i32.const 1
+  local.set 8
+  block
+    loop
+      local.get 8
+      local.get 7
+      i32.gt_u
+      br_if 1
+      local.get 5
+      local.get 8
+      i32.const 2
+      i32.shl
+      i32.add
+      local.set 9
+      local.get 9
+      i32.load offset=0 align=2**2
+      local.set 10
+      local.get 9
+      i32.load offset=64 align=2**2
+      local.set 11
+      local.get 9
+      i32.load offset=128 align=2**2
+      local.set 12
+      i32.const 1
+      local.get 8
+      i32.shl
+      local.set 13
+      i32.const 0
+      local.set 14
+      block
+        loop
+          local.get 14
+          local.get 10
+          i32.ge_u
+          br_if 1
+          local.get 5
+          local.get 12
+          local.get 14
+          i32.add
+          i32.const 1
+          i32.shl
+          i32.add
+          i32.load16_u offset=192 align=2**1
+          local.set 15
+          local.get 15
+          i32.const 4
+          i32.shl
+          local.get 8
+          i32.or
+          local.set 16
+          local.get 11
+          local.get 14
+          i32.add
+          local.set 17
+          i32.const 0
+          local.set 18
+          local.get 8
+          local.set 19
+          loop
+            local.get 18
+            i32.const 1
+            i32.shl
+            local.get 17
+            i32.const 1
+            i32.and
+            i32.or
+            local.set 18
+            local.get 17
+            i32.const 1
+            i32.shr_u
+            local.set 17
+            local.get 19
+            i32.const 1
+            i32.sub
+            local.tee 19
+            br_if 0
+          end
+          loop
+            local.get 4
+            local.get 18
+            i32.const 1
+            i32.shl
+            i32.add
+            local.get 16
+            i32.store16 offset=0 align=2**1
+            local.get 18
+            local.get 13
+            i32.add
+            local.tee 18
+            local.get 6
+            i32.lt_u
+            br_if 0
+          end
+          local.get 14
+          i32.const 1
+          i32.add
+          local.set 14
+          br 0
+        end
+      end
+      local.get 8
+      i32.const 1
+      i32.add
+      local.set 8
+      br 0
+    end
+  end
+```
+
+definition `sd_fast_root_source_native`
+
+```
+∀ (inst : Inst),
+  sd_fast_root_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)], NIL),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32)],
+    sd_fast_root_source_code)
+```
+
+lemma `sd_fast_root_source_zeros`
+
+```
+n_zeros(
+  [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32)]) == SOME(
+  [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w))])
+```
+
+theorem `sd_fast_root_source_total`
+
+Inline WAT fast_root populates an rbits-wide (1 <= rbits <= 9) LSB-first Huffman root lookup table at state + root_off from a canonical table at state + tab_off so that every nonzero u16 entry (sym << 4) | depth satisfies sd_root_valid.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (p roff toff rbits : W32)
+  (root rows : List[Byte]) (lens : List[Num]) (fp : GProp) (args : List[Value]),
+  sd_fast_root_source_native(inst) == Func_native(
+    inst,
+    Tf([T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32)], NIL),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32)],
+    sd_fast_root_source_code)
+  && n_zeros(
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32)]) == SOME(
+       [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && (
+              ∃ root1 : List[Byte],
+                sd_root_valid(root1, lens, val(rbits))
+                && (
+                     (
+                       pts(val((p +₃₂ roff)), root1)
+                       * pts(val((p +₃₂ toff)), rows)
+                       * fp(gs, ms))(h))),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(
+              args,
+              [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(roff)),
+             V_num(ConstInt32(toff)), V_num(ConstInt32(rbits))]
+         && (
+              1 <= val(rbits)
+              && val(rbits) <= 9
+              && val(p) + val(roff) + 2 * EXP(2, val(rbits)) <= 4294967296
+              && val(p) + val(toff) + LENGTH(rows) <= 4294967296
+              && LENGTH(root) == 2 * EXP(2, val(rbits))
+              && 192 + 2 * LENGTH(lens) <= LENGTH(rows)
+              && LENGTH(lens) <= 288
+              && sd_alphabet(lens, 15)
+              && sd_canonical(rows, 0, lens, 15))
+         && (
+              (
+                pts(val((p +₃₂ roff)), root)
+                * pts(val((p +₃₂ toff)), rows)
+                * fp(gs, ms))(h)),
+       sd_fast_root_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && (
+              ∃ root1 : List[Byte],
+                sd_root_valid(root1, lens, val(rbits))
+                && (
+                     (
+                       pts(val((p +₃₂ roff)), root1)
+                       * pts(val((p +₃₂ toff)), rows)
+                       * fp(gs, ms))(h))),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == NIL
+           && (
+                ∃ root1 : List[Byte],
+                  sd_root_valid(root1, lens, val(rbits))
+                  && (
+                       (
+                         pts(val((p +₃₂ roff)), root1)
+                         * pts(val((p +₃₂ toff)), rows)
+                         * fp(gs, ms))(h)))],
+       8616629001)
+```
+
+lemma `sd_fl_src_peek32`
+
+```
+∀ (base input : List[Byte]) (q : Num) (bitbuf nbits w1 used nextw : W32)
+if
+  1. 16 <= val(nbits)
+  2. val(nbits) <= 31
+  3. 1 <= val(w1)
+  4. val(w1) <= 14
+  5. val(bitbuf) == le_bits(APPEND(base, input), q, val(nbits))
+  6. q + val(nbits) == 8 * (LENGTH(base) + val(used))
+  7. val(used) + 4 <= LENGTH(input)
+  8. val(nextw) == le_bits(input, 8 * val(used), 32)
+then
+  val((bitbuf >>>₃₂ w1 |₃₂ nextw <<₃₂ nbits −₃₂ w1))
+    == le_bits(APPEND(base, input), q + val(w1), 32)
+```
+
+lemma `sd_fl_src_len_decode`
+
+```
+∀ (i : Num)
+if
+  1. i < 29
+then
+  (
+    if (wasm_bool(word_ult(word(i), 8w)) |₃₂ wasm_bool(word(i) == 28w))
+      == 0w { ((word(i) >>>₃₂ 2w) −₃₂ 1w) } else { 0w })
+    == word(EL(i, len_extra))
+  && (
+       if !(word(i) == 28w) {
+         if !word_ult(word(i), 8w) {
+           (3w +₃₂ (4w +₃₂ (word(i) &₃₂ 3w) <<₃₂ word(EL(i, len_extra)))) } else {
+           (word(i) +₃₂ 3w) } } else { 258w })
+       == word(EL(i, len_base))
+  && EL(i, len_extra) <= 5
+  && 3 <= EL(i, len_base)
+  && EL(i, len_base) + EXP(2, EL(i, len_extra)) <= 259
+```
+
+lemma `sd_fl_src_dist_decode`
+
+```
+∀ (i : Num)
+if
+  1. i < 30
+then
+  (if !word_ult(word(i), 4w) { ((word(i) >>>₃₂ 1w) −₃₂ 1w) } else { 0w })
+    == word(EL(i, dist_extra))
+  && (
+       if !word_ult(word(i), 4w) {
+         (1w +₃₂ (2w +₃₂ (word(i) &₃₂ 1w) <<₃₂ word(EL(i, dist_extra)))) } else {
+         (word(i) +₃₂ 1w) })
+       == word(EL(i, dist_base))
+  && EL(i, dist_extra) <= 13
+  && 1 <= EL(i, dist_base)
+  && EL(i, dist_base) + EXP(2, EL(i, dist_extra)) <= 32769
+```
+
+lemma `sd_fl_source_dup_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (k q1 trank q0 : Num)
+  (r1 b1 base ring buf input llroot droot : List[Byte])
+  (
+    used out hist bitbuf nbits pos c48 c52 c0 n cap c56 c60 src i dst off p c40 c4 c44 : W32)
+  (
+    sc : (
+      (((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+      ((W32, W32), W32, W32),
+      (W32, W32),
+      W32,
+      W32,
+      W32))
+  (ll dd : List[Num]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(0w))]
+      && (
+           (
+             pts(val((src +₃₂ i)), input)
+             * pts(val((p +₃₂ 2048w)), llroot)
+             * pts(val((p +₃₂ 3072w)), droot)
+             * pts(val((p +₃₂ 8192w)), ring)
+             * pts(val((dst +₃₂ off)), buf)
+             * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+             * fp(gs, ms))(h))
+      || vs == [V_num(ConstInt32(1w))]
+         && (
+              ∃ k : Num,
+                ∃ u1 : W32,
+                  ∃ o1 : W32,
+                    ∃ h1 : W32,
+                      ∃ n1 : W32,
+                        ∃ hi1 : W32,
+                          ∃ p1 : W32,
+                            ∃ q1 : Num,
+                              ∃ r1 : List[Byte],
+                                ∃ b1 : List[Byte],
+                                  0 < k
+                                  && val(c0) <= val(u1)
+                                  && val(u1) <= val(n)
+                                  && val(c4) < val(o1)
+                                  && val(o1) <= val(cap)
+                                  && val(n1) < 8
+                                  && val(hi1) <= 32768
+                                  && val(p1) < 32768
+                                  && q0 < q1
+                                  && q1 + val(n1)
+                                       == 8 * (LENGTH(base) + val(u1))
+                                  && val(h1) == le_bits(
+                                       APPEND(base, input),
+                                       q1,
+                                       val(n1))
+                                  && sd_fast_trace(
+                                       k,
+                                       ll,
+                                       dd,
+                                       APPEND(base, input),
+                                       val(c44),
+                                       q0,
+                                       val(c56),
+                                       val(c60),
+                                       val(c4),
+                                       ring,
+                                       buf,
+                                       q1,
+                                       val(hi1),
+                                       val(p1),
+                                       val(o1),
+                                       r1,
+                                       b1)
+                                  && (
+                                       (
+                                         pts(val((src +₃₂ i)), input)
+                                         * pts(val((p +₃₂ 2048w)), llroot)
+                                         * pts(val((p +₃₂ 3072w)), droot)
+                                         * pts(val((p +₃₂ 8192w)), r1)
+                                         * pts(val((dst +₃₂ off)), b1)
+                                         * sd_fl_cells_only(
+                                             p,
+                                             u1,
+                                             o1,
+                                             (c40 +₃₂ (o1 −₃₂ c4)),
+                                             c44,
+                                             h1,
+                                             n1,
+                                             hi1,
+                                             p1)
+                                         * fp(gs, ms))(h))),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ mult : Num,
+        ∃ rem_ : W32,
+          ∃ avail_ : W32,
+            ∃ cur_ : W32,
+              ∃ chunk_ : W32,
+                ∃ rd : List[Byte],
+                  (
+                    (
+                      val(c0) <= val(n)
+                      && val(c4) <= val(cap)
+                      && val(c52) < 8
+                      && val(c56) <= 32768
+                      && val(c60) < 32768
+                      && val(c44) <= 32768
+                      && LENGTH(input) == val(n)
+                      && LENGTH(buf) == val(cap)
+                      && LENGTH(ring) == 32768
+                      && val(p) + 40960 <= 4294967296
+                      && val(src) + val(i) + val(n) <= 4294967296
+                      && val(dst) + val(off) + val(cap) <= 4294967296
+                      && q0 + val(c52) == 8 * (LENGTH(base) + val(c0))
+                      && val(c48)
+                           == le_bits(APPEND(base, input), q0, val(c52))
+                      && sd_root_valid(llroot, ll, 9)
+                      && sd_root_valid(droot, dd, 6))
+                    && (
+                         (
+                           (
+                             val(used) <= val(n)
+                             && val(c4) <= val(out)
+                             && val(out) + 258 <= val(cap)
+                             && val(cap) - val(out) == trank
+                             && val(nbits) <= 31
+                             && val(hist) <= 32768
+                             && val(pos) < 32768
+                             && val(SND(FST(FST(FST(sc))))) < 29
+                             && 1 <= val(FST(SND(FST(FST(sc)))))
+                             && val(FST(SND(FST(FST(sc))))) <= 14
+                             && val(SND(FST(SND(FST(sc))))) == EL(
+                                  val(SND(FST(FST(FST(sc))))),
+                                  len_extra)
+                             && val(SND(FST(SND(FST(sc))))) <= 5
+                             && val(SND(FST(SND(FST(sc))))) <= val(
+                                  FST(SND(FST(FST(sc)))))
+                             && 1 <= val(FST(SND(FST(FST(sc))))) - val(
+                                  SND(FST(SND(FST(sc)))))
+                             && val(FST(SND(FST(FST(sc))))) - val(
+                                  SND(FST(SND(FST(sc))))) <= 9
+                             && (
+                                  ∀ z : List[Byte],
+                                    decode_symbol(
+                                      APPEND(APPEND(base, input), z),
+                                      q1,
+                                      ll,
+                                      15) == (
+                                      257 + val(SND(FST(FST(FST(sc))))),
+                                      q1 + (
+                                        val(FST(SND(FST(FST(sc))))) - val(
+                                          SND(FST(SND(FST(sc))))))))
+                             && val(SND(SND(FST(FST(sc))))) == EL(
+                                  val(SND(FST(FST(FST(sc))))),
+                                  len_base) + le_bits(
+                                  APPEND(base, input),
+                                  q1 + (
+                                    val(FST(SND(FST(FST(sc))))) - val(
+                                      SND(FST(SND(FST(sc)))))),
+                                  val(SND(FST(SND(FST(sc))))))
+                             && 3 <= val(SND(SND(FST(FST(sc)))))
+                             && val(SND(SND(FST(FST(sc))))) <= 258
+                             && val(FST(SND(SND(SND(FST(sc)))))) < 30
+                             && 1 <= val(SND(SND(SND(SND(FST(sc))))))
+                             && val(SND(SND(SND(SND(FST(sc)))))) <= 6
+                             && (
+                                  ∀ z : List[Byte],
+                                    decode_symbol(
+                                      APPEND(APPEND(base, input), z),
+                                      q1 + val(FST(SND(FST(FST(sc))))),
+                                      dd,
+                                      15) == (
+                                      val(FST(SND(SND(SND(FST(sc)))))),
+                                      q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                        SND(SND(SND(SND(FST(sc))))))))
+                             && val(FST(SND(SND(FST(sc))))) == EL(
+                                  val(FST(SND(SND(SND(FST(sc)))))),
+                                  dist_extra)
+                             && val(FST(SND(SND(FST(sc))))) <= 13
+                             && val(FST(FST(SND(FST(sc))))) == EL(
+                                  val(FST(SND(SND(SND(FST(sc)))))),
+                                  dist_base) + le_bits(
+                                  APPEND(base, input),
+                                  q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                    SND(SND(SND(SND(FST(sc)))))),
+                                  val(FST(SND(SND(FST(sc))))))
+                             && 1 <= val(FST(FST(SND(FST(sc)))))
+                             && val(FST(FST(SND(FST(sc))))) <= val(hist)
+                             && val(FST(FST(SND(FST(sc))))) <= val(c44)
+                             && q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                  SND(SND(SND(SND(FST(sc)))))) + val(
+                                  FST(SND(SND(FST(sc))))) + val(nbits)
+                                  == 8 * (LENGTH(base) + val(used))
+                             && val(bitbuf) == le_bits(
+                                  APPEND(base, input),
+                                  q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                    SND(SND(SND(SND(FST(sc)))))) + val(
+                                    FST(SND(SND(FST(sc))))),
+                                  val(nbits))
+                             && LENGTH(r1) == 32768
+                             && LENGTH(b1) == val(cap)
+                             && sd_fast_trace(
+                                  k,
+                                  ll,
+                                  dd,
+                                  APPEND(base, input),
+                                  val(c44),
+                                  q0,
+                                  val(c56),
+                                  val(c60),
+                                  val(c4),
+                                  ring,
+                                  buf,
+                                  q1,
+                                  val(hist),
+                                  val(pos),
+                                  val(out),
+                                  r1,
+                                  b1))
+                           && val(FST(FST(SND(FST(sc))))) <= val(pos)
+                           && val(pos) + val(SND(SND(FST(FST(sc))))) <= 32768)
+                         && 0 < val(rem_)
+                         && mult * val(FST(FST(SND(FST(sc))))) + val(rem_)
+                              == val(SND(SND(FST(FST(sc)))))
+                         && val(avail_)
+                              == (mult + 1) * val(FST(FST(SND(FST(sc)))))
+                         && val(cur_) == val((p +₃₂ 8192w)) + val(pos) + mult * val(
+                              FST(FST(SND(FST(sc)))))
+                         && LENGTH(rd) == 32768
+                         && rd == FST(
+                              sd_emit_run(
+                                mult * val(FST(FST(SND(FST(sc))))),
+                                out,
+                                pos,
+                                FST(FST(SND(FST(sc)))),
+                                0w,
+                                r1,
+                                b1)))
+                    && mult == 0)
+                  && st(
+                       NIL,
+                       [
+                         V_num(ConstInt32(p)),
+                         V_num(ConstInt32(src)),
+                         V_num(ConstInt32(i)),
+                         V_num(ConstInt32(n)),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(off)),
+                         V_num(ConstInt32(cap)),
+                         V_num(ConstInt32(used)),
+                         V_num(ConstInt32(out)),
+                         V_num(ConstInt32(c4)),
+                         V_num(ConstInt32(pos)),
+                         V_num(ConstInt32(hist)),
+                         V_num(ConstInt32(c44)),
+                         V_num(ConstInt32(bitbuf)),
+                         V_num(ConstInt32(nbits)),
+                         V_num(ConstInt32((src +₃₂ i))),
+                         V_num(ConstInt32((dst +₃₂ off))),
+                         V_num(ConstInt32((p +₃₂ 8192w))),
+                         V_num(ConstInt32((p +₃₂ 2048w))),
+                         V_num(ConstInt32((p +₃₂ 3072w))),
+                         V_num(ConstInt32(FST(FST(FST(FST(sc)))))),
+                         V_num(ConstInt32(SND(FST(FST(FST(sc)))))),
+                         V_num(ConstInt32(FST(SND(FST(FST(sc)))))),
+                         V_num(ConstInt32(SND(SND(FST(FST(sc)))))),
+                         V_num(ConstInt32(FST(FST(SND(FST(sc)))))),
+                         V_num(ConstInt32(SND(FST(SND(FST(sc)))))),
+                         V_num(ConstInt32(FST(SND(SND(FST(sc)))))),
+                         V_num(ConstInt32(FST(SND(SND(SND(FST(sc))))))),
+                         V_num(ConstInt32(SND(SND(SND(SND(FST(sc))))))),
+                         V_num(ConstInt32(FST(FST(FST(SND(sc)))))),
+                         V_num(ConstInt32(SND(FST(FST(SND(sc)))))),
+                         V_num(ConstInt32(FST(SND(FST(SND(sc)))))),
+                         V_num(ConstInt32(SND(SND(FST(SND(sc)))))),
+                         V_num(
+                           ConstInt32(
+                             (
+                               p
+                               +₃₂ 8192w
+                               +₃₂ (pos −₃₂ FST(FST(SND(FST(sc)))))))),
+                         V_num(ConstInt32(cur_)),
+                         V_num(ConstInt32(avail_)),
+                         V_num(ConstInt32(rem_)),
+                         V_num(ConstInt32(chunk_))],
+                       (gs1 : List[Value]) => (ms1 : Num) =>
+                         (
+                           pts(val((src +₃₂ i)), input)
+                           * pts(val((p +₃₂ 2048w)), llroot)
+                           * pts(val((p +₃₂ 3072w)), droot)
+                           * pts(val((p +₃₂ 8192w)), rd)
+                           * pts(val((dst +₃₂ off)), b1)
+                           * sd_fl_cells_only(
+                               p,
+                               c0,
+                               c4,
+                               c40,
+                               c44,
+                               c48,
+                               c52,
+                               c56,
+                               c60)
+                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      Loop(
+        Tbv(NONE),
+        [Local_get(36), Local_get(35), Local_get(36), Local_get(35),
+         Relop(T_i32, Relop_i(Lt(U))), Select(NONE), Local_set(37),
+         Local_get(34), Local_get(33), Local_get(37), Memory_copy,
+         Local_get(34), Local_get(37), Binop(T_i32, Binop_i(Add)),
+         Local_set(34), Local_get(35), Local_get(37),
+         Binop(T_i32, Binop_i(Add)), Local_set(35), Local_get(36),
+         Local_get(37), Binop(T_i32, Binop_i(Sub)), Local_tee(36), Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ mult : Num,
+        ∃ rem_ : W32,
+          ∃ avail_ : W32,
+            ∃ cur_ : W32,
+              ∃ chunk_ : W32,
+                ∃ rd : List[Byte],
+                  (
+                    (
+                      val(c0) <= val(n)
+                      && val(c4) <= val(cap)
+                      && val(c52) < 8
+                      && val(c56) <= 32768
+                      && val(c60) < 32768
+                      && val(c44) <= 32768
+                      && LENGTH(input) == val(n)
+                      && LENGTH(buf) == val(cap)
+                      && LENGTH(ring) == 32768
+                      && val(p) + 40960 <= 4294967296
+                      && val(src) + val(i) + val(n) <= 4294967296
+                      && val(dst) + val(off) + val(cap) <= 4294967296
+                      && q0 + val(c52) == 8 * (LENGTH(base) + val(c0))
+                      && val(c48)
+                           == le_bits(APPEND(base, input), q0, val(c52))
+                      && sd_root_valid(llroot, ll, 9)
+                      && sd_root_valid(droot, dd, 6))
+                    && (
+                         (
+                           val(used) <= val(n)
+                           && val(c4) <= val(out)
+                           && val(out) + 258 <= val(cap)
+                           && val(cap) - val(out) == trank
+                           && val(nbits) <= 31
+                           && val(hist) <= 32768
+                           && val(pos) < 32768
+                           && val(SND(FST(FST(FST(sc))))) < 29
+                           && 1 <= val(FST(SND(FST(FST(sc)))))
+                           && val(FST(SND(FST(FST(sc))))) <= 14
+                           && val(SND(FST(SND(FST(sc))))) == EL(
+                                val(SND(FST(FST(FST(sc))))),
+                                len_extra)
+                           && val(SND(FST(SND(FST(sc))))) <= 5
+                           && val(SND(FST(SND(FST(sc))))) <= val(
+                                FST(SND(FST(FST(sc)))))
+                           && 1 <= val(FST(SND(FST(FST(sc))))) - val(
+                                SND(FST(SND(FST(sc)))))
+                           && val(FST(SND(FST(FST(sc))))) - val(
+                                SND(FST(SND(FST(sc))))) <= 9
+                           && (
+                                ∀ z : List[Byte],
+                                  decode_symbol(
+                                    APPEND(APPEND(base, input), z),
+                                    q1,
+                                    ll,
+                                    15) == (
+                                    257 + val(SND(FST(FST(FST(sc))))),
+                                    q1 + (
+                                      val(FST(SND(FST(FST(sc))))) - val(
+                                        SND(FST(SND(FST(sc))))))))
+                           && val(SND(SND(FST(FST(sc))))) == EL(
+                                val(SND(FST(FST(FST(sc))))),
+                                len_base) + le_bits(
+                                APPEND(base, input),
+                                q1 + (
+                                  val(FST(SND(FST(FST(sc))))) - val(
+                                    SND(FST(SND(FST(sc)))))),
+                                val(SND(FST(SND(FST(sc))))))
+                           && 3 <= val(SND(SND(FST(FST(sc)))))
+                           && val(SND(SND(FST(FST(sc))))) <= 258
+                           && val(FST(SND(SND(SND(FST(sc)))))) < 30
+                           && 1 <= val(SND(SND(SND(SND(FST(sc))))))
+                           && val(SND(SND(SND(SND(FST(sc)))))) <= 6
+                           && (
+                                ∀ z : List[Byte],
+                                  decode_symbol(
+                                    APPEND(APPEND(base, input), z),
+                                    q1 + val(FST(SND(FST(FST(sc))))),
+                                    dd,
+                                    15) == (
+                                    val(FST(SND(SND(SND(FST(sc)))))),
+                                    q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                      SND(SND(SND(SND(FST(sc))))))))
+                           && val(FST(SND(SND(FST(sc))))) == EL(
+                                val(FST(SND(SND(SND(FST(sc)))))),
+                                dist_extra)
+                           && val(FST(SND(SND(FST(sc))))) <= 13
+                           && val(FST(FST(SND(FST(sc))))) == EL(
+                                val(FST(SND(SND(SND(FST(sc)))))),
+                                dist_base) + le_bits(
+                                APPEND(base, input),
+                                q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                  SND(SND(SND(SND(FST(sc)))))),
+                                val(FST(SND(SND(FST(sc))))))
+                           && 1 <= val(FST(FST(SND(FST(sc)))))
+                           && val(FST(FST(SND(FST(sc))))) <= val(hist)
+                           && val(FST(FST(SND(FST(sc))))) <= val(c44)
+                           && q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                SND(SND(SND(SND(FST(sc)))))) + val(
+                                FST(SND(SND(FST(sc))))) + val(nbits)
+                                == 8 * (LENGTH(base) + val(used))
+                           && val(bitbuf) == le_bits(
+                                APPEND(base, input),
+                                q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                  SND(SND(SND(SND(FST(sc)))))) + val(
+                                  FST(SND(SND(FST(sc))))),
+                                val(nbits))
+                           && LENGTH(r1) == 32768
+                           && LENGTH(b1) == val(cap)
+                           && sd_fast_trace(
+                                k,
+                                ll,
+                                dd,
+                                APPEND(base, input),
+                                val(c44),
+                                q0,
+                                val(c56),
+                                val(c60),
+                                val(c4),
+                                ring,
+                                buf,
+                                q1,
+                                val(hist),
+                                val(pos),
+                                val(out),
+                                r1,
+                                b1))
+                         && val(FST(FST(SND(FST(sc))))) <= val(pos)
+                         && val(pos) + val(SND(SND(FST(FST(sc))))) <= 32768)
+                    && LENGTH(rd) == 32768
+                    && rd == FST(
+                         sd_emit_run(
+                           val(SND(SND(FST(FST(sc))))),
+                           out,
+                           pos,
+                           FST(FST(SND(FST(sc)))),
+                           0w,
+                           r1,
+                           b1)))
+                  && st(
+                       NIL,
+                       [
+                         V_num(ConstInt32(p)),
+                         V_num(ConstInt32(src)),
+                         V_num(ConstInt32(i)),
+                         V_num(ConstInt32(n)),
+                         V_num(ConstInt32(dst)),
+                         V_num(ConstInt32(off)),
+                         V_num(ConstInt32(cap)),
+                         V_num(ConstInt32(used)),
+                         V_num(ConstInt32(out)),
+                         V_num(ConstInt32(c4)),
+                         V_num(ConstInt32(pos)),
+                         V_num(ConstInt32(hist)),
+                         V_num(ConstInt32(c44)),
+                         V_num(ConstInt32(bitbuf)),
+                         V_num(ConstInt32(nbits)),
+                         V_num(ConstInt32((src +₃₂ i))),
+                         V_num(ConstInt32((dst +₃₂ off))),
+                         V_num(ConstInt32((p +₃₂ 8192w))),
+                         V_num(ConstInt32((p +₃₂ 2048w))),
+                         V_num(ConstInt32((p +₃₂ 3072w))),
+                         V_num(ConstInt32(FST(FST(FST(FST(sc)))))),
+                         V_num(ConstInt32(SND(FST(FST(FST(sc)))))),
+                         V_num(ConstInt32(FST(SND(FST(FST(sc)))))),
+                         V_num(ConstInt32(SND(SND(FST(FST(sc)))))),
+                         V_num(ConstInt32(FST(FST(SND(FST(sc)))))),
+                         V_num(ConstInt32(SND(FST(SND(FST(sc)))))),
+                         V_num(ConstInt32(FST(SND(SND(FST(sc)))))),
+                         V_num(ConstInt32(FST(SND(SND(SND(FST(sc))))))),
+                         V_num(ConstInt32(SND(SND(SND(SND(FST(sc))))))),
+                         V_num(ConstInt32(FST(FST(FST(SND(sc)))))),
+                         V_num(ConstInt32(SND(FST(FST(SND(sc)))))),
+                         V_num(ConstInt32(FST(SND(FST(SND(sc)))))),
+                         V_num(ConstInt32(SND(SND(FST(SND(sc)))))),
+                         V_num(
+                           ConstInt32(
+                             (
+                               p
+                               +₃₂ 8192w
+                               +₃₂ (pos −₃₂ FST(FST(SND(FST(sc)))))))),
+                         V_num(ConstInt32(cur_)),
+                         V_num(ConstInt32(avail_)),
+                         V_num(ConstInt32(rem_)),
+                         V_num(ConstInt32(chunk_))],
+                       (gs1 : List[Value]) => (ms1 : Num) =>
+                         (
+                           pts(val((src +₃₂ i)), input)
+                           * pts(val((p +₃₂ 2048w)), llroot)
+                           * pts(val((p +₃₂ 3072w)), droot)
+                           * pts(val((p +₃₂ 8192w)), rd)
+                           * pts(val((dst +₃₂ off)), b1)
+                           * sd_fl_cells_only(
+                               p,
+                               c0,
+                               c4,
+                               c40,
+                               c44,
+                               c48,
+                               c52,
+                               c56,
+                               c60)
+                           * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ k : Num,
+          ∃ q1 : Num,
+            ∃ r1 : List[Byte],
+              ∃ b1 : List[Byte],
+                ∃ nbits : W32,
+                  ∃ pos : W32,
+                    ∃ out : W32,
+                      ∃ hist : W32,
+                        ∃ bitbuf : W32,
+                          ∃ used : W32,
+                            ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                              (
+                                (
+                                  val(c0) <= val(n)
+                                  && val(c4) <= val(cap)
+                                  && val(c52) < 8
+                                  && val(c56) <= 32768
+                                  && val(c60) < 32768
+                                  && val(c44) <= 32768
+                                  && LENGTH(input) == val(n)
+                                  && LENGTH(buf) == val(cap)
+                                  && LENGTH(ring) == 32768
+                                  && val(p) + 40960 <= 4294967296
+                                  && val(src) + val(i) + val(n) <= 4294967296
+                                  && val(dst) + val(off) + val(cap) <= 4294967296
+                                  && q0 + val(c52)
+                                       == 8 * (LENGTH(base) + val(c0))
+                                  && val(c48) == le_bits(
+                                       APPEND(base, input),
+                                       q0,
+                                       val(c52))
+                                  && sd_root_valid(llroot, ll, 9)
+                                  && sd_root_valid(droot, dd, 6))
+                                && (
+                                     val(used) <= val(n)
+                                     && val(c4) <= val(out)
+                                     && val(out) <= val(cap)
+                                     && val(nbits) <= 31
+                                     && val(hist) <= 32768
+                                     && val(pos) < 32768
+                                     && q1 + val(nbits)
+                                          == 8 * (LENGTH(base) + val(used))
+                                     && val(bitbuf) == le_bits(
+                                          APPEND(base, input),
+                                          q1,
+                                          val(nbits))
+                                     && LENGTH(r1) == 32768
+                                     && LENGTH(b1) == val(cap)
+                                     && sd_fast_trace(
+                                          k,
+                                          ll,
+                                          dd,
+                                          APPEND(base, input),
+                                          val(c44),
+                                          q0,
+                                          val(c56),
+                                          val(c60),
+                                          val(c4),
+                                          ring,
+                                          buf,
+                                          q1,
+                                          val(hist),
+                                          val(pos),
+                                          val(out),
+                                          r1,
+                                          b1))
+                                && val(cap) - val(out) < trank)
+                              && st(
+                                   NIL,
+                                   [
+                                     V_num(ConstInt32(p)),
+                                     V_num(ConstInt32(src)),
+                                     V_num(ConstInt32(i)),
+                                     V_num(ConstInt32(n)),
+                                     V_num(ConstInt32(dst)),
+                                     V_num(ConstInt32(off)),
+                                     V_num(ConstInt32(cap)),
+                                     V_num(ConstInt32(used)),
+                                     V_num(ConstInt32(out)),
+                                     V_num(ConstInt32(c4)),
+                                     V_num(ConstInt32(pos)),
+                                     V_num(ConstInt32(hist)),
+                                     V_num(ConstInt32(c44)),
+                                     V_num(ConstInt32(bitbuf)),
+                                     V_num(ConstInt32(nbits)),
+                                     V_num(ConstInt32((src +₃₂ i))),
+                                     V_num(ConstInt32((dst +₃₂ off))),
+                                     V_num(ConstInt32((p +₃₂ 8192w))),
+                                     V_num(ConstInt32((p +₃₂ 2048w))),
+                                     V_num(ConstInt32((p +₃₂ 3072w))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(SND(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(SND(sc)))))))],
+                                   (gs1 : List[Value]) => (ms1 : Num) =>
+                                     (
+                                       pts(val((src +₃₂ i)), input)
+                                       * pts(val((p +₃₂ 2048w)), llroot)
+                                       * pts(val((p +₃₂ 3072w)), droot)
+                                       * pts(val((p +₃₂ 8192w)), r1)
+                                       * pts(val((dst +₃₂ off)), b1)
+                                       * sd_fl_cells_only(
+                                           p,
+                                           c0,
+                                           c4,
+                                           c40,
+                                           c44,
+                                           c48,
+                                           c52,
+                                           c56,
+                                           c60)
+                                       * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ k : Num,
+          ∃ q1 : Num,
+            ∃ r1 : List[Byte],
+              ∃ b1 : List[Byte],
+                ∃ nbits : W32,
+                  ∃ pos : W32,
+                    ∃ out : W32,
+                      ∃ hist : W32,
+                        ∃ bitbuf : W32,
+                          ∃ used : W32,
+                            ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                              (
+                                (
+                                  val(c0) <= val(n)
+                                  && val(c4) <= val(cap)
+                                  && val(c52) < 8
+                                  && val(c56) <= 32768
+                                  && val(c60) < 32768
+                                  && val(c44) <= 32768
+                                  && LENGTH(input) == val(n)
+                                  && LENGTH(buf) == val(cap)
+                                  && LENGTH(ring) == 32768
+                                  && val(p) + 40960 <= 4294967296
+                                  && val(src) + val(i) + val(n) <= 4294967296
+                                  && val(dst) + val(off) + val(cap) <= 4294967296
+                                  && q0 + val(c52)
+                                       == 8 * (LENGTH(base) + val(c0))
+                                  && val(c48) == le_bits(
+                                       APPEND(base, input),
+                                       q0,
+                                       val(c52))
+                                  && sd_root_valid(llroot, ll, 9)
+                                  && sd_root_valid(droot, dd, 6))
+                                && (
+                                     val(used) <= val(n)
+                                     && val(c4) <= val(out)
+                                     && val(out) <= val(cap)
+                                     && val(nbits) <= 31
+                                     && val(hist) <= 32768
+                                     && val(pos) < 32768
+                                     && q1 + val(nbits)
+                                          == 8 * (LENGTH(base) + val(used))
+                                     && val(bitbuf) == le_bits(
+                                          APPEND(base, input),
+                                          q1,
+                                          val(nbits))
+                                     && LENGTH(r1) == 32768
+                                     && LENGTH(b1) == val(cap)
+                                     && sd_fast_trace(
+                                          k,
+                                          ll,
+                                          dd,
+                                          APPEND(base, input),
+                                          val(c44),
+                                          q0,
+                                          val(c56),
+                                          val(c60),
+                                          val(c4),
+                                          ring,
+                                          buf,
+                                          q1,
+                                          val(hist),
+                                          val(pos),
+                                          val(out),
+                                          r1,
+                                          b1))
+                                && val(cap) - val(out) < trank)
+                              && st(
+                                   NIL,
+                                   [
+                                     V_num(ConstInt32(p)),
+                                     V_num(ConstInt32(src)),
+                                     V_num(ConstInt32(i)),
+                                     V_num(ConstInt32(n)),
+                                     V_num(ConstInt32(dst)),
+                                     V_num(ConstInt32(off)),
+                                     V_num(ConstInt32(cap)),
+                                     V_num(ConstInt32(used)),
+                                     V_num(ConstInt32(out)),
+                                     V_num(ConstInt32(c4)),
+                                     V_num(ConstInt32(pos)),
+                                     V_num(ConstInt32(hist)),
+                                     V_num(ConstInt32(c44)),
+                                     V_num(ConstInt32(bitbuf)),
+                                     V_num(ConstInt32(nbits)),
+                                     V_num(ConstInt32((src +₃₂ i))),
+                                     V_num(ConstInt32((dst +₃₂ off))),
+                                     V_num(ConstInt32((p +₃₂ 8192w))),
+                                     V_num(ConstInt32((p +₃₂ 2048w))),
+                                     V_num(ConstInt32((p +₃₂ 3072w))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(SND(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(SND(sc)))))))],
+                                   (gs1 : List[Value]) => (ms1 : Num) =>
+                                     (
+                                       pts(val((src +₃₂ i)), input)
+                                       * pts(val((p +₃₂ 2048w)), llroot)
+                                       * pts(val((p +₃₂ 3072w)), droot)
+                                       * pts(val((p +₃₂ 8192w)), r1)
+                                       * pts(val((dst +₃₂ off)), b1)
+                                       * sd_fl_cells_only(
+                                           p,
+                                           c0,
+                                           c4,
+                                           c40,
+                                           c44,
+                                           c48,
+                                           c52,
+                                           c56,
+                                           c60)
+                                       * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ k : Num,
+          ∃ q1 : Num,
+            ∃ r1 : List[Byte],
+              ∃ b1 : List[Byte],
+                ∃ nbits : W32,
+                  ∃ pos : W32,
+                    ∃ out : W32,
+                      ∃ hist : W32,
+                        ∃ bitbuf : W32,
+                          ∃ used : W32,
+                            ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                              (
+                                (
+                                  val(c0) <= val(n)
+                                  && val(c4) <= val(cap)
+                                  && val(c52) < 8
+                                  && val(c56) <= 32768
+                                  && val(c60) < 32768
+                                  && val(c44) <= 32768
+                                  && LENGTH(input) == val(n)
+                                  && LENGTH(buf) == val(cap)
+                                  && LENGTH(ring) == 32768
+                                  && val(p) + 40960 <= 4294967296
+                                  && val(src) + val(i) + val(n) <= 4294967296
+                                  && val(dst) + val(off) + val(cap) <= 4294967296
+                                  && q0 + val(c52)
+                                       == 8 * (LENGTH(base) + val(c0))
+                                  && val(c48) == le_bits(
+                                       APPEND(base, input),
+                                       q0,
+                                       val(c52))
+                                  && sd_root_valid(llroot, ll, 9)
+                                  && sd_root_valid(droot, dd, 6))
+                                && val(used) <= val(n)
+                                && val(c4) <= val(out)
+                                && val(out) <= val(cap)
+                                && val(nbits) <= 31
+                                && val(hist) <= 32768
+                                && val(pos) < 32768
+                                && q1 + val(nbits)
+                                     == 8 * (LENGTH(base) + val(used))
+                                && val(bitbuf) == le_bits(
+                                     APPEND(base, input),
+                                     q1,
+                                     val(nbits))
+                                && LENGTH(r1) == 32768
+                                && LENGTH(b1) == val(cap)
+                                && sd_fast_trace(
+                                     k,
+                                     ll,
+                                     dd,
+                                     APPEND(base, input),
+                                     val(c44),
+                                     q0,
+                                     val(c56),
+                                     val(c60),
+                                     val(c4),
+                                     ring,
+                                     buf,
+                                     q1,
+                                     val(hist),
+                                     val(pos),
+                                     val(out),
+                                     r1,
+                                     b1))
+                              && st(
+                                   NIL,
+                                   [
+                                     V_num(ConstInt32(p)),
+                                     V_num(ConstInt32(src)),
+                                     V_num(ConstInt32(i)),
+                                     V_num(ConstInt32(n)),
+                                     V_num(ConstInt32(dst)),
+                                     V_num(ConstInt32(off)),
+                                     V_num(ConstInt32(cap)),
+                                     V_num(ConstInt32(used)),
+                                     V_num(ConstInt32(out)),
+                                     V_num(ConstInt32(c4)),
+                                     V_num(ConstInt32(pos)),
+                                     V_num(ConstInt32(hist)),
+                                     V_num(ConstInt32(c44)),
+                                     V_num(ConstInt32(bitbuf)),
+                                     V_num(ConstInt32(nbits)),
+                                     V_num(ConstInt32((src +₃₂ i))),
+                                     V_num(ConstInt32((dst +₃₂ off))),
+                                     V_num(ConstInt32((p +₃₂ 8192w))),
+                                     V_num(ConstInt32((p +₃₂ 2048w))),
+                                     V_num(ConstInt32((p +₃₂ 3072w))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(SND(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(SND(sc)))))))],
+                                   (gs1 : List[Value]) => (ms1 : Num) =>
+                                     (
+                                       pts(val((src +₃₂ i)), input)
+                                       * pts(val((p +₃₂ 2048w)), llroot)
+                                       * pts(val((p +₃₂ 3072w)), droot)
+                                       * pts(val((p +₃₂ 8192w)), r1)
+                                       * pts(val((dst +₃₂ off)), b1)
+                                       * sd_fl_cells_only(
+                                           p,
+                                           c0,
+                                           c4,
+                                           c40,
+                                           c44,
+                                           c48,
+                                           c52,
+                                           c56,
+                                           c60)
+                                       * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(0w))]
+        && (
+             (
+               pts(val((src +₃₂ i)), input)
+               * pts(val((p +₃₂ 2048w)), llroot)
+               * pts(val((p +₃₂ 3072w)), droot)
+               * pts(val((p +₃₂ 8192w)), ring)
+               * pts(val((dst +₃₂ off)), buf)
+               * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+               * fp(gs, ms))(h))
+        || vs == [V_num(ConstInt32(1w))]
+           && (
+                ∃ k : Num,
+                  ∃ u1 : W32,
+                    ∃ o1 : W32,
+                      ∃ h1 : W32,
+                        ∃ n1 : W32,
+                          ∃ hi1 : W32,
+                            ∃ p1 : W32,
+                              ∃ q1 : Num,
+                                ∃ r1 : List[Byte],
+                                  ∃ b1 : List[Byte],
+                                    0 < k
+                                    && val(c0) <= val(u1)
+                                    && val(u1) <= val(n)
+                                    && val(c4) < val(o1)
+                                    && val(o1) <= val(cap)
+                                    && val(n1) < 8
+                                    && val(hi1) <= 32768
+                                    && val(p1) < 32768
+                                    && q0 < q1
+                                    && q1 + val(n1)
+                                         == 8 * (LENGTH(base) + val(u1))
+                                    && val(h1) == le_bits(
+                                         APPEND(base, input),
+                                         q1,
+                                         val(n1))
+                                    && sd_fast_trace(
+                                         k,
+                                         ll,
+                                         dd,
+                                         APPEND(base, input),
+                                         val(c44),
+                                         q0,
+                                         val(c56),
+                                         val(c60),
+                                         val(c4),
+                                         ring,
+                                         buf,
+                                         q1,
+                                         val(hi1),
+                                         val(p1),
+                                         val(o1),
+                                         r1,
+                                         b1)
+                                    && (
+                                         (
+                                           pts(val((src +₃₂ i)), input)
+                                           * pts(
+                                               val((p +₃₂ 2048w)),
+                                               llroot)
+                                           * pts(val((p +₃₂ 3072w)), droot)
+                                           * pts(val((p +₃₂ 8192w)), r1)
+                                           * pts(val((dst +₃₂ off)), b1)
+                                           * sd_fl_cells_only(
+                                               p,
+                                               u1,
+                                               o1,
+                                               (c40 +₃₂ (o1 −₃₂ c4)),
+                                               c44,
+                                               h1,
+                                               n1,
+                                               hi1,
+                                               p1)
+                                           * fp(gs, ms))(h)))])
+```
+
+lemma `sd_fl_source_copy_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst) (k q1 trank q0 : Num)
+  (
+    out pos used hist bitbuf nbits c48 c52 c0 n cap c56 c60 src i dst off p c40 c4 c44 : W32)
+  (r1 b1 base ring buf input llroot droot : List[Byte])
+  (
+    sc : (
+      (((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+      ((W32, W32), W32, W32),
+      (W32, W32),
+      W32,
+      W32,
+      W32))
+  (ll dd : List[Num]) (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(0w))]
+      && (
+           (
+             pts(val((src +₃₂ i)), input)
+             * pts(val((p +₃₂ 2048w)), llroot)
+             * pts(val((p +₃₂ 3072w)), droot)
+             * pts(val((p +₃₂ 8192w)), ring)
+             * pts(val((dst +₃₂ off)), buf)
+             * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+             * fp(gs, ms))(h))
+      || vs == [V_num(ConstInt32(1w))]
+         && (
+              ∃ k : Num,
+                ∃ u1 : W32,
+                  ∃ o1 : W32,
+                    ∃ h1 : W32,
+                      ∃ n1 : W32,
+                        ∃ hi1 : W32,
+                          ∃ p1 : W32,
+                            ∃ q1 : Num,
+                              ∃ r1 : List[Byte],
+                                ∃ b1 : List[Byte],
+                                  0 < k
+                                  && val(c0) <= val(u1)
+                                  && val(u1) <= val(n)
+                                  && val(c4) < val(o1)
+                                  && val(o1) <= val(cap)
+                                  && val(n1) < 8
+                                  && val(hi1) <= 32768
+                                  && val(p1) < 32768
+                                  && q0 < q1
+                                  && q1 + val(n1)
+                                       == 8 * (LENGTH(base) + val(u1))
+                                  && val(h1) == le_bits(
+                                       APPEND(base, input),
+                                       q1,
+                                       val(n1))
+                                  && sd_fast_trace(
+                                       k,
+                                       ll,
+                                       dd,
+                                       APPEND(base, input),
+                                       val(c44),
+                                       q0,
+                                       val(c56),
+                                       val(c60),
+                                       val(c4),
+                                       ring,
+                                       buf,
+                                       q1,
+                                       val(hi1),
+                                       val(p1),
+                                       val(o1),
+                                       r1,
+                                       b1)
+                                  && (
+                                       (
+                                         pts(val((src +₃₂ i)), input)
+                                         * pts(val((p +₃₂ 2048w)), llroot)
+                                         * pts(val((p +₃₂ 3072w)), droot)
+                                         * pts(val((p +₃₂ 8192w)), r1)
+                                         * pts(val((dst +₃₂ off)), b1)
+                                         * sd_fl_cells_only(
+                                             p,
+                                             u1,
+                                             o1,
+                                             (c40 +₃₂ (o1 −₃₂ c4)),
+                                             c44,
+                                             h1,
+                                             n1,
+                                             hi1,
+                                             p1)
+                                         * fp(gs, ms))(h))),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ done_ : Num,
+        ∃ rem_ : W32,
+          ∃ out_ : W32,
+            ∃ pos_ : W32,
+              ∃ bbyte : W32,
+                ∃ rc : List[Byte],
+                  ∃ bc : List[Byte],
+                    (
+                      (
+                        val(c0) <= val(n)
+                        && val(c4) <= val(cap)
+                        && val(c52) < 8
+                        && val(c56) <= 32768
+                        && val(c60) < 32768
+                        && val(c44) <= 32768
+                        && LENGTH(input) == val(n)
+                        && LENGTH(buf) == val(cap)
+                        && LENGTH(ring) == 32768
+                        && val(p) + 40960 <= 4294967296
+                        && val(src) + val(i) + val(n) <= 4294967296
+                        && val(dst) + val(off) + val(cap) <= 4294967296
+                        && q0 + val(c52) == 8 * (LENGTH(base) + val(c0))
+                        && val(c48)
+                             == le_bits(APPEND(base, input), q0, val(c52))
+                        && sd_root_valid(llroot, ll, 9)
+                        && sd_root_valid(droot, dd, 6))
+                      && (
+                           (
+                             val(used) <= val(n)
+                             && val(c4) <= val(out)
+                             && val(out) + 258 <= val(cap)
+                             && val(cap) - val(out) == trank
+                             && val(nbits) <= 31
+                             && val(hist) <= 32768
+                             && val(pos) < 32768
+                             && val(SND(FST(FST(FST(sc))))) < 29
+                             && 1 <= val(FST(SND(FST(FST(sc)))))
+                             && val(FST(SND(FST(FST(sc))))) <= 14
+                             && val(SND(FST(SND(FST(sc))))) == EL(
+                                  val(SND(FST(FST(FST(sc))))),
+                                  len_extra)
+                             && val(SND(FST(SND(FST(sc))))) <= 5
+                             && val(SND(FST(SND(FST(sc))))) <= val(
+                                  FST(SND(FST(FST(sc)))))
+                             && 1 <= val(FST(SND(FST(FST(sc))))) - val(
+                                  SND(FST(SND(FST(sc)))))
+                             && val(FST(SND(FST(FST(sc))))) - val(
+                                  SND(FST(SND(FST(sc))))) <= 9
+                             && (
+                                  ∀ z : List[Byte],
+                                    decode_symbol(
+                                      APPEND(APPEND(base, input), z),
+                                      q1,
+                                      ll,
+                                      15) == (
+                                      257 + val(SND(FST(FST(FST(sc))))),
+                                      q1 + (
+                                        val(FST(SND(FST(FST(sc))))) - val(
+                                          SND(FST(SND(FST(sc))))))))
+                             && val(SND(SND(FST(FST(sc))))) == EL(
+                                  val(SND(FST(FST(FST(sc))))),
+                                  len_base) + le_bits(
+                                  APPEND(base, input),
+                                  q1 + (
+                                    val(FST(SND(FST(FST(sc))))) - val(
+                                      SND(FST(SND(FST(sc)))))),
+                                  val(SND(FST(SND(FST(sc))))))
+                             && 3 <= val(SND(SND(FST(FST(sc)))))
+                             && val(SND(SND(FST(FST(sc))))) <= 258
+                             && val(FST(SND(SND(SND(FST(sc)))))) < 30
+                             && 1 <= val(SND(SND(SND(SND(FST(sc))))))
+                             && val(SND(SND(SND(SND(FST(sc)))))) <= 6
+                             && (
+                                  ∀ z : List[Byte],
+                                    decode_symbol(
+                                      APPEND(APPEND(base, input), z),
+                                      q1 + val(FST(SND(FST(FST(sc))))),
+                                      dd,
+                                      15) == (
+                                      val(FST(SND(SND(SND(FST(sc)))))),
+                                      q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                        SND(SND(SND(SND(FST(sc))))))))
+                             && val(FST(SND(SND(FST(sc))))) == EL(
+                                  val(FST(SND(SND(SND(FST(sc)))))),
+                                  dist_extra)
+                             && val(FST(SND(SND(FST(sc))))) <= 13
+                             && val(FST(FST(SND(FST(sc))))) == EL(
+                                  val(FST(SND(SND(SND(FST(sc)))))),
+                                  dist_base) + le_bits(
+                                  APPEND(base, input),
+                                  q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                    SND(SND(SND(SND(FST(sc)))))),
+                                  val(FST(SND(SND(FST(sc))))))
+                             && 1 <= val(FST(FST(SND(FST(sc)))))
+                             && val(FST(FST(SND(FST(sc))))) <= val(hist)
+                             && val(FST(FST(SND(FST(sc))))) <= val(c44)
+                             && q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                  SND(SND(SND(SND(FST(sc)))))) + val(
+                                  FST(SND(SND(FST(sc))))) + val(nbits)
+                                  == 8 * (LENGTH(base) + val(used))
+                             && val(bitbuf) == le_bits(
+                                  APPEND(base, input),
+                                  q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                    SND(SND(SND(SND(FST(sc)))))) + val(
+                                    FST(SND(SND(FST(sc))))),
+                                  val(nbits))
+                             && LENGTH(r1) == 32768
+                             && LENGTH(b1) == val(cap)
+                             && sd_fast_trace(
+                                  k,
+                                  ll,
+                                  dd,
+                                  APPEND(base, input),
+                                  val(c44),
+                                  q0,
+                                  val(c56),
+                                  val(c60),
+                                  val(c4),
+                                  ring,
+                                  buf,
+                                  q1,
+                                  val(hist),
+                                  val(pos),
+                                  val(out),
+                                  r1,
+                                  b1))
+                           && 0 < val(rem_)
+                           && done_ + val(rem_)
+                                == val(SND(SND(FST(FST(sc)))))
+                           && val(out_) == val(out) + done_
+                           && val(pos_) == MOD(val(pos) + done_, 32768)
+                           && val(pos_) < 32768
+                           && LENGTH(rc) == 32768
+                           && LENGTH(bc) == val(cap)
+                           && sd_emit_run(
+                                val(rem_),
+                                out_,
+                                pos_,
+                                FST(FST(SND(FST(sc)))),
+                                bbyte,
+                                rc,
+                                bc) == sd_emit_run(
+                                val(SND(SND(FST(FST(sc))))),
+                                out,
+                                pos,
+                                FST(FST(SND(FST(sc)))),
+                                0w,
+                                r1,
+                                b1))
+                      && done_ == 0)
+                    && st(
+                         NIL,
+                         [V_num(ConstInt32(p)), V_num(ConstInt32(src)),
+                          V_num(ConstInt32(i)), V_num(ConstInt32(n)),
+                          V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                          V_num(ConstInt32(cap)), V_num(ConstInt32(used)),
+                          V_num(ConstInt32(out_)), V_num(ConstInt32(c4)),
+                          V_num(ConstInt32(pos_)), V_num(ConstInt32(hist)),
+                          V_num(ConstInt32(c44)), V_num(ConstInt32(bitbuf)),
+                          V_num(ConstInt32(nbits)),
+                          V_num(ConstInt32((src +₃₂ i))),
+                          V_num(ConstInt32((dst +₃₂ off))),
+                          V_num(ConstInt32((p +₃₂ 8192w))),
+                          V_num(ConstInt32((p +₃₂ 2048w))),
+                          V_num(ConstInt32((p +₃₂ 3072w))),
+                          V_num(ConstInt32(FST(FST(FST(FST(sc)))))),
+                          V_num(ConstInt32(bbyte)),
+                          V_num(ConstInt32(FST(SND(FST(FST(sc)))))),
+                          V_num(ConstInt32(SND(SND(FST(FST(sc)))))),
+                          V_num(ConstInt32(FST(FST(SND(FST(sc)))))),
+                          V_num(ConstInt32(SND(FST(SND(FST(sc)))))),
+                          V_num(ConstInt32(FST(SND(SND(FST(sc)))))),
+                          V_num(ConstInt32(FST(SND(SND(SND(FST(sc))))))),
+                          V_num(ConstInt32(SND(SND(SND(SND(FST(sc))))))),
+                          V_num(ConstInt32(FST(FST(FST(SND(sc)))))),
+                          V_num(ConstInt32(SND(FST(FST(SND(sc)))))),
+                          V_num(ConstInt32(FST(SND(FST(SND(sc)))))),
+                          V_num(ConstInt32(SND(SND(FST(SND(sc)))))),
+                          V_num(ConstInt32(FST(FST(SND(SND(sc)))))),
+                          V_num(ConstInt32(SND(FST(SND(SND(sc)))))),
+                          V_num(ConstInt32(FST(SND(SND(SND(sc)))))),
+                          V_num(ConstInt32(rem_)),
+                          V_num(ConstInt32(SND(SND(SND(SND(SND(sc)))))))],
+                         (gs1 : List[Value]) => (ms1 : Num) =>
+                           (
+                             pts(val((src +₃₂ i)), input)
+                             * pts(val((p +₃₂ 2048w)), llroot)
+                             * pts(val((p +₃₂ 3072w)), droot)
+                             * pts(val((p +₃₂ 8192w)), rc)
+                             * pts(val((dst +₃₂ off)), bc)
+                             * sd_fl_cells_only(
+                                 p,
+                                 c0,
+                                 c4,
+                                 c40,
+                                 c44,
+                                 c48,
+                                 c52,
+                                 c56,
+                                 c60)
+                             * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      Loop(
+        Tbv(NONE),
+        [Local_get(17), Local_get(10), Local_get(24),
+         Binop(T_i32, Binop_i(Sub)), EConstNum(ConstInt32(32767w)),
+         Binop(T_i32, Binop_i(And)), Binop(T_i32, Binop_i(Add)),
+         Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(21), Local_get(16),
+         Local_get(8), Binop(T_i32, Binop_i(Add)), Local_get(21),
+         Store(T_i32, SOME(Tp_i8), 0, 0), Local_get(17), Local_get(10),
+         Binop(T_i32, Binop_i(Add)), Local_get(21),
+         Store(T_i32, SOME(Tp_i8), 0, 0), Local_get(8),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)), Local_set(8),
+         Local_get(10), EConstNum(ConstInt32(1w)),
+         Binop(T_i32, Binop_i(Add)), EConstNum(ConstInt32(32767w)),
+         Binop(T_i32, Binop_i(And)), Local_set(10), Local_get(36),
+         EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Sub)),
+         Local_tee(36), Br_if(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ done_ : Num,
+        ∃ rem_ : W32,
+          ∃ out_ : W32,
+            ∃ pos_ : W32,
+              ∃ bbyte : W32,
+                ∃ rc : List[Byte],
+                  ∃ bc : List[Byte],
+                    (
+                      (
+                        val(c0) <= val(n)
+                        && val(c4) <= val(cap)
+                        && val(c52) < 8
+                        && val(c56) <= 32768
+                        && val(c60) < 32768
+                        && val(c44) <= 32768
+                        && LENGTH(input) == val(n)
+                        && LENGTH(buf) == val(cap)
+                        && LENGTH(ring) == 32768
+                        && val(p) + 40960 <= 4294967296
+                        && val(src) + val(i) + val(n) <= 4294967296
+                        && val(dst) + val(off) + val(cap) <= 4294967296
+                        && q0 + val(c52) == 8 * (LENGTH(base) + val(c0))
+                        && val(c48)
+                             == le_bits(APPEND(base, input), q0, val(c52))
+                        && sd_root_valid(llroot, ll, 9)
+                        && sd_root_valid(droot, dd, 6))
+                      && (
+                           val(used) <= val(n)
+                           && val(c4) <= val(out)
+                           && val(out) + 258 <= val(cap)
+                           && val(cap) - val(out) == trank
+                           && val(nbits) <= 31
+                           && val(hist) <= 32768
+                           && val(pos) < 32768
+                           && val(SND(FST(FST(FST(sc))))) < 29
+                           && 1 <= val(FST(SND(FST(FST(sc)))))
+                           && val(FST(SND(FST(FST(sc))))) <= 14
+                           && val(SND(FST(SND(FST(sc)))))
+                                == EL(val(SND(FST(FST(FST(sc))))), len_extra)
+                           && val(SND(FST(SND(FST(sc))))) <= 5
+                           && val(SND(FST(SND(FST(sc))))) <= val(
+                                FST(SND(FST(FST(sc)))))
+                           && 1 <= val(FST(SND(FST(FST(sc))))) - val(
+                                SND(FST(SND(FST(sc)))))
+                           && val(FST(SND(FST(FST(sc))))) - val(
+                                SND(FST(SND(FST(sc))))) <= 9
+                           && (
+                                ∀ z : List[Byte],
+                                  decode_symbol(
+                                    APPEND(APPEND(base, input), z),
+                                    q1,
+                                    ll,
+                                    15) == (
+                                    257 + val(SND(FST(FST(FST(sc))))),
+                                    q1 + (
+                                      val(FST(SND(FST(FST(sc))))) - val(
+                                        SND(FST(SND(FST(sc))))))))
+                           && val(SND(SND(FST(FST(sc))))) == EL(
+                                val(SND(FST(FST(FST(sc))))),
+                                len_base) + le_bits(
+                                APPEND(base, input),
+                                q1 + (
+                                  val(FST(SND(FST(FST(sc))))) - val(
+                                    SND(FST(SND(FST(sc)))))),
+                                val(SND(FST(SND(FST(sc))))))
+                           && 3 <= val(SND(SND(FST(FST(sc)))))
+                           && val(SND(SND(FST(FST(sc))))) <= 258
+                           && val(FST(SND(SND(SND(FST(sc)))))) < 30
+                           && 1 <= val(SND(SND(SND(SND(FST(sc))))))
+                           && val(SND(SND(SND(SND(FST(sc)))))) <= 6
+                           && (
+                                ∀ z : List[Byte],
+                                  decode_symbol(
+                                    APPEND(APPEND(base, input), z),
+                                    q1 + val(FST(SND(FST(FST(sc))))),
+                                    dd,
+                                    15) == (
+                                    val(FST(SND(SND(SND(FST(sc)))))),
+                                    q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                      SND(SND(SND(SND(FST(sc))))))))
+                           && val(FST(SND(SND(FST(sc))))) == EL(
+                                val(FST(SND(SND(SND(FST(sc)))))),
+                                dist_extra)
+                           && val(FST(SND(SND(FST(sc))))) <= 13
+                           && val(FST(FST(SND(FST(sc))))) == EL(
+                                val(FST(SND(SND(SND(FST(sc)))))),
+                                dist_base) + le_bits(
+                                APPEND(base, input),
+                                q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                  SND(SND(SND(SND(FST(sc)))))),
+                                val(FST(SND(SND(FST(sc))))))
+                           && 1 <= val(FST(FST(SND(FST(sc)))))
+                           && val(FST(FST(SND(FST(sc))))) <= val(hist)
+                           && val(FST(FST(SND(FST(sc))))) <= val(c44)
+                           && q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                SND(SND(SND(SND(FST(sc)))))) + val(
+                                FST(SND(SND(FST(sc))))) + val(nbits)
+                                == 8 * (LENGTH(base) + val(used))
+                           && val(bitbuf) == le_bits(
+                                APPEND(base, input),
+                                q1 + val(FST(SND(FST(FST(sc))))) + val(
+                                  SND(SND(SND(SND(FST(sc)))))) + val(
+                                  FST(SND(SND(FST(sc))))),
+                                val(nbits))
+                           && LENGTH(r1) == 32768
+                           && LENGTH(b1) == val(cap)
+                           && sd_fast_trace(
+                                k,
+                                ll,
+                                dd,
+                                APPEND(base, input),
+                                val(c44),
+                                q0,
+                                val(c56),
+                                val(c60),
+                                val(c4),
+                                ring,
+                                buf,
+                                q1,
+                                val(hist),
+                                val(pos),
+                                val(out),
+                                r1,
+                                b1))
+                      && val(out_) == val(out) + val(SND(SND(FST(FST(sc)))))
+                      && val(pos_) == MOD(
+                           val(pos) + val(SND(SND(FST(FST(sc))))),
+                           32768)
+                      && val(pos_) < 32768
+                      && LENGTH(rc) == 32768
+                      && LENGTH(bc) == val(cap)
+                      && (rc, bc) == sd_emit_run(
+                           val(SND(SND(FST(FST(sc))))),
+                           out,
+                           pos,
+                           FST(FST(SND(FST(sc)))),
+                           0w,
+                           r1,
+                           b1))
+                    && st(
+                         NIL,
+                         [V_num(ConstInt32(p)), V_num(ConstInt32(src)),
+                          V_num(ConstInt32(i)), V_num(ConstInt32(n)),
+                          V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+                          V_num(ConstInt32(cap)), V_num(ConstInt32(used)),
+                          V_num(ConstInt32(out_)), V_num(ConstInt32(c4)),
+                          V_num(ConstInt32(pos_)), V_num(ConstInt32(hist)),
+                          V_num(ConstInt32(c44)), V_num(ConstInt32(bitbuf)),
+                          V_num(ConstInt32(nbits)),
+                          V_num(ConstInt32((src +₃₂ i))),
+                          V_num(ConstInt32((dst +₃₂ off))),
+                          V_num(ConstInt32((p +₃₂ 8192w))),
+                          V_num(ConstInt32((p +₃₂ 2048w))),
+                          V_num(ConstInt32((p +₃₂ 3072w))),
+                          V_num(ConstInt32(FST(FST(FST(FST(sc)))))),
+                          V_num(ConstInt32(bbyte)),
+                          V_num(ConstInt32(FST(SND(FST(FST(sc)))))),
+                          V_num(ConstInt32(SND(SND(FST(FST(sc)))))),
+                          V_num(ConstInt32(FST(FST(SND(FST(sc)))))),
+                          V_num(ConstInt32(SND(FST(SND(FST(sc)))))),
+                          V_num(ConstInt32(FST(SND(SND(FST(sc)))))),
+                          V_num(ConstInt32(FST(SND(SND(SND(FST(sc))))))),
+                          V_num(ConstInt32(SND(SND(SND(SND(FST(sc))))))),
+                          V_num(ConstInt32(FST(FST(FST(SND(sc)))))),
+                          V_num(ConstInt32(SND(FST(FST(SND(sc)))))),
+                          V_num(ConstInt32(FST(SND(FST(SND(sc)))))),
+                          V_num(ConstInt32(SND(SND(FST(SND(sc)))))),
+                          V_num(ConstInt32(FST(FST(SND(SND(sc)))))),
+                          V_num(ConstInt32(SND(FST(SND(SND(sc)))))),
+                          V_num(ConstInt32(FST(SND(SND(SND(sc)))))),
+                          V_num(ConstInt32(rem_)),
+                          V_num(ConstInt32(SND(SND(SND(SND(SND(sc)))))))],
+                         (gs1 : List[Value]) => (ms1 : Num) =>
+                           (
+                             pts(val((src +₃₂ i)), input)
+                             * pts(val((p +₃₂ 2048w)), llroot)
+                             * pts(val((p +₃₂ 3072w)), droot)
+                             * pts(val((p +₃₂ 8192w)), rc)
+                             * pts(val((dst +₃₂ off)), bc)
+                             * sd_fl_cells_only(
+                                 p,
+                                 c0,
+                                 c4,
+                                 c40,
+                                 c44,
+                                 c48,
+                                 c52,
+                                 c56,
+                                 c60)
+                             * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ k : Num,
+          ∃ q1 : Num,
+            ∃ r1 : List[Byte],
+              ∃ b1 : List[Byte],
+                ∃ nbits : W32,
+                  ∃ pos : W32,
+                    ∃ out : W32,
+                      ∃ hist : W32,
+                        ∃ bitbuf : W32,
+                          ∃ used : W32,
+                            ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                              (
+                                (
+                                  val(c0) <= val(n)
+                                  && val(c4) <= val(cap)
+                                  && val(c52) < 8
+                                  && val(c56) <= 32768
+                                  && val(c60) < 32768
+                                  && val(c44) <= 32768
+                                  && LENGTH(input) == val(n)
+                                  && LENGTH(buf) == val(cap)
+                                  && LENGTH(ring) == 32768
+                                  && val(p) + 40960 <= 4294967296
+                                  && val(src) + val(i) + val(n) <= 4294967296
+                                  && val(dst) + val(off) + val(cap) <= 4294967296
+                                  && q0 + val(c52)
+                                       == 8 * (LENGTH(base) + val(c0))
+                                  && val(c48) == le_bits(
+                                       APPEND(base, input),
+                                       q0,
+                                       val(c52))
+                                  && sd_root_valid(llroot, ll, 9)
+                                  && sd_root_valid(droot, dd, 6))
+                                && (
+                                     val(used) <= val(n)
+                                     && val(c4) <= val(out)
+                                     && val(out) <= val(cap)
+                                     && val(nbits) <= 31
+                                     && val(hist) <= 32768
+                                     && val(pos) < 32768
+                                     && q1 + val(nbits)
+                                          == 8 * (LENGTH(base) + val(used))
+                                     && val(bitbuf) == le_bits(
+                                          APPEND(base, input),
+                                          q1,
+                                          val(nbits))
+                                     && LENGTH(r1) == 32768
+                                     && LENGTH(b1) == val(cap)
+                                     && sd_fast_trace(
+                                          k,
+                                          ll,
+                                          dd,
+                                          APPEND(base, input),
+                                          val(c44),
+                                          q0,
+                                          val(c56),
+                                          val(c60),
+                                          val(c4),
+                                          ring,
+                                          buf,
+                                          q1,
+                                          val(hist),
+                                          val(pos),
+                                          val(out),
+                                          r1,
+                                          b1))
+                                && val(cap) - val(out) < trank)
+                              && st(
+                                   NIL,
+                                   [
+                                     V_num(ConstInt32(p)),
+                                     V_num(ConstInt32(src)),
+                                     V_num(ConstInt32(i)),
+                                     V_num(ConstInt32(n)),
+                                     V_num(ConstInt32(dst)),
+                                     V_num(ConstInt32(off)),
+                                     V_num(ConstInt32(cap)),
+                                     V_num(ConstInt32(used)),
+                                     V_num(ConstInt32(out)),
+                                     V_num(ConstInt32(c4)),
+                                     V_num(ConstInt32(pos)),
+                                     V_num(ConstInt32(hist)),
+                                     V_num(ConstInt32(c44)),
+                                     V_num(ConstInt32(bitbuf)),
+                                     V_num(ConstInt32(nbits)),
+                                     V_num(ConstInt32((src +₃₂ i))),
+                                     V_num(ConstInt32((dst +₃₂ off))),
+                                     V_num(ConstInt32((p +₃₂ 8192w))),
+                                     V_num(ConstInt32((p +₃₂ 2048w))),
+                                     V_num(ConstInt32((p +₃₂ 3072w))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(SND(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(SND(sc)))))))],
+                                   (gs1 : List[Value]) => (ms1 : Num) =>
+                                     (
+                                       pts(val((src +₃₂ i)), input)
+                                       * pts(val((p +₃₂ 2048w)), llroot)
+                                       * pts(val((p +₃₂ 3072w)), droot)
+                                       * pts(val((p +₃₂ 8192w)), r1)
+                                       * pts(val((dst +₃₂ off)), b1)
+                                       * sd_fl_cells_only(
+                                           p,
+                                           c0,
+                                           c4,
+                                           c40,
+                                           c44,
+                                           c48,
+                                           c52,
+                                           c56,
+                                           c60)
+                                       * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ k : Num,
+          ∃ q1 : Num,
+            ∃ r1 : List[Byte],
+              ∃ b1 : List[Byte],
+                ∃ nbits : W32,
+                  ∃ pos : W32,
+                    ∃ out : W32,
+                      ∃ hist : W32,
+                        ∃ bitbuf : W32,
+                          ∃ used : W32,
+                            ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                              (
+                                (
+                                  val(c0) <= val(n)
+                                  && val(c4) <= val(cap)
+                                  && val(c52) < 8
+                                  && val(c56) <= 32768
+                                  && val(c60) < 32768
+                                  && val(c44) <= 32768
+                                  && LENGTH(input) == val(n)
+                                  && LENGTH(buf) == val(cap)
+                                  && LENGTH(ring) == 32768
+                                  && val(p) + 40960 <= 4294967296
+                                  && val(src) + val(i) + val(n) <= 4294967296
+                                  && val(dst) + val(off) + val(cap) <= 4294967296
+                                  && q0 + val(c52)
+                                       == 8 * (LENGTH(base) + val(c0))
+                                  && val(c48) == le_bits(
+                                       APPEND(base, input),
+                                       q0,
+                                       val(c52))
+                                  && sd_root_valid(llroot, ll, 9)
+                                  && sd_root_valid(droot, dd, 6))
+                                && (
+                                     val(used) <= val(n)
+                                     && val(c4) <= val(out)
+                                     && val(out) <= val(cap)
+                                     && val(nbits) <= 31
+                                     && val(hist) <= 32768
+                                     && val(pos) < 32768
+                                     && q1 + val(nbits)
+                                          == 8 * (LENGTH(base) + val(used))
+                                     && val(bitbuf) == le_bits(
+                                          APPEND(base, input),
+                                          q1,
+                                          val(nbits))
+                                     && LENGTH(r1) == 32768
+                                     && LENGTH(b1) == val(cap)
+                                     && sd_fast_trace(
+                                          k,
+                                          ll,
+                                          dd,
+                                          APPEND(base, input),
+                                          val(c44),
+                                          q0,
+                                          val(c56),
+                                          val(c60),
+                                          val(c4),
+                                          ring,
+                                          buf,
+                                          q1,
+                                          val(hist),
+                                          val(pos),
+                                          val(out),
+                                          r1,
+                                          b1))
+                                && val(cap) - val(out) < trank)
+                              && st(
+                                   NIL,
+                                   [
+                                     V_num(ConstInt32(p)),
+                                     V_num(ConstInt32(src)),
+                                     V_num(ConstInt32(i)),
+                                     V_num(ConstInt32(n)),
+                                     V_num(ConstInt32(dst)),
+                                     V_num(ConstInt32(off)),
+                                     V_num(ConstInt32(cap)),
+                                     V_num(ConstInt32(used)),
+                                     V_num(ConstInt32(out)),
+                                     V_num(ConstInt32(c4)),
+                                     V_num(ConstInt32(pos)),
+                                     V_num(ConstInt32(hist)),
+                                     V_num(ConstInt32(c44)),
+                                     V_num(ConstInt32(bitbuf)),
+                                     V_num(ConstInt32(nbits)),
+                                     V_num(ConstInt32((src +₃₂ i))),
+                                     V_num(ConstInt32((dst +₃₂ off))),
+                                     V_num(ConstInt32((p +₃₂ 8192w))),
+                                     V_num(ConstInt32((p +₃₂ 2048w))),
+                                     V_num(ConstInt32((p +₃₂ 3072w))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(SND(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(SND(sc)))))))],
+                                   (gs1 : List[Value]) => (ms1 : Num) =>
+                                     (
+                                       pts(val((src +₃₂ i)), input)
+                                       * pts(val((p +₃₂ 2048w)), llroot)
+                                       * pts(val((p +₃₂ 3072w)), droot)
+                                       * pts(val((p +₃₂ 8192w)), r1)
+                                       * pts(val((dst +₃₂ off)), b1)
+                                       * sd_fl_cells_only(
+                                           p,
+                                           c0,
+                                           c4,
+                                           c40,
+                                           c44,
+                                           c48,
+                                           c52,
+                                           c56,
+                                           c60)
+                                       * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ k : Num,
+          ∃ q1 : Num,
+            ∃ r1 : List[Byte],
+              ∃ b1 : List[Byte],
+                ∃ nbits : W32,
+                  ∃ pos : W32,
+                    ∃ out : W32,
+                      ∃ hist : W32,
+                        ∃ bitbuf : W32,
+                          ∃ used : W32,
+                            ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                              (
+                                (
+                                  val(c0) <= val(n)
+                                  && val(c4) <= val(cap)
+                                  && val(c52) < 8
+                                  && val(c56) <= 32768
+                                  && val(c60) < 32768
+                                  && val(c44) <= 32768
+                                  && LENGTH(input) == val(n)
+                                  && LENGTH(buf) == val(cap)
+                                  && LENGTH(ring) == 32768
+                                  && val(p) + 40960 <= 4294967296
+                                  && val(src) + val(i) + val(n) <= 4294967296
+                                  && val(dst) + val(off) + val(cap) <= 4294967296
+                                  && q0 + val(c52)
+                                       == 8 * (LENGTH(base) + val(c0))
+                                  && val(c48) == le_bits(
+                                       APPEND(base, input),
+                                       q0,
+                                       val(c52))
+                                  && sd_root_valid(llroot, ll, 9)
+                                  && sd_root_valid(droot, dd, 6))
+                                && val(used) <= val(n)
+                                && val(c4) <= val(out)
+                                && val(out) <= val(cap)
+                                && val(nbits) <= 31
+                                && val(hist) <= 32768
+                                && val(pos) < 32768
+                                && q1 + val(nbits)
+                                     == 8 * (LENGTH(base) + val(used))
+                                && val(bitbuf) == le_bits(
+                                     APPEND(base, input),
+                                     q1,
+                                     val(nbits))
+                                && LENGTH(r1) == 32768
+                                && LENGTH(b1) == val(cap)
+                                && sd_fast_trace(
+                                     k,
+                                     ll,
+                                     dd,
+                                     APPEND(base, input),
+                                     val(c44),
+                                     q0,
+                                     val(c56),
+                                     val(c60),
+                                     val(c4),
+                                     ring,
+                                     buf,
+                                     q1,
+                                     val(hist),
+                                     val(pos),
+                                     val(out),
+                                     r1,
+                                     b1))
+                              && st(
+                                   NIL,
+                                   [
+                                     V_num(ConstInt32(p)),
+                                     V_num(ConstInt32(src)),
+                                     V_num(ConstInt32(i)),
+                                     V_num(ConstInt32(n)),
+                                     V_num(ConstInt32(dst)),
+                                     V_num(ConstInt32(off)),
+                                     V_num(ConstInt32(cap)),
+                                     V_num(ConstInt32(used)),
+                                     V_num(ConstInt32(out)),
+                                     V_num(ConstInt32(c4)),
+                                     V_num(ConstInt32(pos)),
+                                     V_num(ConstInt32(hist)),
+                                     V_num(ConstInt32(c44)),
+                                     V_num(ConstInt32(bitbuf)),
+                                     V_num(ConstInt32(nbits)),
+                                     V_num(ConstInt32((src +₃₂ i))),
+                                     V_num(ConstInt32((dst +₃₂ off))),
+                                     V_num(ConstInt32((p +₃₂ 8192w))),
+                                     V_num(ConstInt32((p +₃₂ 2048w))),
+                                     V_num(ConstInt32((p +₃₂ 3072w))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(SND(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(SND(sc)))))))],
+                                   (gs1 : List[Value]) => (ms1 : Num) =>
+                                     (
+                                       pts(val((src +₃₂ i)), input)
+                                       * pts(val((p +₃₂ 2048w)), llroot)
+                                       * pts(val((p +₃₂ 3072w)), droot)
+                                       * pts(val((p +₃₂ 8192w)), r1)
+                                       * pts(val((dst +₃₂ off)), b1)
+                                       * sd_fl_cells_only(
+                                           p,
+                                           c0,
+                                           c4,
+                                           c40,
+                                           c44,
+                                           c48,
+                                           c52,
+                                           c56,
+                                           c60)
+                                       * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(0w))]
+        && (
+             (
+               pts(val((src +₃₂ i)), input)
+               * pts(val((p +₃₂ 2048w)), llroot)
+               * pts(val((p +₃₂ 3072w)), droot)
+               * pts(val((p +₃₂ 8192w)), ring)
+               * pts(val((dst +₃₂ off)), buf)
+               * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+               * fp(gs, ms))(h))
+        || vs == [V_num(ConstInt32(1w))]
+           && (
+                ∃ k : Num,
+                  ∃ u1 : W32,
+                    ∃ o1 : W32,
+                      ∃ h1 : W32,
+                        ∃ n1 : W32,
+                          ∃ hi1 : W32,
+                            ∃ p1 : W32,
+                              ∃ q1 : Num,
+                                ∃ r1 : List[Byte],
+                                  ∃ b1 : List[Byte],
+                                    0 < k
+                                    && val(c0) <= val(u1)
+                                    && val(u1) <= val(n)
+                                    && val(c4) < val(o1)
+                                    && val(o1) <= val(cap)
+                                    && val(n1) < 8
+                                    && val(hi1) <= 32768
+                                    && val(p1) < 32768
+                                    && q0 < q1
+                                    && q1 + val(n1)
+                                         == 8 * (LENGTH(base) + val(u1))
+                                    && val(h1) == le_bits(
+                                         APPEND(base, input),
+                                         q1,
+                                         val(n1))
+                                    && sd_fast_trace(
+                                         k,
+                                         ll,
+                                         dd,
+                                         APPEND(base, input),
+                                         val(c44),
+                                         q0,
+                                         val(c56),
+                                         val(c60),
+                                         val(c4),
+                                         ring,
+                                         buf,
+                                         q1,
+                                         val(hi1),
+                                         val(p1),
+                                         val(o1),
+                                         r1,
+                                         b1)
+                                    && (
+                                         (
+                                           pts(val((src +₃₂ i)), input)
+                                           * pts(
+                                               val((p +₃₂ 2048w)),
+                                               llroot)
+                                           * pts(val((p +₃₂ 3072w)), droot)
+                                           * pts(val((p +₃₂ 8192w)), r1)
+                                           * pts(val((dst +₃₂ off)), b1)
+                                           * sd_fl_cells_only(
+                                               p,
+                                               u1,
+                                               o1,
+                                               (c40 +₃₂ (o1 −₃₂ c4)),
+                                               c44,
+                                               h1,
+                                               n1,
+                                               hi1,
+                                               p1)
+                                           * fp(gs, ms))(h)))])
+```
+
+lemma `sd_fl_source_tok_loop`
+
+```
+∀ (G : Specs) (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (c48 c52 c0 n cap c56 c60 src i dst off p c40 c4 c44 : W32)
+  (ll dd : List[Num]) (base ring buf input llroot droot : List[Byte]) (q0 : Num)
+  (fp : GProp),
+  sl_triple_g(
+    G,
+    fs,
+    tabs,
+    inst,
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      vs == [V_num(ConstInt32(0w))]
+      && (
+           (
+             pts(val((src +₃₂ i)), input)
+             * pts(val((p +₃₂ 2048w)), llroot)
+             * pts(val((p +₃₂ 3072w)), droot)
+             * pts(val((p +₃₂ 8192w)), ring)
+             * pts(val((dst +₃₂ off)), buf)
+             * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+             * fp(gs, ms))(h))
+      || vs == [V_num(ConstInt32(1w))]
+         && (
+              ∃ k : Num,
+                ∃ u1 : W32,
+                  ∃ o1 : W32,
+                    ∃ h1 : W32,
+                      ∃ n1 : W32,
+                        ∃ hi1 : W32,
+                          ∃ p1 : W32,
+                            ∃ q1 : Num,
+                              ∃ r1 : List[Byte],
+                                ∃ b1 : List[Byte],
+                                  0 < k
+                                  && val(c0) <= val(u1)
+                                  && val(u1) <= val(n)
+                                  && val(c4) < val(o1)
+                                  && val(o1) <= val(cap)
+                                  && val(n1) < 8
+                                  && val(hi1) <= 32768
+                                  && val(p1) < 32768
+                                  && q0 < q1
+                                  && q1 + val(n1)
+                                       == 8 * (LENGTH(base) + val(u1))
+                                  && val(h1) == le_bits(
+                                       APPEND(base, input),
+                                       q1,
+                                       val(n1))
+                                  && sd_fast_trace(
+                                       k,
+                                       ll,
+                                       dd,
+                                       APPEND(base, input),
+                                       val(c44),
+                                       q0,
+                                       val(c56),
+                                       val(c60),
+                                       val(c4),
+                                       ring,
+                                       buf,
+                                       q1,
+                                       val(hi1),
+                                       val(p1),
+                                       val(o1),
+                                       r1,
+                                       b1)
+                                  && (
+                                       (
+                                         pts(val((src +₃₂ i)), input)
+                                         * pts(val((p +₃₂ 2048w)), llroot)
+                                         * pts(val((p +₃₂ 3072w)), droot)
+                                         * pts(val((p +₃₂ 8192w)), r1)
+                                         * pts(val((dst +₃₂ off)), b1)
+                                         * sd_fl_cells_only(
+                                             p,
+                                             u1,
+                                             o1,
+                                             (c40 +₃₂ (o1 −₃₂ c4)),
+                                             c44,
+                                             h1,
+                                             n1,
+                                             hi1,
+                                             p1)
+                                         * fp(gs, ms))(h))),
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ k : Num,
+        ∃ q1 : Num,
+          ∃ r1 : List[Byte],
+            ∃ b1 : List[Byte],
+              ∃ nbits : W32,
+                ∃ pos : W32,
+                  ∃ out : W32,
+                    ∃ hist : W32,
+                      ∃ bitbuf : W32,
+                        ∃ used : W32,
+                          ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                            (
+                              (
+                                val(c0) <= val(n)
+                                && val(c4) <= val(cap)
+                                && val(c52) < 8
+                                && val(c56) <= 32768
+                                && val(c60) < 32768
+                                && val(c44) <= 32768
+                                && LENGTH(input) == val(n)
+                                && LENGTH(buf) == val(cap)
+                                && LENGTH(ring) == 32768
+                                && val(p) + 40960 <= 4294967296
+                                && val(src) + val(i) + val(n) <= 4294967296
+                                && val(dst) + val(off) + val(cap) <= 4294967296
+                                && q0 + val(c52)
+                                     == 8 * (LENGTH(base) + val(c0))
+                                && val(c48) == le_bits(
+                                     APPEND(base, input),
+                                     q0,
+                                     val(c52))
+                                && sd_root_valid(llroot, ll, 9)
+                                && sd_root_valid(droot, dd, 6))
+                              && val(used) <= val(n)
+                              && val(c4) <= val(out)
+                              && val(out) <= val(cap)
+                              && val(nbits) <= 31
+                              && val(hist) <= 32768
+                              && val(pos) < 32768
+                              && q1 + val(nbits)
+                                   == 8 * (LENGTH(base) + val(used))
+                              && val(bitbuf) == le_bits(
+                                   APPEND(base, input),
+                                   q1,
+                                   val(nbits))
+                              && LENGTH(r1) == 32768
+                              && LENGTH(b1) == val(cap)
+                              && sd_fast_trace(
+                                   k,
+                                   ll,
+                                   dd,
+                                   APPEND(base, input),
+                                   val(c44),
+                                   q0,
+                                   val(c56),
+                                   val(c60),
+                                   val(c4),
+                                   ring,
+                                   buf,
+                                   q1,
+                                   val(hist),
+                                   val(pos),
+                                   val(out),
+                                   r1,
+                                   b1))
+                            && st(
+                                 NIL,
+                                 [
+                                   V_num(ConstInt32(p)),
+                                   V_num(ConstInt32(src)),
+                                   V_num(ConstInt32(i)),
+                                   V_num(ConstInt32(n)),
+                                   V_num(ConstInt32(dst)),
+                                   V_num(ConstInt32(off)),
+                                   V_num(ConstInt32(cap)),
+                                   V_num(ConstInt32(used)),
+                                   V_num(ConstInt32(out)),
+                                   V_num(ConstInt32(c4)),
+                                   V_num(ConstInt32(pos)),
+                                   V_num(ConstInt32(hist)),
+                                   V_num(ConstInt32(c44)),
+                                   V_num(ConstInt32(bitbuf)),
+                                   V_num(ConstInt32(nbits)),
+                                   V_num(ConstInt32((src +₃₂ i))),
+                                   V_num(ConstInt32((dst +₃₂ off))),
+                                   V_num(ConstInt32((p +₃₂ 8192w))),
+                                   V_num(ConstInt32((p +₃₂ 2048w))),
+                                   V_num(ConstInt32((p +₃₂ 3072w))),
+                                   V_num(ConstInt32(FST(FST(FST(FST(sc)))))),
+                                   V_num(ConstInt32(SND(FST(FST(FST(sc)))))),
+                                   V_num(ConstInt32(FST(SND(FST(FST(sc)))))),
+                                   V_num(ConstInt32(SND(SND(FST(FST(sc)))))),
+                                   V_num(ConstInt32(FST(FST(SND(FST(sc)))))),
+                                   V_num(ConstInt32(SND(FST(SND(FST(sc)))))),
+                                   V_num(ConstInt32(FST(SND(SND(FST(sc)))))),
+                                   V_num(
+                                     ConstInt32(FST(SND(SND(SND(FST(sc))))))),
+                                   V_num(
+                                     ConstInt32(SND(SND(SND(SND(FST(sc))))))),
+                                   V_num(ConstInt32(FST(FST(FST(SND(sc)))))),
+                                   V_num(ConstInt32(SND(FST(FST(SND(sc)))))),
+                                   V_num(ConstInt32(FST(SND(FST(SND(sc)))))),
+                                   V_num(ConstInt32(SND(SND(FST(SND(sc)))))),
+                                   V_num(ConstInt32(FST(FST(SND(SND(sc)))))),
+                                   V_num(ConstInt32(SND(FST(SND(SND(sc)))))),
+                                   V_num(ConstInt32(FST(SND(SND(SND(sc)))))),
+                                   V_num(
+                                     ConstInt32(FST(SND(SND(SND(SND(sc))))))),
+                                   V_num(
+                                     ConstInt32(SND(SND(SND(SND(SND(sc)))))))],
+                                 (gs1 : List[Value]) => (ms1 : Num) =>
+                                   (
+                                     pts(val((src +₃₂ i)), input)
+                                     * pts(val((p +₃₂ 2048w)), llroot)
+                                     * pts(val((p +₃₂ 3072w)), droot)
+                                     * pts(val((p +₃₂ 8192w)), r1)
+                                     * pts(val((dst +₃₂ off)), b1)
+                                     * sd_fl_cells_only(
+                                         p,
+                                         c0,
+                                         c4,
+                                         c40,
+                                         c44,
+                                         c48,
+                                         c52,
+                                         c56,
+                                         c60)
+                                     * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      Loop(
+        Tbv(NONE),
+        [
+          Local_get(3),
+          Local_get(7),
+          Binop(T_i32, Binop_i(Sub)),
+          EConstNum(ConstInt32(8w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Br_if(1),
+          Local_get(6),
+          Local_get(8),
+          Binop(T_i32, Binop_i(Sub)),
+          EConstNum(ConstInt32(258w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Br_if(1),
+          Local_get(14),
+          EConstNum(ConstInt32(16w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          If(
+            Tbv(NONE),
+            [Local_get(13), Local_get(15), Local_get(7),
+             Binop(T_i32, Binop_i(Add)),
+             Load(T_i32, SOME((Tp_i16, U)), 0, 0), Local_get(14),
+             Binop(T_i32, Binop_i(Shl)), Binop(T_i32, Binop_i(Or)),
+             Local_set(13), Local_get(7), EConstNum(ConstInt32(2w)),
+             Binop(T_i32, Binop_i(Add)), Local_set(7), Local_get(14),
+             EConstNum(ConstInt32(16w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(14)],
+            NIL),
+          Local_get(18),
+          Local_get(13),
+          EConstNum(ConstInt32(511w)),
+          Binop(T_i32, Binop_i(And)),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i16, U)), 1, 0),
+          Local_set(20),
+          Local_get(20),
+          Testop(T_i32, Eqz),
+          Br_if(1),
+          Local_get(20),
+          EConstNum(ConstInt32(15w)),
+          Binop(T_i32, Binop_i(And)),
+          Local_set(22),
+          Local_get(20),
+          EConstNum(ConstInt32(4w)),
+          Binop(T_i32, Binop_i(Shr(U))),
+          Local_set(21),
+          Local_get(21),
+          EConstNum(ConstInt32(256w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          If(
+            Tbv(NONE),
+            [
+              Local_get(13),
+              Local_get(22),
+              Binop(T_i32, Binop_i(Shr(U))),
+              Local_set(13),
+              Local_get(14),
+              Local_get(22),
+              Binop(T_i32, Binop_i(Sub)),
+              Local_set(14),
+              Local_get(16),
+              Local_get(8),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(21),
+              Store(T_i32, SOME(Tp_i8), 0, 0),
+              Local_get(17),
+              Local_get(10),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(21),
+              Store(T_i32, SOME(Tp_i8), 0, 0),
+              Local_get(8),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(8),
+              Local_get(10),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Add)),
+              EConstNum(ConstInt32(32767w)),
+              Binop(T_i32, Binop_i(And)),
+              Local_set(10),
+              Local_get(11),
+              EConstNum(ConstInt32(1w)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(11),
+              Local_get(11),
+              EConstNum(ConstInt32(32768w)),
+              Relop(T_i32, Relop_i(Gt(U))),
+              If(
+                Tbv(NONE),
+                [EConstNum(ConstInt32(32768w)), Local_set(11)],
+                NIL),
+              Br(1)],
+            NIL),
+          Local_get(21),
+          EConstNum(ConstInt32(256w)),
+          Relop(T_i32, Relop_i(Eq)),
+          Br_if(1),
+          Local_get(21),
+          EConstNum(ConstInt32(285w)),
+          Relop(T_i32, Relop_i(Gt(U))),
+          Br_if(1),
+          Local_get(13),
+          Local_get(22),
+          Binop(T_i32, Binop_i(Shr(U))),
+          Local_set(29),
+          Local_get(21),
+          EConstNum(ConstInt32(257w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_set(21),
+          EConstNum(ConstInt32(0w)),
+          Local_get(21),
+          EConstNum(ConstInt32(2w)),
+          Binop(T_i32, Binop_i(Shr(U))),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_get(21),
+          EConstNum(ConstInt32(8w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Local_get(21),
+          EConstNum(ConstInt32(28w)),
+          Relop(T_i32, Relop_i(Eq)),
+          Binop(T_i32, Binop_i(Or)),
+          Select(NONE),
+          Local_set(25),
+          EConstNum(ConstInt32(258w)),
+          Local_get(21),
+          EConstNum(ConstInt32(3w)),
+          Binop(T_i32, Binop_i(Add)),
+          EConstNum(ConstInt32(3w)),
+          EConstNum(ConstInt32(4w)),
+          Local_get(21),
+          EConstNum(ConstInt32(3w)),
+          Binop(T_i32, Binop_i(And)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(25),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(21),
+          EConstNum(ConstInt32(8w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Select(NONE),
+          Local_get(21),
+          EConstNum(ConstInt32(28w)),
+          Relop(T_i32, Relop_i(Eq)),
+          Select(NONE),
+          Local_set(23),
+          Local_get(23),
+          Local_get(29),
+          EConstNum(ConstInt32(1w)),
+          Local_get(25),
+          Binop(T_i32, Binop_i(Shl)),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Binop(T_i32, Binop_i(And)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(23),
+          Local_get(22),
+          Local_get(25),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(22),
+          Local_get(14),
+          Local_get(22),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_set(31),
+          Local_get(15),
+          Local_get(7),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, NONE, 0, 0),
+          Local_set(30),
+          Local_get(13),
+          Local_get(22),
+          Binop(T_i32, Binop_i(Shr(U))),
+          Local_get(30),
+          Local_get(31),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Or)),
+          Local_set(29),
+          Local_get(19),
+          Local_get(29),
+          EConstNum(ConstInt32(63w)),
+          Binop(T_i32, Binop_i(And)),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Load(T_i32, SOME((Tp_i16, U)), 1, 0),
+          Local_set(20),
+          Local_get(20),
+          Testop(T_i32, Eqz),
+          Br_if(1),
+          Local_get(20),
+          EConstNum(ConstInt32(4w)),
+          Binop(T_i32, Binop_i(Shr(U))),
+          Local_set(27),
+          Local_get(27),
+          EConstNum(ConstInt32(30w)),
+          Relop(T_i32, Relop_i(Ge(U))),
+          Br_if(1),
+          Local_get(20),
+          EConstNum(ConstInt32(15w)),
+          Binop(T_i32, Binop_i(And)),
+          Local_set(28),
+          Local_get(29),
+          Local_get(28),
+          Binop(T_i32, Binop_i(Shr(U))),
+          Local_set(29),
+          EConstNum(ConstInt32(0w)),
+          Local_get(27),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Shr(U))),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Local_get(27),
+          EConstNum(ConstInt32(4w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Select(NONE),
+          Local_set(26),
+          Local_get(27),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Add)),
+          EConstNum(ConstInt32(1w)),
+          EConstNum(ConstInt32(2w)),
+          Local_get(27),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(And)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(26),
+          Binop(T_i32, Binop_i(Shl)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_get(27),
+          EConstNum(ConstInt32(4w)),
+          Relop(T_i32, Relop_i(Lt(U))),
+          Select(NONE),
+          Local_set(24),
+          Local_get(24),
+          Local_get(29),
+          EConstNum(ConstInt32(1w)),
+          Local_get(26),
+          Binop(T_i32, Binop_i(Shl)),
+          EConstNum(ConstInt32(1w)),
+          Binop(T_i32, Binop_i(Sub)),
+          Binop(T_i32, Binop_i(And)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(24),
+          Local_get(24),
+          Local_get(11),
+          Relop(T_i32, Relop_i(Gt(U))),
+          Br_if(1),
+          Local_get(24),
+          Local_get(12),
+          Relop(T_i32, Relop_i(Gt(U))),
+          Br_if(1),
+          Local_get(22),
+          Local_get(28),
+          Local_get(26),
+          Binop(T_i32, Binop_i(Add)),
+          Binop(T_i32, Binop_i(Add)),
+          Local_set(32),
+          Local_get(32),
+          Local_get(14),
+          Relop(T_i32, Relop_i(Le(U))),
+          If(
+            Tbv(NONE),
+            [Local_get(13), Local_get(32), Binop(T_i32, Binop_i(Shr(U))),
+             Local_set(13), Local_get(14), Local_get(32),
+             Binop(T_i32, Binop_i(Sub)), Local_set(14)],
+            [Local_get(32), Local_get(14), Binop(T_i32, Binop_i(Sub)),
+             Local_set(32), Local_get(30), Local_get(32),
+             Binop(T_i32, Binop_i(Shr(U))), Local_set(13), Local_get(7),
+             EConstNum(ConstInt32(4w)), Binop(T_i32, Binop_i(Add)),
+             Local_set(7), EConstNum(ConstInt32(32w)), Local_get(32),
+             Binop(T_i32, Binop_i(Sub)), Local_set(14)]),
+          Local_get(24),
+          Local_get(10),
+          Relop(T_i32, Relop_i(Le(U))),
+          Local_get(10),
+          Local_get(23),
+          Binop(T_i32, Binop_i(Add)),
+          EConstNum(ConstInt32(32768w)),
+          Relop(T_i32, Relop_i(Le(U))),
+          Binop(T_i32, Binop_i(And)),
+          If(
+            Tbv(NONE),
+            [
+              Local_get(17),
+              Local_get(10),
+              Local_get(24),
+              Binop(T_i32, Binop_i(Sub)),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(33),
+              Local_get(17),
+              Local_get(10),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(34),
+              Local_get(24),
+              Local_set(35),
+              Local_get(23),
+              Local_set(36),
+              Loop(
+                Tbv(NONE),
+                [Local_get(36), Local_get(35), Local_get(36),
+                 Local_get(35), Relop(T_i32, Relop_i(Lt(U))),
+                 Select(NONE), Local_set(37), Local_get(34),
+                 Local_get(33), Local_get(37), Memory_copy,
+                 Local_get(34), Local_get(37),
+                 Binop(T_i32, Binop_i(Add)), Local_set(34),
+                 Local_get(35), Local_get(37),
+                 Binop(T_i32, Binop_i(Add)), Local_set(35),
+                 Local_get(36), Local_get(37),
+                 Binop(T_i32, Binop_i(Sub)), Local_tee(36), Br_if(0)]),
+              Local_get(16),
+              Local_get(8),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(17),
+              Local_get(10),
+              Binop(T_i32, Binop_i(Add)),
+              Local_get(23),
+              Memory_copy,
+              Local_get(8),
+              Local_get(23),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(8),
+              Local_get(10),
+              Local_get(23),
+              Binop(T_i32, Binop_i(Add)),
+              EConstNum(ConstInt32(32767w)),
+              Binop(T_i32, Binop_i(And)),
+              Local_set(10),
+              Local_get(11),
+              Local_get(23),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(11),
+              Local_get(11),
+              EConstNum(ConstInt32(32768w)),
+              Relop(T_i32, Relop_i(Gt(U))),
+              If(
+                Tbv(NONE),
+                [EConstNum(ConstInt32(32768w)), Local_set(11)],
+                NIL)],
+            [
+              Local_get(23),
+              Local_set(36),
+              Loop(
+                Tbv(NONE),
+                [Local_get(17), Local_get(10), Local_get(24),
+                 Binop(T_i32, Binop_i(Sub)),
+                 EConstNum(ConstInt32(32767w)),
+                 Binop(T_i32, Binop_i(And)), Binop(T_i32, Binop_i(Add)),
+                 Load(T_i32, SOME((Tp_i8, U)), 0, 0), Local_set(21),
+                 Local_get(16), Local_get(8), Binop(T_i32, Binop_i(Add)),
+                 Local_get(21), Store(T_i32, SOME(Tp_i8), 0, 0),
+                 Local_get(17), Local_get(10),
+                 Binop(T_i32, Binop_i(Add)), Local_get(21),
+                 Store(T_i32, SOME(Tp_i8), 0, 0), Local_get(8),
+                 EConstNum(ConstInt32(1w)), Binop(T_i32, Binop_i(Add)),
+                 Local_set(8), Local_get(10), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Add)),
+                 EConstNum(ConstInt32(32767w)),
+                 Binop(T_i32, Binop_i(And)), Local_set(10),
+                 Local_get(36), EConstNum(ConstInt32(1w)),
+                 Binop(T_i32, Binop_i(Sub)), Local_tee(36), Br_if(0)]),
+              Local_get(11),
+              Local_get(23),
+              Binop(T_i32, Binop_i(Add)),
+              Local_set(11),
+              Local_get(11),
+              EConstNum(ConstInt32(32768w)),
+              Relop(T_i32, Relop_i(Gt(U))),
+              If(
+                Tbv(NONE),
+                [EConstNum(ConstInt32(32768w)), Local_set(11)],
+                NIL)]),
+          Br(0)])],
+    (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+    (ms : Num) => (h : Heap) =>
+      ∃ k : Num,
+        ∃ q1 : Num,
+          ∃ r1 : List[Byte],
+            ∃ b1 : List[Byte],
+              ∃ nbits : W32,
+                ∃ pos : W32,
+                  ∃ out : W32,
+                    ∃ hist : W32,
+                      ∃ bitbuf : W32,
+                        ∃ used : W32,
+                          ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                            (
+                              (
+                                val(c0) <= val(n)
+                                && val(c4) <= val(cap)
+                                && val(c52) < 8
+                                && val(c56) <= 32768
+                                && val(c60) < 32768
+                                && val(c44) <= 32768
+                                && LENGTH(input) == val(n)
+                                && LENGTH(buf) == val(cap)
+                                && LENGTH(ring) == 32768
+                                && val(p) + 40960 <= 4294967296
+                                && val(src) + val(i) + val(n) <= 4294967296
+                                && val(dst) + val(off) + val(cap) <= 4294967296
+                                && q0 + val(c52)
+                                     == 8 * (LENGTH(base) + val(c0))
+                                && val(c48) == le_bits(
+                                     APPEND(base, input),
+                                     q0,
+                                     val(c52))
+                                && sd_root_valid(llroot, ll, 9)
+                                && sd_root_valid(droot, dd, 6))
+                              && val(used) <= val(n)
+                              && val(c4) <= val(out)
+                              && val(out) <= val(cap)
+                              && val(nbits) <= 31
+                              && val(hist) <= 32768
+                              && val(pos) < 32768
+                              && q1 + val(nbits)
+                                   == 8 * (LENGTH(base) + val(used))
+                              && val(bitbuf) == le_bits(
+                                   APPEND(base, input),
+                                   q1,
+                                   val(nbits))
+                              && LENGTH(r1) == 32768
+                              && LENGTH(b1) == val(cap)
+                              && sd_fast_trace(
+                                   k,
+                                   ll,
+                                   dd,
+                                   APPEND(base, input),
+                                   val(c44),
+                                   q0,
+                                   val(c56),
+                                   val(c60),
+                                   val(c4),
+                                   ring,
+                                   buf,
+                                   q1,
+                                   val(hist),
+                                   val(pos),
+                                   val(out),
+                                   r1,
+                                   b1))
+                            && st(
+                                 NIL,
+                                 [
+                                   V_num(ConstInt32(p)),
+                                   V_num(ConstInt32(src)),
+                                   V_num(ConstInt32(i)),
+                                   V_num(ConstInt32(n)),
+                                   V_num(ConstInt32(dst)),
+                                   V_num(ConstInt32(off)),
+                                   V_num(ConstInt32(cap)),
+                                   V_num(ConstInt32(used)),
+                                   V_num(ConstInt32(out)),
+                                   V_num(ConstInt32(c4)),
+                                   V_num(ConstInt32(pos)),
+                                   V_num(ConstInt32(hist)),
+                                   V_num(ConstInt32(c44)),
+                                   V_num(ConstInt32(bitbuf)),
+                                   V_num(ConstInt32(nbits)),
+                                   V_num(ConstInt32((src +₃₂ i))),
+                                   V_num(ConstInt32((dst +₃₂ off))),
+                                   V_num(ConstInt32((p +₃₂ 8192w))),
+                                   V_num(ConstInt32((p +₃₂ 2048w))),
+                                   V_num(ConstInt32((p +₃₂ 3072w))),
+                                   V_num(ConstInt32(FST(FST(FST(FST(sc)))))),
+                                   V_num(ConstInt32(SND(FST(FST(FST(sc)))))),
+                                   V_num(ConstInt32(FST(SND(FST(FST(sc)))))),
+                                   V_num(ConstInt32(SND(SND(FST(FST(sc)))))),
+                                   V_num(ConstInt32(FST(FST(SND(FST(sc)))))),
+                                   V_num(ConstInt32(SND(FST(SND(FST(sc)))))),
+                                   V_num(ConstInt32(FST(SND(SND(FST(sc)))))),
+                                   V_num(
+                                     ConstInt32(FST(SND(SND(SND(FST(sc))))))),
+                                   V_num(
+                                     ConstInt32(SND(SND(SND(SND(FST(sc))))))),
+                                   V_num(ConstInt32(FST(FST(FST(SND(sc)))))),
+                                   V_num(ConstInt32(SND(FST(FST(SND(sc)))))),
+                                   V_num(ConstInt32(FST(SND(FST(SND(sc)))))),
+                                   V_num(ConstInt32(SND(SND(FST(SND(sc)))))),
+                                   V_num(ConstInt32(FST(FST(SND(SND(sc)))))),
+                                   V_num(ConstInt32(SND(FST(SND(SND(sc)))))),
+                                   V_num(ConstInt32(FST(SND(SND(SND(sc)))))),
+                                   V_num(
+                                     ConstInt32(FST(SND(SND(SND(SND(sc))))))),
+                                   V_num(
+                                     ConstInt32(SND(SND(SND(SND(SND(sc)))))))],
+                                 (gs1 : List[Value]) => (ms1 : Num) =>
+                                   (
+                                     pts(val((src +₃₂ i)), input)
+                                     * pts(val((p +₃₂ 2048w)), llroot)
+                                     * pts(val((p +₃₂ 3072w)), droot)
+                                     * pts(val((p +₃₂ 8192w)), r1)
+                                     * pts(val((dst +₃₂ off)), b1)
+                                     * sd_fl_cells_only(
+                                         p,
+                                         c0,
+                                         c4,
+                                         c40,
+                                         c44,
+                                         c48,
+                                         c52,
+                                         c56,
+                                         c60)
+                                     * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+    [
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        ∃ k : Num,
+          ∃ q1 : Num,
+            ∃ r1 : List[Byte],
+              ∃ b1 : List[Byte],
+                ∃ nbits : W32,
+                  ∃ pos : W32,
+                    ∃ out : W32,
+                      ∃ hist : W32,
+                        ∃ bitbuf : W32,
+                          ∃ used : W32,
+                            ∃ sc : ((((W32, W32), W32, W32), (W32, W32), W32, W32, W32), ((W32, W32), W32, W32), (W32, W32), W32, W32, W32),
+                              (
+                                (
+                                  val(c0) <= val(n)
+                                  && val(c4) <= val(cap)
+                                  && val(c52) < 8
+                                  && val(c56) <= 32768
+                                  && val(c60) < 32768
+                                  && val(c44) <= 32768
+                                  && LENGTH(input) == val(n)
+                                  && LENGTH(buf) == val(cap)
+                                  && LENGTH(ring) == 32768
+                                  && val(p) + 40960 <= 4294967296
+                                  && val(src) + val(i) + val(n) <= 4294967296
+                                  && val(dst) + val(off) + val(cap) <= 4294967296
+                                  && q0 + val(c52)
+                                       == 8 * (LENGTH(base) + val(c0))
+                                  && val(c48) == le_bits(
+                                       APPEND(base, input),
+                                       q0,
+                                       val(c52))
+                                  && sd_root_valid(llroot, ll, 9)
+                                  && sd_root_valid(droot, dd, 6))
+                                && val(used) <= val(n)
+                                && val(c4) <= val(out)
+                                && val(out) <= val(cap)
+                                && val(nbits) <= 31
+                                && val(hist) <= 32768
+                                && val(pos) < 32768
+                                && q1 + val(nbits)
+                                     == 8 * (LENGTH(base) + val(used))
+                                && val(bitbuf) == le_bits(
+                                     APPEND(base, input),
+                                     q1,
+                                     val(nbits))
+                                && LENGTH(r1) == 32768
+                                && LENGTH(b1) == val(cap)
+                                && sd_fast_trace(
+                                     k,
+                                     ll,
+                                     dd,
+                                     APPEND(base, input),
+                                     val(c44),
+                                     q0,
+                                     val(c56),
+                                     val(c60),
+                                     val(c4),
+                                     ring,
+                                     buf,
+                                     q1,
+                                     val(hist),
+                                     val(pos),
+                                     val(out),
+                                     r1,
+                                     b1))
+                              && st(
+                                   NIL,
+                                   [
+                                     V_num(ConstInt32(p)),
+                                     V_num(ConstInt32(src)),
+                                     V_num(ConstInt32(i)),
+                                     V_num(ConstInt32(n)),
+                                     V_num(ConstInt32(dst)),
+                                     V_num(ConstInt32(off)),
+                                     V_num(ConstInt32(cap)),
+                                     V_num(ConstInt32(used)),
+                                     V_num(ConstInt32(out)),
+                                     V_num(ConstInt32(c4)),
+                                     V_num(ConstInt32(pos)),
+                                     V_num(ConstInt32(hist)),
+                                     V_num(ConstInt32(c44)),
+                                     V_num(ConstInt32(bitbuf)),
+                                     V_num(ConstInt32(nbits)),
+                                     V_num(ConstInt32((src +₃₂ i))),
+                                     V_num(ConstInt32((dst +₃₂ off))),
+                                     V_num(ConstInt32((p +₃₂ 8192w))),
+                                     V_num(ConstInt32((p +₃₂ 2048w))),
+                                     V_num(ConstInt32((p +₃₂ 3072w))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(FST(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(FST(sc))))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(SND(FST(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(SND(FST(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(FST(SND(SND(SND(sc)))))),
+                                     V_num(
+                                       ConstInt32(
+                                         FST(SND(SND(SND(SND(sc))))))),
+                                     V_num(
+                                       ConstInt32(
+                                         SND(SND(SND(SND(SND(sc)))))))],
+                                   (gs1 : List[Value]) => (ms1 : Num) =>
+                                     (
+                                       pts(val((src +₃₂ i)), input)
+                                       * pts(val((p +₃₂ 2048w)), llroot)
+                                       * pts(val((p +₃₂ 3072w)), droot)
+                                       * pts(val((p +₃₂ 8192w)), r1)
+                                       * pts(val((dst +₃₂ off)), b1)
+                                       * sd_fl_cells_only(
+                                           p,
+                                           c0,
+                                           c4,
+                                           c40,
+                                           c44,
+                                           c48,
+                                           c52,
+                                           c56,
+                                           c60)
+                                       * fp(gs1, ms1)))(vs, lc, gs, ms, h),
+      (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+      (ms : Num) => (h : Heap) =>
+        vs == [V_num(ConstInt32(0w))]
+        && (
+             (
+               pts(val((src +₃₂ i)), input)
+               * pts(val((p +₃₂ 2048w)), llroot)
+               * pts(val((p +₃₂ 3072w)), droot)
+               * pts(val((p +₃₂ 8192w)), ring)
+               * pts(val((dst +₃₂ off)), buf)
+               * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+               * fp(gs, ms))(h))
+        || vs == [V_num(ConstInt32(1w))]
+           && (
+                ∃ k : Num,
+                  ∃ u1 : W32,
+                    ∃ o1 : W32,
+                      ∃ h1 : W32,
+                        ∃ n1 : W32,
+                          ∃ hi1 : W32,
+                            ∃ p1 : W32,
+                              ∃ q1 : Num,
+                                ∃ r1 : List[Byte],
+                                  ∃ b1 : List[Byte],
+                                    0 < k
+                                    && val(c0) <= val(u1)
+                                    && val(u1) <= val(n)
+                                    && val(c4) < val(o1)
+                                    && val(o1) <= val(cap)
+                                    && val(n1) < 8
+                                    && val(hi1) <= 32768
+                                    && val(p1) < 32768
+                                    && q0 < q1
+                                    && q1 + val(n1)
+                                         == 8 * (LENGTH(base) + val(u1))
+                                    && val(h1) == le_bits(
+                                         APPEND(base, input),
+                                         q1,
+                                         val(n1))
+                                    && sd_fast_trace(
+                                         k,
+                                         ll,
+                                         dd,
+                                         APPEND(base, input),
+                                         val(c44),
+                                         q0,
+                                         val(c56),
+                                         val(c60),
+                                         val(c4),
+                                         ring,
+                                         buf,
+                                         q1,
+                                         val(hi1),
+                                         val(p1),
+                                         val(o1),
+                                         r1,
+                                         b1)
+                                    && (
+                                         (
+                                           pts(val((src +₃₂ i)), input)
+                                           * pts(
+                                               val((p +₃₂ 2048w)),
+                                               llroot)
+                                           * pts(val((p +₃₂ 3072w)), droot)
+                                           * pts(val((p +₃₂ 8192w)), r1)
+                                           * pts(val((dst +₃₂ off)), b1)
+                                           * sd_fl_cells_only(
+                                               p,
+                                               u1,
+                                               o1,
+                                               (c40 +₃₂ (o1 −₃₂ c4)),
+                                               c44,
+                                               h1,
+                                               n1,
+                                               hi1,
+                                               p1)
+                                           * fp(gs, ms))(h)))])
+```
+
+program `sd_fast_loop_source_code`
+
+Inline fast_loop from zlib.wasm/raw/stream_decode/fast.wasm.mbt, encoded structurally from `@wasm.WasmFunc`.
+
+```
+sd_fast_loop_source_code ==
+  local.get 0
+  i32.load offset=0 align=2**2
+  local.set 7
+  local.get 0
+  i32.load offset=4 align=2**2
+  local.set 8
+  local.get 8
+  local.set 9
+  local.get 0
+  i32.load offset=60 align=2**2
+  local.set 10
+  local.get 0
+  i32.load offset=56 align=2**2
+  local.set 11
+  local.get 0
+  i32.load offset=44 align=2**2
+  local.set 12
+  local.get 0
+  i32.load offset=48 align=2**2
+  local.set 13
+  local.get 0
+  i32.load offset=52 align=2**2
+  local.set 14
+  local.get 1
+  local.get 2
+  i32.add
+  local.set 15
+  local.get 4
+  local.get 5
+  i32.add
+  local.set 16
+  local.get 0
+  i32.const 8192
+  i32.add
+  local.set 17
+  local.get 0
+  i32.const 2048
+  i32.add
+  local.set 18
+  local.get 0
+  i32.const 3072
+  i32.add
+  local.set 19
+  block
+    loop
+      local.get 3
+      local.get 7
+      i32.sub
+      i32.const 8
+      i32.lt_u
+      br_if 1
+      local.get 6
+      local.get 8
+      i32.sub
+      i32.const 258
+      i32.lt_u
+      br_if 1
+      local.get 14
+      i32.const 16
+      i32.lt_u
+      if
+        local.get 13
+        local.get 15
+        local.get 7
+        i32.add
+        i32.load16_u offset=0 align=2**0
+        local.get 14
+        i32.shl
+        i32.or
+        local.set 13
+        local.get 7
+        i32.const 2
+        i32.add
+        local.set 7
+        local.get 14
+        i32.const 16
+        i32.add
+        local.set 14
+      end
+      local.get 18
+      local.get 13
+      i32.const 511
+      i32.and
+      i32.const 1
+      i32.shl
+      i32.add
+      i32.load16_u offset=0 align=2**1
+      local.set 20
+      local.get 20
+      i32.eqz
+      br_if 1
+      local.get 20
+      i32.const 15
+      i32.and
+      local.set 22
+      local.get 20
+      i32.const 4
+      i32.shr_u
+      local.set 21
+      local.get 21
+      i32.const 256
+      i32.lt_u
+      if
+        local.get 13
+        local.get 22
+        i32.shr_u
+        local.set 13
+        local.get 14
+        local.get 22
+        i32.sub
+        local.set 14
+        local.get 16
+        local.get 8
+        i32.add
+        local.get 21
+        i32.store8 offset=0 align=2**0
+        local.get 17
+        local.get 10
+        i32.add
+        local.get 21
+        i32.store8 offset=0 align=2**0
+        local.get 8
+        i32.const 1
+        i32.add
+        local.set 8
+        local.get 10
+        i32.const 1
+        i32.add
+        i32.const 32767
+        i32.and
+        local.set 10
+        local.get 11
+        i32.const 1
+        i32.add
+        local.set 11
+        local.get 11
+        i32.const 32768
+        i32.gt_u
+        if
+          i32.const 32768
+          local.set 11
+        end
+        br 1
+      end
+      local.get 21
+      i32.const 256
+      i32.eq
+      br_if 1
+      local.get 21
+      i32.const 285
+      i32.gt_u
+      br_if 1
+      local.get 13
+      local.get 22
+      i32.shr_u
+      local.set 29
+      local.get 21
+      i32.const 257
+      i32.sub
+      local.set 21
+      i32.const 0
+      local.get 21
+      i32.const 2
+      i32.shr_u
+      i32.const 1
+      i32.sub
+      local.get 21
+      i32.const 8
+      i32.lt_u
+      local.get 21
+      i32.const 28
+      i32.eq
+      i32.or
+      select
+      local.set 25
+      i32.const 258
+      local.get 21
+      i32.const 3
+      i32.add
+      i32.const 3
+      i32.const 4
+      local.get 21
+      i32.const 3
+      i32.and
+      i32.add
+      local.get 25
+      i32.shl
+      i32.add
+      local.get 21
+      i32.const 8
+      i32.lt_u
+      select
+      local.get 21
+      i32.const 28
+      i32.eq
+      select
+      local.set 23
+      local.get 23
+      local.get 29
+      i32.const 1
+      local.get 25
+      i32.shl
+      i32.const 1
+      i32.sub
+      i32.and
+      i32.add
+      local.set 23
+      local.get 22
+      local.get 25
+      i32.add
+      local.set 22
+      local.get 14
+      local.get 22
+      i32.sub
+      local.set 31
+      local.get 15
+      local.get 7
+      i32.add
+      i32.load offset=0 align=2**0
+      local.set 30
+      local.get 13
+      local.get 22
+      i32.shr_u
+      local.get 30
+      local.get 31
+      i32.shl
+      i32.or
+      local.set 29
+      local.get 19
+      local.get 29
+      i32.const 63
+      i32.and
+      i32.const 1
+      i32.shl
+      i32.add
+      i32.load16_u offset=0 align=2**1
+      local.set 20
+      local.get 20
+      i32.eqz
+      br_if 1
+      local.get 20
+      i32.const 4
+      i32.shr_u
+      local.set 27
+      local.get 27
+      i32.const 30
+      i32.ge_u
+      br_if 1
+      local.get 20
+      i32.const 15
+      i32.and
+      local.set 28
+      local.get 29
+      local.get 28
+      i32.shr_u
+      local.set 29
+      i32.const 0
+      local.get 27
+      i32.const 1
+      i32.shr_u
+      i32.const 1
+      i32.sub
+      local.get 27
+      i32.const 4
+      i32.lt_u
+      select
+      local.set 26
+      local.get 27
+      i32.const 1
+      i32.add
+      i32.const 1
+      i32.const 2
+      local.get 27
+      i32.const 1
+      i32.and
+      i32.add
+      local.get 26
+      i32.shl
+      i32.add
+      local.get 27
+      i32.const 4
+      i32.lt_u
+      select
+      local.set 24
+      local.get 24
+      local.get 29
+      i32.const 1
+      local.get 26
+      i32.shl
+      i32.const 1
+      i32.sub
+      i32.and
+      i32.add
+      local.set 24
+      local.get 24
+      local.get 11
+      i32.gt_u
+      br_if 1
+      local.get 24
+      local.get 12
+      i32.gt_u
+      br_if 1
+      local.get 22
+      local.get 28
+      local.get 26
+      i32.add
+      i32.add
+      local.set 32
+      local.get 32
+      local.get 14
+      i32.le_u
+      if
+        local.get 13
+        local.get 32
+        i32.shr_u
+        local.set 13
+        local.get 14
+        local.get 32
+        i32.sub
+        local.set 14
+      else
+        local.get 32
+        local.get 14
+        i32.sub
+        local.set 32
+        local.get 30
+        local.get 32
+        i32.shr_u
+        local.set 13
+        local.get 7
+        i32.const 4
+        i32.add
+        local.set 7
+        i32.const 32
+        local.get 32
+        i32.sub
+        local.set 14
+      end
+      local.get 24
+      local.get 10
+      i32.le_u
+      local.get 10
+      local.get 23
+      i32.add
+      i32.const 32768
+      i32.le_u
+      i32.and
+      if
+        local.get 17
+        local.get 10
+        local.get 24
+        i32.sub
+        i32.add
+        local.set 33
+        local.get 17
+        local.get 10
+        i32.add
+        local.set 34
+        local.get 24
+        local.set 35
+        local.get 23
+        local.set 36
+        loop
+          local.get 36
+          local.get 35
+          local.get 36
+          local.get 35
+          i32.lt_u
+          select
+          local.set 37
+          local.get 34
+          local.get 33
+          local.get 37
+          memory.copy
+          local.get 34
+          local.get 37
+          i32.add
+          local.set 34
+          local.get 35
+          local.get 37
+          i32.add
+          local.set 35
+          local.get 36
+          local.get 37
+          i32.sub
+          local.tee 36
+          br_if 0
+        end
+        local.get 16
+        local.get 8
+        i32.add
+        local.get 17
+        local.get 10
+        i32.add
+        local.get 23
+        memory.copy
+        local.get 8
+        local.get 23
+        i32.add
+        local.set 8
+        local.get 10
+        local.get 23
+        i32.add
+        i32.const 32767
+        i32.and
+        local.set 10
+        local.get 11
+        local.get 23
+        i32.add
+        local.set 11
+        local.get 11
+        i32.const 32768
+        i32.gt_u
+        if
+          i32.const 32768
+          local.set 11
+        end
+      else
+        local.get 23
+        local.set 36
+        loop
+          local.get 17
+          local.get 10
+          local.get 24
+          i32.sub
+          i32.const 32767
+          i32.and
+          i32.add
+          i32.load8_u offset=0 align=2**0
+          local.set 21
+          local.get 16
+          local.get 8
+          i32.add
+          local.get 21
+          i32.store8 offset=0 align=2**0
+          local.get 17
+          local.get 10
+          i32.add
+          local.get 21
+          i32.store8 offset=0 align=2**0
+          local.get 8
+          i32.const 1
+          i32.add
+          local.set 8
+          local.get 10
+          i32.const 1
+          i32.add
+          i32.const 32767
+          i32.and
+          local.set 10
+          local.get 36
+          i32.const 1
+          i32.sub
+          local.tee 36
+          br_if 0
+        end
+        local.get 11
+        local.get 23
+        i32.add
+        local.set 11
+        local.get 11
+        i32.const 32768
+        i32.gt_u
+        if
+          i32.const 32768
+          local.set 11
+        end
+      end
+      br 0
+    end
+  end
+  local.get 8
+  local.get 9
+  i32.eq
+  if
+    i32.const 0
+    return
+  end
+  local.get 7
+  local.get 14
+  i32.const 3
+  i32.shr_u
+  i32.sub
+  local.set 7
+  local.get 14
+  i32.const 7
+  i32.and
+  local.set 14
+  local.get 0
+  local.get 7
+  i32.store offset=0 align=2**2
+  local.get 0
+  local.get 8
+  i32.store offset=4 align=2**2
+  local.get 0
+  local.get 0
+  i32.load offset=40 align=2**2
+  local.get 8
+  local.get 9
+  i32.sub
+  i32.add
+  i32.store offset=40 align=2**2
+  local.get 0
+  local.get 13
+  i32.const 1
+  local.get 14
+  i32.shl
+  i32.const 1
+  i32.sub
+  i32.and
+  i32.store offset=48 align=2**2
+  local.get 0
+  local.get 14
+  i32.store offset=52 align=2**2
+  local.get 0
+  local.get 11
+  i32.store offset=56 align=2**2
+  local.get 0
+  local.get 10
+  i32.store offset=60 align=2**2
+  i32.const 1
+```
+
+definition `sd_fast_loop_source_native`
+
+```
+∀ (inst : Inst),
+  sd_fast_loop_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32)],
+    sd_fast_loop_source_code)
+```
+
+lemma `sd_fast_loop_source_zeros`
+
+```
+n_zeros(
+  [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+   T_num(T_i32)]) == SOME(
+  [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+   V_num(ConstInt32(0w))])
+```
+
+theorem `sd_fast_loop_source_total`
+
+Inline WAT fast_loop decodes multi-token RFC 1951 literals and matches from 9-bit and 6-bit LSB-first root tables with >= 8 input bytes and >= 258 output bytes headroom, matching sd_fast_trace and restoring byte-aligned bit-reservoir cursors.
+
+```
+∀ (fs : List[Cl]) (tabs : Tabs) (inst : Inst)
+  (p src i n dst off cap c0 c4 c40 c44 c48 c52 c56 c60 : W32)
+  (base input buf llroot droot ring : List[Byte]) (ll dd : List[Num]) (q0 : Num)
+  (fp : GProp) (args : List[Value]),
+  sd_fast_loop_source_native(inst) == Func_native(
+    inst,
+    Tf(
+      [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+       T_num(T_i32), T_num(T_i32)],
+      [T_num(T_i32)]),
+    [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+     T_num(T_i32)],
+    sd_fast_loop_source_code)
+  && n_zeros(
+       [T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32), T_num(T_i32),
+        T_num(T_i32)]) == SOME(
+       [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w)), V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+        V_num(ConstInt32(0w))])
+  && sl_total_g(
+       (addr : Num) => (P : FProp) => (Q : FProp) => false,
+       fs,
+       tabs,
+       inst,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && (
+              (
+                pts(val((src +₃₂ i)), input)
+                * pts(val((p +₃₂ 2048w)), llroot)
+                * pts(val((p +₃₂ 3072w)), droot)
+                * pts(val((p +₃₂ 8192w)), ring)
+                * pts(val((dst +₃₂ off)), buf)
+                * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+                * fp(gs, ms))(h))
+         || vs == [V_num(ConstInt32(1w))]
+            && (
+                 ∃ k : Num,
+                   ∃ u1 : W32,
+                     ∃ o1 : W32,
+                       ∃ h1 : W32,
+                         ∃ n1 : W32,
+                           ∃ hi1 : W32,
+                             ∃ p1 : W32,
+                               ∃ q1 : Num,
+                                 ∃ r1 : List[Byte],
+                                   ∃ b1 : List[Byte],
+                                     0 < k
+                                     && val(c0) <= val(u1)
+                                     && val(u1) <= val(n)
+                                     && val(c4) < val(o1)
+                                     && val(o1) <= val(cap)
+                                     && val(n1) < 8
+                                     && val(hi1) <= 32768
+                                     && val(p1) < 32768
+                                     && q0 < q1
+                                     && q1 + val(n1)
+                                          == 8 * (LENGTH(base) + val(u1))
+                                     && val(h1) == le_bits(
+                                          APPEND(base, input),
+                                          q1,
+                                          val(n1))
+                                     && sd_fast_trace(
+                                          k,
+                                          ll,
+                                          dd,
+                                          APPEND(base, input),
+                                          val(c44),
+                                          q0,
+                                          val(c56),
+                                          val(c60),
+                                          val(c4),
+                                          ring,
+                                          buf,
+                                          q1,
+                                          val(hi1),
+                                          val(p1),
+                                          val(o1),
+                                          r1,
+                                          b1)
+                                     && (
+                                          (
+                                            pts(val((src +₃₂ i)), input)
+                                            * pts(
+                                                val((p +₃₂ 2048w)),
+                                                llroot)
+                                            * pts(val((p +₃₂ 3072w)), droot)
+                                            * pts(val((p +₃₂ 8192w)), r1)
+                                            * pts(val((dst +₃₂ off)), b1)
+                                            * sd_fl_cells_only(
+                                                p,
+                                                u1,
+                                                o1,
+                                                (c40 +₃₂ (o1 −₃₂ c4)),
+                                                c44,
+                                                h1,
+                                                n1,
+                                                hi1,
+                                                p1)
+                                            * fp(gs, ms))(h))),
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == NIL
+         && lc == APPEND(
+              args,
+              [V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w)), V_num(ConstInt32(0w)),
+               V_num(ConstInt32(0w))])
+         && args == [V_num(ConstInt32(p)), V_num(ConstInt32(src)),
+             V_num(ConstInt32(i)), V_num(ConstInt32(n)),
+             V_num(ConstInt32(dst)), V_num(ConstInt32(off)),
+             V_num(ConstInt32(cap))]
+         && (
+              val(c0) <= val(n)
+              && val(c4) <= val(cap)
+              && val(c52) < 8
+              && val(c56) <= 32768
+              && val(c60) < 32768
+              && val(c44) <= 32768
+              && LENGTH(input) == val(n)
+              && LENGTH(buf) == val(cap)
+              && LENGTH(ring) == 32768
+              && val(p) + 40960 <= 4294967296
+              && val(src) + val(i) + val(n) <= 4294967296
+              && val(dst) + val(off) + val(cap) <= 4294967296
+              && q0 + val(c52) == 8 * (LENGTH(base) + val(c0))
+              && val(c48) == le_bits(APPEND(base, input), q0, val(c52))
+              && sd_root_valid(llroot, ll, 9)
+              && sd_root_valid(droot, dd, 6))
+         && (
+              (
+                pts(val((src +₃₂ i)), input)
+                * pts(val((p +₃₂ 2048w)), llroot)
+                * pts(val((p +₃₂ 3072w)), droot)
+                * pts(val((p +₃₂ 8192w)), ring)
+                * pts(val((dst +₃₂ off)), buf)
+                * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+                * fp(gs, ms))(h)),
+       sd_fast_loop_source_code,
+       (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+       (ms : Num) => (h : Heap) =>
+         vs == [V_num(ConstInt32(0w))]
+         && (
+              (
+                pts(val((src +₃₂ i)), input)
+                * pts(val((p +₃₂ 2048w)), llroot)
+                * pts(val((p +₃₂ 3072w)), droot)
+                * pts(val((p +₃₂ 8192w)), ring)
+                * pts(val((dst +₃₂ off)), buf)
+                * sd_fl_cells_only(p, c0, c4, c40, c44, c48, c52, c56, c60)
+                * fp(gs, ms))(h))
+         || vs == [V_num(ConstInt32(1w))]
+            && (
+                 ∃ k : Num,
+                   ∃ u1 : W32,
+                     ∃ o1 : W32,
+                       ∃ h1 : W32,
+                         ∃ n1 : W32,
+                           ∃ hi1 : W32,
+                             ∃ p1 : W32,
+                               ∃ q1 : Num,
+                                 ∃ r1 : List[Byte],
+                                   ∃ b1 : List[Byte],
+                                     0 < k
+                                     && val(c0) <= val(u1)
+                                     && val(u1) <= val(n)
+                                     && val(c4) < val(o1)
+                                     && val(o1) <= val(cap)
+                                     && val(n1) < 8
+                                     && val(hi1) <= 32768
+                                     && val(p1) < 32768
+                                     && q0 < q1
+                                     && q1 + val(n1)
+                                          == 8 * (LENGTH(base) + val(u1))
+                                     && val(h1) == le_bits(
+                                          APPEND(base, input),
+                                          q1,
+                                          val(n1))
+                                     && sd_fast_trace(
+                                          k,
+                                          ll,
+                                          dd,
+                                          APPEND(base, input),
+                                          val(c44),
+                                          q0,
+                                          val(c56),
+                                          val(c60),
+                                          val(c4),
+                                          ring,
+                                          buf,
+                                          q1,
+                                          val(hi1),
+                                          val(p1),
+                                          val(o1),
+                                          r1,
+                                          b1)
+                                     && (
+                                          (
+                                            pts(val((src +₃₂ i)), input)
+                                            * pts(
+                                                val((p +₃₂ 2048w)),
+                                                llroot)
+                                            * pts(val((p +₃₂ 3072w)), droot)
+                                            * pts(val((p +₃₂ 8192w)), r1)
+                                            * pts(val((dst +₃₂ off)), b1)
+                                            * sd_fl_cells_only(
+                                                p,
+                                                u1,
+                                                o1,
+                                                (c40 +₃₂ (o1 −₃₂ c4)),
+                                                c44,
+                                                h1,
+                                                n1,
+                                                hi1,
+                                                p1)
+                                            * fp(gs, ms))(h))),
+       [
+         (vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) =>
+         (ms : Num) => (h : Heap) =>
+           vs == [V_num(ConstInt32(0w))]
+           && (
+                (
+                  pts(val((src +₃₂ i)), input)
+                  * pts(val((p +₃₂ 2048w)), llroot)
+                  * pts(val((p +₃₂ 3072w)), droot)
+                  * pts(val((p +₃₂ 8192w)), ring)
+                  * pts(val((dst +₃₂ off)), buf)
+                  * sd_fl_cells_only(
+                      p,
+                      c0,
+                      c4,
+                      c40,
+                      c44,
+                      c48,
+                      c52,
+                      c56,
+                      c60)
+                  * fp(gs, ms))(h))
+           || vs == [V_num(ConstInt32(1w))]
+              && (
+                   ∃ k : Num,
+                     ∃ u1 : W32,
+                       ∃ o1 : W32,
+                         ∃ h1 : W32,
+                           ∃ n1 : W32,
+                             ∃ hi1 : W32,
+                               ∃ p1 : W32,
+                                 ∃ q1 : Num,
+                                   ∃ r1 : List[Byte],
+                                     ∃ b1 : List[Byte],
+                                       0 < k
+                                       && val(c0) <= val(u1)
+                                       && val(u1) <= val(n)
+                                       && val(c4) < val(o1)
+                                       && val(o1) <= val(cap)
+                                       && val(n1) < 8
+                                       && val(hi1) <= 32768
+                                       && val(p1) < 32768
+                                       && q0 < q1
+                                       && q1 + val(n1)
+                                            == 8 * (LENGTH(base) + val(u1))
+                                       && val(h1) == le_bits(
+                                            APPEND(base, input),
+                                            q1,
+                                            val(n1))
+                                       && sd_fast_trace(
+                                            k,
+                                            ll,
+                                            dd,
+                                            APPEND(base, input),
+                                            val(c44),
+                                            q0,
+                                            val(c56),
+                                            val(c60),
+                                            val(c4),
+                                            ring,
+                                            buf,
+                                            q1,
+                                            val(hi1),
+                                            val(p1),
+                                            val(o1),
+                                            r1,
+                                            b1)
+                                       && (
+                                            (
+                                              pts(val((src +₃₂ i)), input)
+                                              * pts(
+                                                  val((p +₃₂ 2048w)),
+                                                  llroot)
+                                              * pts(
+                                                  val((p +₃₂ 3072w)),
+                                                  droot)
+                                              * pts(val((p +₃₂ 8192w)), r1)
+                                              * pts(val((dst +₃₂ off)), b1)
+                                              * sd_fl_cells_only(
+                                                  p,
+                                                  u1,
+                                                  o1,
+                                                  (c40 +₃₂ (o1 −₃₂ c4)),
+                                                  c44,
+                                                  h1,
+                                                  n1,
+                                                  hi1,
+                                                  p1)
+                                              * fp(gs, ms))(h)))],
+       6725918798676 + 3362959399295 * val(cap))
+```

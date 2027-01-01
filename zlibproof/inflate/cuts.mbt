@@ -41,6 +41,7 @@ fn registers(
   let mutable = raw_params() + Array::make(if framed { 21 } else { 22 }, "")
   // The framed specialization mutates its origin argument as the cursor.
   let mapping = [0,1,2,3,6,7,8,9,11,10,12,13,14,16,15,17,18,20,21,23,19,24,22,25,26,27,0,28,29]
+  let src_mapping = [2,3,5,6,9,10,13,12,1,16,25,17,26,27,11,20,19,28,29,22,21,30,18,15,23,31,2,14,24]
   for
     (k, v) in [
       (8, "i"),
@@ -52,7 +53,7 @@ fn registers(
     live {
     // The proof's register numbers are stable across compiler builds.
     // Map them to the optimized member function's actual local indices.
-    let slot = if !framed { mapping[k] } else if k == 8 { 1 } else if mapping[k] < 11 { mapping[k]+2 } else { mapping[k]+1 }
+    let slot = if source_leaf() { src_mapping[k] } else if !framed { mapping[k] } else if k == 8 { 1 } else if mapping[k] < 11 { mapping[k]+2 } else { mapping[k]+1 }
     mutable[slot] = "word(\{v})"
   }
   let mut bind = "∃ ws : \{ws_ty}, ∃ hist : \{bs}, " +
@@ -85,7 +86,7 @@ pub fn witnesses(changes : Map[String, String]) -> @tactics.Tactic {
     let name = name.replace_all(old="'", new="")
     if name == "dead" {
       let empty = tm(i32("word(0)"))
-      let spare = Array::make(31, empty)
+      let spare = Array::make(32, empty)
       let mut assigned = false
       for c in @basics.conjuncts(body) {
         guard @logic.args_of(c, "=", 2) is Some([x, y]) else { continue }
@@ -221,7 +222,11 @@ fn back_edge() -> String {
 
 ///|
 fn outer_labels() -> Array[String] {
-  [back_edge(), member_q(), member_q()]
+  if source_leaf() {
+    [back_edge(), member_q()]
+  } else {
+    [back_edge(), member_q(), member_q()]
+  }
 }
 
 ///|
@@ -229,6 +234,12 @@ priv struct RawLeaf {
   code : @kernel.Term
   framed : Bool
   ranged : Bool
+  source : Bool
+}
+
+///|
+fn source_leaf() -> Bool {
+  active_leaf.val is Some({ source: true, .. })
 }
 
 ///|
@@ -242,6 +253,9 @@ fn member_code() -> @kernel.Term {
 
 ///|
 fn member_inner() -> @kernel.Term raise {
+  if source_leaf() {
+    return member_code()
+  }
   let block = @basics.dest_list(member_code()).to_array().last().unwrap()
   guard @logic.head_name(block) == "Block" else { raise Failure("expected raw block") }
   @kernel.rand(block)
@@ -264,6 +278,17 @@ fn cut(
   inner~ : Bool = false,
   rules~ : Array[String] = [],
 ) -> Fragment raise {
+  let active_rules = if source_leaf() {
+    rules.map(r => match r {
+      "zws_load" => "source_ws_load"
+      "zws_const_1" => "source_ws_const_1"
+      "zws_const_256" => "source_ws_const_256"
+      "zws_store" => "source_ws_store"
+      _ => r
+    })
+  } else {
+    rules
+  }
   fragment(
     name,
     command_vars + (if inner { "∀ r : Num, " } else { "" }),
@@ -273,7 +298,7 @@ fn cut(
     post,
     hol_list(labels),
     vcs,
-    rules=rules + @logic.step_rules,
+    rules=active_rules + @logic.step_rules,
     rws=[@lists.thm("EL_CONS")],
   )
 }
@@ -330,6 +355,10 @@ fn token_parts(
   k : Int32,
 ) -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
   if k == 0 || k == 2 {
+    if source_leaf() {
+      let inner = @basics.dest_list(@kernel.rand(search_block(k == 0)[0])).to_array()
+      return loop_parts(loop_parts(inner[4:].to_owned()).2)
+    }
     return loop_parts(split_loop(if_ops(search_block(k == 0)[3])).2)
   }
   let ops = token_path(k - 1)

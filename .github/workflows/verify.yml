@@ -121,7 +121,10 @@ jobs:
           moon -C tools/lift_wat test
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/adler/adler_source_wat.mbt" "$PWD/zlib.wasm/raw/adler32"
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/crc32/crc32_source_wat.mbt" "$PWD/zlib.wasm/raw/crc32"
-          moon check --deny-warn wasm logic zlibproof/adler zlibproof/crc32 cmd/adler cmd/crc32
+          moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/inflate/inflate_source_wat.mbt" "$PWD/zlib.wasm/raw/inflate"
+          moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/deflate/deflate_source_wat.mbt" "$PWD/zlib.wasm/raw/deflate"
+          moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/stream_decode/stream_decode_source_wat.mbt" "$PWD/zlib.wasm/raw/stream_decode"
+          moon check --deny-warn wasm logic zlibproof/adler zlibproof/crc32 zlibproof/inflate zlibproof/deflate zlibproof/stream_decode cmd/adler cmd/crc32 cmd/flate cmd/deflate cmd/stream_decode
           ulimit -s 65520
           moon test --target wasm-gc wasm/func_test.mbt
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/adler

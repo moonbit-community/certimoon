@@ -2,6 +2,7 @@
 /// Length headers precede the payload on linear Wasm. Reject before the
 /// first store, including when both the size and format are invalid.
 /// Format 0 = Raw (phase 1), 1 = Zlib (phase 12, adler=1), 2 = Gzip (phase 15).
+#hol.wat
 #borrow(state)
 pub extern "wasm" fn inflate_init(
   state : FixedArray[Byte],
@@ -30,12 +31,14 @@ pub extern "wasm" fn inflate_init(
   #|          (i32.const 0))))))
 
 ///|
+#hol.wat
 #borrow(state)
 pub extern "wasm" fn read(state : FixedArray[Byte], off : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32)
   #|  (i32.load (i32.add (local.get 0) (local.get 1))))
 
 ///|
+#hol.wat
 #borrow(state)
 extern "wasm" fn put(
   state : FixedArray[Byte],
@@ -46,12 +49,14 @@ extern "wasm" fn put(
   #|  (i32.store (i32.add (local.get 0) (local.get 1)) (local.get 2)))
 
 ///|
+#hol.wat
 #borrow(state)
 extern "wasm" fn width(state : FixedArray[Byte], off : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32)
   #|  (i32.load8_u (i32.add (local.get 0) (local.get 1))))
 
 ///|
+#hol.wat
 #borrow(src)
 extern "wasm" fn byte_at(src : Bytes, off : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32)
@@ -64,6 +69,7 @@ fn payload(buf : FixedArray[Byte]) -> Bytes = "%identity"
 ///|
 /// Return the offset k <= len of the first zero byte in src[off..off+len),
 /// or len if none is present.
+#hol.wat
 #borrow(src)
 extern "wasm" fn scan_nul(src : Bytes, off : Int32, len : Int32) -> Int32 =
   #|(func (param i32 i32 i32) (result i32)
@@ -78,6 +84,7 @@ extern "wasm" fn scan_nul(src : Bytes, off : Int32, len : Int32) -> Int32 =
   #|  (local.get 3))
 
 ///|
+#hol.wat
 #borrow(state)
 extern "wasm" fn fill(
   state : FixedArray[Byte],
@@ -89,6 +96,7 @@ extern "wasm" fn fill(
   #|  (memory.fill (i32.add (local.get 0) (local.get 1)) (local.get 2) (local.get 3)))
 
 ///|
+#hol.wat
 #borrow(dst, src)
 extern "wasm" fn copy(
   dst : FixedArray[Byte],
@@ -105,6 +113,7 @@ extern "wasm" fn copy(
 /// A match reads the ring after each preceding write, even when the read
 /// and write heads coincide (distance 32768). Distance zero emits a literal.
 /// The caller limits n to the space remaining in the destination slice.
+#hol.wat
 #borrow(state, dst)
 extern "wasm" fn emit(
   state : FixedArray[Byte],

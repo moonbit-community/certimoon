@@ -47,6 +47,7 @@ pub fn load() -> Unit raise {
 ///|
 fn build() -> Unit raise {
   build_binary()
+  prove_source()
 }
 
 ///|

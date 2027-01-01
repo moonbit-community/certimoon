@@ -21,12 +21,19 @@ fn term_pre(
 
 ///|
 pub fn prove_raw(code : @kernel.Term, framed~ : Bool, ranged~ : Bool = false) -> Fragment raise {
-  active_leaf.val = Some({code,framed,ranged})
+  active_leaf.val = Some({code,framed,ranged,source:false})
   defer { active_leaf.val = None }
   let inner = member_header().then_(member_loop()).then_(member_trailer())
   let f = if ranged { range_spec() } else { raw_spec(framed) }
   let r = region("(h : \{heap}) => ((zfact : Bool) && \{limits} && \{raw_setup(framed)}) && \{memory(original,seed_frame)}(h)")
   result_block(inner,f,member_q(),initial_locals(),r)
+}
+
+///|
+fn prove_source_raw_inner(code : @kernel.Term) -> Fragment raise {
+  active_leaf.val = Some({ code, framed: true, ranged: false, source: true })
+  defer { active_leaf.val = None }
+  member_header().then_(member_loop()).then_(member_trailer())
 }
 
 ///|

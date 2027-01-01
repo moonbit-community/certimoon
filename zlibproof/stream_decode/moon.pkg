@@ -6,6 +6,7 @@ import {
   "moonbit-community/certimoon/logic",
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/quote",
   "moonbitlang/hol_light/recursion",
   "moonbitlang/hol_light/nums",
   "moonbitlang/hol_light_library/words",

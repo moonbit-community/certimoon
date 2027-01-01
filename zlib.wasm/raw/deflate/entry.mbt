@@ -1,16 +1,19 @@
 ///|
 /// Form interior addresses only for the duration of the borrowed call.
+#hol.wat
 #borrow(src)
 extern "wasm" fn source_ptr(src : Bytes) -> Int =
   #|(func (param i32) (result i32) local.get 0)
 
 ///|
+#hol.wat
 #borrow(dst)
 extern "wasm" fn output_ptr(dst : FixedArray[Byte]) -> Int =
   #|(func (param i32) (result i32) local.get 0)
 
 ///|
 /// After the first block the preceding 32 KiB is contiguous in src.
+#hol.wat
 #borrow(dict, src)
 extern "wasm" fn history_ptr(dict : Bytes, nd : Int, src : Bytes, i : Int) -> Int =
   #|(func (param $dict i32) (param $nd i32) (param $src i32) (param $i i32) (result i32)
@@ -20,6 +23,7 @@ extern "wasm" fn history_ptr(dict : Bytes, nd : Int, src : Bytes, i : Int) -> In
   #|    (local.get $i)))
 
 ///|
+#hol.wat
 extern "wasm" fn history_size(nd : Int, i : Int) -> Int =
   #|(func (param $nd i32) (param $i i32) (result i32)
   #|  (select (local.get $nd) (i32.const 32768)

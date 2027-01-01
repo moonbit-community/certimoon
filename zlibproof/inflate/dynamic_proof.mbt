@@ -65,10 +65,19 @@ fn dynamic_rules() -> Unit raise {
 }
 
 ///|
-fn head_tail() -> Array[@kernel.Term] raise {
+fn head_block() -> @kernel.Term raise {
   let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
   let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
-  split_loop(head).2
+  if source_leaf() {
+    @kernel.rand(@basics.dest_list(head).head().unwrap())
+  } else {
+    head
+  }
+}
+
+///|
+fn head_tail() -> Array[@kernel.Term] raise {
+  split_loop(head_block()).2
 }
 
 ///|
@@ -85,7 +94,13 @@ fn head_if() -> Int32 raise {
 fn dyn_parts(
   index : Int32,
 ) -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
-  let mut ops = head_tail()[head_if() + 1:].to_owned()
+  let mut ops = if source_leaf() {
+    let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
+    let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
+    @basics.dest_list(head).to_array()[1:].to_owned()
+  } else {
+    head_tail()[head_if() + 1:].to_owned()
+  }
   for i in 0..<=index {
     let parts = loop_parts(ops)
     if i == index {

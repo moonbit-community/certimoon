@@ -313,7 +313,7 @@ fn Field::refill(self : Field, code : @kernel.Term) -> Fragment raise {
   }
   let k = self.width()
   let rank = k + "-b"
-  let labels = (if self is BlockHeader { [tokens()] } else { [] }) +
+  let labels = (if self is BlockHeader { if source_leaf() { [dyn_entry(), tokens()] } else { [tokens()] } } else { [] }) +
     [end_block()] +
     outer_labels()
   let step = seq([

@@ -2,6 +2,7 @@
 /// All offsets are relative to work + 327744. Each alphabet has a frequency
 /// array and a separate array of u32 lengths, later augmented with codes.
 /// The tree builder never needs the output pointer or the control words.
+#hol.wat
 extern "wasm" fn count_symbols(tape : Int, count : Int, area : Int) -> Int =
   #|(func (param $t i32) (param $n i32) (param $a i32) (result i32)
   #|  (local $v i32) (local $s i32) (local $p i32) (local $matched i32)
@@ -31,6 +32,7 @@ extern "wasm" fn count_symbols(tape : Int, count : Int, area : Int) -> Int =
 ///|
 /// Stable insertion sort of at most 286 active leaves. The high bits hold
 /// the weight and the low nine bits the symbol. Return the queue size in bytes.
+#hol.wat
 extern "wasm" fn sort_leaves(freq : Int, n : Int, q : Int, scale : Int) -> Int =
   #|(func (param $f i32) (param $n i32) (param $q i32) (param $scale i32) (result i32)
   #|  (local $i i32) (local $j i32) (local $end i32) (local $x i32) (local $y i32)
@@ -64,6 +66,7 @@ extern "wasm" fn sort_leaves(freq : Int, n : Int, q : Int, scale : Int) -> Int =
 /// Consume the two smallest weights from the leaf and internal queues.
 /// A leaf wins ties. Parents follow their children, so one reverse pass
 /// turns all parent offsets into depths. q[2304..4608) holds that array.
+#hol.wat
 extern "wasm" fn merge_queues(q : Int, leaves : Int, lens : Int, n : Int) -> Int =
   #|(func (param $q i32) (param $leaves i32) (param $lens i32) (param $n i32) (result i32)
   #|  (local $l i32) (local $r i32) (local $end i32) (local $root i32)
@@ -123,6 +126,7 @@ extern "wasm" fn merge_queues(q : Int, leaves : Int, lens : Int, n : Int) -> Int
 
 ///|
 /// The CL tree must be complete, even for a one-symbol RLE stream.
+#hol.wat
 extern "wasm" fn add_cl_leaf(q : Int, freq : Int) -> Int =
   #|(func (param $q i32) (param $f i32) (result i32)
   #|  (local $i i32)
@@ -131,6 +135,7 @@ extern "wasm" fn add_cl_leaf(q : Int, freq : Int) -> Int =
   #|  (i32.const 1))
 
 ///|
+#hol.wat
 extern "wasm" fn trim_lengths(lens : Int, n : Int, min : Int) -> Int =
   #|(func (param $p i32) (param $n i32) (param $min i32) (result i32)
   #|  (block $done (loop $trim
@@ -144,6 +149,7 @@ extern "wasm" fn trim_lengths(lens : Int, n : Int, min : Int) -> Int =
 
 ///|
 /// Construct the RFC permutation in scratch, avoiding a module data segment.
+#hol.wat
 extern "wasm" fn cl_order_size(a : Int) -> Int =
   #|(func (param $a i32) (result i32)
   #|  (local $i i32) (local $s i32)
@@ -165,6 +171,7 @@ extern "wasm" fn cl_order_size(a : Int) -> Int =
 ///|
 /// Concatenate the two trimmed alphabets before finding runs. Each record
 /// in the tape at +3072 is sym | (extra << 8). The CL histogram starts at +1344.
+#hol.wat
 extern "wasm" fn rle_encode_lengths(a : Int, nll : Int, nd : Int) -> Int =
   #|(func (param $a i32) (param $nl i32) (param $nd i32) (result i32)
   #|  (local $p i32) (local $n i32) (local $cnt i32) (local $r i32)

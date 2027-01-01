@@ -338,7 +338,7 @@ fn cl_read() -> Fragment raise {
   )
   let prep = seq([
     get_fact("zcl_order", [k]),
-    get_fact("zcl_index", [k]),
+    get_fact(if source_leaf() { "source_cl_index" } else { "zcl_index" }, [k]),
     get_fact("zbits_3", [source, p, b]),
     get_fact("zconsume", [source, p, b, "3"]),
     use_words(),
@@ -388,7 +388,11 @@ fn cl_read() -> Fragment raise {
     cl_done(),
     labels,
     [seq([prep, arw([]), @int.asm_arith_tac]), step(false), step(true)],
-    rules=["zselect32", "zselect_raw", "zws_store"],
+    rules=if source_leaf() {
+      ["zselect32", "zws_store"]
+    } else {
+      ["zselect32", "zselect_raw", "zws_store"]
+    },
   )
   let rank = ranked_by("\{nc}-\{k}")
   fill

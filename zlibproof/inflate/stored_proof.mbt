@@ -49,9 +49,7 @@ fn member_done() -> @tactics.Tactic raise {
 
 ///|
 fn phase_cut() -> Fragment raise {
-  let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
-  let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
-  let (ops, _, _) = split_loop(head)
+  let (ops, _, _) = split_loop(head_block())
   let go = (n : Int32) => {
     seq([
       comparisons(),
@@ -73,12 +71,17 @@ fn phase_cut() -> Fragment raise {
       @int.asm_arith_tac,
     ])
   }
+  let ls = if source_leaf() {
+    plain_labels()
+  } else {
+    [tokens(), end_block()] + outer_labels()
+  }
   cut(
     "zphase_switch",
     blocks("\{remaining} == outer"),
     ops,
     header_start(),
-    [tokens(), end_block()] + outer_labels(),
+    ls,
     [go(1), go(0)],
   )
 }
@@ -96,12 +99,24 @@ fn header_start() -> String {
 fn member_loop() -> Fragment raise {
   // Header and Tokens are the two phases of a single ranked loop.
   // Both compressed block types share a token loop and the same history.
-  let header = phase_cut()
+  let header = if source_leaf() {
+    phase_cut()
+    .then_(header_refill())
+    .then_(block_tag())
+    .then_(plain_choose())
+    .then_(stored_checks())
+    .then_(stored_copy())
+    .block()
+    .then_(dynamic_header())
+    .block()
+  } else {
+    phase_cut()
     .then_(header_refill())
     .then_(block_tag())
     .then_(plain_arm())
     .then_(dynamic_header())
     .block()
+  }
   let body = header.then_(compressed_tokens()).block().then_(block_end_cut())
   let rank = ranked_by("\{bit_end}-(p : Num)")
   body.ranked("zcommand_loop", "outer", bit_end, initial_blocks(), rank, rank)
@@ -109,14 +124,15 @@ fn member_loop() -> Fragment raise {
 
 ///|
 fn header_refill() -> Fragment raise {
-  let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
-  let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
-  let (_, code, _) = split_loop(head)
+  let (_, code, _) = split_loop(head_block())
   Field::BlockHeader.refill(code)
 }
 
 ///|
 fn stored_ops() -> Array[@kernel.Term] raise {
+  if source_leaf() {
+    return head_tail()[30:].to_owned()
+  }
   @basics.dest_list(if_ops(head_tail()[head_if()])).to_array()
 }
 
@@ -209,6 +225,28 @@ fn block_tag() -> Fragment raise {
       @list.List([choose(0), choose(1), choose(2)]),
     ),
   ])
+  if source_leaf() {
+    let src_facts = seq([both([thm("wasm_bool_zero")]), facts])
+    return cut(
+      "zblock_tag",
+      Field::BlockHeader.ready(),
+      head_tail()[:30].to_owned(),
+      plain_entry(),
+      plain_labels(),
+      [
+        fail,
+        seq([src_facts, choose(2)]),
+        seq([
+          src_facts,
+          have("\{tag} == 0 || \{tag} == 1", @int.asm_arith_tac),
+          @tactics.thenl(
+            @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
+            @list.List([choose(0), choose(1)]),
+          ),
+        ]),
+      ],
+    )
+  }
   cut(
     "zblock_tag",
     Field::BlockHeader.ready(),
@@ -244,7 +282,7 @@ fn stored_checks() -> Fragment raise {
     have("\{i}+4 <= \{size}", @int.asm_arith_tac),
     @tactics.strip_assume_tac(at("zlen_bounds", [source, i])),
     both([
-      thm("zhalf"),
+      if source_leaf() { thm("source_half_mul") } else { thm("zhalf") },
       @equal.gsym(@words.thm("WORD_ADD")),
       @equal.gsym(thm("zbyte")),
       @equal.gsym(thm("zlen")),

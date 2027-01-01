@@ -79,6 +79,7 @@ fn build() -> Unit raise {
   machine_rules()
   select_rule()
   build_encoder()
+  prove_source()
 }
 
 ///|

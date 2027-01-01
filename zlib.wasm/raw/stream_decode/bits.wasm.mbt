@@ -3,6 +3,7 @@
 /// survives starvation. Refills happen at width zero, so no complete
 /// unread byte ever belongs to state. Locals 5..9 are used, hold, nbits,
 /// value and got. Local 10 is the width of the next piece.
+#hol.wat
 #borrow(state, src)
 extern "wasm" fn field(
   state : FixedArray[Byte],

@@ -2,6 +2,7 @@
 /// Low byte = length, remaining bits = reversed canonical code. The same
 /// representation is used for validated header fields. No builder weights
 /// or queue links enter this pass.
+#hol.wat
 extern "wasm" fn validate_and_assign_codes(
   lens : Int, n : Int, depth : Int, allow_empty : Int, counts : Int,
 ) -> Int =
@@ -60,6 +61,7 @@ extern "wasm" fn validate_and_assign_codes(
 ///|
 /// Check the omitted CL suffix and materialize H[LIT,DIST,CLEN] and
 /// the permuted three-bit widths for the common field writer.
+#hol.wat
 extern "wasm" fn prepare_header(a : Int, nl : Int, nd : Int, nc : Int) -> Int =
   #|(func (param $a i32) (param $nl i32) (param $nd i32) (param $nc i32) (result i32)
   #|  (local $i i32) (local $s i32) (local $w i32)
@@ -83,6 +85,7 @@ extern "wasm" fn prepare_header(a : Int, nl : Int, nd : Int, nc : Int) -> Int =
 ///|
 /// Expand against the original two tables, independently of the joined
 /// builder buffer. Only exact, covered runs reach the header field tape.
+#hol.wat
 extern "wasm" fn validate_runs(a : Int, nl : Int, nd : Int, nc : Int, nr : Int) -> Int =
   #|(func (param $a i32) (param $nl i32) (param $nd i32) (param $nc i32) (param $nr i32) (result i32)
   #|  (local $i i32) (local $j i32) (local $s i32) (local $x i32) (local $k i32)
@@ -141,6 +144,7 @@ extern "wasm" fn validate_runs(a : Int, nl : Int, nd : Int, nc : Int, nr : Int) 
 ///|
 /// Validate coverage against the actual tape. Return zero for a rejected
 /// plan or if fixed/stored wins. A fixed/dynamic tie stays fixed.
+#hol.wat
 extern "wasm" fn price_dynamic(
   w : Int, count : Int, n : Int, nl : Int, nd : Int, header : Int, last : Int,
 ) -> Int =
@@ -185,6 +189,7 @@ extern "wasm" fn price_dynamic(
 ///|
 /// Append at most 15 bits at a time. A distance code and its extra
 /// bits are separate fields, so even a 15+13 pair cannot overflow.
+#hol.wat
 extern "wasm" fn emit_dynamic_block(
   w : Int, count : Int, n : Int, fields : Int, dst : Int, size : Int, last : Int,
 ) -> Int =

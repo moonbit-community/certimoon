@@ -23,7 +23,7 @@ test "independent component statements and the release interface" {
   let roots = component_roots()
   assert_eq(roots.length(), 4)
   let targets = release_roots()
-  assert_eq(targets.length(), 5)
+  assert_eq(targets.length(), 33)
   for statements in [roots, targets] {
     for name, term in statements {
       assert_true(seen.contains(name), msg=name)
@@ -302,4 +302,45 @@ test "active entry, loop passes and exits cover the extracted step instructions"
   }
   @testkit.check_axioms()
 }
+
+///|
+test "all 14 source inline-WAT kernels have closed total-correctness theorems" {
+  load()
+  for
+    (name, func) in [
+      ("inflate_init", inflate_init_func),
+      ("read", read_func),
+      ("put", put_func),
+      ("width", width_func),
+      ("byte_at", byte_at_func),
+      ("scan_nul", scan_nul_func),
+      ("fill", fill_func),
+      ("copy", copy_func),
+      ("emit", emit_func),
+      ("field", field_func),
+      ("build", build_func),
+      ("symbol", symbol_func),
+      ("fast_root", fast_root_func),
+      ("fast_loop", fast_loop_func),
+    ] {
+    let code_th = thm("sd_" + name + "_source_code")
+    assert_true(@kernel.hyp(code_th).is_empty(), msg=name + "_code")
+    assert_true(
+      @basics.aconv(@equal.rhs(@kernel.concl(code_th)), func.code_term()),
+      msg=name + "_code_rhs",
+    )
+    let total_th = thm("sd_" + name + "_source_total")
+    assert_true(@kernel.hyp(total_th).is_empty(), msg=name + "_total")
+    assert_true(
+      @kernel.frees(@kernel.concl(total_th)).is_empty(),
+      msg=name + "_total_frees",
+    )
+    let body = @basics.strip_forall(@kernel.concl(total_th)).1
+    let conjs = @basics.conjuncts(body).to_array()
+    assert_eq(conjs.length(), 3, msg=name + "_conjs")
+    assert_eq(@logic.head_name(conjs[2]), "sl_total_g", msg=name + "_sl_total_g")
+  }
+  @testkit.check_axioms()
+}
+
 

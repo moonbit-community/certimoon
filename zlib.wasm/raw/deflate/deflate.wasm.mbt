@@ -4,6 +4,7 @@
 /// A match token packs the lit/len symbol, length extra, distance symbol and
 /// distance extra into 9 + 5 + 5 + 13 bits. A literal is its byte value.
 /// No control word or destination byte changes until the exact size fits.
+#hol.wat
 #borrow(work)
 extern "wasm" fn basic_block(
   hist_ptr : Int, hist_len : Int, block_ptr : Int, block_len : Int,
@@ -270,6 +271,7 @@ extern "wasm" fn basic_block(
 ///|
 /// A header is a single transaction, including DICTID. Initialize all six
 /// control words even when no output fits. Reserved bytes stay untouched.
+#hol.wat
 #borrow(dst, work)
 extern "wasm" fn begin_frame(
   dst : FixedArray[Byte], cap : Int, size : Int, id : Int, work : FixedArray[Byte],
@@ -384,6 +386,7 @@ extern "wasm" fn begin_frame(
   #|  local.get 2)
 
 ///|
+#hol.wat
 #borrow(dst, work)
 extern "wasm" fn end_zlib(
   dst : FixedArray[Byte], pos : Int, cap : Int, sum : Int, work : FixedArray[Byte],
@@ -433,6 +436,7 @@ extern "wasm" fn end_zlib(
   #|  i32.add)
 
 ///|
+#hol.wat
 #borrow(dst, work)
 extern "wasm" fn end_gzip(
   dst : FixedArray[Byte], pos : Int, cap : Int, crc : Int, len : Int,
@@ -509,6 +513,7 @@ extern "wasm" fn end_gzip(
   #|  i32.add)
 
 ///|
+#hol.wat
 extern "wasm" fn block_size(left : Int) -> Int =
   #|(func (param i32) (result i32)
   #|  i32.const 32768

@@ -21,12 +21,12 @@ test "release closure and independently stated roots" {
   load()
   check_closure()
   let roots = release_roots()
-  assert_eq(roots.length(),5)
+  assert_eq(roots.length(),51)
   for name,want in roots {
     assert_true(names().contains(name),msg="missing release theorem "+name)
     let actual = thm(name)
-    assert_true(@kernel.hyp(actual).is_empty())
-    assert_true(@basics.aconv(@kernel.concl(actual),want))
+    assert_true(@kernel.hyp(actual).is_empty(),msg="open hyp "+name)
+    assert_true(@basics.aconv(@kernel.concl(actual),want),msg="mismatch "+name)
   }
   @testkit.check_axioms()
 }
@@ -79,6 +79,30 @@ test "Standard links all native calls and their termination proofs" {
     "enc_quote_start","enc_try_quote","enc_try_quote_bound","enc_try_priced","enc_try_priced_bound",
     "enc_std_encode_block_body","enc_std_blocks_body","dyn_module_specs"] {
     assert_true(@kernel.hyp(thm(name)).is_empty(),msg=name)
+  }
+  @testkit.check_axioms()
+}
+
+///|
+test "Inline WAT source kernel total-correctness proofs" {
+  load()
+  let fns = [
+    "source_ptr", "output_ptr", "end_view", "block_size", "history_size",
+    "history_ptr", "add_cl_leaf", "end_zlib", "end_gzip", "begin_frame",
+    "trim_lengths", "cl_order_size", "count_symbols", "sort_leaves",
+    "rle_encode_lengths", "merge_queues", "prepare_header", "price_dynamic",
+    "validate_runs", "validate_and_assign_codes", "emit_dynamic_block",
+    "standard_scan", "basic_block",
+  ]
+  for fn_name in fns {
+    let code_t = thm("deflate_" + fn_name + "_source_code")
+    let total_t = thm("deflate_" + fn_name + "_source_total")
+    assert_true(@kernel.hyp(code_t).is_empty(), msg=fn_name + " code hyp")
+    assert_true(@kernel.hyp(total_t).is_empty(), msg=fn_name + " total hyp")
+  }
+  for mode in ["store", "fast", "standard"] {
+    let t = thm("deflate_basic_block_" + mode + "_source_total")
+    assert_true(@kernel.hyp(t).is_empty(), msg="basic_block_" + mode + " hyp")
   }
   @testkit.check_axioms()
 }

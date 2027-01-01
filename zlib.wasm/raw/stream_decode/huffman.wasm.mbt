@@ -3,6 +3,7 @@
 /// 16-word arrays. Populate cumulative ends, then scatter backwards to
 /// leave starting offsets and stable symbol order. The CL tree must be
 /// complete. LL and D may be singletons, and D alone may be empty.
+#hol.wat
 #borrow(state)
 extern "wasm" fn build(
   state : FixedArray[Byte],
@@ -58,6 +59,7 @@ extern "wasm" fn build(
 /// Search MSB-first in the canonical tree. A byte is claimed only by
 /// reading its first bit. Save the prefix at starvation (-1). An unused
 /// branch (-2) cannot be repaired by appending input.
+#hol.wat
 #borrow(state, src)
 extern "wasm" fn symbol(
   state : FixedArray[Byte],

@@ -17,9 +17,23 @@ fn main {
   let report = @logic.verify_release(
     "deflateproof", @deflateproof.load, () => {
       let roots = @deflateproof.release_roots()
-      assert_eq(roots.length(),5)
-      for name in ["deflate_raw_total","zlib_deflate_total","gzip_deflate_total","deflate_fast_total","deflate_standard_total"] {
+      assert_eq(roots.length(), 51)
+      for name in [
+        "deflate_raw_total", "zlib_deflate_total", "gzip_deflate_total",
+        "deflate_fast_total", "deflate_standard_total",
+      ] {
         assert_true(roots.contains(name))
+      }
+      for kernel in [
+        "basic_block", "begin_frame", "end_zlib", "end_gzip", "block_size",
+        "standard_scan", "count_symbols", "sort_leaves", "merge_queues",
+        "add_cl_leaf", "trim_lengths", "cl_order_size", "rle_encode_lengths",
+        "validate_and_assign_codes", "prepare_header", "validate_runs",
+        "price_dynamic", "emit_dynamic_block", "source_ptr", "output_ptr",
+        "history_ptr", "history_size", "end_view",
+      ] {
+        assert_true(roots.contains("deflate_" + kernel + "_source_code"))
+        assert_true(roots.contains("deflate_" + kernel + "_source_total"))
       }
       roots
     },

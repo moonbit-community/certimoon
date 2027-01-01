@@ -6,6 +6,7 @@ import {
   "moonbit-community/certimoon/logic",
   "moonbit-community/certimoon/zlibproof/util" @proofutil,
   "moonbitlang/hol_light/kernel",
+  "moonbitlang/hol_light/quote",
   "moonbitlang/hol_light/drule",
   "moonbitlang/hol_light/recursion",
   "moonbitlang/hol_light/ind_types",

@@ -373,12 +373,18 @@ fn Book::build_ranges(self : Book) -> Fragment raise {
     take_star(),
     asimp([thm("el_list_update_other"), thm("length_list_update")]),
     @tactics.disch_tac,
-    get_fact("zshl", ["1", "\{count}+\{first}"]),
-    arw([
-      @equal.gsym(@words.thm("WORD_ADD")),
-      thm("zfirst_next"),
-      arith("∀ x : Num, ∀ y : Num, 2*(x+y) == 2*(y+x)"),
-    ]),
+    get_fact(
+      "zshl",
+      ["1", if source_leaf() { "\{first}+\{count}" } else { "\{count}+\{first}" }],
+    ),
+    arw(
+      [@equal.gsym(@words.thm("WORD_ADD")), thm("zfirst_next")] +
+      (if source_leaf() {
+        []
+      } else {
+        [arith("∀ x : Num, ∀ y : Num, 2*(x+y) == 2*(y+x)")]
+      }),
+    ),
     calc(),
     build_finish(),
   ])

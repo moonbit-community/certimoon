@@ -247,11 +247,18 @@ fn Book::lookup_bit(self : Book) -> Fragment raise {
     get_fact("zlookup_range", args),
     get_fact(self.search_op() + "_step", args),
     use_words(),
-    both([
-      arith("EXP(2,1) == 2"),
-      @equal.gsym(@words.thm("WORD_ADD")),
-      arith("∀ c : Num, ∀ x : Num, x+2*c == 2*c+x"),
-    ]),
+    both(
+      (if source_leaf() {
+        [@equal.gsym(@words.thm("WORD_MUL")), arith("∀ c : Num, c*2 == 2*c")]
+      } else {
+        []
+      }) +
+      [
+        arith("EXP(2,1) == 2"),
+        @equal.gsym(@words.thm("WORD_ADD")),
+        arith("∀ c : Num, ∀ x : Num, x+2*c == 2*c+x"),
+      ],
+    ),
     ws_reduce(),
     self.row(d),
     get_fact("zcode_bound", [lens, d]),
@@ -365,9 +372,12 @@ fn Book::read_symbol(self : Book) -> Fragment raise {
 ///|
 fn Alphabet::both_decoders(self : Alphabet) -> Fragment raise {
   let book = if self is Literal { Book::LitBook } else { Book::DistBook }
-  self
-  .select()
-  .then_(self.fixed())
+  let fixed = if source_leaf() {
+    self.select().then_(self.fixed_body()).block()
+  } else {
+    self.select().then_(self.fixed())
+  }
+  fixed
   .then_(self.lookup_root(book))
   .then_(book.search())
   .then_(book.read_symbol())

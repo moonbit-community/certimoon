@@ -4,6 +4,7 @@
 /// This includes both straddling history triples and all match interiors.
 /// Heads use the Fast convention (p + 1). Narrowing old_head - 1 to u16
 /// gives 0xffff for an empty chain. The last trigram starts at most at 65533.
+#hol.wat
 #borrow(work)
 extern "wasm" fn standard_scan(
   hist_ptr : Int, hist_len : Int, block_ptr : Int, block_len : Int,

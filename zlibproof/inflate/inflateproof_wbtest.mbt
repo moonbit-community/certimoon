@@ -33,3 +33,17 @@ test "dependencies of shared proof rules" (t : @test.Test) {
   t.write(shared().dependencies())
   t.snapshot(filename="common-dependencies.md")
 }
+
+///|
+test "independently stated release roots including source kernels" {
+  load()
+  let roots = release_roots()
+  assert_eq(roots.length(), 6)
+  for name, want in roots {
+    let actual = thm(name)
+    assert_true(@kernel.hyp(actual).is_empty())
+    assert_true(@kernel.frees(@kernel.concl(actual)).is_empty())
+    assert_true(@basics.aconv(@kernel.concl(actual), want))
+  }
+  @testkit.check_axioms()
+}

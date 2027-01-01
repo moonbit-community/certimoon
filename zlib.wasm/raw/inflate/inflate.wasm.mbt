@@ -14,6 +14,7 @@
 /// Once both trees are validated the width vector is dead. Reuse 0..255
 /// and 256..319 for the literal and distance roots. Speculative refills
 /// keep at most 31 bits. EOB rewinds whole unread bytes before dispatch.
+#hol.wat
 #borrow(src, dst, dict, work)
 pub extern "wasm" fn inflate_raw(
   src : Bytes,

@@ -1,7 +1,14 @@
 ///|
 fn initial_locals() -> String {
   let locals = Array::make(if active_leaf.val.unwrap().framed { 21 } else { 22 },zero)
-  values((if ranged_leaf() { range_params(true) } else { raw_params() }) + locals)
+  let params = if source_leaf() {
+    source_params(true)
+  } else if ranged_leaf() {
+    range_params(true)
+  } else {
+    raw_params()
+  }
+  values(params + locals)
 }
 
 ///|
@@ -38,8 +45,9 @@ fn member_header() -> Fragment raise {
     arw(["zraw","initial_state","zbooks","le_bits","zmeta","zbuffer_nil","star_assoc"].map(thm)+[@lists.thm("LENGTH")]),
     calc(), strip(), arw([]), @int.asm_arith_tac,
   ])
-  let bind = if ranged_leaf() { "∀ base : Word[32], ∀ shift : Word[32], " } else { "" }
-  fragment("zraw_header",bind+raw_vars,q,member_pre(),ops,initial_blocks(),"[\{q},\{q}]",
+  let bind = if ranged_leaf() || source_leaf() { "∀ base : Word[32], ∀ shift : Word[32], " } else { "" }
+  let ls = if source_leaf() { "[\{q}]" } else { "[\{q},\{q}]" }
+  fragment("zraw_header",bind+raw_vars,q,member_pre(),ops,initial_blocks(),ls,
     [fail,start],rws=[@lists.thm("EL_CONS")])
 }
 
@@ -56,5 +64,6 @@ fn member_trailer() -> Fragment raise {
         [@lists.thm("LENGTH_REVERSE")]+star_rules()),
     calc(), arw([]),
   ])
-  fragment("zraw_cursor",raw_vars,q,trailer_start(),ops,q,"[\{q},\{q}]",[finish])
+  let ls = if source_leaf() { "[\{q}]" } else { "[\{q},\{q}]" }
+  fragment("zraw_cursor",raw_vars,q,trailer_start(),ops,q,ls,[finish])
 }

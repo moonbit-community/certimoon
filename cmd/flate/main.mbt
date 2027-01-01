@@ -17,8 +17,15 @@ fn main {
   let report = @logic.verify_release(
     "inflateproof", @inflateproof.load, () => {
       let roots = @inflateproof.release_roots()
-      assert_eq(roots.length(),2)
-      for name in ["flate_inflate_total","flate_inflate_dict_total"] { assert_true(roots.contains(name)) }
+      assert_eq(roots.length(), 6)
+      for
+        name in [
+          "flate_inflate_total", "flate_inflate_dict_total",
+          "publish_source_code", "publish_source_total",
+          "inflate_raw_source_code", "inflate_raw_source_total",
+        ] {
+        assert_true(roots.contains(name))
+      }
       roots
     },
   ) catch {

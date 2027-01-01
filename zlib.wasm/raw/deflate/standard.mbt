@@ -79,6 +79,7 @@ fn encode_block(
 fn work_view(ptr : Int) -> FixedArray[Byte] = "%identity"
 
 ///|
+#hol.wat
 #owned(view)
 extern "wasm" fn end_view(view : FixedArray[Byte], result : Int) -> Int =
   #|(func (param i32 i32) (result i32) local.get 1)

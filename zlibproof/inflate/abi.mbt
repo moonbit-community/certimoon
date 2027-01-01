@@ -174,22 +174,22 @@ fn raw_params_for(framed : Bool) -> Array[String] {
 
 ///|
 fn raw_params() -> Array[String] {
-  if ranged_leaf() { range_params(false) } else { raw_params_for(active_leaf.val.unwrap().framed) }
+  if source_leaf() { source_params(false) } else if ranged_leaf() { range_params(false) } else { raw_params_for(active_leaf.val.unwrap().framed) }
 }
 
 ///|
 fn window_limit() -> String {
-  if active_leaf.val.unwrap().framed && !ranged_leaf() { "win <= 32768" } else { "win <= 32768 && 32768 <= win" }
+  if source_leaf() || (active_leaf.val.unwrap().framed && !ranged_leaf()) { "win <= 32768" } else { "win <= 32768 && 32768 <= win" }
 }
 
 ///|
 fn fragment_name(name : String) -> String {
-  if ranged_leaf() { "gzip_" + name } else if active_leaf.val is Some({ framed: true, .. }) { "zlib_" + name } else { name }
+  if source_leaf() { "source_" + name } else if ranged_leaf() { "gzip_" + name } else if active_leaf.val is Some({ framed: true, .. }) { "zlib_" + name } else { name }
 }
 
 ///|
 fn raw_setup(framed : Bool) -> String {
-  seed_limits + " && " + (if ranged_leaf() { range_setup } else if framed {
+  seed_limits + " && " + (if source_leaf() { source_setup } else if ranged_leaf() { range_setup } else if framed {
     "origin <= LENGTH(input) && win <= 32768"
   } else {
     "origin == 0 && win == 32768"

@@ -2,6 +2,7 @@
 /// Build an rbits-wide LSB-first Huffman root lookup table at state + root_off
 /// from the canonical table at state + tab_off. Every nonzero u16 entry
 /// encodes `(sym << 4) | depth` with `1 <= depth <= rbits`.
+#hol.wat
 #borrow(state)
 extern "wasm" fn fast_root(
   state : FixedArray[Byte],
@@ -59,6 +60,7 @@ extern "wasm" fn fast_root(
 /// Returns 1 if at least one token was emitted (strictly advancing the decoder),
 /// or 0 if no tokens were emitted (leaving all header cells, ring, and dst
 /// untouched so the caller falls through to `token`).
+#hol.wat
 #borrow(state, src, dst)
 extern "wasm" fn fast_loop(
   state : FixedArray[Byte],

@@ -148,7 +148,10 @@ fn length_cut() -> Fragment raise {
   let apply = seq([
     get_fact("zword_sub", ["(j : Num)", "257"]),
     use_words(),
-    get_fact("zlength_field", [j]),
+    get_fact(
+      if source_leaf() { "source_length_field" } else { "zlength_field" },
+      [j],
+    ),
     use_words(),
     have(
       "!((p : Num) == 0) && !(285 < (j : Num)) && !(j < 256) && !(j == 256)", @int.asm_arith_tac,
@@ -197,7 +200,10 @@ fn distance_decoded() -> String {
 fn distance_cut() -> Fragment raise {
   let base = seq([
     comparisons(),
-    get_fact("zdistance_field", ["(c : Num)"]),
+    get_fact(
+      if source_leaf() { "source_distance_field" } else { "zdistance_field" },
+      ["(c : Num)"],
+    ),
     use_words(),
     witnesses({ "j": "(c : Num)" }),
     arw([]),
@@ -260,8 +266,17 @@ fn extra_cut(is_len : Bool) -> Fragment raise {
       ["zdistance", "distance_command", "zmatch"],
     )
   }
+  let field_rule = if source_leaf() {
+    if is_len {
+      "source_length_field"
+    } else {
+      "source_distance_field"
+    }
+  } else {
+    name + "_field"
+  }
   let read = seq([
-    get_fact(name + "_field", [j]),
+    get_fact(field_rule, [j]),
     get_fact("zconsume", [source, "(p : Num)", "(b : Num)", k]),
     use_words(),
     @tactics.assume_tac(at("le_bits_bound", [k, source, "(p : Num)"])),

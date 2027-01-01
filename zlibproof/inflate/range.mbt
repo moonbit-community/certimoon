@@ -9,17 +9,28 @@ fn ranged_leaf() -> Bool {
 
 ///|
 fn leaf_headers() -> Array[String] {
-  if ranged_leaf() { ["emp"] } else { headers() }
+  if ranged_leaf() || source_leaf() { ["emp"] } else { headers() }
 }
 
 ///|
 let range_setup = "origin <= LENGTH(input) && win == 32768 && word_add((base : Word[32]),(shift : Word[32])) == dst"
 
 ///|
+let source_setup = "origin <= LENGTH(input) && win <= 32768 && word_add((base : Word[32]),(shift : Word[32])) == dst"
+
+///|
 fn range_params(initial : Bool) -> Array[String] {
   ["src", "word((origin : Num))", reg_vars[1],
    if initial { "base" } else { "dst" }, if initial { "shift" } else { "" },
    reg_vars[3], "dp", "word(LENGTH((seed : List[Word[8]])))", "work", "nw"]
+}
+
+///|
+fn source_params(initial : Bool) -> Array[String] {
+  ["src", "word((origin : Num))", reg_vars[1],
+   if initial { "base" } else { "dst" }, if initial { "shift" } else { "" },
+   reg_vars[3], "dp", "word(LENGTH((seed : List[Word[8]])))",
+   "word((win : Num))", "work", "nw"]
 }
 
 ///|

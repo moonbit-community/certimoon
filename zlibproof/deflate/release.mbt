@@ -144,5 +144,6 @@ pub fn release_roots() -> Map[String,@kernel.Term] raise {
   roots["deflate_fast_total"] = @bool.list_mk_conj(@list.List(active))
   let std = ["deflate_raw","zlib_deflate","gzip_deflate"].map(name=>expected_total(name,standard=true))
   roots["deflate_standard_total"] = @bool.list_mk_conj(@list.List(std))
+  add_source_release_roots(roots)
   roots
 }

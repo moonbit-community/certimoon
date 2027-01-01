@@ -1,5 +1,6 @@
 ///|
 /// The second metadata word is reserved. Only publish consumed on success.
+#hol.wat
 #borrow(work)
 extern "wasm" fn publish(work : FixedArray[Byte], n : Int) -> Int =
   #|(func (param i32 i32) (result i32)

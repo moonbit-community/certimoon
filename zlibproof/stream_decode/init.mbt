@@ -357,6 +357,8 @@ fn build() -> Unit raise {
   sd_header_total()
   sd_raw_body_totals()
   sd_prove_raw_active(ctx, screen)
+  section("Source inline-WAT kernel totals")
+  sd_prove_source_kernels()
 }
 
 ///|
