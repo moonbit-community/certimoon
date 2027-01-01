@@ -911,7 +911,7 @@ async test "binary decoding and emission round-trip across scalar, bulk-memory, 
 }
 
 ///|
-async test "corpus smoke test: --all decodes all 60 extern wasm functions across all 8 zlib.wasm packages" {
+async test "corpus smoke test: all 60 extern wasm functions across all 8 zlib.wasm packages are annotated #hol.wat and decode cleanly" {
   let pkgs = [
     "../../zlib.wasm/gzip/internal/kernel", "../../zlib.wasm/internal/zlib_kernel",
     "../../zlib.wasm/raw/adler32", "../../zlib.wasm/raw/crc32", "../../zlib.wasm/raw/deflate",
@@ -926,11 +926,15 @@ async test "corpus smoke test: --all decodes all 60 extern wasm functions across
     for triple in expanded {
       inputs.push((triple.2, @fs.read_text(triple.0)))
     }
-    let lifted = lift_wat_inputs(inputs, "", true) catch {
-      LiftError(msg) => fail("lift \{pkg}: \{msg}")
+    let annotated = lift_wat_inputs(inputs, "", false) catch {
+      LiftError(msg) => fail("lift #hol.wat \{pkg}: \{msg}")
     }
-    total_funcs += lifted.length()
-    let code = emit_moonbit(lifted, is_private=true)
+    let all_funcs = lift_wat_inputs(inputs, "", true) catch {
+      LiftError(msg) => fail("lift --all \{pkg}: \{msg}")
+    }
+    assert_eq(annotated.length(), all_funcs.length())
+    total_funcs += annotated.length()
+    let code = emit_moonbit(annotated, is_private=true)
     let (_, reports) = @parser.parse_string(code, name="\{pkg}/lifted_wat.mbt")
     assert_true(reports.is_empty())
   }

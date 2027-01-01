@@ -25,9 +25,9 @@ globals, linear memory (bytes, i32/i64/v128 words, arrays, `memory.size`,
 `br_if`, `br_table`, `return`, and calls of the module's own functions,
 recursive ones too, directly or through a function table (`call_indirect`),
 for both partial and total correctness. Programs can be written directly as
-HOL terms or extracted from compiled MoonBit release `.wasm`/`.wat`
-binaries via `@wasm.code_of_wat` and `tools/extract_wasm_export.py` (used
-to verify the release binaries in `binverify/*`). The examples include a
+HOL terms or lifted straight from `#hol.wat`-annotated inline `extern "wasm"`
+functions via `tools/lift_wat` into lossless `@wasm.WasmFunc` terms (used to
+verify all 60 inline-WAT kernels in `zlib.wasm/`). The examples include a
 loop over an array, insertion sort, recursive factorial, recursive
 quicksort (see [The examples](#the-examples)), MoonBit's TLSF allocator,
 and a full V2 verified compression suite (see [Verified compression suite
