@@ -91,11 +91,11 @@ ulimit -s 65520 && moon test -p moonbit-community/certimoon/tlsf
 ```
 
 The `logic` package contains the general program logic and examples on top of
-`wasm`. The `tlsf` and `crc32` packages extend `logic` with the allocator and
-CRC-32 proofs. Loading `logic` alone does not load TLSF or CRC-32.
+`wasm`. The `tlsf` package extends `logic` with the allocator proofs. Loading
+`logic` alone does not load TLSF.
 
 Incremental verification comes from hol_light's `.holi` theory interfaces:
-every theory package (`coind`, `wasm`, `logic`, `crc32`, `tlsf`, and the five
+every theory package (`coind`, `wasm`, `logic`, `tlsf`, and the five
 CompCert packages) checks in a generated `interface.mbt` containing its `.holi`
 export. A theory with a registered interface is fast-loaded from it (and the
 kernel records it as trusted) instead of being proved. Each package's black-box
@@ -137,8 +137,8 @@ Each package's tests keep its theory in two snapshots: `theory.md`, the
 listing to read and diff, and `theory.json`, the same entries as data,
 each with its statement, the constants it uses and defines, and the line
 of the source that makes it. `tools/review_site.py` turns all proof
-packages' `theory.json` snapshots (14 packages covering `wasm`, `logic`,
-`tlsf`, `crc32`, `binverify/bsearch`, and `zlibproof/*`) into a static site, published from `main` at
+packages' `theory.json` snapshots (13 packages covering `wasm`, `logic`,
+`tlsf`, `binverify/bsearch`, and `zlibproof/*`) into a static site, published from `main` at
 <https://moonbit-community.github.io/certimoon/> by
 `.github/workflows/review-site.yml`. To build it locally:
 
@@ -821,43 +821,13 @@ return or abort, including growth. These remain safety and reachability
 contracts; termination and a final assertion-free public API theorem remain
 separate work.
 
-## CRC-32 by slicing-by-4
-
-The `moonbit-community/certimoon/crc32` package verifies a table-driven
-CRC-32 in Wasm against the bitwise definition of the checksum (reflected,
-polynomial 0xEDB88320, as in zlib and gzip).
-
-- [crc32/spec.mbt](crc32/spec.mbt) defines the checksum one bit at a time
-  (`crc_bit`, `crc_bits`, `crc_byte`, `crc_upd`,
-  `crc32(bs) = ~crc_upd(~0, bs)`). It defines the four 256-entry tables
-  `crc_tables` from that, and proves that one 32-bit step is the xor of four
-  table entries (`crc_bits32_tables`) and that one byte is one entry
-  (`crc_byte_table`).
-- [crc32/code.mbt](crc32/code.mbt) is the compiled loop. It reads four bytes
-  per iteration with one `i32.load` and four table loads, then reads the bytes
-  left one at a time with `i32.load8_u`.
-- `crc32_code_spec` states the result. Take n bytes `bs` at p, `crc_tables` at
-  t, and the register c, with neither region wrapping around the 32-bit
-  address space. The code then leaves `~crc_upd(~c, bs)` on the stack and
-  keeps both regions and the frame. `crc32_code_correct` is the case c = 0,
-  which gives `crc32(bs)`.
-
-```bash
-moon run cmd/crc32 --target wasm-gc -- verify
-ulimit -s 65520 && moon test -p moonbit-community/certimoon/crc32
-```
-
-The tests also check that the definition gives the standard check value,
-`crc32("123456789") = 0xCBF43926`, and zlib's table entry 0x77073096, both
-computed in the logic.
-
 ## Verified compression suite (V2)
 
-Beyond the standalone `crc32` slicing-by-4 proof above, CertiMoon includes
-a formally verified, production-oriented V2 compression and checksum suite
-covering IEEE CRC-32 (slice-by-8), RFC 1951 raw DEFLATE (`flate`), RFC 1950
-`zlib` (including Adler-32 and `FDICT` preset dictionaries), and RFC 1952
-`gzip` (including optional header fields, CRC-32/ISIZE trailers, and
+CertiMoon includes a formally verified, production-oriented V2 compression and
+checksum suite covering IEEE CRC-32 (slice-by-8), RFC 1951 raw DEFLATE
+(`flate`), RFC 1950 `zlib` (including Adler-32 and `FDICT` preset
+dictionaries), and RFC 1952 `gzip` (including optional header fields,
+CRC-32/ISIZE trailers, and
 concatenated members). Every codec is proved down to the exact untouched
 MoonBit `--target wasm --release` binary in `binverify/*`, with total
 correctness (non-trapping termination) against pure HOL specifications in

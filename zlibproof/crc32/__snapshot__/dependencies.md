@@ -4,7 +4,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ## Theorem `crc32_public_append`
 
-5 definitions: 0 in wasm, 0 in logic, 4 in crc32, 1 in crc32proof.
+5 definitions: 0 in wasm, 0 in logic, 4 in compressspec, 1 in crc32proof.
 
 ### From logic (0)
 
@@ -18,7 +18,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ```
 
-### From crc32 (4)
+### From compressspec (4)
 
 ```
 crc_bit
@@ -58,7 +58,7 @@ word_ushr
 
 ## Theorem `crc_table_recurrence`
 
-3 definitions: 0 in wasm, 0 in logic, 2 in crc32, 1 in crc32proof.
+3 definitions: 0 in wasm, 0 in logic, 2 in compressspec, 1 in crc32proof.
 
 ### From logic (0)
 
@@ -72,7 +72,7 @@ word_ushr
 
 ```
 
-### From crc32 (2)
+### From compressspec (2)
 
 ```
 crc_bit
@@ -110,7 +110,7 @@ word_jushr
 
 ## Theorem `crc_eight_tables`
 
-2 definitions: 0 in wasm, 0 in logic, 2 in crc32, 0 in crc32proof.
+2 definitions: 0 in wasm, 0 in logic, 2 in compressspec, 0 in crc32proof.
 
 ### From logic (0)
 
@@ -124,7 +124,7 @@ word_jushr
 
 ```
 
-### From crc32 (2)
+### From compressspec (2)
 
 ```
 crc_bit
@@ -159,7 +159,7 @@ word_jushr
 
 ## Theorem `crc_k1024`
 
-2 definitions: 0 in wasm, 0 in logic, 2 in crc32, 0 in crc32proof.
+2 definitions: 0 in wasm, 0 in logic, 2 in compressspec, 0 in crc32proof.
 
 ### From logic (0)
 
@@ -173,7 +173,7 @@ word_jushr
 
 ```
 
-### From crc32 (2)
+### From compressspec (2)
 
 ```
 crc_bit
@@ -205,7 +205,7 @@ word_ushr
 
 ## Theorem `crc_combine_4way`
 
-7 definitions: 2 in wasm, 0 in logic, 4 in crc32, 1 in crc32proof.
+7 definitions: 2 in wasm, 0 in logic, 4 in compressspec, 1 in crc32proof.
 
 ### From logic (0)
 
@@ -220,7 +220,7 @@ take
 drop
 ```
 
-### From crc32 (4)
+### From compressspec (4)
 
 ```
 crc_bit
@@ -263,7 +263,7 @@ word_ushr
 
 ## Theorem `crc32_init_table_source_total`
 
-270 definitions: 244 in wasm, 19 in logic, 2 in crc32, 5 in crc32proof.
+270 definitions: 244 in wasm, 19 in logic, 2 in compressspec, 5 in crc32proof.
 
 ### From logic (19)
 
@@ -538,7 +538,7 @@ lfill
 lh_depth
 ```
 
-### From crc32 (2)
+### From compressspec (2)
 
 ```
 crc_bit
@@ -639,7 +639,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `crc32_update_source_total`
 
-274 definitions: 244 in wasm, 20 in logic, 4 in crc32, 6 in crc32proof.
+274 definitions: 244 in wasm, 20 in logic, 4 in compressspec, 6 in crc32proof.
 
 ### From logic (20)
 
@@ -915,7 +915,7 @@ lfill
 lh_depth
 ```
 
-### From crc32 (4)
+### From compressspec (4)
 
 ```
 crc_bit
@@ -1021,5 +1021,5 @@ _UNGUARDED_PATTERN
 
 Triples of verified programs, with what their statements depend on.
 
-| Example | Definitions | In wasm | In logic | In crc32 | In crc32proof |
+| Example | Definitions | In wasm | In logic | In compressspec | In crc32proof |
 |---|---|---|---|---|---|

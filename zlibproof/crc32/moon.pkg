@@ -6,7 +6,7 @@ import {
   "moonbit-community/certimoon/zlibproof/util" @proofutil,
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/drule",
-  "moonbit-community/certimoon/crc32" @crc32_spec,
+  "moonbit-community/certimoon/zlibproof/spec" @compressspec,
   "moonbitlang/hol_light/nums",
   "moonbitlang/hol_light/arith",
   "moonbitlang/hol_light/calc_num",

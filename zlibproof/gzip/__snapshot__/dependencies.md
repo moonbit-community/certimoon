@@ -4,7 +4,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ## Theorem `gzip_preflight_source_total`
 
-263 definitions: 244 in wasm, 16 in logic, 0 in crc32, 0 in compressspec, 3 in gzipproof.
+263 definitions: 244 in wasm, 16 in logic, 0 in compressspec, 3 in gzipproof.
 
 ### From logic (16)
 
@@ -276,12 +276,6 @@ lfill
 lh_depth
 ```
 
-### From crc32 (0)
-
-```
-
-```
-
 ### From compressspec (0)
 
 ```
@@ -377,7 +371,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_fixed_source_total`
 
-269 definitions: 244 in wasm, 18 in logic, 0 in crc32, 4 in compressspec, 3 in gzipproof.
+269 definitions: 244 in wasm, 18 in logic, 4 in compressspec, 3 in gzipproof.
 
 ### From logic (18)
 
@@ -649,12 +643,6 @@ reduce_simple
 reduce
 lfill
 lh_depth
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (4)
@@ -755,7 +743,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_terminated_source_total`
 
-269 definitions: 244 in wasm, 18 in logic, 0 in crc32, 4 in compressspec, 3 in gzipproof.
+269 definitions: 244 in wasm, 18 in logic, 4 in compressspec, 3 in gzipproof.
 
 ### From logic (18)
 
@@ -1027,12 +1015,6 @@ reduce_simple
 reduce
 lfill
 lh_depth
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (4)
@@ -1133,7 +1115,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_header_count_source_total`
 
-267 definitions: 244 in wasm, 18 in logic, 0 in crc32, 3 in compressspec, 2 in gzipproof.
+267 definitions: 244 in wasm, 18 in logic, 3 in compressspec, 2 in gzipproof.
 
 ### From logic (18)
 
@@ -1405,12 +1387,6 @@ reduce_simple
 reduce
 lfill
 lh_depth
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (3)
@@ -1509,7 +1485,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_header_end_source_total`
 
-275 definitions: 244 in wasm, 18 in logic, 5 in crc32, 5 in compressspec, 3 in gzipproof.
+275 definitions: 244 in wasm, 18 in logic, 10 in compressspec, 3 in gzipproof.
 
 ### From logic (18)
 
@@ -1783,20 +1759,15 @@ lfill
 lh_depth
 ```
 
-### From crc32 (5)
+### From compressspec (10)
 
 ```
+DecodeResult
 crc_bit
 crc_bits
 crc_byte
 crc_upd
 crc32
-```
-
-### From compressspec (5)
-
-```
-DecodeResult
 zbyte
 gzip_le16
 gzip_hcrc
@@ -1893,7 +1864,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_trailer_source_total`
 
-273 definitions: 244 in wasm, 18 in logic, 5 in crc32, 3 in compressspec, 3 in gzipproof.
+273 definitions: 244 in wasm, 18 in logic, 8 in compressspec, 3 in gzipproof.
 
 ### From logic (18)
 
@@ -2167,20 +2138,15 @@ lfill
 lh_depth
 ```
 
-### From crc32 (5)
+### From compressspec (8)
 
 ```
+DecodeResult
 crc_bit
 crc_bits
 crc_byte
 crc_upd
 crc32
-```
-
-### From compressspec (3)
-
-```
-DecodeResult
 gzip_le32
 gzip_trailer
 ```
@@ -2275,7 +2241,7 @@ _UNGUARDED_PATTERN
 
 ## Theorem `gzip_consumed_source_total`
 
-264 definitions: 244 in wasm, 18 in logic, 0 in crc32, 0 in compressspec, 2 in gzipproof.
+264 definitions: 244 in wasm, 18 in logic, 0 in compressspec, 2 in gzipproof.
 
 ### From logic (18)
 
@@ -2547,12 +2513,6 @@ reduce_simple
 reduce
 lfill
 lh_depth
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (0)
@@ -2651,5 +2611,5 @@ _UNGUARDED_PATTERN
 
 Triples of verified programs, with what their statements depend on.
 
-| Example | Definitions | In wasm | In logic | In crc32 | In compressspec | In gzipproof |
-|---|---|---|---|---|---|---|
+| Example | Definitions | In wasm | In logic | In compressspec | In gzipproof |
+|---|---|---|---|---|---|

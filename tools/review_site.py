@@ -36,7 +36,6 @@ PACKAGES = [
     "wasm",
     "logic",
     "tlsf",
-    "crc32",
     "binverify/bsearch",
     "zlibproof/spec",
     "zlibproof/crc32",
@@ -450,7 +449,7 @@ class Site:
                'statement depends on, and its statement; nothing else. Package <b>wasm</b> is '
                'WasmCert\'s WebAssembly semantics ported from Isabelle (extended with concrete '
                'SIMD); package <b>logic</b> is a separation and termination logic proved sound '
-               'against it; <b>tlsf</b> verifies MoonBit\'s allocator; <b>crc32</b> and '
+               'against it; <b>tlsf</b> verifies MoonBit\'s allocator; '
                '<b>binverify/*</b> verify compiled MoonBit binaries. <b>zlibproof/*</b> '
                '(spec, crc32, adler, inflate, zlib, gzip, deflate, stream_encode, '
                'stream_decode) cover RFC 1950, RFC 1951, RFC 1952, CRC-32, SIMD Adler-32, '

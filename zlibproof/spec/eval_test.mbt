@@ -13,9 +13,6 @@ fn decoder_conv() -> @equal.Conv raise {
   ].map(@lists.thm)
   defs.push(@pair.thm("FST"))
   defs.push(@pair.thm("SND"))
-  for name in ["crc32", "crc_upd", "crc_byte", "crc_bits", "crc_bit"] {
-    defs.push(@logic.thm(name))
-  }
   let bytes = @equal.changed_conv(@wasm.compute_conv([]))
   let word = @equal.changed_conv(@words.word_reduce_conv)
   for name in @compressspec.names() {

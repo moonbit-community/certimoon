@@ -4,7 +4,7 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 
 ## Theorem `length_formula_correct`
 
-3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
 
 ### From logic (0)
 
@@ -13,12 +13,6 @@ To trust a theorem, a reviewer reads its statement and the definitions it depend
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -58,7 +52,7 @@ NUMERAL
 
 ## Theorem `distance_formula_correct`
 
-3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
 
 ### From logic (0)
 
@@ -67,12 +61,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -112,7 +100,7 @@ NUMERAL
 
 ## Theorem `cl_formula_correct`
 
-2 definitions: 0 in wasm, 0 in logic, 0 in crc32, 2 in compressspec.
+2 definitions: 0 in wasm, 0 in logic, 2 in compressspec.
 
 ### From logic (0)
 
@@ -121,12 +109,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -162,7 +144,7 @@ NUMERAL
 
 ## Theorem `copy_forward_index`
 
-1 definitions: 0 in wasm, 0 in logic, 0 in crc32, 1 in compressspec.
+1 definitions: 0 in wasm, 0 in logic, 1 in compressspec.
 
 ### From logic (0)
 
@@ -171,12 +153,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -211,7 +187,7 @@ REVERSE
 
 ## Theorem `copy_dict_splice`
 
-2 definitions: 0 in wasm, 0 in logic, 0 in crc32, 2 in compressspec.
+2 definitions: 0 in wasm, 0 in logic, 2 in compressspec.
 
 ### From logic (0)
 
@@ -220,12 +196,6 @@ REVERSE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -263,7 +233,7 @@ REVERSE
 
 ## Theorem `adler_chunk_append`
 
-1 definitions: 0 in wasm, 0 in logic, 0 in crc32, 1 in compressspec.
+1 definitions: 0 in wasm, 0 in logic, 1 in compressspec.
 
 ### From logic (0)
 
@@ -272,12 +242,6 @@ REVERSE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -312,7 +276,7 @@ NUMERAL
 
 ## Theorem `adler_nmax_bound`
 
-0 definitions: 0 in wasm, 0 in logic, 0 in crc32, 0 in compressspec.
+0 definitions: 0 in wasm, 0 in logic, 0 in compressspec.
 
 ### From logic (0)
 
@@ -321,12 +285,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -356,7 +314,7 @@ NUMERAL
 
 ## Theorem `adler32_seed_append`
 
-4 definitions: 0 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+4 definitions: 0 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -365,12 +323,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -410,7 +362,7 @@ NUMERAL
 
 ## Theorem `inflate_raw_seeded_empty`
 
-66 definitions: 0 in wasm, 0 in logic, 0 in crc32, 66 in compressspec.
+66 definitions: 0 in wasm, 0 in logic, 66 in compressspec.
 
 ### From logic (0)
 
@@ -419,12 +371,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -549,7 +495,7 @@ list_of_seq
 
 ## Theorem `spec_decode_into_seeded_empty`
 
-78 definitions: 0 in wasm, 0 in logic, 0 in crc32, 78 in compressspec.
+78 definitions: 0 in wasm, 0 in logic, 78 in compressspec.
 
 ### From logic (0)
 
@@ -558,12 +504,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -700,7 +640,7 @@ list_of_seq
 
 ## Theorem `step_progress`
 
-59 definitions: 0 in wasm, 0 in logic, 0 in crc32, 59 in compressspec.
+59 definitions: 0 in wasm, 0 in logic, 59 in compressspec.
 
 ### From logic (0)
 
@@ -709,12 +649,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -833,7 +767,7 @@ list_of_seq
 
 ## Theorem `walk_never_exhausted`
 
-61 definitions: 0 in wasm, 0 in logic, 0 in crc32, 61 in compressspec.
+61 definitions: 0 in wasm, 0 in logic, 61 in compressspec.
 
 ### From logic (0)
 
@@ -842,12 +776,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -967,7 +895,7 @@ list_of_seq
 
 ## Theorem `decode_capacity`
 
-74 definitions: 0 in wasm, 0 in logic, 0 in crc32, 74 in compressspec.
+74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
 
 ### From logic (0)
 
@@ -976,12 +904,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -1115,7 +1037,7 @@ list_of_seq
 
 ## Theorem `decode_converse_success`
 
-74 definitions: 0 in wasm, 0 in logic, 0 in crc32, 74 in compressspec.
+74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
 
 ### From logic (0)
 
@@ -1124,12 +1046,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -1263,7 +1179,7 @@ list_of_seq
 
 ## Theorem `bounded_invalid_sound`
 
-74 definitions: 0 in wasm, 0 in logic, 0 in crc32, 74 in compressspec.
+74 definitions: 0 in wasm, 0 in logic, 74 in compressspec.
 
 ### From logic (0)
 
@@ -1272,12 +1188,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -1411,7 +1321,7 @@ list_of_seq
 
 ## Theorem `decode_overflow_witness`
 
-78 definitions: 0 in wasm, 0 in logic, 0 in crc32, 78 in compressspec.
+78 definitions: 0 in wasm, 0 in logic, 78 in compressspec.
 
 ### From logic (0)
 
@@ -1420,12 +1330,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -1564,7 +1468,7 @@ list_of_seq
 
 ## Theorem `spec_flate_dict_empty`
 
-69 definitions: 0 in wasm, 0 in logic, 0 in crc32, 69 in compressspec.
+69 definitions: 0 in wasm, 0 in logic, 69 in compressspec.
 
 ### From logic (0)
 
@@ -1573,12 +1477,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -1706,7 +1604,7 @@ list_of_seq
 
 ## Theorem `flate_capacity`
 
-65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
 
 ### From logic (0)
 
@@ -1715,12 +1613,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -1845,7 +1737,7 @@ list_of_seq
 
 ## Theorem `flate_converse_success`
 
-65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
 
 ### From logic (0)
 
@@ -1854,12 +1746,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -1984,7 +1870,7 @@ list_of_seq
 
 ## Theorem `flate_invalid_sound`
 
-65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
 
 ### From logic (0)
 
@@ -1993,12 +1879,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -2123,7 +2003,7 @@ list_of_seq
 
 ## Theorem `flate_overflow_witness`
 
-69 definitions: 0 in wasm, 0 in logic, 0 in crc32, 69 in compressspec.
+69 definitions: 0 in wasm, 0 in logic, 69 in compressspec.
 
 ### From logic (0)
 
@@ -2132,12 +2012,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -2267,7 +2141,7 @@ list_of_seq
 
 ## Theorem `flate_dict_capacity`
 
-65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
 
 ### From logic (0)
 
@@ -2276,12 +2150,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -2406,7 +2274,7 @@ list_of_seq
 
 ## Theorem `flate_dict_converse_success`
 
-65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
 
 ### From logic (0)
 
@@ -2415,12 +2283,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -2545,7 +2407,7 @@ list_of_seq
 
 ## Theorem `flate_dict_invalid_sound`
 
-65 definitions: 0 in wasm, 0 in logic, 0 in crc32, 65 in compressspec.
+65 definitions: 0 in wasm, 0 in logic, 65 in compressspec.
 
 ### From logic (0)
 
@@ -2554,12 +2416,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -2684,7 +2540,7 @@ list_of_seq
 
 ## Theorem `flate_dict_overflow_witness`
 
-66 definitions: 0 in wasm, 0 in logic, 0 in crc32, 66 in compressspec.
+66 definitions: 0 in wasm, 0 in logic, 66 in compressspec.
 
 ### From logic (0)
 
@@ -2693,12 +2549,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -2825,7 +2675,7 @@ list_of_seq
 
 ## Theorem `gzip_member_min_length`
 
-90 definitions: 4 in wasm, 0 in logic, 5 in crc32, 81 in compressspec.
+90 definitions: 4 in wasm, 0 in logic, 86 in compressspec.
 
 ### From logic (0)
 
@@ -2842,17 +2692,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (81)
+### From compressspec (86)
 
 ```
 stream_bit
@@ -2917,6 +2757,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -2993,7 +2838,7 @@ list_of_seq
 
 ## Theorem `gzip_member_capacity`
 
-91 definitions: 4 in wasm, 0 in logic, 5 in crc32, 82 in compressspec.
+91 definitions: 4 in wasm, 0 in logic, 87 in compressspec.
 
 ### From logic (0)
 
@@ -3010,17 +2855,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (82)
+### From compressspec (87)
 
 ```
 stream_bit
@@ -3085,6 +2920,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -3162,7 +3002,7 @@ list_of_seq
 
 ## Theorem `gzip_member_overflow_witness`
 
-96 definitions: 4 in wasm, 0 in logic, 5 in crc32, 87 in compressspec.
+96 definitions: 4 in wasm, 0 in logic, 92 in compressspec.
 
 ### From logic (0)
 
@@ -3179,17 +3019,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (87)
+### From compressspec (92)
 
 ```
 stream_bit
@@ -3254,6 +3084,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 seed_command
 seed_step
@@ -3337,7 +3172,7 @@ list_of_seq
 
 ## Theorem `gzip_concat_capacity`
 
-95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+95 definitions: 4 in wasm, 0 in logic, 91 in compressspec.
 
 ### From logic (0)
 
@@ -3354,17 +3189,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (86)
+### From compressspec (91)
 
 ```
 stream_bit
@@ -3429,6 +3254,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -3510,7 +3340,7 @@ list_of_seq
 
 ## Theorem `gzip_concat_overflow_witness`
 
-101 definitions: 4 in wasm, 0 in logic, 5 in crc32, 92 in compressspec.
+101 definitions: 4 in wasm, 0 in logic, 97 in compressspec.
 
 ### From logic (0)
 
@@ -3527,17 +3357,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (92)
+### From compressspec (97)
 
 ```
 stream_bit
@@ -3602,6 +3422,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 seed_command
 seed_step
@@ -3690,7 +3515,7 @@ list_of_seq
 
 ## Theorem `gzip_concat_append`
 
-95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+95 definitions: 4 in wasm, 0 in logic, 91 in compressspec.
 
 ### From logic (0)
 
@@ -3707,17 +3532,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (86)
+### From compressspec (91)
 
 ```
 stream_bit
@@ -3782,6 +3597,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -3863,7 +3683,7 @@ list_of_seq
 
 ## Theorem `deflate_store_raw_length`
 
-10 definitions: 2 in wasm, 0 in logic, 0 in crc32, 8 in compressspec.
+10 definitions: 2 in wasm, 0 in logic, 8 in compressspec.
 
 ### From logic (0)
 
@@ -3876,12 +3696,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (8)
@@ -3922,7 +3736,7 @@ NUMERAL
 
 ## Theorem `deflate_store_zlib_length`
 
-14 definitions: 2 in wasm, 0 in logic, 0 in crc32, 12 in compressspec.
+14 definitions: 2 in wasm, 0 in logic, 12 in compressspec.
 
 ### From logic (0)
 
@@ -3935,12 +3749,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (12)
@@ -3992,7 +3800,7 @@ NUMERAL
 
 ## Theorem `deflate_store_dict_length`
 
-14 definitions: 2 in wasm, 0 in logic, 0 in crc32, 12 in compressspec.
+14 definitions: 2 in wasm, 0 in logic, 12 in compressspec.
 
 ### From logic (0)
 
@@ -4005,12 +3813,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (12)
@@ -4062,7 +3864,7 @@ NUMERAL
 
 ## Theorem `deflate_store_gzip_length`
 
-19 definitions: 4 in wasm, 0 in logic, 5 in crc32, 10 in compressspec.
+19 definitions: 4 in wasm, 0 in logic, 15 in compressspec.
 
 ### From logic (0)
 
@@ -4079,7 +3881,7 @@ le_bytes
 serialise_i32
 ```
 
-### From crc32 (5)
+### From compressspec (15)
 
 ```
 crc_bit
@@ -4087,11 +3889,6 @@ crc_bits
 crc_byte
 crc_upd
 crc32
-```
-
-### From compressspec (10)
-
-```
 deflate_bound
 store_extra
 store_le16
@@ -4135,7 +3932,7 @@ word_ushr
 
 ## Theorem `deflate_store_raw_inverse`
 
-73 definitions: 2 in wasm, 0 in logic, 0 in crc32, 71 in compressspec.
+73 definitions: 2 in wasm, 0 in logic, 71 in compressspec.
 
 ### From logic (0)
 
@@ -4148,12 +3945,6 @@ word_ushr
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (71)
@@ -4281,7 +4072,7 @@ list_of_seq
 
 ## Theorem `deflate_store_flate_inverse`
 
-73 definitions: 2 in wasm, 0 in logic, 0 in crc32, 71 in compressspec.
+73 definitions: 2 in wasm, 0 in logic, 71 in compressspec.
 
 ### From logic (0)
 
@@ -4294,12 +4085,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (71)
@@ -4427,7 +4212,7 @@ list_of_seq
 
 ## Theorem `deflate_store_prefix_inverse`
 
-84 definitions: 2 in wasm, 0 in logic, 0 in crc32, 82 in compressspec.
+84 definitions: 2 in wasm, 0 in logic, 82 in compressspec.
 
 ### From logic (0)
 
@@ -4440,12 +4225,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (82)
@@ -4583,7 +4362,7 @@ list_of_seq
 
 ## Theorem `deflate_store_gzip_inverse`
 
-101 definitions: 6 in wasm, 0 in logic, 5 in crc32, 90 in compressspec.
+101 definitions: 6 in wasm, 0 in logic, 95 in compressspec.
 
 ### From logic (0)
 
@@ -4602,17 +4381,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (90)
+### From compressspec (95)
 
 ```
 stream_bit
@@ -4677,6 +4446,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -4762,7 +4536,7 @@ list_of_seq
 
 ## Theorem `deflate_store_zlib_inverse`
 
-86 definitions: 2 in wasm, 0 in logic, 0 in crc32, 84 in compressspec.
+86 definitions: 2 in wasm, 0 in logic, 84 in compressspec.
 
 ### From logic (0)
 
@@ -4775,12 +4549,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (84)
@@ -4921,7 +4689,7 @@ list_of_seq
 
 ## Theorem `deflate_store_gzip_complete`
 
-105 definitions: 6 in wasm, 0 in logic, 5 in crc32, 94 in compressspec.
+105 definitions: 6 in wasm, 0 in logic, 99 in compressspec.
 
 ### From logic (0)
 
@@ -4940,17 +4708,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (94)
+### From compressspec (99)
 
 ```
 stream_bit
@@ -5015,6 +4773,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -5104,7 +4867,7 @@ list_of_seq
 
 ## Theorem `append_bits_inverse`
 
-3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
 
 ### From logic (0)
 
@@ -5113,12 +4876,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5158,7 +4915,7 @@ NUMERAL
 
 ## Theorem `flush_byte_inverse`
 
-2 definitions: 0 in wasm, 0 in logic, 0 in crc32, 2 in compressspec.
+2 definitions: 0 in wasm, 0 in logic, 2 in compressspec.
 
 ### From logic (0)
 
@@ -5167,12 +4924,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5210,7 +4961,7 @@ NUMERAL
 
 ## Theorem `reverse_bits_inverse`
 
-4 definitions: 0 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+4 definitions: 0 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -5219,12 +4970,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5263,7 +5008,7 @@ NUMERAL
 
 ## Theorem `canonical_code_inverse`
 
-9 definitions: 0 in wasm, 0 in logic, 0 in crc32, 9 in compressspec.
+9 definitions: 0 in wasm, 0 in logic, 9 in compressspec.
 
 ### From logic (0)
 
@@ -5272,12 +5017,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5330,7 +5069,7 @@ NUMERAL
 
 ## Theorem `fixed_litlen_inverse_9`
 
-13 definitions: 0 in wasm, 0 in logic, 0 in crc32, 13 in compressspec.
+13 definitions: 0 in wasm, 0 in logic, 13 in compressspec.
 
 ### From logic (0)
 
@@ -5339,12 +5078,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5403,7 +5136,7 @@ REPLICATE
 
 ## Theorem `fixed_litlen_inverse_15`
 
-13 definitions: 0 in wasm, 0 in logic, 0 in crc32, 13 in compressspec.
+13 definitions: 0 in wasm, 0 in logic, 13 in compressspec.
 
 ### From logic (0)
 
@@ -5412,12 +5145,6 @@ REPLICATE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5476,7 +5203,7 @@ REPLICATE
 
 ## Theorem `fixed_dist_inverse_5`
 
-11 definitions: 0 in wasm, 0 in logic, 0 in crc32, 11 in compressspec.
+11 definitions: 0 in wasm, 0 in logic, 11 in compressspec.
 
 ### From logic (0)
 
@@ -5485,12 +5212,6 @@ REPLICATE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5546,7 +5267,7 @@ REPLICATE
 
 ## Theorem `fixed_dist_inverse_15`
 
-11 definitions: 0 in wasm, 0 in logic, 0 in crc32, 11 in compressspec.
+11 definitions: 0 in wasm, 0 in logic, 11 in compressspec.
 
 ### From logic (0)
 
@@ -5555,12 +5276,6 @@ REPLICATE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5616,7 +5331,7 @@ REPLICATE
 
 ## Theorem `fixed_length_index_correct`
 
-3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
 
 ### From logic (0)
 
@@ -5625,12 +5340,6 @@ REPLICATE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5668,7 +5377,7 @@ NUMERAL
 
 ## Theorem `fixed_distance_index_correct`
 
-3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
 
 ### From logic (0)
 
@@ -5677,12 +5386,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5720,7 +5423,7 @@ NUMERAL
 
 ## Theorem `fixed_literal_inverse`
 
-54 definitions: 0 in wasm, 0 in logic, 0 in crc32, 54 in compressspec.
+54 definitions: 0 in wasm, 0 in logic, 54 in compressspec.
 
 ### From logic (0)
 
@@ -5729,12 +5432,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5845,7 +5542,7 @@ list_of_seq
 
 ## Theorem `fixed_eob_inverse`
 
-54 definitions: 0 in wasm, 0 in logic, 0 in crc32, 54 in compressspec.
+54 definitions: 0 in wasm, 0 in logic, 54 in compressspec.
 
 ### From logic (0)
 
@@ -5854,12 +5551,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -5970,7 +5661,7 @@ list_of_seq
 
 ## Theorem `fixed_match_inverse`
 
-59 definitions: 0 in wasm, 0 in logic, 0 in crc32, 59 in compressspec.
+59 definitions: 0 in wasm, 0 in logic, 59 in compressspec.
 
 ### From logic (0)
 
@@ -5979,12 +5670,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -6100,7 +5785,7 @@ list_of_seq
 
 ## Theorem `match_span_seed_copy`
 
-4 definitions: 0 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+4 definitions: 0 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -6109,12 +5794,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -6156,7 +5835,7 @@ REVERSE
 
 ## Theorem `fixed_span_inverse`
 
-60 definitions: 0 in wasm, 0 in logic, 0 in crc32, 60 in compressspec.
+60 definitions: 0 in wasm, 0 in logic, 60 in compressspec.
 
 ### From logic (0)
 
@@ -6165,12 +5844,6 @@ REVERSE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -6287,7 +5960,7 @@ list_of_seq
 
 ## Theorem `fast_emit_inverse`
 
-68 definitions: 2 in wasm, 0 in logic, 0 in crc32, 66 in compressspec.
+68 definitions: 2 in wasm, 0 in logic, 66 in compressspec.
 
 ### From logic (0)
 
@@ -6300,12 +5973,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (66)
@@ -6426,7 +6093,7 @@ list_of_seq
 
 ## Theorem `fast_walk`
 
-79 definitions: 2 in wasm, 0 in logic, 0 in crc32, 77 in compressspec.
+79 definitions: 2 in wasm, 0 in logic, 77 in compressspec.
 
 ### From logic (0)
 
@@ -6439,12 +6106,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (77)
@@ -6579,7 +6240,7 @@ list_of_seq
 
 ## Theorem `fast_inflate`
 
-81 definitions: 2 in wasm, 0 in logic, 0 in crc32, 79 in compressspec.
+81 definitions: 2 in wasm, 0 in logic, 79 in compressspec.
 
 ### From logic (0)
 
@@ -6592,12 +6253,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (79)
@@ -6734,7 +6389,7 @@ list_of_seq
 
 ## Theorem `deflate_fast_raw_inverse`
 
-83 definitions: 2 in wasm, 0 in logic, 0 in crc32, 81 in compressspec.
+83 definitions: 2 in wasm, 0 in logic, 81 in compressspec.
 
 ### From logic (0)
 
@@ -6747,12 +6402,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (81)
@@ -6891,7 +6540,7 @@ list_of_seq
 
 ## Theorem `deflate_fast_flate_inverse`
 
-83 definitions: 2 in wasm, 0 in logic, 0 in crc32, 81 in compressspec.
+83 definitions: 2 in wasm, 0 in logic, 81 in compressspec.
 
 ### From logic (0)
 
@@ -6904,12 +6553,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (81)
@@ -7048,7 +6691,7 @@ list_of_seq
 
 ## Theorem `deflate_fast_gzip_inverse`
 
-112 definitions: 6 in wasm, 0 in logic, 5 in crc32, 101 in compressspec.
+112 definitions: 6 in wasm, 0 in logic, 106 in compressspec.
 
 ### From logic (0)
 
@@ -7067,17 +6710,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (101)
+### From compressspec (106)
 
 ```
 stream_bit
@@ -7142,6 +6775,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -7239,7 +6877,7 @@ list_of_seq
 
 ## Theorem `deflate_fast_zlib_inverse`
 
-98 definitions: 2 in wasm, 0 in logic, 0 in crc32, 96 in compressspec.
+98 definitions: 2 in wasm, 0 in logic, 96 in compressspec.
 
 ### From logic (0)
 
@@ -7252,12 +6890,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (96)
@@ -7411,7 +7043,7 @@ list_of_seq
 
 ## Theorem `fixed_tokens_inverse`
 
-42 definitions: 2 in wasm, 0 in logic, 0 in crc32, 40 in compressspec.
+42 definitions: 2 in wasm, 0 in logic, 40 in compressspec.
 
 ### From logic (0)
 
@@ -7424,12 +7056,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (40)
@@ -7517,7 +7143,7 @@ REPLICATE
 
 ## Theorem `fixed_block_inverse`
 
-44 definitions: 2 in wasm, 0 in logic, 0 in crc32, 42 in compressspec.
+44 definitions: 2 in wasm, 0 in logic, 42 in compressspec.
 
 ### From logic (0)
 
@@ -7530,12 +7156,6 @@ REPLICATE
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (42)
@@ -7625,7 +7245,7 @@ REPLICATE
 
 ## Theorem `fixed_block_width`
 
-18 definitions: 0 in wasm, 0 in logic, 0 in crc32, 18 in compressspec.
+18 definitions: 0 in wasm, 0 in logic, 18 in compressspec.
 
 ### From logic (0)
 
@@ -7634,12 +7254,6 @@ REPLICATE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -7700,7 +7314,7 @@ NUMERAL
 
 ## Theorem `pack_fields_inverse`
 
-8 definitions: 0 in wasm, 0 in logic, 0 in crc32, 8 in compressspec.
+8 definitions: 0 in wasm, 0 in logic, 8 in compressspec.
 
 ### From logic (0)
 
@@ -7709,12 +7323,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -7765,7 +7373,7 @@ NUMERAL
 
 ## Theorem `flush_bytes_read`
 
-3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
 
 ### From logic (0)
 
@@ -7774,12 +7382,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -7822,7 +7424,7 @@ NUMERAL
 
 ## Theorem `write_packet_inverse`
 
-10 definitions: 0 in wasm, 0 in logic, 0 in crc32, 10 in compressspec.
+10 definitions: 0 in wasm, 0 in logic, 10 in compressspec.
 
 ### From logic (0)
 
@@ -7831,12 +7433,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -7891,7 +7487,7 @@ NUMERAL
 
 ## Theorem `fixed_block_wire`
 
-48 definitions: 2 in wasm, 0 in logic, 0 in crc32, 46 in compressspec.
+48 definitions: 2 in wasm, 0 in logic, 46 in compressspec.
 
 ### From logic (0)
 
@@ -7904,12 +7500,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (46)
@@ -8004,7 +7594,7 @@ REPLICATE
 
 ## Theorem `spec_fixed_block_inverse`
 
-85 definitions: 0 in wasm, 0 in logic, 0 in crc32, 85 in compressspec.
+85 definitions: 0 in wasm, 0 in logic, 85 in compressspec.
 
 ### From logic (0)
 
@@ -8013,12 +7603,6 @@ REPLICATE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8163,7 +7747,7 @@ list_of_seq
 
 ## Theorem `fast_cost_bound`
 
-3 definitions: 0 in wasm, 0 in logic, 0 in crc32, 3 in compressspec.
+3 definitions: 0 in wasm, 0 in logic, 3 in compressspec.
 
 ### From logic (0)
 
@@ -8172,12 +7756,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8216,7 +7794,7 @@ NUMERAL
 
 ## Theorem `fast_deflate_bound`
 
-6 definitions: 0 in wasm, 0 in logic, 0 in crc32, 6 in compressspec.
+6 definitions: 0 in wasm, 0 in logic, 6 in compressspec.
 
 ### From logic (0)
 
@@ -8225,12 +7803,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8275,7 +7847,7 @@ NUMERAL
 
 ## Theorem `dynamic_code_inverse`
 
-14 definitions: 0 in wasm, 0 in logic, 0 in crc32, 14 in compressspec.
+14 definitions: 0 in wasm, 0 in logic, 14 in compressspec.
 
 ### From logic (0)
 
@@ -8284,12 +7856,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8351,7 +7917,7 @@ NUMERAL
 
 ## Theorem `dynamic_symbol_inverse`
 
-16 definitions: 0 in wasm, 0 in logic, 0 in crc32, 16 in compressspec.
+16 definitions: 0 in wasm, 0 in logic, 16 in compressspec.
 
 ### From logic (0)
 
@@ -8360,12 +7926,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8429,7 +7989,7 @@ NUMERAL
 
 ## Theorem `cl_lengths_inverse`
 
-9 definitions: 0 in wasm, 0 in logic, 0 in crc32, 9 in compressspec.
+9 definitions: 0 in wasm, 0 in logic, 9 in compressspec.
 
 ### From logic (0)
 
@@ -8438,12 +7998,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8494,7 +8048,7 @@ list_of_seq
 
 ## Theorem `run_fields_inverse`
 
-19 definitions: 0 in wasm, 0 in logic, 0 in crc32, 19 in compressspec.
+19 definitions: 0 in wasm, 0 in logic, 19 in compressspec.
 
 ### From logic (0)
 
@@ -8503,12 +8057,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8579,7 +8127,7 @@ NUMERAL
 
 ## Theorem `expand_inverse`
 
-21 definitions: 0 in wasm, 0 in logic, 0 in crc32, 21 in compressspec.
+21 definitions: 0 in wasm, 0 in logic, 21 in compressspec.
 
 ### From logic (0)
 
@@ -8588,12 +8136,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8668,7 +8210,7 @@ REPLICATE
 
 ## Theorem `dynamic_header_inverse`
 
-31 definitions: 0 in wasm, 0 in logic, 0 in crc32, 31 in compressspec.
+31 definitions: 0 in wasm, 0 in logic, 31 in compressspec.
 
 ### From logic (0)
 
@@ -8677,12 +8219,6 @@ REPLICATE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8768,7 +8304,7 @@ list_of_seq
 
 ## Theorem `dynamic_command_inverse`
 
-39 definitions: 0 in wasm, 0 in logic, 0 in crc32, 39 in compressspec.
+39 definitions: 0 in wasm, 0 in logic, 39 in compressspec.
 
 ### From logic (0)
 
@@ -8777,12 +8313,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -8877,7 +8407,7 @@ list_of_seq
 
 ## Theorem `dynamic_literal_inverse`
 
-52 definitions: 0 in wasm, 0 in logic, 0 in crc32, 52 in compressspec.
+52 definitions: 0 in wasm, 0 in logic, 52 in compressspec.
 
 ### From logic (0)
 
@@ -8886,12 +8416,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -9000,7 +8524,7 @@ list_of_seq
 
 ## Theorem `dynamic_eob_inverse`
 
-52 definitions: 0 in wasm, 0 in logic, 0 in crc32, 52 in compressspec.
+52 definitions: 0 in wasm, 0 in logic, 52 in compressspec.
 
 ### From logic (0)
 
@@ -9009,12 +8533,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -9123,7 +8641,7 @@ list_of_seq
 
 ## Theorem `dynamic_match_inverse`
 
-56 definitions: 0 in wasm, 0 in logic, 0 in crc32, 56 in compressspec.
+56 definitions: 0 in wasm, 0 in logic, 56 in compressspec.
 
 ### From logic (0)
 
@@ -9132,12 +8650,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -9250,7 +8762,7 @@ list_of_seq
 
 ## Theorem `dynamic_span_inverse`
 
-57 definitions: 0 in wasm, 0 in logic, 0 in crc32, 57 in compressspec.
+57 definitions: 0 in wasm, 0 in logic, 57 in compressspec.
 
 ### From logic (0)
 
@@ -9259,12 +8771,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -9378,7 +8884,7 @@ list_of_seq
 
 ## Theorem `dynamic_emit_inverse`
 
-67 definitions: 0 in wasm, 0 in logic, 0 in crc32, 67 in compressspec.
+67 definitions: 0 in wasm, 0 in logic, 67 in compressspec.
 
 ### From logic (0)
 
@@ -9387,12 +8893,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -9517,7 +9017,7 @@ list_of_seq
 
 ## Theorem `standard_walk`
 
-90 definitions: 2 in wasm, 0 in logic, 0 in crc32, 88 in compressspec.
+90 definitions: 2 in wasm, 0 in logic, 88 in compressspec.
 
 ### From logic (0)
 
@@ -9530,12 +9030,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (88)
@@ -9681,7 +9175,7 @@ list_of_seq
 
 ## Theorem `dynamic_tokens_inverse`
 
-61 definitions: 2 in wasm, 0 in logic, 0 in crc32, 59 in compressspec.
+61 definitions: 2 in wasm, 0 in logic, 59 in compressspec.
 
 ### From logic (0)
 
@@ -9694,12 +9188,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (59)
@@ -9809,7 +9297,7 @@ REPLICATE
 
 ## Theorem `dynamic_block_inverse`
 
-62 definitions: 2 in wasm, 0 in logic, 0 in crc32, 60 in compressspec.
+62 definitions: 2 in wasm, 0 in logic, 60 in compressspec.
 
 ### From logic (0)
 
@@ -9822,12 +9310,6 @@ REPLICATE
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (60)
@@ -9938,7 +9420,7 @@ REPLICATE
 
 ## Theorem `standard_inflate`
 
-92 definitions: 2 in wasm, 0 in logic, 0 in crc32, 90 in compressspec.
+92 definitions: 2 in wasm, 0 in logic, 90 in compressspec.
 
 ### From logic (0)
 
@@ -9951,12 +9433,6 @@ REPLICATE
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (90)
@@ -10104,7 +9580,7 @@ list_of_seq
 
 ## Theorem `deflate_standard_raw_inverse`
 
-94 definitions: 2 in wasm, 0 in logic, 0 in crc32, 92 in compressspec.
+94 definitions: 2 in wasm, 0 in logic, 92 in compressspec.
 
 ### From logic (0)
 
@@ -10117,12 +9593,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (92)
@@ -10272,7 +9742,7 @@ list_of_seq
 
 ## Theorem `deflate_standard_flate_inverse`
 
-94 definitions: 2 in wasm, 0 in logic, 0 in crc32, 92 in compressspec.
+94 definitions: 2 in wasm, 0 in logic, 92 in compressspec.
 
 ### From logic (0)
 
@@ -10285,12 +9755,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (92)
@@ -10440,7 +9904,7 @@ list_of_seq
 
 ## Theorem `deflate_standard_gzip_inverse`
 
-123 definitions: 6 in wasm, 0 in logic, 5 in crc32, 112 in compressspec.
+123 definitions: 6 in wasm, 0 in logic, 117 in compressspec.
 
 ### From logic (0)
 
@@ -10459,17 +9923,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (112)
+### From compressspec (117)
 
 ```
 stream_bit
@@ -10534,6 +9988,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -10642,7 +10101,7 @@ list_of_seq
 
 ## Theorem `deflate_standard_zlib_inverse`
 
-109 definitions: 2 in wasm, 0 in logic, 0 in crc32, 107 in compressspec.
+109 definitions: 2 in wasm, 0 in logic, 107 in compressspec.
 
 ### From logic (0)
 
@@ -10655,12 +10114,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (107)
@@ -10825,7 +10278,7 @@ list_of_seq
 
 ## Theorem `standard_dynamic_choice`
 
-4 definitions: 0 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+4 definitions: 0 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -10834,12 +10287,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -10872,7 +10319,7 @@ NUMERAL
 
 ## Theorem `standard_deflate_bound`
 
-7 definitions: 0 in wasm, 0 in logic, 0 in crc32, 7 in compressspec.
+7 definitions: 0 in wasm, 0 in logic, 7 in compressspec.
 
 ### From logic (0)
 
@@ -10881,12 +10328,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -10932,7 +10373,7 @@ NUMERAL
 
 ## Theorem `stream_step_progress`
 
-9 definitions: 2 in wasm, 0 in logic, 0 in crc32, 7 in compressspec.
+9 definitions: 2 in wasm, 0 in logic, 7 in compressspec.
 
 ### From logic (0)
 
@@ -10945,12 +10386,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (7)
@@ -10991,7 +10426,7 @@ NUMERAL
 
 ## Theorem `stream_accept_chunk`
 
-6 definitions: 2 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+6 definitions: 2 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -11004,12 +10439,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (4)
@@ -11045,7 +10474,7 @@ NUMERAL
 
 ## Theorem `stream_retry_suffix`
 
-6 definitions: 2 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+6 definitions: 2 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -11058,12 +10487,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (4)
@@ -11098,7 +10521,7 @@ NUMERAL
 
 ## Theorem `stream_driver_termination`
 
-10 definitions: 2 in wasm, 0 in logic, 0 in crc32, 8 in compressspec.
+10 definitions: 2 in wasm, 0 in logic, 8 in compressspec.
 
 ### From logic (0)
 
@@ -11111,12 +10534,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (8)
@@ -11162,7 +10579,7 @@ NUMERAL
 
 ## Theorem `stream_raw_inverse`
 
-108 definitions: 2 in wasm, 0 in logic, 0 in crc32, 106 in compressspec.
+108 definitions: 2 in wasm, 0 in logic, 106 in compressspec.
 
 ### From logic (0)
 
@@ -11175,12 +10592,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (106)
@@ -11344,7 +10755,7 @@ list_of_seq
 
 ## Theorem `stream_zlib_inverse`
 
-123 definitions: 2 in wasm, 0 in logic, 0 in crc32, 121 in compressspec.
+123 definitions: 2 in wasm, 0 in logic, 121 in compressspec.
 
 ### From logic (0)
 
@@ -11357,12 +10768,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (121)
@@ -11541,7 +10946,7 @@ list_of_seq
 
 ## Theorem `stream_gzip_inverse`
 
-137 definitions: 6 in wasm, 0 in logic, 5 in crc32, 126 in compressspec.
+137 definitions: 6 in wasm, 0 in logic, 131 in compressspec.
 
 ### From logic (0)
 
@@ -11560,17 +10965,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (126)
+### From compressspec (131)
 
 ```
 stream_bit
@@ -11635,6 +11030,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -11757,7 +11157,7 @@ list_of_seq
 
 ## Theorem `stream_frame_inverse`
 
-159 definitions: 6 in wasm, 0 in logic, 5 in crc32, 148 in compressspec.
+159 definitions: 6 in wasm, 0 in logic, 153 in compressspec.
 
 ### From logic (0)
 
@@ -11776,17 +11176,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (148)
+### From compressspec (153)
 
 ```
 stream_bit
@@ -11853,6 +11243,11 @@ walk
 inflate_raw
 adler_chunk
 adler32
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 zheader_valid
 zwindow
@@ -11995,7 +11390,7 @@ list_of_seq
 
 ## Theorem `stream_chunks_inverse`
 
-170 definitions: 6 in wasm, 0 in logic, 5 in crc32, 159 in compressspec.
+170 definitions: 6 in wasm, 0 in logic, 164 in compressspec.
 
 ### From logic (0)
 
@@ -12014,17 +11409,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (159)
+### From compressspec (164)
 
 ```
 stream_bit
@@ -12091,6 +11476,11 @@ walk
 inflate_raw
 adler_chunk
 adler32
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 zheader_valid
 zwindow
@@ -12244,7 +11634,7 @@ list_of_seq
 
 ## Theorem `stream_chunks_exist`
 
-170 definitions: 6 in wasm, 0 in logic, 5 in crc32, 159 in compressspec.
+170 definitions: 6 in wasm, 0 in logic, 164 in compressspec.
 
 ### From logic (0)
 
@@ -12263,17 +11653,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (159)
+### From compressspec (164)
 
 ```
 stream_bit
@@ -12340,6 +11720,11 @@ walk
 inflate_raw
 adler_chunk
 adler32
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 zheader_valid
 zwindow
@@ -12493,7 +11878,7 @@ list_of_seq
 
 ## Theorem `ring_history_exact`
 
-5 definitions: 1 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+5 definitions: 1 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -12505,12 +11890,6 @@ list_of_seq
 
 ```
 take
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (4)
@@ -12547,7 +11926,7 @@ list_of_seq
 
 ## Theorem `ring_push_tracks`
 
-4 definitions: 0 in wasm, 0 in logic, 0 in crc32, 4 in compressspec.
+4 definitions: 0 in wasm, 0 in logic, 4 in compressspec.
 
 ### From logic (0)
 
@@ -12556,12 +11935,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -12599,7 +11972,7 @@ NUMERAL
 
 ## Theorem `ring_dictionary`
 
-5 definitions: 0 in wasm, 0 in logic, 0 in crc32, 5 in compressspec.
+5 definitions: 0 in wasm, 0 in logic, 5 in compressspec.
 
 ### From logic (0)
 
@@ -12608,12 +11981,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -12652,7 +12019,7 @@ REVERSE
 
 ## Theorem `ring_copy_seeded`
 
-9 definitions: 0 in wasm, 0 in logic, 0 in crc32, 9 in compressspec.
+9 definitions: 0 in wasm, 0 in logic, 9 in compressspec.
 
 ### From logic (0)
 
@@ -12661,12 +12028,6 @@ REVERSE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -12717,7 +12078,7 @@ REVERSE
 
 ## Theorem `dec_field_resume`
 
-2 definitions: 0 in wasm, 0 in logic, 0 in crc32, 2 in compressspec.
+2 definitions: 0 in wasm, 0 in logic, 2 in compressspec.
 
 ### From logic (0)
 
@@ -12726,12 +12087,6 @@ REVERSE
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -12770,7 +12125,7 @@ NUMERAL
 
 ## Theorem `dec_huffman_resume`
 
-9 definitions: 0 in wasm, 0 in logic, 0 in crc32, 9 in compressspec.
+9 definitions: 0 in wasm, 0 in logic, 9 in compressspec.
 
 ### From logic (0)
 
@@ -12779,12 +12134,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -12839,7 +12188,7 @@ NUMERAL
 
 ## Theorem `dec_exact_bytes`
 
-5 definitions: 0 in wasm, 0 in logic, 0 in crc32, 5 in compressspec.
+5 definitions: 0 in wasm, 0 in logic, 5 in compressspec.
 
 ### From logic (0)
 
@@ -12848,12 +12197,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -12889,7 +12232,7 @@ NUMERAL
 
 ## Theorem `dec_preserve`
 
-78 definitions: 2 in wasm, 0 in logic, 0 in crc32, 76 in compressspec.
+78 definitions: 2 in wasm, 0 in logic, 76 in compressspec.
 
 ### From logic (0)
 
@@ -12902,12 +12245,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (76)
@@ -13040,7 +12377,7 @@ list_of_seq
 
 ## Theorem `dec_chunk_invariance`
 
-83 definitions: 2 in wasm, 0 in logic, 0 in crc32, 81 in compressspec.
+83 definitions: 2 in wasm, 0 in logic, 81 in compressspec.
 
 ### From logic (0)
 
@@ -13053,12 +12390,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (81)
@@ -13196,7 +12527,7 @@ list_of_seq
 
 ## Theorem `dec_trace_complete`
 
-82 definitions: 2 in wasm, 0 in logic, 0 in crc32, 80 in compressspec.
+82 definitions: 2 in wasm, 0 in logic, 80 in compressspec.
 
 ### From logic (0)
 
@@ -13209,12 +12540,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (80)
@@ -13351,7 +12676,7 @@ list_of_seq
 
 ## Theorem `dec_trace_reject`
 
-82 definitions: 2 in wasm, 0 in logic, 0 in crc32, 80 in compressspec.
+82 definitions: 2 in wasm, 0 in logic, 80 in compressspec.
 
 ### From logic (0)
 
@@ -13364,12 +12689,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (80)
@@ -13506,7 +12825,7 @@ list_of_seq
 
 ## Theorem `dec_rank_decreases`
 
-22 definitions: 2 in wasm, 0 in logic, 0 in crc32, 20 in compressspec.
+22 definitions: 2 in wasm, 0 in logic, 20 in compressspec.
 
 ### From logic (0)
 
@@ -13519,12 +12838,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (20)
@@ -13584,7 +12897,7 @@ NUMERAL
 
 ## Theorem `dec_wait_bound`
 
-23 definitions: 2 in wasm, 0 in logic, 0 in crc32, 21 in compressspec.
+23 definitions: 2 in wasm, 0 in logic, 21 in compressspec.
 
 ### From logic (0)
 
@@ -13597,12 +12910,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (21)
@@ -13664,7 +12971,7 @@ NUMERAL
 
 ## Theorem `dec_driver_termination`
 
-86 definitions: 2 in wasm, 0 in logic, 0 in crc32, 84 in compressspec.
+86 definitions: 2 in wasm, 0 in logic, 84 in compressspec.
 
 ### From logic (0)
 
@@ -13677,12 +12984,6 @@ NUMERAL
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (84)
@@ -13824,7 +13125,7 @@ list_of_seq
 
 ## Theorem `dec_shift_inflate_raw_seeded`
 
-64 definitions: 0 in wasm, 0 in logic, 0 in crc32, 64 in compressspec.
+64 definitions: 0 in wasm, 0 in logic, 64 in compressspec.
 
 ### From logic (0)
 
@@ -13833,12 +13134,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -13961,7 +13256,7 @@ list_of_seq
 
 ## Theorem `dec_preserve_win`
 
-78 definitions: 2 in wasm, 0 in logic, 0 in crc32, 76 in compressspec.
+78 definitions: 2 in wasm, 0 in logic, 76 in compressspec.
 
 ### From logic (0)
 
@@ -13974,12 +13269,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (76)
@@ -14112,7 +13401,7 @@ list_of_seq
 
 ## Theorem `dec_chunk_invariance_win`
 
-83 definitions: 2 in wasm, 0 in logic, 0 in crc32, 81 in compressspec.
+83 definitions: 2 in wasm, 0 in logic, 81 in compressspec.
 
 ### From logic (0)
 
@@ -14125,12 +13414,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (81)
@@ -14268,7 +13551,7 @@ list_of_seq
 
 ## Theorem `dec_trace_win_complete`
 
-82 definitions: 2 in wasm, 0 in logic, 0 in crc32, 80 in compressspec.
+82 definitions: 2 in wasm, 0 in logic, 80 in compressspec.
 
 ### From logic (0)
 
@@ -14281,12 +13564,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (80)
@@ -14423,7 +13700,7 @@ list_of_seq
 
 ## Theorem `dec_trace_win_reject`
 
-82 definitions: 2 in wasm, 0 in logic, 0 in crc32, 80 in compressspec.
+82 definitions: 2 in wasm, 0 in logic, 80 in compressspec.
 
 ### From logic (0)
 
@@ -14436,12 +13713,6 @@ list_of_seq
 ```
 take
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (80)
@@ -14578,7 +13849,7 @@ list_of_seq
 
 ## Theorem `zlib_stream_ok`
 
-77 definitions: 0 in wasm, 0 in logic, 0 in crc32, 77 in compressspec.
+77 definitions: 0 in wasm, 0 in logic, 77 in compressspec.
 
 ### From logic (0)
 
@@ -14587,12 +13858,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -14729,7 +13994,7 @@ list_of_seq
 
 ## Theorem `zlib_need_wrong_dict`
 
-75 definitions: 0 in wasm, 0 in logic, 0 in crc32, 75 in compressspec.
+75 definitions: 0 in wasm, 0 in logic, 75 in compressspec.
 
 ### From logic (0)
 
@@ -14738,12 +14003,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -14878,7 +14137,7 @@ list_of_seq
 
 ## Theorem `gzip_stream_ok`
 
-95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+95 definitions: 4 in wasm, 0 in logic, 91 in compressspec.
 
 ### From logic (0)
 
@@ -14895,17 +14154,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (86)
+### From compressspec (91)
 
 ```
 stream_bit
@@ -14970,6 +14219,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 seed_command
 seed_step
@@ -15051,7 +14305,7 @@ list_of_seq
 
 ## Theorem `gzip_concat_stream_step`
 
-95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+95 definitions: 4 in wasm, 0 in logic, 91 in compressspec.
 
 ### From logic (0)
 
@@ -15068,17 +14322,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (86)
+### From compressspec (91)
 
 ```
 stream_bit
@@ -15143,6 +14387,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -15224,7 +14473,7 @@ list_of_seq
 
 ## Theorem `gzip_concat_single`
 
-95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+95 definitions: 4 in wasm, 0 in logic, 91 in compressspec.
 
 ### From logic (0)
 
@@ -15241,17 +14490,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (86)
+### From compressspec (91)
 
 ```
 stream_bit
@@ -15316,6 +14555,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -15397,7 +14641,7 @@ list_of_seq
 
 ## Theorem `zlib_stream_reject`
 
-77 definitions: 0 in wasm, 0 in logic, 0 in crc32, 77 in compressspec.
+77 definitions: 0 in wasm, 0 in logic, 77 in compressspec.
 
 ### From logic (0)
 
@@ -15406,12 +14650,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -15548,7 +14786,7 @@ list_of_seq
 
 ## Theorem `zlib_stream_trunc`
 
-77 definitions: 0 in wasm, 0 in logic, 0 in crc32, 77 in compressspec.
+77 definitions: 0 in wasm, 0 in logic, 77 in compressspec.
 
 ### From logic (0)
 
@@ -15557,12 +14795,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -15699,7 +14931,7 @@ list_of_seq
 
 ## Theorem `gzip_stream_reject`
 
-95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+95 definitions: 4 in wasm, 0 in logic, 91 in compressspec.
 
 ### From logic (0)
 
@@ -15716,17 +14948,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (86)
+### From compressspec (91)
 
 ```
 stream_bit
@@ -15791,6 +15013,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 seed_command
 seed_step
@@ -15872,7 +15099,7 @@ list_of_seq
 
 ## Theorem `gzip_stream_trunc`
 
-95 definitions: 4 in wasm, 0 in logic, 5 in crc32, 86 in compressspec.
+95 definitions: 4 in wasm, 0 in logic, 91 in compressspec.
 
 ### From logic (0)
 
@@ -15889,17 +15116,7 @@ num_of_bytes
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (86)
+### From compressspec (91)
 
 ```
 stream_bit
@@ -15964,6 +15181,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 seed_command
 seed_step
@@ -16045,7 +15267,7 @@ list_of_seq
 
 ## Theorem `sync_marker_length`
 
-1 definitions: 0 in wasm, 0 in logic, 0 in crc32, 1 in compressspec.
+1 definitions: 0 in wasm, 0 in logic, 1 in compressspec.
 
 ### From logic (0)
 
@@ -16054,12 +15276,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -16094,7 +15310,7 @@ NUMERAL
 
 ## Theorem `sync_marker_suffix`
 
-2 definitions: 1 in wasm, 0 in logic, 0 in crc32, 1 in compressspec.
+2 definitions: 1 in wasm, 0 in logic, 1 in compressspec.
 
 ### From logic (0)
 
@@ -16106,12 +15322,6 @@ NUMERAL
 
 ```
 drop
-```
-
-### From crc32 (0)
-
-```
-
 ```
 
 ### From compressspec (1)
@@ -16143,7 +15353,7 @@ NUMERAL
 
 ## Theorem `gzip_isize_wrap_word`
 
-0 definitions: 0 in wasm, 0 in logic, 0 in crc32, 0 in compressspec.
+0 definitions: 0 in wasm, 0 in logic, 0 in compressspec.
 
 ### From logic (0)
 
@@ -16152,12 +15362,6 @@ NUMERAL
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -16187,7 +15391,7 @@ word_add
 
 ## Theorem `gzip_isize_wraparound`
 
-14 definitions: 6 in wasm, 0 in logic, 5 in crc32, 3 in compressspec.
+14 definitions: 6 in wasm, 0 in logic, 8 in compressspec.
 
 ### From logic (0)
 
@@ -16206,20 +15410,15 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
+### From compressspec (8)
 
 ```
+DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
 crc_bit
 crc_bits
 crc_byte
 crc_upd
 crc32
-```
-
-### From compressspec (3)
-
-```
-DecodeResult (Ok, Invalid, OutputFull, UnsupportedDictionary, Exhausted, NeedDictionary, WrongDictionary, ChecksumMismatch)
 gzip_le32
 gzip_trailer
 ```
@@ -16258,7 +15457,7 @@ word_ushr
 
 ## Theorem `gzip_member_4gib_inverse`
 
-123 definitions: 6 in wasm, 0 in logic, 5 in crc32, 112 in compressspec.
+123 definitions: 6 in wasm, 0 in logic, 117 in compressspec.
 
 ### From logic (0)
 
@@ -16277,17 +15476,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (112)
+### From compressspec (117)
 
 ```
 stream_bit
@@ -16352,6 +15541,11 @@ step
 resume_walk
 walk
 inflate_raw
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 finish_flate
 gzip_flag
@@ -16460,7 +15654,7 @@ list_of_seq
 
 ## Theorem `sync_deflate_bound_zero`
 
-2 definitions: 0 in wasm, 0 in logic, 0 in crc32, 2 in compressspec.
+2 definitions: 0 in wasm, 0 in logic, 2 in compressspec.
 
 ### From logic (0)
 
@@ -16469,12 +15663,6 @@ list_of_seq
 ```
 
 ### From wasm (0)
-
-```
-
-```
-
-### From crc32 (0)
 
 ```
 
@@ -16504,7 +15692,7 @@ NUMERAL
 
 ## Theorem `stream_sync_frame_bound`
 
-78 definitions: 4 in wasm, 0 in logic, 5 in crc32, 69 in compressspec.
+78 definitions: 4 in wasm, 0 in logic, 74 in compressspec.
 
 ### From logic (0)
 
@@ -16521,17 +15709,7 @@ le_bytes
 serialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (69)
+### From compressspec (74)
 
 ```
 stream_bit
@@ -16562,6 +15740,11 @@ produced
 initial_state
 adler_chunk
 adler32
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 deflate_bound
 store_be32
 store_zhead
@@ -16659,7 +15842,7 @@ word_ushr
 
 ## Theorem `stream_sync_frame_inverse`
 
-148 definitions: 6 in wasm, 0 in logic, 5 in crc32, 137 in compressspec.
+148 definitions: 6 in wasm, 0 in logic, 142 in compressspec.
 
 ### From logic (0)
 
@@ -16678,17 +15861,7 @@ serialise_i32
 deserialise_i32
 ```
 
-### From crc32 (5)
-
-```
-crc_bit
-crc_bits
-crc_byte
-crc_upd
-crc32
-```
-
-### From compressspec (137)
+### From compressspec (142)
 
 ```
 stream_bit
@@ -16755,6 +15928,11 @@ walk
 inflate_raw
 adler_chunk
 adler32
+crc_bit
+crc_bits
+crc_byte
+crc_upd
+crc32
 zbyte
 zheader_valid
 zwindow
@@ -16888,5 +16066,5 @@ list_of_seq
 
 Triples of verified programs, with what their statements depend on.
 
-| Example | Definitions | In wasm | In logic | In crc32 | In compressspec |
-|---|---|---|---|---|---|
+| Example | Definitions | In wasm | In logic | In compressspec |
+|---|---|---|---|---|

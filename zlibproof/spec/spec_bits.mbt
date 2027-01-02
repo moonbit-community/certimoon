@@ -85,4 +85,29 @@ fn define_bits() -> Unit raise {
       @int.arith_tac,
     ]),
   )
+  let _ = lemma_q(
+    "num_of_bytes_bound",
+    q("∀ bs : List[Word[8]], num_of_bytes(bs) < EXP(256, LENGTH(bs))"),
+    seq([
+      @lists.list_induct_tac,
+      rw([@wasm.thm("num_of_bytes"), @lists.thm("LENGTH"), @arith.thm("EXP")]),
+      @tactics.try_tac(@int.arith_tac),
+      mp_at(@words.thm("VAL_BOUND"), [q("(h : Word[8])")]),
+      rw([@words.thm("DIMINDEX_8")]),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      @tactics.pop_assum(th => @tactics.mp_tac(th)),
+      @int.arith_tac,
+    ]),
+  )
+  let _ = lemma_q(
+    "val_word_small",
+    q("∀ m : Num, m < 4294967296 → val((word(m) : Word[32])) == m"),
+    seq([
+      @tactics.repeat_tac(@tactics.strip_tac),
+      rw([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      @tactics.match_mp_tac(@arith.thm("MOD_LT")),
+      @tactics.first_assum(th => @tactics.accept_tac(th)),
+    ]),
+  )
 }

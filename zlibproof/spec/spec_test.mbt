@@ -306,5 +306,11 @@ test "gzip reference headers, trailer checks and concatenation" {
     let bad = byte_list(fixed + " 73 04 00 " + tail)
     check(one_member, bad, 1, q("ChecksumMismatch"))
   }
+  // Standard CRC-32/ISO-HDLC check value: crc32("123456789") = 0xCBF43926
+  check_ground(
+    conv,
+    apply_q(q("crc32"), [byte_list("31 32 33 34 35 36 37 38 39")]),
+    elab_term(q("(word(3421780262) : Word[32])")),
+  )
   @testkit.check_axioms()
 }

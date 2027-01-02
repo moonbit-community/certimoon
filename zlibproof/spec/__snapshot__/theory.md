@@ -76,6 +76,22 @@ lemma `le_bits_bound`
 ∀ (k p : Num) (input : List[Byte]), le_bits(input, p, k) < EXP(2, k)
 ```
 
+lemma `num_of_bytes_bound`
+
+```
+∀ (bs : List[Byte]), num_of_bytes(bs) < EXP(256, LENGTH(bs))
+```
+
+lemma `val_word_small`
+
+```
+∀ (m : Num)
+if
+  1. m < 4294967296
+then
+  (val : (W32) -> Num)((word : (Num) -> W32)(m)) == m
+```
+
 ## Canonical Huffman trees (spec_huffman.mbt)
 
 definition `count`
@@ -1154,6 +1170,44 @@ theorem `adler32_seed_append`
 ∀ (seed : Num) (xs ys : List[Byte]),
   adler32_seed_update(seed, APPEND(xs, ys))
     == adler32_seed_update(adler32_seed_update(seed, xs), ys)
+```
+
+## IEEE CRC-32 (spec_crc32.mbt)
+
+definition `crc_bit`
+
+```
+∀ (c : W32),
+  crc_bit(c) == (
+    if bit(0, c) { (word_ushr(c, 1) ^₃₂ 3988292384w) } else { word_ushr(c, 1) })
+```
+
+definition `crc_bits`
+
+```
+∀ (c : W32) (n : Num),
+  crc_bits(0, c) == c
+  && crc_bits(SUC(n), c) == crc_bits(n, crc_bit(c))
+```
+
+definition `crc_byte`
+
+```
+∀ (c : W32) (b : Byte), crc_byte(c, b) == crc_bits(8, (c ^₃₂ word_zx(b)))
+```
+
+definition `crc_upd`
+
+```
+∀ (c : W32) (b : Byte) (bs : List[Byte]),
+  crc_upd(c, NIL) == c
+  && crc_upd(c, CONS(b, bs)) == crc_upd(crc_byte(c, b), bs)
+```
+
+definition `crc32`
+
+```
+∀ (bs : List[Byte]), crc32(bs) == word_not(crc_upd(word_not(0w), bs))
 ```
 
 ## RFC 1950 framing (spec_zlib.mbt)

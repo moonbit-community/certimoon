@@ -24,7 +24,6 @@ SPECS = (
     ("coind", "Coinduction", "store"),
     ("wasm", "WasmCert", "wasm"),
     ("logic", "WasmLogic", "logic"),
-    ("crc32", "crc32", "ext"),
     ("tlsf", "tlsf", "ext"),
     ("compcert/common/lib", "CompCert/lib", "compcert"),
     ("compcert/common/common", "CompCert/common", "compcert"),

@@ -8,6 +8,311 @@ A program (`program`) is a constant defined as a list of instructions; its entry
 
 A statement is laid out as `∀ (x y : T) (z : U)`, its variables grouped by type; then, if it has hypotheses, `if` and the numbered hypotheses H1, ..., Hn and `then` and the conclusion C, with `or` between alternatives and `&&` before each further conjunct (as between a definition's equations). It stands for `∀ x y z, H1 && ... && Hn → C`. A line longer than 80 characters is broken by its brackets and operators, an argument, conjunct or case per line; only whitespace changes. Each layout is printed from the kernel's statement and checked to read back as it (wasm/layout.mbt).
 
+## Bit-linearity and load rules (base.mbt)
+
+lemma `crc_bit_xor`
+
+```
+∀ (a b : W32), crc_bit((a ^₃₂ b)) == (crc_bit(a) ^₃₂ crc_bit(b))
+```
+
+lemma `crc_bits_xor`
+
+```
+∀ (n : Num) (a b : W32),
+  crc_bits(n, (a ^₃₂ b)) == (crc_bits(n, a) ^₃₂ crc_bits(n, b))
+```
+
+lemma `crc_bits_add`
+
+```
+∀ (m n : Num) (c : W32), crc_bits(m + n, c) == crc_bits(n, crc_bits(m, c))
+```
+
+lemma `crc_bits_low`
+
+```
+∀ (k : Num) (c : W32)
+if
+  1. ∀ i : Num, i < k → !bit(i, c)
+then
+  crc_bits(k, c) == word_ushr(c, k)
+```
+
+lemma `crc_bits_shl`
+
+```
+∀ (k : Num) (y : W32),
+  crc_bits(k, word_shl(y, k)) == word_ushr(word_shl(y, k), k)
+```
+
+lemma `word_bytes_split`
+
+```
+∀ (x : W32),
+  x == (
+    x
+    &₃₂ 255w
+        ^₃₂ word_shl((word_ushr(x, 8) &₃₂ 255w), 8)
+        ^₃₂ word_shl((word_ushr(x, 16) &₃₂ 255w), 16)
+        ^₃₂ word_shl(word_ushr(x, 24), 24))
+```
+
+lemma `word_byte_split`
+
+```
+∀ (x : W32), x == (x &₃₂ 255w ^₃₂ word_shl(word_ushr(x, 8), 8))
+```
+
+lemma `crc_bits_shl8`
+
+```
+∀ (x : W32),
+  crc_bits(32, word_shl((word_ushr(x, 8) &₃₂ 255w), 8))
+    == crc_bits(24, (word_ushr(x, 8) &₃₂ 255w))
+```
+
+lemma `crc_bits_shl16`
+
+```
+∀ (x : W32),
+  crc_bits(32, word_shl((word_ushr(x, 16) &₃₂ 255w), 16))
+    == crc_bits(16, (word_ushr(x, 16) &₃₂ 255w))
+```
+
+lemma `crc_bits_shl24`
+
+```
+∀ (x : W32),
+  crc_bits(32, word_shl(word_ushr(x, 24), 24)) == crc_bits(8, word_ushr(x, 24))
+```
+
+lemma `crc_bits_shl8_8`
+
+```
+∀ (x : W32), crc_bits(8, word_shl(word_ushr(x, 8), 8)) == word_ushr(x, 8)
+```
+
+lemma `crc_bits32_tables`
+
+```
+∀ (x : W32),
+  crc_bits(32, x) == (
+    crc_bits(32, (x &₃₂ 255w))
+    ^₃₂ crc_bits(24, (x >>>₃₂ 8w &₃₂ 255w))
+    ^₃₂ crc_bits(16, (x >>>₃₂ 16w &₃₂ 255w))
+    ^₃₂ crc_bits(8, (x >>>₃₂ 24w)))
+```
+
+lemma `crc_byte_table`
+
+```
+∀ (c : W32) (b : Byte),
+  crc_byte(c, b) == (crc_bits(8, ((c ^₃₂ word_zx(b)) &₃₂ 255w)) ^₃₂ c >>>₃₂ 8w)
+```
+
+lemma `xor_ones`
+
+```
+∀ (c : W32), (c ^₃₂ 4294967295w) == word_not(c)
+```
+
+lemma `crc_upd_append`
+
+```
+∀ (xs ys : List[Byte]) (c : W32),
+  crc_upd(c, APPEND(xs, ys)) == crc_upd(crc_upd(c, xs), ys)
+```
+
+lemma `word_zx_shl_disjoint`
+
+```
+∀ (h : Byte) (x : W32), (word_zx(h) &₃₂ word_shl(x, 8)) == 0w
+```
+
+lemma `word_byte_cons`
+
+```
+∀ (h : Byte) (N : Num)
+if
+  1. N < 16777216
+then
+  word(val(h) + 256 * N) == (word_zx(h) ^₃₂ word_shl(word(N), 8))
+```
+
+lemma `word_shl_ushr8`
+
+```
+∀ (N : Num)
+if
+  1. N < 16777216
+then
+  (word_ushr : (W32, Num) -> W32)(
+    (word_shl : (W32, Num) -> W32)((word : (Num) -> W32)(N), 8),
+    8)
+    == (word : (Num) -> W32)(N)
+```
+
+lemma `crc_upd_word`
+
+```
+∀ (bs : List[Byte]) (c : W32)
+if
+  1. LENGTH(bs) <= 4
+then
+  crc_upd(c, bs) == crc_bits(8 * LENGTH(bs), (c ^₃₂ word(num_of_bytes(bs))))
+```
+
+lemma `word_sub_add`
+
+```
+∀ (m k : Num), (word(m + k) −₃₂ word(k)) == word(m)
+```
+
+lemma `val_and255`
+
+```
+∀ (x : W32), val((x &₃₂ 255w)) < 256
+```
+
+lemma `val_ushr24`
+
+```
+∀ (x : W32), val((x >>>₃₂ 24w)) < 256
+```
+
+lemma `split_el`
+
+```
+∀ (l : List[A]) (k : Num)
+if
+  1. k < LENGTH(l)
+then
+  ∃ (ys zs : List[A]) (x : A),
+    l == APPEND(ys, CONS(x, zs))
+    && LENGTH(ys) == k
+    && EL(k, l) == x
+```
+
+lemma `split1`
+
+```
+∀ (bs : List[Byte]) (j : Num)
+if
+  1. j < LENGTH(bs)
+then
+  ∃ (ys zs : List[Byte]) (b : Byte),
+    bs == APPEND(ys, APPEND([b], zs))
+    && LENGTH(ys) == j
+    && EL(j, bs) == b
+```
+
+lemma `deserialise_byte`
+
+```
+∀ (b : Byte), deserialise_i32(sign_extend(U, 4, [b])) == word_zx(b)
+```
+
+lemma `data_addr`
+
+```
+∀ (P J : W32) (N : Num)
+if
+  1. val(P) + N <= 4294967296
+  2. val(J) < N
+then
+  val((P +₃₂ J)) == val(P) + val(J)
+```
+
+lemma `tab_addr`
+
+```
+∀ (TB J : W32) (N off : Num)
+if
+  1. val(TB) + 4 * N <= 4294967296
+  2. MOD(off, 4) == 0
+  3. val(J) + DIV(off, 4) < N
+then
+  val((TB +₃₂ (J <<₃₂ 2w))) + off == val(TB) + 4 * (val(J) + DIV(off, 4))
+```
+
+lemma `st_crc_byte_load_split`
+
+```
+∀ (v l : List[Value]) (TB P J : W32) (xs : List[W32]) (fp : GProp) (al : Num)
+  (ys zs : List[Byte]) (b : Byte)
+if
+  1. val((P +₃₂ J)) == val(P) + LENGTH(ys)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          (
+            arr(val(TB), xs)
+            * pts(val(P), APPEND(ys, APPEND([b], zs)))
+            * fp(gs, ms))(h))),
+    [Load(T_i32, SOME((Tp_i8, U)), al, 0)],
+    st(
+      APPEND(v, [V_num(ConstInt32(deserialise_i32(sign_extend(U, 4, [b]))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        (
+          (
+            arr(val(TB), xs)
+            * pts(val(P), APPEND(ys, APPEND([b], zs)))
+            * fp(gs, ms))(h))))
+```
+
+lemma `st_crc_byte_load`
+
+```
+∀ (v l : List[Value]) (TB P J : W32) (xs : List[W32]) (bs : List[Byte])
+  (fp : GProp) (al : Num)
+if
+  1. val(P) + LENGTH(bs) <= 4294967296
+  2. val(J) < LENGTH(bs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((P +₃₂ J)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((arr(val(TB), xs) * pts(val(P), bs) * fp(gs, ms))(h))),
+    [Load(T_i32, SOME((Tp_i8, U)), al, 0)],
+    st(
+      APPEND(v, [V_num(ConstInt32(word_zx(EL(val(J), bs))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((arr(val(TB), xs) * pts(val(P), bs) * fp(gs, ms))(h))))
+```
+
+lemma `st_crc_tab_load`
+
+```
+∀ (v l : List[Value]) (TB P J : W32) (xs : List[W32]) (bs : List[Byte])
+  (fp : GProp) (al off : Num)
+if
+  1. val(TB) + 4 * LENGTH(xs) <= 4294967296
+  2. MOD(off, 4) == 0
+  3. val(J) + DIV(off, 4) < LENGTH(xs)
+then
+  sl_triple(
+    st(
+      APPEND(v, [V_num(ConstInt32((TB +₃₂ (J <<₃₂ 2w))))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((arr(val(TB), xs) * pts(val(P), bs) * fp(gs, ms))(h))),
+    [Load(T_i32, NONE, al, off)],
+    st(
+      APPEND(v, [V_num(ConstInt32(EL(val(J) + DIV(off, 4), xs)))]),
+      l,
+      (gs : List[Value]) => (ms : Num) => (h : Heap) =>
+        ((arr(val(TB), xs) * pts(val(P), bs) * fp(gs, ms))(h))))
+```
+
 ## Eight reflected slices and public streaming (algebra.mbt)
 
 definition `crc32_public`
@@ -97,17 +402,6 @@ if
   2. val(j) < 256
 then
   EL(val(j) + 256 * k, crc_slices) == crc_bits(8 * (k + 1), j)
-```
-
-lemma `crc_slices_first_four`
-
-```
-∀ (k : Num) (j : W32)
-if
-  1. k < 4
-  2. val(j) < 256
-then
-  EL(val(j) + 256 * k, crc_slices) == EL(val(j) + 256 * k, crc_tables)
 ```
 
 lemma `crc_shift_byte`

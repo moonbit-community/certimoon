@@ -33,7 +33,6 @@ pub fn load() -> Unit raise {
   if theory.val is Some(_) {
     return
   }
-  @crc32.load()
   theory.val = Some(
     @logic.extend_theory(
       "compressspec",
@@ -60,6 +59,8 @@ fn build() -> Unit raise {
   define_walk()
   section("Adler-32 (spec_adler.mbt)")
   define_adler()
+  section("IEEE CRC-32 (spec_crc32.mbt)")
+  define_crc32()
   section("RFC 1950 framing (spec_zlib.mbt)")
   define_zlib()
   define_seeded()

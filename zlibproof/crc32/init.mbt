@@ -27,7 +27,7 @@ pub fn load() -> Unit raise {
   if theory.val is Some(_) {
     return
   }
-  @crc32_spec.load()
+  @compressspec.load()
   theory.val = Some(
     @logic.extend_theory("crc32proof", build, title="Slice-by-8 IEEE CRC-32"),
   )
@@ -35,6 +35,9 @@ pub fn load() -> Unit raise {
 
 ///|
 fn build() -> Unit raise {
+  section("Bit-linearity and load rules (base.mbt)")
+  prove_crc_base()
+  prove_crc_load_rules()
   section("Eight reflected slices and public streaming (algebra.mbt)")
   algebra()
   prefix_rules()

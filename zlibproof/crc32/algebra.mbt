@@ -39,9 +39,6 @@ fn algebra() -> Unit raise {
     "∀ k : Num, ∀ j : Word[32], k < 8 && val(j) < 256 → EL(val(j)+256*k,crc_slices) == crc_bits(8*(k+1),j)",
     seq([strip(),have("val((j : Word[32]))+256*(k : Num) < 2048",@int.asm_arith_tac),
       asimp([thm("crc_slices_el"), thm("crc_entry"),thm("crc_table_word"),@words.thm("WORD_VAL")]+div_rules)]))
-  let _ = lemma("crc_slices_first_four",
-    "∀ k : Num, ∀ j : Word[32], k < 4 && val(j) < 256 → EL(val(j)+256*k,crc_slices) == EL(val(j)+256*k,crc_tables)",
-    seq([strip(),have("(k : Num) < 8",@int.asm_arith_tac),asimp([thm("crc_slices_at"),thm("crc_tables_el")])]))
   let _ = lemma("crc_shift_byte",
     "∀ c : Word[32], crc_bits(8,c) == word_xor(word_jushr(c,word(8)),crc_bits(8,word_and(c,word(255))))",
     seq([
