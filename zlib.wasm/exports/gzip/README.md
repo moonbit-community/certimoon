@@ -96,8 +96,8 @@ Use Node 22 and the MoonBit toolchain on PATH.
 
 ```sh
 ulimit -s 65520
-moon build binverify/gzip --target wasm --release
-wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/gzip/gzip.wasm
+moon build zlib.wasm/exports/gzip --target wasm --release
+wasm=_build/wasm/release/build/moonbit-community/zlib.wasm/exports/gzip/gzip.wasm
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --export gzip_inflate_member --export gzip_inflate --prefix gzip \
   --check zlibproof/gzip/gzip_code.mbt --theory zlibproof/gzip/__snapshot__/theory.md \
@@ -105,7 +105,7 @@ python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
 python3 -B tools/gzip_differential.py
 python3 -B tools/gzip_bench.py
 moon test -p moonbit-community/zlib.wasm/gzip --target wasm --release
-moon test -p moonbit-community/certimoon/binverify/gzip --target wasm --release
+moon test -p moonbit-community/zlib.wasm/exports/gzip --target wasm --release
 moon test -p moonbit-community/certimoon/zlibproof/spec --target wasm-gc --release
 moon test -p moonbit-community/certimoon/zlibproof/gzip --target wasm-gc --release
 moon run cmd/gzip --target wasm-gc --release -- verify

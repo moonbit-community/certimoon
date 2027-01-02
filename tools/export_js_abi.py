@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 from wasm_harness import (
-    BUILD_BINVERIFY as BUILD,
+    BUILD_EXPORTS as BUILD,
     CODECS,
     DEFAULT_JS_ABI_OUT as DEFAULT_OUT,
     ROOT,

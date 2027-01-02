@@ -1,6 +1,6 @@
 """Time the release zlib_inflate export on Node 22 and Python's zlib.
 
-Run with python3 -B tools/zlib_bench.py after building binverify/zlib.
+Run with python3 -B tools/zlib_bench.py after building zlib.wasm/exports/zlib.
 Pass --baseline path/to/previous.wasm to alternate measurements on the same inputs.
 """
 

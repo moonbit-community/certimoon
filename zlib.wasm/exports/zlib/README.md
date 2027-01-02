@@ -187,14 +187,14 @@ on-disk Wasm stay unchanged.
 
 ```sh
 ulimit -s 65520
-moon build binverify/zlib --target wasm --release
-wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/zlib/zlib.wasm
+moon build zlib.wasm/exports/zlib --target wasm --release
+wasm=_build/wasm/release/build/moonbit-community/zlib.wasm/exports/zlib/zlib.wasm
 python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
   --export zlib_inflate --export zlib_inflate_dict --export adler32_update --prefix zlib --check zlibproof/zlib/zlib_code.mbt \
   --theory zlibproof/zlib/__snapshot__/theory.md \
   --theory-programs zlib_length_code,zlib_check_dict_code,zlib_trailer_code,zlib_header_code,zlib_raw_code,zlib_expected_code,zlib_update_code,zlib_adler32_update_code,zlib_inflate_dict_code,zlib_inflate_code,zlib_dispatch_dict_code,zlib_dispatch_code,zlib_finish_code
 python3 -B tools/zlib_differential.py --wasm "$wasm"
-moon test -p moonbit-community/certimoon/binverify/zlib --target wasm --release
+moon test -p moonbit-community/zlib.wasm/exports/zlib --target wasm --release
 moon test -p moonbit-community/zlib.wasm --target wasm --release
 moon test -p moonbit-community/certimoon/zlibproof/zlib --target wasm-gc --release
 moon run cmd/zlib --target wasm-gc --release -- verify

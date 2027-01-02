@@ -358,8 +358,8 @@ binaries in the build tree.
 ```sh
 export PATH=/Users/whitepie/.moon/bin:/Users/whitepie/.nvm/versions/node/v22.0.0/bin:$PATH
 ulimit -s 65520
-moon build binverify/stream_decode --target wasm --release
-wasm=_build/wasm/release/build/moonbit-community/certimoon/binverify/stream_decode/stream_decode.wasm
+moon build zlib.wasm/exports/stream_decode --target wasm --release
+wasm=_build/wasm/release/build/moonbit-community/zlib.wasm/exports/stream_decode/stream_decode.wasm
 wasm-tools validate "$wasm"
 shasum -a 256 "$wasm"
 programs=sd_length_code,sd_field_code,sd_symbol_code,sd_build_code,sd_emit_code,sd_copy_code,sd_fill_code,sd_scan_nul_code,sd_width_code,sd_put_code,sd_read_code,sd_init_body_code,sd_crc32_update_raw_code,sd_adler32_update_code,sd_step_code,sd_init_code,sd_step_body_code,sd_raw_body_code,sd_token_code,sd_header_code,sd_expand_code,sd_tables_code,sd_cl_order_code,sd_end_block_code,sd_advance_code,sd_trailer_code,sd_gzip_header_code,sd_gzip_next_code,sd_zlib_header_code,sd_report_code,sd_seed_ring_code,sd_valid_code,sd_emit_entry_code,sd_copy_entry_code,sd_fill_entry_code,sd_put_entry_code,sd_crc32_update_code
@@ -370,7 +370,7 @@ python3 -B tools/extract_wasm_export.py --wasm "$wasm" \
 moon test -p moonbit-community/zlib.wasm/flate --target wasm --release
 moon test -p moonbit-community/zlib.wasm --target wasm --release
 moon test -p moonbit-community/zlib.wasm/gzip --target wasm --release
-moon test -p moonbit-community/certimoon/binverify/stream_decode --target wasm --release
+moon test -p moonbit-community/zlib.wasm/exports/stream_decode --target wasm --release
 python3 -B tools/stream_decode_differential.py
 python3 -B tools/stream_decode_bench.py
 moon test -p moonbit-community/certimoon/zlibproof/spec --target wasm-gc --release

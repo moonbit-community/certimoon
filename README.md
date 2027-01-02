@@ -137,8 +137,8 @@ Each package's tests keep its theory in two snapshots: `theory.md`, the
 listing to read and diff, and `theory.json`, the same entries as data,
 each with its statement, the constants it uses and defines, and the line
 of the source that makes it. `tools/review_site.py` turns all proof
-packages' `theory.json` snapshots (13 packages covering `wasm`, `logic`,
-`tlsf`, `binverify/bsearch`, and `zlibproof/*`) into a static site, published from `main` at
+packages' `theory.json` snapshots (12 packages covering `wasm`, `logic`,
+`tlsf`, and `zlibproof/*`) into a static site, published from `main` at
 <https://moonbit-community.github.io/certimoon/> by
 `.github/workflows/review-site.yml`. To build it locally:
 
@@ -828,10 +828,11 @@ checksum suite covering IEEE CRC-32 (slice-by-8), RFC 1951 raw DEFLATE
 (`flate`), RFC 1950 `zlib` (including Adler-32 and `FDICT` preset
 dictionaries), and RFC 1952 `gzip` (including optional header fields,
 CRC-32/ISIZE trailers, and
-concatenated members). Every codec is proved down to the exact untouched
-MoonBit `--target wasm --release` binary in `binverify/*`, with total
-correctness (non-trapping termination) against pure HOL specifications in
-`zlibproof/spec/` (with all compression proofs grouped under `zlibproof/`).
+concatenated members). Every codec's inline-WAT kernels in `zlib.wasm/` are
+proved with total correctness (non-trapping termination) against pure HOL
+specifications in `zlibproof/spec/` (with all compression proofs grouped under
+`zlibproof/`), and packaged as 7 standalone `--target wasm --release` binaries
+in `zlib.wasm/exports/*`.
 
 ### Standalone MoonBit module (`zlib.wasm/`)
 
@@ -853,11 +854,10 @@ workspace module [`zlib.wasm/`](zlib.wasm/README.md) (`name = "moonbit-community
 - `moonbit-community/zlib.wasm/adler32`: SIMD128 Adler-32 checksum API.
 - `moonbit-community/zlib.wasm/raw/{crc32,adler32,inflate,deflate,stream_encode,stream_decode}`:
   low-level `#borrow` linear-memory inline-WAT kernel packages used directly by
-  `binverify/*` with zero extra wrapper functions (while `internal/zlib_kernel`
-  and `gzip/internal/kernel` remain package-internal).
-
-The 7 standalone verified release binaries remain under `binverify/` in
-`certimoon` and import `moonbit-community/zlib.wasm` across the workspace.
+  `zlib.wasm/exports/*` with zero extra wrapper functions (while
+  `internal/zlib_kernel` and `gzip/internal/kernel` remain package-internal).
+- `moonbit-community/zlib.wasm/exports/{crc32,flate,zlib,gzip,deflate,stream_encode,stream_decode}`:
+  the 7 standalone `foreign_library` release Wasm binaries.
 
 ### 7-codec verification matrix
 
@@ -867,13 +867,13 @@ audits the approved axioms, and checks every release root theorem:
 
 | Codec | Release binary | Proof package | Verification command |
 | --- | --- | --- | --- |
-| `crc32` | `binverify/crc32` | `zlibproof/crc32` | `moon run cmd/crc32 --target wasm-gc -- verify` |
-| `flate` | `binverify/flate` | `zlibproof/inflate` | `moon run cmd/flate --target wasm-gc -- verify` |
-| `zlib` | `binverify/zlib` | `zlibproof/zlib` | `moon run cmd/zlib --target wasm-gc -- verify` |
-| `gzip` | `binverify/gzip` | `zlibproof/gzip` | `moon run cmd/gzip --target wasm-gc -- verify` |
-| `deflate` | `binverify/deflate` | `zlibproof/deflate` | `moon run cmd/deflate --target wasm-gc -- verify` |
-| `stream_encode` | `binverify/stream_encode` | `zlibproof/stream_encode` | `moon run cmd/stream_encode --target wasm-gc -- verify` |
-| `stream_decode` | `binverify/stream_decode` | `zlibproof/stream_decode` | `moon run cmd/stream_decode --target wasm-gc -- verify` |
+| `crc32` | `zlib.wasm/exports/crc32` | `zlibproof/crc32` | `moon run cmd/crc32 --target wasm-gc -- verify` |
+| `flate` | `zlib.wasm/exports/flate` | `zlibproof/inflate` | `moon run cmd/flate --target wasm-gc -- verify` |
+| `zlib` | `zlib.wasm/exports/zlib` | `zlibproof/zlib` | `moon run cmd/zlib --target wasm-gc -- verify` |
+| `gzip` | `zlib.wasm/exports/gzip` | `zlibproof/gzip` | `moon run cmd/gzip --target wasm-gc -- verify` |
+| `deflate` | `zlib.wasm/exports/deflate` | `zlibproof/deflate` | `moon run cmd/deflate --target wasm-gc -- verify` |
+| `stream_encode` | `zlib.wasm/exports/stream_encode` | `zlibproof/stream_encode` | `moon run cmd/stream_encode --target wasm-gc -- verify` |
+| `stream_decode` | `zlib.wasm/exports/stream_decode` | `zlibproof/stream_decode` | `moon run cmd/stream_decode --target wasm-gc -- verify` |
 
 Run with `ulimit -s 65520` before each `moon run` invocation. For
 differential tests against system/Node `zlib` and end-to-end throughput
@@ -881,7 +881,7 @@ measurements, see [`tools/benchmarks/v2-m22.md`](tools/benchmarks/v2-m22.md).
 
 ### JavaScript / Node.js WebAssembly ABI
 
-The verified release `.wasm` binaries in `binverify/*` keep linear memory
+The verified release `.wasm` binaries in `zlib.wasm/exports/*` keep linear memory
 internal so the proofs apply directly to the untouched compiler output.
 [`tools/export_js_abi.py`](tools/export_js_abi.py) emits memory-export
 artifacts (`(export "memory" (memory 0))`) to `_build/js-abi/` and
@@ -897,7 +897,7 @@ node js/certimoon_test.mjs
 
 ### Proof review site
 
-`tools/review_site.py` builds a static HTML audit site across all 15 proof
+`tools/review_site.py` builds a static HTML audit site across all 12 proof
 packages (including `compressspec`, `crc32proof`, `inflateproof`,
 `zlibproof`, `gzipproof`, `deflateproof`, `streamencodeproof`, and
 `streamdecodeproof`):

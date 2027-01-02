@@ -6,7 +6,7 @@ import zlib
 
 from export_js_abi import validate_wasm
 from wasm_harness import (
-    BUILD_BINVERIFY as BUILD,
+    BUILD_EXPORTS as BUILD,
     ROOT,
     b64,
     decode_uleb128,

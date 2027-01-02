@@ -13,7 +13,7 @@ import timeit
 import zlib
 
 from differential.crc32 import reference_table
-from wasm_harness import BUILD_BINVERIFY as BUILD, ROOT, b64, expose_memory, wasm_path
+from wasm_harness import BUILD_EXPORTS as BUILD, ROOT, b64, expose_memory, wasm_path
 
 WASM = wasm_path("deflate")
 
@@ -124,7 +124,7 @@ def corpora():
         ("MoonBit", join(sorted((ROOT / "zlibproof/spec").glob("*.mbt")))),
         ("Python", join(sorted((ROOT / "tools").glob("*.py")))[:200 * 1024]),
         ("Documentation", join([ROOT / "README.md", ROOT / "zlib.wasm/PLAN.md",
-                                ROOT / "zlib.wasm/PLAN_V2.md", *sorted((ROOT / "binverify").glob("*/README.md"))])),
+                                ROOT / "zlib.wasm/PLAN_V2.md", *sorted((ROOT / "zlib.wasm/exports").glob("*/README.md"))])),
         ("Theory JSON", join(ROOT / pkg / "__snapshot__/theory.json"
                              for pkg in ("zlibproof/spec", "zlibproof/crc32"))),
         ("Wasm", b"".join((BUILD / pkg / f"{pkg}.wasm").read_bytes()
@@ -204,7 +204,7 @@ def main():
           "The ratio is compressed bytes divided by input bytes, including framing.\n")
     print("MoonBit joins sorted `compressspec/*.mbt`. Python takes the first 200 KiB of sorted "
           "`tools/*.py`. Documentation joins the root README, both zlib plans and sorted "
-          "`binverify/*/README.md`. Theory JSON joins the compressspec and crc32proof theory snapshots. "
+          "`zlib.wasm/exports/*/README.md`. Theory JSON joins the compressspec and crc32proof theory snapshots. "
           "Text files use newline separators. Wasm concatenates the deflate, flate, zlib, gzip and crc32 release binaries. "
           "Repetitive cycles through `abcde`. Random is 256 KiB of pseudorandom bytes. "
           "Repeated pages copies a single pseudorandom 32 KiB page eight times to exercise "
@@ -226,7 +226,7 @@ def main():
         for label, (size, ns) in zip(labels, row, strict=True):
             print(f"| {label} | {n * 1e9 / (2**20 * ns):,.1f} | {size:,} | {size/n:.2%} |")
     print("\nReproduce from the repository root with Node.js v22 on PATH.\n")
-    print("```sh\nfor p in deflate flate zlib gzip crc32; do moon build binverify/$p --target wasm --release; done\n"
+    print("```sh\nfor p in deflate flate zlib gzip crc32; do moon build zlib.wasm/exports/$p --target wasm --release; done\n"
           "python3 -B tools/deflate_bench.py\n```")
 
 

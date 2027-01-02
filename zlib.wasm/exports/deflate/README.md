@@ -296,14 +296,14 @@ on PATH. The differential suite uses the three release decoders.
 ```sh
 export PATH="/Users/whitepie/.moon/bin:/Users/whitepie/.nvm/versions/node/v22.0.0/bin:$PATH"
 ulimit -s 65520
-moon build binverify/deflate --target wasm --release
-moon build binverify/flate --target wasm --release
-moon build binverify/zlib --target wasm --release
-moon build binverify/gzip --target wasm --release
-moon build binverify/crc32 --target wasm --release
-wasm-tools validate _build/wasm/release/build/moonbit-community/certimoon/binverify/deflate/deflate.wasm
+moon build zlib.wasm/exports/deflate --target wasm --release
+moon build zlib.wasm/exports/flate --target wasm --release
+moon build zlib.wasm/exports/zlib --target wasm --release
+moon build zlib.wasm/exports/gzip --target wasm --release
+moon build zlib.wasm/exports/crc32 --target wasm --release
+wasm-tools validate _build/wasm/release/build/moonbit-community/zlib.wasm/exports/deflate/deflate.wasm
 python3 -B tools/extract_wasm_export.py \
-  --wasm _build/wasm/release/build/moonbit-community/certimoon/binverify/deflate/deflate.wasm \
+  --wasm _build/wasm/release/build/moonbit-community/zlib.wasm/exports/deflate/deflate.wasm \
   --export deflate_raw --export zlib_deflate --export gzip_deflate --prefix deflate \
   --check zlibproof/deflate/deflate_code.mbt --theory zlibproof/deflate/__snapshot__/theory.md \
   --theory-programs enc_length_code,enc_gtail_code,enc_ztail_code,enc_header_code,enc_size_code,enc_history_size_code,enc_history_ptr_code,enc_pointer_code,enc_standard_scan_code,enc_basic_block_code,enc_validate_runs_code,enc_validate_and_assign_codes_code,enc_price_dynamic_code,enc_prepare_header_code,enc_emit_dynamic_block_code,enc_rle_encode_lengths_code,enc_cl_order_size_code,enc_trim_lengths_code,enc_add_cl_leaf_code,enc_merge_queues_code,enc_sort_leaves_code,enc_count_symbols_code,enc_fold_code,enc_update_code,enc_gzip_code,enc_zlib_code,enc_raw_code,enc_gzip_entry_code,enc_zlib_entry_code,enc_raw_entry_code,enc_blocks_code,enc_encode_block_code,enc_try_dynamic_code,enc_build_huffman_lengths_code,enc_crc_code
@@ -311,7 +311,7 @@ moon run cmd/deflate --target wasm-gc --release -- verify
 moon test -p moonbit-community/certimoon/zlibproof/deflate --target wasm-gc --release
 moon test -p moonbit-community/certimoon/zlibproof/spec --target wasm-gc --release
 moon test -p moonbit-community/certimoon/zlibproof/crc32 --target wasm-gc --release
-for pkg in flate zlib gzip binverify/deflate; do
+for pkg in flate zlib gzip zlib.wasm/exports/deflate; do
   moon test -p "moonbit-community/certimoon/$pkg" --target wasm --release
 done
 python3 -B tools/deflate_differential.py

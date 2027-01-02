@@ -1,6 +1,6 @@
 # CertiMoon JS / Node WebAssembly ABI
 
-CertiMoon's formally verified release `.wasm` binaries (`binverify/*`) keep
+CertiMoon's formally verified release `.wasm` binaries (`zlib.wasm/exports/*`) keep
 linear memory private so every proof theorem covers the exact untouched
 MoonBit release artifact. For JavaScript / Node.js consumers,
 [`tools/export_js_abi.py`](../tools/export_js_abi.py) emits explicit
@@ -13,7 +13,7 @@ functions, memories) is byte-for-byte identical to the verified binary.
 ```sh
 # 1. Build the 7 release Wasm binaries (if not already built)
 for pkg in crc32 flate zlib gzip deflate stream_encode stream_decode; do
-  moon build "binverify/$pkg" --target wasm --release
+  moon build "zlib.wasm/exports/$pkg" --target wasm --release
 done
 
 # 2. Export explicit memory-export .wasm artifacts + manifest.json to _build/js-abi/

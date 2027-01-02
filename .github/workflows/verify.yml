@@ -51,7 +51,7 @@ jobs:
       - name: Build all 7 release Wasm binaries
         run: |
           for pkg in crc32 flate zlib gzip deflate stream_encode stream_decode; do
-            moon build "binverify/$pkg" --target wasm --release
+            moon build "zlib.wasm/exports/$pkg" --target wasm --release
           done
       - name: Validate release binaries and JS ABI exports
         run: |
@@ -62,8 +62,8 @@ jobs:
           for pkg in "" "/flate" "/gzip" "/crc32" "/adler32"; do
             moon test -p "moonbit-community/zlib.wasm$pkg" --target wasm --release
           done
-          for pkg in binverify/crc32 binverify/flate binverify/zlib binverify/gzip binverify/deflate binverify/stream_encode binverify/stream_decode; do
-            moon test -p "moonbit-community/certimoon/$pkg" --target wasm --release
+          for pkg in crc32 flate zlib gzip deflate stream_encode stream_decode; do
+            moon test -p "moonbit-community/zlib.wasm/exports/$pkg" --target wasm --release
           done
       - name: Test standalone zlib.wasm module outside workspace
         run: |

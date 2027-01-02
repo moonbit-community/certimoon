@@ -257,9 +257,9 @@ The cross-codec benchmark writes [tools/benchmarks/v2-m22.md](../../tools/benchm
 export PATH=/Users/whitepie/.moon/bin:/Users/whitepie/.nvm/versions/node/v22.0.0/bin:$PATH
 ulimit -s 65520
 for name in flate zlib gzip deflate stream_encode; do
-  moon build binverify/$name --target wasm --release
+  moon build zlib.wasm/exports/$name --target wasm --release
 done
-build=_build/wasm/release/build/moonbit-community/certimoon/binverify
+build=_build/wasm/release/build/moonbit-community/zlib.wasm/exports
 wasm-tools validate "$build/stream_encode/stream_encode.wasm"
 shasum -a 256 "$build/deflate/deflate.wasm" "$build/stream_encode/stream_encode.wasm"
 programs=se_length_code,se_write16_code,se_copy_code,se_clear_code,se_write_be_code,se_write_code,se_read_code,se_pointer_code,se_standard_scan_code,se_basic_block_code,se_validate_runs_code,se_validate_and_assign_codes_code,se_price_dynamic_code,se_prepare_header_code,se_emit_dynamic_block_code,se_rle_encode_lengths_code,se_cl_order_size_code,se_trim_lengths_code,se_add_cl_leaf_code,se_merge_queues_code,se_sort_leaves_code,se_count_symbols_code,se_fold_code,se_update_code,se_step_code,se_init_code,se_step_entry_code,se_report_code,se_emit_code,se_init_entry_code,se_block_raw_code,se_encode_block_code,se_try_dynamic_code,se_build_huffman_lengths_code,se_crc_code
@@ -267,7 +267,7 @@ python3 -B tools/extract_wasm_export.py --wasm "$build/stream_encode/stream_enco
   --export deflate_init --export deflate_step --prefix stream \
   --check zlibproof/stream_encode/stream_code.mbt \
   --theory zlibproof/stream_encode/__snapshot__/theory.md --theory-programs "$programs"
-for name in flate zlib gzip binverify/deflate binverify/stream_encode; do
+for name in flate zlib gzip zlib.wasm/exports/deflate zlib.wasm/exports/stream_encode; do
   moon test -p moonbit-community/certimoon/$name --target wasm --release
 done
 python3 -B tools/stream_encode_differential.py

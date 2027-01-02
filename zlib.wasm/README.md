@@ -17,7 +17,8 @@ This module compiles inline WebAssembly linear-memory, bulk-memory, and SIMD128 
 | `moonbit-community/zlib.wasm/gzip` | **RFC 1952 gzip** one-shot and incremental streaming encode/decode (multi-member concatenation, 4 GiB+ `ISIZE` wraparound, slice-by-8 CRC-32) |
 | `moonbit-community/zlib.wasm/crc32` | Reusable 8 KiB slice-by-8 IEEE CRC-32 (`Table`, `checksum`, `update`, `update_bytes`) |
 | `moonbit-community/zlib.wasm/adler32` | SIMD128 Adler-32 (`checksum`, `update`, `update_bytes`) |
-| `moonbit-community/zlib.wasm/raw/*` | Low-level `#borrow` linear-memory kernel packages (`raw/crc32`, `raw/adler32`, `raw/inflate`, `raw/deflate`, `raw/stream_encode`, `raw/stream_decode`) used directly by CertiMoon's `binverify/*` release artifacts and zero-allocation callers |
+| `moonbit-community/zlib.wasm/raw/*` | Low-level `#borrow` linear-memory kernel packages (`raw/crc32`, `raw/adler32`, `raw/inflate`, `raw/deflate`, `raw/stream_encode`, `raw/stream_decode`) used directly by `exports/*` and zero-allocation callers |
+| `moonbit-community/zlib.wasm/exports/*` | Standalone `foreign_library` Wasm export shims (`crc32`, `flate`, `zlib`, `gzip`, `deflate`, `stream_encode`, `stream_decode`) for JS/Node and standalone `.wasm` consumers |
 
 ## Quick Usage (`--target wasm`)
 

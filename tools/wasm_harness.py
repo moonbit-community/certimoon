@@ -16,8 +16,8 @@ import subprocess
 from typing import Any
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-BUILD_BINVERIFY: Path = (
-    ROOT / "_build/wasm/release/build/moonbit-community/certimoon/binverify"
+BUILD_EXPORTS: Path = (
+    ROOT / "_build/wasm/release/build/moonbit-community/zlib.wasm/exports"
 )
 DEFAULT_JS_ABI_OUT: Path = ROOT / "_build/js-abi"
 CODECS: tuple[str, ...] = (
@@ -32,7 +32,7 @@ CODECS: tuple[str, ...] = (
 WASM_HEADER: bytes = b"\0asm\1\0\0\0"
 
 
-def wasm_path(codec: str, build_dir: Path = BUILD_BINVERIFY) -> Path:
+def wasm_path(codec: str, build_dir: Path = BUILD_EXPORTS) -> Path:
     """Return the verified release .wasm path for a codec under build_dir."""
     return build_dir / codec / f"{codec}.wasm"
 
@@ -237,7 +237,7 @@ def load_wasm_b64(path: Path | str, *, expose: bool = True) -> str:
 
 def load_codec_modules(
     codecs: Iterable[str],
-    build_dir: Path = BUILD_BINVERIFY,
+    build_dir: Path = BUILD_EXPORTS,
     *,
     expose: bool = True,
 ) -> dict[str, str]:

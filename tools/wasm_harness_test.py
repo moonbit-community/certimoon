@@ -172,7 +172,7 @@ class HashingAndHelpersTest(unittest.TestCase):
             self.assertEqual(wh.sha256_bytes(large), expected)
 
     def test_paths_and_node_json_helper(self):
-        self.assertEqual(wh.wasm_path("crc32"), wh.BUILD_BINVERIFY / "crc32/crc32.wasm")
+        self.assertEqual(wh.wasm_path("crc32"), wh.BUILD_EXPORTS / "crc32/crc32.wasm")
         result = wh.run_node_json(
             "const x = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
             "console.log(JSON.stringify({sum: x.a + x.b}));",
