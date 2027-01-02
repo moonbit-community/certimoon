@@ -8,8 +8,6 @@ import {
 // Values
 pub fn dependencies() -> String raise
 
-pub fn fold_proof() -> (String, String, @hol_light_kernel.Thm, @hol_light_kernel.Thm) raise
-
 pub fn listing() -> String raise
 
 pub fn listing_json() -> String raise

@@ -1,6 +1,4 @@
-// Seeded SIMD Adler-32 proofs for the source and extracted instructions.
-// Consumers instantiate the generic triple and reduction bound to their own
-// module specification table and check code equality in the HOL kernel.
+// Seeded SIMD Adler-32 proofs for the inline WAT source functions.
 
 ///|
 using @logic {
@@ -33,8 +31,6 @@ using @bool {mk_imp}
 
 ///|
 using @proofutil {
-  frame,
-  values,
   star_rules,
   rw,
   arw,
@@ -87,10 +83,6 @@ fn build() -> Unit raise {
   adler_lanes()
   adler_dots()
   adler_accumulators()
-  section("Extracted SIMD Adler-32 update loops")
-  share_update(
-    prove_update_loops(Extracted, @wasm.code_of_wat(adler_update_wat)),
-  )
   section("Inline WAT Adler-32 total correctness")
   prove_source()
 }

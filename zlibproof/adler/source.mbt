@@ -20,7 +20,7 @@ fn prove_source() -> Unit raise {
     mk_eq(app("n_zeros", [locals]), app("SOME", [update_zeros()])),
     @proofutil.zeros_tac(),
   )
-  let proof = prove_update_loops(Source, code)
+  let proof = prove_update_loops(code)
   let total = @logic.total_g(proof.safe, proof.term)
   let (pred, _) = update_predicates()
   let no_calls = @basics.list_mk_abs(

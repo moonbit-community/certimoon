@@ -6,10 +6,6 @@ import {
 }
 
 // Values
-pub let adler_limits : String
-
-pub let adler_mem : String
-
 pub fn dependencies() -> String raise
 
 pub fn listing() -> String raise
@@ -21,8 +17,6 @@ pub fn load() -> Unit raise
 pub fn names() -> Array[String] raise
 
 pub fn release_roots() -> Map[String, @hol_light_kernel.Term] raise
-
-pub fn update_proof() -> (String, String, @hol_light_kernel.Thm, @hol_light_kernel.Thm) raise
 
 // Errors
 

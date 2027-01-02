@@ -1,5 +1,6 @@
-// Replay WasmCert, the core logic and the complete CRC-32 export closure in a fresh
-// process with interface fast loading disabled. Emit one JSON record.
+// Replay WasmCert, the core logic and all `#hol.wat` source inline-WAT CRC-32
+// kernels in a fresh process with interface fast loading disabled.
+// Emit one JSON record.
 
 ///|
 fn main {
@@ -16,13 +17,15 @@ fn main {
   }
   let report = @logic.verify_release("crc32proof", @crc32proof.load, () => {
     let roots = @crc32proof.release_roots()
-    assert_eq(roots.length(), 7)
-    for
-      required in [
-        "crc32_code_spec", "crc32_init_total", "crc32_update_total", "crc32_init_table_source_code",
-        "crc32_init_table_source_total", "crc32_update_source_code", "crc32_update_source_total",
-      ] {
-      assert_true(roots.contains(required))
+    let names = [
+      "crc32_init_table_source_code",
+      "crc32_init_table_source_total",
+      "crc32_update_source_code",
+      "crc32_update_source_total",
+    ]
+    assert_eq(roots.length(), names.length())
+    for name in names {
+      assert_true(roots.contains(name), msg=name)
     }
     roots
   }) catch {

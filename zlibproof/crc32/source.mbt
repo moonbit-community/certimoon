@@ -1,7 +1,7 @@
 // Total-correctness proofs for the `#hol.wat` source inline-WAT kernels
 // `crc32_init_table_raw` and `crc32_update_raw` in `zlib.wasm/raw/crc32/crc32.wasm.mbt`.
 // Built directly from the lifted `@wasm.WasmFunc` values using typed `@kernel.Term`s
-// and compile-time `@quote` elaboration (zero `code_of_wat` or `parse_term`).
+// and compile-time `@quote` elaboration (zero WAT string parsing or `parse_term`).
 
 ///|
 fn src_num_var(name : String) -> @kernel.Term raise {
@@ -935,7 +935,7 @@ fn prove_init_table_source(bit_eq : @kernel.Thm) -> Unit raise {
     @lists.mk_list(@list.List(rest), @kernel.type_of(rest[0])),
   )
 
-  // Slice one 10-op reflected bit step directly from the first loop's `If` body (zero `code_of_wat`!).
+  // Slice one 10-op reflected bit step directly from the first loop's `If` body AST.
   let first_ops = @basics.dest_list(first_loop).to_array()
   let first_if_then = @basics.dest_list(
     @basics.strip_comb(first_ops[3]).1.to_array()[1],

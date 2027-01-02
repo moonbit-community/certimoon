@@ -231,15 +231,23 @@ fn adler_lanes() -> Unit raise {
 }
 
 ///|
-/// Form the exact v128 literals in the extracted program. Their lane
-/// values are checked below by the kernel, independently of the parser.
+/// Form the exact v128 literals in the source program. Their lane
+/// values are checked below by the kernel.
 fn adler_weights() -> Array[Term] raise {
   let weights = []
   for j in 0..<4 {
-    let lanes = Array::makei(8, i => (32 - 8 * j - i).to_string())
-    let code = @wasm.code_of_wat("v128.const i16x8 " + lanes.join(" "))
-    let instr = @basics.dest_list(code).to_array()[0]
-    weights.push(@kernel.rand(@kernel.rand(instr)))
+    let base = (32 - 8 * j).to_uint16()
+    let vec = @wasm.V128Bytes::i16x8(
+      base,
+      base - 1,
+      base - 2,
+      base - 3,
+      base - 4,
+      base - 5,
+      base - 6,
+      base - 7,
+    )
+    weights.push(@kernel.rand(vec.to_term()))
   }
   weights
 }
