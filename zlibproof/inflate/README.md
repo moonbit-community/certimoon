@@ -1,47 +1,23 @@
-# Replaying the shared DEFLATE proof
+# Raw DEFLATE source-WAT kernel proofs
 
-Both verifiers load [compressspec](../compressspec/init.mbt) from source.
-The [common extension](shared.mbt) then proves the rules for command
-progress, committed prefixes, the bit buffer, canonical tables, overlap
-copies and workspace ownership. It does not load either release program.
+This package verifies the `#hol.wat` inline-WAT kernels of
+`zlib.wasm/raw/inflate/` directly from their lifted `@wasm.WasmFunc` terms in
+[inflate_source_wat.mbt](inflate_source_wat.mbt) against the functional RFC 1951
+specifications in [zlibproof/spec](../spec/init.mbt).
 
-| Verifier | Extracted programs | Raw start | Window | Release roots |
-| --- | --- | ---: | --- | --- |
-| [flate](../cmd/flate/main.mbt) | [flate_code.mbt](flate_code.mbt) | 0 | 32,768 | `flate_inflate_total`, `flate_inflate_dict_total` |
-| [zlib](../cmd/zlib/main.mbt) | [zlib_code.mbt](../zlibproof/zlib_code.mbt) | 2 or 6 | From CMF | `zlib_inflate_total`, `zlib_inflate_total_any_layout`, `zlib_inflate_dict_total`, `adler32_update_total` |
+| Kernel | Source | Release roots |
+| --- | --- | --- |
+| `publish` | `zlib.wasm/raw/inflate/entry.mbt` | `publish_source_code`, `publish_source_total` |
+| `inflate_raw` | `zlib.wasm/raw/inflate/inflate.wasm.mbt` | `inflate_raw_source_code`, `inflate_raw_source_total` |
 
-The compiler specializes the same [inline Wasm](../internal/inflate/inflate.wasm.mbt)
-for both libraries. The flate leaf takes eight parameters, including the
-dictionary pointer and length. The zlib leaf adds the raw start offset and
-window size. Each verifier calls [`prove_raw`](block.mbt) once with
-its own extracted instruction term. [The ABI](abi.mbt) selects the local
-indices and entry conditions. [The loop rules](loops.mbt) substitute
-instruction terms directly into proof goals and combine safety proofs
-with decreasing ranks. A zlib replay never needs to prove the flate export.
+The [common extension](shared.mbt) proves the framing-independent rules for
+command progress, committed prefixes, the bit buffer, canonical Huffman table
+construction and root lookup, stored blocks, overlap LZ77 copies, preset
+dictionaries and workspace ownership.
 
-The [dictionary proof](dictionary.mbt) checks the distance against the
-window and the combined history. For a match starting before the output,
-[`copy_dict_splice`](../compressspec/seed.mbt) separates the bytes from
-the dictionary suffix. The existing output copy proof handles the rest,
-including overlap. Capacity is checked before either part is written.
-
-The [cursor proof](cursor.mbt) separates the last scratch word at byte
-4092 from the other 1,021 words. On raw success it holds the absolute
-offset of the first unread byte. [Flate](flate.mbt) publishes it directly.
-[Zlib](../zlibproof/framing.mbt) first checks for four trailer bytes, then
-publishes the member length and expected checksum before running Adler-32.
-A missing or incorrect dictionary instead exposes the requested identifier
-at offset 8. The public memory assertions preserve the destination tail,
-headers, dictionary and arbitrary memory outside the buffers.
-
-[Call bounds](bounds.mbt) follow the extracted call graph from leaves to
-export. [The final proof](closed.mbt) establishes a finite bound and the
-observable result for every irreducible execution. The verifiers check
-the conclusions against independently constructed [flate](release.mbt)
-and [zlib](../zlibproof/release.mbt) statements. The concrete kernel tests
-also execute each closure using [shared memory witnesses](witness).
-
-The two release guides give the build, extraction and replay commands for
-[flate](../binverify/flate/README.md) and [zlib](../binverify/zlib/README.md).
-The six snapshots in this directory cover the common extension and flate.
-Zlib records its own instantiation in [its snapshots](../zlibproof/__snapshot__).
+[source.mbt](source.mbt) proves total correctness (`sl_total_g`) for `publish`
+and the 11-parameter `inflate_raw` kernel over arbitrary source subranges,
+destination offsets, preset dictionaries, window limits up to 32 KiB and
+workspace sizes. [release.mbt](release.mbt) states the four audit roots
+independently of the proof builders, and [cmd/flate](../../cmd/flate/main.mbt)
+replays the full transitive closure in a fresh process.

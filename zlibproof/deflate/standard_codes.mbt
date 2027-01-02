@@ -4,20 +4,6 @@
 
 ///|
 let code_words = "(weights : \{word_list})"
-
-///|
-let code_ok = "enc_shape(\{width_ls},\{width_d},(allow : Bool))"
-
-///|
-fn code_prefix(i : String,ws : String) -> String {
-  "enc_coded(\{width_ls},\{i},\{ws})"
-}
-
-///|
-fn code_cursor(i : String,s : String) -> String {
-  "enc_code_cursors(\{width_ls},\{i},\{width_d},\{s})"
-}
-
 ///|
 fn code_rules() -> Unit raise {
   let l = @lists.thm
@@ -60,7 +46,6 @@ fn code_rules() -> Unit raise {
       asimp([thm("el_list_update"),thm("el_list_update_other")]),
       have("!(\{w} == \{j})",@int.asm_arith_tac),asimp([thm("enc_next_step"),@arith.thm("ADD_CLAUSES")])]))
 }
-
 ///|
 fn code_access() -> Unit raise {
   let l = @lists.thm

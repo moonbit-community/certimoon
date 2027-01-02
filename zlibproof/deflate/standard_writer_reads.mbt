@@ -8,28 +8,18 @@ let writer_tables : Array[String] = [
   "arr(val(\{wp})+329280,\{tariff_ll})","arr(val(\{wp})+330432,\{tariff_dl})",
   "arr(val(\{wp})+332352,\{supply_header})",
 ]
-
 ///|
 let writer_scope : Array[String] = ["work : Word[32]","cmds : \{word_list}","pool : \{word_list}","ll : List[Num]","dl : List[Num]",
   "headerw : \{word_list}","numhdr : Num","wire : \{bs}","carry : Num","rembits : Num","dst : Word[32]","buf : \{bs}",
   "v2 : Word[32]","v5 : Word[32]","v6 : Word[32]","fp : \{rty}","rp : \{sassn}","labs : List[\{sassn}]"]
-
-///|
-let writer_req : String = "\{dest_bounds} && LENGTH(\{wire_bytes}) <= \{cap} && val(\{wp})+360512 <= 4294967296 && "+
-  "LENGTH(\{supply_cmds})+LENGTH(\{fast_pool}) == 32768 && LENGTH(\{alpha_ll}) <= 286 && LENGTH(\{alpha_dl}) <= 30 && "+
-  "LENGTH(\{supply_header}) == 384 && \{supply_limit} <= 384"
-
 ///|
 fn writer_mem(p : String) -> String {
   stars(writer_tables+[output(p)],frame)
 }
-
 ///|
 let writer_body : String = writer_mem(prefix_bytes)
-
 ///|
 let writer_reads : Array[String] = ["enc_write_command","enc_write_ll","enc_write_dist","enc_write_header"]
-
 ///|
 fn writer_access() -> Unit raise {
   let l = @lists.thm

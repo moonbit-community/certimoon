@@ -1,7 +1,7 @@
 // Total-correctness proofs for the `#hol.wat` source inline-WAT kernels
 // `inflate_raw` (`zlib.wasm/raw/inflate/inflate.wasm.mbt`) and `publish`
-// (`zlib.wasm/raw/inflate/entry.mbt`), built directly from `@wasm.WasmFunc`
-// without `code_of_wat` or `parse_term`.
+// (`zlib.wasm/raw/inflate/entry.mbt`), built structurally from `@wasm.WasmFunc`
+// without WAT string parsing or `parse_term`.
 
 ///|
 fn src_num_var(name : String) -> @kernel.Term raise {
@@ -101,17 +101,20 @@ fn prove_source_helpers() -> Unit raise {
       @bool.ispecl(
         @list.List([
           @kernel.mk_var("xs", @quote.elab_type(@quote.qty("List[Word[32]]"))),
-          @quote.elab_term(
-            @quote.q("DIV(off,4)-2+val(J)"),
-            ctx=[src_num_var("off"), src_word_var("J")],
-          ),
+          @quote.elab_term(@quote.q("DIV(off,4)-2+val(J)"), ctx=[
+            src_num_var("off"),
+            src_word_var("J"),
+          ]),
         ]),
         thm("split_at"),
       ),
     ),
     @tactics.thenl(
       @tactics.ants_tac,
-      @list.List([arw([]), @tactics.disch_then(t => @tactics.strip_assume_tac(t))]),
+      @list.List([
+        arw([]),
+        @tactics.disch_then(t => @tactics.strip_assume_tac(t)),
+      ]),
     ),
     @tactics.first_x_assum(t => {
       if @basics.is_eq(@kernel.concl(t)) &&
@@ -125,12 +128,9 @@ fn prove_source_helpers() -> Unit raise {
       if @basics.is_eq(@kernel.concl(t)) &&
         @logic.head_name(@equal.lhs(@kernel.concl(t))) == "LENGTH" &&
         @kernel.concl(t) !=
-        @quote.elab_term(
-          @quote.q("LENGTH(xs) == 1022"),
-          ctx=[
-            @kernel.mk_var("xs", @quote.elab_type(@quote.qty("List[Word[32]]"))),
-          ],
-        ) {
+        @quote.elab_term(@quote.q("LENGTH(xs) == 1022"), ctx=[
+          @kernel.mk_var("xs", @quote.elab_type(@quote.qty("List[Word[32]]"))),
+        ]) {
         seq([
           @tactics.assume_tac(t),
           rw([@equal.gsym(t), thm("el_split"), thm("list_update_split")]),
@@ -188,7 +188,9 @@ fn prove_source_helpers() -> Unit raise {
       asimp([thm("zscratch_address")]),
     ]),
   )
-  let hprop_ty = @quote.elab_type(@quote.qty("((Num) -> Option[Word[8]]) -> Bool"))
+  let hprop_ty = @quote.elab_type(
+    @quote.qty("((Num) -> Option[Word[8]]) -> Bool"),
+  )
   let parts = ["a", "b", "c", "d"].map(n => @kernel.mk_var(n, hprop_ty))
   let gs = src_value_var("gs")
   let ms = src_num_var("ms")
@@ -213,10 +215,11 @@ fn prove_source_helpers() -> Unit raise {
     }
     @equal.sym(focus(dest))
   })
-  for (name, base, store) in [
-    ("source_ws_load", arr_load, false),
-    ("source_ws_store", arr_store, true),
-  ] {
+  for
+    (name, base, store) in [
+      ("source_ws_load", arr_load, false),
+      ("source_ws_store", arr_store, true),
+    ] {
     let base_args = [
         src_value_var("v"),
         src_value_var("l"),
@@ -239,10 +242,14 @@ fn prove_source_helpers() -> Unit raise {
       @bool.gen_all(@simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(step)),
     )
     if !store {
-      for (cname, c_q) in [
-        ("source_ws_const_1", @quote.q("val((word(1) : Word[32])) == 1")),
-        ("source_ws_const_256", @quote.q("val((word(256) : Word[32])) == 256")),
-      ] {
+      for
+        (cname, c_q) in [
+          ("source_ws_const_1", @quote.q("val((word(1) : Word[32])) == 1")),
+          (
+            "source_ws_const_256",
+            @quote.q("val((word(256) : Word[32])) == 256"),
+          ),
+        ] {
         let val_eq = @tactics.prove(
           @quote.elab_term(c_q),
           seq([
@@ -408,11 +415,7 @@ fn prove_source_helpers() -> Unit raise {
       gen(),
       @tactics.disch_tac,
       @tactics.mp_tac(@bool.spec(src_num_var("i"), len_words)),
-      asimp([
-        thm("length_formula_correct"),
-        @pair.thm("FST"),
-        @pair.thm("SND"),
-      ]),
+      asimp([thm("length_formula_correct"), @pair.thm("FST"), @pair.thm("SND")]),
     ]),
   )
   let dist_words = @logic.lemma_q(
@@ -681,11 +684,7 @@ fn prove_inflate_raw_source() -> Unit raise {
       @tactics.thenl(
         @class.cond_cases_tac,
         @list.List([
-          seq([
-            arw(["zraw", "zmember_ret", "zkind"].map(thm)),
-            calc(),
-            rw([]),
-          ]),
+          seq([arw(["zraw", "zmember_ret", "zkind"].map(thm)), calc(), rw([])]),
           seq([
             @tactics.mp_tac(
               @bool.ispecl(
@@ -756,8 +755,8 @@ fn prove_inflate_raw_source() -> Unit raise {
   let args = src_value_var("args")
   let zs = @kernel.mk_var("zs", @kernel.type_of(zeros_val))
   let abi = [
-    src, base, shift, dst, dp, work, nw, m0, m1, input, buf, seed, origin, win,
-    fp, args,
+    src, base, shift, dst, dp, work, nw, m0, m1, input, buf, seed, origin, win, fp,
+    args,
   ]
   let ctx = abi + [zs]
   let pre_tmpl = @quote.elab_term(
@@ -836,10 +835,7 @@ fn prove_inflate_raw_source() -> Unit raise {
   ])
   let use_ref = seq([
     @tactics.mp_tac(spec_ref),
-    @tactics.thenl(
-      @tactics.ants_tac,
-      @list.List([arw([]), @tactics.disch_tac]),
-    ),
+    @tactics.thenl(@tactics.ants_tac, @list.List([arw([]), @tactics.disch_tac])),
     @tactics.first_assum(t => @tactics.accept_tac(t)),
   ])
   let ent_post = seq([

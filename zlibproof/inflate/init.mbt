@@ -1,32 +1,54 @@
-// The RFC 1950 and 1951 definitions are independent of the machine.
-// The binary refinement below relates their results to the release export.
+// RFC 1951 raw DEFLATE proof rules and total-correctness proofs for the
+// `#hol.wat` source inline-WAT kernels in `zlib.wasm/raw/inflate/`.
 
 ///|
 using @logic {
-  body_post,
-  body_pre,
-  call_post,
-  call_pre,
-  fprop,
+  arith,
+  def,
+  have,
   heap,
   hprop,
-  program,
+  lemma,
   rty,
   sassn,
-  solve,
-  subst_vars,
-  sym_prove,
-  thm,
-  w32,
-  w8,
-  def,
-  lemma,
   section,
   seq,
+  solve,
+  subst_vars,
+  thm,
   ths,
   tm,
-  have,
-  arith,
+  w32,
+}
+
+///|
+using @proofutil {
+  arw,
+  as_word,
+  asimp,
+  at,
+  beta,
+  both,
+  bs,
+  calc,
+  cell,
+  exs,
+  frame,
+  gen,
+  hol_list,
+  i32,
+  ns,
+  region,
+  rw,
+  specialize,
+  split_loop,
+  star_rules,
+  stars,
+  strip,
+  take_star,
+  val_words_tac,
+  values,
+  zero,
 }
 
 ///|
@@ -46,7 +68,6 @@ pub fn load() -> Unit raise {
 
 ///|
 fn build() -> Unit raise {
-  build_binary()
   prove_source()
 }
 
@@ -75,45 +96,10 @@ pub fn dependencies() -> String raise {
 }
 
 ///|
-pub using @proofutil {
-  rw,
-  arw,
-  at,
-  bs,
-  ns,
-  i32,
-  v128,
-  hol_list,
-  values,
-  zero,
-  as_word,
-  stars,
-  cell,
-  frame,
-  region,
-  star_rules,
-  specialize,
-  gen,
-  strip,
-  calc,
-  asimp,
-  both,
-  exs,
-  have_tm,
-  val_words_tac,
-  take_star,
-  beta,
-  split_loop,
-}
-
-///|
-using @proofutil { zeros_tac, arity_tac }
-
-///|
 /// Define by primitive recursion only. Keep the original equations for
 /// rewriting and the review listing, including constructor case splits.
 #callsite(autofill(loc))
-pub fn prim(
+fn prim(
   name : String,
   eqs : String,
   on~ : String = "num",

@@ -4,33 +4,16 @@
 
 ///|
 let fast_hist = "(hist : \{bs})"
-
 ///|
 let fast_hlen = "LENGTH(\{fast_hist})"
-
 ///|
 let fast_bounds = "\{fast_hlen} <= 32768 && \{chunk} <= 32768 && val(\{hp})+\{fast_hlen} <= 4294967296 && val(\{src})+\{chunk} <= 4294967296"
-
 ///|
 let fast_spans : Array[String] = ["pts(val(\{hp}),\{fast_hist})","pts(val(\{src}),\{xs})"]
-
 ///|
 let fast_span_vars = "∀ hp : Word[32], ∀ hist : \{bs}, ∀ src : Word[32], ∀ xs : \{bs}, "
-
 ///|
 let word_list = "List[Word[32]]"
-
-///|
-fn fast_arm() -> Array[@kernel.Term] raise {
-  let ops = @basics.dest_list(@wasm.code_of_wat(role("basic_block").wat)).to_array()
-  @basics.dest_list(@basics.strip_comb(ops[1]).1.to_array()[1]).to_array()
-}
-
-///|
-fn fast_scan_arm() -> Array[@kernel.Term] raise {
-  @basics.dest_list(@basics.strip_comb(fast_arm()[15]).1.to_array()[2]).to_array()
-}
-
 ///|
 fn seed_rules() -> Unit raise {
   let w = @words.thm
@@ -62,18 +45,14 @@ fn seed_rules() -> Unit raise {
     seq([@nums.induct_tac,arw([l("REPLICATE"),thm("words_bytes"),thm("enc_serial"),w("VAL_WORD_0"),
       arith("∀ n : Num, 4*SUC(n) == SUC(SUC(SUC(SUC(4*n))))"),arith("4*0 == 0"),l("APPEND")]),calc(),rw([])]))
 }
-
 ///|
 let fast_heads = "(heads : Word[32])"
-
 ///|
 let fast_slots = "(slots : \{word_list})"
-
 ///|
 fn heads_view(words : String) -> String {
   "arr(val(\{fast_heads}),\{words})"
 }
-
 ///|
 fn head_rules() -> Unit raise {
   let v = "(v : List[Value])"
@@ -109,61 +88,4 @@ fn head_rules() -> Unit raise {
       seq([strip(),@tactics.mp_tac(body),@tactics.assume_tac(at("enc_hash_width",[x])),
         arw([@class.thm("ETA_AX")]+star_rules()),calc(),arw([@arith.thm("ADD_CLAUSES")]+star_rules())]))
   }
-}
-
-///|
-fn seed_loop() -> Fragment raise {
-  let lc = Array::makei(37,i=>"v\{i}")
-  lc[0] = "hp"
-  lc[1] = "word(LENGTH(hist))"
-  lc[2] = "src"
-  lc[3] = "word(LENGTH(xs))"
-  lc[9] = "word(i)"
-  lc[30] = "heads"
-  let temp = [10,12,18,31].map(i=>"tmp\{i}")
-  for i,j in [10,12,18,31] { lc[j] = temp[i] }
-  let args = fast_span_vars+"∀ heads : Word[32], ∀ r : Num, ∀ rp : \{sassn}, "+fast_regs(lc)
-  let mem = stars(fast_spans+[heads_view(fast_slots)],frame)
-  let req = "\{fast_bounds} && 3 <= \{chunk} && val(heads)+65536 <= 4294967296 && LENGTH(slots) == 16384"
-  let temps = temp.map(t=>"∃ \{t} : Word[32], ").join("")
-  let state = (extra : String)=> state_lambda+"vs == NIL && (∃ i : Num, ∃ slots : \{word_list}, "+temps+
-    "\{req} && i <= LENGTH(hist) && (\{extra}) && lc == \{values(lc)} && \{mem}(h))"
-  let pre = state("LENGTH(hist)-i == r")
-  let dec = state("LENGTH(hist)-i < r")
-  let post = state("i == LENGTH(hist)")
-  let test_ = seq([both([thm("val_ule"),thm("wasm_bool_zero"),@equal.gsym(@words.thm("WORD_ADD"))]),val_words_tac()])
-  let read = seq([test_,arw([]),@int.asm_arith_tac])
-  let i = "(i : Num)"
-  let next = seq([test_,exs(["\{i}+1"]),
-    g=>{
-      for (_,a) in g.0 {
-        if @logic.head_name(@kernel.concl(a)) == "star" {
-          let table = @basics.find_term(t=>@logic.args_of(t,"list_update",3) is Some(_),@kernel.concl(a))
-          return @tactics.exists_tac(table)(g)
-        }
-      }
-      raise Failure("missing hash store")
-    },arw([thm("enc_update_length")]),@int.asm_arith_tac])
-  let finish = seq([test_,exs([fast_slots]),have("\{i} == \{fast_hlen}",@int.asm_arith_tac),arw([@arith.thm("LE_REFL")])])
-  let arm = fast_scan_arm()
-  let seed = @basics.dest_list(@basics.strip_comb(arm[7]).1.to_array()[1]).to_array()
-  let ops = @basics.dest_list(@kernel.rand(seed[4])).to_array()
-  let body = fragment("fast_seed_body",args,"rp",pre,ops,post,"CONS(\{dec},labs)",
-    [read,read,read,@int.arith_tac,next,finish],rules=["enc_seed_byte","enc_heads_store"]+store_rules)
-  let project = seq([strip(),arw([]),exs(["\{fast_hlen}-\{i}"]),
-    @tactics.thenl(@tactics.conj_tac,@list.List([@int.asm_arith_tac,
-      seq([exs([i,fast_slots]+temp.map(as_word)),arw([])])]))])
-  let ready = state("true")
-  let looped = body.ranked("fast_seed","r",fast_hlen,ready,project,project)
-  let initial = lc.copy()
-  initial[9] = zero
-  for j in [10,12,18,31] { initial[j] = "v\{j}" }
-  let params = fast_span_vars+"∀ heads : Word[32], ∀ slots : \{word_list}, ∀ rp : \{sassn}, "+fast_regs(initial)
-  let fill = fragment("fast_clear",params,"rp",join_state(initial,req,mem),
-    seed[:4].to_owned(),ready,"labs",[seq([exs(["0","REPLICATE(16384,(word(0) : Word[32]))"]),
-      arw([@lists.thm("LENGTH_REPLICATE")]),@int.arith_tac])],rules=["enc_clear_heads"]+store_rules)
-  let run = fill.then_(looped)
-  @logic.record("enc_fast_seeded",@bool.gen_all(run.safe),kind="theorem")
-  @logic.record("enc_fast_seeded_bound",@bool.gen_all(@bool.disch_all(run.term)),kind="theorem")
-  run
 }

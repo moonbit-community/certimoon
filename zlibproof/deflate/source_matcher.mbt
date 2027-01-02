@@ -3381,7 +3381,7 @@ fn prove_standard_scan_source() -> Unit raise {
     [
       seq([
         src_get_fact_q(
-          "crc_pack_dirty",
+          "enc_pack_dirty",
           [@quote.q("32768"), @quote.q("data")],
           ctx~,
         ),

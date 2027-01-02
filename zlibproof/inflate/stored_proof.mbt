@@ -4,13 +4,13 @@ fn history_mem(cursor~ : Bool = false) -> String {
     ["zbuffer(buf,hist)", "m0", "m1"],
     seed_frame,
     open_work=true,
-    cursor=if cursor { Some("EL(1021,"+ws+")") } else { None },
+    cursor=if cursor { Some("EL(1021," + ws + ")") } else { None },
     scratch="arr(val((work : Word[32]))+8,(ws : \{ws_ty}))",
   )
 }
 
 ///|
-pub fn member_q() -> String {
+fn member_q() -> String {
   state_lambda +
   "vs == \{values([member_result])} && (\{post_facts}) && \{raw_memory(res,fr=seed_frame)}(h)"
 }
@@ -40,7 +40,7 @@ fn member_done() -> @tactics.Tactic raise {
       [@lists.thm("LENGTH_REVERSE"), @arith.thm("LE_REFL"), thm("star_assoc")],
     ),
     calc(),
-    arw([thm("star_assoc"),thm("zroom_open")]),
+    arw([thm("star_assoc"), thm("zroom_open")]),
     @tactics.disch_tac,
     exs([ws]),
     arw([]),
@@ -71,17 +71,12 @@ fn phase_cut() -> Fragment raise {
       @int.asm_arith_tac,
     ])
   }
-  let ls = if source_leaf() {
-    plain_labels()
-  } else {
-    [tokens(), end_block()] + outer_labels()
-  }
   cut(
     "zphase_switch",
     blocks("\{remaining} == outer"),
     ops,
     header_start(),
-    ls,
+    plain_labels(),
     [go(1), go(0)],
   )
 }
@@ -99,8 +94,7 @@ fn header_start() -> String {
 fn member_loop() -> Fragment raise {
   // Header and Tokens are the two phases of a single ranked loop.
   // Both compressed block types share a token loop and the same history.
-  let header = if source_leaf() {
-    phase_cut()
+  let header = phase_cut()
     .then_(header_refill())
     .then_(block_tag())
     .then_(plain_choose())
@@ -109,14 +103,6 @@ fn member_loop() -> Fragment raise {
     .block()
     .then_(dynamic_header())
     .block()
-  } else {
-    phase_cut()
-    .then_(header_refill())
-    .then_(block_tag())
-    .then_(plain_arm())
-    .then_(dynamic_header())
-    .block()
-  }
   let body = header.then_(compressed_tokens()).block().then_(block_end_cut())
   let rank = ranked_by("\{bit_end}-(p : Num)")
   body.ranked("zcommand_loop", "outer", bit_end, initial_blocks(), rank, rank)
@@ -130,10 +116,7 @@ fn header_refill() -> Fragment raise {
 
 ///|
 fn stored_ops() -> Array[@kernel.Term] raise {
-  if source_leaf() {
-    return head_tail()[30:].to_owned()
-  }
-  @basics.dest_list(if_ops(head_tail()[head_if()])).to_array()
+  head_tail()[30:].to_owned()
 }
 
 ///|
@@ -142,7 +125,7 @@ fn stored_parts() -> (Array[@kernel.Term], Array[@kernel.Term]) raise {
   let ops = stored_ops()
   for i, op in ops {
     if @logic.head_name(op) == "Memory_copy" {
-      return (ops[12:i-10].to_owned(), ops[i-10:].to_owned())
+      return (ops[12:i - 10].to_owned(), ops[i - 10:].to_owned())
     }
   }
   raise Failure("expected stored memory.copy")
@@ -217,48 +200,30 @@ fn block_tag() -> Fragment raise {
       @int.asm_arith_tac,
     ])
   }
-  let route = seq([
-    facts,
-    have("\{tag} == 0 || \{tag} == 1 || \{tag} == 2", @int.asm_arith_tac),
-    @tactics.thenl(
-      @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
-      @list.List([choose(0), choose(1), choose(2)]),
-    ),
-  ])
-  if source_leaf() {
-    let src_facts = seq([both([thm("wasm_bool_zero")]), facts])
-    return cut(
-      "zblock_tag",
-      Field::BlockHeader.ready(),
-      head_tail()[:30].to_owned(),
-      plain_entry(),
-      plain_labels(),
-      [
-        fail,
-        seq([src_facts, choose(2)]),
-        seq([
-          src_facts,
-          have("\{tag} == 0 || \{tag} == 1", @int.asm_arith_tac),
-          @tactics.thenl(
-            @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
-            @list.List([choose(0), choose(1)]),
-          ),
-        ]),
-      ],
-    )
-  }
+  let src_facts = seq([both([thm("wasm_bool_zero")]), facts])
   cut(
     "zblock_tag",
     Field::BlockHeader.ready(),
-    head_tail()[:head_if()].to_owned(),
-    guarded_pre(plain_entry(), dyn_entry()),
-    dyn_labels(),
-    [fail, route],
+    head_tail()[:30].to_owned(),
+    plain_entry(),
+    plain_labels(),
+    [
+      fail,
+      seq([src_facts, choose(2)]),
+      seq([
+        src_facts,
+        have("\{tag} == 0 || \{tag} == 1", @int.asm_arith_tac),
+        @tactics.thenl(
+          @tactics.pop_assum(t => @tactics.strip_assume_tac(t)),
+          @list.List([choose(0), choose(1)]),
+        ),
+      ]),
+    ],
   )
 }
 
 ///|
-pub fn sub_test(x : String, y : String, z : String) -> @tactics.Tactic raise {
+fn sub_test(x : String, y : String, z : String) -> @tactics.Tactic raise {
   seq([
     @tactics.mp_tac(at("zsub_lt", [x, y, z])),
     @tactics.thenl(
@@ -282,7 +247,7 @@ fn stored_checks() -> Fragment raise {
     have("\{i}+4 <= \{size}", @int.asm_arith_tac),
     @tactics.strip_assume_tac(at("zlen_bounds", [source, i])),
     both([
-      if source_leaf() { thm("source_half_mul") } else { thm("zhalf") },
+      thm("source_half_mul"),
       @equal.gsym(@words.thm("WORD_ADD")),
       @equal.gsym(thm("zbyte")),
       @equal.gsym(thm("zlen")),
@@ -358,10 +323,15 @@ fn block_end_cut() -> Fragment raise {
     resolve_by("zafter", [thm("zafter"), thm("zbooks")]),
     arw([]),
     take_star(),
-    @tactics.conv_tac(@equal.land_conv(@equal.rator_conv(@logic.focus_region(4)))),
+    @tactics.conv_tac(
+      @equal.land_conv(@equal.rator_conv(@logic.focus_region(4))),
+    ),
     @tactics.disch_then(t => {
       let rest = @basics.strip_comb(@kernel.concl(t)).1.to_array()[1]
-      let rule = @bool.ispecl(@list.List([tm(as_word("work")),rest,tm("(h : \{heap})"),tm(ws)]),thm("zfront_get"))
+      let rule = @bool.ispecl(
+        @list.List([tm(as_word("work")), rest, tm("(h : \{heap})"), tm(ws)]),
+        thm("zfront_get"),
+      )
       seq([@tactics.assume_tac(t), @tactics.mp_tac(rule), arw(star_rules())])
     }),
   ])
@@ -408,7 +378,9 @@ fn stored_copy() -> Fragment raise {
     take_star(),
     val_words_tac(),
     asimp([
-      thm("zstored_bulk"), thm("zstored_slice"), thm("le_bits"),
+      thm("zstored_bulk"),
+      thm("zstored_slice"),
+      thm("le_bits"),
       @equal.gsym(@words.thm("WORD_ADD")),
     ]),
     strip(),

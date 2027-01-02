@@ -17,9 +17,7 @@ fn define_member() -> Unit raise {
       on="memberResult",
     )
   }
-  def(
-    "zend", "zend(i,hist) == MemberResultOf(0,i,hist)",
-  )
+  def("zend", "zend(i,hist) == MemberResultOf(0,i,hist)")
   def(
     "zcommit",
     (
@@ -48,8 +46,7 @@ fn define_member() -> Unit raise {
     doc="The origin and successful cursor are absolute byte offsets in the supplied source.",
   )
   def(
-    "raw_observe",
-    "raw_observe(res) == (if zkind(res) == 0 { Ok(zout(res),zpos(res)) } else if zkind(res) == 2 { OutputFull } else { Invalid })",
+    "raw_observe", "raw_observe(res) == (if zkind(res) == 0 { Ok(zout(res),zpos(res)) } else if zkind(res) == 2 { OutputFull } else { Invalid })",
   )
   let _ = lemma(
     "stored_length",
@@ -122,8 +119,12 @@ fn prove_member_refinement() -> Unit raise {
     seq([
       strip(),
       have("!((size : Num) < 4096)", @int.asm_arith_tac),
-      arw([thm("zraw"), thm("inflate_raw_seeded"), thm("zscan_refines_walk"),
-        arith("∀ x : Num, 1+x == SUC(x)")]),
+      arw([
+        thm("zraw"),
+        thm("inflate_raw_seeded"),
+        thm("zscan_refines_walk"),
+        arith("∀ x : Num, 1+x == SUC(x)"),
+      ]),
     ]),
     kind="theorem",
   )

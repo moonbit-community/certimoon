@@ -68,11 +68,7 @@ fn dynamic_rules() -> Unit raise {
 fn head_block() -> @kernel.Term raise {
   let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
   let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
-  if source_leaf() {
-    @kernel.rand(@basics.dest_list(head).head().unwrap())
-  } else {
-    head
-  }
+  @kernel.rand(@basics.dest_list(head).head().unwrap())
 }
 
 ///|
@@ -81,26 +77,12 @@ fn head_tail() -> Array[@kernel.Term] raise {
 }
 
 ///|
-fn head_if() -> Int32 raise {
-  for i, op in head_tail() {
-    if @logic.head_name(op) == "If" {
-      return i
-    }
-  }
-  raise Failure("missing BTYPE dispatch")
-}
-
-///|
 fn dyn_parts(
   index : Int32,
 ) -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
-  let mut ops = if source_leaf() {
-    let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
-    let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
-    @basics.dest_list(head).to_array()[1:].to_owned()
-  } else {
-    head_tail()[head_if() + 1:].to_owned()
-  }
+  let phase = @kernel.rand(@basics.dest_list(member_ops()).head().unwrap())
+  let head = @kernel.rand(@basics.dest_list(phase).head().unwrap())
+  let mut ops = @basics.dest_list(head).to_array()[1:].to_owned()
   for i in 0..<=index {
     let parts = loop_parts(ops)
     if i == index {
@@ -178,9 +160,4 @@ fn plain_choose() -> Fragment raise {
     plain_labels(),
     [fixed, stored],
   )
-}
-
-///|
-fn plain_arm() -> Fragment raise {
-  plain_choose().then_(stored_checks()).then_(stored_copy()).guarded()
 }

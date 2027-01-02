@@ -2,7 +2,7 @@
 // missing rank cannot justify a load from the unused end of the symbol array.
 
 ///|
-pub let ws = "(ws : List[Word[32]])"
+let ws = "(ws : List[Word[32]])"
 
 ///|
 fn specialize_index(x : String, name~ : String = "e") -> @tactics.Tactic {

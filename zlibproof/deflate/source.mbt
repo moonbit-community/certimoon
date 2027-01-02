@@ -1,7 +1,7 @@
 // Total-correctness proofs for the 23 `#hol.wat` source inline-WAT kernels
 // in `zlib.wasm/raw/deflate/*.mbt`, built directly from `@wasm.WasmFunc`
 // values using typed `@kernel.Term`s and compile-time `@quote` elaboration
-// (zero `code_of_wat` or `parse_term`).
+// (zero legacy WAT string parsing or `parse_term`).
 
 ///|
 fn src_num_var(name : String) -> @kernel.Term raise {
@@ -438,7 +438,7 @@ fn Fragment::src_ranked(
     ]
   let rule = @equal.conv_rule(
     beta(),
-    @bool.ispecl(@list.List(args), thm("crc_loop_safe")),
+    @bool.ispecl(@list.List(args), thm("enc_loop_safe")),
   )
   let (all_body, points) = @basics.dest_conj(
     @basics.dest_imp(@kernel.concl(rule)).0,
@@ -488,10 +488,10 @@ fn Fragment::src_ranked(
 fn Fragment::src_block(self : Fragment) -> Fragment raise {
   let a = @basics.strip_comb(@kernel.concl(self.safe)).1.to_array()
   let args = a[:8].to_owned() + [@kernel.rand(a[8])]
-  let safe_rule = @bool.ispecl(@list.List(args), thm("crc_block_safe"))
+  let safe_rule = @bool.ispecl(@list.List(args), thm("enc_block_safe"))
   let term_rule = @bool.ispecl(
     @list.List(args + [@kernel.rand(@kernel.concl(self.term))]),
-    thm("crc_block_term"),
+    thm("enc_block_term"),
   )
   let (p, rest) = @basics.dest_conj(
     @basics.dest_imp(@kernel.concl(safe_rule)).0,

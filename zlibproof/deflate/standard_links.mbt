@@ -3,16 +3,8 @@
 
 ///|
 let chain_ptr = "(prev : Word[32])"
-
 ///|
 let chain_data = "(data : \{bs})"
-
-///|
-let chain_mem = "pts(val(\{chain_ptr}),\{chain_data})"
-
-///|
-let chain_bounds = "val(\{chain_ptr})+131072 <= 4294967296 && LENGTH(\{chain_data}) == 131072"
-
 ///|
 fn chain_access() -> Unit raise {
   let v = "(v : List[Value])"
@@ -226,35 +218,4 @@ fn chain_access() -> Unit raise {
           ]),
         ])),
       ]))]))
-}
-
-///|
-fn chain_ops() -> Array[@kernel.Term] raise {
-  std_ops("standard_scan")
-}
-
-///|
-fn chain_body(op : @kernel.Term) -> Array[@kernel.Term] raise {
-  @basics.dest_list(@basics.strip_comb(op).1.to_array()[1]).to_array()
-}
-
-///|
-fn chain_cursor() -> Array[@kernel.Term] raise {
-  chain_body(@basics.dest_list(@kernel.rand(chain_ops()[20])).to_array()[4])
-}
-
-///|
-fn chain_probes() -> Array[@kernel.Term] raise {
-  let (_,body,_) = split_loop(@kernel.rand(chain_body(chain_cursor()[2])[0]))
-  chain_body(@basics.dest_list(body).to_array()[0])
-}
-
-///|
-fn chain_registers() -> Array[String] {
-  let lc = Array::makei(30,j=>"v\{j}")
-  lc[0] = "hp"
-  lc[1] = "word(LENGTH(hist))"
-  lc[2] = "src"
-  lc[3] = "word(LENGTH(xs))"
-  lc
 }

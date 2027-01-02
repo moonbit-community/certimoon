@@ -1,7 +1,7 @@
 // Source inline-WAT total-correctness proofs for the 5 dynamic-Huffman
 // kernels in `zlib.wasm/raw/deflate/dynamic.wasm.mbt`, reusing the domain
 // specifications and math lemmas from `standard_*.mbt` and `fast_*.mbt`
-// directly over `@wasm.WasmFunc` terms (zero `code_of_wat` / `parse_term`).
+// directly over `@wasm.WasmFunc` terms (zero `parse_term`).
 
 ///|
 fn prove_source_dynamic_access_rules() -> Unit raise {

@@ -71,10 +71,7 @@ fn run_decode() -> Fragment raise {
   let ok = seq([
     witnesses({ "j": j }),
     facts,
-    get_fact(
-      if source_leaf() { "source_run_select" } else { "zrun_select" },
-      [j],
-    ),
+    get_fact("source_run_select", [j]),
     @tactics.pop_assum(t => {
       @tactics.strip_assume_tac(specialize(t, [partial_lengths]))
     }),
@@ -148,10 +145,7 @@ fn run_extra() -> Fragment raise {
   let sum = "LENGTH(\{partial_lengths})+(\{rep})"
   let target = "(nll : Num)+(nd : Num)"
   let facts = seq([
-    get_fact(
-      if source_leaf() { "source_run_select" } else { "zrun_select" },
-      [run_symbol],
-    ),
+    get_fact("source_run_select", [run_symbol]),
     @tactics.pop_assum(t => {
       @tactics.strip_assume_tac(specialize(t, [partial_lengths]))
     }),

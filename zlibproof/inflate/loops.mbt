@@ -2,7 +2,7 @@
 // hiding its rank. The same body, with the rank visible, feeds sl_loop_term.
 
 ///|
-pub let state_lambda : String = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => "
+let state_lambda : String = "(vs : List[Value]) => (lc : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => "
 
 ///|
 let state_all : String = "∀ vs : List[Value], ∀ lc : List[Value], ∀ gs : List[Value], ∀ ms : Num, ∀ h : \{heap}, "
@@ -108,7 +108,7 @@ fn rank_safety() -> Unit raise {
 }
 
 ///|
-pub(all) struct Fragment {
+priv struct Fragment {
   safe : @kernel.Thm
   term : @kernel.Thm
 }
@@ -123,7 +123,7 @@ fn ok_specs() -> @kernel.Thm raise {
 }
 
 ///|
-pub fn Fragment::then_(a : Fragment, b : Fragment) -> Fragment raise {
+fn Fragment::then_(a : Fragment, b : Fragment) -> Fragment raise {
   let rule = @drule.match_mp(thm("sl_seq_g"))(@bool.conj(a.safe, b.safe))
   let app = @simp.pure_rewrite_conv(ths([@lists.thm("APPEND")]))
   let safe = @equal.conv_rule(
@@ -134,7 +134,7 @@ pub fn Fragment::then_(a : Fragment, b : Fragment) -> Fragment raise {
 }
 
 ///|
-pub fn fragment(
+fn fragment(
   name : String,
   vars : String,
   rp : String,
@@ -169,7 +169,7 @@ pub fn fragment(
 }
 
 ///|
-pub fn Fragment::ranked(
+fn Fragment::ranked(
   body : Fragment,
   name : String,
   variable : String,
@@ -362,7 +362,7 @@ fn block_rules() -> Unit raise {
 }
 
 ///|
-pub fn Fragment::block(body : Fragment) -> Fragment raise {
+fn Fragment::block(body : Fragment) -> Fragment raise {
   let a = @basics.strip_comb(@kernel.concl(body.safe)).1.to_array()
   let args = a[:8].to_owned() + [@kernel.rand(a[8])]
   let safe = @bool.ispecl(@list.List(args), thm("zblock_safe"))

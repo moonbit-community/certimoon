@@ -45,8 +45,8 @@ fn command_rules() -> Unit raise {
     "∀ last : Num, ∀ literals : \{ns}, ∀ distances : \{ns}, zscan(SUC(fuel),seed,win,input,cap,ZState(p,hist,Tokens(last == 1,literals,distances))) == ztoken(seed,win,input,cap,fuel,p,hist,last,literals,distances,zsearch(input,p,literals,0,0))",
     rw(
       [
-        "zscan", "seed_command", "zphase", "cursor", "history", "phase_command", "ztoken",
-        "zsearch_start",
+        "zscan", "seed_command", "zphase", "cursor", "history", "phase_command",
+        "ztoken", "zsearch_start",
       ].map(thm) +
       [
         @ind_types.distinctness("phase"),

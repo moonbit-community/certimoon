@@ -2,7 +2,7 @@
 // byte, using the quotient/remainder equation at each bit position.
 
 ///|
-pub let input_vars : String = "∀ input : List[Word[8]], ∀ i : Num, "
+let input_vars : String = "∀ input : List[Word[8]], ∀ i : Num, "
 
 ///|
 fn bit_rules() -> Unit raise {

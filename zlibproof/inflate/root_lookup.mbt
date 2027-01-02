@@ -43,9 +43,7 @@ fn Alphabet::top_up(
 fn Book::root_parts(
   self : Book,
 ) -> (Array[@kernel.Term], @kernel.Term, Array[@kernel.Term]) raise {
-  loop_parts(
-    search_block(self is LitBook)[if source_leaf() { 1 } else { 4 }:].to_owned(),
-  )
+  loop_parts(search_block(self is LitBook)[1:].to_owned())
 }
 
 ///|

@@ -1,7 +1,7 @@
 // Independent statements for the 23 `#hol.wat` inline-WAT DEFLATE source
 // kernel theorems (`deflate_<fn>_source_code` and `deflate_<fn>_source_total`).
 // Like `release.mbt`, this file does not inspect proof conclusions, specialize
-// theorems, call proof statement builders, or use `parse_term` / `code_of_wat`.
+// theorems, call proof statement builders, or use `parse_term`.
 
 ///|
 fn rel_stars(

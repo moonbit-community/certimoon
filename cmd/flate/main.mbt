@@ -1,5 +1,6 @@
-// Replay WasmCert, the core logic and the complete flate decoder in a fresh
-// process with interface fast loading disabled. Emit one JSON record.
+// Replay WasmCert, the core logic and the `#hol.wat` source raw DEFLATE
+// inflate kernels in a fresh process with interface fast loading disabled.
+// Emit one JSON record.
 
 ///|
 fn main {
@@ -14,21 +15,17 @@ fn main {
     println("usage: flate verify")
     @env.exit(2)
   }
-  let report = @logic.verify_release(
-    "inflateproof", @inflateproof.load, () => {
-      let roots = @inflateproof.release_roots()
-      assert_eq(roots.length(), 6)
-      for
-        name in [
-          "flate_inflate_total", "flate_inflate_dict_total",
-          "publish_source_code", "publish_source_total",
-          "inflate_raw_source_code", "inflate_raw_source_total",
-        ] {
-        assert_true(roots.contains(name))
-      }
-      roots
-    },
-  ) catch {
+  let report = @logic.verify_release("inflateproof", @inflateproof.load, () => {
+    let roots = @inflateproof.release_roots()
+    let names = [
+      "publish_source_code", "publish_source_total", "inflate_raw_source_code", "inflate_raw_source_total",
+    ]
+    assert_eq(roots.length(), names.length())
+    for name in names {
+      assert_true(roots.contains(name), msg=name)
+    }
+    roots
+  }) catch {
     e => {
       let row : Json = { "status": "FAIL", "error": e.to_string() }
       println(row.stringify())

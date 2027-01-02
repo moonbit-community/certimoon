@@ -3,59 +3,24 @@
 // return is allowed to leave a partially constructed header in them.
 
 ///|
-let prep_args : Array[String] = ["base","nl","nd","nc","frontws","heads0"]
-
-///|
-let prep_bounds = "257 <= (nl : Num) && nl <= 286 && 1 <= (nd : Num) && nd <= 30 && 4 <= (nc : Num) && nc <= 19"
-
-///|
 let prep_room = "val(\{order_base})+4688 <= 4294967296 && LENGTH(\{freq_front}) == 1152"
-
-///|
-let prep_req = "\{prep_bounds} && \{prep_room} && LENGTH(\{fast_heads0}) == 20"
-
-///|
-let prep_sizes = "word(14+256*(((nl : Num)-257)+32*(((nd : Num)-1)+32*((nc : Num)-4))))"
-
-///|
-let prep_eob = "!((word_zx(EL(2560,words_bytes(\{freq_front}))) : Word[32]) == word(0))"
-
 ///|
 fn prep_mem(slots : String) -> String {
   order_mem("APPEND(\{freq_front},\{slots})")
 }
-
-///|
-fn prep_prefix(i : String,s : String) -> String {
-  "enc_cl_prefix(\{freq_front},(nc : Num),\{prep_sizes},\{i},\{s})"
-}
-
-///|
-fn prepare_spec() -> FunctionSpec {
-  let f = function_spec("prepare_header",prep_args,["base","word(nl)","word(nd)","word(nc)"],2,
-    prep_mem(fast_heads0),zero,frame,requires=prep_req)
-  let post = "(args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => "+
-    "∃ rc : Word[32], ∃ slots : \{word_list}, args == \{values(["rc"])} && LENGTH(slots) == 20 && \{prep_mem(fast_slots)}(h) && "+
-    "(!(rc == word(0)) → rc == word(1) && \{prep_eob} && \{prep_prefix("19",fast_slots)})"
-  {..f,post}
-}
-
 ///|
 fn prep_select(i : String) -> String {
   "(word_zx(EL(\{i}+16,words_bytes(\{freq_front}))) : Word[32])"
 }
-
 ///|
 fn prep_width(i : String) -> String {
   let sym = prep_select(i)
   "(word_zx(EL(val(word_jshl(\{sym},word(2)))+2816,words_bytes(\{freq_front}))) : Word[32])"
 }
-
 ///|
 fn prep_field(i : String) -> String {
   "word_or(word_jshl(\{prep_width(i)},word(8)),word(3))"
 }
-
 ///|
 fn prep_prefix_rules() -> Unit raise {
   let i = "(i : Num)"
@@ -91,7 +56,6 @@ fn prep_prefix_rules() -> Unit raise {
     "list_update(APPEND(frontws,slots),i+LENGTH(frontws),x) == APPEND(frontws,list_update(slots,i,x))",
     seq([@lists.list_induct_tac,arw([l("APPEND"),l("LENGTH"),add,@wasm.thm("list_update")])]))
 }
-
 ///|
 fn prep_access() -> Unit raise {
   let w = @words.thm
@@ -138,76 +102,6 @@ fn prep_access() -> Unit raise {
     seq([strip(),@tactics.mp_tac(@bool.ispec(tm(x),w("WORD_VAL"))),@tactics.disch_then(t=>@simp.once_rewrite_tac(ths([@equal.gsym(t)]))),
       rw([w("word_jshl"),w("VAL_WORD"),w("DIMINDEX_32")]),calc(),rw([w("WORD_SHL_WORD")]),calc(),val_words_tac(),@int.asm_arith_tac]))
 }
-
-///|
-let prep_vars : String = prep_args.map(v=>"∀ \{typed(v)}, ").join("")+"∀ fp : \{rty}, ∀ labs : List[\{sassn}], "
-
-///|
-let prep_params : Array[String] = ["base","word(nl)","word(nd)","word(nc)"]
-
-///|
-fn prep_state(test_ : String, through? : String = "i") -> String {
-  let prog = prep_prefix(through,fast_slots)
-  state_lambda+"vs == NIL && (∃ i : Num, ∃ slots : \{word_list}, ∃ tmp : Word[32], "+
-    "\{prep_req} && \{prep_eob} && LENGTH(slots) == 20 && (\{test_}) && \{prog} && "+
-    "lc == \{values(prep_params+["word(i)","tmp"])} && \{prep_mem(fast_slots)}(h))"
-}
-
-///|
-let prep_rules : Array[String] = ["enc_prepare_load","enc_prepare_eob","enc_prepare_sizes","enc_prepare_field"]+@logic.step_rules
-
-///|
-fn prep_iter(f : FunctionSpec) -> Fragment raise {
-  let i = "(i : Num)"
-  let j = "(i' : Num)"
-  let next = "(slots' : \{word_list})"
-  let w = @words.thm
-  let test_ = seq([both([thm("wasm_bool_zero"),thm("val_ugt"),thm("val_ult"),@equal.gsym(w("WORD_ADD")),
-    arith("∀ a : Num, ∀ b : Num, (a > b) == (b < a)")]),val_words_tac()])
-  let byte = seq([val_words_tac(),arw([]),@int.asm_arith_tac])
-  let lookup = seq([val_words_tac(),arw([]),@tactics.match_mp_tac(thm("enc_cl_byte_addr")),
-    rw([thm("enc_byte_index")])])
-  let push = seq([test_,exs([i,"list_update(\{fast_slots},\{i}+1,\{prep_field(i)})"]),
-    asimp([thm("enc_update_length"),thm("enc_cl_write")])])
-  let omit = seq([test_,exs([i,fast_slots]),asimp([thm("enc_cl_omit")])])
-  let fail = seq([return_value(),exs([values([zero])]),rw([]),exs([as_word(zero),fast_slots]),arw([])])
-  let step = seq([test_,exs(["\{j}+1",next]),arw([]),@int.asm_arith_tac])
-  let done = seq([test_,have("\{j}+1 == 19",@int.asm_arith_tac),exs([next]),@tactics.pop_assum(t=>both([t])),arw([])])
-  let finish = body_post("(\{f.post})")
-  let ops = @basics.dest_list(@kernel.rand(std_ops(f.name)[25])).to_array()
-  let loop_ = fragment("std_prepare_loop",prep_vars+"∀ r : Num, ",finish,prep_state("i < 19 && 19-i == r"),
-    ops,prep_state("i == 19",through="19"),"CONS(\{prep_state("i < 19 && 19-i < r")},labs)",
-    [byte,lookup,push,fail,omit,@int.arith_tac,step,done],rules=prep_rules,
-    afters=[prep_state("i < 19 && 19-i == r",through="i+1")])
-  let project = seq([strip(),arw([]),exs(["19-\{i}"]),@tactics.thenl(@tactics.conj_tac,@list.List([
-    @int.asm_arith_tac,seq([exs([i,fast_slots,as_word("tmp")]),arw([])])]))])
-  loop_.ranked("std_prepare","r","19",prep_state("i < 19"),project,project)
-}
-
-///|
-fn prove_prepare(f : FunctionSpec) -> (@kernel.Thm,Fragment) raise {
-  let loop_ = prep_iter(f)
-  let ops = std_ops(f.name)
-  let w = @words.thm
-  let begin = join_state(prep_params+[zero,zero],prep_req,prep_mem(fast_heads0))
-  let valid = join_state(prep_params+[zero,zero],prep_req+" && "+prep_eob,prep_mem(fast_heads0))
-  let finish = body_post("(\{f.post})")
-  let ret = seq([return_value(),exs([values([zero])]),rw([]),exs([fast_heads0]),arw([])])
-  let ns = ["(nl : Num)","(nd : Num)","(nc : Num)"]
-  let limits = ["257","1","4"]
-  let enter = seq(ns.mapi((i,v)=>get_fact("enc_sub",[v,limits[i]]))+
-    [get_fact("enc_header_packed",ns),exs(["0","list_update(\{fast_heads0},0,\{prep_sizes})"]),
-      take_star(),arw([w("word_jshl"),w("VAL_WORD"),w("DIMINDEX_32"),thm("enc_update_length")]),calc(),
-      asimp([thm("enc_cl_start")])])
-  let init = fragment("std_prepare_entry",prep_vars,finish,begin,ops[:25].to_owned(),prep_state("i < 19"),"labs",
-    [ret,enter],rules=prep_rules,afters=[valid])
-  let done = fragment("std_prepare_done",prep_vars,finish,prep_state("i == 19",through="19"),ops[26:].to_owned(),finish,"labs",
-    [seq([subst_vars(),exs([fast_slots]),arw([])])])
-  let p = body_pre("(\{f.pre})","(args : List[Value])",f.zeros())
-  let proof = init.subst([]).then_(loop_).then_(done.subst([])).pre(tm(p),seq([strip(),arw([@lists.thm("APPEND")])]))
-  proposal_leaf(f,proof.subst([("(labs : List[\{sassn}])","[\{finish}]")]))
-}
-
 ///|
 /// Substitute the actual serialized permutation into the byte loads of
 /// prepare_header. The field tape uses byte 0 of each packed CL entry.

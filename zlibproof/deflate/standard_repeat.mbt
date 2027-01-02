@@ -7,40 +7,29 @@ let repeat_parts : Array[String] = [
   "arr(val(\{order_base})+1536,\{tariff_ll})",
   "arr(val(\{order_base})+2688,\{tariff_dl})",
 ]
-
 ///|
 let repeat_mem : String = stars(repeat_parts,frame)
-
 ///|
 let repeat_tree : String = "val(\{order_base})+32768 <= 4294967296 && LENGTH(\{alpha_ll}) <= 286 && LENGTH(\{alpha_dl}) <= 30 && "+
   "enc_shape(ll,15,false) && enc_shape(dl,15,true)"
-
 ///|
 let repeat_ls = "APPEND(\{alpha_ll},\{alpha_dl})"
-
 ///|
 let repeat_size = "LENGTH(\{alpha_ll})+LENGTH(\{alpha_dl})"
-
 ///|
 let repeat_scope = "∀ base : Word[32], ∀ ll : List[Num], ∀ dl : List[Num], ∀ fp : \{rty}, "
-
 ///|
 let repeat_j = "(j : Num)"
-
 ///|
 let repeat_k = "(k : Num)"
-
 ///|
 let repeat_len = "(span : Num)"
-
 ///|
 let repeat_x = "(prev : Num)"
-
 ///|
 fn repeat_same(k : String) -> String {
   "enc_repeated(\{width_ls},\{repeat_j},\{k},\{repeat_x})"
 }
-
 ///|
 fn repeat_rules() -> Unit raise {
   let l = @lists.thm
@@ -67,7 +56,6 @@ fn repeat_rules() -> Unit raise {
         solve(seq([get_fact("enc_code_depth",[ls,idx,"15","(\{dist} : Bool)"],tac=seq([arw([]),@int.asm_arith_tac])),arw([])]))
       })))]))
 }
-
 ///|
 fn repeat_read() -> Unit raise {
   let j = repeat_j
@@ -104,60 +92,4 @@ fn repeat_read() -> Unit raise {
     seq([strip(),rw([thm("wasm_bool_zero"),thm("val_ugt"),@lists.thm("EL_APPEND"),
       arith("∀ a : Num, ∀ b : Num, (a > b) == (b < a)")]),val_words_tac(),
       @tactics.thenl(@class.asm_cases_tac(tm("\{j} < \{n}")),@list.List(cases.map(t=>seq([arw([]),t]))))]))
-}
-
-///|
-fn repeat_ops() -> Array[@kernel.Term] raise {
-  @basics.dest_list(@kernel.rand(std_ops("validate_runs")[6])).to_array()
-}
-
-///|
-fn repeat_pass() -> Fragment raise {
-  let k = repeat_k
-  let j = repeat_j
-  let span = repeat_len
-  let x = repeat_x
-  let lc = Array::makei(16,i=>"v\{i}")
-  lc[0]="base"
-  lc[1]="word(LENGTH(\{alpha_ll}))"
-  lc[2]="word(LENGTH(\{alpha_dl}))"
-  lc[13]="word(\{x})"
-  let vars = "∀ base : Word[32], ∀ ll : List[Num], ∀ dl : List[Num], ∀ j : Num, ∀ span : Num, ∀ prev : Num, "+fast_regs(lc)
-  let regs = (i : String)=>{
-    let a = lc.copy()
-    a[6]="word(\{j}+(\{i}))"
-    a[9]="word(\{span}-(\{i}))"
-    a
-  }
-  let base = "\{repeat_tree} && \{x} <= 15 && \{j}+\{span} <= \{repeat_size}"
-  let same = (i : String)=>repeat_same(i).replace_all(old=width_ls,new=repeat_ls)
-  let at_ = (test_ : String)=>join_state(regs(k),"\{base} && \{k} < \{span} && \{same(k)} && (\{test_})",repeat_mem)
-    .replace_all(old=state_lambda,new=state_lambda+"∃ k : Num, ")
-  let err = state_lambda+"vs == \{values([zero])} && \{repeat_mem}(h)"
-  let finish = join_state(regs(span),"\{base} && \{same(span)}",repeat_mem)
-  let ops = repeat_ops()
-  let outer = ops[48]
-  let body = @basics.dest_list(@kernel.rand(outer)).to_array()
-  let w = @words.thm
-  let n = "\{j}+\{k}"
-  let rem = "\{span}-\{k}"
-  let checked = seq([get_fact("enc_repeat_width",[order_base,alpha_ll,alpha_dl,n],tac=seq([arw([]),@int.asm_arith_tac])),
-    both([thm("wasm_bool_zero"),@equal.gsym(w("WORD_ADD")),@equal.gsym(w("VAL_EQ"))]),
-    val_words_tac(),get_fact("enc_repeat_more",[repeat_ls,j,k,x],tac=seq([arw([@lists.thm("LENGTH_APPEND")]),@int.asm_arith_tac]))])
-  let advance = seq([@tactics.undisch_then(tm("\{rem} == (z : Num)"),t=>both([@equal.gsym(t)])),get_fact("enc_sub",[rem,"1"]),@tactics.pop_assum(t=>both([t])),@tactics.rule_assum_tac(@simp.rewrite_rule(ths([@equal.gsym(w("VAL_EQ"))]))),val_words_tac(),rw([@equal.gsym(w("WORD_ADD"))])])
-  let back = seq([exs(["(NIL : List[Value])","(NIL : List[Value])"]),rw([@lists.thm("APPEND")]),advance,exs(["\{k}+1"]),arw([arith("∀ j : Num, ∀ k : Num, j+k+1 == j+(k+1)"),
-    arith("∀ n : Num, ∀ i : Num, n-i-1 == n-(i+1)")]),@int.asm_arith_tac])
-  let done = seq([advance,have("\{k}+1 == \{span}",@int.asm_arith_tac),@tactics.pop_assum(t=>both([@equal.gsym(t)])),arw([arith("∀ j : Num, ∀ k : Num, j+k+1 == j+(k+1)"),
-    arith("∀ n : Num, ∀ i : Num, n-i-1 == n-(i+1)")]),@int.asm_arith_tac])
-  let first = "\{base} && \{k} < \{span} && \{same(k)} && \{rem} == z"
-  let mid = join_state(regs(k),first+" && "+same("k+1"),repeat_mem)
-  let iter = fragment("repeat_step",vars+"∀ z : Num, ∀ k : Num, ",err,join_state(regs(k),first,repeat_mem),body,finish,"CONS(\{at_("\{rem} < z")},labs)",
-    [@int.asm_arith_tac,return_value(),seq([checked,arw([])]),@int.arith_tac,back,done],afters=[mid],
-    rules=["enc_repeat_read","enc_select"]+@logic.step_rules).subst([]).hide(["k : Num"])
-  let project = seq([strip(),arw([]),exs([rem]),@tactics.thenl(@tactics.conj_tac,@list.List([
-    @int.asm_arith_tac,seq([exs([k]),arw([])])]))])
-  let proof = iter.ranked("repeat_loop","z","316",at_("true"),project,project)
-  @logic.record("enc_std_repeat",@bool.gen_all(proof.safe),kind="theorem")
-  std_record_bound("std_repeat",proof)
-  proof
 }

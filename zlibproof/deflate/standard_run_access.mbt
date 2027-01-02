@@ -2,61 +2,33 @@
 // starts just after the prepared counts and the nc transmitted widths.
 
 ///|
-let check_nr = "(nr : Num)"
-
-///|
 let check_nc = "(nc : Num)"
-
 ///|
 let check_off = "(\{check_nc}+1)"
-
 ///|
 let check_ws = "(ws : \{word_list})"
-
 ///|
 let check_initial = "(fields0 : \{word_list})"
-
 ///|
 let check_proposed = "(runsw : \{word_list})"
-
 ///|
 let check_cl = "enc_book(\{alpha_cl})"
-
-///|
-let check_vars : Array[String] = ["base","ll","dl","cl","nc","nr","runsw","fields0"]
-
-///|
-let check_req : String = repeat_tree+" && "+record_cl+" && LENGTH(\{check_proposed}) == 429 && 4 <= \{check_nc} && nc <= 19 && "+
-  "1 <= \{check_nr} && nr <= \{repeat_size} && LENGTH(\{check_initial}) == 384"
-
-///|
-let check_arg : Array[String] = [order_base,"word(LENGTH(\{alpha_ll}))","word(LENGTH(\{alpha_dl}))","word(\{check_nc})","word(\{check_nr})"]
-
 ///|
 let check_extra : Array[String] = ["arr(val(\{order_base})+2816,\{check_cl})","arr(val(\{order_base})+2892,\{check_proposed})"]
-
 ///|
 fn check_parts(ws : String) -> Array[String] {
   repeat_parts+check_extra+["arr(val(\{order_base})+4608,\{ws})"]
 }
-
 ///|
 fn check_mem(ws : String) -> String {
   stars(check_parts(ws),frame)
 }
-
 ///|
 let check_data : String = check_mem(check_ws)
-
-///|
-let check_item = "EL(45+\{stream_i},\{check_proposed})"
-
 ///|
 let check_ptr = "word_add(\{order_base},word(4*(\{check_nc}+\{stream_i})))"
-
 ///|
 let check_access : Array[String] = ["enc_check_item","enc_check_code","enc_check_store"]
-
 ///|
 fn run_access_rules() -> Unit raise {
   let a = @arith.thm

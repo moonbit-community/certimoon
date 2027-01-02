@@ -155,35 +155,14 @@ fn Alphabet::select(self : Alphabet) -> Fragment raise {
       @int.asm_arith_tac,
     ])
   }
-  if source_leaf() {
-    let inner = @basics.dest_list(
-      @kernel.rand(search_block(self is Literal)[0]),
-    ).to_array()
-    let step = (k : Int32) => {
-      seq([
-        both([thm("ztoken_scan"), thm("wasm_bool_zero")]),
-        comparisons(),
-        mode(k),
-      ])
-    }
-    return cut(
-      self.name() + "_select",
-      if self is Literal {
-        tokens()
-      } else {
-        distance_start()
-      },
-      inner[:4].to_owned(),
-      self.input(true),
-      self.arms(),
-      [step(2), step(1)],
-    )
+  let inner = @basics.dest_list(@kernel.rand(search_block(self is Literal)[0])).to_array()
+  let step = (k : Int32) => {
+    seq([
+      both([thm("ztoken_scan"), thm("wasm_bool_zero")]),
+      comparisons(),
+      mode(k),
+    ])
   }
-  let choose = seq([
-    both([thm("ztoken_scan")]),
-    @class.asm_cases_tac(tm("(mode : Num) == 1")),
-    @tactics.first(@list.List([solve(mode(1)), mode(2)])),
-  ])
   cut(
     self.name() + "_select",
     if self is Literal {
@@ -191,23 +170,17 @@ fn Alphabet::select(self : Alphabet) -> Fragment raise {
     } else {
       distance_start()
     },
-    search_block(self is Literal)[:3].to_owned(),
-    guarded_pre(self.input(true), self.input(false)),
-    [self.result(), end_block()] + outer_labels(),
-    [choose],
+    inner[:4].to_owned(),
+    self.input(true),
+    self.arms(),
+    [step(2), step(1)],
   )
 }
 
 ///|
 fn Alphabet::fixed_body(self : Alphabet) -> Fragment raise {
-  let (init, refill, _) = if source_leaf() {
-    let inner = @basics.dest_list(
-      @kernel.rand(search_block(self is Literal)[0]),
-    ).to_array()
-    loop_parts(inner[4:].to_owned())
-  } else {
-    split_loop(if_ops(search_block(self is Literal)[3]))
-  }
+  let inner = @basics.dest_list(@kernel.rand(search_block(self is Literal)[0])).to_array()
+  let (init, refill, _) = loop_parts(inner[4:].to_owned())
   let (ops, _, tail) = token_parts(if self is Literal { 0 } else { 2 })
   let seed = self.input(true, seed=true)
   let finish = if self is Literal {
@@ -233,11 +206,6 @@ fn Alphabet::fixed_body(self : Alphabet) -> Fragment raise {
   .then_(self.fixed_prefix(ops))
   .then_(self.decode())
   .then_(finish)
-}
-
-///|
-fn Alphabet::fixed(self : Alphabet) -> Fragment raise {
-  self.fixed_body().guarded()
 }
 
 ///|
@@ -314,25 +282,15 @@ fn Alphabet::advance(self : Alphabet) -> Fragment raise {
     get_fact("zsearch_step", args),
     get_fact(self.name() + "_table", [d]),
     use_words(),
-    both(
-      (if source_leaf() {
-        [@equal.gsym(@words.thm("WORD_MUL")), arith("∀ c : Num, c*2 == 2*c")]
-      } else {
-        []
-      }) +
-      [
-        arith("EXP(2,1) == 2"),
-        @equal.gsym(@words.thm("WORD_ADD")),
-        arith("∀ c : Num, ∀ x : Num, x+2*c == 2*c+x"),
-      ],
-    ),
+    both([
+      @equal.gsym(@words.thm("WORD_MUL")),
+      arith("∀ c : Num, c*2 == 2*c"),
+      arith("EXP(2,1) == 2"),
+      @equal.gsym(@words.thm("WORD_ADD")),
+      arith("∀ c : Num, ∀ x : Num, x+2*c == 2*c+x"),
+    ]),
     if self is Literal {
-      let thr = if source_leaf() {
-        "source_lit_threshold"
-      } else {
-        "zlit_threshold"
-      }
-      seq([get_fact(thr, [d]), use_words()])
+      seq([get_fact("source_lit_threshold", [d]), use_words()])
     } else {
       @tactics.all_tac
     },

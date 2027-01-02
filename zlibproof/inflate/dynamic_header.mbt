@@ -178,7 +178,14 @@ fn count_field(index : Int32) -> Fragment raise {
       consume,
       have("\{p} == \{start}+10", @int.asm_arith_tac),
       get_fact("zbegin_fields", [
-        "(seed : \{bs})", "(win : Num)", source, capacity, "(fuel : Num)", start, history, "(last : Num)",
+        "(seed : \{bs})",
+        "(win : Num)",
+        source,
+        capacity,
+        "(fuel : Num)",
+        start,
+        history,
+        "(last : Num)",
       ]),
       @tactics.mp_tac(at("le_bits_bound", ["5", source, start])),
       @tactics.mp_tac(at("le_bits_bound", ["5", source, start + "+5"])),
@@ -338,7 +345,7 @@ fn cl_read() -> Fragment raise {
   )
   let prep = seq([
     get_fact("zcl_order", [k]),
-    get_fact(if source_leaf() { "source_cl_index" } else { "zcl_index" }, [k]),
+    get_fact("source_cl_index", [k]),
     get_fact("zbits_3", [source, p, b]),
     get_fact("zconsume", [source, p, b, "3"]),
     use_words(),
@@ -388,11 +395,7 @@ fn cl_read() -> Fragment raise {
     cl_done(),
     labels,
     [seq([prep, arw([]), @int.asm_arith_tac]), step(false), step(true)],
-    rules=if source_leaf() {
-      ["zselect32", "zws_store"]
-    } else {
-      ["zselect32", "zselect_raw", "zws_store"]
-    },
+    rules=["zselect32", "zws_store"],
   )
   let rank = ranked_by("\{nc}-\{k}")
   fill

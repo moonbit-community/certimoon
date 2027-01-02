@@ -3,53 +3,28 @@
 
 ///|
 let tariff_ll = "enc_book(\{alpha_ll})"
-
 ///|
 let tariff_dl = "enc_book(\{alpha_dl})"
-
-///|
-let tariff_n = "(inputsize : Num)"
-
 ///|
 let tariff_i = "(i : Num)"
-
-///|
-let tariff_f = "(fixedbits : Num)"
-
-///|
-let tariff_r : String = wire_bits
-
-///|
-let tariff_h = "(headerbits : Num)"
-
 ///|
 let tariff_u = "EL(\{tariff_i},\{workspace_tape})"
-
 ///|
 fn lit_index(x : String) -> String {
   "val(word_and(\{x},word(511)))"
 }
-
 ///|
 fn dist_index(x : String) -> String {
   "val(word_and(word_jushr(\{x},word(14)),word(31)))"
 }
-
 ///|
 fn tariff_cost(n : String) -> String {
   "enc_dynamic_cost(\{n},\{workspace_tape},\{alpha_ll},\{alpha_dl})"
 }
-
 ///|
 fn tariff_covered(n : String) -> String {
   "enc_covered(\{n},\{workspace_tape},\{alpha_ll},\{alpha_dl})"
 }
-
-///|
-fn tariff_rate(i : String) -> String {
-  "\{tariff_h}+EL(256,\{alpha_ll})+\{tariff_cost(i)}"
-}
-
 ///|
 fn tariff_trees() -> String {
   let table = (ls : String,ws : String,allow : String)=>
@@ -57,7 +32,6 @@ fn tariff_trees() -> String {
   "257 <= LENGTH(\{alpha_ll}) && LENGTH(ll) <= 286 && 1 <= LENGTH(\{alpha_dl}) && LENGTH(dl) <= 30 && "+
     table(alpha_ll,tariff_ll,"false")+" && "+table(alpha_dl,tariff_dl,"true")+" && !(EL(256,ll) == 0)"
 }
-
 ///|
 fn tariff_rules() -> Unit raise {
   let ll = alpha_ll
@@ -108,26 +82,20 @@ fn tariff_rules() -> Unit raise {
       have("\{tariff_cost(i)} <= 48*\{i}",seq([@tactics.first_assum(@tactics.match_mp_tac),arw([]),
         strip(),@tactics.first_assum(@tactics.match_mp_tac),@int.asm_arith_tac])),@int.asm_arith_tac]))
 }
-
 ///|
 let tariff_parts : Array[String] = [
   "arr(val(\{wp})+64,\{workspace_tape})",
   "arr(val(\{wp})+329280,\{tariff_ll})",
   "arr(val(\{wp})+330432,\{tariff_dl})",
 ]
-
 ///|
 let tariff_mem : String = stars(tariff_parts,frame)
-
 ///|
 let tariff_space = "val(\{wp})+360512 <= 4294967296 && LENGTH(\{workspace_tape}) == 32768"
-
 ///|
 let tariff_arrays = "∀ work : Word[32], ∀ tape : \{word_list}, ∀ ll : List[Num], ∀ dl : List[Num], ∀ fp : \{rty}, "
-
 ///|
 let tariff_names : Array[String] = ["enc_price_token","enc_price_literal","enc_price_distance","enc_price_eob"]
-
 ///|
 fn tariff_reads() -> Unit raise {
   let v = "(v : List[Value])"

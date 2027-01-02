@@ -11,7 +11,6 @@ fn build_shared() -> Unit raise {
   workspace_rules()
   workspace_access()
   cursor_workspace()
-  sign_rule()
   rank_safety()
   block_rules()
   branch_rules()
@@ -47,21 +46,23 @@ fn build_shared() -> Unit raise {
   copy_rules()
   bulk_rules()
   dict_rules()
-  ignore(prove_frame())
-  ignore(prove_layout())
-  ignore(prove_placement())
 }
 
 ///|
-let base_theory : Ref[@logic.Extension?] = Ref::{ val: None }
+let base_theory : Ref[@logic.Extension?] = Ref::{ val: None, }
 
 ///|
-/// The algebra and framing-independent Wasm rules are shared. Each root
-/// separately replays the loop against its own specialized release leaf.
+/// The algebra and framing-independent Wasm rules for raw DEFLATE.
 pub fn shared() -> @logic.Extension raise {
-  if base_theory.val is Some(t) { return t }
+  if base_theory.val is Some(t) {
+    return t
+  }
   @compressspec.load()
-  let t = @logic.extend_theory("inflateproof/common", build_shared, title="DEFLATE proof rules")
+  let t = @logic.extend_theory(
+    "inflateproof/common",
+    build_shared,
+    title="DEFLATE proof rules",
+  )
   base_theory.val = Some(t)
   t
 }

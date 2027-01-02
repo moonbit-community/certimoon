@@ -35,15 +35,15 @@ test "dependencies of shared proof rules" (t : @test.Test) {
 }
 
 ///|
-test "independently stated release roots including source kernels" {
+test "independently stated source kernel release roots" {
   load()
   let roots = release_roots()
-  assert_eq(roots.length(), 6)
+  assert_eq(roots.length(), 4)
   for name, want in roots {
     let actual = thm(name)
-    assert_true(@kernel.hyp(actual).is_empty())
-    assert_true(@kernel.frees(@kernel.concl(actual)).is_empty())
-    assert_true(@basics.aconv(@kernel.concl(actual), want))
+    assert_true(@kernel.hyp(actual).is_empty(), msg=name)
+    assert_true(@kernel.frees(@kernel.concl(actual)).is_empty(), msg=name)
+    assert_true(@basics.aconv(@kernel.concl(actual), want), msg=name)
   }
   @testkit.check_axioms()
 }

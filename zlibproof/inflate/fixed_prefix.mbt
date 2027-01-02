@@ -81,7 +81,7 @@ fn Alphabet::fixed_prefix(
   let mut left = b
   let mut code = "0"
   let steps = [comparisons()]
-  let skip_rule = if source_leaf() { "source_skip_bit" } else { "zskip_bit" }
+  let skip_rule = "source_skip_bit"
   for i in 0..<width {
     steps.push(get_fact(self.name() + "_zero_rows", ["\{i}"]))
     steps.push(
@@ -114,12 +114,16 @@ fn Alphabet::fixed_prefix(
   }
   let fast = seq(
     steps +
-    (if source_leaf() { [both([@words.thm("WORD_ADD_0")])] } else { [] }) +
     [
+      both([@words.thm("WORD_ADD_0")]),
       // The optimizer folds the initial shift of zero out of the unrolled prefix.
       have(
         "word_and((word(le_bits(\{source},\{p},\{b})) : Word[32]),word(1)) == word(stream_bit(input,p)+0)",
-        seq([rw([@arith.thm("ADD_CLAUSES")]), @tactics.match_mp_tac(thm("zconsume_bit")), @int.asm_arith_tac]),
+        seq([
+          rw([@arith.thm("ADD_CLAUSES")]),
+          @tactics.match_mp_tac(thm("zconsume_bit")),
+          @int.asm_arith_tac,
+        ]),
       ),
       get_fact("zword_sub", [b, "\{width}"]),
       have("\{left} == \{b}-\{width}", @int.asm_arith_tac),

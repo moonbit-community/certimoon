@@ -148,10 +148,7 @@ fn length_cut() -> Fragment raise {
   let apply = seq([
     get_fact("zword_sub", ["(j : Num)", "257"]),
     use_words(),
-    get_fact(
-      if source_leaf() { "source_length_field" } else { "zlength_field" },
-      [j],
-    ),
+    get_fact("source_length_field", [j]),
     use_words(),
     have(
       "!((p : Num) == 0) && !(285 < (j : Num)) && !(j < 256) && !(j == 256)", @int.asm_arith_tac,
@@ -200,10 +197,7 @@ fn distance_decoded() -> String {
 fn distance_cut() -> Fragment raise {
   let base = seq([
     comparisons(),
-    get_fact(
-      if source_leaf() { "source_distance_field" } else { "zdistance_field" },
-      ["(c : Num)"],
-    ),
+    get_fact("source_distance_field", ["(c : Num)"]),
     use_words(),
     witnesses({ "j": "(c : Num)" }),
     arw([]),
@@ -266,14 +260,10 @@ fn extra_cut(is_len : Bool) -> Fragment raise {
       ["zdistance", "distance_command", "zmatch"],
     )
   }
-  let field_rule = if source_leaf() {
-    if is_len {
-      "source_length_field"
-    } else {
-      "source_distance_field"
-    }
+  let field_rule = if is_len {
+    "source_length_field"
   } else {
-    name + "_field"
+    "source_distance_field"
   }
   let read = seq([
     get_fact(field_rule, [j]),
@@ -325,7 +315,7 @@ fn match_cut() -> Fragment raise {
       @int.asm_arith_tac,
     ),
     @logic.split_conjs(),
-    get_fact("seed_copy_inside",["(n : Num)",d,history,"(seed : \{bs})"]),
+    get_fact("seed_copy_inside", ["(n : Num)", d, history, "(seed : \{bs})"]),
   ])
   let full = seq([
     header,
@@ -343,14 +333,10 @@ fn match_cut() -> Fragment raise {
   cut(
     "zmatch_check",
     match_ready(inside=true),
-    ops[22:ops.length()-4].to_owned(),
+    ops[22:ops.length() - 4].to_owned(),
     copy_state(true, "n <= 258"),
     [end_block()] + outer_labels(),
-    [
-      invalid("!(\{d} <= (win : Num))"),
-      full,
-      copy,
-    ],
+    [invalid("!(\{d} <= (win : Num))"), full, copy],
   )
 }
 

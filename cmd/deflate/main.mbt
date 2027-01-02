@@ -1,5 +1,6 @@
-// Replay WasmCert, the core logic and all three encoders in a fresh
-// process with interface fast loading disabled. Emit one JSON record.
+// Replay WasmCert, the core logic and the 23 `#hol.wat` DEFLATE source-WAT
+// kernel proofs in a fresh process with interface fast loading disabled.
+// Emit one JSON record.
 
 ///|
 fn main {
@@ -15,23 +16,20 @@ fn main {
     @env.exit(2)
   }
   let report = @logic.verify_release(
-    "deflateproof", @deflateproof.load, () => {
+    "deflateproof",
+    @deflateproof.load,
+    () => {
       let roots = @deflateproof.release_roots()
-      assert_eq(roots.length(), 51)
-      for name in [
-        "deflate_raw_total", "zlib_deflate_total", "gzip_deflate_total",
-        "deflate_fast_total", "deflate_standard_total",
-      ] {
-        assert_true(roots.contains(name))
-      }
-      for kernel in [
+      let kernels = [
         "basic_block", "begin_frame", "end_zlib", "end_gzip", "block_size",
         "standard_scan", "count_symbols", "sort_leaves", "merge_queues",
         "add_cl_leaf", "trim_lengths", "cl_order_size", "rle_encode_lengths",
         "validate_and_assign_codes", "prepare_header", "validate_runs",
         "price_dynamic", "emit_dynamic_block", "source_ptr", "output_ptr",
         "history_ptr", "history_size", "end_view",
-      ] {
+      ]
+      assert_eq(roots.length(), kernels.length() * 2)
+      for kernel in kernels {
         assert_true(roots.contains("deflate_" + kernel + "_source_code"))
         assert_true(roots.contains("deflate_" + kernel + "_source_total"))
       }

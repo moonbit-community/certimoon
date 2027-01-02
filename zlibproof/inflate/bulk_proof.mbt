@@ -24,9 +24,10 @@ fn bulk_rules() -> Unit raise {
       @tactics.first_assum(t => {
         @tactics.mp_tac(specialize(t, ["(SUC(k) : Num)", "(buf : \{bs})"]))
       }),
-      @tactics.thenl(@tactics.ants_tac, @list.List([
-        @int.asm_arith_tac, rw([a("ADD_CLAUSES"), thm("zrest")]),
-      ])),
+      @tactics.thenl(
+        @tactics.ants_tac,
+        @list.List([@int.asm_arith_tac, rw([a("ADD_CLAUSES"), thm("zrest")])]),
+      ),
       have(
         "∃ b : Word[8], ∃ ys : \{bs}, zrest((k : Num),(buf : \{bs})) == CONS(b,ys)",
         seq([
@@ -46,8 +47,18 @@ fn bulk_rules() -> Unit raise {
     seq([
       @lists.list_induct_tac,
       @nums.induct_tac,
-      arw([l("LENGTH"), a("LT"), a("LT_SUC"), l("EL"), l("HD"), l("TL"),
-        a("ADD_CLAUSES"), take, drop, arith("1 == SUC(0)")]),
+      arw([
+        l("LENGTH"),
+        a("LT"),
+        a("LT_SUC"),
+        l("EL"),
+        l("HD"),
+        l("TL"),
+        a("ADD_CLAUSES"),
+        take,
+        drop,
+        arith("1 == SUC(0)"),
+      ]),
     ]),
   )
   let _ = lemma(
@@ -57,9 +68,19 @@ fn bulk_rules() -> Unit raise {
       @nums.induct_tac,
       rw([thm("stored_bytes"), take, l("APPEND_NIL"), a("ADD_CLAUSES")]),
       strip(),
-      have("(i : Num) < LENGTH(\{source}) && i+1+(n : Num) <= LENGTH(input)", @int.asm_arith_tac),
+      have(
+        "(i : Num) < LENGTH(\{source}) && i+1+(n : Num) <= LENGTH(input)",
+        @int.asm_arith_tac,
+      ),
       @logic.split_conjs(),
-      asimp([thm("zslice_head"), a("ADD1"), l("REVERSE"), l("LENGTH"), app, l("APPEND")]),
+      asimp([
+        thm("zslice_head"),
+        a("ADD1"),
+        l("REVERSE"),
+        l("LENGTH"),
+        app,
+        l("APPEND"),
+      ]),
       @int.asm_arith_tac,
     ]),
   )
@@ -68,8 +89,17 @@ fn bulk_rules() -> Unit raise {
     "∀ n : Num, ∀ hist : \{bs}, REVERSE(copy(n,1,hist)) == APPEND(REVERSE(hist),REPLICATE(n,EL(0,hist)))",
     seq([
       @nums.induct_tac,
-      arw([thm("copy"), a("SUB_REFL"), l("EL"), l("HD"), l("REVERSE"),
-        l("REPLICATE"), app, l("APPEND"), l("APPEND_NIL")]),
+      arw([
+        thm("copy"),
+        a("SUB_REFL"),
+        l("EL"),
+        l("HD"),
+        l("REVERSE"),
+        l("REPLICATE"),
+        app,
+        l("APPEND"),
+        l("APPEND_NIL"),
+      ]),
     ]),
   )
   let h = "LENGTH(\{history})"
@@ -84,18 +114,43 @@ fn bulk_rules() -> Unit raise {
     seq([
       strip(),
       @simp.pure_once_rewrite_tac(ths([l("LIST_EQ")])),
-      have("\{start}+\{cnt} <= LENGTH(\{rev})", seq([rw([l("LENGTH_REVERSE")]), @int.asm_arith_tac])),
-      asimp([l("LENGTH_REVERSE"), l("LENGTH_APPEND"), thm("copy_length"), thm("bulk_slice_length")]),
+      have(
+        "\{start}+\{cnt} <= LENGTH(\{rev})",
+        seq([rw([l("LENGTH_REVERSE")]), @int.asm_arith_tac]),
+      ),
+      asimp([
+        l("LENGTH_REVERSE"),
+        l("LENGTH_APPEND"),
+        thm("copy_length"),
+        thm("bulk_slice_length"),
+      ]),
       strip(),
       rw([l("EL_APPEND"), l("LENGTH_REVERSE")]),
       @class.cond_cases_tac,
       @tactics.try_tac(solve(asimp([thm("copy_prefix")]))),
-      get_fact("el_take", ["drop(\{start},\{rev})", cnt, "\{j}-\{h}"], tac=seq([rw([thm("length_drop"), l("LENGTH_REVERSE")]), @int.asm_arith_tac])),
-      get_fact("el_drop", [rev, start, "\{j}-\{h}"], tac=seq([rw([l("LENGTH_REVERSE")]), @int.asm_arith_tac])),
-      have("\{h}+(\{j}-\{h}) == \{j} && \{start}+(\{j}-\{h}) == \{j}-\{d} && \{j}-\{d} < \{h}", @int.asm_arith_tac),
+      get_fact(
+        "el_take",
+        ["drop(\{start},\{rev})", cnt, "\{j}-\{h}"],
+        tac=seq([
+          rw([thm("length_drop"), l("LENGTH_REVERSE")]),
+          @int.asm_arith_tac,
+        ]),
+      ),
+      get_fact(
+        "el_drop",
+        [rev, start, "\{j}-\{h}"],
+        tac=seq([rw([l("LENGTH_REVERSE")]), @int.asm_arith_tac]),
+      ),
+      have(
+        "\{h}+(\{j}-\{h}) == \{j} && \{start}+(\{j}-\{h}) == \{j}-\{d} && \{j}-\{d} < \{h}",
+        @int.asm_arith_tac,
+      ),
       @logic.split_conjs(),
       @tactics.mp_tac(at("copy_forward_index", [cnt, d, history, "\{j}-\{h}"])),
-      @tactics.thenl(@tactics.ants_tac, @list.List([@int.asm_arith_tac, @tactics.all_tac])) ,
+      @tactics.thenl(
+        @tactics.ants_tac,
+        @list.List([@int.asm_arith_tac, @tactics.all_tac]),
+      ),
       asimp([thm("copy_prefix")]),
     ]),
   )
@@ -123,7 +178,9 @@ fn prove_period() -> Unit raise {
       have(
         "EL(\{d}+\{d}-1,\{history}) == EL(\{d}-1,hist)",
         seq([
-          @tactics.first_x_assum(t => @tactics.mp_tac(@bool.spec(tm("\{d}-1"),t))),
+          @tactics.first_x_assum(t => {
+            @tactics.mp_tac(@bool.spec(tm("\{d}-1"), t))
+          }),
           have("\{d}-1 < d && d-1+d == d+d-1", @int.asm_arith_tac),
           @logic.split_conjs(),
           arw([]),
@@ -135,8 +192,12 @@ fn prove_period() -> Unit raise {
       arw([]),
       @tactics.gen_tac,
       @tactics.struct_cases_tac(@bool.spec(tm(i), @nums.thm("num_CASES"))),
-      rw([@arith.thm("ADD_CLAUSES"), @lists.thm("EL"), @lists.thm("HD"),
-        @lists.thm("TL")]),
+      rw([
+        @arith.thm("ADD_CLAUSES"),
+        @lists.thm("EL"),
+        @lists.thm("HD"),
+        @lists.thm("TL"),
+      ]),
       rw([@lists.thm("EL_CONS")]),
       strip(),
       asimp([arith("∀ i : Num, ∀ d : Num, SUC(i) < d → i < d")]),
@@ -152,10 +213,24 @@ fn prove_period() -> Unit raise {
     seq([
       strip(),
       @tactics.mp_tac(at("copy_forward_index", [d, d, history, j])),
-      @tactics.thenl(@tactics.ants_tac, @list.List([@int.asm_arith_tac, @tactics.all_tac])),
-      get_fact("history_forward", [xs, i], tac=seq([rw([thm("copy_length")]), @int.asm_arith_tac])),
-      get_fact("history_forward", [xs, "\{i}+\{d}"], tac=seq([rw([thm("copy_length")]), @int.asm_arith_tac])),
-      have("\{h}+\{d}-SUC(\{i}) == \{h}+(\{j}) && \{h}+\{d}-SUC(\{i}+\{d}) == \{h}+(\{j})-\{d}", @int.asm_arith_tac),
+      @tactics.thenl(
+        @tactics.ants_tac,
+        @list.List([@int.asm_arith_tac, @tactics.all_tac]),
+      ),
+      get_fact(
+        "history_forward",
+        [xs, i],
+        tac=seq([rw([thm("copy_length")]), @int.asm_arith_tac]),
+      ),
+      get_fact(
+        "history_forward",
+        [xs, "\{i}+\{d}"],
+        tac=seq([rw([thm("copy_length")]), @int.asm_arith_tac]),
+      ),
+      have(
+        "\{h}+\{d}-SUC(\{i}) == \{h}+(\{j}) && \{h}+\{d}-SUC(\{i}+\{d}) == \{h}+(\{j})-\{d}",
+        @int.asm_arith_tac,
+      ),
       @logic.split_conjs(),
       arw([thm("copy_length")]),
     ]),
@@ -167,7 +242,8 @@ fn prove_period() -> Unit raise {
   )
   let _ = lemma(
     "zcopy_double",
-    vars + "1 <= d && d <= LENGTH(hist) && d <= n → copy(n-d,d+d,copy(d,d,hist)) == copy(n,d,hist)",
+    vars +
+    "1 <= d && d <= LENGTH(hist) && d <= n → copy(n-d,d+d,copy(d,d,hist)) == copy(n,d,hist)",
     seq([
       strip(),
       @tactics.mp_tac(specialize(add, [d, "\{n}-\{d}", d, history])),
@@ -191,16 +267,29 @@ fn prove_splices() -> Unit raise {
   let tail = "drop(n,drop(\{h},\{xs}))"
   let zs = "zrest(LENGTH(\{history}),(buf : \{bs}))"
   let vars = "∀ buf : \{bs}, ∀ hist : \{bs}, ∀ n : Num, "
-  for (name, extra, guard_, data, result) in [
-    ("zstored_bulk", "∀ input : \{bs}, ∀ i : Num, ", "i+n <= LENGTH(input) && ",
-      "take(n,drop(i,input))", "stored_bytes(n,input,i,hist)"),
-    ("zrle_bulk", "", "", "REPLICATE(n,EL(0,hist))", "copy(n,1,hist)"),
-    ("zmatch_bulk", "∀ d : Num, ", "1 <= d && d <= LENGTH(hist) && n <= d && ",
-      "take(n,drop(LENGTH(hist)-d,\{pre}))", "copy(n,d,hist)"),
-  ] {
+  for
+    (name, extra, guard_, data, result) in [
+      (
+        "zstored_bulk",
+        "∀ input : \{bs}, ∀ i : Num, ",
+        "i+n <= LENGTH(input) && ",
+        "take(n,drop(i,input))",
+        "stored_bytes(n,input,i,hist)",
+      ),
+      ("zrle_bulk", "", "", "REPLICATE(n,EL(0,hist))", "copy(n,1,hist)"),
+      (
+        "zmatch_bulk",
+        "∀ d : Num, ",
+        "1 <= d && d <= LENGTH(hist) && n <= d && ",
+        "take(n,drop(LENGTH(hist)-d,\{pre}))",
+        "copy(n,d,hist)",
+      ),
+    ] {
     let _ = lemma(
       name,
-      vars + extra + guard_ +
+      vars +
+      extra +
+      guard_ +
       "LENGTH(hist)+n <= LENGTH(buf) → APPEND(\{pre},APPEND(\{data},\{tail})) == zbuffer(buf,\{result})",
       seq([
         strip(),
@@ -208,8 +297,12 @@ fn prove_splices() -> Unit raise {
         rw([@lists.thm("LENGTH_REVERSE")]),
         strip(),
         asimp([
-          thm("zbuffer"), thm("copy_length"), thm("zstored_slice"),
-          thm("zmatch_slice"), thm("zrle_slice"), thm("zrest_drop"),
+          thm("zbuffer"),
+          thm("copy_length"),
+          thm("zstored_slice"),
+          thm("zmatch_slice"),
+          thm("zrle_slice"),
+          thm("zrest_drop"),
           @equal.gsym(@lists.thm("APPEND_ASSOC")),
         ]),
       ]),
@@ -219,15 +312,27 @@ fn prove_splices() -> Unit raise {
   // ownership, the metadata and the workspace all survive both rules.
   let fr = region("star(pts(val((src : Word[32])),\{source}),\{frame})")
   let focus = @equal.once_depth_conv(@logic.focus_region(1))
-  for (name, rule) in [("zfill", "st_memory_fill_slice"), ("zwithin", "st_memory_copy_within")] {
+  for
+    (name, rule) in [
+      ("zfill", "st_memory_fill_slice"),
+      ("zwithin", "st_memory_copy_within"),
+    ] {
     let raw = @equal.beta_rule(
       at(rule, [
-        "(v : List[Value])", "(l : List[Value])", "(dst : Word[32])", "(xs : \{bs})",
-        fr, "(j : Word[32])", "(x : Word[32])", "(k : Word[32])",
+        "(v : List[Value])",
+        "(l : List[Value])",
+        "(dst : Word[32])",
+        "(xs : \{bs})",
+        fr,
+        "(j : Word[32])",
+        "(x : Word[32])",
+        "(k : Word[32])",
       ]),
     )
     let focused = @equal.conv_rule(
-      @equal.rand_conv(@equal.thenc(@equal.rator_conv(focus), @equal.rand_conv(focus))),
+      @equal.rand_conv(
+        @equal.thenc(@equal.rator_conv(focus), @equal.rand_conv(focus)),
+      ),
       raw,
     )
     @logic.record(name, @bool.gen_all(focused))

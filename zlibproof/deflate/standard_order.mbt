@@ -4,24 +4,10 @@
 
 ///|
 let order_base = "(base : Word[32])"
-
-///|
-let order_req = "val(\{order_base})+32768 <= 4294967296 && LENGTH(\{std_scratch0}) == 8192"
-
 ///|
 fn order_mem(s : String) -> String {
   "star(arr(val(\{order_base}),\{s}),\{frame})"
 }
-
-///|
-fn order_spec() -> FunctionSpec {
-  let f = function_spec("cl_order_size",["base","scratch0"],["base"],1,order_mem(std_scratch0),zero,frame,requires=order_req)
-  let post = "(args : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : \{heap}) => "+
-    "∃ i : Num, ∃ scratch : \{word_list}, args == \{values(["word(i)"])} && 4 <= i && i <= 19 && "+
-    "LENGTH(scratch) == 8192 && HD(scratch) == HD(\{std_scratch0}) && enc_cl_ordered(scratch) && \{order_mem(std_scratch)}(h)"
-  {..f,post}
-}
-
 ///|
 fn order_access() -> Unit raise {
   let args = ["(v : List[Value])","(l : List[Value])",order_base]
@@ -41,55 +27,14 @@ fn order_access() -> Unit raise {
     seq([gen(),asimp([@words.thm("VAL_WORD_ZX"),@words.thm("DIMINDEX_8"),@words.thm("DIMINDEX_32"),arith("8 <= 32")]),
       @tactics.mp_tac(at("val_byte_bound",["(b : Word[8])"])),@int.arith_tac]))
 }
-
-///|
-fn prove_order(f : FunctionSpec) -> (@kernel.Thm,Fragment) raise {
-  let vars = "∀ base : Word[32], ∀ scratch0 : \{word_list}, ∀ rp : \{sassn}, ∀ labs : List[\{sassn}], ∀ fp : \{rty}, "
-  let state = (test_ : String)=>state_lambda+"vs == NIL && (∃ i : Num, ∃ scratch : \{word_list}, "+
-    "\{order_req} && 4 <= i && i <= 19 && (\{test_}) && lc == \{values(["base","word(i)"])} && "+
-    "LENGTH(scratch) == 8192 && HD(scratch) == HD(scratch0) && enc_cl_ordered(scratch) && \{order_mem(std_scratch)}(h))"
-  let i = "(i : Num)"
-  let r = "(r : Num)"
-  let ready = state("true")
-  let test_ = seq([both([thm("wasm_bool_zero"),thm("val_ule")]),val_words_tac()])
-  let bail = seq([exs([r,std_scratch]),arw([])])
-  let byte = seq([test_,calc(),arw([]),@int.asm_arith_tac])
-  let lookup = seq([test_,calc(),arw([]),
-    @tactics.assume_tac(at("enc_byte_index",["EL(\{r}+15,words_bytes(\{std_scratch}))"])),@int.asm_arith_tac])
-  let step = seq([test_,get_fact("enc_sub",[r,"1"]),exs(["\{r}-1",std_scratch]),arw([]),@int.asm_arith_tac])
-  let ops = std_ops(f.name)
-  let body = @basics.dest_list(@kernel.rand(ops[17])).to_array()
-  let iter = fragment("std_order_body",vars+"∀ r : Num, ","rp",state("i == r"),body,ready,
-    "CONS(\{state("i < r")},labs)",[@int.arith_tac,bail,byte,lookup,@int.arith_tac,bail,@int.arith_tac,step],
-    rules=["enc_order_byte"]+@logic.step_rules)
-  let project = seq([strip(),arw([]),exs([i]),@tactics.thenl(@tactics.conj_tac,@list.List([
-    @int.asm_arith_tac,seq([exs([i,std_scratch]),arw([])])]))])
-  let run = iter.ranked("std_order","r","19",ready,project,project)
-  let initial = join_state(["base",zero],order_req,order_mem(std_scratch0))
-  let finish = body_post("(\{f.post})")
-  let store = seq([calc(),arw([thm("enc_update_length")]),@int.asm_arith_tac])
-  let updated = order_written()
-  let init = seq([exs(["19",updated]),calc(),asimp([thm("enc_order_written"),thm("enc_update_length"),thm("enc_scratch_saved")]+
-    [4,5,6,7,8].map(n=>arith("0 < \{n}")))])
-  let start = fragment("std_order_begin",vars,"rp",initial,ops[:17].to_owned(),ready,"labs",
-    Array::make(5,store)+[init],rules=["enc_scratch_store"]+@logic.step_rules)
-  let done = fragment("std_order_end",vars,"rp",ready,ops[18:].to_owned(),finish,"labs",[seq([exs([i,std_scratch]),arw([])])])
-  let p = body_pre("(\{f.pre})","(args : List[Value])",f.zeros())
-  let proof = start.then_(run).then_(done).pre(tm(p),seq([strip(),arw([@lists.thm("APPEND")])]))
-  let lifted = proof.subst([("(labs : List[\{sassn}])","[\{finish}]")])
-  proposal_leaf(f,lifted)
-}
-
 ///|
 let order_constants : Array[Int] = [1184016,101254920,67831050,34407180,983310]
-
 ///|
 fn order_written() -> String {
   let mut out = std_scratch0
   for j,v in order_constants { out="list_update(\{out},\{j+4},word(\{v}))" }
   out
 }
-
 ///|
 fn order_permutation() -> Unit raise {
   let l = @lists.thm

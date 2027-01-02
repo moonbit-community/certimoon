@@ -1,34 +1,21 @@
 // Peel exactly one iteration, including the final zero-length payload.
+
 ///|
 let part = "enc_part(\{xs})"
-
 ///|
 let rest = "enc_rest(\{xs})"
-
 ///|
 let plen = "LENGTH(\{part})"
-
 ///|
 let last = "enc_last(\{xs})"
-
 ///|
 let unit_bytes = "store_block(\{last},\{part})"
-
 ///|
 let unit_len = "(\{plen}+5)"
-
-///|
-let pnext = "APPEND(\{prefix_bytes},\{unit_bytes})"
-
 ///|
 let lead = "(lead : \{bs})"
-
 ///|
 let start = "LENGTH(\{lead})"
-
-///|
-let lnext = "APPEND(\{lead},\{part})"
-
 ///|
 fn partition_rules() -> Unit raise {
   let l = @lists.thm

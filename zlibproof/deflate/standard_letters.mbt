@@ -3,28 +3,20 @@
 
 ///|
 let letter_list = "(ls : List[Num])"
-
 ///|
 let letter_at = "(i : Num)"
-
 ///|
 let letter_args : Array[String] = [letter_list,letter_at,supply_extra,supply_y]
-
 ///|
 let letter_tag = "enc_letter(\{letter_args.join(",")})"
-
 ///|
 let letter_more = "enc_extra_fields(\{supply_extra},\{supply_y})"
-
 ///|
 let letter_size = "EL(\{letter_at},\{letter_list})"
-
 ///|
 let letter_code = "dynamic_code(\{letter_list},\{letter_at})"
-
 ///|
 let letter_req = "enc_shape(\{letter_list},15,(allow : Bool)) && enc_in_tree(\{letter_list},\{letter_at}) && \{supply_extra} <= 15 && \{supply_y} < EXP(2,ew)"
-
 ///|
 fn letter_rules() -> Unit raise {
   let l = @lists.thm
@@ -64,51 +56,5 @@ fn letter_rules() -> Unit raise {
       arw([thm("enc_extra_fields"),l("APPEND"),thm("enc_supply")]+pair),
       have("\{ey} == 0",seq([@tactics.undisch_tac(tm("\{ey} < EXP(2,\{ew})")),arw([]),calc(),@int.arith_tac])),arw([])]))
 }
-
 ///|
 let body_tables = "∀ headerw : \{word_list}, ∀ numhdr : Num, ∀ cmds : \{word_list}, ∀ ll : List[Num], ∀ dl : List[Num], "
-
-///|
-let body_nums : Array[String] = ["(a : Num)","(b : Num)","(c : Num)","(d : Num)"]
-
-///|
-fn body_supply(fields : String,j : String,second : String,prev : String) -> String {
-  "enc_supply("+([fields]+supply_globals+[supply_limit,j,second,prev,"0","0"]).join(",")+")"
-}
-
-///|
-fn letter_supply() -> Unit raise {
-  let l = @lists.thm
-  let a = @arith.thm
-  let j = feed_index
-  let p = feed_prev
-  let top = supply_limit
-  let args = body_tables+"∀ j : Num, ∀ prev : Word[32], ∀ tail : \{fast_fields_ty}, "+feed_vars
-  let tag = feed_packed
-  let pair = [@pair.thm("FST"),@pair.thm("SND")]
-  for dist in [true,false] {
-    let ls = if dist {alpha_dl} else {alpha_ll}
-    let allow = if dist {"true"} else {"false"}
-    let i = if dist {body_nums[2]} else {body_nums[0]}
-    let ew = if dist {"enc_dbits(\{i})"} else {"enc_lbits(\{i})"}
-    let ey = if dist {body_nums[3]} else {body_nums[1]}
-    let next = if dist {j} else {"\{j}+1"}
-    let second = if dist {"false"} else {"(a : Num) > 256"}
-    let word = if dist {p} else {tag}
-    let ready = body_supply(feed_tail,next,second,word)
-    let hv = [ls,i,ew,ey,"(\{allow} : Bool)"]
-    let code = "enc_letter(\{ls},\{i},\{ew},\{ey})"
-    let start = body_supply("APPEND(\{code},\{feed_tail})",j,allow,p)
-    let cursor = [feed_tail]+supply_globals+[top,next,second,word,ew,ey]
-    let tests = if dist {"\{p} == \{tag}"} else {"\{supply_top} == \{tag}"}
-    let _ = lemma(if dist {"enc_send_distance"} else {"enc_send_symbol"},args+
-      "\{feed_limits} && \{j} <= LENGTH(\{supply_cmds}) && \{tests} && "+
-      "enc_shape(\{ls},15,\{allow}) && enc_in_tree(\{ls},\{i}) && \{ey} < EXP(2,\{ew}) && \{ready} → \{start}",
-      seq([strip(),get_fact("enc_extra_limit",[body_nums[0],body_nums[2]]),
-        get_fact("enc_letter_ok",hv,tac=seq([arw([]),@int.asm_arith_tac])),
-        get_fact("enc_supply_extra_start",cursor,tac=seq([arw([]),@int.asm_arith_tac])),
-        have("\{j} <= LENGTH(\{supply_cmds})+1",@int.asm_arith_tac),
-        rw([thm("enc_letter"),l("APPEND"),thm("enc_supply"),a("LE_REFL"),a("LT_REFL")]+pair),
-        if dist {@logic.subst_only("prev")} else {@tactics.all_tac},arw([]),exs(body_nums),both([thm("enc_in_tree")]),arw([])]))
-  }
-}

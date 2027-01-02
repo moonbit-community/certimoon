@@ -150,7 +150,7 @@ fn match_copy() -> Fragment raise {
   let gate = cut(
     "zmatch_size",
     pre,
-    ops[ops.length()-4:ops.length()-1].to_owned(),
+    ops[ops.length() - 4:ops.length() - 1].to_owned(),
     guarded_pre(large, small),
     labels,
     [
@@ -165,7 +165,10 @@ fn match_copy() -> Fragment raise {
     ],
   )
   let bulk = long_match(
-    split_loop(if_ops(ops.last().unwrap())), large, small, [small] + labels,
+    split_loop(if_ops(ops.last().unwrap())),
+    large,
+    small,
+    [small] + labels,
   ).guarded()
   let rank = ranked_by("(n : Num)")
   let done = copy_state(true, "n == 0")
@@ -186,9 +189,10 @@ fn match_copy() -> Fragment raise {
     arw([]),
     @int.asm_arith_tac,
   ])
-  gate.then_(bulk).then_(short).then_(
-    cut("zmatch_commit", done, tail, end_block(), labels, [more]),
-  )
+  gate
+  .then_(bulk)
+  .then_(short)
+  .then_(cut("zmatch_commit", done, tail, end_block(), labels, [more]))
 }
 
 ///|
@@ -227,12 +231,16 @@ fn long_match(
       } else {
         get_fact("zmatch_bulk", [dest, history, n, d])
       },
-      witnesses({ "hist": "copy(\{n},\{offset},\{history})", "fuel": "(fuel : Num)-1" }),
+      witnesses({
+        "hist": "copy(\{n},\{offset},\{history})",
+        "fuel": "(fuel : Num)-1",
+      }),
       take_star(),
       asimp([thm("zword_sub"), thm("byte_roundtrip")]),
       val_words_tac(),
       arw([
-        @arith.thm("SUB_REFL"), thm("copy_length"),
+        @arith.thm("SUB_REFL"),
+        thm("copy_length"),
         @equal.gsym(@words.thm("WORD_ADD")),
       ]),
       strip(),
@@ -247,12 +255,20 @@ fn long_match(
     prefix,
     positive,
     labels,
-    [side, side, commit(true), seq([witnesses({}), arw([]), @int.asm_arith_tac])],
+    [
+      side,
+      side,
+      commit(true),
+      seq([witnesses({}), arw([]), @int.asm_arith_tac]),
+    ],
     rules=["zhistory_load", "zfill"],
   )
   let step = seq([
     comparisons(),
-    have("\{d} <= \{r} && LENGTH(\{history})+\{d} <= \{capacity}", @int.asm_arith_tac),
+    have(
+      "\{d} <= \{r} && LENGTH(\{history})+\{d} <= \{capacity}",
+      @int.asm_arith_tac,
+    ),
     @logic.split_conjs(),
     get_fact("zmatch_bulk", [dest, history, d, d]),
     get_fact("zcopy_double", [r, d, history]),
@@ -269,7 +285,12 @@ fn long_match(
     arw([]),
     @int.asm_arith_tac,
   ])
-  let stop = seq([comparisons(), witnesses({ "n": r }), arw([]), @int.asm_arith_tac])
+  let stop = seq([
+    comparisons(),
+    witnesses({ "n": r }),
+    arw([]),
+    @int.asm_arith_tac,
+  ])
   let rank = ranked_by(n)
   let last_copy = copy_state(true, "0 < n && n <= offset")
   let double = cut(
@@ -282,7 +303,11 @@ fn long_match(
     inner=true,
     rules=["zwithin"],
   ).ranked("zmatch_double", "r", "258", positive, rank, rank)
-  fill.then_(double).then_(
-    cut("zmatch_final", last_copy, tail, post, labels, [side, commit(false)], rules=["zwithin"]),
+  fill
+  .then_(double)
+  .then_(
+    cut("zmatch_final", last_copy, tail, post, labels, [side, commit(false)], rules=[
+      "zwithin",
+    ]),
   )
 }

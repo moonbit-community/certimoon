@@ -1,6 +1,5 @@
 import {
   "moonbit-community/certimoon/zlibproof/spec" @compressspec,
-  "moonbitlang/hol_light/term_syntax",
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light_library/words",
   "moonbit-community/certimoon/logic",
@@ -25,6 +24,7 @@ import {
   "moonbitlang/hol_light/basics",
   "moonbitlang/core/list",
 }
+
 import {
   "moonbit-community/certimoon/zlibproof/inflate/witness",
   "moonbitlang/hol_light/testkit",
