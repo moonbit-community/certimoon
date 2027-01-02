@@ -29,3 +29,14 @@ import {
   "moonbitlang/hol_light/pair",
   "moonbitlang/core/test",
 } for "wbtest"
+
+formatter(ignore: [ "gzip_source_wat.mbt" ])
+
+dev_build(
+  rule: "lift_wat",
+  input: [
+    "../../zlib.wasm/gzip/internal/kernel/entry.mbt",
+    "../../zlib.wasm/gzip/internal/kernel/framing.wasm.mbt",
+  ],
+  output: "gzip_source_wat.mbt",
+)

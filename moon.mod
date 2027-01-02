@@ -21,3 +21,13 @@ keywords = [ "theorem-prover", "hol", "verification", "moonbit", "webassembly", 
 preferred_target = "wasm-gc"
 
 description = "Verifying compiled MoonBit programs through WebAssembly and porting CompCert's compiler proofs to HOL Light in MoonBit"
+
+rule(
+  name: "lift_spec",
+  command: "root=$PWD; set --; for f in $input; do set -- \"$@\" \"$root/$f\"; done; moon -C ../hol-light.mbt run tools/lift -- --mode certimoon --private --prefix \"\" --source-root \"$root\" -o \"$root/$output\" \"$@\"",
+)
+
+rule(
+  name: "lift_wat",
+  command: "root=$PWD; set --; for f in $input; do set -- \"$@\" \"$root/$f\"; done; moon -C tools/lift_wat run . -- --private --source-root \"$root\" -o \"$root/$output\" \"$@\"",
+)

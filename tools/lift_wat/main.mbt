@@ -374,8 +374,17 @@ async fn run_lift_wat(
           )
         }
       } else {
-        write_file_atomic(p, code) catch {
-          err => raise LiftError("cannot write `\{p}`: \{err}")
+        let existing : String? = if (@fs.exists(p) catch { _ => false }) {
+          Some(@fs.read_text(p)) catch {
+            _ => None
+          }
+        } else {
+          None
+        }
+        if existing != Some(code) {
+          write_file_atomic(p, code) catch {
+            err => raise LiftError("cannot write `\{p}`: \{err}")
+          }
         }
       }
     None => ()

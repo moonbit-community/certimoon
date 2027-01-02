@@ -30,3 +30,14 @@ import {
   "moonbitlang/hol_light/testkit",
   "moonbitlang/core/test",
 } for "wbtest"
+
+formatter(ignore: [ "inflate_source_wat.mbt" ])
+
+dev_build(
+  rule: "lift_wat",
+  input: [
+    "../../zlib.wasm/raw/inflate/entry.mbt",
+    "../../zlib.wasm/raw/inflate/inflate.wasm.mbt",
+  ],
+  output: "inflate_source_wat.mbt",
+)

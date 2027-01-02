@@ -30,3 +30,15 @@ import {
   "moonbitlang/hol_light/testkit",
   "moonbitlang/core/test",
 } for "wbtest"
+
+formatter(ignore: [ "stream_encode_source_wat.mbt" ])
+
+dev_build(
+  rule: "lift_wat",
+  input: [
+    "../../zlib.wasm/raw/stream_encode/driver.wasm.mbt",
+    "../../zlib.wasm/raw/stream_encode/encode.wasm.mbt",
+    "../../zlib.wasm/raw/stream_encode/memory.wasm.mbt",
+  ],
+  output: "stream_encode_source_wat.mbt",
+)

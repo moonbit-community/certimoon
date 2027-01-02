@@ -10,7 +10,11 @@ for natural numbers and the model's word conversions for byte operations.
 Match arms become separate HOL equations. Keep the field names even for
 unused fields in projections, since the names appear in the printed rules.
 
-Run these commands from the CertiMoon root after editing a model.
+`moon.pkg` wires `dev_build(rule: "lift_spec", ...)` so `moon check`,
+`moon test`, and `moon run` on `zlibproof/spec` automatically regenerate
+`lifted.mbt` whenever an existing file in [internal/model](internal/model)
+changes (add any newly created `.mbt` file in `internal/model` to `input` in
+`moon.pkg`). You can also invoke `tools/lift` directly from the CertiMoon root:
 
 ```sh
 moon check --deny-warn zlibproof/spec/internal/model

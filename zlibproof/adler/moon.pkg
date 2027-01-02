@@ -27,3 +27,11 @@ import {
   "moonbitlang/hol_light/testkit",
   "moonbitlang/core/test",
 } for "wbtest"
+
+formatter(ignore: [ "adler_source_wat.mbt" ])
+
+dev_build(
+  rule: "lift_wat",
+  input: [ "../../zlib.wasm/raw/adler32/adler.wasm.mbt" ],
+  output: "adler_source_wat.mbt",
+)

@@ -359,6 +359,23 @@ async test "--check passes when in sync and detects WAT body and #borrow/#owned 
     },
   )
 
+  // Idempotent write skips touching an already up-to-date output file
+  let t0 = @fs.mtime(out_p)
+  let rerun = run_lift_wat(
+    [root],
+    out_path=Some(out_p),
+    check_mode=false,
+    is_private=true,
+    prefix="",
+    select_all=false,
+    source_root=Some(root),
+  ) catch {
+    LiftError(msg) => fail(msg)
+  }
+  assert_eq(rerun, generated)
+  let t1 = @fs.mtime(out_p)
+  assert_eq(t1, t0)
+
   // Mutation 1: Edit WAT body (`i32.add` -> `i32.sub`) -> --check detects drift
   @fs.write_text(src_p, initial_src.replace(old="i32.add", new="i32.sub"))
   expect_lift_err(

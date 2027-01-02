@@ -40,3 +40,23 @@ import {
 import {
   "moonbit-community/zlib.wasm/adler32" @live,
 } for "test"
+
+formatter(ignore: [ "lifted.mbt" ])
+
+dev_build(
+  rule: "lift_spec",
+  input: [
+    "internal/model/adler.mbt",
+    "internal/model/bits.mbt",
+    "internal/model/buckets.mbt",
+    "internal/model/decode.mbt",
+    "internal/model/encode.mbt",
+    "internal/model/framing.mbt",
+    "internal/model/residual.mbt",
+    "internal/model/results.mbt",
+    "internal/model/stream.mbt",
+    "internal/model/tables.mbt",
+    "internal/model/tokens.mbt",
+  ],
+  output: "lifted.mbt",
+)

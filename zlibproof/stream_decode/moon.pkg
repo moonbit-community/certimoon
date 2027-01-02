@@ -31,3 +31,18 @@ import {
   "moonbitlang/hol_light/testkit",
   "moonbitlang/core/test",
 } for "wbtest"
+
+formatter(ignore: [ "stream_decode_source_wat.mbt" ])
+
+dev_build(
+  rule: "lift_wat",
+  input: [
+    "../../zlib.wasm/raw/stream_decode/bits.wasm.mbt",
+    "../../zlib.wasm/raw/stream_decode/decode.wasm.mbt",
+    "../../zlib.wasm/raw/stream_decode/fast.wasm.mbt",
+    "../../zlib.wasm/raw/stream_decode/frame.wasm.mbt",
+    "../../zlib.wasm/raw/stream_decode/huffman.wasm.mbt",
+    "../../zlib.wasm/raw/stream_decode/memory.wasm.mbt",
+  ],
+  output: "stream_decode_source_wat.mbt",
+)

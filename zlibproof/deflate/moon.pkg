@@ -32,3 +32,18 @@ import {
   "moonbitlang/hol_light/testkit",
   "moonbitlang/core/test",
 } for "wbtest"
+
+formatter(ignore: [ "deflate_source_wat.mbt" ])
+
+dev_build(
+  rule: "lift_wat",
+  input: [
+    "../../zlib.wasm/raw/deflate/deflate.wasm.mbt",
+    "../../zlib.wasm/raw/deflate/dynamic.wasm.mbt",
+    "../../zlib.wasm/raw/deflate/entry.mbt",
+    "../../zlib.wasm/raw/deflate/matcher.wasm.mbt",
+    "../../zlib.wasm/raw/deflate/standard.mbt",
+    "../../zlib.wasm/raw/deflate/trees.wasm.mbt",
+  ],
+  output: "deflate_source_wat.mbt",
+)

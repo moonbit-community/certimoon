@@ -30,3 +30,15 @@ import {
   "moonbit-community/certimoon/zlibproof/crc32" @crc32proof,
   "moonbitlang/core/test",
 } for "test"
+
+formatter(ignore: [ "crc32_source_wat.mbt" ])
+
+dev_build(
+  rule: "lift_wat",
+  input: [
+    "../../zlib.wasm/raw/crc32/crc32.wasm.mbt",
+    "../../zlib.wasm/raw/crc32/entry.mbt",
+    "../../zlib.wasm/raw/crc32/portable.mbt",
+  ],
+  output: "crc32_source_wat.mbt",
+)

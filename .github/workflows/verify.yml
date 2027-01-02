@@ -106,12 +106,14 @@ jobs:
       - name: Verify lifted specification models and spec tests
         run: |
           moon update
+          moon -C ../hol-light.mbt update
           moon -C ../hol-light.mbt run tools/lift -- \
             --mode certimoon --private --prefix "" \
             --source-root "$PWD" \
             --check -o "$PWD/zlibproof/spec/lifted.mbt" \
             "$PWD/zlibproof/spec/internal/model"
           moon check --deny-warn zlibproof/spec/internal/model zlibproof/spec
+          git diff --exit-code -- zlibproof/spec/lifted.mbt
           ulimit -s 65520
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/spec
           moon test --target wasm -p moonbit-community/certimoon/zlibproof/spec -f 'executable Adler model agrees with the live zlib.wasm kernel'
@@ -129,6 +131,7 @@ jobs:
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/stream_encode/stream_encode_source_wat.mbt" "$PWD/zlib.wasm/raw/stream_encode"
           moon -C tools/lift_wat run . -- --check --private -o "$PWD/zlibproof/stream_decode/stream_decode_source_wat.mbt" "$PWD/zlib.wasm/raw/stream_decode"
           moon check --deny-warn wasm logic zlibproof/adler zlibproof/crc32 zlibproof/inflate zlibproof/zlib zlibproof/gzip zlibproof/deflate zlibproof/stream_encode zlibproof/stream_decode cmd/adler cmd/crc32 cmd/flate cmd/zlib cmd/gzip cmd/deflate cmd/stream_encode cmd/stream_decode
+          git diff --exit-code -- 'zlibproof/*/*_source_wat.mbt'
           ulimit -s 65520
           moon test --target wasm-gc wasm/func_test.mbt
           moon test --target wasm-gc -p moonbit-community/certimoon/zlibproof/adler
@@ -165,6 +168,9 @@ jobs:
       - name: Replay HOL proofs for ${{ matrix.codec }}
         run: |
           set -o pipefail
+          moon update
+          moon -C ../hol-light.mbt update
+          moon -C tools/lift_wat update
           ulimit -s 65520
           moon run "cmd/${{ matrix.codec }}" --target wasm-gc --release -- verify | tee result.json
           python3 -c '
