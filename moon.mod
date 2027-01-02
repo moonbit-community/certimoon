@@ -6,7 +6,6 @@ import {
   "moonbitlang/hol_light@0.1.0",
   "moonbitlang/hol_light_library@0.1.0",
   "moonbitlang/hol_light_solvers@0.1.0",
-  "moonbitlang/hol_light_theories@0.1.0",
   "moonbit-community/zlib.wasm@0.1.0",
 }
 
@@ -20,7 +19,7 @@ keywords = [ "theorem-prover", "hol", "verification", "moonbit", "webassembly", 
 
 preferred_target = "wasm-gc"
 
-description = "Verifying compiled MoonBit programs through WebAssembly and porting CompCert's compiler proofs to HOL Light in MoonBit"
+description = "Verifying MoonBit and inline WebAssembly programs in HOL Light (WasmCert, TLSF allocator, RFC 1950/1951/1952 compression suite)"
 
 rule(
   name: "lift_spec",

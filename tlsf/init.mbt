@@ -19,6 +19,7 @@ pub fn load() -> Unit {
       fn() raise { build_tlsf() },
       title="MoonBit's TLSF allocator",
       meta=interface_meta,
+      expected_interface=theory_interface,
     ) catch {
       e => {
         let message = "certimoon/tlsf: " + e.to_string()
@@ -557,5 +558,8 @@ pub fn check_interface() -> Unit raise {
     raise Failure("tlsf: checking an interface requires a fresh process")
   }
   @theory.force_prove("tlsf")
-  extension().check_interface(interface_meta)
+  extension().check_interface(
+    interface_meta,
+    expected_interface=theory_interface,
+  )
 }

@@ -1,1 +1,0 @@
-../__snapshot__/tautology.mbt

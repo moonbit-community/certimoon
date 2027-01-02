@@ -1,9 +1,0 @@
-import {
-  "moonbit-community/compcert_common/cfrontend",
-  "moonbitlang/hol_light/kernel",
-  "moonbitlang/core/bench",
-  "moonbitlang/core/env",
-  "moonbitlang/core/json",
-}
-
-pkgtype(kind: "executable")

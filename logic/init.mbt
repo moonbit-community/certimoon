@@ -191,9 +191,10 @@ fn build_logic() -> Unit raise {
     prove_simd_lanes()
   }
   logic_store.mark_proof_end()
-  if @theory.fast_load.val &&
-    @theory.lookup_interface("WasmLogic") is Some(expected) {
-    interface_matches.val = Some(logic_store.export_interface() == expected)
+  if @theory.fast_load.val && @theory.has_interface("WasmLogic") {
+    interface_matches.val = Some(
+      logic_store.export_interface() == theory_interface,
+    )
   }
 }
 
@@ -209,7 +210,8 @@ pub fn check_interface() -> Unit raise {
   let matches = match interface_matches.val {
     Some(result) => result
     None =>
-      @theory.lookup_interface(name) == Some(logic_store.export_interface())
+      @theory.has_interface(name) &&
+      logic_store.export_interface() == theory_interface
   }
   if !matches || export_meta() != interface_meta {
     raise Failure(

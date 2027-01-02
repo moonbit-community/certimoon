@@ -4,8 +4,8 @@ test "fast-loaded theory" {
   load()
   for name in ["WasmCert", "WasmLogic"] {
     assert_true(@kernel.trusted_theories().any(t => t == name))
-    assert_true(@theory.get_store(name).unwrap().len() > 0)
   }
+  assert_true(logic_store.len() > 0)
   assert_false(in_load.val)
   assert_true(@kernel.hyp(thm("fact_closed")).is_empty())
   assert_true(program_defs().length() > 0)

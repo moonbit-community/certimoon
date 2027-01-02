@@ -86,9 +86,8 @@ pub fn build() -> Unit raise {
     wasm_store.set_list("def_thms", @list.List(def_thms))
   }
   wasm_store.mark_proof_end()
-  if @theory.fast_load.val &&
-    @theory.lookup_interface("WasmCert") is Some(expected) {
-    interface_matches.val = Some(wasm_store.export_interface() == expected)
+  if @theory.fast_load.val && @theory.has_interface("WasmCert") {
+    interface_matches.val = Some(wasm_store.export_interface() == theory_interface)
   }
 }
 
@@ -103,7 +102,9 @@ pub fn check_interface() -> Unit raise {
   load()
   let matches = match interface_matches.val {
     Some(result) => result
-    None => @theory.lookup_interface(name) == Some(wasm_store.export_interface())
+    None =>
+      @theory.has_interface(name) &&
+      wasm_store.export_interface() == theory_interface
   }
   if !matches || export_meta() != interface_meta {
     raise Failure(

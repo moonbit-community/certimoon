@@ -27,6 +27,7 @@ pub fn extend_theory(
   build : () -> Unit raise,
   title~ : String = pkg,
   meta~ : String = "",
+  expected_interface~ : String = "",
 ) -> Extension raise {
   load()
   if in_load.val {
@@ -95,8 +96,9 @@ pub fn extend_theory(
   }
   store.mark_proof_end()
   let interface_matches = if @theory.fast_load.val &&
-    @theory.lookup_interface(pkg) is Some(expected) {
-    Some(store.export_interface() == expected)
+    expected_interface != "" &&
+    @theory.has_interface(pkg) {
+    Some(store.export_interface() == expected_interface)
   } else {
     None
   }
@@ -126,11 +128,14 @@ pub fn Extension::export_meta(self : Extension) -> String {
 pub fn Extension::check_interface(
   self : Extension,
   expected_meta : String,
+  expected_interface~ : String = "",
 ) -> Unit raise {
   let matches = match self.interface_matches {
     Some(result) => result
     None =>
-      @theory.lookup_interface(self.pkg) == Some(self.store.export_interface())
+      expected_interface != "" &&
+      @theory.has_interface(self.pkg) &&
+      self.store.export_interface() == expected_interface
   }
   if !matches || self.export_meta() != expected_meta {
     raise Failure(

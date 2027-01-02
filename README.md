@@ -39,13 +39,12 @@ or the host, writing tables, and floating-point arithmetic.
 
 This module (`moonbit-community/certimoon`) needs hol_light's current
 sources: it uses the term syntax, which the published hol_light does not
-have yet. hol-light.mbt is a workspace of five modules
+have yet. hol-light.mbt is a workspace whose core modules
 (`moonbitlang/hol_light_kernel`, `moonbitlang/hol_light` for the core
 theories and tactics, `moonbitlang/hol_light_library` for `words` and
-`bdd`, and `moonbitlang/hol_light_solvers` and
-`moonbitlang/hol_light_theories`, which `extract`'s tautology test
-needs). This module's workspace (`moon.work`) resolves them to a
-hol-light.mbt checkout next to this one, so clone the two side by side.
+`bdd`, and `moonbitlang/hol_light_solvers`) are resolved by this module's
+workspace (`moon.work`) to a hol-light.mbt checkout next to this one, so
+clone the two side by side.
 A theorem of a hol_light package is `@pkg.thm("NAME")`, by its HOL Light
 name (`@bool.thm("TRUTH")`, `@nums.thm("num_INDUCTION")`). The checkout
 is the `perf` branch of
@@ -95,20 +94,18 @@ The `logic` package contains the general program logic and examples on top of
 `logic` alone does not load TLSF.
 
 Incremental verification comes from hol_light's `.holi` theory interfaces:
-every theory package (`coind`, `wasm`, `logic`, `tlsf`, and the five
-CompCert packages) checks in a generated `interface.mbt` containing its `.holi`
-export. A theory with a registered interface is fast-loaded from it (and the
-kernel records it as trusted) instead of being proved. Each package's black-box
-tests force-prove that package from scratch while fast-loading its upstream
-dependencies, and compare the export byte-for-byte with `interface.mbt`. After
-changing declarations, regenerate affected interfaces in dependency order:
+the base theory packages (`wasm`, `logic`, `tlsf`) check in a generated
+`interface.mbt` containing their `.holi` export. A theory with a registered
+interface is fast-loaded from it (and the kernel records it as trusted)
+instead of being proved. Each package's black-box tests force-prove that
+package from scratch while fast-loading its upstream dependencies, and
+compare the export byte-for-byte with `interface.mbt`. After changing
+declarations, regenerate affected interfaces in dependency order:
 
 ```bash
 python3 tools/gen_interface.py wasm logic
 python3 tools/gen_interface.py --all
 ```
-
-See also [compcert/PLAN.md](compcert/PLAN.md#updating-theory-interfaces).
 
 Full verification is a separate command:
 

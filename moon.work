@@ -4,8 +4,5 @@ members = [
   "../hol-light.mbt/core",
   "../hol-light.mbt/library",
   "../hol-light.mbt/solvers",
-  "../hol-light.mbt/theories",
-  "compcert/common",
-  "compcert/backend",
   "zlib.wasm",
 ]
