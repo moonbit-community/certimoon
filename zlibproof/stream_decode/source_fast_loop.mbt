@@ -3,7 +3,7 @@
 // plus the `sd_prove_source_kernels` entry point registering all 14 source
 // inline-WAT kernel proofs.
 //
-// Zero `code_of_wat` and zero `parse_term`; reuses `sd_fast_trace`,
+// Pure typed `@wasm.WasmFunc` and `@quote` elaboration; reuses `sd_fast_trace`,
 // `sd_fast_step`, `sd_fast_trace_progress`, `sd_fl_*`, `sd_dup_*`, and
 // `sd_emit_run` from `fast_math.mbt` and `fast_loop.mbt`.
 

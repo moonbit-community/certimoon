@@ -123,25 +123,7 @@ fn sd_build_acceptance() -> Unit raise {
 }
 
 ///|
-fn sd_marked(extra : String) -> String {
-  sd_bstate(
-    ["b"],
-    [
-      "lim",
-      "b",
-      "n",
-      "word(\{sd_total_codes})",
-      "word(\{sd_occupied})",
-      "word(0)",
-    ],
-    "sd_scatter(rows,lens,val(lim),LENGTH(lens)) && \{extra}",
-  )
-}
-
-///|
-fn sd_build_mark(f : Contract) -> Piece raise {
-  let body = tm(f.goal())
-  let code = ops(f)
+fn sd_build_mark_rules() -> Unit raise {
   let rule = at("sd_table_store32", [
     "(v : List[Value])",
     "(l : List[Value])",
@@ -186,36 +168,6 @@ fn sd_build_mark(f : Contract) -> Piece raise {
         ]),
       )(count),
     ),
-  )
-  scalar_piece(
-    "build_mark",
-    body,
-    tm(sd_range_inv("true", exit_=true)),
-    code[15:23].to_owned(),
-    tm(sd_marked("true")),
-    extra_rules=["sd_table_mark"],
-    vcs=[
-      @int.asm_arith_tac,
-      seq([
-        sd_witness([
-          "sd_write(\{sd_rows},0,word(sd_search_limit(\{sd_lens},val(\{word("lim")}))))",
-        ]),
-        sd_fact("sd_build_limit", [sd_lens, word("lim")], arw([])),
-        sd_fact(
-          "sd_scatter_begin",
-          [sd_rows, sd_lens, "val(\{word("lim")})"],
-          seq([arw([]), @int.asm_arith_tac]),
-        ),
-        @tactics.first_x_assum(t => {
-          if @logic.head_name(@kernel.concl(t)) == "star" {
-            @tactics.mp_tac(t)
-          } else {
-            @tactics.no_tac
-          }
-        }),
-        arw([]),
-      ]),
-    ],
   )
 }
 

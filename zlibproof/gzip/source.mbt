@@ -4,9 +4,9 @@
 // and `consumed`.
 //
 // Built directly from the lifted `@wasm.WasmFunc` values using typed
-// `@kernel.Term`s and compile-time `@quote` elaboration (zero `code_of_wat`
-// and zero `parse_term`), reusing the existing RFC 1952 specifications and
-// separation-logic lemmas of `gzipproof` and `@compressspec`.
+// `@kernel.Term`s and compile-time `@quote` elaboration, reusing the
+// RFC 1952 specifications and separation-logic lemmas of `gzipproof`
+// and `@compressspec`.
 
 ///|
 fn src_num_var(name : String) -> @kernel.Term raise {
@@ -157,13 +157,372 @@ fn src_prove(
 }
 
 ///|
+fn src_use_words() -> @tactics.Tactic {
+  @logic.use_eqs(t => {
+    guard @logic.args_of(t, "=", 2) is Some([lhs, _]) else { return false }
+    ["word_and", "word_add", "word_sub", "word_jushr", "word_jshl"].contains(
+      @logic.head_name(lhs),
+    )
+  })
+}
+
+///|
+fn source_rules() -> Unit raise {
+  let _ = lemma_q(
+    "gzip_zval",
+    @quote.q("∀ m : Num, m < 4294967296 → val((word(m) : Word[32])) == m"),
+    seq([
+      strip(),
+      rw([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
+      calc(),
+      asimp([@arith.thm("MOD_LT")]),
+    ]),
+  )
+  let _ = lemma_q(
+    "gzip_word_sub",
+    @quote.q(
+      "∀ a : Num, ∀ k : Num, k <= a → word_sub((word(a) : Word[32]),word(k)) == word(a-k)",
+    ),
+    seq([strip(), arw([@words.thm("WORD_SUB")])]),
+  )
+  let _ = lemma_q(
+    "gzip_half",
+    @quote.q(
+      "∀ x : Word[8], ∀ y : Word[8], word_add((word_zx(x) : Word[32]),word_jshl(word_zx(y),word(8))) == word(val(x)+256*val(y))",
+    ),
+    seq([
+      rw([
+        @words.thm("word_jshl"),
+        @words.thm("word_zx"),
+        @equal.gsym(@words.thm("WORD_ADD")),
+        @words.thm("WORD_SHL_WORD"),
+        @words.thm("VAL_WORD"),
+        @words.thm("DIMINDEX_32"),
+      ]),
+      calc(),
+      rw([]),
+    ]),
+  )
+  let _ = lemma_q(
+    "gzip_sub_lt",
+    @quote.q(
+      "∀ x : Num, ∀ y : Num, ∀ z : Num, y <= x && x < 4294967296 && z < 4294967296 → (word_ult((word_sub(word(x),word(y)) : Word[32]),word(z)) == (x < y+z))",
+    ),
+    seq([
+      strip(),
+      @logic.have_q(@quote.q("(y : Num) < 4294967296"), @int.asm_arith_tac),
+      rw([thm("val_ult"), @words.thm("VAL_WORD_SUB_CASES")]),
+      asimp([thm("gzip_zval")]),
+      @int.asm_arith_tac,
+    ]),
+  )
+  let push = lemma_q(
+    "gzip_push",
+    @quote.q(
+      (
+        #|∀ v : List[Value], ∀ l : List[Value],
+        #|∀ R : (List[Value], Num, (Num) -> Option[Word[8]]) -> Bool,
+        #|∀ ys : List[Value],
+        #|∀ vs : List[Value], ∀ lc : List[Value], ∀ gs : List[Value],
+        #|∀ ms : Num, ∀ h : (Num) -> Option[Word[8]],
+        #|  (∃ xs : List[Value], vs == APPEND(xs,ys) && st(v,l,R,xs,lc,gs,ms,h)) ==
+        #|  st(APPEND(v,ys),l,R,vs,lc,gs,ms,h)
+      ),
+    ),
+    seq([rw([thm("st")]), @meson.meson_tac(ths([]))]),
+  )
+  let v_var = src_value_var("v")
+  let l_var = src_value_var("l")
+  let r_reg = @kernel.mk_var(
+    "R",
+    @quote.elab_type(
+      @quote.qty("(List[Value], Num, (Num) -> Option[Word[8]]) -> Bool"),
+    ),
+  )
+  let x_val = @kernel.mk_var("x", @quote.elab_type(@quote.qty("Value")))
+  let y_val = @kernel.mk_var("y", @quote.elab_type(@quote.qty("Value")))
+  let c_w32 = src_word_var("c")
+  let pick = @proofutil.at_term("sl_select", [
+    @proofutil.app("st", [v_var, l_var, r_reg]),
+    @quote.elab_term(@quote.q("(NONE : Option[Valtype])")),
+    x_val,
+    y_val,
+    c_w32,
+  ])
+  @logic.record(
+    "gzip_select",
+    @bool.gen_all(@simp.rewrite_rule(ths([push]))(pick)),
+  )
+  let (sassn_ty, _) = @basics.dest_fun_ty(
+    @kernel.type_of(@proofutil.app("sl_triple_g", src_module_env())),
+  )
+  let rp = @kernel.mk_var("rp", sassn_ty)
+  let env = src_module_env() + [rp]
+  let s = src_state_vars()
+  let r = src_num_var("r")
+  let t = src_num_var("t")
+  let limit = src_num_var("limit")
+  let family = @basics.mk_fun_ty(@kernel.type_of(r), sassn_ty)
+  let ranked = @kernel.mk_var("ranked", family)
+  let smaller = @kernel.mk_var("smaller", family)
+  let bs = @kernel.mk_var("bs", @quote.elab_type(@quote.qty("List[B_e]")))
+  let post_var = @kernel.mk_var("q", sassn_ty)
+  let pre_var = @kernel.mk_var("p", sassn_ty)
+  let labels = @kernel.mk_var(
+    "ls",
+    @kernel.mk_type("list", @list.List([sassn_ty])),
+  )
+  let nil = @proofutil.value_list([])
+  let rest = [s.lc, s.gs, s.ms, s.h]
+  let apply_tm = (f : @kernel.Term, xs : Array[@kernel.Term]) => {
+    @basics.list_mk_comb(f, @list.List(xs))
+  }
+  let conjs_tm = (xs : Array[@kernel.Term]) => {
+    @bool.list_mk_conj(@list.List(xs))
+  }
+  let at_t = apply_tm(ranked, [t, nil] + rest)
+  let inv = @basics.list_mk_abs(@list.List(rest), @bool.mk_exists(t, at_t))
+  let none = @quote.elab_term(@quote.q("(NONE : Option[Valtype])"))
+  let loop_rule = @equal.beta_rule(
+    @proofutil.at_term(
+      "sl_loop_g",
+      env + [none, bs, inv, post_var, labels, nil],
+    ),
+  )
+  let (_, res) = @basics.dest_imp(@kernel.concl(loop_rule))
+  let (p_loop, _, post_loop, ls_loop) = @logic.triple_l_terms(res)
+  let points = (pred : @kernel.Term, n : @kernel.Term) => {
+    src_all(
+      s.args(),
+      @bool.mk_imp(
+        apply_tm(pred, s.args()),
+        conjs_tm([
+          @basics.mk_eq(s.vs, nil),
+          @bool.mk_exists(t, conjs_tm([@proofutil.app("<", [t, n]), at_t])),
+        ]),
+      ),
+    )
+  }
+  let env_vars = env + [ranked, smaller, bs, post_var, labels, limit, pre_var]
+  let ranked_r = @kernel.mk_comb(ranked, r)
+  let smaller_r = @kernel.mk_comb(smaller, r)
+  let branches = @proofutil.app("CONS", [smaller_r, labels])
+  let body = @proofutil.app(
+    "sl_triple_g",
+    env + [ranked_r, bs, post_var, branches],
+  )
+  let loop_op = @proofutil.app("Loop", [@proofutil.app("Tbv", [none]), bs])
+  let code = @lists.mk_list(@list.List([loop_op]), @kernel.type_of(loop_op))
+  let loop_goal = src_all(
+    env_vars,
+    @bool.mk_imp(
+      conjs_tm([
+        src_all([r], body),
+        src_all([r], points(smaller_r, r)),
+        points(pre_var, @proofutil.app("+", [limit, @proofutil.nat(1)])),
+      ]),
+      @proofutil.app("sl_triple_g", env + [pre_var, code, post_var, labels]),
+    ),
+  )
+  let tac = seq([strip(), subst_vars(), arw([]), @meson.asm_meson_tac(ths([]))])
+  let conseq = (a : @kernel.Term, b : @kernel.Term, c : @kernel.Term) => {
+    seq([
+      @tactics.match_mp_tac(thm("sl_conseq_g")),
+      @tactics.exists_tac(a),
+      @tactics.exists_tac(b),
+      @tactics.exists_tac(c),
+      @tactics.repeat_tac(@tactics.conj_tac),
+    ])
+  }
+  let lift = seq([
+    @tactics.match_mp_tac(thm("sl_pre_g")),
+    @tactics.exists_tac(
+      s.bind(@bool.mk_exists(r, apply_tm(ranked_r, s.args()))),
+    ),
+    @tactics.thenl(
+      @tactics.conj_tac,
+      @list.List([
+        tac,
+        seq([
+          @logic.intro_tac(),
+          conseq(ranked_r, post_var, branches),
+          @tactics.first(
+            @list.List([
+              solve(rw([@lists.thm("LENGTH")])),
+              solve(@tactics.first_assum(th => @tactics.match_accept_tac(th))),
+              seq([
+                @tactics.gen_tac,
+                @tactics.struct_cases_tac(
+                  @bool.spec(src_num_var("i"), @nums.thm("num_CASES")),
+                ),
+                rw([@lists.thm("EL"), @lists.thm("HD"), @lists.thm("TL")]),
+                tac,
+              ]),
+            ]),
+          ),
+        ]),
+      ]),
+    ),
+  ])
+  let _ = @logic.lemma_term(
+    "gzip_loop_safe",
+    loop_goal,
+    seq([
+      gen(),
+      @tactics.disch_then(th => @tactics.strip_assume_tac(th)),
+      conseq(p_loop, post_loop, ls_loop),
+      @tactics.first(
+        @list.List([
+          solve(seq([@tactics.match_mp_tac(loop_rule), lift])),
+          seq([rw([@lists.thm("APPEND")]), tac]),
+        ]),
+      ),
+    ]),
+  )
+  let ptr = src_word_var("P")
+  let bs_var = src_bytes_var("xs")
+  let j_up = src_word_var("J")
+  let al = src_num_var("al")
+  let off = src_num_var("off")
+  let fp = src_frame_var()
+  let ctx_in = [v_var, l_var, ptr, bs_var, fp, j_up, al, off] + s.args()
+  let base_frame = s.bind(
+    @quote.elab_term(
+      @quote.q("vs == v && lc == l && fp(gs,ms,h)"),
+      ctx=ctx_in,
+    ),
+  )
+  let base = @proofutil.at_term("sl_load_i32", [
+    base_frame, ptr, al, off, bs_var,
+  ])
+  let base_args = @basics.strip_comb(@kernel.concl(@bool.undisch(base))).1.to_array()
+  let direct = @logic.lemma_term(
+    "gzip_input_direct",
+    @quote.elab_term(
+      @quote.q(
+        (
+          #|∀ v : List[Value], ∀ l : List[Value], ∀ P : Word[32], ∀ xs : List[Word[8]],
+          #|∀ fp : (List[Value],Num,(Num) -> Option[Word[8]]) -> Bool, ∀ al : Num, ∀ off : Num,
+          #|  LENGTH(xs) == 4 →
+          #|  sl_triple(
+          #|    st(APPEND(v,[V_num(ConstInt32(P))]),l,
+          #|      (gs : List[Value]) => (ms : Num) => star(pts(val(P)+off,xs),fp(gs,ms))),
+          #|    [Load(T_i32,NONE,al,off)],
+          #|    st(APPEND(v,[V_num(ConstInt32(deserialise_i32(xs)))]),l,
+          #|      (gs : List[Value]) => (ms : Num) => star(pts(val(P)+off,xs),fp(gs,ms))))
+        ),
+      ),
+    ),
+    seq([
+      strip(),
+      @tactics.match_mp_tac(thm("sl_conseq")),
+      @tactics.exists_tac(base_args[0]),
+      @tactics.exists_tac(base_args[2]),
+      @tactics.repeat_tac(@tactics.conj_tac),
+      @tactics.first(
+        @list.List([
+          solve(seq([@tactics.match_mp_tac(base), arw([])])),
+          seq([
+            rw([thm("st"), thm("star_pure_r"), @class.thm("ETA_AX")]),
+            strip(),
+            subst_vars(),
+            @tactics.try_tac(@proofutil.exs_term([v_var])),
+            arw([]),
+          ]),
+        ]),
+      ),
+    ]),
+  )
+  let mid = @quote.elab_term(
+    @quote.q("take(4,drop(val(J)+off,xs))"),
+    ctx=ctx_in,
+  )
+  let parts_reg = @quote.elab_term(
+    @quote.q(
+      (
+        #|(gs : List[Value]) => (ms : Num) =>
+        #|  star(
+        #|    star(pts(val(P),take(val(J)+off,xs)),
+        #|         pts(val(P)+(val(J)+off)+4,drop(4,drop(val(J)+off,xs)))),
+        #|    fp(gs,ms))
+      ),
+    ),
+    ctx=ctx_in,
+  )
+  let direct_inst = @equal.beta_rule(
+    @bool.ispecl(
+      @list.List([
+        v_var,
+        l_var,
+        @quote.elab_term(@quote.q("word_add(P,J)"), ctx=ctx_in),
+        mid,
+        parts_reg,
+        al,
+        off,
+      ]),
+      direct,
+    ),
+  )
+  let side = seq([asimp([thm("bulk_slice_length")]), @int.asm_arith_tac])
+  let _ = @logic.lemma_term(
+    "gzip_input_slice",
+    @quote.elab_term(
+      @quote.q(
+        (
+          #|∀ v : List[Value], ∀ l : List[Value], ∀ P : Word[32], ∀ xs : List[Word[8]],
+          #|∀ fp : (List[Value],Num,(Num) -> Option[Word[8]]) -> Bool, ∀ J : Word[32], ∀ al : Num, ∀ off : Num,
+          #|  val(P)+LENGTH(xs) <= 4294967296 && val(J)+off+4 <= LENGTH(xs) →
+          #|  sl_triple(
+          #|    st(APPEND(v,[V_num(ConstInt32(word_add(P,J)))]),l,
+          #|      (gs : List[Value]) => (ms : Num) => star(pts(val(P),xs),fp(gs,ms))),
+          #|    [Load(T_i32,NONE,al,off)],
+          #|    st(APPEND(v,[V_num(ConstInt32(deserialise_i32(take(4,drop(val(J)+off,xs)))))]),l,
+           #|      (gs : List[Value]) => (ms : Num) => star(pts(val(P),xs),fp(gs,ms))))
+        ),
+      ),
+    ),
+    seq([
+      strip(),
+      @proofutil.have_tm(
+        @quote.elab_term(@quote.q("val(P)+val(J) < 4294967296"), ctx=ctx_in),
+        @int.asm_arith_tac,
+      ),
+      @tactics.mp_tac(
+        @proofutil.at_q(
+          "bulk_focus",
+          [
+            @quote.q("val(P)"),
+            @quote.q("xs"),
+            @quote.q("val(J)+off"),
+            @quote.q("4"),
+          ],
+          ctx=ctx_in,
+        ),
+      ),
+      @tactics.thenl(
+        @tactics.ants_tac,
+        @list.List([side, @tactics.disch_then(th => rw([th]))]),
+      ),
+      @tactics.mp_tac(direct_inst),
+      @tactics.thenl(
+        @tactics.ants_tac,
+         @list.List([
+          side,
+          asimp([thm("val_add_nowrap"), @arith.thm("ADD_ASSOC")] + star_rules()),
+        ]),
+      ),
+    ]),
+  )
+}
+
+///|
 fn src_sub_test(
   x : @kernel.Term,
   y : @kernel.Term,
   z : @kernel.Term,
 ) -> @tactics.Tactic raise {
   seq([
-    @tactics.mp_tac(@proofutil.at_term("zsub_lt", [x, y, z])),
+    @tactics.mp_tac(@proofutil.at_term("gzip_sub_lt", [x, y, z])),
     @tactics.thenl(
       @tactics.ants_tac,
       @list.List([@int.asm_arith_tac, @tactics.disch_then(t => both([t]))]),
@@ -274,7 +633,7 @@ fn SrcPiece::ranked(
     ]
   let rule = @equal.conv_rule(
     @proofutil.beta(),
-    @bool.ispecl(@list.List(args), thm("zloop_safe")),
+    @bool.ispecl(@list.List(args), thm("gzip_loop_safe")),
   )
   let (all_body, points) = @basics.dest_conj(
     @basics.dest_imp(@kernel.concl(rule)).0,
@@ -434,7 +793,7 @@ fn prove_preflight_source() -> Unit raise {
     ops,
     post,
     ls,
-    rules=["zselect"] + @logic.step_rules,
+    rules=["gzip_select"] + @logic.step_rules,
     vcs=[
       seq([
         rw([thm("ggate"), thm("gor_zero"), thm("val_ult")]),
@@ -532,7 +891,7 @@ fn prove_fixed_source() -> Unit raise {
     ),
     val_words_tac(),
     both([
-      thm("zhalf"),
+      thm("gzip_half"),
       @words.thm("word_zx"),
       @equal.gsym(thm("zbyte")),
       add11_rw,
@@ -567,13 +926,13 @@ fn prove_fixed_source() -> Unit raise {
       @quote.q("origin + 12 <= LENGTH((input : List[Word[8]]))"),
       @int.asm_arith_tac,
     ),
-    src_get_fact("zword_sub", [len_tm, origin]),
-    @inflateproof.use_words(),
-    src_get_fact("zword_sub", [diff_tm, @proofutil.nat(12)]),
-    @inflateproof.use_words(),
+    src_get_fact("gzip_word_sub", [len_tm, origin]),
+    src_use_words(),
+    src_get_fact("gzip_word_sub", [diff_tm, @proofutil.nat(12)]),
+    src_use_words(),
     both([thm("val_ult"), thm("gzip_le16")]),
-    @tactics.assume_tac(@proofutil.at_term("zbyte_bound", [input, off10])),
-    @tactics.assume_tac(@proofutil.at_term("zbyte_bound", [input, off11])),
+    @tactics.assume_tac(@proofutil.at_term("store_byte_bound", [input, off10])),
+    @tactics.assume_tac(@proofutil.at_term("store_byte_bound", [input, off11])),
     val_words_tac(),
     both([@equal.gsym(thm("gzip_le16"))]),
   ])
@@ -942,7 +1301,7 @@ fn prove_header_count_source() -> Unit raise {
     val_words_tac(),
     both([
       @arith.thm("ADD_CLAUSES"),
-      thm("zhalf"),
+      thm("gzip_half"),
       thm("val_uge"),
       thm("val_byte_zx"),
       @equal.gsym(thm("zbyte")),
@@ -957,7 +1316,7 @@ fn prove_header_count_source() -> Unit raise {
     ops,
     post,
     ls,
-    rules=["zselect"] + @logic.step_rules,
+    rules=["gzip_select"] + @logic.step_rules,
     vcs=[
       seq([val_words_tac(), @int.asm_arith_tac]),
       seq([
@@ -969,7 +1328,7 @@ fn prove_header_count_source() -> Unit raise {
           @words.thm("word_zx"),
         ]),
         @logic.have_q(@quote.q("origin <= pos"), @int.asm_arith_tac),
-        asimp([thm("zword_sub")]),
+        asimp([thm("gzip_word_sub")]),
         @class.cond_cases_tac,
         arw([]),
       ]),
@@ -1043,7 +1402,7 @@ fn prove_header_end_source() -> Unit raise {
     src_get_fact("gzero", [nhead]),
     @tactics.pop_assum(t => both([t])),
     both([
-      thm("zhalf"),
+      thm("gzip_half"),
       @equal.gsym(thm("zbyte")),
       @equal.gsym(thm("gzip_le16")),
     ]),
@@ -1114,7 +1473,7 @@ fn prove_trailer_source() -> Unit raise {
   let fp_v = src_frame_var()
   let nested_fp = @proofutil.region_parts_term(gs_v, ms_v, [cur_var], fp_v)
   let read_rule = @equal.beta_rule(
-    @proofutil.at_term("crc_source_input_slice", [
+    @proofutil.at_term("gzip_input_slice", [
       src_value_var("stack"),
       src_value_var("lc"),
       src_word_var("src"),
@@ -1267,7 +1626,7 @@ fn prove_trailer_source() -> Unit raise {
     ops,
     post,
     ls,
-    rules=["gzip_trailer_source_read_word", "zselect"] + @logic.step_rules,
+    rules=["gzip_trailer_source_read_word", "gzip_select"] + @logic.step_rules,
     vcs=[short, read, read, done],
   )
   close_gzip_source_total(

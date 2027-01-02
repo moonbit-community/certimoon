@@ -1,6 +1,6 @@
-// Replay WasmCert, the core logic and the complete gzip decoder plus all 7
-// `#hol.wat` source inline-WAT kernels in a fresh process with interface fast
-// loading disabled. Emit one JSON record.
+// Replay WasmCert, the core logic and all 7 `#hol.wat` source inline-WAT gzip
+// framing kernels in a fresh process with interface fast loading disabled.
+// Emit one JSON record.
 
 ///|
 fn main {
@@ -21,8 +21,6 @@ fn main {
     () => {
       let roots = @gzipproof.release_roots()
       let names = [
-        "gzip_inflate_member_total",
-        "gzip_inflate_total",
         "gzip_preflight_source_code",
         "gzip_preflight_source_total",
         "gzip_fixed_source_code",

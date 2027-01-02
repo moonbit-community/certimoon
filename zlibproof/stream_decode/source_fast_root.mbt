@@ -1,6 +1,6 @@
 // Total-correctness proof for the `#hol.wat` source inline-WAT root-table
 // builder `fast_root` in `zlib.wasm/raw/stream_decode/fast.wasm.mbt`.
-// Zero `code_of_wat` and zero `parse_term`; reuses `sd_root_valid`,
+// Pure typed `@wasm.WasmFunc` and `@quote` elaboration; reuses `sd_root_valid`,
 // `sd_root_zero`, `sd_root_write`, `sd_rev_step`, `sd_rev_word_step`, and
 // `sd_pack_ent`.
 

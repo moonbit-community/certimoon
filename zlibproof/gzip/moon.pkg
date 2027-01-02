@@ -1,16 +1,14 @@
 import {
   "moonbit-community/certimoon/zlibproof/spec" @compressspec,
-  "moonbit-community/certimoon/zlibproof/crc32" @crc32proof,
-  "moonbit-community/certimoon/zlibproof/inflate" @inflateproof,
+  "moonbit-community/certimoon/zlibproof/util" @proofutil,
   "moonbit-community/certimoon/wasm",
   "moonbitlang/hol_light_library/words",
   "moonbit-community/certimoon/logic",
-  "moonbit-community/certimoon/zlibproof/util" @proofutil,
   "moonbitlang/hol_light/kernel",
   "moonbitlang/hol_light/quote",
   "moonbitlang/hol_light/drule",
-  "moonbitlang/hol_light/ind_types",
   "moonbitlang/hol_light/meson",
+  "moonbitlang/hol_light/nums",
   "moonbitlang/hol_light/arith",
   "moonbitlang/hol_light/lists",
   "moonbitlang/hol_light/int",
@@ -22,11 +20,9 @@ import {
   "moonbitlang/hol_light/basics",
   "moonbitlang/core/list",
 }
+
 import {
-  "moonbit-community/certimoon/zlibproof/inflate/witness",
   "moonbitlang/hol_light/testkit",
-  "moonbitlang/hol_light/term_syntax",
-  "moonbitlang/hol_light/pair",
   "moonbitlang/core/test",
 } for "wbtest"
 

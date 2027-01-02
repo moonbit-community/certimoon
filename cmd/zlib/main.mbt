@@ -1,5 +1,6 @@
-// Replay WasmCert, the core logic and the complete zlib decoder in a fresh
-// process with interface fast loading disabled. Emit one JSON record.
+// Replay WasmCert, the core logic and the `#hol.wat` source RFC 1950 zlib
+// framing kernels in a fresh process with interface fast loading disabled.
+// Emit one JSON record.
 
 ///|
 fn main {
@@ -15,17 +16,21 @@ fn main {
     @env.exit(2)
   }
   let report = @logic.verify_release(
-    "zlibproof", @zlibproof.load, () => {
+    "zlibproof",
+    @zlibproof.load,
+    () => {
       let roots = @zlibproof.release_roots()
-      assert_eq(roots.length(), 10)
-      for
-        name in [
-          "adler32_update_total", "zlib_inflate_total", "zlib_inflate_total_any_layout",
-          "zlib_inflate_dict_total", "zlib_header_source_code", "zlib_header_source_total",
-          "zlib_check_dict_source_code", "zlib_check_dict_source_total", "zlib_trailer_source_code",
-          "zlib_trailer_source_total",
-        ] {
-        assert_true(roots.contains(name))
+      let names = [
+        "zlib_header_source_code",
+        "zlib_header_source_total",
+        "zlib_check_dict_source_code",
+        "zlib_check_dict_source_total",
+        "zlib_trailer_source_code",
+        "zlib_trailer_source_total",
+      ]
+      assert_eq(roots.length(), names.length())
+      for name in names {
+        assert_true(roots.contains(name), msg=name)
       }
       roots
     },

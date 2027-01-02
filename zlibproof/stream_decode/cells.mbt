@@ -6,11 +6,13 @@ fn sd_cell_rules() -> Unit raise {
   let l = @lists.thm
   let w = @words.thm
   let calc = @tactics.conv_tac(@calc_num.num_reduce_conv)
+  let num = @tactics.conv_tac(@words.word_reduce_conv)
   let p = "(prefix : \{bs})"
   let z = "(suffix : \{bs})"
   let x = "(x : Word[32])"
   let xs = "(xs : \{bs})"
   let i = "(i : Num)"
+  def("sd_at", "sd_at((state : \{bs}),\{i}) == le_bits(state,8*i,32)")
   let _ = lemma(
     "sd_flush_bytes",
     "∀ n : Num, ∀ k : Num, le_bytes(n,k) == flush_bytes(n,k)",
@@ -131,6 +133,131 @@ fn sd_cell_rules() -> Unit raise {
       @int.asm_arith_tac,
     ]),
     kind="theorem",
+  )
+  let _ = lemma(
+    "zval",
+    "∀ m : Num, m < 4294967296 → val((word(m) : Word[32])) == m",
+    seq([
+      strip,
+      rw([w("VAL_WORD"), w("DIMINDEX_32")]),
+      calc,
+      @simp.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
+    ]),
+  )
+  let _ = lemma(
+    "sd_val_word",
+    "∀ n : Num, n < 4294967296 → val((word(n) : Word[32])) == n",
+    seq([
+      strip,
+      rw([w("VAL_WORD"), w("DIMINDEX_32")]),
+      calc,
+      @simp.asm_simp_tac(ths([@arith.thm("MOD_LT")])),
+    ]),
+  )
+  let _ = lemma(
+    "sd_cell_val",
+    "∀ xs : \{bs}, ∀ i : Num, val((word(sd_at(xs,i)) : Word[32])) == sd_at(xs,i)",
+    seq([
+      gen,
+      @tactics.match_mp_tac(thm("sd_val_word")),
+      @tactics.match_accept_tac(thm("sd_at_bound")),
+    ]),
+  )
+  let _ = lemma(
+    "sd_val_zx8",
+    "∀ b : Word[8], val((word_zx(b) : Word[32])) == val(b)",
+    seq([
+      gen,
+      @tactics.mp_tac(at("val_byte_bound", ["(b : Word[8])"])),
+      rw([w("word_zx"), w("VAL_WORD"), w("DIMINDEX_32")]),
+      calc,
+      strip,
+      @tactics.match_mp_tac(@arith.thm("MOD_LT")),
+      @int.asm_arith_tac,
+    ]),
+  )
+  for (op, b) in [("and", "&&"), ("or", "||")] {
+    let _ = lemma(
+      "sd_bool_" + op,
+      "∀ a : Bool, ∀ b : Bool, word_\{op}(wasm_bool(a),wasm_bool(b)) == wasm_bool(a \{b} b)",
+      seq([
+        gen,
+        @class.bool_cases_tac(tm("(a : Bool)")),
+        @class.bool_cases_tac(tm("(b : Bool)")),
+        rw([@wasm.thm("wasm_bool")]),
+        num,
+        rw([]),
+      ]),
+    )
+  }
+  let _ = lemma(
+    "sd_low_mask",
+    "∀ n : Num, n < 16 → val((word_sub(word_jshl(word(1),word(n)),word(1)) : Word[32])) == EXP(2,n)-1",
+    seq([@tactics.conv_tac(@calc_num.expand_cases_conv), num, calc, rw([])]),
+  )
+  let _ = lemma(
+    "sd_zero_byte",
+    "∀ n : Num, ∀ j : Num, j < n → EL(j,REPLICATE(n,(word(0) : Word[8]))) == word(0)",
+    seq([
+      @nums.induct_tac,
+      @nums.induct_tac,
+      rw([
+        l("REPLICATE"),
+        l("EL"),
+        l("TL"),
+        l("HD"),
+        @arith.thm("LT_SUC"),
+        arith("∀ i : Num, !(i < 0)"),
+      ]),
+      @tactics.first_assum(t => @tactics.match_accept_tac(t)),
+    ]),
+  )
+  let _ = lemma(
+    "sd_at_octets",
+    "∀ xs : \{bs}, ∀ i : Num, sd_at(xs,i) == " +
+    "zbyte(xs,i)+256*zbyte(xs,i+1)+65536*(zbyte(xs,i+2)+256*zbyte(xs,i+2+1))",
+    seq([
+      gen,
+      @tactics.mp_tac(
+        at("store_read_split", ["16", sd_xs, "8*(i : Num)", "16"]),
+      ),
+      calc,
+      rw([
+        thm("sd_at"),
+        arith("∀ i : Num, 8*i+16 == 8*(i+2)"),
+        thm("store_read16"),
+      ]),
+    ]),
+  )
+  let _ = lemma(
+    "sd_drop_twice",
+    "∀ n : Num, ∀ xs : \{bs}, ∀ i : Num, drop(n,drop(i,xs)) == drop(i+n,xs)",
+    seq([
+      @nums.induct_tac,
+      rw([@wasm.thm("drop"), @arith.thm("ADD_CLAUSES")]),
+      @lists.list_induct_tac,
+      @nums.induct_tac,
+      arw([@wasm.thm("drop"), @arith.thm("ADD_CLAUSES")]),
+    ]),
+  )
+  let _ = lemma(
+    "sd_el_fill",
+    "∀ n : Num, ∀ j : Num, ∀ x : A, j < n → EL(j,REPLICATE(n,x)) == x",
+    seq([
+      @nums.induct_tac,
+      @nums.induct_tac,
+      rw([
+        l("REPLICATE"),
+        l("EL"),
+        l("TL"),
+        l("HD"),
+        @arith.thm("LT_SUC"),
+        arith("∀ i : Num, !(i < 0)"),
+      ]),
+      strip,
+      @tactics.first_assum(t => @tactics.match_mp_tac(t)),
+      arw([]),
+    ]),
   )
   sd_cell_access()
 }

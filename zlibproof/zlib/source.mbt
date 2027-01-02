@@ -1,7 +1,7 @@
 // Total-correctness proofs for the `#hol.wat` source inline-WAT kernels
 // `header`, `check_dict`, and `trailer` in `zlib.wasm/internal/zlib_kernel/framing.wasm.mbt`.
 // Built directly from the lifted `@wasm.WasmFunc` values using typed `@kernel.Term`s
-// and compile-time `@quote` elaboration (zero `code_of_wat` or `parse_term`).
+// and compile-time `@quote` elaboration.
 
 ///|
 fn src_num_var(name : String) -> @kernel.Term raise {
@@ -197,7 +197,6 @@ fn src_header_vcs(fcheck : @kernel.Thm) -> Array[@tactics.Tactic] raise {
           thm("val_ult"),
           thm("val_ugt"),
           @logic.arith_q(@quote.q("∀ x : Num, ∀ y : Num, (x > y) == (y < x)")),
-          thm("zhalf"),
           @equal.gsym(@words.thm("VAL_EQ_0")),
           @equal.gsym(@words.thm("VAL_EQ")),
           thm("val_rem_u"),
@@ -212,14 +211,14 @@ fn src_header_vcs(fcheck : @kernel.Thm) -> Array[@tactics.Tactic] raise {
     ),
     @tactics.assume_tac(
       @proofutil.at_q(
-        "zbyte_bound",
+        "store_byte_bound",
         [@quote.q("input"), @quote.q("0")],
         ctx=[input],
       ),
     ),
     @tactics.assume_tac(
       @proofutil.at_q(
-        "zbyte_bound",
+        "store_byte_bound",
         [@quote.q("input"), @quote.q("1")],
         ctx=[input],
       ),
@@ -228,10 +227,7 @@ fn src_header_vcs(fcheck : @kernel.Thm) -> Array[@tactics.Tactic] raise {
     both([@arith.thm("ADD_CLAUSES"), fcheck, @equal.gsym(thm("zbyte"))]),
     val_words_tac(),
   ])
-  let simplify = [
-    "zhead", "zready", "zearly", "zheader_valid", "has_dictionary", "zmember_ret",
-    "zkind",
-  ].map(thm)
+  let simplify = ["zhead", "zready", "zheader_valid", "has_dictionary"].map(thm)
   let err = (k : Int32) => {
     let cs = if k == 0 {
       []

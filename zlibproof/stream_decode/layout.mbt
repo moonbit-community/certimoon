@@ -97,12 +97,4 @@ fn sd_layout() -> Unit raise {
     "192+2*k+2 <= 768 && 640+768 <= 4096 && 4096+768 <= 5120 && 5120+768 <= 8192",
     @int.arith_tac,
   )
-  let _ = lemma(
-    "sd_state_ranges",
-    "∀ p : Word[32], ∀ state : \{bs}, ∀ i : Num, " +
-    "40960 <= LENGTH(state) && \{sd_allocation("p","state")} && i < 32768 → " +
-    "val(p)-4+4 == val(p) && val(p)+256+320 <= val(p)+576 && val(p)+576+19 <= val(p)+640 && " +
-    "val(p)+8192+i < val(p)+LENGTH(state) && val(p)+8192+i < 4294967296",
-    @int.arith_tac,
-  )
 }

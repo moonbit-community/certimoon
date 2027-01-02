@@ -6,8 +6,6 @@ import {
 }
 
 // Values
-pub fn component_roots() -> Map[String, @hol_light_kernel.Term] raise
-
 pub fn dependencies() -> String raise
 
 pub fn listing() -> String raise

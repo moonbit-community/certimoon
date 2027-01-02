@@ -1,6 +1,6 @@
 // Total-correctness proofs for the `#hol.wat` source inline-WAT Huffman
 // kernels `build` and `symbol` in `zlib.wasm/raw/stream_decode/huffman.wasm.mbt`.
-// Zero `code_of_wat` and zero `parse_term`; reuses `sd_tally*`, `sd_range*`,
+// Pure typed `@wasm.WasmFunc` and `@quote` elaboration; reuses `sd_tally*`, `sd_range*`,
 // `sd_scatter*`, `sd_accept*`, `sd_canonical`, `sd_search*`, and `sd_lookup`.
 
 ///|

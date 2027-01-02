@@ -3,9 +3,7 @@
 // `address`, `read`, `write`, `write_be`, `clear`, `copy`, and `write16`.
 //
 // Built directly from the lifted `@wasm.WasmFunc` values using typed
-// `@kernel.Term`s and compile-time `@quote` elaboration (zero `code_of_wat`
-// and zero `parse_term`), reusing the existing separation-logic memory lemmas
-// of `streamencodeproof`.
+// `@kernel.Term`s and compile-time `@quote` elaboration.
 
 ///|
 fn src_num_var(name : String) -> @kernel.Term raise {
@@ -214,7 +212,7 @@ fn prove_source_kernel(
   )
   let unfold = @simp.pure_once_rewrite_conv(ths([thm(prefix + "_code")]))
   let named_total = @kernel.eq_mp(@equal.sym(unfold(goal)), closed)
-  let body = @equal.conv_rule(se_beta(), named_total)
+  let body = @equal.conv_rule(@proofutil.beta(), named_total)
   let root = @bool.genl(
     @list.List(rest + domain_vars + [args]),
     @bool.conj(thm(prefix + "_native"), @bool.conj(zeros, body)),
@@ -228,56 +226,234 @@ fn prove_source_kernel(
 
 ///|
 fn prove_sources() -> Unit raise {
-  // Alignment-polymorphic 16-bit little-endian store rule for natural WAT alignment.
-  let k_var = src_word_var("k")
-  let nil_bs = @lists.mk_list(
-    @list.List([]),
-    @quote.elab_type(@quote.qty("Word[8]")),
+  let p_w = src_word_var("p")
+  let x_w = src_word_var("x")
+  let k_w = src_word_var("k")
+  let v_l = src_value_var("v")
+  let l_l = src_value_var("l")
+  let old_b = src_bytes_var("old")
+  let xs_b = src_bytes_var("xs")
+  let al_n = src_num_var("al")
+  let fp_v = src_frame_var()
+
+  // Focused second-region fill rule for zeroing the 24-byte block workspace.
+  let rotated = @equal.beta_rule(
+    @proofutil.at_term(
+      "st_memory_fill_nonempty",
+      [
+        @quote.elab_term(@quote.q("word_add(p,word(98592))"), ctx=[p_w]),
+        x_w,
+        k_w,
+        v_l,
+        l_l,
+        old_b,
+        @quote.elab_term(
+          @quote.q(
+            "(gs : List[Value]) => (ms : Num) => star(pts(val(p),xs),fp(gs,ms))",
+          ),
+          ctx=[p_w, xs_b, fp_v],
+        ),
+      ],
+    ),
   )
-  let st16 = @proofutil.at_term(
-    "enc_store16_split",
+  let focus = @equal.once_depth_conv(@logic.focus_region(1))
+  let paired = @equal.conv_rule(
+    @equal.rand_conv(
+      @equal.thenc(@equal.rator_conv(focus), @equal.rand_conv(focus)),
+    ),
+    rotated,
+  )
+  @logic.record(
+    "se_clear_work",
+    @bool.gen_all(@simp.rewrite_rule(ths([@class.thm("ETA_AX")]))(paired)),
+  )
+
+  // Normalized `memory.copy` step rule covering all byte counts `k >= 0`.
+  let assoc = @class.taut(
+    @quote.elab_term(
+      @quote.q("((a && b) && c) == (a && b && c)"),
+      ctx=[
+        @kernel.mk_var("a", @kernel.bool_ty),
+        @kernel.mk_var("b", @kernel.bool_ty),
+        @kernel.mk_var("c", @kernel.bool_ty),
+      ],
+    ),
+  )
+  @logic.record(
+    "se_copy_range",
+    @simp.pure_rewrite_rule(ths([assoc]))(thm("st_memory_copy")),
+  )
+
+  // Byte-offset store rule specialized at zero index displacement.
+  let raw_store_base = @proofutil.at_term(
+    "st_store_byte_offset",
     [
-      src_value_var("v"),
-      src_value_var("l"),
-      @proofutil.app("val", [k_var]),
-      nil_bs,
-      src_bytes_var("old"),
-      nil_bs,
-      src_frame_var(),
-      k_var,
-      src_num_var("al"),
-      @proofutil.nat(0),
-      src_word_var("x"),
+      v_l,
+      l_l,
+      src_word_var("base"),
+      src_bytes_var("bytes"),
+      fp_v,
+      @quote.elab_term(@quote.q("(word(0) : Word[32])")),
     ],
   )
-  let reduce16 = @simp.rewrite_rule(
-    ths([
-      @lists.thm("APPEND"),
-      @lists.thm("APPEND_NIL"),
-      @lists.thm("LENGTH"),
-      @arith.thm("ADD_CLAUSES"),
+  @logic.record(
+    "se_store_at_base",
+    @bool.gen_all(
+      @simp.rewrite_rule(
+        ths([
+          @words.thm("WORD_ADD_0"),
+          @words.thm("VAL_WORD_0"),
+          @arith.thm("ADD_CLAUSES"),
+        ]),
+      )(raw_store_base),
+    ),
+  )
+
+  // Alignment-polymorphic 16-bit little-endian store rule for natural WAT alignment.
+  let store16_low = @logic.lemma_q(
+    "se_store16_low",
+    @quote.q(
+      "∀ x : Word[32], bytes_takefill(zero_byte,tp_num_length(Tp_i16),serialise_i32(x)) == store_le16(val(x))",
+    ),
+    seq([
+      rw([
+        @wasm.thm("serialise_i32"),
+        @logic.arith_q(@quote.q("4 == SUC(SUC(SUC(SUC(0))))")),
+        @wasm.thm("le_bytes"),
+        @arith.thm("DIV_DIV"),
+        thm("store_le16"),
+        @wasm.thm("tp_num_length"),
+        @logic.arith_q(@quote.q("2 == SUC(SUC(0))")),
+        @wasm.thm("bytes_takefill"),
+        @wasm.thm("takefill"),
+      ]),
+      @tactics.conv_tac(@calc_num.num_reduce_conv),
+      rw([]),
     ]),
   )
-  @logic.record("se_source_store16", @bool.gen_all(reduce16(st16)))
+  let packed16 = @proofutil.at_term(
+    "sl_store_packed_i32",
+    [
+      @quote.elab_term(
+        @quote.q(
+          "(vs0 : List[Value]) => (ls : List[Value]) => (gs : List[Value]) => (ms : Num) => (h : (Num) -> Option[Word[8]]) => vs0 == v && ls == l && fp(gs,ms,h)",
+        ),
+        ctx=[v_l, l_l, fp_v],
+      ),
+      k_w,
+      al_n,
+      @proofutil.nat(0),
+      @quote.elab_term(@quote.q("Tp_i16")),
+      x_w,
+      old_b,
+    ],
+  )
+  let packed16_parts = @basics.strip_comb(
+      @basics.dest_imp(@kernel.concl(packed16)).1,
+    ).1.to_array()
+  let entail16 = seq([
+    @proofutil.gen(),
+    rw([
+      thm("st"),
+      thm("star_pure_r"),
+      @arith.thm("ADD_CLAUSES"),
+      store16_low,
+      @class.thm("ETA_AX"),
+    ]),
+    @proofutil.strip(),
+    @logic.subst_vars(),
+    @tactics.try_tac(@tactics.exists_tac(v_l)),
+    arw([]),
+  ])
+  let _ = @logic.lemma_q(
+    "se_source_store16",
+    @quote.q(
+      (
+        #|∀ old : List[Word[8]], ∀ al : Num, ∀ v : List[Value], ∀ l : List[Value],
+        #|∀ k : Word[32], ∀ x : Word[32],
+        #|∀ fp : (List[Value], Num, (Num) -> Option[Word[8]]) -> Bool,
+        #|LENGTH(old) == 2 →
+        #|sl_triple(
+        #|  st(APPEND(v,[V_num(ConstInt32(k)),V_num(ConstInt32(x))]),l,
+        #|    (gs : List[Value]) => (ms : Num) => star(pts(val(k),old),fp(gs,ms))),
+        #|  [Store(T_i32,SOME(Tp_i16),al,0)],
+        #|  st(v,l,
+        #|    (gs : List[Value]) => (ms : Num) => star(pts(val(k),store_le16(val(x))),fp(gs,ms))))
+      ),
+    ),
+    seq([
+      @proofutil.strip(),
+      @tactics.match_mp_tac(thm("sl_conseq")),
+      @tactics.exists_tac(packed16_parts[0]),
+      @tactics.exists_tac(packed16_parts[2]),
+      @tactics.repeat_tac(@tactics.conj_tac),
+      @tactics.first(
+        @list.List([
+          @logic.solve(
+            seq([
+              @tactics.match_mp_tac(packed16),
+              arw([@wasm.thm("tp_num_length")]),
+            ]),
+          ),
+          entail16,
+        ]),
+      ),
+    ]),
+  )
 
   // Four consecutive byte updates overwrite any 4-byte slice with store_be32(val(x)).
-  let old_be = src_bytes_var("old")
-  let x_be = src_word_var("x")
-  let pack_eq = @bool.ispec(old_be, thm("crc_pack_four"))
-  let len_hyp = @basics.dest_imp(@kernel.concl(pack_eq)).0
-  let pack = @bool.undisch(pack_eq)
-  let sum_inst = @kernel.inst_rule(
-    @list.List([
-      (@proofutil.app("deserialise_i32", [old_be]), src_word_var("oldsum")),
-      (x_be, src_word_var("x")),
+  let shifts = [
+    @quote.q("(word(8) : Word[32])"),
+    @quote.q("(word(16) : Word[32])"),
+    @quote.q("(word(24) : Word[32])"),
+  ].map(wq => {
+    let raw = @equal.conv_rule(
+      @calc_num.num_reduce_conv,
+      @simp.rewrite_rule(
+        ths([@words.thm("VAL_WORD"), @words.thm("DIMINDEX_32")]),
+      )(@proofutil.at_term("val_jushr", [x_w, @quote.elab_term(wq)])),
+    )
+    @bool.gen_all(@simp.rewrite_rule(ths([]))(raw))
+  })
+  let be32_four = @logic.lemma_q(
+    "se_be32_four",
+    @quote.q(
+      (
+        #|∀ old : List[Word[8]], ∀ x : Word[32],
+        #|LENGTH(old) == 4 →
+        #|list_update(
+        #|  list_update(
+        #|    list_update(
+        #|      list_update(old,0,word_zx(word_jushr(x,word(24)))),
+        #|      1,word_zx(word_jushr(x,word(16)))),
+        #|    2,word_zx(word_jushr(x,word(8)))),
+        #|  3,word_zx(x)) == store_be32(val(x))
+      ),
+    ),
+    seq([
+      @proofutil.strip(),
+      @tactics.mp_tac(
+        @equal.gsym(@bool.ispec(old_b, thm("le_bytes_num_of_bytes"))),
+      ),
+      arw([
+        @logic.arith_q(@quote.q("4 == SUC(SUC(SUC(SUC(0))))")),
+        @wasm.thm("le_bytes"),
+      ]),
+      @tactics.disch_then(eq => {
+        seq([
+          @simp.pure_once_rewrite_tac(ths([eq])),
+          rw([thm("list_update_cons")]),
+        ])
+      }),
+      @tactics.repeat_tac(
+        seq([
+          @tactics.conv_tac(@equal.changed_conv(@calc_num.num_reduce_conv)),
+          rw([thm("list_update_cons")]),
+        ]),
+      ),
+      rw([thm("store_be32"), @words.thm("word_zx")] + shifts),
     ]),
-    @bool.spec_all(thm("se_sum_four")),
   )
-  let be32_four = @bool.genl(
-    @list.List([old_be, x_be]),
-    @bool.disch(len_hyp, @equal.subs(ths([pack]), sum_inst)),
-  )
-  @logic.record("se_be32_four", be32_four)
 
   let s = src_state_vars()
   let args = src_value_var("args")

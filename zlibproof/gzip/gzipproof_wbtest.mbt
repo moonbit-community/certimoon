@@ -17,11 +17,10 @@ test "what each theorem depends on" (t : @test.Test) {
 }
 
 ///|
-test "release closure and independently stated roots" {
+test "independently stated source roots and axiom check" {
   load()
-  check_closure()
   let roots = release_roots()
-  assert_eq(roots.length(), 16)
+  assert_eq(roots.length(), 14)
   for name, want in roots {
     let actual = thm(name)
     assert_true(@kernel.hyp(actual).is_empty(), msg=name)

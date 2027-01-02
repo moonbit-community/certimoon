@@ -4,8 +4,8 @@
 // `emit`, and `field`.
 //
 // Built directly from the lifted `@wasm.WasmFunc` values using typed
-// `@kernel.Term`s and compile-time `@quote` elaboration (zero `code_of_wat`
-// and zero `parse_term`), reusing the existing mathematical definitions and
+// `@kernel.Term`s and compile-time `@quote` elaboration (zero runtime WAT
+// parsing and zero `parse_term`), reusing the existing mathematical definitions and
 // separation-logic lemmas of `streamdecodeproof`.
 
 ///|
@@ -311,10 +311,10 @@ fn src_prove(
 fn SrcPiece::block(self : SrcPiece) -> SrcPiece raise {
   let a = parts(@kernel.concl(self.src_safe))
   let args = a[:8].to_owned() + [@kernel.rand(a[8])]
-  let safe_rule = @bool.ispecl(@list.List(args), thm("crc_block_safe"))
+  let safe_rule = @bool.ispecl(@list.List(args), thm("sd_block_safe"))
   let term_rule = @bool.ispecl(
     @list.List(args + [@kernel.rand(@kernel.concl(self.src_term))]),
-    thm("crc_block_term"),
+    thm("sd_block_term"),
   )
   let (p, rest) = @basics.dest_conj(
     @basics.dest_imp(@kernel.concl(safe_rule)).0,
@@ -355,10 +355,10 @@ fn SrcPiece::guarded(self : SrcPiece) -> SrcPiece raise {
     src_term: @logic.term_of_bound(src_ok_specs(), nil),
   }.block()
   let yes = self.block()
-  let safe_rule = @bool.ispecl(@list.List(args), thm("crc_branch_safe"))
+  let safe_rule = @bool.ispecl(@list.List(args), thm("sd_branch_safe"))
   let term_rule = @bool.ispecl(
     @list.List(args + [@kernel.rand(@kernel.concl(self.src_term))]),
-    thm("crc_branch_term"),
+    thm("sd_branch_term"),
   )
   {
     src_safe: normal(@bool.mp(safe_rule, @bool.conj(yes.src_safe, no.src_safe))),
